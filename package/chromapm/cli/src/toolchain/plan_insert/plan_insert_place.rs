@@ -34,7 +34,6 @@ use monochromatic_jsonc_edit::{
     JsoncSpanned,
     JsoncValue,
     parse_jsonc_with_spans,
-    units_to_string,
 };
 
 /// The indentation the toolchain plan of this repository uses for one nesting level.
@@ -266,7 +265,7 @@ pub(super) fn tools_record(
     walk.value().ok_or_else(|| return misaligned(label))?;
     for entry in entries {
         walk.key().ok_or_else(|| return misaligned(label))?;
-        let key: String = match units_to_string(&entry.key.units) {
+        let key: String = match entry.key.name.decoded().map(String::from) {
             Ok(text) => text,
             Err(error) => {
                 return Err(ToolchainError::config(format!(

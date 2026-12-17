@@ -400,7 +400,7 @@ fn a_new_row_gets_its_length_at_once_before_its_peak() {
         .iter()
         .find_map(|update| {
             return match update {
-                Update::Measures(list) => list
+                Update::CachedMeasures(list) | Update::Measures(list) => list
                     .iter()
                     .find(|(path, _)| return path.ends_with("b.flac"))
                     .map(|(_, measure)| return (measure.duration_secs, measure.peak_dbtp)),
@@ -527,7 +527,7 @@ fn a_recorded_failure_that_is_still_broken_is_retried_by_each_change_and_told_on
             .reported_unplayable
             .lock()
             .expect("not poisoned")
-            .contains(&rig.root.join("bad.flac")),
+            .contains_key(&rig.root.join("bad.flac")),
         "and it stays recorded"
     );
 }

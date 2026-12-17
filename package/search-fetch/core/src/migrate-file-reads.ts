@@ -8,7 +8,10 @@ import {
   readFile,
   stat,
 } from 'node:fs/promises';
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+import {
+  hasErrorCode,
+  isRecord,
+} from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
@@ -117,9 +120,10 @@ export class MigrationReadError extends Error {
  ```
  */
 export function isMissingFile(error: unknown,): boolean {
-  return Error.isError(error,)
-    && ('code' in error)
-    && (error.code === 'ENOENT');
+  return hasErrorCode({
+    error,
+    code: 'ENOENT',
+  },);
 }
 
 //region Files

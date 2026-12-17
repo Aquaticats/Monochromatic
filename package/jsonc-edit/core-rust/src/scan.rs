@@ -19,16 +19,6 @@
 /// ```
 use crate::error::JsoncParseError;
 /// What:
-///      Import the exact-number identity that a scanned token must produce.
-/// Why:
-///       A number token is only usable when its mathematical identity is canonical and exact.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { JsoncNumberIdentity } from './number';
-/// ```
-use crate::number::JsoncNumberIdentity;
-/// What:
 ///  Import the recorder that collects value and key positions as the parser advances.
 /// Why:
 ///  The scanner is the one value every parser step already receives,
@@ -40,6 +30,19 @@ use crate::number::JsoncNumberIdentity;
 /// import { SpanRecorder } from './span';
 /// ```
 use crate::span::SpanRecorder;
+/// What:
+/// The two kinds of spelling that a scanned token becomes.
+/// Why:
+/// The scanner checks a token and keeps it as it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JsoncNumber, JsoncText } from './spelling';
+/// ```
+use crate::spelling::{
+    JsoncNumber,
+    JsoncText,
+};
 /// What:
 ///      Import the comment types the scanner returns for trivia.
 /// Why:
@@ -135,6 +138,91 @@ fn hex_digit(byte: u8) -> Option<u16> {
     // return undefined;
     // ```
     return None;
+}
+
+/// What:
+/// How many bytes a string is looked at in one step:
+/// as many as fit into one `u64`,
+/// a whole number of 64 bits.
+/// Its sibling `u128` would hold twice as many and is worked on in two halves.
+/// Why:
+/// One number can then be compared instead of eight bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STEP = 8;
+/// ```
+const STEP: usize = size_of::<u64>();
+
+/// What:
+/// Repeats a byte in every place of a 64-bit number.
+/// Why:
+/// All eight bytes of a step are compared with it at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const everywhere = (byte: number): bigint => BigInt(byte) * 0x0101010101010101n;
+/// ```
+const fn everywhere(byte: u8) -> u64 {
+    return u64::from_ne_bytes([byte; STEP]);
+}
+
+/// What:
+/// Marks the bytes of a step that end a run of plain characters in a string:
+/// the closing quote,
+/// a backslash or a control character.
+/// The highest bit of such a byte is set in the answer.
+/// Why:
+/// Taking 1 from every byte borrows from the highest bit only where the byte was 0,
+/// and taking 0x20 does so where it was a control character.
+/// A borrow can also mark bytes behind the first one by mistake,
+/// so only the first mark counts.
+/// A byte of 0x80 or more belongs to a character beyond ASCII;
+/// `!bytes` keeps it from being marked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function marks(bytes: bigint): bigint;
+/// ```
+fn marks(bytes: u64) -> u64 {
+    let no_quote: u64 = bytes ^ everywhere(b'"');
+    let no_backslash: u64 = bytes ^ everywhere(b'\\');
+    let quotes: u64 = no_quote.wrapping_sub(everywhere(1)) & !no_quote;
+    let backslashes: u64 = no_backslash.wrapping_sub(everywhere(1)) & !no_backslash;
+    let controls: u64 = bytes.wrapping_sub(everywhere(0x20)) & !bytes;
+    return (quotes | backslashes | controls) & everywhere(0x80);
+}
+
+/// What:
+/// Counts the bytes in front of the first one that ends a run of plain characters.
+/// `first_chunk` gives the next eight bytes,
+/// or `None` when fewer are left.
+/// Why:
+/// Most of a document is strings,
+/// and most of a string is such a run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lengthOfPlainRun = (bytes: Uint8Array): number => bytes.findIndex(endsARun);
+/// ```
+fn length_of_plain_run(bytes: &[u8]) -> usize {
+    let mut length: usize = 0;
+    while let Some(step) = bytes[length..].first_chunk::<STEP>() {
+        // The first byte is the lowest one in the number,
+        // so the lowest mark belongs to the first byte that ends the run.
+        let found: u64 = marks(u64::from_le_bytes(*step));
+        if found != 0 {
+            return length + found.trailing_zeros() as usize / 8;
+        }
+        length += STEP;
+    }
+    while bytes
+        .get(length)
+        .is_some_and(|byte| return *byte != b'"' && *byte != b'\\' && *byte >= 0x20)
+    {
+        length += 1;
+    }
+    return length;
 }
 
 /// What:
@@ -404,27 +492,60 @@ impl<'a> Scanner<'a> {
     }
 
     /// What:
-    ///  Parse a JSON quoted token into UTF-16 units and unchanged raw spelling.
+    ///  Scan one JSON text and keep its spelling.
     /// Why:
-    ///  Rust `String` alone cannot represent escaped unpaired surrogate values.
+    ///  The escapes are checked here,
+    ///  and nobody has to decode a text that nobody reads.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function scanString(): { units: number[]; raw: string };
+    /// function scanString(): JsoncText;
     /// ```
-    pub fn string(&mut self) -> Result<(Vec<u16>, String), JsoncParseError> {
+    pub fn string(&mut self) -> Result<JsoncText, JsoncParseError> {
+        return self.quoted(None).map(JsoncText::from_checked);
+    }
+
+    /// What:
+    ///  Walk over one quoted token and give its spelling.
+    ///  With a list in `units` the decoded code units are added to it.
+    ///  `Option<&mut Vec<u16>>` is a list that is lent and may be changed,
+    ///  or none.
+    /// Why:
+    ///  Checking a text and decoding it follow the same rules,
+    ///  so the rules stand in one place.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function quoted(units?: number[]): string;
+    /// ```
+    pub fn quoted(
+        &mut self,
+        mut units: Option<&mut Vec<u16>>,
+    ) -> Result<&'a str, JsoncParseError> {
         let start = self.offset;
         if !self.consume(b'"') {
             return Err(self.error("expected double-quoted JSON string"));
         }
-        let mut units = Vec::new();
         loop {
+            // Most of a string has nothing special in it,
+            // so a whole run is taken at once.
+            let run = self.offset;
+            self.offset += length_of_plain_run(&self.source.as_bytes()[run..]);
+            if let Some(list) = &mut units {
+                let plain = &self.source[run..self.offset];
+                if plain.is_ascii() {
+                    // An ASCII character is the same number in UTF-8 and UTF-16.
+                    list.extend(plain.bytes().map(u16::from));
+                } else {
+                    list.extend(plain.encode_utf16());
+                }
+            }
             let Some(byte) = self.byte() else {
                 return Err(self.error("unterminated JSON string"));
             };
             if byte == b'"' {
                 self.offset += 1;
-                return Ok((units, self.source[start..self.offset].to_string()));
+                return Ok(&self.source[start..self.offset]);
             }
             if byte == b'\\' {
                 self.offset += 1;
@@ -433,7 +554,10 @@ impl<'a> Scanner<'a> {
                 };
                 self.offset += 1;
                 if escape == b'u' {
-                    units.push(self.code_unit()?);
+                    let unit = self.code_unit()?;
+                    if let Some(list) = &mut units {
+                        list.push(unit);
+                    }
                     continue;
                 }
                 let simple_escape = if escape == b'"' {
@@ -458,38 +582,27 @@ impl<'a> Scanner<'a> {
                 let Some(decoded) = simple_escape else {
                     return Err(self.error("invalid JSON string escape"));
                 };
-                units.push(decoded);
+                if let Some(list) = &mut units {
+                    list.push(decoded);
+                }
                 continue;
             }
-            if byte < 0x20 {
-                return Err(self.error("unescaped JSON control character"));
-            }
-            // What: A valid UTF-8 source character can encode one or two UTF-16 code units.
-            // Why: Unescaped Unicode must agree with JavaScript string-value semantics.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // units.push(...utf16Encode(nextUnicodeScalar(source)));
-            // ```
-            let Some(ch) = self.source[self.offset..].chars().next() else {
-                return Err(self.error("unterminated JSON string"));
-            };
-            let mut buffer = [0u16; 2];
-            units.extend_from_slice(ch.encode_utf16(&mut buffer));
-            self.offset += ch.len_utf8();
+            // Everything that stands for itself is in the run,
+            // so only a control character is left.
+            return Err(self.error("unescaped JSON control character"));
         }
     }
 
     /// What:
-    ///  Parse an unrounded JSON number and retain its exact literal spelling.
+    ///  Scan one JSON number and keep its spelling.
     /// Why:
     ///  Large integers and exponents must not pass through `f64`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function scanNumber(): { raw: string; identity: ExactNumber };
+    /// function scanNumber(): JsoncNumber;
     /// ```
-    pub fn number(&mut self) -> Result<(String, JsoncNumberIdentity), JsoncParseError> {
+    pub fn number(&mut self) -> Result<JsoncNumber, JsoncParseError> {
         let start = self.offset;
         while let Some(byte) = self.byte() {
             if byte.is_ascii_digit()
@@ -504,30 +617,19 @@ impl<'a> Scanner<'a> {
                 break;
             }
         }
-        let raw = self.source[start..self.offset].to_string();
-        // What: Exact-number validation returns `Result`, whose `Err` becomes a source-positioned parse error.
-        // Why: No malformed numeric token or silently rounded value can enter the node tree.
+        // What: `map_err` replaces a failure and leaves a success alone.
+        // Why: The message of the number names the broken part,
+        //      and the place in the document is known only here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const identity = parseExactNumber(raw);
+        // try { return JsoncNumber.fromToken(token); } catch (error) { throw at(start, error); }
         // ```
-        // What: `match` extracts success or returns a source-positioned error.
-        // Why: A failed number scan must not be treated as a parsed value.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let identity; try { identity = parseExactNumber(raw); } catch (error) { throw at(start, error); }
-        // ```
-        let identity = match JsoncNumberIdentity::from_token(&raw) {
-            Ok(value) => value,
-            Err(error) => {
-                return Err(JsoncParseError {
-                    offset: start,
-                    message: error.to_string(),
-                });
-            }
-        };
-        return Ok((raw, identity));
+        return JsoncNumber::from_token(&self.source[start..self.offset]).map_err(|error| {
+            return JsoncParseError {
+                offset: start,
+                message: error.to_string(),
+            };
+        });
     }
 }

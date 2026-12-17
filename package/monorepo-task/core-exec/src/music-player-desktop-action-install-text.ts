@@ -1,0 +1,32 @@
+/**
+ The `INSTALL.txt` text the Linux release archive carries.
+
+ @module
+ */
+
+/**
+ The `INSTALL.txt` text the Linux release archive carries.
+
+ @example
+ ```ts
+ const text = LINUX_INSTALL_TEXT;
+ ```
+ */
+export const LINUX_INSTALL_TEXT: string = `${[
+  "Music Player for Linux (pre-release, built by CI)",
+  "",
+  "Run it in place:",
+  "  ./bin/music-player /path/to/music-folder",
+  "",
+  "Install for your user (menu entry and icon):",
+  "  mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps",
+  "  cp bin/music-player ~/.local/bin/",
+  "  cp share/applications/monochromatic.music-player.desktop ~/.local/share/applications/",
+  "  cp share/icons/hicolor/scalable/apps/music-player.svg ~/.local/share/icons/hicolor/scalable/apps/",
+  "",
+  "Needs a Wayland or X11 session, PipeWire, and fontconfig.",
+  "The binary is linked against glibc of Ubuntu 24.04 or newer.",
+  "",
+  "Licenses: LICENSE is the program's license. THIRD-PARTY-LICENSES.txt lists the licenses of everything built",
+  "into the program (bin/music-player --licenses prints the same text).",
+].join('\n',)  }\n`;

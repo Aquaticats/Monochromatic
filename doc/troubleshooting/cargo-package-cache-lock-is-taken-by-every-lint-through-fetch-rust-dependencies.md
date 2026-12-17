@@ -146,13 +146,17 @@ rustc,
 rustdoc,
 nextest,
 dylint and the other local build-like verbs enter a user and mount namespace under `unshare` with
-`--map-current-user --keep-caps --mount --propagation private`,
+`--map-current-user --keep-caps --mount --propagation unchanged`,
 then drop capabilities with `setpriv`.
+The namespace keeps the propagation of every mount it inherits,
+and makes only a shared mount that holds one of its targets private,
+without descending into that mount's children,
+so a copy of a worktree clone follows the host's unmounts (issue 6992).
 Inside that namespace the shared Cargo home keeps its path,
 `.package-cache`,
 `.package-cache-mutate` and `.global-cache` are
-empty private tmpfs files,
-`registry` and `git` are copy-on-write overlays over the shared directories,
+empty files on a private tmpfs,
+`registry` and `git` are copy-on-write overlays over a recursive bind copy of the shared mounts,
 and Cargo runs
 offline.
 `fetch`,
@@ -208,44 +212,80 @@ nothing to file.
 Cargo's shared-home lock is by design,
 and the fix is at this repository's boundary.
 
-### The private-namespace way is parked, not in use
+### Waits counted again on 2026-12-17
 
-The private-namespace way is implemented on branch `feat/cargo-shadow-a-private-lock-for-each-agents-build`,
-not on this landing branch.
-A run of the agent driver sets `CARGO_SHADOW_PRIVATE_CARGO_STATE` to a folder inside the run's own folder;
+In the last day before this count,
+the user journal held 127 `Blocking waiting for file lock` lines:
+123 named `package cache`,
+2 named `build directory`
+and 2 matched other text.
+Of the 125 with a duration on the next line of the same unit,
+the median was 2.615 s,
+the 90th percentile 15.776 s,
+the maximum 23.559 s,
+41 lasted over 5 s and 24 over 10 s.
+After the lint-fetch change at `2026-12-17T04:11:15Z`,
+19 lines remained with median 2.244 s and maximum 6.013 s.
+Most requesters were containers of other agents' runs,
+with `container-of-run-p1444785-i18204559-519aae8c.service` the longest holder at 23.559 s,
+and the daily toolchain update held the lock 15 times.
+
+The run records disagreed in scale but not in direction:
+the feeds of 71 runs started in the same day held 269 wait lines,
+and 595 log files in 99 scratch folders held 8702 occurrences,
+417 of them in 123 files written after the lint-fetch change.
+Logs of the 19 runs started after that change still held 214 occurrences,
+from direct `cargo check`,
+`cargo clippy`,
+`cargo nextest`
+and package build and test tasks.
+So waits still occur,
+and the private-namespace way is in use rather than parked.
+
+### The private-namespace way is in use
+
+A run of the agent driver sets `CARGO_SHADOW_PRIVATE_CARGO_STATE` to
+`cargo-shadow-private-cargo-state` in the run folder;
 `cargo-shadow`,
 which sits first on the agent's `PATH`,
-sees each cargo command and re-executes the
-build-like verbs inside a user and mount namespace.
+sees each cargo command and re-executes the build-like verbs inside a user and mount namespace
+with `--map-current-user --keep-caps --mount --propagation unchanged`.
 There the shared Cargo home path stays the same,
 so the shared build folder's fingerprints do not change,
 while `.package-cache`,
 `.package-cache-mutate` and `.global-cache` are private empty files and
-`registry` and `git` are copy-on-write overlays over the shared directories.
+`registry` and `git` are copy-on-write overlays over recursive bind copies of the shared mounts.
 Online and registry-writing verbs such as `fetch`,
-`update` and `add` stay on the shared home.
-The runs shown on 2026-12-16:
+`update` and `add` stay on the shared home,
+so crates are downloaded once into the shared registry;
+the overlay upper layers live on a tmpfs mounted over the state folder and leave nothing on disk when the command ends.
+
+Issue 6992 is handled by keeping the inherited propagation:
+a mount namespace created with a user namespace receives copies of shared mounts as slaves of the host peer group,
+so the host's unmount reaches those copies.
+Before mounting its view,
+the shadow makes only a shared mount that holds one of its targets private through `MS_PRIVATE`,
+without descending into its children;
+a slave mount is left alone because it receives events from its master and sends none back.
+The registry and git folders are first bound onto a recursive copy of their own mount,
+so an overlay mounted over them does not add a mount in the shared parent peer group.
+
+Runs on 2026-12-17:
 holding the shared lock on purpose for two seconds made the shared path wait
-2.007 to 2.029 s with `Blocking waiting for file lock on package cache`,
-while the private path finished in 0.075 to 0.120 s with no wait line;
-two private runs sharing one build folder compiled a dependency once,
-the second finishing in 0.03 s;
-a private command whose shared source folder was moved aside unpacked into its overlay,
-succeeded,
-and left the shared source folder absent.
+1.908 to 1.967 s with `Blocking waiting for file lock on package cache`,
+while the private path finished in 0.092 to 0.136 s with no wait line in three alternating rounds.
+A synthetic shared mount copied into the child namespace appeared as `master:`;
+after the shadow's mount phase,
+the outer namespace unmounted a sibling worktree mount and that mount vanished from the fake cargo's
+`/proc/self/mountinfo`,
+while the current worktree mount stayed.
+On the host after the probe,
+`/home` was still `shared:215`,
+the worktree mount count was unchanged,
+and no private state mount was left.
+The eight unit tests and `cargo clippy --release --all-targets -- --deny warnings` passed.
 
-The private-namespace way is not in use for three reasons recorded on 2026-12-17:
-
-- `--propagation private` copies every mount,
-  including worktree clones.
-  A clone with a copy elsewhere cannot be destroyed,
-  which is issue 6992;
-  with many agents one always holds a copy,
-  and following the host's unmounts would need the shared checkout the next alpha brings.
-- Its tests run inside a user namespace with one account mapped,
-  where rootless containers,
-  ZFS commands and reads by other processes behave differently.
-  A whole `git-policy/cli` suite would have to pass inside that namespace as it does outside before the way could be trusted.
-- Whether it is needed at all is known once waits are counted again without the 44 package-cache locks each lint used to take.
-  The fetch judgment already removes those holds,
-  so waiting measurements after that change decide whether any lock conflict remains to solve.
+What was not checked:
+`git-policy/cli`'s host suite with a command started inside the private Cargo namespace,
+and and the owner's machine still runs the installed `cargo-shadow` without this change
+(issue 6432 asks for the built path to be tested rather than install it).

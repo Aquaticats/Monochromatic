@@ -1,9 +1,8 @@
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import {
   type TemporaryDirectory,
   usingTempDirectory,
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-
-import { scratchParent, } from './scratch-parent.ts';
 /**
  A private temp directory removed automatically when the scope exits.
  
@@ -28,7 +27,7 @@ export type TempDir = TemporaryDirectory;
  */
 export async function makeTempDir(): Promise<TempDir> {
   return usingTempDirectory({
-    parent: await scratchParent(),
+    parent: await scratchParent({ name: 'wg-quicker', },),
     prefix: 'wg-quicker-',
   },);
 }

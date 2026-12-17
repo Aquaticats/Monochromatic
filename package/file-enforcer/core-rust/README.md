@@ -371,9 +371,19 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
 
 ## Running watch all day
 
-This section is unapproved and non-final:
-it records what was checked on 2026-12-16 for the watcher fix and in its probes,
-and a login unit is open work of another task.
+A trial of the night from 2026-12-16T19:04:00-05:00 to 2026-12-17T08:31:00-05:00
+ran `watch` on the main copy for 13.5 hours.
+Thirteen hand edits of a generated file were each undone with one notification,
+every source change arrived,
+and no false report was seen.
+Most answers took 2 to 8 s;
+six of 39 answers took longer (15.8,
+19.4,
+45.9,
+51.3 and 58.0 s,
+and one took more than 60 s and counted as a fault).
+The slow answers came in minutes with many agents starting and a busy disk.
+Whether to install a service at login stays open as the owner's decision.
 
 ### Whole sources and waiting
 
@@ -447,6 +457,41 @@ a hand edit beside a source change in one round is reported too.
 The comparison is by content and mode,
 not by a time window.
 
+### A round after one change
+
+A watch connection keeps a cache between rounds;
+`check` and `write` alone build no cache and read everything as before.
+The cache holds per-path copies of real files and directory listings,
+and the rule plans that used them.
+A kept copy still holds only while its metadata stamp matches the stamp recorded when it was read:
+device,
+inode,
+raw mode,
+size,
+modification time and change time,
+with nanoseconds.
+A read is cached only when the opened handle's metadata before and after the read are equal;
+a directory listing is cached only when its metadata before and after the listing are equal.
+Every cached rule is replayed only while each real file and directory stamp it recorded,
+each overlay value's digest and mode,
+and each overlay listing digest still matches;
+otherwise the rule plans again.
+Drift compares a planned output against the cached digest and mode without reading unchanged bytes,
+and `write` revalidates every recorded stamp before publishing,
+so a watch round never publishes from a stale copy.
+
+A changed metadata stamp invalidates its copy and rule dependency.
+The notify queue overflow flag (`Flag::Rescan`,
+`Event::need_rescan`),
+a watched directory that is removed,
+created or renamed,
+and a wall-clock jump of more than 5 s against monotonic time,
+which means the machine slept or the clock stepped,
+each clear the whole cache,
+forget every watch registration,
+and run a full round that reads everything again;
+the next sync re-registers the watches.
+
 ### Cost at rest
 
 Measured on 2026-12-16 with the release binary (`file-enforcer 0.1.4-alpha.3`) in a disposable fixture:
@@ -465,6 +510,17 @@ and had 11 open descriptors and one inotify watch.
 Both processes exit after the watch client ends and the server's idle time passes.
 These figures are for that fixture and one watched directory;
 each watched directory adds an inotify watch and its own kernel events.
+
+Measured again on 2026-12-17 with the release binary (`file-enforcer 0.1.4-alpha.5`)
+on the repository fixture under host load average 74 to 82:
+with the server running and no client for 3 s,
+the server used 0.00 to 0.01 s of CPU and read 0 bytes,
+holding about 4 MiB RSS.
+One `check` through that server still read 25,294,759 bytes of characters in 3,901 to 3,902 read calls,
+used 0.81 to 1.00 s of CPU,
+held 18 to 20 MiB RSS,
+and answered in 0.9 to 2.0 s.
+`check` and `write` do not use the watch cache.
 
 ## Tests
 

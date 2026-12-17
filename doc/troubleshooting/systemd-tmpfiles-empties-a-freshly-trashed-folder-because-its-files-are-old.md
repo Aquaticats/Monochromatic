@@ -115,7 +115,8 @@ What it costs:
 - Trash lasts 24 to 25 hours and not exactly a day.
 - Trash on a drive that is not mounted stays until the first full hour after it is mounted.
 - The trash of other accounts is not touched.
-- A file in a trash folder without its `.trashinfo` has no date.
+- A file in a trash folder without its `.trashinfo` has no date,
+  so it goes at the next run (tried with a throwaway file).
 
 `systemctl --user list-timers empty-trash-older-than-a-day.timer` shows the next run,
 and without `--user` the one for root.

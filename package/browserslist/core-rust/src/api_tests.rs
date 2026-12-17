@@ -46,10 +46,10 @@ fn end_to_end_with_a_fake_registry() {
     assert_eq!(
         first[..5].to_vec(),
         vec![
-            "and_chr 156",
-            "and_ff 159",
-            "android 156",
-            "chrome 156",
+            "and_chr 159",
+            "and_ff 162",
+            "android 159",
+            "chrome 159",
             "firefox 153"
         ]
     );
@@ -70,7 +70,7 @@ fn renders_the_file_content() {
         &source,
     )
     .expect("renders");
-    assert_eq!(text, "[\n  \"chrome 156\",\n  \"firefox 153\"\n]\n");
+    assert_eq!(text, "[\n  \"chrome 159\",\n  \"firefox 153\"\n]\n");
     let empty = render_browserslistrc("# nothing\n", &fixture_lock(), &source).expect("renders");
     assert_eq!(empty, "[]\n");
 }

@@ -41,7 +41,7 @@ pub fn optional_field<'value>(
         return entries
             .iter()
             .rev()
-            .find(|entry| return entry.key.units.iter().copied().eq(key.encode_utf16()))
+            .find(|entry| return entry.key.name.is(key))
             .map(|entry| return &entry.value);
     });
 }
@@ -56,9 +56,9 @@ pub fn elements(value: &JsoncValue) -> &[JsoncValue] {
 /// The code units of a fixture string.
 pub fn units(value: &JsoncValue) -> Vec<u16> {
     return value
-        .text_units()
+        .text()
         .unwrap_or_else(|| panic!("fixture value is not a string: {value:?}"))
-        .to_vec();
+        .units();
 }
 
 /// A fixture string as Rust text;
@@ -150,13 +150,11 @@ pub fn canonical(value: &JsoncValue) -> String {
             value: flag,
         } => return flag.to_string(),
         JsoncKind::Number {
-            raw,
-            ..
-        } => return raw.clone(),
+            number,
+        } => return String::from(number.spelling()),
         JsoncKind::Text {
-            units,
-            ..
-        } => return json_quote_units(units),
+            text,
+        } => return json_quote_units(&text.units()),
         JsoncKind::Array {
             elements,
         } => {
@@ -170,7 +168,7 @@ pub fn canonical(value: &JsoncValue) -> String {
                 .map(|entry| {
                     return format!(
                         "{}:{}",
-                        json_quote_units(&entry.key.units),
+                        json_quote_units(&entry.key.name.units()),
                         canonical(&entry.value)
                     );
                 })

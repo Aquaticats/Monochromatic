@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function compileRule(ast: RuleAst, names: KnownNames, findings: Findings): CompiledRule;
+//! function compileRule(ast: RuleInFile, names: KnownNames, findings: Findings): CompiledRule;
 //! ```
 
 /// What:
@@ -16,20 +16,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { mistakeIn } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::mistake_at;
-
-/// What:
-/// One change of `env` as it was written.
-/// Why:
-/// The value of a variable as written may still use named strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { EnvOpAst } from '../reading_rule_files/rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::EnvOpAst;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::mistake_in;
 
 /// What:
 /// A `rewrite` as it was written.
@@ -38,9 +27,20 @@ use crate::reading_rule_files::rules_as_written::EnvOpAst;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RewriteAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { WrittenRewrite } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::RewriteAst;
+use crate::reading_rule_files::rules_as_written::WrittenRewrite;
+
+/// What:
+/// A text as a rule may write it.
+/// Why:
+/// The values of variables are such texts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WrittenText } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::WrittenText;
 
 /// What:
 /// A rule as it was written.
@@ -50,9 +50,20 @@ use crate::reading_rule_files::rules_as_written::RewriteAst;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RuleAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { RuleInFile } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::RuleAst;
+use crate::reading_rule_files::rules_as_written::RuleInFile;
+
+/// What:
+/// A rule as it was written.
+/// Why:
+/// Every part of it is made ready here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WrittenRule } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::WrittenRule;
 
 /// What:
 /// A function that checks the groups a rewrite names.
@@ -190,7 +201,8 @@ use crate::preparing_rules::giving_each_name_to_one_rule::rule_that_is_off;
 /// The parts are made ready one after another even when one of them fails,
 /// so the person hears about all mistakes at once.
 pub(crate) fn compile_rule(
-    ast: &RuleAst,
+    rule: &RuleInFile,
+    written: &WrittenRule,
     names: &KnownNames<'_>,
     findings: &mut Findings,
 ) -> CompiledRule {
@@ -205,21 +217,20 @@ pub(crate) fn compile_rule(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const when = ast.when && { value: compileCondition(ast.when, names, findings) };
+    // const when = written.when && { value: compileCondition(written.when, names, findings) };
     // ```
-    let when = ast
+    let when = written
         .when
         .as_ref()
         .map(|condition| return compile_condition(condition, names, findings));
-    let warn = ast
-        .warn
-        .as_ref()
-        .map(|form| return join_string(form, names.strings, &mut findings.mistakes));
-    let rewrite = ast
+    let warn = written.warn.as_ref().map(|text| {
+        return join_string(text, names.part, names.strings, &mut findings.mistakes);
+    });
+    let rewrite = written
         .rewrite
         .as_ref()
         .map(|rewrite| return compile_rewrite(rewrite, names, findings));
-    let env: Option<Vec<CompiledEnvOp>> = compile_env(&ast.env, names, findings);
+    let env: Option<Vec<CompiledEnvOp>> = compile_env(&written.env.pairs, names, findings);
     // What:
     // `matches!` is true when the value has the shape on the right.
     // Why:
@@ -242,19 +253,19 @@ pub(crate) fn compile_rule(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { ...ruleThatIsOff(ast), when: when?.value, env: env ?? [], enabled: !somethingIsWrong };
+    // return { ...ruleThatIsOff(rule), when: when?.value, env: env ?? [], enabled: !somethingIsWrong };
     // ```
     return CompiledRule {
         when: when.flatten(),
-        on: ast.on,
+        on: written.on,
         warn: warn.flatten(),
         rewrite: rewrite.flatten(),
         env: env.unwrap_or_default(),
-        hold: ast.hold,
-        notify: ast.notify,
+        hold: written.hold,
+        notify: written.notify,
         enabled: !something_is_wrong,
         report_patterns: std::mem::take(&mut findings.patterns),
-        ..rule_that_is_off(ast)
+        ..rule_that_is_off(rule)
     };
 }
 
@@ -263,14 +274,19 @@ pub(crate) fn compile_rule(
 /// Why:
 /// The text can only be checked against a pattern that compiles.
 fn compile_rewrite(
-    ast: &RewriteAst,
+    written: &WrittenRewrite,
     names: &KnownNames<'_>,
     findings: &mut Findings,
 ) -> Option<CompiledRewrite> {
     // Both parts are read before the first `?`,
     // so a mistake in one does not hide a mistake in the other.
-    let pattern = compile_pattern(&ast.replace, names, findings);
-    let template: Option<String> = join_string(&ast.with, names.strings, &mut findings.mistakes);
+    let pattern = compile_pattern(&written.replace, names, findings);
+    let template: Option<String> = join_string(
+        &written.with,
+        names.part,
+        names.strings,
+        &mut findings.mistakes,
+    );
     let replace = pattern?;
     let with_template: String = template?;
     // What:
@@ -285,7 +301,7 @@ fn compile_rewrite(
     if let Err(message) = validate_template(&with_template, &replace) {
         push_unique(
             &mut findings.mistakes,
-            mistake_at(ast.with.place(), format!("rewrite \"with\": {message}")),
+            mistake_in(names.part, format!("rewrite.with: {message}")),
         );
         return None;
     }
@@ -304,27 +320,32 @@ fn compile_rewrite(
 /// and then none is changed:
 /// a command with half of its variables could do anything.
 fn compile_env(
-    operations: &[EnvOpAst],
+    variables: &[(String, Option<WrittenText>)],
     names: &KnownNames<'_>,
     findings: &mut Findings,
 ) -> Option<Vec<CompiledEnvOp>> {
-    let mut compiled: Vec<Option<CompiledEnvOp>> = Vec::with_capacity(operations.len());
-    for operation in operations {
-        compiled.push(match operation {
-            EnvOpAst::Set {
-                name,
-                value,
-                ..
-            } => join_string(value, names.strings, &mut findings.mistakes).map(|text| {
-                return CompiledEnvOp::Set {
-                    name: name.clone(),
-                    value: text,
-                };
-            }),
-            EnvOpAst::Remove {
-                name,
-                ..
-            } => Some(CompiledEnvOp::Remove {
+    let mut compiled: Vec<Option<CompiledEnvOp>> = Vec::with_capacity(variables.len());
+    for (name, written) in variables {
+        // What:
+        // `match` tells a text from `None`,
+        // which is what `null` in the file became.
+        // Why:
+        // `null` takes the variable away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // compiled.push(written === null ? { remove: name } : { set: name, value: joinString(written) });
+        // ```
+        compiled.push(match written {
+            Some(text) => {
+                join_string(text, names.part, names.strings, &mut findings.mistakes).map(|value| {
+                    return CompiledEnvOp::Set {
+                        name: name.clone(),
+                        value,
+                    };
+                })
+            }
+            None => Some(CompiledEnvOp::Remove {
                 name: name.clone(),
             }),
         });

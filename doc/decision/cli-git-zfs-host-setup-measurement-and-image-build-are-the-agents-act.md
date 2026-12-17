@@ -105,3 +105,49 @@ verified a real mount and unmount and kept the service enabled.
 The [workstation record](../runbook/zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
 covers the two retained recovery sources and the exact scope of the owner's cleanup decision.
 The reboot remains a separate choice.
+
+## Bringing root's copy of the program up to alpha.110, recorded 2026-12-17T11:37:47-05:00
+
+The Git wrapper's 0.6.1-alpha.110 needs the checkout's mount shared.
+Root's own copy of the program was still 0.6.1-alpha.106 on the workstation and kept that mount private,
+so new worktrees were copied file by file.
+The coordinating session had installed the release before it read the runbook's sentence
+that an agent asks before these steps,
+and asked then.
+
+The question named four steps,
+all with `sudo`:
+root's copy is replaced and the old one kept beside it,
+the wrapper's boot unit files are written again,
+`systemctl daemon-reload`,
+and `mount --make-rshared` on the checkout.
+The other choices were to leave the mount to the next boot,
+and to go back to alpha.109.
+The owner answered "Switch now (Recommended)":
+a rehearsal in a throwaway VM first,
+then the four steps on the workstation,
+then a worktree made and removed as a trial,
+and then word to the owner that the machine can be rebooted.
+
+The rehearsal went through,
+its guest's reboot and the way back included,
+and the four steps ran on the workstation at 2026-12-17T12:17:04-05:00 to 12:17:17-05:00.
+A first run two minutes before went back by itself,
+because the script read the list of unit files from the wrong output stream.
+The checkout and all worktree mounts below it were shared afterwards,
+and still were after root's next runs.
+
+## One AppArmor line for the unmount at the worktree, recorded 2026-12-17T16:16:01-05:00
+
+After the switch every removal of a ZFS worktree was refused:
+the `zed` profile allowed the unmount only in the staging folder the older program used.
+The rehearsal's guest did not show it.
+Asked in the question tool,
+with going back to alpha.106 and leaving it as the other choices,
+the owner answered "Add the line (Recommended)":
+keep a copy of `/etc/apparmor.d/local/zed`,
+add one line that allows unmounting a ZFS file system at a folder of `.claude/worktrees/`,
+reload the profile,
+and read AppArmor's entries only if a removal was still refused,
+which was not needed.
+[What was seen and how to undo it](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).

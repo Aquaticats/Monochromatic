@@ -758,6 +758,111 @@ pub mod server_connection;
 mod conflict_markers;
 
 /// What:
+///  `watch_cache` holds the copies and rule plans one watch round keeps from the round before,
+/// and the metadata checks that say a copy still holds.
+/// Why:
+///  A round after one change should cost what that change needs,
+/// while `check` and `write` still read everything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchCache { files: Map; dirs: Map; rules: CachedRule[] }
+/// ```
+mod watch_cache;
+
+/// What:
+///  `watch_run` runs one watch round's check or write with the persistent cache.
+/// Why:
+///  Only watch reuses copies and plans between rounds,
+/// while `check` and `write` still read everything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWatchDetailed(request, registry, sink, paths, cache): number
+/// ```
+pub mod watch_run;
+
+/// What:
+///  `real_fs_stamp` holds metadata stamps and stamped reads and listings for watch caching.
+/// Why:
+///  Keeping them in a sibling module keeps `real_fs.rs` under the line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type Stamp = { dev: number; ino: number; mode: number; size: number; mtimeSec: number; mtimeNsec: number; ctimeSec: number; ctimeNsec: number };
+/// ```
+pub mod real_fs_stamp;
+
+/// What:
+///  `watch_reuse_tests` tests cached rule reuse,
+/// metadata guard failures and lost-event rescans.
+/// Why:
+///  Watch rounds save work without ever publishing from a stale copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './watchReuse.test';
+/// ```
+#[cfg(test)]
+#[path = "watch_reuse_tests.rs"]
+mod watch_reuse_tests;
+
+/// What:
+///  `view_cache` holds shared helpers for the cached read and list bodies of `View`.
+/// Why:
+///  It keeps `view.rs` short while the engine serves cached bytes only in watch rounds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // helpers used by the read, list and rule-reuse modules
+/// ```
+mod view_cache;
+
+/// What:
+///  `view_cache_read` holds the cached read body of `View`.
+/// Why:
+///  A watch round serves unchanged bytes from a stamp-checked copy and reads only what changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cached read methods on View
+/// ```
+mod view_cache_read;
+
+/// What:
+///  `view_cache_drift` holds the cached drift observations of `View`.
+/// Why:
+///  Drift checks every planned output while reusing unchanged stamps and digests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cached drift methods on View
+/// ```
+mod view_cache_drift;
+
+/// What:
+///  `view_cache_list` holds the cached list body of `View`.
+/// Why:
+///  A watch round reuses an unchanged listing while a new entry appears when its stamp changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cached list methods on View
+/// ```
+mod view_cache_list;
+
+/// What:
+///  `view_cache_rules` holds the rule-plan reuse and validation of the watch cache.
+/// Why:
+///  A cached rule is replayed only while all its dependency stamps still hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cached rule methods on View
+/// ```
+mod view_cache_rules;
+
+/// What:
 ///  `watch_changes` classifies filesystem events into settled and still-open writes.
 /// Why:
 ///  A half-written source waits for its close;

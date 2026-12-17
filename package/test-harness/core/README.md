@@ -70,6 +70,16 @@ from a symlinked parent such as macOS `/var` to `/private/var`;
 directories created under `scratchRoot()` already have a canonical parent.
 The built artifact is published as `./scratch-root`.
 
+This module deliberately does not call `@monochromatic-dev/scratch-parent`,
+the shipped tool helper:
+a test fixture root must stay outside every checkout,
+honours `MONOCHROMATIC_TEST_SCRATCH`,
+and canonicalises the path,
+while the shipped helper may place a tool's scratch under the nearest project
+`node_modules/.monochromatic`.
+The shipped helper cannot depend on the test harness,
+and this published harness cannot depend on the private scratch-parent package.
+
 ## Process state overrides
 
 `@monochromatic-dev/test-harness-core/process-state` is the Node-only subpath

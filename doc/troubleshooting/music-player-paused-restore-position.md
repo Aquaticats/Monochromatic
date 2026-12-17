@@ -33,3 +33,29 @@ In `5f91db72036` Codex changed the classifier to treat a changed position while 
 The window then reported 1.408 and 4.5 seconds and showed 0:01 and 0:04 with matching slider positions.
 All 38 focused progress tests passed, including the unchanged-position and playing controls.
 The player owns the classification. No upstream filing applies.
+
+## A saved track that no longer opens (2026-12-17T12:21:35-05:00)
+
+During the [decoder recovery check](music-player-repeated-unplayable-notification.md),
+Codex saw a separate defect.
+If the saved MP4 could not open, the existing skip policy selected a 15-second WAV.
+The deck carried the MP4's 97.5-second resume position to that different file.
+
+In `e37a5c05ef5` the restore branch of
+`package/music-player/desktop-app/src/controller/command_dispatch.rs:505`
+checks `self.queue.current_index() == saved_position` with a present saved index before seeking.
+With FFmpeg absent, the alternate track then started paused at zero.
+With FFmpeg available, the MP4 still restored at 97.5 seconds.
+Codex verified both in the isolated desktop and tested the fallback in the controller.
+This record cites no owner acceptance of the build.
+
+## Installed Linux update (2026-12-17T16:16:29-05:00)
+
+The owner authorized interruptions for this session.
+Codex closed the paused 0.1.16 window normally after checking its saved state.
+The session file before and after exit matched byte for byte.
+The desktop launcher started the published 0.1.19 executable.
+The restored window kept the selected track, Repeat mode, screen, size and position.
+The settled `ui_state` now reported 1.408 seconds, matching `position_secs` in the session file.
+The 0.1.16 window had reported zero on that same session.
+Codex verified the restore. This record cites no owner assessment of the desktop update.

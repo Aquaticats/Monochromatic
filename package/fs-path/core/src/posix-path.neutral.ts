@@ -8,6 +8,8 @@
  @module
  */
 
+import { defaultWorkingDirectory, } from './default-working-directory.ts';
+
 //region Shared
 
 /**
@@ -35,6 +37,30 @@ export const sep = '/';
  */
 export function isAbsolute(filePath: string,): boolean {
   return (filePath.length > 0) && (filePath.codePointAt(0,) === SLASH_CODE_POINT);
+}
+
+/**
+ Splits a path into its non-empty segments without resolving dot segments.
+
+ Callers decide whether to resolve first: the host paths resolve so `..`
+ never reaches a handle walk, while a caller that already normalized its
+ path shares the same splitting and drop-empty rule.
+
+ @param filePath - POSIX path text
+
+ @returns non-empty segments in path order
+
+ @example
+ ```ts
+ splitSegments('/repo//pkg/'); // ['repo', 'pkg']
+ splitSegments('/repo/pkg/../mise.toml'); // ['repo', 'pkg', '..', 'mise.toml']
+ ```
+ */
+export function splitSegments(filePath: string,): readonly string[] {
+  return filePath.split('/',)
+    .filter(function nonEmpty(segment,): boolean {
+      return segment !== '';
+    },);
 }
 
 //endregion Shared
@@ -71,7 +97,7 @@ export function normalize(filePath: string,): string {
   /**
    Path segments split on `/`
    */
-  const parts = filePath.split('/',);
+  const parts = splitSegments(filePath,);
   /**
    Stack of resolved segments built by walking the input
    */
@@ -242,29 +268,11 @@ export function join(segments: readonly string[],): string {
 //region resolve
 
 /**
- Working directory used as the base of relative resolution: the process
- working directory where a `process.cwd` function exists (Deno, or a Node
- consumer whose bundler resolved the `default` condition), otherwise `/`.
-
- @returns Absolute base directory
-
- @example
- ```ts
- resolutionBase(); // '/' in a browser
- ```
- */
-function resolutionBase(): string {
-  if (((typeof process) !== 'undefined') && ((typeof process.cwd) === 'function'))
-    return process.cwd();
-  return '/';
-}
-
-/**
  Resolves a sequence of paths to an absolute path.
 
  Processes segments right-to-left: each absolute segment resets the base,
  relative segments prepend to the current result. When no segment is
- absolute, prepends {@link resolutionBase}.
+ absolute, prepends {@link defaultWorkingDirectory}.
 
  @param segments - Path segments to resolve
 
@@ -294,16 +302,24 @@ export function resolve(segments: readonly string[],): string {
   /**
    Joined path built from the relevant segments, dropping empty entries.
    */
-  const partial = relevantSegments
-    .filter(function isNonEmpty(segment,) {
-      return segment !== '';
-    },)
+  /**
+   Relevant segments joined before the shared non-empty split.
+   */
+  const joined = relevantSegments.join('/',);
+  /**
+   Non-empty segments joined into a relative partial path.
+   */
+  const partial = splitSegments(joined,)
     .join('/',);
+  /**
+   Partial path keeping the leading slash when the input was absolute.
+   */
+  const rootedPartial = isAbsolute(joined,) ? `/${partial}` : partial;
 
   /**
    Absolute composition: prepend the base when no segment supplied a root.
    */
-  const composed = absoluteIndex === (-1) ? `${resolutionBase()}/${partial}` : partial;
+  const composed = absoluteIndex === (-1) ? `${defaultWorkingDirectory()}/${partial}` : rootedPartial;
   /**
    Normalized absolute path
    */

@@ -47,17 +47,6 @@ use crate::path::{
     jsonc_key_path,
 };
 /// What:
-///      Import the quoted-text conversion used to read key names.
-/// Why:
-///       Keys are stored as code units,
-///  so a test comparing names converts them explicitly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { unitsToString } from './textUnits';
-/// ```
-use crate::text_units::units_to_string;
-/// What:
 ///      Import the value model and the state lifecycle functions under test.
 /// Why:
 ///       These tests use the same public surface a consumer uses.
@@ -168,7 +157,7 @@ fn lookup_walks_addresses() {
     let mut mixed = jsonc_key_path(["a", "b"]);
     mixed.push(at(1));
     let twenty = jsonc_lookup(&state.root, &mixed).expect("array element");
-    assert_eq!(twenty.number_token(), Some("20"));
+    assert_eq!(twenty.number().expect("a number").spelling(), "20");
     assert!(jsonc_has(&state.root, &jsonc_key_path(["c"])));
     assert!(!jsonc_has(&state.root, &jsonc_key_path(["missing"])));
 }
@@ -221,13 +210,13 @@ fn keys_list_members_in_order() {
     let keys = jsonc_keys(&state.root, &[]).expect("root keys");
     let names: Vec<String> = keys
         .iter()
-        .map(|key| return units_to_string(&key.units).expect("ascii key text"))
+        .map(|key| return key.name.decoded().expect("ascii key text").into_owned())
         .collect();
     assert_eq!(names, ["b", "a", "b"]);
     // A duplicate key resolves to its last member.
     let duplicate =
         jsonc_lookup(&state.root, &jsonc_key_path(["b"])).expect("duplicate key lookup");
-    assert_eq!(duplicate.number_token(), Some("3"));
+    assert_eq!(duplicate.number().expect("a number").spelling(), "3");
     // An array has no keys.
     let array_state = parse_jsonc_edit("[1]").expect("valid array");
     assert!(matches!(
@@ -366,10 +355,10 @@ fn set_and_delete_at_accepted_depth() {
 fn constructors_build_consistent_values() {
     // A quoted token keeps its spelling and decodes its escapes.
     let text = JsoncValue::text_from_token(r#""x\u0041""#).expect("valid quoted token");
-    assert_eq!(text.text_units(), Some([120, 65].as_slice()));
+    assert_eq!(text.text().expect("a text").units(), [120, 65]);
     // Units derive their own legal quoted spelling, including a lone surrogate.
-    let lone = JsoncValue::text_from_units(vec![0xD800]);
-    assert_eq!(lone.text_units(), Some([0xD800].as_slice()));
+    let lone = JsoncValue::text_from_units(&[0xD800]);
+    assert_eq!(lone.text().expect("a text").units(), [0xD800]);
     let emitted = emit_jsonc_value(&lone);
     assert!(
         emitted.contains("\\ud800"),
@@ -377,7 +366,7 @@ fn constructors_build_consistent_values() {
     );
     // A number token is validated and normalized.
     let number = JsoncValue::number_from_token("1.500").expect("valid number token");
-    assert_eq!(number.number_token(), Some("1.500"));
+    assert_eq!(number.number().expect("a number").spelling(), "1.500");
     assert!(
         JsoncValue::number_from_token("01").is_err(),
         "leading zero must be rejected"

@@ -23,6 +23,7 @@ import {
 import type { Project, } from 'typescript/sync';
 
 import { ancestorDirectories, } from './ancestor-directories.ts';
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import { callableReturnsBinding, } from './readonly-returned-binding.ts';
 import { configuredProjectConfigFileName, } from './semantic-file-name.ts';
 import { isWorkspaceSourceFileName, } from './workspace-source-path.ts';
@@ -361,12 +362,11 @@ export function workspaceOrigin({
    Source file inspected through active project metadata.
    */
   const sourceFile = node.getSourceFile();
-  /**
-   Program metadata recognizing the default library, which has no installed-module path.
-   */
-  const { program, } = project;
   return isWorkspaceSourceFileName(sourceFile.fileName,)
-    && (!program.isSourceFileDefaultLibrary(sourceFile,));
+    && (!isDefaultLibraryDeclaration({
+      project,
+      declaration: node,
+    },));
 }
 
 /**

@@ -39,7 +39,6 @@ use monochromatic_jsonc_edit::{
     JsoncValue,
     emit_jsonc_value,
     parse_jsonc,
-    units_to_string,
 };
 
 /// JavaScript's largest safe integer,
@@ -101,7 +100,7 @@ fn entry(
 /// ```
 fn text(value: &str) -> JsoncValue {
     // `.encode_utf16().collect()` gathers the text's UTF-16 units into an owned list.
-    return JsoncValue::text_from_units(value.encode_utf16().collect());
+    return JsoncValue::text_from_units(&value.encode_utf16().collect::<Vec<u16>>());
 }
 
 /// What:
@@ -249,9 +248,8 @@ fn generated_rules_files(
 /// ```ts
 /// // const GENERATOR_POLICY_OPTIONS = readFileSync('.../fuzz_generator_policy_options.txt', 'utf8');
 /// ```
-const GENERATOR_POLICY_OPTIONS: &str = include_str!(
-    "../../cli/src/source_guard/fuzz_generator_policy_options.txt"
-);
+const GENERATOR_POLICY_OPTIONS: &str =
+    include_str!("../../cli/src/source_guard/fuzz_generator_policy_options.txt");
 
 /// What:
 ///  Whether the generator knows one policy option key.
@@ -320,9 +318,7 @@ pub fn generated_config(data: &[u8]) -> GeneratedConfig {
         }
         let mut options: Vec<JsoncEntry> = Vec::<JsoncEntry>::new();
         if descriptor.id == PolicyId::ForbiddenStrings {
-            if (choice / 8) % 2 == 1
-                && generator_knows_option(descriptor.name, "builtinRules")
-            {
+            if (choice / 8) % 2 == 1 && generator_knows_option(descriptor.name, "builtinRules") {
                 let enabled: bool = (choice / 16) % 2 == 1;
                 expected.policies.forbidden_strings.builtin_rules = enabled;
                 options.push(entry("builtinRules", JsoncValue::boolean(enabled)));
@@ -616,18 +612,19 @@ fn check_rejected(message: &str) {
     );
     if entries.len() == 6 {
         assert_eq!(
-            entries[5].key.raw, "\"hint\"",
+            entries[5].key.name.spelling(),
+            "\"hint\"",
             "the sixth member is the hint"
         );
     }
     // The last member is the message; its decoded text must equal the original.
-    let decoded: String = units_to_string(
-        entries[4]
-            .value
-            .text_units()
-            .expect("the message is a string"),
-    )
-    .expect("the message is valid Unicode");
+    let decoded: String = entries[4]
+        .value
+        .text()
+        .expect("the message is a string")
+        .decoded()
+        .expect("the message is valid Unicode")
+        .into_owned();
     assert_eq!(decoded, message);
 }
 

@@ -500,15 +500,11 @@ impl Controller {
                 // this.emit({ kind: "playing", on: false });
                 // ```
                 self.emit(Update::Playing(false));
-                // What:     `if loaded && position > 0.0 { self.seek(position); }`. Jump to
-                //           the saved position if a track loaded. `&&` short-circuits.
-                // Why:      Resume mid-track.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (loaded && position > 0) this.seek(position);
-                // ```
-                if loaded && position > 0.0 {
+                // The saved time belongs only to the chosen file. If it cannot play,
+                // the walk may have selected a different (and much shorter) track.
+                if loaded && position > 0.0 && saved_position.is_some()
+                    && self.queue.current_index() == saved_position
+                {
                     self.seek(position);
                 }
             }

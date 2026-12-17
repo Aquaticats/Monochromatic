@@ -17,33 +17,18 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  errorCodeIn,
+  hasErrorCode,
+} from '@monochromatic-dev/type-guard-core/ts';
 
 /**
- Tells whether a caught value is an error with a named system code.
-
- @param error - caught value
-
- @param codes - codes the caller treats as ordinary
-
- @returns whether the error carries one of those codes
-
- @example
- ```ts
- isErrnoCode({ error: Object.assign(new Error('x'), { code: 'ENOENT', }), codes: ['ENOENT',], },); // true
- ```
+ Codes that mean a process executable link could not be mirrored.
  */
-export function isErrnoCode({
-  error,
-  codes,
-}: Readonly<{
-  error: unknown;
-  codes: readonly string[];
-}>): boolean {
-  return ((typeof error) === 'object') && (error !== null)
-    && ('code' in error)
-    && ((typeof error.code) === 'string')
-    && codes.includes(error.code,);
-}
+const UNMIRRORABLE_LINK_CODES: ReadonlySet<string> = new Set([
+  'ENOENT',
+  'EACCES',
+],);
 
 /**
  Tells whether a path exists.
@@ -64,9 +49,9 @@ export async function probePathExists(path: string,): Promise<boolean> {
     await lstat(path,);
     return true;
   } catch (error) {
-    if (isErrnoCode({
+    if (hasErrorCode({
       error,
-      codes: ['ENOENT',],
+      code: 'ENOENT',
     },)) return false;
     throw error;
   }
@@ -92,9 +77,9 @@ async function symlinkIfAbsent({
   try {
     await lstat(path,);
   } catch (error) {
-    if (isErrnoCode({
+    if (hasErrorCode({
       error,
-      codes: ['ENOENT',],
+      code: 'ENOENT',
     },)) {
       await symlink(
         target,
@@ -122,9 +107,9 @@ async function liveStatOf(pid: number,): Promise<string> {
       'utf8',
     );
   } catch (error) {
-    if (isErrnoCode({
+    if (hasErrorCode({
       error,
-      codes: ['ENOENT',],
+      code: 'ENOENT',
     },)) return '';
     throw error;
   }
@@ -175,9 +160,9 @@ export async function liveDescendantsOf(ancestor: number,): Promise<number[]> {
             return Number.isInteger(child,) && (child > 0);
           },);
       } catch (error) {
-        if (isErrnoCode({
+        if (hasErrorCode({
           error,
-          codes: ['ENOENT',],
+          code: 'ENOENT',
         },)) return [];
         throw error;
       }
@@ -278,12 +263,9 @@ export async function refreshStandInTree({
           ),
         },);
       } catch (error) {
-        if (!isErrnoCode({
+        if (!errorCodeIn({
           error,
-          codes: [
-            'ENOENT',
-            'EACCES',
-          ],
+          codes: UNMIRRORABLE_LINK_CODES,
         },)) throw error;
       }
     })(),

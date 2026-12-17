@@ -6,8 +6,8 @@ import {
 /**
  Node build for `@monochromatic-dev/mcp-mvm`.
 
- Two entries. `index` is the `mvm-mcp` bin, which starts a stdio server loop when
- imported, so a test cannot load it. `exports-for-built-artifact-tests` exists only so
+ Two entries. `index` is the built entry for the source `mvm-mcp` bin, which
+ starts a stdio server loop when imported, so a test cannot load it. `exports-for-built-artifact-tests` exists only so
  the unit tests reach this package's tool entries and response builders through built
  output, as `test-import/require-eventual-artifact` requires, rather than through source.
  */

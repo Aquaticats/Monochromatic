@@ -19,8 +19,11 @@ use crate::event::Event;
 use crate::plan::PlanReport;
 /// Imports `RealState` from `crate::real_fs`.
 use crate::real_fs::RealState;
-/// Imports `Planned` from `crate::view_types`.
-use crate::view_types::Planned;
+/// Imports `Observed` and `Planned` from `crate::view_types`.
+use crate::view_types::{
+    Observed,
+    Planned,
+};
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 
@@ -156,6 +159,9 @@ impl Drift {
 /// function computeDrift(report: PlanReport): Drift[]
 /// ```
 pub fn compute_drift(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnostic> {
+    if report.view.cache.is_some() {
+        return compute_drift_cached(report);
+    }
     let mut drifts: Vec<Drift> = Vec::new();
     // The overlay is copied out first because observing real files below needs the view mutably.
     let mut planned: Vec<(String, Planned)> = Vec::new();
@@ -178,26 +184,27 @@ pub fn compute_drift(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnostic> 
                     rule,
                     reason: DriftReason::Missing,
                     actual: None,
-                    expected: Some(content.clone()),
+                    expected: Some(content.as_ref().clone()),
                 });
             }
             (
                 Planned::File {
                     content,
                     mode,
+                    ..
                 },
                 RealState::File {
                     content: actual,
                     mode: actual_mode,
                 },
             ) => {
-                if &actual != content {
+                if &actual != content.as_ref() {
                     drifts.push(Drift {
                         path,
                         rule,
                         reason: DriftReason::Content,
                         actual: Some(actual),
-                        expected: Some(content.clone()),
+                        expected: Some(content.as_ref().clone()),
                     });
                 } else if mode.is_some() && *mode != Some(actual_mode) {
                     drifts.push(Drift {
@@ -205,7 +212,7 @@ pub fn compute_drift(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnostic> 
                         rule,
                         reason: DriftReason::Mode,
                         actual: Some(actual),
-                        expected: Some(content.clone()),
+                        expected: Some(content.as_ref().clone()),
                     });
                 }
             }
@@ -221,7 +228,7 @@ pub fn compute_drift(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnostic> 
                     rule,
                     reason: DriftReason::ReplaceLink,
                     actual: None,
-                    expected: Some(content.clone()),
+                    expected: Some(content.as_ref().clone()),
                 });
             }
             (
@@ -268,6 +275,135 @@ pub fn compute_drift(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnostic> 
     let directories = report.removed_directories.clone();
     for (path, rule) in directories {
         if report.view.observe_file(&path)? == RealState::Directory {
+            drifts.push(Drift {
+                path,
+                rule,
+                reason: DriftReason::ExtraDirectory,
+                actual: None,
+                expected: None,
+            });
+        }
+    }
+    return Ok(drifts);
+}
+
+/// What:
+///  Compare planned outputs with the cached observations of their real files.
+/// Why:
+///  A watch round after one change should not read every unchanged generated output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function computeDriftCached(report: PlanReport): Drift[]
+/// ```
+fn compute_drift_cached(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnostic> {
+    let mut drifts: Vec<Drift> = Vec::new();
+    let mut planned: Vec<(String, Planned)> = Vec::new();
+    for (path, state) in report.view.overlay() {
+        planned.push((path.clone(), state.clone()));
+    }
+    for (path, state) in planned {
+        let rule = report.owners.get(&path).cloned().unwrap_or_default();
+        let real = report.view.observe_for_drift(&path)?;
+        match (&state, real) {
+            (
+                Planned::File {
+                    content,
+                    ..
+                },
+                Observed::Absent,
+            ) => {
+                drifts.push(Drift {
+                    path,
+                    rule,
+                    reason: DriftReason::Missing,
+                    actual: None,
+                    expected: Some(content.as_ref().clone()),
+                });
+            }
+            (
+                Planned::File {
+                    content,
+                    mode,
+                    digest,
+                },
+                Observed::File {
+                    digest: actual_digest,
+                    mode: actual_mode,
+                },
+            ) => {
+                if &actual_digest != digest {
+                    let actual = report.view.drift_actual_bytes(&path)?;
+                    drifts.push(Drift {
+                        path,
+                        rule,
+                        reason: DriftReason::Content,
+                        actual,
+                        expected: Some(content.as_ref().clone()),
+                    });
+                } else if mode.is_some() && *mode != Some(actual_mode) {
+                    let actual = report.view.drift_actual_bytes(&path)?;
+                    drifts.push(Drift {
+                        path,
+                        rule,
+                        reason: DriftReason::Mode,
+                        actual,
+                        expected: Some(content.as_ref().clone()),
+                    });
+                }
+            }
+            (
+                Planned::File {
+                    content,
+                    ..
+                },
+                Observed::NotAFile(kind),
+            ) => {
+                if kind == "directory" {
+                    let message = format!(
+                        "{path} is a directory where rule {rule} wants a file; remove the directory first"
+                    );
+                    return Err(Diagnostic::new("path-blocked", &message)
+                        .with_path(&path)
+                        .with_rule(&rule));
+                }
+                drifts.push(Drift {
+                    path,
+                    rule,
+                    reason: DriftReason::ReplaceLink,
+                    actual: None,
+                    expected: Some(content.as_ref().clone()),
+                });
+            }
+            (Planned::Removed, Observed::Absent) => {}
+            (Planned::Removed, Observed::File {
+                ..
+            }) => {
+                let actual = report.view.drift_actual_bytes(&path)?;
+                drifts.push(Drift {
+                    path,
+                    rule,
+                    reason: DriftReason::Extra,
+                    actual,
+                    expected: None,
+                });
+            }
+            (Planned::Removed, Observed::NotAFile(kind)) => {
+                if kind != "directory" {
+                    drifts.push(Drift {
+                        path,
+                        rule,
+                        reason: DriftReason::Extra,
+                        actual: None,
+                        expected: None,
+                    });
+                }
+            }
+        }
+    }
+    let directories = report.removed_directories.clone();
+    for (path, rule) in directories {
+        if report.view.observe_file_at_most(&path, u64::MAX)? == RealState::Directory {
             drifts.push(Drift {
                 path,
                 rule,

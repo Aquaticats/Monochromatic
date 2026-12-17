@@ -25,10 +25,8 @@ import {
   isNonNullExpression,
   isObjectLiteralExpression,
   isParenthesizedExpression,
-  isPropertyAssignment,
   isSatisfiesExpression,
   isShorthandPropertyAssignment,
-  isSpreadAssignment,
   isSpreadElement,
   isThisExpression,
 } from 'typescript/ast/is';
@@ -57,6 +55,7 @@ import {
   NO_SLOT_ORIGIN,
   type SlotOrigins,
 } from './effect-summary-model.ts';
+import { propertyValueNodes, } from './object-literal-property-values.ts';
 
 //region Operator and passthrough vocabulary
 // Which operators take their value from either operand, which take it from the
@@ -268,13 +267,7 @@ function provenanceSuccessors({
      * for the argument walk and which this resolver has no node to hand back for. */
     return node.properties
       .flatMap(function packagedValue(property,): readonly Node[] {
-        if (isPropertyAssignment(property,))
-          return [property.initializer,];
-        if (isShorthandPropertyAssignment(property,))
-          return [property.name,];
-        if (isSpreadAssignment(property,))
-          return [property.expression,];
-        return [];
+        return propertyValueNodes({ property, },);
       },);
   if (isArrayLiteralExpression(node,))
     /* Elements for the same reason, with a spread contributing what it spreads.

@@ -101,20 +101,19 @@ use crate::value::{
 
 /// What:
 ///  Begin a value,
-///  either yielding a scalar or pushing one container frame.
+///  either handing a scalar to its container or pushing one container frame.
 /// Why:
 ///  Containers never call this function recursively,
 ///  so stack use stays constant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function beginValue(scanner: Scanner, leading: JsoncComment[], frames: Frame[]): JsoncValue | undefined;
+/// function beginValue(scanner: Scanner, leading: JsoncComment[], frames: Frame[]): void;
 /// ```
 fn begin_value(
     scanner: &mut Scanner<'_>,
     leading: Vec<JsoncComment>,
     frames: &mut Vec<Frame>,
-    delivered: &mut Option<JsoncValue>,
 ) -> Result<(), JsoncParseError> {
     // The first byte of this value; its span starts here, before any consumption below.
     let value_start = scanner.offset;
@@ -142,10 +141,8 @@ fn begin_value(
         return Ok(());
     }
     let kind = if scanner.byte() == Some(b'"') {
-        let (units, raw) = scanner.string()?;
         JsoncKind::Text {
-            units,
-            raw,
+            text: scanner.string()?,
         }
     } else {
         // What: An absent byte gets an invalid-number sentinel, not a false numeric match.
@@ -157,10 +154,8 @@ fn begin_value(
         // ```
         let first = scanner.byte().unwrap_or(0);
         if first == b'-' || first.is_ascii_digit() {
-            let (raw, identity) = scanner.number()?;
             JsoncKind::Number {
-                raw,
-                identity,
+                number: scanner.number()?,
             }
         } else if scanner.source[scanner.offset..].starts_with("true") {
             scanner.offset += 4;
@@ -181,18 +176,16 @@ fn begin_value(
     };
     // A scalar's span is complete the moment its token has been scanned.
     scanner.spans.scalar(value_start, scanner.offset);
-    // What: `Some` hands the completed scalar to the parent in the next loop pass.
-    // Why: A scalar needs no container frame or recursive call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // delivered = { kind, comment: merge(leading) };
-    // ```
-    *delivered = Some(JsoncValue {
-        kind,
-        comment: attach(None, leading),
-    });
-    return Ok(());
+    // A document starts with a container,
+    // so there is always one that this scalar goes into.
+    return receive_child(
+        scanner,
+        frames,
+        JsoncValue {
+            kind,
+            comment: attach(None, leading),
+        },
+    );
 }
 
 /// What:
@@ -243,6 +236,38 @@ fn receive_child(
         Phase::SeparatorOrClose
     });
     return Ok(());
+}
+
+/// What:
+/// Closes the innermost container at its closing bracket
+/// and hands it to the container around it.
+/// `Option<JsoncValue>` is the whole document when there is none around it,
+/// and `None` otherwise.
+/// Why:
+/// A container closes behind a comma as well as behind a value,
+/// and both mean the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closeContainer(scanner: Scanner, frames: Frame[], beforeClose: JsoncComment[]): JsoncValue | undefined;
+/// ```
+fn close_container(
+    scanner: &mut Scanner<'_>,
+    frames: &mut Vec<Frame>,
+    before_close: Vec<JsoncComment>,
+) -> Result<Option<JsoncValue>, JsoncParseError> {
+    // A closing bracket is one byte.
+    scanner.offset += 1;
+    scanner.spans.container_end(scanner.offset);
+    let Some(done) = frames.pop() else {
+        unreachable!("close without frame");
+    };
+    let container = finish(done, before_close);
+    if frames.is_empty() {
+        return Ok(Some(container));
+    }
+    receive_child(scanner, frames, container)?;
+    return Ok(None);
 }
 
 /// What:
@@ -301,23 +326,15 @@ pub fn parse_document<'a>(
         return Err(scanner.error("JSONC document root must be an object or array"));
     }
     let mut frames: Vec<Frame> = Vec::new();
-    let mut delivered: Option<JsoncValue> = None;
-    begin_value(&mut scanner, leading, &mut frames, &mut delivered)?;
-    // What: The loop breaks with one completed root; every pass consumes input or a pending event.
+    begin_value(&mut scanner, leading, &mut frames)?;
+    // What: The loop breaks with one completed root; every pass consumes input.
     // Why: No recursion or retry of the same byte/phase pair is needed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let root: JsoncValue; while (frames.length || delivered) { /* advance */ }
+    // let root: JsoncValue; while (frames.length) { /* advance */ }
     // ```
     let mut root = loop {
-        if let Some(child) = delivered.take() {
-            if frames.is_empty() {
-                break child;
-            }
-            receive_child(&mut scanner, &mut frames, child)?;
-            continue;
-        }
         let Some(phase) = frames.last().map(Frame::phase) else {
             return Err(scanner.error("JSONC root did not complete"));
         };
@@ -335,13 +352,9 @@ pub fn parse_document<'a>(
                 continue;
             }
             if scanner.byte() == Some(top.close_byte()) {
-                let closer = top.close_byte();
-                scanner.consume(closer);
-                scanner.spans.container_end(scanner.offset);
-                let Some(done) = frames.pop() else {
-                    unreachable!("close without frame");
-                };
-                delivered = Some(finish(done, Vec::new()));
+                if let Some(document) = close_container(&mut scanner, &mut frames, Vec::new())? {
+                    break document;
+                }
                 continue;
             }
             return Err(scanner.error("expected comma or container close"));
@@ -350,13 +363,9 @@ pub fn parse_document<'a>(
             unreachable!("item without frame");
         };
         if scanner.byte() == Some(top.close_byte()) {
-            let closer = top.close_byte();
-            scanner.consume(closer);
-            scanner.spans.container_end(scanner.offset);
-            let Some(done) = frames.pop() else {
-                unreachable!("close without frame");
-            };
-            delivered = Some(finish(done, before));
+            if let Some(document) = close_container(&mut scanner, &mut frames, before)? {
+                break document;
+            }
             continue;
         }
         if let Some(Frame::Array {
@@ -367,14 +376,14 @@ pub fn parse_document<'a>(
                 unreachable!("array frame disappeared");
             };
             array_frame.set_phase(Phase::AwaitingChild);
-            begin_value(&mut scanner, before, &mut frames, &mut delivered)?;
+            begin_value(&mut scanner, before, &mut frames)?;
             continue;
         }
         if scanner.byte() != Some(b'"') {
             return Err(scanner.error("expected double-quoted object key"));
         }
         let key_start = scanner.offset;
-        let (units, raw) = scanner.string()?;
+        let name = scanner.string()?;
         scanner.spans.key(key_start, scanner.offset);
         let before_colon = scanner.trivia()?;
         if !scanner.consume(b':') {
@@ -382,8 +391,7 @@ pub fn parse_document<'a>(
         }
         let before_value = scanner.trivia()?;
         let key = JsoncKey {
-            units,
-            raw,
+            name,
             comment: attach(attach(None, before), before_colon),
         };
         let Some(Frame::Record {
@@ -396,7 +404,7 @@ pub fn parse_document<'a>(
         };
         *pending_key = Some(key);
         *record_phase = Phase::AwaitingChild;
-        begin_value(&mut scanner, before_value, &mut frames, &mut delivered)?;
+        begin_value(&mut scanner, before_value, &mut frames)?;
     };
     let trailing = scanner.trivia()?;
     if scanner.offset != source.len() {

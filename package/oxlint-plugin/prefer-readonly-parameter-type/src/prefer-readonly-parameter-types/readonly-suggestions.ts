@@ -15,35 +15,8 @@ import { isArrayTypeNode, } from 'typescript/ast/is';
 import { classifyReadonlyType, } from './readonly-classifier.ts';
 import { readonlyCollectionSuggestions, } from './readonly-collection-suggestions.ts';
 import type { ReadonlySuggestion, } from './readonly-suggestion.ts';
+import { oxlintOffset, } from './semantic-location.ts';
 import { typeFestResolvesFrom, } from './type-fest-reachability.ts';
-
-//region Offset conversion
-// The TypeScript to Oxlint offset conversion every fix range below goes
-// through.
-
-/**
- Converts TypeScript offset to Oxlint offset after BOM stripping.
- 
- @param offset - TypeScript source offset.
- 
- @param hasBOM - Whether Oxlint stripped leading BOM.
- 
- @returns Oxlint source offset.
- */
-function oxlintOffset({
-  offset,
-  hasBOM,
-}: {
-  readonly offset: number;
-  readonly hasBOM: boolean;
-},): number {
-  return hasBOM ? Math.max(
-    0,
-    offset - 1,
-  ) : offset;
-}
-
-//endregion Offset conversion
 
 //region Suggestion text
 // The verified deep-readonly array type, and the `type-fest` `ReadonlyDeep`

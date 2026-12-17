@@ -6,6 +6,7 @@
 
 import type {
   Checker,
+  Project,
   Type,
   TypeReference,
 } from 'typescript/sync';
@@ -16,6 +17,7 @@ import {
   prefixReadonlyClassification,
   type ReadonlyClassification,
 } from './readonly-classification-model.ts';
+import { classifyIndexMember, } from './readonly-index-classification.ts';
 
 //region Collection vocabulary
 // The sentinel for a type this module does not handle, the standard readonly
@@ -61,10 +63,12 @@ type NestedReadonlyClassifier = (type: Type) => ReadonlyClassification;
  */
 function classifyMutableArray({
   checker,
+  project,
   type,
   classify,
 }: {
   readonly checker: Checker;
+  readonly project: Project;
   readonly type: Type;
   readonly classify: NestedReadonlyClassifier;
 }): ReadonlyClassification {
@@ -76,13 +80,13 @@ function classifyMutableArray({
     },),
     ...checker
       .getIndexInfosOfType(type,)
-      .map(function classifyArrayValue(indexInfo,): ReadonlyClassification {
-        return prefixReadonlyClassification({
-          classification: classify(indexInfo.valueType,),
-          segment: {
-            kind: 'index',
-            keyType: checker.typeToString(indexInfo.keyType,),
-          },
+      .map(function classifyMutableArrayIndex(indexInfo,): ReadonlyClassification {
+        return classifyIndexMember({
+          checker,
+          project,
+          indexInfo,
+          classify,
+          reportMutableIndex: false,
         },);
       },),
   ],);
@@ -101,22 +105,24 @@ function classifyMutableArray({
  */
 function classifyReadonlyArray({
   checker,
+  project,
   type,
   classify,
 }: {
   readonly checker: Checker;
+  readonly project: Project;
   readonly type: Type;
   readonly classify: NestedReadonlyClassifier;
 }): ReadonlyClassification {
   return combineClassifications(checker
     .getIndexInfosOfType(type,)
-    .map(function classifyArrayValue(indexInfo,): ReadonlyClassification {
-      return prefixReadonlyClassification({
-        classification: classify(indexInfo.valueType,),
-        segment: {
-          kind: 'index',
-          keyType: checker.typeToString(indexInfo.keyType,),
-        },
+    .map(function classifyReadonlyArrayIndex(indexInfo,): ReadonlyClassification {
+      return classifyIndexMember({
+        checker,
+        project,
+        indexInfo,
+        classify,
+        reportMutableIndex: false,
       },);
     },),);
 }
@@ -242,11 +248,13 @@ function classifyTuple({
  */
 export function classifyReadonlyCollection({
   checker,
+  project,
   type,
   owner,
   classify,
 }: {
   readonly checker: Checker;
+  readonly project: Project;
   readonly type: Type;
   readonly owner: string;
   readonly classify: NestedReadonlyClassifier;
@@ -254,6 +262,7 @@ export function classifyReadonlyCollection({
   if (checker.isArrayType(type,) && (owner === 'Array')) {
     return classifyMutableArray({
       checker,
+      project,
       type,
       classify,
     },);
@@ -269,6 +278,7 @@ export function classifyReadonlyCollection({
   if (owner === 'ReadonlyArray') {
     return classifyReadonlyArray({
       checker,
+      project,
       type,
       classify,
     },);

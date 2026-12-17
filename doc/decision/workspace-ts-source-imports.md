@@ -186,6 +186,10 @@ A built sibling artifact is imported on purpose where a module-level sentinel mu
 
 - `package/logger/core.fuzz` and `package/toml-edit/core.fuzz`:
   their headers state the sidecars exercise the subject's built artifact (issue #1652).
+- `package/toml-edit/core.conformance`:
+  its adapters hand the built package to the upstream `toml-test` runner,
+  as [the decision on testing the TOML editor](toml-edit-fuzzing.md) says.
+  They stood inside the editor's own package until 2026-12-17.
 - `package/kv-store/memoize/src/memoize.unit.test.ts` and `package/kv-store/memoize/src/memoize-async.unit.test.ts`:
   the built memoize artifact imports `@monochromatic-dev/kv-store-core`'s built entry and compares store reads against that entry's `ABSENT` symbol;
   a `/ts` store from source carries a different symbol and type,

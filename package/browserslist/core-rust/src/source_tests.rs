@@ -53,8 +53,8 @@ fn cold_then_warm() {
     assert_eq!(
         registry.requests(),
         vec![
-            "/caniuse-lite/-/caniuse-lite-1.0.30001820.tgz".to_string(),
-            "/node-releases/-/node-releases-2.0.61.tgz".to_string(),
+            "/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz".to_string(),
+            "/node-releases/-/node-releases-2.0.69.tgz".to_string(),
         ]
     );
     let warm = load_data(&lock, &source).expect("warm load");
@@ -72,7 +72,7 @@ fn tarball_urls() {
     let lock = fixture_lock();
     assert_eq!(
         tarball_url("https://registry.npmjs.org", &lock.node_releases),
-        "https://registry.npmjs.org/node-releases/-/node-releases-2.0.61.tgz"
+        "https://registry.npmjs.org/node-releases/-/node-releases-2.0.69.tgz"
     );
 }
 
@@ -100,7 +100,7 @@ fn corrupted_cache_entry_is_refetched() {
 fn tampered_download_is_rejected_and_not_cached() {
     let registry = fixture_registry();
     registry.set_route(
-        "/caniuse-lite/-/caniuse-lite-1.0.30001820.tgz",
+        "/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz",
         200,
         b"evil bytes".to_vec(),
     );
@@ -128,7 +128,7 @@ fn missing_tarball_is_a_network_error() {
         .expect_err("404")
         .to_string();
     assert!(
-        message.contains("caniuse-lite-1.0.30001820.tgz"),
+        message.contains("caniuse-lite-1.0.30001835.tgz"),
         "{message}"
     );
 }
@@ -143,7 +143,7 @@ fn unusable_package_contents_are_reported() {
     let mut lock = fixture_lock();
     let junk = crate::fixture::build_tgz(&[("package/readme", b"hi")]);
     lock.caniuse_lite.integrity = crate::integrity::integrity_of(&junk);
-    registry.set_route("/caniuse-lite/-/caniuse-lite-1.0.30001820.tgz", 200, junk);
+    registry.set_route("/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz", 200, junk);
     let message = load_data(&lock, &source)
         .expect_err("missing files")
         .to_string();

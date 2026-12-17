@@ -12,16 +12,17 @@
 import { join, } from 'node:path';
 import { argv, } from 'node:process';
 import { stat, } from 'node:fs/promises';
+import { averageProcessorsTextOf, } from './busy-program-line.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { SECONDS_PER_MINUTE, } from './overdue-constants.ts';
 import { minutesOf, } from './overdue-line-text.ts';
 import { overdueCallLinesIn, } from './overdue-calls-of-running-runs.ts';
 import { parseCheckInOptions, } from './parse-check-in-options.ts';
 import {
-  type ProcessUnderARun,
-  processesUnder,
-  startProcessTable,
-} from './processes-under-a-pi-run.ts';
+  type ProgramUnderARun,
+  programsUnderARun,
+} from './programs-under-a-pi-run.ts';
+import { startProcessTable, } from './processes-under-a-pi-run.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { latestRunFolderOf, } from './run-folder-of-a-unit.ts';
 import {
@@ -107,40 +108,41 @@ function cutTo({
 
  @param process - the process to describe
 
- @returns the process's number, parent, age, state, kernel wait and command
+ @returns the process's number, parent, age, state, kernel wait, average processors and command
 
  @example
  ```ts
  const shown = processLineOf(process,);
  ```
  */
-function processLineOf(process: ProcessUnderARun,): string {
-  return `  pid ${String(process.pid,)} ppid ${String(process.parentPid,)} ${String(Math.round(process.elapsedSeconds / SECONDS_PER_MINUTE,),)}m ${process.state} wait=${process.waitingIn} ${cutTo({
+function processLineOf(process: ProgramUnderARun,): string {
+  return `  pid ${String(process.pid,)} ppid ${String(process.parentPid,)} ${String(Math.round(process.elapsedSeconds / SECONDS_PER_MINUTE,),)}m ${process.state} wait=${process.waitingIn} ${averageProcessorsTextOf(process.averageProcessors,)} processors on average ${cutTo({
     text: process.command,
     characters: COMMAND_CHARACTERS,
   },)}`;
 }
 
 /**
- Describes the processes under one run.
+ Describes the programs under one run.
 
  @param unit - the run going now
 
- @returns one line per process, oldest first
+ @returns one line per program, oldest first
 
  @example
  ```ts
- const lines = processLinesOf(unit,);
+ const lines = await processLinesOf(unit,);
  ```
  */
-function processLinesOf(unit: RunningPiUnit,): readonly string[] {
+async function processLinesOf(unit: RunningPiUnit,): Promise<readonly string[]> {
   /**
-   Every process under the run, oldest first.
+   Every program under the run, oldest first.
    */
-  const under = processesUnder({
+  const under = (await programsUnderARun({
+    unit,
     table,
-    rootPid: unit.mainPid,
-  },)
+    runsFolder: options.runsFolder,
+  },))
     .toSorted(function oldestFirst(
       left,
       right,
@@ -242,7 +244,7 @@ async function reportOf(unitName: string,): Promise<readonly string[]> {
     return [
       `=== ${unitName}`,
       `up ${minutesOf(unit.elapsedMilliseconds,)} min; main pid ${String(unit.mainPid,)}; no run folder named ${unit.name}-<number> under ${options.runsFolder}`,
-      ...processLinesOf(unit,),
+      ...await processLinesOf(unit,),
     ];
   }
   /**
@@ -257,7 +259,7 @@ async function reportOf(unitName: string,): Promise<readonly string[]> {
     `up ${minutesOf(unit.elapsedMilliseconds,)} min; main pid ${String(unit.mainPid,)}; ${feedFile}`,
     ...await feedLinesOf(feedFile,),
     ...await overdueCallLinesIn(folder,),
-    ...processLinesOf(unit,),
+    ...await processLinesOf(unit,),
   ];
 }
 

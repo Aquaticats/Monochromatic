@@ -249,7 +249,7 @@ fn member<'value>(
     key: &str,
 ) -> Option<&'value JsoncValue> {
     for entry in entries.iter().rev() {
-        if entry.key.units.iter().copied().eq(key.encode_utf16()) {
+        if entry.key.name.is(key) {
             return Some(&entry.value);
         }
     }
@@ -287,7 +287,7 @@ fn dependency_names(
     let mut seen: HashSet<String> = HashSet::with_capacity(fields.len());
     for entry in fields {
         // `String::from_utf16` fails on an unpaired surrogate; `if let Ok` keeps the rest.
-        if let Ok(name) = String::from_utf16(&entry.key.units)
+        if let Ok(name) = entry.key.name.decoded().map(String::from)
             && !seen.contains(&name)
         {
             seen.insert(name.clone());
@@ -339,10 +339,10 @@ pub fn read_manifest_facts(
     let Some(entries) = value.entries() else {
         return Err(shape(path, "is not a JSON object"));
     };
-    let Some(name_units) = member(entries, "name").and_then(JsoncValue::text_units) else {
+    let Some(written_name) = member(entries, "name").and_then(JsoncValue::text) else {
         return Err(shape(path, "has no string \"name\""));
     };
-    let Ok(name) = String::from_utf16(name_units) else {
+    let Ok(name) = written_name.decoded().map(String::from) else {
         return Err(shape(
             path,
             "has a \"name\" holding an unpaired UTF-16 surrogate",
@@ -350,8 +350,8 @@ pub fn read_manifest_facts(
     };
     let version: Option<Vec<u16>> = match member(entries, "version") {
         None => None,
-        Some(found) => match found.text_units() {
-            Some(units) => Some(units.to_vec()),
+        Some(found) => match found.text() {
+            Some(written) => Some(written.units()),
             None => return Err(shape(path, "has a non-string \"version\"")),
         },
     };

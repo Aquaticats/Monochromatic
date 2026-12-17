@@ -7,6 +7,7 @@
 import type { Node, } from 'typescript/ast';
 import type { Project, } from 'typescript/sync';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import type { WritableDeclarationOwner, } from './readonly-classification-model.ts';
 import { isWorkspaceSourceFileName, } from './workspace-source-path.ts';
 
@@ -44,12 +45,10 @@ function writableDeclarationOwner({
    Source containing exact writable declaration.
    */
   const sourceFile = declaration.getSourceFile();
-  /**
-   Program classifying library membership for current source.
-   */
-  const { program, } = project;
-  if (program
-    .isSourceFileDefaultLibrary(sourceFile,))
+  if (isDefaultLibraryDeclaration({
+    project,
+    declaration,
+  },))
     return 'default-library';
   if (!isWorkspaceSourceFileName(sourceFile.fileName,))
     return 'external-library';

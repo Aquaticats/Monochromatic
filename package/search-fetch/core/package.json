@@ -4,7 +4,7 @@
   "description": "Host-neutral search and fetch core: provider fallback, global host blocklist, gh URL routing, and shared tool specs.",
   "type": "module",
   "private": true,
-  "version": "0.0.2",
+  "version": "0.0.3",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {
@@ -26,6 +26,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/named-error-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/scratch-parent": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "nano-spawn": "catalog:",
     "type-fest": "catalog:",

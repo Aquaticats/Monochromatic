@@ -414,7 +414,7 @@ fn report_peeked_measures(
 ) {
     for chunk in tracks.chunks(MEASURE_REPORT_CHUNK) {
         let measures = peek_measures(chunk, &job.cache);
-        (job.sink)(SweepReport::Measures {
+        (job.sink)(SweepReport::Peeked {
             generation: job.generation,
             measures,
         });

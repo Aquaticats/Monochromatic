@@ -45,11 +45,15 @@ use crate::output_scope::{
     select_drifts,
 };
 /// Imports `PlanReport`,
-/// `plan_run` from `crate::plan`.
+/// `plan_run`,
+/// `plan_run_with_cache` from `crate::plan`.
 use crate::plan::{
     PlanReport,
     plan_run,
+    plan_run_with_cache,
 };
+/// Imports `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::WatchCache;
 /// Imports `RuleRegistry` from `crate::registry`.
 use crate::registry::RuleRegistry;
 /// Imports `Rule` from `crate::rule`.
@@ -238,7 +242,7 @@ pub fn load_rules(
 /// ```ts
 /// function emitWarnings(sink: EventSink, report: PlanReport): void
 /// ```
-fn emit_warnings(
+pub(crate) fn emit_warnings(
     sink: &mut dyn EventSink,
     report: &PlanReport,
 ) {
@@ -267,24 +271,113 @@ fn plan_and_diff(
     revalidate: bool,
     outputs: OutputScope,
 ) -> Result<(PlanReport, Vec<Drift>), Diagnostic> {
+    return plan_and_diff_with_cache(root, rules, revalidate, outputs, None);
+}
+
+/// What:
+///  Plan and diff,
+/// handing the watch cache back and forth when one is supplied.
+/// Why:
+///  Watch reuses copies and rule plans between rounds;
+/// `check` and `write` pass no cache and read everything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planAndDiffWithCache(root, rules, revalidate, outputs, cache?: { value: WatchCache }): [PlanReport, Drift[]]
+/// ```
+/// What:
+///  Put the view's cache back where the caller keeps it.
+/// Why:
+///  Every return path keeps the next watch round incremental,
+/// including failures that still leave usable copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function returnCache(cache: { value?: WatchCache }, view: View): void
+/// ```
+fn return_cache(
+    cache: &mut Option<&mut WatchCache>,
+    view: &mut crate::view::View,
+) {
+    if let Some(slot) = cache.as_deref_mut()
+        && let Some(used) = view.take_cache()
+    {
+        *slot = used;
+    }
+}
+
+/// What:
+///  Plan and diff with an optional persistent watch cache.
+/// Why:
+///  Watch keeps copies and rule plans between rounds;
+/// `check` and `write` pass no cache and read everything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planAndDiffWithCache(root, rules, revalidate, outputs, cache?): [PlanReport, Drift[]]
+/// ```
+pub(crate) fn plan_and_diff_with_cache(
+    root: &Path,
+    rules: &[Box<dyn Rule>],
+    revalidate: bool,
+    outputs: OutputScope,
+    mut cache: Option<&mut WatchCache>,
+) -> Result<(PlanReport, Vec<Drift>), Diagnostic> {
     let mut attempts = 0;
+    let mut pending: Option<WatchCache> = match cache.as_deref_mut() {
+        Some(slot) => Some(std::mem::take(slot)),
+        None => None,
+    };
     loop {
-        let mut report = plan_run(root, rules);
+        let mut report = match pending.take() {
+            Some(value) => plan_run_with_cache(root, rules, Some(value)),
+            None => plan_run(root, rules),
+        };
         attempts += 1;
         if !report.errors.is_empty() {
+            return_cache(&mut cache, &mut report.view);
             return Ok((report, Vec::new()));
         }
-        let all_drifts = compute_drift(&mut report)?;
+        let all_drifts = match compute_drift(&mut report) {
+            Ok(value) => value,
+            Err(error) => {
+                return_cache(&mut cache, &mut report.view);
+                return Err(error);
+            }
+        };
         // The scope filter reads `.gitignore` files through the view, before the revalidation below, so those reads are checked too.
-        let drifts = select_drifts(&mut report.view, all_drifts, outputs)?;
-        if !revalidate {
+        let drifts = match select_drifts(&mut report.view, all_drifts, outputs) {
+            Ok(value) => value,
+            Err(error) => {
+                return_cache(&mut cache, &mut report.view);
+                return Err(error);
+            }
+        };
+        let changed = if revalidate {
+            match report.view.changed_paths() {
+                Ok(value) => value,
+                Err(error) => {
+                    return_cache(&mut cache, &mut report.view);
+                    return Err(error);
+                }
+            }
+        } else {
+            Vec::new()
+        };
+        if changed.is_empty() {
+            return_cache(&mut cache, &mut report.view);
             return Ok((report, drifts));
         }
-        let changed = report.view.changed_paths()?;
-        if changed.is_empty() {
-            return Ok((report, drifts));
+        if let Some(mut used) = report.view.take_cache() {
+            used.clear_all();
+            pending = Some(used);
         }
         if attempts >= REPLAN_LIMIT {
+            if let Some(slot) = cache.as_deref_mut()
+                && let Some(used) = pending.take()
+            {
+                *slot = used;
+            }
             let message = format!(
                 "{} changed while the plan was being built, {attempts} times in a row",
                 changed.join(", ")

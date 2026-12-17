@@ -333,14 +333,21 @@ fn the_test_tasks_script() -> String {
     let closes: usize = section[opens..]
         .find("\n'''")
         .expect("the closing ''' of the test task's program");
-    // What:     The borrowed slice is copied into an owned `String`.
-    // Why:      The returned value outlives the file's text, which is dropped when this function returns.
+    // What:     Every line is kept but those that hold nothing but a `{{vars.NAME}}` placeholder, and the kept lines are
+    //           joined into an owned `String`.
+    // Why:      mise fills those placeholders in before it starts the program.
+    //           They guard the words a person adds after the task's name, and a control adds none.
+    //           Handed to Node as they stand, they are code that ends with an error.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return section.slice(opens, opens + closes);
+    // return section.slice(opens, opens + closes).split('\n').filter((line) => !/^{{vars\..*}}$/.test(line)).join('\n');
     // ```
-    return section[opens..opens + closes].to_string();
+    return section[opens..opens + closes]
+        .lines()
+        .filter(|line| return !(line.starts_with("{{vars.") && line.ends_with("}}")))
+        .collect::<Vec<&str>>()
+        .join("\n");
 }
 
 /// What:

@@ -58,7 +58,6 @@ use monochromatic_jsonc_edit::{
     JsoncEntry,
     JsoncValue,
     parse_jsonc,
-    units_to_string,
 };
 /// Import the linter's finding model and the two results of one in-process run.
 use monochromatic_lint::diagnostic::{
@@ -91,9 +90,7 @@ fn members<'a>(
 ) -> Vec<&'a JsoncValue> {
     let mut found: Vec<&'a JsoncValue> = Vec::new();
     for entry in entries {
-        if let Ok(name) = units_to_string(&entry.key.units)
-            && name == key
-        {
+        if entry.key.name.is(key) {
             found.push(&entry.value);
         }
     }
@@ -115,7 +112,7 @@ fn only<'a>(
 
 /// The valid text of a string value.
 fn text(value: &JsoncValue) -> Option<String> {
-    return units_to_string(value.text_units()?).ok();
+    return value.text()?.decoded().ok().map(String::from);
 }
 
 /// The ways a generated finding can break the contract,

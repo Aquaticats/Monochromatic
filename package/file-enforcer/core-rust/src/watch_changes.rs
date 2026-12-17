@@ -24,6 +24,7 @@ use notify::event::{
     CreateKind,
     EventKind,
     ModifyKind,
+    RemoveKind,
     RenameMode,
 };
 /// Imports `BTreeSet` from `std::collections`.
@@ -31,8 +32,12 @@ use notify::event::{
 /// `Set`,
 /// iterated in order).
 use std::collections::BTreeSet;
-/// Imports `Path` from `std::path`.
-use std::path::Path;
+/// Imports `Path`,
+/// `PathBuf` from `std::path`.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Whether a path is a regular file right now,
@@ -131,20 +136,23 @@ pub fn collect_changed(
     changed: &mut BTreeSet<String>,
     pending: &mut BTreeSet<String>,
     announced: &mut BTreeSet<String>,
-) {
-    // What: `let Ok(event) = received else { return };` binds the event or returns on a watcher error.
-    // Why: A watcher error carries no path to classify.
-    let Ok(event) = received else { return };
+) -> bool {
+    // What: `let Ok(event) = received else { return false };` binds the event or says no rescan is needed.
+    // Why: A watcher error carries no path to classify and no lost-event flag.
+    let Ok(event) = received else { return false };
+    if event.need_rescan() {
+        return true;
+    }
     // notify reports both halves of one rename and then a third `Both` event with the same cookie;
     // ignoring the pair summary leaves one change per path and one watch cycle per save.
     if matches!(event.kind, EventKind::Modify(ModifyKind::Name(RenameMode::Both))) {
-        return;
+        return false;
     }
     // Reading a file is an access event; the run itself reads files, so counting accesses would loop forever.
     // A close after writing is the one access event that proves the writer finished.
     match event.kind {
         EventKind::Access(AccessKind::Close(AccessMode::Write)) => {}
-        EventKind::Access(_) => return,
+        EventKind::Access(_) => return false,
         _ => {}
     }
     for path in event.paths {
@@ -174,4 +182,48 @@ pub fn collect_changed(
             changed.insert(key);
         }
     }
+    return false;
+}
+
+/// What:
+///  Whether one received event means the watch lost events or a watched directory was replaced.
+/// Why:
+///  A queue overflow or a folder moved away and recreated leaves cached copies and registrations untrustworthy,
+/// so the round must read everything again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function needsFullRescan(received, watched: Set<string>): boolean {
+///   if (!received.ok) return false;
+///   const event = received.ok;
+///   if (event.needRescan()) return true;
+///   return event.paths.some((path) => watched.has(path) && isDirectoryChange(event.kind));
+/// }
+/// ```
+pub fn needs_full_rescan(
+    received: &Result<notify::Event, notify::Error>,
+    watched: &BTreeSet<PathBuf>,
+) -> bool {
+    let Ok(event) = received else {
+        return false;
+    };
+    if event.need_rescan() {
+        return true;
+    }
+    let directory_kind = matches!(
+        &event.kind,
+        EventKind::Remove(RemoveKind::Folder)
+            | EventKind::Create(CreateKind::Folder)
+            | EventKind::Modify(ModifyKind::Name(_))
+            | EventKind::Other
+    );
+    if !directory_kind {
+        return false;
+    }
+    for path in &event.paths {
+        if watched.contains(path) {
+            return true;
+        }
+    }
+    return false;
 }

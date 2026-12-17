@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "android-exempt-unused": "dist/final/node/index.mjs"
+    "android-exempt-unused": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "android-exempt-unused": "dist/final/node/index.published.mjs"
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
@@ -20,7 +25,7 @@
     "@monochromatic-dev/named-error-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

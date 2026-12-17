@@ -59,13 +59,11 @@ fn write(
 ) {
     match &value.kind {
         JsoncKind::Text {
-            units,
-            ..
-        } => output.push_str(encode_quoted(units).as_str()),
+            text,
+        } => output.push_str(encode_quoted(&text.units()).as_str()),
         JsoncKind::Number {
-            raw,
-            ..
-        } => output.push_str(raw.as_str()),
+            number,
+        } => output.push_str(number.spelling()),
         JsoncKind::Boolean {
             value: flag,
         } => {
@@ -102,7 +100,7 @@ fn write(
             output.push_str("{\n");
             for (index, entry) in entries.iter().enumerate() {
                 indent(output, depth + 1);
-                output.push_str(encode_quoted(&entry.key.units).as_str());
+                output.push_str(encode_quoted(&entry.key.name.units()).as_str());
                 output.push_str(": ");
                 write(&entry.value, depth + 1, output);
                 if index + 1 < entries.len() {

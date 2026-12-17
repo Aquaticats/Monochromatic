@@ -10,7 +10,8 @@
  in summed resident memory, or in the age of a hook run; and when the host's memory is short. Each alert is one line in the
  journal, and one desktop notification goes out for each episode, so a person who is not reading the journal learns of it.
 
- Nothing here ends, signals or steers a process: this round sees and tells.
+ A Claude session's processes are only read and told about here; the Pants daemon watch in this pass also ends an idle
+ `pantsd` after ten minutes (`src/pantsd-idle-stop.ts`).
 
  @module
  */
@@ -26,6 +27,7 @@ import {
 import { pathExists, } from './files.ts';
 import { watchHookRuns, } from './hook-run-watch.ts';
 import { readMemoryTaken, } from './memory-taken.ts';
+import { stopIdlePantsDaemons, } from './pantsd-idle-stop.ts';
 import {
   descendantsOf,
   isClaudeSession,
@@ -70,6 +72,7 @@ export const INITIAL_SESSION_WATCH: SessionWatchState = {
   memory: QUIET,
   toldCannotTell: false,
   hookRuns: {},
+  pantsdIdle: {},
 };
 
 /**
@@ -149,6 +152,8 @@ export function endedAlertingLines({
 
  @param notify - channel the desktop is told through; a pass never waits for it
 
+ @param now - current time in milliseconds, used to time idle Pants daemons
+
  @returns the state for the next pass
 
  @throws Error when the process table or `meminfo` cannot be read; the caller logs that and keeps the cap, the weights and the
@@ -156,7 +161,7 @@ export function endedAlertingLines({
 
  @example
  ```ts
- state.sessionWatch = await watchSessionsAndMemory({ state: state.sessionWatch, paths, limits, ending, l, notify, },);
+ state.sessionWatch = await watchSessionsAndMemory({ state: state.sessionWatch, paths, limits, ending, l, notify, now, },);
  ```
  */
 export async function watchSessionsAndMemory({
@@ -166,6 +171,7 @@ export async function watchSessionsAndMemory({
   ending,
   l,
   notify,
+  now,
 }: Readonly<{
   state: SessionWatchState;
   paths: Paths;
@@ -173,6 +179,7 @@ export async function watchSessionsAndMemory({
   ending: HookRunEnding;
   l: Logger;
   notify: NotifyDesktop;
+  now: number;
 }>,): Promise<SessionWatchState> {
   /**
    Logger tagged with this function.
@@ -368,6 +375,14 @@ export async function watchSessionsAndMemory({
       ending,
       l: sl,
       claimsDir: paths.hookClaimsDir,
+    },),
+    pantsdIdle: await stopIdlePantsDaemons({
+      table,
+      procRoot: paths.procRoot,
+      state: state.pantsdIdle,
+      now,
+      ending,
+      l: sl,
     },),
   };
 }

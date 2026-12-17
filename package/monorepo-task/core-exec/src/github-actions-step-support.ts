@@ -11,8 +11,6 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
 import {
   access,
   appendFile,
@@ -20,48 +18,23 @@ import {
   readFile,
   stat,
 } from 'node:fs/promises';
-import { constants, } from 'node:os';
 
-//region Ending a step with a given status
+import { StepExitError, } from './github-actions-step-support-program.ts';
 
-/**
- Thrown to end a step with a status, the way `exit N` ends a shell step; {@link runStep} turns it into the exit status.
+export {
+  COMMAND_NOT_FOUND_STATUS,
+  runProgram,
+  runProgramOrEnd,
+  StepExitError,
+  type ProgramRequest,
+  type ProgramResult,
+} from './github-actions-step-support-program.ts';
 
- @example
- ```ts
- throw new StepExitError(1,);
- ```
- */
-export class StepExitError extends Error {
-  /**
-   The exit status the step ends with.
-   */
-  readonly status: number;
 
-  /**
-   Creates the ending.
-
-   @param status - The exit status the step ends with
-   */
-  constructor(status: number,) {
-    super(`The step ends with status ${String(status,)}.`,);
-    this.name = 'StepExitError';
-    this.status = status;
-  }
-}
+//region Running a step
 
 /**
- Exit status of a program the shell cannot find, which `bash` reports as 127.
- */
-export const COMMAND_NOT_FOUND_STATUS = 127;
-
-/**
- Added to a signal number to make the status a shell reports for a program a signal ended.
- */
-const SIGNAL_STATUS_BASE = 128;
-
-/**
- Runs a step's work, then sets the process exit status; a thrown {@link StepExitError} sets its own status, any other error
+ Runs a step's work, then sets the process exit status; a thrown `StepExitError` sets its own status, any other error
  prints its message to standard error and sets status 1.
 
  @param work - The step's whole work
@@ -88,7 +61,7 @@ export async function runStep(work: () => Promise<void>,): Promise<void> {
   }
 }
 
-//endregion Ending a step with a given status
+//endregion Running a step
 
 //region Printing, like `echo`
 
@@ -359,7 +332,8 @@ export function rawJsonTextOrEmpty(value: unknown,): string {
 }
 
 /**
- Finds where trailing line breaks start.
+ Finds where trailing line breaks start, treating both `\n` and `\r\n` endings as line breaks so a Windows program's
+ output never leaves a carriage return behind.
 
  @param text - Captured output
 
@@ -375,13 +349,16 @@ function endBeforeTrailingLineBreaks(text: string,): number {
    Index just past the last character that is not a line break, found by walking back from the end.
    */
   let end = text.length;
-  while ((end > 0) && (text[end - 1] === '\n'))
+  while ((end > 0) && (text[end - 1] === '\n')) {
     end -= 1;
+    if ((end > 0) && (text[end - 1] === '\r'))
+      end -= 1;
+  }
   return end;
 }
 
 /**
- Drops the line breaks at the end of captured output, as `$(...)` does.
+ Drops the line breaks at the end of captured output, as `$(...)` does, for both Unix and Windows line endings.
 
  @param text - Captured output
 
@@ -536,190 +513,3 @@ export async function readTextIfPresent(path: string,): Promise<string> {
 }
 
 //endregion Looking at paths, like `[ -e ]`, `[ -f ]` and `[ -x ]`
-
-//region Running programs
-
-/**
- What a program run left behind.
- */
-export type ProgramResult = {
-  /**
-   Exit status; 127 when the program could not be started, 128 plus the signal number when a signal ended it.
-   */
-  readonly status: number;
-  /**
-   Standard output, when it was captured rather than passed through to the step's own output; otherwise empty.
-   */
-  readonly stdout: string;
-  /**
-   The error code that kept the program from starting at all, as `ENOENT` for a program `PATH` does not hold and `E2BIG`
-   for an argument list the kernel refused, or nothing when it started.
-   */
-  readonly startErrorCode?: string;
-};
-
-/**
- What to run: the program, its arguments, where, and what to give and keep.
- */
-export type ProgramRequest = {
-  /**
-   Program name, found on `PATH`, or a path.
-   */
-  readonly file: string;
-  /**
-   Arguments, passed as they are with no shell between.
-   */
-  readonly args: readonly string[];
-  /**
-   Text for the program's standard input; the program gets no standard input when it is left out.
-   */
-  readonly input?: string;
-  /**
-   Whether to return standard output instead of printing it.
-   */
-  readonly captureStdout?: boolean;
-  /**
-   Directory to run in.
-   */
-  readonly cwd: string;
-  /**
-   Whether a program that could not be started is reported as an error annotation; a caller that reads the failure code
-   itself passes false and says its own line.
-   */
-  readonly reportStartFailure?: boolean;
-};
-
-/**
- Runs a program and waits for it.
-
- Standard error always passes through to the step's own. Standard output passes through unless `captureStdout` is set,
- which is `$(...)`. A program that cannot be started prints a message naming it and gives status 127, like `bash`.
-
- @param file - Program name, found on `PATH`, or a path
-
- @param args - Arguments, passed as they are with no shell between
-
- @param input - Text for the program's standard input; the program gets no standard input when it is left out
-
- @param captureStdout - Whether to return standard output instead of printing it
-
- @param cwd - Directory to run in
-
- @param reportStartFailure - Whether a program that could not be started is reported as an error annotation
-
- @returns The status and, when captured, the standard output
-
- @example
- ```ts
- const { status, } = await runProgram({ file: 'tar', args: ['--version',], cwd: process.cwd(), },);
- ```
- */
-export async function runProgram(
-  {
-    file,
-    args,
-    input,
-    captureStdout = false,
-    cwd,
-    reportStartFailure = true,
-  }: ProgramRequest,
-): Promise<ProgramResult> {
-  /**
-   The child, with standard error always shared with the step.
-   */
-  const child = spawn(
-    file,
-    [...args,],
-    {
-      cwd,
-      stdio: [
-        input === undefined ? 'ignore' : 'pipe',
-        captureStdout ? 'pipe' : 'inherit',
-        'inherit',
-      ],
-    },
-  );
-  /**
-   Pieces of captured standard output.
-   */
-  const pieces: string[] = [];
-  child.stdout
-    ?.setEncoding('utf8',)
-    .on(
-    'data',
-    function collectStdout(chunk: string,) {
-      pieces.push(chunk,);
-    },
-    );
-  // A child that exits before it reads its input closes the pipe; its own status is what the step reports.
-  child.stdin
-    ?.on(
-    'error',
-    function ignoreClosedInput() {
-        // Nothing to do: the status below says how the child ended.
-    },
-    )
-    .end(input,);
-  try {
-    /**
-     How the child ended.
-     */
-    await once(
-      child,
-      'close',
-    );
-    if (child.exitCode === null)
-      return {
-        status: SIGNAL_STATUS_BASE + (constants.signals[child.signalCode ?? 'SIGTERM'] ?? 0),
-        stdout: pieces.join('',),
-      };
-    return {
-      status: child.exitCode,
-      stdout: pieces.join('',),
-    };
-  }
-  catch (error) {
-    // `once` rejects when the program could not be started (a missing file, no permission to run it, an argument list the
-    // kernel refused), and the error's own `code` says which.
-    /**
-     The error code of a program that never started, when the failure carries one.
-     */
-    const startErrorCode = ((typeof error) === 'object') && (error !== null)
-      && ('code' in error)
-      && ((typeof error.code) === 'string')
-      ? error.code
-      : undefined;
-    if (reportStartFailure) {
-      process.stderr
-        .write(`::error::The program ${file} could not be started (${String(error,)}). Install it on the runner or put it on PATH before this step; the step ends with status ${String(COMMAND_NOT_FOUND_STATUS,)}, as a shell does for a missing command.\n`,);
-    }
-    return {
-      status: COMMAND_NOT_FOUND_STATUS,
-      stdout: '',
-      ...(startErrorCode === undefined ? {} : { startErrorCode, }),
-    };
-  }
-}
-
-/**
- Runs a program and ends the step with its status when that is not 0, like a command under `set -e`.
-
- @param request - What {@link runProgram} takes; the program's standard output passes through to the step
-
- @throws {@link StepExitError} With the program's own status when it is not 0
-
- @example
- ```ts
- await runProgramOrEnd({ file: 'podman', args: ['--version',], cwd: process.cwd(), },);
- ```
- */
-export async function runProgramOrEnd(request: ProgramRequest,): Promise<void> {
-  /**
-   What the program left.
-   */
-  const { status, } = await runProgram(request,);
-  if (status !== 0)
-    throw new StepExitError(status,);
-}
-
-//endregion Running programs

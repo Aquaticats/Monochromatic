@@ -157,22 +157,22 @@ fn esr_uses_the_locked_major() {
 /// The committed revision selects the values the spec records for it.
 #[test]
 fn committed_revision_values() {
-    let real = BrowserData::from_files(fixture_files("153.6.0esr")).expect("assembles");
+    let real = BrowserData::from_files(fixture_files("153.9.0esr")).expect("assembles");
     assert_eq!(
         last_version(Browser::Chrome, &real).expect("chrome"),
-        vec!["chrome 156"]
+        vec!["chrome 159"]
     );
     assert_eq!(
         last_version(Browser::ChromeAndroid, &real).expect("and_chr"),
-        vec!["and_chr 156"]
+        vec!["and_chr 159"]
     );
     assert_eq!(
         last_version(Browser::Android, &real).expect("android"),
-        vec!["android 156"]
+        vec!["android 159"]
     );
     assert_eq!(
         last_version(Browser::FirefoxAndroid, &real).expect("and_ff"),
-        vec!["and_ff 159"]
+        vec!["and_ff 162"]
     );
     let node = last_node_major(&real).expect("node");
     assert_eq!(node.first().map(String::as_str), Some("node 26.0.0"));

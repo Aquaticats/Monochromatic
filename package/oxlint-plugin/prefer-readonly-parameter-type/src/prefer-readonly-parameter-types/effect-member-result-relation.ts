@@ -21,6 +21,7 @@ import {
   TypeFlags,
 } from 'typescript/sync';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import {
   memberCallReceiver,
   NO_MEMBER_RECEIVER,
@@ -57,7 +58,7 @@ export const RESULT_NOT_RECEIVER_STATE: unique symbol = Symbol(
  nullish unions, and the distinction carries meaning here: a call that resolved to
  nothing is a different fact from one whose member has no verified relation.
  */
-const NOT_DEFAULT_LIBRARY_MEMBER: unique symbol = Symbol(
+export const NOT_DEFAULT_LIBRARY_MEMBER: unique symbol = Symbol(
   'call selected no default-library interface member',
 );
 
@@ -158,7 +159,7 @@ function resultIsHeldState({
 /**
  One default-library interface member a call resolved to.
  */
-type DefaultLibraryMember = {
+export type DefaultLibraryMember = {
   readonly ownerName: string;
   readonly memberName: string;
 };
@@ -179,7 +180,7 @@ type DefaultLibraryMember = {
  defaultLibraryMember({ project, checker, call });
  ```
  */
-function defaultLibraryMember({
+export function defaultLibraryMember({
   project,
   checker,
   call,
@@ -197,9 +198,10 @@ function defaultLibraryMember({
   if ((declaration === undefined)
     || (!isMethodSignatureDeclaration(declaration,))
     || (!isIdentifier(declaration.name,))
-    || (!project
-      .program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return NOT_DEFAULT_LIBRARY_MEMBER;
   /**
    Interface declaring the selected method.

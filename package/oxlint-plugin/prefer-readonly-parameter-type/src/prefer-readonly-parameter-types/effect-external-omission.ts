@@ -9,6 +9,8 @@
  @module
  */
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import {
   areOmissionReasons,
   type EffectSummaryOmissionReason,
@@ -16,7 +18,6 @@ import {
 import {
   isCacheString,
   isIndex,
-  isRecord,
   MAX_CALLABLE_ARITY,
 } from './effect-summary-cache-primitive.ts';
 

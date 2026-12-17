@@ -5,7 +5,12 @@
   "type": "module",
   "private": true,
   "bin": {
-    "build-and-import": "dist/final/node/build-and-import.mjs"
+    "build-and-import": "src/build-and-import.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "build-and-import": "dist/final/node/build-and-import.published.mjs"
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
@@ -21,7 +26,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.5",
+  "version": "0.0.6",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

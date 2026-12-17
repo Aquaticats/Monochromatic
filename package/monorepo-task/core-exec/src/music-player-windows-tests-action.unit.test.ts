@@ -1,0 +1,557 @@
+/**
+ Exercises `music-player-windows-tests-action.ts` through subprocesses with stand-in Windows tools and the real file
+ tools of the disposable runner.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  access,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { constants as fileConstants, } from 'node:fs';
+import { join, } from 'node:path';
+
+import { createHash, } from 'node:crypto';
+
+import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
+import { writeScript, } from './github-actions-step-fixture-process.ts';
+import { createStepFixture, type StepRun, } from './github-actions-step-fixture.ts';
+
+/**
+ The Windows tests action step program under test.
+ */
+const PROGRAM = join(import.meta.dirname, 'music-player-windows-tests-action.ts',);
+
+/**
+ Builds a stand-in program source that records its arguments and runs a body.
+
+ @param name - Record basename
+
+ @param body - Extra Node source
+
+ @returns The stand-in source
+ */
+function recorder(name: string, body: string,): string {
+  return `
+const fs = require('node:fs');
+const path = require('node:path');
+fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${name}.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
+${body}
+`;
+}
+
+/**
+ Reads a file that may be absent.
+
+ @param path - File to read
+
+ @returns Its text, or an empty string when the file is absent
+
+ @throws When reading fails for a reason other than absence
+ */
+async function readOrEmpty(path: string,): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    if (!(Error.isError(error,)))
+      throw error;
+    return '';
+  }
+}
+
+
+/**
+ Reads a record file's JSON lines.
+
+ @param fixture - The disposable runner
+
+ @param name - Record basename
+
+ @returns One parsed value per line
+ */
+async function recordsOf(
+  fixture: Awaited<ReturnType<typeof createStepFixture>>,
+  name: string,
+): Promise<readonly unknown[]> {
+  /**
+   The record file text.
+   */
+  const text = await readOrEmpty(join(fixture.records, `${name}.jsonl`,),);
+  return text.split('\n',)
+    .filter(function isLine(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parse(line: string,): unknown {
+      return JSON.parse(line,) as unknown;
+    },);
+}
+
+/**
+ Whether a path exists.
+
+ @param path - Path to test
+
+ @returns True when it exists
+ */
+async function exists(path: string,): Promise<boolean> {
+  try {
+    await access(path, fileConstants.F_OK,);
+    return true;
+  }
+  catch (error) {
+    if (!(Error.isError(error,)))
+      throw error;
+    return false;
+  }
+}
+
+/**
+ Runs one Windows-tests subcommand.
+
+ @param fixture - The disposable runner
+
+ @param step - Subcommand name
+
+ @param extra - Environment variables for the step
+
+ @returns What the step left
+ */
+async function runWindows(
+  {
+    fixture,
+    step,
+    extra = {},
+  }: {
+    readonly fixture: Awaited<ReturnType<typeof createStepFixture>>;
+    readonly step: string;
+    readonly extra?: Readonly<Record<string, string>>;
+  },
+): Promise<StepRun> {
+  return await fixture.run({
+    command: [process.execPath, PROGRAM, step,],
+    env: extra,
+  },);
+}
+
+/**
+ Writes the desktop manifest and debug executable a Windows step checks.
+
+ @param checkout - The disposable checkout
+
+ @param target - The target triple
+
+ @returns The executable's path
+ */
+async function prepareWindowsApp(checkout: string, target: string,): Promise<string> {
+  /**
+   The desktop package folder.
+   */
+  const app = join(checkout, 'package/music-player/desktop-app',);
+  await mkdir(join(app, 'fixture',), { recursive: true, },);
+  await writeFile(join(app, 'Cargo.toml',), '[package]\nname = "music-player"\nversion = "1.2.3"\n',);
+  /**
+   The debug executable path the old step expected.
+   */
+  const exe = join(app, `target/${target}/debug/music-player.exe`,);
+  await mkdir(join(exe, '..',), { recursive: true, },);
+  return exe;
+}
+
+await describe({
+  name: 'music player windows tests action step program',
+  children: [
+    it({
+      name: 'install-nextest checks the archive SHA-256 before unpacking and appends path and ready marker',
+      fn: async function installsNextest() {
+        await using fixture = await createStepFixture();
+        const archive = await fixture.makeArchive({
+          name: 'cargo-nextest-0.9.148-x86_64-pc-windows-msvc.tar.gz',
+          top: '',
+          members: { 'cargo-nextest.exe': 'binary\n', },
+        },);
+        const url = 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/cargo-nextest-0.9.148-x86_64-pc-windows-msvc.tar.gz';
+        await fixture.answerCurl([{ urlIncludes: url, status: 200, bodyFile: archive.path, },],);
+        await fixture.writeProgram({
+          name: 'cygpath',
+          source: String.raw`process.stdout.write("C:\\runner\\nextest\n");`,
+        },);
+        const snapshot = { RUNNER_TEMP: fixture.runnerTemp, };
+        const extra = {
+          ...snapshot,
+          NEXTEST_TARGET: 'x86_64-pc-windows-msvc',
+          NEXTEST_SHA256: archive.sha256,
+          NEXTEST_VERSION: '0.9.148',
+        };
+        const run = await runWindows({ fixture, step: 'install-nextest', extra, },);
+        expect(run.status,).toBe(0,);
+        expect(run.githubPath,).toBe('C:\\runner\\nextest\n',);
+        expect(run.githubEnv,).toBe(`PLAYER_NEXTEST_READY=${archive.sha256}\n`,);
+        expect(
+          await exists(join(fixture.runnerTemp, 'nextest/cargo-nextest.exe',),),
+        ).toBe(true,);
+        const wrong = await runWindows({
+          fixture,
+          step: 'install-nextest',
+          extra: { ...extra, NEXTEST_SHA256: createHash('sha256',).update('wrong',).digest('hex',), },
+        },);
+        expect(wrong.status,).toBe(1,);
+        expect(wrong.githubPath,).toBe('',);
+        expect(wrong.githubEnv,).toBe('',);
+      },
+    },),
+    it({
+      name: 'report-cache prints the cache lines, writes the summary and reports the restored sizes',
+      fn: async function reportsCache() {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({
+          name: 'du',
+          source: recorder('du', 'process.exit(0);',),
+        },);
+        const run = await runWindows({
+          fixture,
+          step: 'report-cache',
+          extra: {
+            EXACT: 'true',
+            MATCHED: 'm',
+            MSYS2_EXACT: 'false',
+            FLAVOR: 'gnu',
+            JOB_NAME: 'msvc-x64',
+            HOME: fixture.root,
+          },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toBe('cargo and target cache: exact hit\nmsys2 package cache exact hit: false\n',);
+        expect(run.githubSummary,).toBe('### msvc-x64\n- cargo and target cache: exact hit\n',);
+        expect(await recordsOf(fixture, 'du',),).toEqual([[
+          '-sh',
+          `${fixture.root}/.cargo/registry`,
+          `${fixture.root}/.cargo/git`,
+          'package/music-player/desktop-app/target',
+        ],],);
+        const miss = await runWindows({
+          fixture,
+          step: 'report-cache',
+          extra: {
+            EXACT: 'false',
+            MATCHED: '',
+            FLAVOR: 'msvc',
+            JOB_NAME: 'msvc-x64',
+            HOME: fixture.root,
+          },
+        },);
+        expect(miss.stdout,).toBe('cargo and target cache: miss\n',);
+      },
+    },),
+    describe({
+      name: 'print-linker',
+      children: [
+        it({
+          name: 'writes the link arguments, prints the first 400 bytes and checks GNU or MSVC linker rules',
+          fn: async function printAndCheck() {
+            await using fixture = await createStepFixture();
+            await mkdir(join(fixture.checkout, 'package/music-player/desktop-app',), { recursive: true });
+            await fixture.writeProgram({
+              name: 'cargo',
+              source: recorder('cargo', 'process.stdout.write(process.env.LINKER_TEXT);',),
+            },);
+            const gnuText = `"x86_64-w64-mingw32-gcc.exe" -fuse-ld=bfd -Wl,--subsystem,windows ${'x'.repeat(500,)}\n`;
+            const gnu = await runWindows({
+              fixture,
+              step: 'print-linker',
+              extra: {
+                TARGET: 'x86_64-pc-windows-gnu',
+                RUNNER_TEMP: fixture.runnerTemp,
+                FLAVOR: 'gnu',
+                LINKER_TEXT: gnuText,
+              },
+            },);
+            expect(gnu.status,).toBe(0,);
+            expect(gnu.stdout,).toContain('the linker was told to build a GUI-subsystem program');
+            expect(gnu.stdout.split('\n',)[0],).toHaveLength(400,);
+            expect(await readFile(join(fixture.runnerTemp, 'link-args.txt',), 'utf8',),).toBe(gnuText,);
+            const lld = await runWindows({
+              fixture,
+              step: 'print-linker',
+              extra: {
+                TARGET: 'x86_64-pc-windows-gnu',
+                RUNNER_TEMP: fixture.runnerTemp,
+                FLAVOR: 'gnu',
+                LINKER_TEXT: '"lld-link.exe" -fuse-ld=bfd --subsystem,windows\n',
+              },
+            },);
+            expect(lld.status,).toBe(1,);
+            expect(lld.stdout,).toContain('rustc linked with lld: "lld-link.exe"');
+            const missing = await runWindows({
+              fixture,
+              step: 'print-linker',
+              extra: {
+                TARGET: 'x86_64-pc-windows-msvc',
+                RUNNER_TEMP: fixture.runnerTemp,
+                FLAVOR: 'msvc',
+                LINKER_TEXT: '"link.exe" /OUT:x\n',
+              },
+            },);
+            expect(missing.status,).toBe(1,);
+            expect(missing.stdout,).toContain('"link.exe" /OUT:x');
+          },
+        },),
+      ],
+    },),
+    it({
+      name: 'inspect-pe installs pefile, lists the executable and runs the Python inspection script',
+      fn: async function inspectsPe() {
+        await using fixture = await createStepFixture();
+        const target = 'x86_64-pc-windows-msvc';
+        const exe = await prepareWindowsApp(fixture.checkout, target,);
+        await writeFile(exe, 'MZ\n',);
+        await fixture.writeProgram({
+          name: 'python',
+          source: recorder('python', 'process.exit(0);',),
+        },);
+        const run = await runWindows({
+          fixture,
+          step: 'inspect-pe',
+          extra: { TARGET: target, },
+        },);
+        expect(run.status,).toBe(0,);
+        const calls = await recordsOf(fixture, 'python',);
+        expect(calls[0],).toEqual(['-m', 'pip', 'install', '--disable-pip-version-check', '--quiet', 'pefile==2024.8.26',],);
+        const inspect = calls[1] as readonly string[];
+        expect((inspect[0] ?? '').endsWith('music-player-windows-tests-inspect-pe.py',),).toBe(true,);
+        expect(inspect[1],).toBe(`target/${target}/debug/music-player.exe`,);
+      },
+    },),
+    describe({
+      name: 'run-bash-version',
+      children: [
+        it({
+          name: 'checks the piped version, the version file and the bad argument status and stderr',
+          fn: async function checksBashVersion() {
+            await using fixture = await createStepFixture();
+            const target = 'x86_64-pc-windows-msvc';
+            const exe = await prepareWindowsApp(fixture.checkout, target,);
+            await writeScript({
+              path: exe,
+              source: String.raw`if (process.argv.includes("--version")) console.log("music-player 1.2.3"); else { process.stderr.write("error: no-such-option\n"); process.exit(2); }`,
+            },);
+            const run = await runWindows({
+              fixture,
+              step: 'run-bash-version',
+              extra: { TARGET: target, RUNNER_TEMP: fixture.runnerTemp, },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('pipe: music-player 1.2.3');
+            expect(run.stdout,).toContain('file: music-player 1.2.3');
+            expect(run.stdout,).toContain('bad argument exit status: 2');
+            expect(run.stdout,).toContain('error: no-such-option');
+            expect(await readFile(join(fixture.runnerTemp, 'bad-stderr.txt',), 'utf8',),).toContain('no-such-option');
+            expect(await readFile(join(fixture.runnerTemp, 'version-stdout.txt',), 'utf8',),).toBe('music-player 1.2.3\n',);
+          },
+        },),
+        it({
+          name: 'fails when the binary prints a different version',
+          fn: async function wrongVersion() {
+            await using fixture = await createStepFixture();
+            const target = 'x86_64-pc-windows-msvc';
+            const exe = await prepareWindowsApp(fixture.checkout, target,);
+            await writeScript({
+              path: exe,
+              source: 'console.log("music-player 9.9.9");',
+            },);
+            const run = await runWindows({
+              fixture,
+              step: 'run-bash-version',
+              extra: { TARGET: target, RUNNER_TEMP: fixture.runnerTemp, },
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toBe('pipe: music-player 9.9.9\n',);
+          },
+        },),
+      ],
+    },),
+    it({
+      name: 'run-powershell-version runs the PowerShell script and propagates its status',
+      fn: async function runsPowerShell() {
+        await using fixture = await createStepFixture();
+        await mkdir(join(fixture.checkout, 'package/music-player/desktop-app',), { recursive: true });
+        await fixture.writeProgram({
+          name: 'pwsh',
+          source: recorder('pwsh', 'process.exit(Number(process.env.PWSH_EXIT ?? 0));',),
+        },);
+        const run = await runWindows({
+          fixture,
+          step: 'run-powershell-version',
+          extra: { PWSH_EXIT: '0', },
+        },);
+        expect(run.status,).toBe(0,);
+        const calls = await recordsOf(fixture, 'pwsh',);
+        const args = calls[0] as readonly string[];
+        expect(args[0],).toBe('-NoProfile',);
+        expect(args[1],).toBe('-EncodedCommand',);
+        const script = Buffer.from(args[2] ?? '', 'base64',).toString('utf16le',);
+        expect(script.startsWith("$ErrorActionPreference = 'Stop'",),).toBe(true,);
+        const failed = await runWindows({
+          fixture,
+          step: 'run-powershell-version',
+          extra: { PWSH_EXIT: '5', },
+        },);
+        expect(failed.status,).toBe(5,);
+      },
+    },),
+    it({
+      name: 'missing-handles and console-colors pass the Windows paths and expected version to the Python scripts',
+      fn: async function pythonConsoleScripts() {
+        await using fixture = await createStepFixture();
+        const target = 'x86_64-pc-windows-msvc';
+        const exe = await prepareWindowsApp(fixture.checkout, target,);
+        await fixture.writeProgram({
+          name: 'cygpath',
+          source: recorder('cygpath', 'console.log("WIN(" + process.argv[3] + ")");'),
+        },);
+        await fixture.writeProgram({
+          name: 'python',
+          source: recorder('python', 'process.exit(0);',),
+        },);
+        expect((await runWindows({
+          fixture,
+          step: 'missing-handles',
+          extra: { TARGET: target, RUNNER_TEMP: fixture.runnerTemp, },
+        },)).status,).toBe(0,);
+        expect((await runWindows({
+          fixture,
+          step: 'console-colors',
+          extra: { TARGET: target, RUNNER_TEMP: fixture.runnerTemp, },
+        },)).status,).toBe(0,);
+        const calls = await recordsOf(fixture, 'python',);
+        const missing = calls[0] as readonly string[];
+        expect((missing[0] ?? '').endsWith('music-player-windows-tests-missing-standard-handles.py',),).toBe(true,);
+        expect(missing.slice(1,),).toEqual([
+          `WIN(${exe})`,
+          'music-player 1.2.3',
+          `WIN(${fixture.runnerTemp})`,
+          `WIN(${join(fixture.checkout, 'package/music-player/desktop-app/fixture',)})`,
+        ],);
+        const colors = calls[1] as readonly string[];
+        expect((colors[0] ?? '').endsWith('music-player-windows-tests-console-colors-startup-failure.py',),).toBe(true,);
+        expect(colors.slice(1,),).toEqual([
+          `WIN(${exe})`,
+          `WIN(${fixture.runnerTemp})`,
+        ],);
+      },
+    },),
+    describe({
+      name: 'launch-check',
+      children: [
+        it({
+          name: 'keeps a program that stays up, kills it and checks its log text',
+          fn: async function programStaysUp() {
+            await using fixture = await createStepFixture();
+            const target = 'x86_64-pc-windows-msvc';
+            const exe = await prepareWindowsApp(fixture.checkout, target,);
+            await writeScript({
+              path: exe,
+              source: 'console.log("started"); setInterval(function wait() {}, 1000);',
+            },);
+            await fixture.writeProgram({
+              name: 'sleep',
+              source: recorder('sleep', 'setTimeout(function wait() { process.exit(0); }, 300);',),
+            },);
+            const run = await runWindows({
+              fixture,
+              step: 'launch-check',
+              extra: { TARGET: target, RUNNER_TEMP: fixture.runnerTemp, RUST_LOG: 'info', },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('still running after 15 seconds');
+            expect(run.stdout,).toContain('started');
+            expect(run.stdout,).toContain('the log file holds no escape sequence');
+            expect(await recordsOf(fixture, 'sleep',),).toEqual([['15',],],);
+          },
+        },),
+        it({
+          name: 'fails when the program exits during the wait and prints the log',
+          fn: async function programExits() {
+            await using fixture = await createStepFixture();
+            const target = 'x86_64-pc-windows-msvc';
+            const exe = await prepareWindowsApp(fixture.checkout, target,);
+            await writeScript({
+              path: exe,
+              source: 'console.log("started"); process.exit(0);',
+            },);
+            await fixture.writeProgram({
+              name: 'sleep',
+              source: recorder('sleep', 'setTimeout(function wait() { process.exit(0); }, 100);',),
+            },);
+            const run = await runWindows({
+              fixture,
+              step: 'launch-check',
+              extra: { TARGET: target, RUNNER_TEMP: fixture.runnerTemp, },
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain('the program exited within 15 seconds');
+            expect(run.stdout,).toContain('started');
+          },
+        },),
+      ],
+    },),
+    it({
+      name: 'prune removes incremental folders and this package artifacts and reports sizes',
+      fn: async function prunesTarget() {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({
+          name: 'du',
+          source: recorder('du', 'process.exit(0);',),
+        },);
+        const app = join(fixture.checkout, 'package/music-player/desktop-app',);
+        const target = join(app, 'target',);
+        await mkdir(join(target, 'debug/incremental',), { recursive: true, },);
+        await mkdir(join(target, 'debug/deps',), { recursive: true, },);
+        await mkdir(join(target, 'debug/.fingerprint/music_player-abc',), { recursive: true, },);
+        await writeFile(join(target, 'debug/deps/libmusic_player-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/other.rlib',), 'x',);
+        const run = await runWindows({
+          fixture,
+          step: 'prune',
+          extra: { HOME: fixture.root, },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(
+          await exists(join(target, 'debug/incremental',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/libmusic_player-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/.fingerprint/music_player-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/other.rlib',),),
+        ).toBe(true,);
+        expect(await recordsOf(fixture, 'du',),).toEqual([[
+          '-sh',
+          'target',
+          `${fixture.root}/.cargo/registry/index`,
+          `${fixture.root}/.cargo/registry/cache`,
+          `${fixture.root}/.cargo/git/db`,
+        ],],);
+      },
+    },),
+    it({
+      name: 'an unknown subcommand ends with status 1',
+      fn: async function unknownStep() {
+        await using fixture = await createStepFixture();
+        const run = await runWindows({ fixture, step: 'nope', },);
+        expect(run.status,).toBe(1,);
+      },
+    },),
+  ],
+},);

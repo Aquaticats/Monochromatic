@@ -20,6 +20,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import {
   CommandFailedError,
@@ -29,7 +30,6 @@ import {
   renderCommandLine,
 } from './spawn-errors.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 /**
  Logger root for mvm after removing the package log shim.
 
@@ -83,7 +83,7 @@ async function openCapture(): Promise<Capture> {
    Fresh directory readable by this user only.
    */
   const directory = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'mvm', },),
     'mvm-spawn-',
   ),);
   /**

@@ -20,12 +20,20 @@ and output is canonical rather than byte-preserving.
    Stacked comments merge in source order into a single `mixed` comment.
 - Edits are immutable:
    each operation returns a new state and leaves the previous state usable.
-- Numbers compare by exact mathematical value,
-   so `1`,
-   `1.0` and `1e0` are equal,
-   while an unedited literal keeps the spelling it was written with.
-- Escaped unpaired UTF-16 surrogates survive as code units,
-   with a fallible conversion to Rust `String` for values that UTF-8 cannot express.
+- A text is a `JsoncText` and a number a `JsoncNumber`.
+   Both keep the spelling they were written with and nothing else,
+   and work out what it means when asked:
+   `JsoncText::decoded` gives the Rust text,
+   which is lent from the document when there are no escapes in it,
+   `JsoncText::units` the UTF-16 code units,
+   `JsoncText::is` compares without decoding,
+   and `JsoncNumber::identity` the exact value.
+- The exact values of `1`,
+   `1.0` and `1e0` are equal.
+   Two values of a document are equal when their spelling and comments are.
+- Escaped unpaired UTF-16 surrogates survive in the spelling and in the code units.
+   `decoded` is an error for them,
+   because no Rust `String` can hold one.
 - Container nesting is bounded:
    512 open containers are accepted and a 513th is rejected before deeper state is built.
 - Line comments terminate at CR,
@@ -62,26 +70,59 @@ their equality and every caller that builds them by hand are unchanged.
 - `jsonc_position_at(source, offset)` gives the same line and column for a bare byte offset,
    such as a parse error's `offset`.
 
+## Reading into your own types
+
+With the crate feature `serde`,
+a document is read straight into types that derive `serde::Deserialize`:
+
+```toml
+# Cargo.toml
+[dependencies]
+monochromatic-jsonc-edit = { version = "0.1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+```
+
+```rust
+// src/main.rs
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Settings {
+    name: String,
+    #[serde(default)]
+    hold: bool,
+}
+
+let settings: Settings = monochromatic_jsonc_edit::parse_jsonc_as(source)?;
+```
+
+- `JsoncReadError::Shape` names the keys that lead to the value that does not fit,
+   such as `steps[0].copy.from`.
+   `JsoncReadError::Syntax` has the line and column where the text stops being JSONC.
+- Numbers fit by their value:
+   `1`,
+   `1.0` and `1e0` all fit a whole number.
+- `JsoncValue` can be a field of such a type and keeps its comments and the spelling of its numbers.
+   `jsonc_value_as` reads it later,
+   so one wrong entry of a list leaves the others alone.
+   It works with the readers of this crate only,
+   not with other formats and not inside `untagged` or `flatten` types.
+- `JsoncPairs<T>` is an object as a list of its keys and values in written order,
+   with both of two equal keys.
+- `JsoncTextOr<T>` is a value that is written as a text in the simple case and as an object otherwise.
+   Unlike an `untagged` type it keeps the error of the object.
+- The feature only reads.
+   Write with the editing functions,
+   which keep the comments.
+
 ## Dependencies
 
-None.
-The standard library is the only dependency,
-and the crate contains no `unsafe` block.
+None by default.
+`serde` is added by the feature of the same name.
+The crate contains no `unsafe` block.
 `doc/decision/jsonc-edit-rust-foundation.md` records why the parser,
 emitter and exact-number identity are owned here rather than delegated to a published crate,
 and `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md` plus
 `doc/audit/tech-jsonc-edit-rust-exact-number-foundation-vet-2026-09-24-e8e0034a.md` hold the selection evidence.
-
-## Status
-
-Version 0.1.3 is being built out in this package.
-Since 0.1.0 it has gained the source spans API added in 0.1.2
-(`parse_jsonc_with_spans` and `jsonc_position_at`),
-and two fixes found by fuzzing:
-a comment body carrying a bare CR is emitted in block form instead of as a `//` line it would end early,
-and replacing a scalar document root is refused.
-The public API and its usage examples land with the ported modules;
-this README grows as each surface is added rather than documenting items that do not exist yet.
 
 ## License
 

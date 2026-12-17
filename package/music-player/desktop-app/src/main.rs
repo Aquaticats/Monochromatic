@@ -961,6 +961,10 @@ fn main() -> Result<()> {
         if let Update::Unplayable(paths) = &update {
             unplayable_engine_notifier.report(paths);
         }
+        #[cfg(target_os = "linux")]
+        if let Update::Measures(measures) = &update {
+            unplayable_engine_notifier.measured(measures);
+        }
         // What:     hand tracks the folder walk has found to the Search index, on the engine thread.
         // Why:      D111: Search works while the library is still being scanned; the window needs no part in it.
         if matches!(update, Update::ScanBatch { .. }) {

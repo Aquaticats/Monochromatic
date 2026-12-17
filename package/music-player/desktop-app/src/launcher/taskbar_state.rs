@@ -319,7 +319,10 @@ impl TaskbarProgress {
             }
             Update::Position(secs) => {
                 let step = *secs - self.position_secs;
-                if !(-BACKWARD_NOISE_SECS..=SEEK_JUMP_SECS).contains(&step) {
+                // A paused position changes only on restore or seek. No later tick can refresh the window.
+                if (!self.playing && step != 0.0)
+                    || !(-BACKWARD_NOISE_SECS..=SEEK_JUMP_SECS).contains(&step)
+                {
                     return Some(TaskbarInput::Seek {
                         secs: *secs,
                     });

@@ -18,23 +18,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
-
-/// What:
-/// A file,
-/// a line and a column.
-/// Why:
-/// Which rule asks about which other,
-/// and where,
-/// is collected while rules are made ready.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
-/// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
 /// Everything the rule files say,
@@ -262,18 +248,16 @@ pub fn compile(parsed: ParsedFiles) -> CompiledProgram {
     let mut strings: NamedStrings = register_strings(parsed.strings, &mut mistakes);
     mark_string_cycles(&mut strings.list, &strings.positions, &mut mistakes);
     for definition in &strings.list {
-        // Only the mistakes matter here;
-        // the text is joined again for each rule that uses it.
-        join_string(&definition.form, &strings, &mut mistakes);
+        // Only the mistakes matter here.
+        // A string that nobody uses can be wrong as well.
+        if let Some(text) = &definition.text {
+            join_string(text, &definition.part, &strings, &mut mistakes);
+        }
     }
     let positions = register_rules(&parsed.rules, &mut mistakes);
-    let names: KnownNames<'_> = KnownNames {
-        strings: &strings,
-        rules: &positions,
-    };
     let mut rules: Vec<CompiledRule> = Vec::with_capacity(parsed.rules.len());
-    let mut asked_rules: Vec<Vec<(usize, Place)>> = Vec::with_capacity(parsed.rules.len());
-    for (position, ast) in parsed.rules.iter().enumerate() {
+    let mut asked_rules: Vec<Vec<usize>> = Vec::with_capacity(parsed.rules.len());
+    for (position, rule) in parsed.rules.iter().enumerate() {
         // What:
         // `Findings::default()` is one in which every list is empty.
         // Why:
@@ -284,11 +268,27 @@ pub fn compile(parsed: ParsedFiles) -> CompiledProgram {
         // const findings: Findings = { mistakes: [], patterns: [], askedRules: [] };
         // ```
         let mut findings: Findings = Findings::default();
-        let usable: bool = !ast.disabled && keeps_its_name(ast, position, &positions);
-        rules.push(if usable {
-            compile_rule(ast, &names, &mut findings)
-        } else {
-            rule_that_is_off(ast)
+        let names: KnownNames<'_> = KnownNames {
+            part: &rule.part,
+            strings: &strings,
+            rules: &positions,
+        };
+        // What:
+        // `match` can ask for more with `if`:
+        // the first case counts only for a rule that also kept its name.
+        // Why:
+        // A rule that is wrong or came too late for its name is off.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const usable = rule.written && keepsItsName(rule, position, positions);
+        // rules.push(usable ? compileRule(rule, rule.written, names, findings) : ruleThatIsOff(rule));
+        // ```
+        rules.push(match &rule.written {
+            Some(written) if keeps_its_name(rule, position, &positions) => {
+                compile_rule(rule, written, &names, &mut findings)
+            }
+            _ => rule_that_is_off(rule),
         });
         for mistake in findings.mistakes {
             push_unique(&mut mistakes, mistake);

@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function registerRules(rules: RuleAst[], mistakes: Mistake[]): Map<string, number>;
+//! function registerRules(rules: RuleInFile[], mistakes: Mistake[]): Map<string, number>;
 //! ```
 
 /// Import the lookup table.
@@ -32,9 +32,9 @@ use std::collections::HashMap;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
 /// A function that makes a mistake out of a place and a text.
@@ -43,9 +43,9 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { mistakeIn } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::mistake_at;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::mistake_in;
 
 /// What:
 /// A rule as it was written.
@@ -54,9 +54,20 @@ use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RuleAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { RuleInFile } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::RuleAst;
+use crate::reading_rule_files::rules_as_written::RuleInFile;
+
+/// What:
+/// Whether a rule looks at each command or at the whole line.
+/// Why:
+/// A rule that is off still needs a value there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { On } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
 /// One rule that is ready to run.
@@ -88,7 +99,7 @@ use crate::preparing_rules::listing_mistakes_once::push_unique;
 /// Files apply in the order of their names,
 /// so the rule that came first is the one the person sees acting first.
 pub(crate) fn register_rules(
-    rules: &[RuleAst],
+    rules: &[RuleInFile],
     mistakes: &mut Vec<Mistake>,
 ) -> HashMap<String, usize> {
     let mut positions: HashMap<String, usize> = HashMap::new();
@@ -103,13 +114,13 @@ pub(crate) fn register_rules(
     // ```
     for (position, rule) in rules.iter().enumerate() {
         // A rule without a name was reported when it was read.
-        let Some((name, place)) = &rule.name else {
+        let Some(name) = &rule.name else {
             continue;
         };
         if positions.contains_key(name) {
             push_unique(
                 mistakes,
-                mistake_at(place, format!("rule name \"{name}\" is already taken")),
+                mistake_in(&rule.part, format!("rule name \"{name}\" is already taken")),
             );
             continue;
         }
@@ -124,7 +135,7 @@ pub(crate) fn register_rules(
 /// A rule that came too late for its name is off,
 /// and so is one that has none.
 pub(crate) fn keeps_its_name(
-    rule: &RuleAst,
+    rule: &RuleInFile,
     position: usize,
     positions: &HashMap<String, usize>,
 ) -> bool {
@@ -135,12 +146,12 @@ pub(crate) fn keeps_its_name(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return rule.name !== undefined && positions.get(rule.name.text) === position;
+    // return rule.name !== undefined && positions.get(rule.name) === position;
     // ```
     return rule
         .name
         .as_ref()
-        .is_some_and(|(name, _)| return positions.get(name) == Some(&position));
+        .is_some_and(|name| return positions.get(name) == Some(&position));
 }
 
 /// What:
@@ -148,24 +159,25 @@ pub(crate) fn keeps_its_name(
 /// Why:
 /// Groups and conditions refer to rules by position,
 /// so one that is off still needs its place in the list.
-pub(crate) fn rule_that_is_off(ast: &RuleAst) -> CompiledRule {
+pub(crate) fn rule_that_is_off(rule: &RuleInFile) -> CompiledRule {
     // What:
-    // `map_or_else` takes one function for the case without a value and one for the value.
+    // `unwrap_or_else` takes the value out or makes one when there is none.
     // Why:
     // A rule without a name can still stand in a list of names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const name = ast.name?.text ?? '<unnamed>';
+    // const name = rule.name ?? 'a rule without a name';
     // ```
-    let name: String = ast.name.as_ref().map_or_else(
-        || return String::from("<unnamed>"),
-        |(text, _)| return text.clone(),
-    );
+    let name: String = rule
+        .name
+        .clone()
+        .unwrap_or_else(|| return String::from("a rule without a name"));
     return CompiledRule {
+        part: rule.part.clone(),
         name,
         when: None,
-        on: ast.on,
+        on: On::default(),
         warn: None,
         rewrite: None,
         env: Vec::new(),

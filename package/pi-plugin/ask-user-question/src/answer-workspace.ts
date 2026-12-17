@@ -7,11 +7,11 @@ import { join, } from 'node:path';
 
 import { withFileMutationQueue, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type { HelperRequest, } from './helper-request.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 //region Constants
 
 /**
@@ -90,7 +90,7 @@ export async function createAnswerWorkspace(): Promise<AnswerWorkspace> {
    creation so a failed setup still removes it.
    */
   const directory = await usingTempDirectory({
-    parent: await scratchParent(),
+    parent: await scratchParent({ name: 'ask-user-question', },),
     prefix: WORKSPACE_PREFIX,
   },);
   /**
