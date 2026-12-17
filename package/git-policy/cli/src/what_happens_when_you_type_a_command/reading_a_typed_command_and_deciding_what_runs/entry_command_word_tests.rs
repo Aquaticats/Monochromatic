@@ -143,7 +143,7 @@ fn masked_zfs_numbers(bytes: &[u8]) -> Vec<u8> {
     // ```ts
     // for (const line of bytes.splitInclusive('\n')) { ... }
     // ```
-    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+    for line in bytes.split_inclusive(|byte| return *byte == b'\n') {
         if !line.starts_with(b"zfs: ") {
             masked.extend_from_slice(line);
             continue;
