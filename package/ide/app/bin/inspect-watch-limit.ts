@@ -66,7 +66,7 @@ if (limit >= (folders
   + 1)) throw new Error('limit must be below the number of shown directories (folders + 1)');
 
 // The IDE logs from the UI thread; a live log on a busy disk would stall it, so it goes to memory-backed storage.
-const TMPFS_MAGIC = 0x01021994;
+const TMPFS_MAGIC = 0x01_02_19_94;
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
@@ -148,8 +148,8 @@ const built = spawnSync(
   ],
   {
     encoding: 'utf8',
-    maxBuffer: 64 * 1024
-      * 1024
+    maxBuffer: 64 * 1_024
+      * 1_024
   }
 );
 writeFileSync(
@@ -361,7 +361,7 @@ function save() { return writeFileSync(
 ) }
 try {
   // The IDE is the child whose program is the IDE binary after `sh` replaced itself.
-  const deadline = performance.now() + 120000;
+  const deadline = performance.now() + 120_000;
   let pid: string | undefined;
   while (!pid) {
     if (host.exitCode !== null) throw new Error('The compositor exited early; inspect ' + livePath);
@@ -397,7 +397,7 @@ try {
     if (performance.now() > deadline) throw new Error('The IDE did not start watching in 120 s');
     await wait(200);
   }
-  await wait(1500);
+  await wait(1_500);
   // Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
   function listed() { return new Set(own()
     .filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-'))
@@ -428,7 +428,7 @@ try {
     + folders
     + ' folders were expanded; inspect '
     + livePath);
-  await wait(2000);
+  await wait(2_000);
   const tracePath = join(
     artifact,
     'strace.txt'
@@ -452,7 +452,7 @@ try {
   const startLines = own()
     .length;
   // A file created in the last folder, which sorts last and so waits on the limit.
-  await wait(3000);
+  await wait(3_000);
   // The IDE logs canonical paths and the scratch root can be a symlink (the agent scratch lives on another drive),
   // so the log is searched by the canonical folder path.
   const unwatched = join(
@@ -466,8 +466,8 @@ try {
     join(unwatched, 'created-under-limit.txt'),
     'seen through the sweep\n'
   );
-  await wait((seconds * 1000)
-    - 3000);
+  await wait((seconds * 1_000)
+    - 3_000);
   tracer.kill('SIGINT');
   await traced;
   const window = own()
@@ -482,7 +482,7 @@ try {
   )
     .split('\n')
     .filter(line => line.includes('inotify_add_watch('));
-  results.observed_seconds = Math.round((Date.now() - observedFrom) / 1000);
+  results.observed_seconds = Math.round((Date.now() - observedFrom) / 1_000);
   results.limit_warnings = all.filter(line => line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'))
     .length;
   results.directory_failure_warnings = all.filter(line => line.includes('directory watch failed'))
@@ -522,13 +522,13 @@ try {
     scrollTracer,
     'exit'
   );
-  await wait(1500);
+  await wait(1_500);
   const scrolledAt = Date.now();
   await key({
     socketPath,
     name: 'home'
   });
-  await wait(1500);
+  await wait(1_500);
   scrollTracer.kill('SIGINT');
   await scrollTraced;
   const scrollCalls = readFileSync(
@@ -567,7 +567,7 @@ try {
   // What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while ((Date.now() - raisedAt) < 70000 && (!own()
+  while ((Date.now() - raisedAt) < 70_000 && (!own()
     .some(line => line.includes(limitEndedLine)))) await wait(500);
   const back = own()
     .find(line => line.includes(limitEndedLine));
@@ -613,10 +613,10 @@ console.log(JSON.stringify(
 const failures: string[] = [];
 if (results.limit_warnings !== 1) failures.push('expected one limit warning, saw ' + results.limit_warnings);
 if (results.directory_failure_warnings !== 0) failures.push('per-directory failure warnings: ' + results.directory_failure_warnings);
-if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > 2500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
+if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > 2_500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
 if ((results.failed_watch_calls_in_window ?? 0) > 10) failures.push('too many failing watch calls: ' + results.failed_watch_calls_in_window);
 if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_scroll_ms === null)
-  || ((results.first_watch_call_after_scroll_ms ?? 0) > 1000)) failures.push('scrolling did not retry the watches within a second');
+  || ((results.first_watch_call_after_scroll_ms ?? 0) > 1_000)) failures.push('scrolling did not retry the watches within a second');
 if (results.watch_calls_before_scroll !== 0) failures.push('watch calls in the 1.5 s before the scroll: ' + results.watch_calls_before_scroll);
 if (results.available_again_lines !== 1) failures.push('expected one line when watches became available, saw ' + results.available_again_lines);
 if (failures.length) throw new Error('Watch-limit control failed: ' + failures.join('; ')

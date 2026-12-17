@@ -74,7 +74,7 @@ if (folderCounts.some(count => (!Number.isInteger(count)) || (count < 1)
 
 // The IDE writes its log from a writer thread, but a log on a busy disk still delays the records this
 // measurement times. The live log therefore goes to memory-backed storage and is copied to the artifact after.
-const TMPFS_MAGIC = 0x01021994;
+const TMPFS_MAGIC = 0x01_02_19_94;
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
@@ -170,8 +170,8 @@ function build(label: string): string {
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1024
-        * 1024
+      maxBuffer: 64 * 1_024
+        * 1_024
     }
   );
   writeFileSync(
@@ -485,7 +485,7 @@ async function session<Value>({ variant, count, tag, measure }: {
   );
   let value: Value;
   try {
-    const deadline = performance.now() + 120000;
+    const deadline = performance.now() + 120_000;
     let pid: string | undefined;
     while (true) {
       if (host.exitCode !== null) throw new Error('The compositor exited early; inspect ' + logPath);
@@ -526,13 +526,13 @@ async function session<Value>({ variant, count, tag, measure }: {
       if (pid && (watching >= 1)) break;
       await wait(200);
     }
-    await wait(1000);
+    await wait(1_000);
     await expandAll({
       socketPath,
       logPath: livePath,
       count
     });
-    await wait(5000);
+    await wait(5_000);
     value = await measure(
       pid,
       livePath
@@ -605,8 +605,8 @@ function sample(sweep: number) { return async (pid: string, logPath: string): Pr
       .split(' ')[0],
     pressure: pressure()
   };
-  await wait(seconds * 1000);
-  const elapsed = (performance.now() - before.at) / 1000;
+  await wait(seconds * 1_000);
+  const elapsed = (performance.now() - before.at) / 1_000;
   const after = {
     ticks: cpuTicks(pid),
     io: io(pid),
@@ -627,7 +627,7 @@ function sample(sweep: number) { return async (pid: string, logPath: string): Pr
     .filter(Number.isFinite),
     after.wall
   ];
-  const silence = Math.max(...differences(stamps)) / 1000;
+  const silence = Math.max(...differences(stamps)) / 1_000;
   const sweeps = own.filter(line => line.includes('started the safety reread'))
     .map(stampOf);
   const gaps = differences(sweeps)
@@ -636,7 +636,7 @@ function sample(sweep: number) { return async (pid: string, logPath: string): Pr
   return {
     inotify_watches: inotifyWatches(pid),
     cpu_ms_per_s: round({
-      value: (((after.ticks - before.ticks) * 1000)
+      value: (((after.ticks - before.ticks) * 1_000)
         / ticksPerSecond) / elapsed,
       digits: 2
     }),
@@ -658,7 +658,7 @@ function sample(sweep: number) { return async (pid: string, logPath: string): Pr
     directories_listed: new Set(listed.map(listedDirectoryPath)).size,
     sweeps_started: sweeps.length,
     sweep_gap_median_s: gaps.length === 0 ? null : round({
-      value: (median(gaps) ?? 0) / 1000,
+      value: (median(gaps) ?? 0) / 1_000,
       digits: 2
     }),
     longest_silence_s: round({
@@ -768,8 +768,8 @@ try {
           'exit'
         );
         const started = performance.now();
-        await wait(seconds * 1000);
-        const elapsed = (performance.now() - started) / 1000;
+        await wait(seconds * 1_000);
+        const elapsed = (performance.now() - started) / 1_000;
         tracer.kill('SIGINT');
         await done;
         const counted: Record<string, number> = {};

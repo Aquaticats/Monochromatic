@@ -64,7 +64,7 @@ const seconds = Number(process.env
 if ((!Number.isInteger(seconds)) || (seconds < 5)) throw new Error('seconds must be a whole number of at least 5');
 const origin = process.cwd();
 // Memory-backed storage for the live session files (see `session`).
-const TMPFS_MAGIC = 0x01021994;
+const TMPFS_MAGIC = 0x01_02_19_94;
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
@@ -149,8 +149,8 @@ function build(label: string): string {
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1024
-        * 1024
+      maxBuffer: 64 * 1_024
+        * 1_024
     }
   );
   writeFileSync(
@@ -300,7 +300,7 @@ if (fontWarmup.status !== 0) throw new Error('fc-list failed while building the 
 // come in 10 s is a failure of the compositor, not a stall of the IDE.
 async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
   const socket = createConnection(socketPath);
-  const bound = { signal: AbortSignal.timeout(10000) };
+  const bound = { signal: AbortSignal.timeout(10_000) };
   try {
     await once(
       socket,
@@ -453,7 +453,7 @@ async function session(variant: Variant): Promise<Variant> {
   try {
     // The compositor lists the IDE's window once the IDE has committed its first frame. A loop that is blocked
     // before that never maps a window, which counts as a window that never showed, not as a setup failure.
-    const ready = performance.now() + 120000;
+    const ready = performance.now() + 120_000;
     variant.windowShown = false;
     while (performance.now() < ready) {
       if (host.exitCode !== null) throw new Error(variant.name + ': the compositor exited early; inspect '
@@ -479,7 +479,7 @@ async function session(variant: Variant): Promise<Variant> {
     variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
     // Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
     const end = performance.now() + (seconds
-      * 1000);
+      * 1_000);
     measuredFrom = Date.now();
     let down = true;
     const typing = (async () => {
@@ -535,7 +535,7 @@ async function session(variant: Variant): Promise<Variant> {
       constants.O_RDONLY | constants.O_NONBLOCK
     );
     const drainOnce = () => {
-      const buffer = Buffer.alloc(65536);
+      const buffer = Buffer.alloc(65_536);
       for (;;) {
         let count: number;
         try { count = readSync(
@@ -572,14 +572,14 @@ async function session(variant: Variant): Promise<Variant> {
     // The compositor gets time to stop its private bus; a forced kill leaves that bus behind.
     if (await endedWithin(
       exited,
-      30000
+      30_000
     )) {
       variant.exit = await exited;
     } else {
       host.kill('SIGTERM');
       if (await endedWithin(
         exited,
-        10000
+        10_000
       )) variant.exit = await exited;
       else {
         host.kill('SIGKILL');
@@ -707,9 +707,9 @@ function describePicture(item: Variant): string { return !item.windowShown ? 'no
   + item.longestStillMs
   + ' ms' }
 function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
-  || ((item.longestInputPauseMs ?? 0) >= 5000) }
+  || ((item.longestInputPauseMs ?? 0) >= 5_000) }
 function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
-  || ((item.longestStillMs ?? 0) >= 5000) }
+  || ((item.longestStillMs ?? 0) >= 5_000) }
 const checks: [string, boolean][] = [
   [
     'with the background writer, the window kept handling input (' + describe(current)

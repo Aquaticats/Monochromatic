@@ -113,8 +113,8 @@ function bounded({ volumes, command }: { volumes: string[]; command: string[] })
   ],
   {
     encoding: 'utf8',
-    maxBuffer: 64 * 1024
-      * 1024
+    maxBuffer: 64 * 1_024
+      * 1_024
   }
 ) }
 // The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.

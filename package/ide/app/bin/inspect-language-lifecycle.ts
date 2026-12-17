@@ -385,8 +385,8 @@ for (const item of cases) {
     {
       encoding: 'utf8',
       env: environment,
-      maxBuffer: 64 * 1024
-        * 1024
+      maxBuffer: 64 * 1_024
+        * 1_024
     }
   );
   writeFileSync(
@@ -513,7 +513,7 @@ for (const item of cases) {
     { label: 'ready', do: 'ready', seconds: item.warm },
     { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
     // The application process is ended from outside during this step.
-    { label: 'idle', do: 'sleep', milliseconds: 600000 },
+    { label: 'idle', do: 'sleep', milliseconds: 600_000 },
   ]
   };
   const planPath = join(
@@ -559,12 +559,12 @@ for (const item of cases) {
     .filter(Boolean)
     .some(line => { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } }) }
   const deadline = Date.now() + ((item.warm * 2 + 30)
-    * 1000);
+    * 1_000);
   while ((!answered()) && (child.exitCode === null)
     && (Date.now() < deadline)) await wait(100);
   const hoverAnswered = answered();
   // Let background work that follows the first answer (cargo check, project loading) get under way.
-  await wait(2000);
+  await wait(2_000);
   const before = descendants(child.pid);
   const markedBefore = marked(marker);
   child.kill('SIGKILL');
@@ -579,7 +579,7 @@ for (const item of cases) {
   ]) {
     await wait(Math.max(
       0,
-      (second * 1000)
+      (second * 1_000)
         - (Date.now() - started)
     ));
     ticks.push({

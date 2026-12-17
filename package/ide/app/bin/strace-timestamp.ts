@@ -40,5 +40,5 @@ export function straceLineMilliseconds(line: string): number {
   return Math.round(Number(line.slice(
     secondsStart,
     end
-  )) * 1000);
+  )) * 1_000);
 }

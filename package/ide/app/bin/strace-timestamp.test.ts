@@ -9,18 +9,18 @@ import { test } from 'node:test';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
 
 test('reads a timestamp from a line with no process number', () => {
-  assert.equal(straceLineMilliseconds('1.5 inotify_add_watch(4, "x") = 1'), 1500);
-  assert.equal(straceLineMilliseconds('12.345 inotify_add_watch(4, "x") = 1'), 12345);
-  assert.equal(straceLineMilliseconds('01.20 x'), 1200);
+  assert.equal(straceLineMilliseconds('1.5 inotify_add_watch(4, "x") = 1'), 1_500);
+  assert.equal(straceLineMilliseconds('12.345 inotify_add_watch(4, "x") = 1'), 12_345);
+  assert.equal(straceLineMilliseconds('01.20 x'), 1_200);
 });
 
 test('reads the timestamp after the process number strace prints under follow-forks', () => {
-  assert.equal(straceLineMilliseconds('1234 1.5 inotify_add_watch(4, "x") = 1'), 1500);
-  assert.equal(straceLineMilliseconds('7 \t 1.5 x'), 1500);
+  assert.equal(straceLineMilliseconds('1234 1.5 inotify_add_watch(4, "x") = 1'), 1_500);
+  assert.equal(straceLineMilliseconds('7 \t 1.5 x'), 1_500);
 });
 
 test('reads the timestamp a line starts with when no number and whitespace open it', () => {
-  assert.equal(straceLineMilliseconds('1.5.6 x'), 1500);
+  assert.equal(straceLineMilliseconds('1.5.6 x'), 1_500);
 });
 
 test('states no timestamp when no digits and fraction open the line', () => {

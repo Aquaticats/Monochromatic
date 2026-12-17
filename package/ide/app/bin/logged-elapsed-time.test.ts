@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { loggedElapsedMicroseconds } from './logged-elapsed-time.ts';
 
 test('reads the microseconds a record states', () => {
-  assert.equal(loggedElapsedMicroseconds('language parser unpacked into the private cache elapsed_us=1234'), 1234);
+  assert.equal(loggedElapsedMicroseconds('language parser unpacked into the private cache elapsed_us=1234'), 1_234);
   assert.equal(loggedElapsedMicroseconds('elapsed_us=7'), 7);
   assert.equal(loggedElapsedMicroseconds('elapsed_us=007'), 7);
   assert.equal(loggedElapsedMicroseconds('elapsed_us=0'), 0);

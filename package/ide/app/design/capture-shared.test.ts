@@ -14,13 +14,13 @@ import { READY_DEADLINE_MS, SETTLE_DRAWN_ATTEMPTS, flat, settleScreenshot, waitF
 const crcTable: number[] = [];
 for (let index = 0; index < 256; index++) {
   let value = index;
-  for (let bit = 0; bit < 8; bit++) value = (value & 1) === 1 ? 0xEDB88320 ^ (value >>> 1) : value >>> 1;
+  for (let bit = 0; bit < 8; bit++) value = (value & 1) === 1 ? 0xED_B8_83_20 ^ (value >>> 1) : value >>> 1;
   crcTable.push(value >>> 0);
 }
 const crc32 = (bytes: Buffer): number => {
-  let crc = 0xFFFFFFFF;
+  let crc = 0xFF_FF_FF_FF;
   for (const byte of bytes) crc = (crcTable[(crc ^ byte) & 0xFF] ?? 0) ^ (crc >>> 8);
-  return (crc ^ 0xFFFFFFFF) >>> 0;
+  return (crc ^ 0xFF_FF_FF_FF) >>> 0;
 };
 const chunk = (type: string, data: Buffer): Buffer => {
   const length = Buffer.alloc(4);

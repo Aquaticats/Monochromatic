@@ -173,7 +173,7 @@ test('several processes publishing the same files at once all succeed and leave 
   mkdirSync(source);
   const names = Array.from({ length: 12 }, (_, index) => `grammar-${index}.so`);
   for (const name of names) {
-    writeFileSync(join(source, name), `${name}:`.repeat(20000));
+    writeFileSync(join(source, name), `${name}:`.repeat(20_000));
   }
   const destination = join(root, 'destination');
   mkdirSync(destination);

@@ -159,7 +159,7 @@ test(
 test(
   'a session that has ended is seen as ended at once',
   async () => {
-    assert.equal(await endedWithin(Promise.resolve(), 60000), true);
+    assert.equal(await endedWithin(Promise.resolve(), 60_000), true);
   }
 );
 
@@ -192,7 +192,7 @@ test(
       ask: async () => 'ok',
       exited: Promise.resolve(),
       kill: log.kill,
-      patienceMs: 60000
+      patienceMs: 60_000
     });
     assert.deepEqual(log.sent, [], 'a session that ended is left alone');
   }
@@ -238,7 +238,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
   try {
     await Promise.race([
       Promise.all(children.map(child => (child.exitCode === null) && (child.signalCode === null) ? once(child, 'exit') : Promise.resolve())),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5000); }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
     ]);
   } finally {
     clearTimeout(timer);

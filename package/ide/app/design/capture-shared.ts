@@ -42,7 +42,7 @@ export const SETTLE_DRAWN_ATTEMPTS = 5;
 /**
  Milliseconds a compositor gets to answer its control socket before the session fails.
  */
-export const READY_DEADLINE_MS = 120000;
+export const READY_DEADLINE_MS = 120_000;
 
 /**
  Milliseconds between two readiness pings.
@@ -52,7 +52,7 @@ export const READY_INTERVAL_MS = 100;
 /**
  Milliseconds a session gets to end after its quit request before it is killed.
  */
-export const QUIT_PATIENCE_MS = 2000;
+export const QUIT_PATIENCE_MS = 2_000;
 
 /**
  What: a promise that resolves after `ms` milliseconds.

@@ -212,8 +212,8 @@ for (let run = 1; run <= runs; run++) {
       ],
       {
         encoding: 'utf8',
-        maxBuffer: 64 * 1024
-          * 1024
+        maxBuffer: 64 * 1_024
+          * 1_024
       }
     );
     const output = (result.stdout ?? '') + (result.stderr ?? '');

@@ -88,17 +88,17 @@ export function withoutColourSequences(text: string): string {
  @returns whether the character is whitespace
  */
 function isPatternWhitespace(codeUnit: number): boolean {
-  return ((codeUnit >= 0x0009) && (codeUnit <= 0x000d))
-    || (codeUnit === 0x0020)
-    || (codeUnit === 0x00a0)
-    || (codeUnit === 0x1680)
-    || ((codeUnit >= 0x2000) && (codeUnit <= 0x200a))
-    || (codeUnit === 0x2028)
-    || (codeUnit === 0x2029)
-    || (codeUnit === 0x202f)
-    || (codeUnit === 0x205f)
-    || (codeUnit === 0x3000)
-    || (codeUnit === 0xfeff);
+  return ((codeUnit >= 0x00_09) && (codeUnit <= 0x00_0d))
+    || (codeUnit === 0x00_20)
+    || (codeUnit === 0x00_a0)
+    || (codeUnit === 0x16_80)
+    || ((codeUnit >= 0x20_00) && (codeUnit <= 0x20_0a))
+    || (codeUnit === 0x20_28)
+    || (codeUnit === 0x20_29)
+    || (codeUnit === 0x20_2f)
+    || (codeUnit === 0x20_5f)
+    || (codeUnit === 0x30_00)
+    || (codeUnit === 0xfe_ff);
 }
 
 /// The level names a record states, the five `tracing` writes.
@@ -185,9 +185,9 @@ const SERVER_STANDARD_ERROR = ' err <- "';
  @returns whether the character is a line terminator
  */
 function isLineTerminator(codeUnit: number): boolean {
-  return (codeUnit === 0x000a) || (codeUnit === 0x000d)
-    || (codeUnit === 0x2028)
-    || (codeUnit === 0x2029);
+  return (codeUnit === 0x00_0a) || (codeUnit === 0x00_0d)
+    || (codeUnit === 0x20_28)
+    || (codeUnit === 0x20_29);
 }
 
 /**

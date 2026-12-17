@@ -37,10 +37,10 @@ const lineFeedCodeUnit = 0x0a;
 const carriageReturnCodeUnit = 0x0d;
 
 /** Code unit of the line separator, a Unicode line terminator without a byte of its own. */
-const lineSeparatorCodeUnit = 0x2028;
+const lineSeparatorCodeUnit = 0x20_28;
 
 /** Code unit of the paragraph separator, the fourth line terminator. */
-const paragraphSeparatorCodeUnit = 0x2029;
+const paragraphSeparatorCodeUnit = 0x20_29;
 
 /**
  Whether character ends a line for an anchored line-start search.
@@ -94,31 +94,31 @@ const verticalTabCodeUnit = 0x0b;
 const formFeedCodeUnit = 0x0c;
 
 /** Code unit of the space, the widest ASCII whitespace. */
-const spaceCodeUnit = 0x0020;
+const spaceCodeUnit = 0x00_20;
 
 /** Code unit of the no-break space, whitespace that is not a space. */
-const noBreakSpaceCodeUnit = 0x00a0;
+const noBreakSpaceCodeUnit = 0x00_a0;
 
 /** Code unit of the ogham space mark. */
-const oghamSpaceMarkCodeUnit = 0x1680;
+const oghamSpaceMarkCodeUnit = 0x16_80;
 
 /** Code units from the en quad to the hair space, the run of spaces Unicode prints purposes with. */
-const firstPrintingSpaceCodeUnit = 0x2000;
+const firstPrintingSpaceCodeUnit = 0x20_00;
 
 /** Last code unit of the run that starts at {@link firstPrintingSpaceCodeUnit}. */
-const lastPrintingSpaceCodeUnit = 0x200a;
+const lastPrintingSpaceCodeUnit = 0x20_0a;
 
 /** Code unit of the narrow no-break space. */
-const narrowNoBreakSpaceCodeUnit = 0x202f;
+const narrowNoBreakSpaceCodeUnit = 0x20_2f;
 
 /** Code unit of the medium mathematical space. */
-const mediumMathematicalSpaceCodeUnit = 0x205f;
+const mediumMathematicalSpaceCodeUnit = 0x20_5f;
 
 /** Code unit of the ideographic space, the widest whitespace. */
-const ideographicSpaceCodeUnit = 0x3000;
+const ideographicSpaceCodeUnit = 0x30_00;
 
 /** Code unit of the byte order mark, which ECMAScript counts as whitespace. */
-const byteOrderMarkCodeUnit = 0xfeff;
+const byteOrderMarkCodeUnit = 0xfe_ff;
 
 /**
  Whether character is whitespace the way ECMAScript names it.

@@ -74,8 +74,8 @@ function call(args: readonly string[]): { result?: FindOutput } {
     {
       env: environment,
       encoding: 'utf8',
-      maxBuffer: 4 * 1024
-        * 1024
+      maxBuffer: 4 * 1_024
+        * 1_024
     }
   );
   const result = JSON.parse(output);

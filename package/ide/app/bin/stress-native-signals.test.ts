@@ -38,7 +38,7 @@ test('a process receiving SIGTERM runs cleanup and exits through the thrown erro
   child.stderr.on('data', chunk => { stderr += chunk; });
   const exited = once(child, 'exit');
   try {
-    const readyDeadline = Date.now() + 10000;
+    const readyDeadline = Date.now() + 10_000;
     while (!stdout.includes('READY')) {
       if (Date.now() > readyDeadline) throw new Error('child did not become ready: ' + stderr);
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -47,7 +47,7 @@ test('a process receiving SIGTERM runs cleanup and exits through the thrown erro
     let timer: ReturnType<typeof setTimeout> | undefined;
     const [code, signal] = await Promise.race([
       exited,
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10000); }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10_000); }),
     ]);
     clearTimeout(timer);
     assert.equal(signal, null, 'the child exited through Node, not by the signal');

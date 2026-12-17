@@ -86,7 +86,7 @@ function folder({ root, relative }: { root: string; relative: string }): void {
 }
 // Directories that should not affect results: a build tree and a git directory of realistic shape.
 function filler(root: string): void {
-  for (let index = 0; index < 3000; index++) folder({
+  for (let index = 0; index < 3_000; index++) folder({
     root,
     relative: 'target/debug/build/dep-'
       + String(index)
@@ -172,7 +172,7 @@ for (let crate = 0; crate < 40; crate++) {
   });
 }
 // A package with both Cargo.toml and package.json keeps its JavaScript dependencies beside its sources.
-for (let pkg = 0; pkg < 1000; pkg++) folder({
+for (let pkg = 0; pkg < 1_000; pkg++) folder({
   root: rust,
   relative: 'crates/c000/node_modules/pkg-'
     + String(pkg)
@@ -233,7 +233,7 @@ write({
   2
 ) + '\n'
 });
-for (let pkg = 0; pkg < 3000; pkg++) {
+for (let pkg = 0; pkg < 3_000; pkg++) {
   const name = 'pkg-'
     + String(pkg)
       .padStart(
@@ -609,7 +609,7 @@ for (const item of cases) {
       {
         label: 'load',
         do: 'sleep',
-        milliseconds: sampleSeconds * 1000
+        milliseconds: sampleSeconds * 1_000
       },
       {
         label: 'change',
@@ -645,7 +645,7 @@ for (const item of cases) {
       {
         label: 'load',
         do: 'sleep',
-        milliseconds: beforeSeconds * 1000
+        milliseconds: beforeSeconds * 1_000
       },
       {
         label: 'close',
@@ -715,7 +715,7 @@ for (const item of cases) {
           watches: Math.max(previous.watches, row.watches)
         }
       );
-      if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1000);
+      if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1_000);
       if ((row.watches > 0) && (row.watches >= previous.watches)) {
         const counted: Record<string, number> = {};
         for (const inode of watchedInodes(row.pid)) {

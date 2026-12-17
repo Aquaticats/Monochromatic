@@ -148,7 +148,7 @@ for (const scheme of [
       ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
     },
       async control => {
-      await wait(5000);
+      await wait(5_000);
       await settleScreenshot({
         control,
         path: join(output, 'wrap-annotations-' + scheme

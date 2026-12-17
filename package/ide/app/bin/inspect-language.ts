@@ -336,7 +336,7 @@ function plan({ project, file, text, call, external, wrong, right, warm, settle 
         do: 'stale',
         at: offsetOf({ text: fixed, needle: call, within: 1 }),
         text: broken,
-        settle: 4000
+        settle: 4_000
       },
       {
         label: 'hover-restored',
@@ -373,7 +373,7 @@ interface LanguageCase {
 const cases: LanguageCase[] = [
   {
     name: 'typescript',
-    plan: plan({ project: ts, file: 'src/main.ts', text: tsMain, call: 'greet("wörld")', external: 'max(1, 2)', wrong: '"not a number"', right: '7', warm: 60, settle: 5000 }),
+    plan: plan({ project: ts, file: 'src/main.ts', text: tsMain, call: 'greet("wörld")', external: 'max(1, 2)', wrong: '"not a number"', right: '7', warm: 60, settle: 5_000 }),
     definition: 'src/greet.ts',
     external: 'lib.es5.d.ts',
     externalOutside: false,
@@ -382,7 +382,7 @@ const cases: LanguageCase[] = [
   },
   {
     name: 'rust',
-    plan: plan({ project: rust, file: 'src/main.rs', text: rustMain, call: 'area(2, 3)', external: 'String::new', wrong: '"not a number"', right: '7', warm: 120, settle: 15000 }),
+    plan: plan({ project: rust, file: 'src/main.rs', text: rustMain, call: 'area(2, 3)', external: 'String::new', wrong: '"not a number"', right: '7', warm: 120, settle: 15_000 }),
     definition: 'src/shape.rs',
     external: 'string.rs',
     externalOutside: true,
@@ -522,8 +522,8 @@ for (const item of cases) {
     {
       encoding: 'utf8',
       env,
-      maxBuffer: 64 * 1024
-        * 1024
+      maxBuffer: 64 * 1_024
+        * 1_024
     }
   );
   const after = snapshot(item.plan

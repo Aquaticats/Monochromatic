@@ -253,7 +253,7 @@ export async function withExclusiveLock<Result>(
     () => {
     console.error(`Waiting for another runtime preparation to release ${lockFile}`);
   },
-    1000
+    1_000
   );
   try {
     await Promise.race([

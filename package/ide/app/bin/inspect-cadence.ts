@@ -258,7 +258,7 @@ interface CadenceRun {
 }
 let run: CadenceRun | undefined;
 try {
-  const deadline = Date.now() + 120000;
+  const deadline = Date.now() + 120_000;
   let failure = 'the control socket has not answered yet';
   while (true) {
     if (existsSync(socket)) {

@@ -355,8 +355,8 @@ const stateRoot = join(
 // The private state directory the application derives for one server and project:
 // `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
 function stateOf({ project, server, root = stateRoot }: { project: string; server: string; root?: string }): string {
-  let hash = 0xcbf29ce484222325n;
-  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x100000001b3n) & 0xffffffffffffffffn;
+  let hash = 0xcb_f2_9c_e4_84_22_23_25n;
+  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x1_00_00_00_01_b3n) & 0xff_ff_ff_ff_ff_ff_ff_ffn;
   const name = projectStateDirectoryName(project);
   return join(
     root,
@@ -512,8 +512,8 @@ function run({ name, plan, options = {} }: { name: string; plan: Plan; options?:
     {
       encoding: 'utf8',
       env: { ...environment, ...options.env },
-      maxBuffer: 64 * 1024
-        * 1024
+      maxBuffer: 64 * 1_024
+        * 1_024
     }
   );
   writeFileSync(
@@ -667,13 +667,13 @@ function rustCase({ name, unconfined, where = {} }: { name: string; unconfined: 
       { label: 'generated', do: 'request', kind: 'hover', at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 8 }), until: 'hover', seconds: 180 },
       { label: 'macro', do: 'request', kind: 'hover', at: offsetOf({ text: rustMain, needle: 'from_macro()', within: 1 }), until: 'hover', seconds: 120 },
       { label: 'definition', do: 'request', kind: 'definition', at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 1 }), until: 'locations', seconds: 60 },
-      { label: 'settle', do: 'sleep', milliseconds: 8000 },
+      { label: 'settle', do: 'sleep', milliseconds: 8_000 },
       { label: 'close', do: 'close' },
     ],
   },
     options: where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {}
   });
-  sleep(3000);
+  sleep(3_000);
   return {
     project,
     before,
@@ -847,11 +847,11 @@ function tsCase({ name, unconfined, where = {} }: { name: string; unconfined: bo
       { label: 'open', do: 'open', file: 'src/index.ts' },
       { label: 'ready', do: 'ready', seconds: 60 },
       { label: 'hover', do: 'request', kind: 'hover', at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }), until: 'hover', seconds: 60 },
-      { label: 'wait', do: 'sleep', milliseconds: 11000 },
+      { label: 'wait', do: 'sleep', milliseconds: 11_000 },
       { label: 'alive', do: 'request', kind: 'hover', at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }), until: 'hover', seconds: 10 },
       { label: 'definition', do: 'request', kind: 'definition', at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }), until: 'locations', seconds: 30 },
       { label: 'javascript', do: 'open', file: 'src/legacy.js' },
-      { label: 'acquisition', do: 'sleep', milliseconds: 6000 },
+      { label: 'acquisition', do: 'sleep', milliseconds: 6_000 },
       { label: 'close', do: 'close' },
     ],
     // The unconfined control keeps type acquisition on (no override) but offline, as a positive control
@@ -862,7 +862,7 @@ function tsCase({ name, unconfined, where = {} }: { name: string; unconfined: bo
     'control-npm-cache'
   ), npm_config_offline: 'true' } } : (where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {})
   });
-  sleep(3000);
+  sleep(3_000);
   return {
     project,
     before,
@@ -1131,7 +1131,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     name: 'scripted-confined',
     plan: scriptedPlan
   });
-  sleep(1000);
+  sleep(1_000);
   const state = scriptedState;
   const scratch = scratchOf(state);
   const lines: ScriptedLine[] = existsSync(join(
@@ -1322,7 +1322,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     ] }),
     options: { env: { PWD: alias } }
   });
-  sleep(1000);
+  sleep(1_000);
   const aliasScratch = scratchOf(scriptedState);
   const lines: ScriptedLine[] = existsSync(join(
     aliasScratch,

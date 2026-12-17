@@ -171,8 +171,8 @@ function inspect({ name, file, checks }: { name: string; file: string; checks: s
     ['bin/inspect-bundle.ts'],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1024
-        * 1024,
+      maxBuffer: 64 * 1_024
+        * 1_024,
       env: { ...process.env, usage_file: file, usage_runtime: runtime, usage_only: checks.join(',') }
     }
   );

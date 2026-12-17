@@ -16,7 +16,7 @@ import { isProcessNumberName } from './process-number-name.ts';
 /**
  Milliseconds a compositor gets to end after its quit request before a check stops it by force.
  */
-export const SESSION_END_PATIENCE_MS = 10000;
+export const SESSION_END_PATIENCE_MS = 10_000;
 
 /**
  Name of the executable every check spawns, resolved through PATH.

@@ -421,8 +421,8 @@ const checks: Record<string, Check> = {
       {
         env: {},
         cwd: artifact,
-        maxBuffer: 64 * 1024
-          * 1024,
+        maxBuffer: 64 * 1_024
+          * 1_024,
         timeout: 60_000
       }
     );
@@ -688,7 +688,7 @@ async function session({ name, application, cache, config, settled = settledOnSy
   try {
     // The compositor's own start (its EGL setup) took 37 s at a host load of 77 on 2026-10-06, and it starts the
     // application only after that; the application's 60 s count from the compositor's first control reply.
-    const compositorDeadline = performance.now() + 120000;
+    const compositorDeadline = performance.now() + 120_000;
     let failure: string | undefined;
     while (true) {
       try {
@@ -711,7 +711,7 @@ async function session({ name, application, cache, config, settled = settledOnSy
       });
       await wait(100);
     }
-    const deadline = performance.now() + 60000;
+    const deadline = performance.now() + 60_000;
     while (!settled(output())) {
       demand({
         condition: (child.exitCode === null) && (child.signalCode === null),
@@ -787,11 +787,11 @@ async function session({ name, application, cache, config, settled = settledOnSy
       // A compositor already going away may close its socket instead of replying, so the reply is bounded too.
       const asked = await Promise.race([
         quietReply(() => control('quit')),
-        silentFor(2000)
+        silentFor(2_000)
       ]);
       const force = setTimeout(
         () => child.kill('SIGKILL'),
-        asked === 'ok' ? 5000 : 0
+        asked === 'ok' ? 5_000 : 0
       );
       await exited;
       clearTimeout(force);
@@ -1412,8 +1412,8 @@ checks['old-cache-folders-removed'] = async () => {
     {
       cwd: base,
       encoding: 'utf8',
-      maxBuffer: 16 * 1024
-        * 1024,
+      maxBuffer: 16 * 1_024
+        * 1_024,
       timeout: 60_000,
       env: { PATH: '/usr/bin', HOME: join(base, 'home'), XDG_CACHE_HOME: join(base, 'cache'), XDG_CONFIG_HOME: join(base, 'config'), XDG_DATA_HOME: join(base, 'data'), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(base, 'absent-wayland.socket'), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
     }
@@ -1462,7 +1462,7 @@ checks['old-cache-folders-removed'] = async () => {
     .mtimeMs;
   demand({
     condition: renewed >= (now
-      - 1000),
+      - 1_000),
     message: 'this build\'s marker was not renewed at start'
   });
   return {
@@ -1499,8 +1499,8 @@ checks['crate-licenses'] = async () => {
     {
       env: {},
       cwd: artifact,
-      maxBuffer: 64 * 1024
-        * 1024,
+      maxBuffer: 64 * 1_024
+        * 1_024,
       timeout: 60_000
     }
   );

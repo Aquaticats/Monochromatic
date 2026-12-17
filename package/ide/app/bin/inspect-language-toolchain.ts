@@ -347,7 +347,7 @@ const cases: LookupCase[] = [
       root: broken,
       steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1500 },
+      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
       { label: 'close', do: 'close' },
     ]
@@ -361,7 +361,7 @@ const cases: LookupCase[] = [
       root: uninstalled,
       steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1500 },
+      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
       { label: 'close', do: 'close' },
     ]
@@ -375,7 +375,7 @@ const cases: LookupCase[] = [
       root: outside,
       steps: [
       { label: 'open', do: 'open', file: 'a.lua' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1500 },
+      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
       { label: 'close', do: 'close' },
     ]
@@ -389,7 +389,7 @@ const cases: LookupCase[] = [
       root: hung,
       steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1500 },
+      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 60 },
       { label: 'close', do: 'close' },
     ]
@@ -521,11 +521,11 @@ for (const item of cases) {
     {
       encoding: 'utf8',
       env: environment(item.path),
-      maxBuffer: 64 * 1024
-        * 1024
+      maxBuffer: 64 * 1_024
+        * 1_024
     }
   );
-  const seconds = (Date.now() - started) / 1000;
+  const seconds = (Date.now() - started) / 1_000;
   const tree = difference({
     before,
     after: snapshot(item.root)

@@ -37,10 +37,10 @@ test('counts a watch line the text ends with, without a final line terminator', 
 
 test('reads the inode of every watch line and stops at the hex run the kernel prints', () => {
   const fdinfo = ['pos:\t0', watchLine(1), watchLine(2), ''].join('\n');
-  assert.deepEqual(inotifyWatchInodes({ fdinfo }), [0x1a2b3c, 0x1a2b3c]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo }), [0x1a_2b_3c, 0x1a_2b_3c]);
   // The pattern read the maximal run of lowercase hexadecimal digits, so an upper-case or non-hex character ends it.
-  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:1a2B sdev:fd\n' }), [0x1a2]);
-  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:abcxyz\n' }), [0xabc]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:1a2B sdev:fd\n' }), [0x1_a2]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:abcxyz\n' }), [0xa_bc]);
   assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino: sdev:fd\n' }), []);
 });
 
