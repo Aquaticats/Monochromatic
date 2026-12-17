@@ -11,6 +11,43 @@
 import { basename } from 'node:path';
 
 /**
+ The ASCII_UPPERCASE_A value used by this script.
+ */
+const ASCII_UPPERCASE_A = 0x41;
+/**
+ The ASCII_UPPERCASE_Z value used by this script.
+ */
+const ASCII_UPPERCASE_Z = 0x5A;
+/**
+ The ASCII_LOWERCASE_A value used by this script.
+ */
+const ASCII_LOWERCASE_A = 0x61;
+/**
+ The ASCII_LOWERCASE_Z value used by this script.
+ */
+const ASCII_LOWERCASE_Z = 0x7A;
+/**
+ The ASCII_ZERO value used by this script.
+ */
+const ASCII_ZERO = 0x30;
+/**
+ The ASCII_NINE value used by this script.
+ */
+const ASCII_NINE = 0x39;
+/**
+ The ASCII_FULL_STOP value used by this script.
+ */
+const ASCII_FULL_STOP = 0x2E;
+/**
+ The ASCII_LOW_LINE value used by this script.
+ */
+const ASCII_LOW_LINE = 0x5F;
+/**
+ The ASCII_HYPHEN_MINUS value used by this script.
+ */
+const ASCII_HYPHEN_MINUS = 0x2D;
+
+/**
  The longest name the application keeps, from `take(40)` in src/language/confine.rs.
  */
 const NAME_LENGTH_LIMIT = 40;
@@ -33,12 +70,12 @@ const REPLACEMENT = '_';
  @returns whether the character stands in the name unchanged
  */
 function isKeptInStateName(codeUnit: number): boolean {
-  return ((codeUnit >= 0x41) && (codeUnit <= 0x5A))
-    || ((codeUnit >= 0x61) && (codeUnit <= 0x7A))
-    || ((codeUnit >= 0x30) && (codeUnit <= 0x39))
-    || (codeUnit === 0x2E)
-    || (codeUnit === 0x5F)
-    || (codeUnit === 0x2D);
+  return ((codeUnit >= ASCII_UPPERCASE_A) && (codeUnit <= ASCII_UPPERCASE_Z))
+    || ((codeUnit >= ASCII_LOWERCASE_A) && (codeUnit <= ASCII_LOWERCASE_Z))
+    || ((codeUnit >= ASCII_ZERO) && (codeUnit <= ASCII_NINE))
+    || (codeUnit === ASCII_FULL_STOP)
+    || (codeUnit === ASCII_LOW_LINE)
+    || (codeUnit === ASCII_HYPHEN_MINUS);
 }
 
 /**

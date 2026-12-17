@@ -1,3 +1,12 @@
+
+/**
+ The SIGINT_EXIT_CODE value used by this script.
+ */
+const SIGINT_EXIT_CODE = 130;
+/**
+ The SIGTERM_EXIT_CODE value used by this script.
+ */
+const SIGTERM_EXIT_CODE = 143;
 // How the stress runner answers SIGINT and SIGTERM.
 // What: removes both containers, sets the shell's signal exit code, and throws an error naming the signal so the
 //       process ends through the error channel and unwinds instead of calling process.exit.
@@ -29,7 +38,7 @@ export function stopForSignal({
   readonly cleanUp: () => void
 }): never {
   cleanUp();
-  process.exitCode = signal === 'SIGINT' ? 130 : 143;
+  process.exitCode = signal === 'SIGINT' ? SIGINT_EXIT_CODE : SIGTERM_EXIT_CODE;
   throw new Error(`stopped by ${  signal
      }; the stress containers were removed`);
 }

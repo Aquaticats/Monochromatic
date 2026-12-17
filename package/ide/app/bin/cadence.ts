@@ -10,6 +10,19 @@
 import { createHash } from 'node:crypto';
 
 /**
+ The ASCII_B value used by this script.
+ */
+const ASCII_B = 0x42;
+/**
+ The ASCII_M value used by this script.
+ */
+const ASCII_M = 0x4D;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Frame rate of the recorder command (`record DIR 60 bmp`); the slot of a moment is its time times this rate.
  */
 export const recordFps = 60;
@@ -44,8 +57,8 @@ export class FrameFormatError extends Error {
  @internal
  */
 export function frameHash(bytes: Uint8Array): string {
-  if ((bytes.length < bmpFileHeaderBytes) || (bytes[0] !== 0x42)
-    || (bytes[1] !== 0x4D)) {
+  if ((bytes.length < bmpFileHeaderBytes) || (bytes[0] !== ASCII_B)
+    || (bytes[1] !== ASCII_M)) {
     throw new FrameFormatError('A recorded frame must start with the BMP signature BM and hold a 14 byte file header');
   }
   /**
@@ -99,8 +112,8 @@ export function inputWindow({
   readonly inputMs: number
 }): InputWindow {
   return {
-    firstSlot: Math.round((offsetMs * recordFps) / 1_000),
-    lastSlot: Math.round(((offsetMs + inputMs) * recordFps) / 1_000),
+    firstSlot: Math.round((offsetMs * recordFps) / MILLISECONDS_PER_SECOND),
+    lastSlot: Math.round(((offsetMs + inputMs) * recordFps) / MILLISECONDS_PER_SECOND),
   };
 }
 

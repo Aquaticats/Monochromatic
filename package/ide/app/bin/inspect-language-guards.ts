@@ -28,6 +28,19 @@ import {
 import { containerBounds } from './container-bounds.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
  The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
  */
 const containerLimits = containerBounds();
@@ -42,7 +55,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
@@ -588,8 +601,8 @@ async function run({
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   /**

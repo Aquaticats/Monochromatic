@@ -46,6 +46,35 @@ import {
 } from './cadence.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_120_000 value used by this script.
+ */
+const VALUE_120_000 = 120_000;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+/**
+ The VALUE_500 value used by this script.
+ */
+const VALUE_500 = 500;
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+/**
+ The VALUE_55 value used by this script.
+ */
+const VALUE_55 = 55;
+/**
+ The VALUE_700 value used by this script.
+ */
+const VALUE_700 = 700;
+
+/**
  region arguments
  The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
  */
@@ -223,7 +252,7 @@ const privateRoot = join(
 ));
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The artifact value.
  */
@@ -398,7 +427,7 @@ try {
   /**
    The deadline value.
    */
-  const deadline = Date.now() + 120_000;
+  const deadline = Date.now() + VALUE_120_000;
   /**
    The failure value.
    */
@@ -418,7 +447,7 @@ try {
       artifact,
       'run.log'
     )}`);
-    await wait(300);
+    await wait(VALUE_300);
   }
   await wait(settleMs);
   await control(`screenshot ${  join(
@@ -436,12 +465,12 @@ try {
    The record started at value.
    */
   const recordStartedAt = Date.now();
-  await wait(500);
+  await wait(VALUE_500);
   /**
    The command value.
    */
   const command = scenario === 'scroll'
-    ? `scroll ${  String(Math.round(width / 3))
+    ? `scroll ${  String(Math.round(width / VALUE_3))
        } ${
        String(Math.round(height / 2))
        } 0 ${
@@ -450,11 +479,11 @@ try {
        String(steps)
        } step-ms=${
        String(stepMs)}`
-    : `drag ${  String(width - 55)
+    : `drag ${  String(width - VALUE_55)
        } ${
        String(grab)
        } ${
-       String(width - 55)
+       String(width - VALUE_55)
        } ${
        String(dragEnd)
        } left steps=${
@@ -477,7 +506,7 @@ try {
    The offset ms value.
    */
   const offsetMs = sentAt - recordStartedAt;
-  await wait(700);
+  await wait(VALUE_700);
   /**
    The record stop value.
    */

@@ -35,6 +35,35 @@ import {
 } from 'node:path';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The EXECUTABLE_FILE_MODE value used by this script.
+ */
+const EXECUTABLE_FILE_MODE = 0o755;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_40 value used by this script.
+ */
+const VALUE_40 = 40;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+
+/**
  The binary value.
  */
 const binary = resolve('target/debug/ide-language-inspect');
@@ -49,7 +78,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The base value.
  */
@@ -352,7 +381,7 @@ async function worktree({
     ));
     (await chmod(
       link,
-      0o755
+      EXECUTABLE_FILE_MODE
     ));
   }
   (await write({
@@ -969,14 +998,14 @@ for (const item of cases) {
     {
       encoding: 'utf8',
       env: environment(item.path),
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   /**
    The seconds value.
    */
-  const seconds = (Date.now() - started) / 1_000;
+  const seconds = (Date.now() - started) / MILLISECONDS_PER_SECOND;
   /**
    The tree value.
    */
@@ -1178,7 +1207,7 @@ for (const item of cases) {
       ],
       [
         'the whole run stayed near the limit',
-        seconds < 40
+        seconds < VALUE_40
       ]
     );
   }
@@ -1204,7 +1233,7 @@ for (const item of cases) {
       notice,
       hover: hover.slice(
         0,
-        300
+        VALUE_300
       ),
       checks: checks.map(function mapName([name, passed]) { return ({
         name,

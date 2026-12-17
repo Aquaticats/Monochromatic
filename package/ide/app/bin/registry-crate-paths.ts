@@ -12,6 +12,43 @@ import {
 } from './scan-characters.ts';
 
 /**
+ The ASCII_ZERO value used by this script.
+ */
+const ASCII_ZERO = 0x30;
+/**
+ The ASCII_NINE value used by this script.
+ */
+const ASCII_NINE = 0x39;
+/**
+ The ASCII_UPPERCASE_A value used by this script.
+ */
+const ASCII_UPPERCASE_A = 0x41;
+/**
+ The ASCII_UPPERCASE_Z value used by this script.
+ */
+const ASCII_UPPERCASE_Z = 0x5A;
+/**
+ The ASCII_LOWERCASE_A value used by this script.
+ */
+const ASCII_LOWERCASE_A = 0x61;
+/**
+ The ASCII_LOWERCASE_Z value used by this script.
+ */
+const ASCII_LOWERCASE_Z = 0x7A;
+/**
+ The ASCII_PLUS_SIGN value used by this script.
+ */
+const ASCII_PLUS_SIGN = 0x2B;
+/**
+ The ASCII_HYPHEN_MINUS value used by this script.
+ */
+const ASCII_HYPHEN_MINUS = 0x2D;
+/**
+ The ASCII_FULL_STOP value used by this script.
+ */
+const ASCII_FULL_STOP = 0x2E;
+
+/**
  The path segment every registry crate source sits below, hash folder included up to its separating hyphen.
  */
 const REGISTRY_SOURCE_PREFIX = '/registry/src/index.crates.io-';
@@ -38,12 +75,12 @@ function isVersionSuffixCharacter(character: string): boolean {
    The code unit value.
    */
   const codeUnit = character.charCodeAt(0);
-  return ((codeUnit >= 0x30) && (codeUnit <= 0x39))
-    || ((codeUnit >= 0x41) && (codeUnit <= 0x5A))
-    || ((codeUnit >= 0x61) && (codeUnit <= 0x7A))
-    || (codeUnit === 0x2B)
-    || (codeUnit === 0x2D)
-    || (codeUnit === 0x2E);
+  return ((codeUnit >= ASCII_ZERO) && (codeUnit <= ASCII_NINE))
+    || ((codeUnit >= ASCII_UPPERCASE_A) && (codeUnit <= ASCII_UPPERCASE_Z))
+    || ((codeUnit >= ASCII_LOWERCASE_A) && (codeUnit <= ASCII_LOWERCASE_Z))
+    || (codeUnit === ASCII_PLUS_SIGN)
+    || (codeUnit === ASCII_HYPHEN_MINUS)
+    || (codeUnit === ASCII_FULL_STOP);
 }
 
 /**
@@ -139,7 +176,7 @@ function releaseEnd({
    The suffix value.
    */
   const suffix = text.charCodeAt(end);
-  if ((suffix === 0x2B) || (suffix === 0x2D)) end = runEnd({
+  if ((suffix === ASCII_PLUS_SIGN) || (suffix === ASCII_HYPHEN_MINUS)) end = runEnd({
     text,
     from: end + 1,
     accepts: isVersionSuffixCharacter

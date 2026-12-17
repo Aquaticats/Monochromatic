@@ -51,6 +51,55 @@ import { projectStateDirectoryName } from './project-state-directory-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The HEX_CB_F2_9C_E4_84_22_23_25N value used by this script.
+ */
+const HEX_CB_F2_9C_E4_84_22_23_25N = 0xCB_F2_9C_E4_84_22_23_25n;
+/**
+ The BIGINT_DEFAULT_MASK value used by this script.
+ */
+const BIGINT_DEFAULT_MASK = 0x1_00_00_00_01_B3n;
+/**
+ The BIGINT_ALL_BITS value used by this script.
+ */
+const BIGINT_ALL_BITS = 0xFF_FF_FF_FF_FF_FF_FF_FFn;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_8 value used by this script.
+ */
+const VALUE_8 = 8;
+/**
+ The VALUE_3_000 value used by this script.
+ */
+const VALUE_3_000 = 3_000;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_30 value used by this script.
+ */
+const VALUE_30 = 30;
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+
+/**
  The inspect value.
  */
 const inspect = resolve('target/debug/ide-language-inspect');
@@ -96,7 +145,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The base value.
  */
@@ -531,7 +580,7 @@ async function marked(marker: string): Promise< string[] > {
  @returns The sleep result.
  */
 function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' { return Atomics.wait(
-  new Int32Array(new SharedArrayBuffer(4)),
+  new Int32Array(new SharedArrayBuffer(VALUE_4)),
   0,
   0,
   milliseconds
@@ -563,8 +612,8 @@ function stateOf({
   /**
    The hash value.
    */
-  let hash = 0xCB_F2_9C_E4_84_22_23_25n;
-  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x1_00_00_00_01_B3n) & 0xFF_FF_FF_FF_FF_FF_FF_FFn;
+  let hash = HEX_CB_F2_9C_E4_84_22_23_25N;
+  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * BIGINT_DEFAULT_MASK) & BIGINT_ALL_BITS;
   /**
    The name value.
    */
@@ -871,8 +920,8 @@ async function run({
         ...environment,
         ...options.env
       },
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   (await writeFile(
@@ -1149,7 +1198,7 @@ async function rustCase({
   /**
    The marker value.
    */
-  const marker = randomBytes(8)
+  const marker = randomBytes(VALUE_8)
     .toString('hex');
   /**
    The variables value.
@@ -1188,7 +1237,7 @@ async function rustCase({
     },
     options: where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {}
   }));
-  sleep(3_000);
+  sleep(VALUE_3_000);
   return {
     project,
     before,
@@ -1476,7 +1525,7 @@ async function tsCase({
   /**
    The marker value.
    */
-  const marker = randomBytes(8)
+  const marker = randomBytes(VALUE_8)
     .toString('hex');
   /**
    The variables value.
@@ -1520,7 +1569,7 @@ async function tsCase({
       npm_config_offline: 'true'
     } } : (where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {})
   }));
-  sleep(3_000);
+  sleep(VALUE_3_000);
   return {
     project,
     before,
@@ -1831,7 +1880,7 @@ const scriptedProject = join(
 /**
  The scripted marker value.
  */
-const scriptedMarker = randomBytes(8)
+const scriptedMarker = randomBytes(VALUE_8)
   .toString('hex');
 /**
  The scripted state value.
@@ -1969,7 +2018,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     name: 'scripted-confined',
     plan: scriptedPlan
   }));
-  sleep(1_000);
+  sleep(MILLISECONDS_PER_SECOND);
   /**
    The state value.
    */
@@ -2033,7 +2082,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         'the project file write failed with error 30',
         writes[auditTargets[0]]
           ?.errno
-          === 30
+          === VALUE_30
       ],
       [
         'private /tmp and private state were writable',
@@ -2045,9 +2094,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'an unrelated directory was not writable',
-        writes[auditTargets[3]]
+        writes[auditTargets[VALUE_3]]
           ?.errno
-          === 30
+          === VALUE_30
       ],
       [
         'the private /tmp write landed in state, not the host /tmp',
@@ -2225,7 +2274,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     }),
     options: { env: { PWD: alias } }
   }));
-  sleep(1_000);
+  sleep(MILLISECONDS_PER_SECOND);
   /**
    The alias scratch value.
    */
@@ -2282,7 +2331,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         'that spelling exists inside and a write through it failed with error 30',
         writes[aliasVictim]
           ?.errno
-          === 30
+          === VALUE_30
       ],
     // bubblewrap clears the environment while parsing options, before it records the working directory,
     // so the server starts in the canonical spelling of the same directory (bubblewrap.c 0.12.0 lines 2476 and 3247).
@@ -2422,7 +2471,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    A probe file proves the snapshot comparator itself, whatever cargo did on this host.
    */
   const probeName = `.confinement-home-probe-${
-     randomBytes(4)
+     randomBytes(VALUE_4)
        .toString('hex')}`;
   /**
    The probe path value.

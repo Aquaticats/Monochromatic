@@ -24,6 +24,15 @@ import {
 } from './capture-shared.ts';
 
 /**
+ The VALUE_5 value used by this script.
+ */
+const VALUE_5 = 5;
+/**
+ The VALUE_5_000 value used by this script.
+ */
+const VALUE_5_000 = 5_000;
+
+/**
  The anonymous value.
  */
 const [application, output, runtime, compositorArg] = process.argv
@@ -123,7 +132,7 @@ const injected = {
     {
       source: 'rustc',
       start: at('short();'),
-      end: at('short();') + 5,
+      end: at('short();') + VALUE_5,
       severity: 'warning',
       code: 'W0001',
       message: 'unused result'
@@ -216,7 +225,7 @@ for (const scheme of [
         ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
       },
       async function controlCallback(control) {
-        await wait(5_000);
+        await wait(VALUE_5_000);
         await settleScreenshot({
           control,
           path: join(

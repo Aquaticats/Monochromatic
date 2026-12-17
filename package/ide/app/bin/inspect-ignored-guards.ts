@@ -26,6 +26,27 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+/**
+ The VALUE_125 value used by this script.
+ */
+const VALUE_125 = 125;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+
+/**
  The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
  */
 const containerLimits = containerBounds();
@@ -40,7 +61,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
@@ -607,8 +628,8 @@ async function run({
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 16 * 1_024
-        * 1_024
+      maxBuffer: 16 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   )); }
   /**
@@ -617,7 +638,7 @@ async function run({
   let result = (await start());
   // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
   // that is not a test outcome, so the identical command is started again.
-  for (let attempt = 1; (attempt <= 3) && (result.status === 125)
+  for (let attempt = 1; (attempt <= VALUE_3) && (result.status === VALUE_125)
     && (result.stderr ?? '').includes('database is locked'); attempt++) {
     console.log(`podman storage was locked; starting ${  item.name
        } ${
@@ -673,7 +694,7 @@ async function run({
     ...(phase === 'removed' ? { failureText: (line ?? '').trim()
       .slice(
       0,
-      300
+      VALUE_300
       ) } : {})
   });
   (await writeFile(

@@ -11,6 +11,11 @@ import {
 } from './scan-characters.ts';
 
 /**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+
+/**
  The words that open a crate license section.
  */
 const SECTION_PREFIX = 'Rust crates under ';
@@ -173,7 +178,7 @@ function readHeader(
     /**
      The count start value.
      */
-    const countStart = idEnd + 3;
+    const countStart = idEnd + VALUE_3;
     /**
      The count end value.
      */

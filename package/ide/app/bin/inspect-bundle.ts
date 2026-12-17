@@ -59,6 +59,115 @@ import {
 } from './runtime-cache-key.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_MINUS_3 value used by this script.
+ */
+const VALUE_MINUS_3 = -3;
+/**
+ The OWNER_EXECUTE_BIT value used by this script.
+ */
+const OWNER_EXECUTE_BIT = 0o100;
+/**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The ASCII_DELETE value used by this script.
+ */
+const ASCII_DELETE = 0x7F;
+/**
+ The ASCII_E value used by this script.
+ */
+const ASCII_E = 0x45;
+/**
+ The ASCII_L value used by this script.
+ */
+const ASCII_L = 0x4C;
+/**
+ The ASCII_F value used by this script.
+ */
+const ASCII_F = 0x46;
+/**
+ The VALUE_8 value used by this script.
+ */
+const VALUE_8 = 8;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_600 value used by this script.
+ */
+const VALUE_600 = 600;
+/**
+ The VALUE_78 value used by this script.
+ */
+const VALUE_78 = 78;
+/**
+ The VALUE_12 value used by this script.
+ */
+const VALUE_12 = 12;
+/**
+ The VALUE_61 value used by this script.
+ */
+const VALUE_61 = 61;
+/**
+ The VALUE_120_000 value used by this script.
+ */
+const VALUE_120_000 = 120_000;
+/**
+ The VALUE_60_000 value used by this script.
+ */
+const VALUE_60_000 = 60_000;
+/**
+ The VALUE_50 value used by this script.
+ */
+const VALUE_50 = 50;
+/**
+ The VALUE_240 value used by this script.
+ */
+const VALUE_240 = 240;
+/**
+ The VALUE_250 value used by this script.
+ */
+const VALUE_250 = 250;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+/**
+ The VALUE_2_000 value used by this script.
+ */
+const VALUE_2_000 = 2_000;
+/**
+ The VALUE_5_000 value used by this script.
+ */
+const VALUE_5_000 = 5_000;
+/**
+ The EXECUTABLE_FILE_MODE value used by this script.
+ */
+const EXECUTABLE_FILE_MODE = 0o755;
+/**
+ The VALUE_400 value used by this script.
+ */
+const VALUE_400 = 400;
+/**
+ The MILLISECONDS_PER_DAY value used by this script.
+ */
+const MILLISECONDS_PER_DAY = 86_400_000;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  The names value.
  */
 const names = [
@@ -132,7 +241,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The artifact value.
  */
@@ -285,7 +394,7 @@ async function expectedFiles(): Promise<[
      */
     const name = library.slice(
       0,
-      -3
+      VALUE_MINUS_3
     );
     files.push([
       `runtime/grammars/${  library}`,
@@ -397,20 +506,20 @@ const checks: Record<string, Check> = {
     demand({
       condition: ((await lstat(executable))
         .mode
-        & 0o100) !== 0,
+        & OWNER_EXECUTE_BIT) !== 0,
       message: `${executable  } is not executable`
     });
     demand({
       condition: (await binary())
         .subarray(
         0,
-        4
+        VALUE_4
         )
         .equals(Buffer.from([
-          0x7F,
-          0x45,
-          0x4C,
-          0x46
+          ASCII_DELETE,
+          ASCII_E,
+          ASCII_L,
+          ASCII_F
         ])),
       message: `${executable  } is not an ELF executable`
     });
@@ -445,7 +554,7 @@ const checks: Record<string, Check> = {
          } runtime files byte for byte: ${
          missing.slice(
           0,
-          8
+          VALUE_8
         )
            .join(', ')}`
     });
@@ -566,7 +675,7 @@ const checks: Record<string, Check> = {
        */
       const name = library.slice(
         0,
-        -3
+        VALUE_MINUS_3
       );
       /**
        The directory value.
@@ -676,8 +785,8 @@ const checks: Record<string, Check> = {
       {
         env: {},
         cwd: artifact,
-        maxBuffer: 64 * 1_024
-          * 1_024,
+        maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+          * BYTES_PER_KIBIBYTE,
         timeout: 60_000
       }
     ));
@@ -699,7 +808,7 @@ const checks: Record<string, Check> = {
            .toString('utf8')
            .slice(
           0,
-          600
+          VALUE_600
           )}`
     });
     demand({
@@ -712,7 +821,7 @@ const checks: Record<string, Check> = {
            .toString('utf8')
            .slice(
           0,
-          600
+          VALUE_600
           )}`
     });
     /**
@@ -735,7 +844,7 @@ const checks: Record<string, Check> = {
     /**
      The rule value.
      */
-    const rule = '='.repeat(78);
+    const rule = '='.repeat(VALUE_78);
     /**
      The unprinted value.
      */
@@ -796,21 +905,21 @@ async function sampledColors(png: Buffer): Promise<number> {
    The chunks value.
    */
   const chunks: Buffer[] = [];
-  for (let offset = 8; offset < png.length;) {
+  for (let offset = VALUE_8; offset < png.length;) {
     /**
      The length value.
      */
     const length = png.readUInt32BE(offset);
     if (png.toString(
       'latin1',
-      offset + 4,
-      offset + 8
+      offset + VALUE_4,
+      offset + VALUE_8
     ) === 'IDAT') chunks.push(png.subarray(
-      offset + 8,
-      offset + 8
+      offset + VALUE_8,
+      offset + VALUE_8
         + length
     ));
-    offset += 12 + length;
+    offset += VALUE_12 + length;
   }
   /**
    The width value.
@@ -824,17 +933,17 @@ async function sampledColors(png: Buffer): Promise<number> {
    The stride value.
    */
   const stride = 1 + (width
-    * 4);
+    * VALUE_4);
   /**
    The colors value.
    */
   const colors = new Set<number>();
   for (let row = 0; (row * stride)
     < rows.length; row++) {
-    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE((row * stride)
+    for (let column = row % VALUE_61; column < width; column += VALUE_61) colors.add(rows.readUInt32BE((row * stride)
       + 1
       + (column
-        * 4)));
+        * VALUE_4)));
   }
   return colors.size;
 }
@@ -1082,7 +1191,7 @@ async function session({
      The compositor's own start (its EGL setup) took 37 s at a host load of 77 on 2026-10-06, and it starts the
      application only after that; the application's 60 s count from the compositor's first control reply.
      */
-    const compositorDeadline = performance.now() + 120_000;
+    const compositorDeadline = performance.now() + VALUE_120_000;
     /**
      The failure value.
      */
@@ -1111,7 +1220,7 @@ async function session({
     /**
      The deadline value.
      */
-    const deadline = performance.now() + 60_000;
+    const deadline = performance.now() + VALUE_60_000;
     while (!settled(output())) {
       demand({
         condition: (child.exitCode === null) && (child.signalCode === null),
@@ -1123,7 +1232,7 @@ async function session({
         condition: performance.now() < deadline,
         message: `the expected application output did not appear within 60 s of the compositor answering; see ${  log}`
       });
-      await wait(50);
+      await wait(VALUE_50);
     }
     /**
      The settled after value.
@@ -1145,7 +1254,7 @@ async function session({
      The colors value.
      */
     let colors = 0;
-    for (let attempt = 0; attempt < 240; attempt++) {
+    for (let attempt = 0; attempt < VALUE_240; attempt++) {
       demand({
         condition: await control(`screenshot ${  frame}`) === 'ok',
         message: 'the compositor refused a screenshot'
@@ -1155,12 +1264,12 @@ async function session({
        */
       const bytes = (await readFile(frame));
       colors = await sampledColors(bytes);
-      if ((colors > 8) && previous?.equals(bytes)) break;
+      if ((colors > VALUE_8) && previous?.equals(bytes)) break;
       previous = bytes;
-      await wait(250);
+      await wait(VALUE_250);
     }
     demand({
-      condition: colors > 8,
+      condition: colors > VALUE_8,
       message: `the window was not drawn within 60 s of the settled output; see ${  frame}`
     });
     demand({
@@ -1186,7 +1295,7 @@ async function session({
     else if (!output()
       .includes('hosted client exited with code 0')) ending = `the application did not exit with status 0; see ${  log}`;
     // The application's process may outlive the compositor's report by a moment; a real leftover outlives this wait.
-    await wait(300);
+    await wait(VALUE_300);
     /**
      The left value.
      */
@@ -1212,14 +1321,14 @@ async function session({
        */
       const asked = await Promise.race([
         quietReply(function valueCallback() { return control('quit'); }),
-        silentFor(2_000)
+        silentFor(VALUE_2_000)
       ]);
       /**
        The force value.
        */
       const force = setTimeout(
         function valueCallback() { child.kill('SIGKILL'); },
-        asked === 'ok' ? 5_000 : 0
+        asked === 'ok' ? VALUE_5_000 : 0
       );
       await exited;
       clearTimeout(force);
@@ -1268,7 +1377,7 @@ async function loneCopy(name: string): Promise< string > {
   ));
   (await chmod(
     copy,
-    0o755
+    EXECUTABLE_FILE_MODE
   ));
   demand({
     condition: !copy.startsWith(source + sep),
@@ -1713,7 +1822,7 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
       .find(function findLine(line) { return line.includes(rewrittenPhrase); })
       ?? '').slice(
       0,
-      300
+      VALUE_300
       ),
     frame: second.frame
   };
@@ -2013,7 +2122,7 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
     report: report.slice(report.indexOf(unavailable))
       .slice(
       0,
-      400
+      VALUE_400
       ),
     frame
   };
@@ -2100,7 +2209,7 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
      The time value.
      */
     const time = new Date(now - (daysAgo
-      * 86_400_000));
+      * MILLISECONDS_PER_DAY));
     (await utimes(
       join(
         runtimeCache,
@@ -2136,8 +2245,8 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     {
       cwd: base,
       encoding: 'utf8',
-      maxBuffer: 16 * 1_024
-        * 1_024,
+      maxBuffer: 16 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE,
       timeout: 60_000,
       env: {
         PATH: '/usr/bin',
@@ -2229,7 +2338,7 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     .mtimeMs;
   demand({
     condition: renewed >= (now
-      - 1_000),
+      - MILLISECONDS_PER_SECOND),
     message: 'this build\'s marker was not renewed at start'
   });
   return {
@@ -2285,8 +2394,8 @@ checks['crate-licenses'] = async function valueCallback() {
     {
       env: {},
       cwd: artifact,
-      maxBuffer: 64 * 1_024
-        * 1_024,
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE,
       timeout: 60_000
     }
   ));
@@ -2308,7 +2417,7 @@ checks['crate-licenses'] = async function valueCallback() {
          .toString('utf8')
          .slice(
         0,
-        600
+        VALUE_600
         )}`
   });
   /**
@@ -2319,7 +2428,7 @@ checks['crate-licenses'] = async function valueCallback() {
   /**
    The rule value.
    */
-  const rule = '='.repeat(78);
+  const rule = '='.repeat(VALUE_78);
   /**
    The sections value.
    */
@@ -2430,7 +2539,7 @@ checks['crate-licenses'] = async function valueCallback() {
        } linked crates have no license text: ${
        uncovered.slice(
         0,
-        12
+        VALUE_12
       )
          .join(', ')}`
   });

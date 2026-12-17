@@ -15,6 +15,31 @@ import {
 } from './capture-shared.ts';
 
 /**
+ The VALUE_190 value used by this script.
+ */
+const VALUE_190 = 190;
+/**
+ The VALUE_4_000 value used by this script.
+ */
+const VALUE_4_000 = 4_000;
+/**
+ The VALUE_700 value used by this script.
+ */
+const VALUE_700 = 700;
+/**
+ The VALUE_200 value used by this script.
+ */
+const VALUE_200 = 200;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+/**
+ The VALUE_500 value used by this script.
+ */
+const VALUE_500 = 500;
+
+/**
  The anonymous value.
  */
 const [application, output, compositorArg] = process.argv
@@ -34,7 +59,7 @@ const sample = [
   '        let deeply_indented = compute_total(first_item, second_item, third_item, fourth_item, fifth_item, sixth_item, seventh_item); // a trailing comment',
   '    short();',
   '\tlet tabbed = values.iter().map(|value| value * 2).filter(|value| value % 3 == 0).collect::<Vec<u32>>().len(); // tab indented and long',
-  `    let unbroken = "${  'x'.repeat(190)
+  `    let unbroken = "${  'x'.repeat(VALUE_190)
      }";`,
   '}',
   '',
@@ -78,7 +103,7 @@ for (const scheme of [
       ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
     },
     async function controlCallback(control) {
-      await wait(4_000);
+      await wait(VALUE_4_000);
       await settleScreenshot({
         control,
         path: join(
@@ -89,7 +114,7 @@ for (const scheme of [
       });
     // Select from the middle of the first long row to the middle of the third long line, across wrapped rows, with a click and a Shift+click.
       console.log(await control('click 400 56'));
-      await wait(700);
+      await wait(VALUE_700);
       await settleScreenshot({
         control,
         path: join(
@@ -99,11 +124,11 @@ for (const scheme of [
         )
       });
       await control('key shift press');
-      await wait(200);
+      await wait(VALUE_200);
       console.log(await control('click 520 230'));
-      await wait(300);
+      await wait(VALUE_300);
       await control('key shift release');
-      await wait(500);
+      await wait(VALUE_500);
       await settleScreenshot({
         control,
         path: join(

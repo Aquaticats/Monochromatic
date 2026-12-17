@@ -27,6 +27,15 @@ import { pathExists } from './async-file-system.ts';
 import { join } from 'node:path';
 
 /**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Names that {@link stagingPathFor} produces: `.<process id>.<8 hex digits>.new` after the final name.
  */
 export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
@@ -44,7 +53,7 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
  
  @internal
  */
-export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
+export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(VALUE_4)
   .toString('hex')}.new`; }
 
 /**
@@ -350,7 +359,7 @@ export async function withExclusiveLock<Result>(
     function valueCallback() {
       console.error(`Waiting for another runtime preparation to release ${lockFile}`);
     },
-    1_000
+    MILLISECONDS_PER_SECOND
   );
   try {
     await Promise.race([

@@ -1,3 +1,8 @@
+
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
 // The tally of a stress run of the IDE's native tests (bin/stress-native.ts), as pure functions of nextest's output.
 // What: reads the status lines of `cargo nextest run --status-level pass --failure-output immediate` logs and counts,
 // per test, the passes, the passes after a retry (FLAKY), and the failures, keeping the first failure's output.
@@ -124,7 +129,7 @@ export function summarize(logs: readonly string[]): Tally {
       /**
        The counted value.
        */
-      const counted = entry(match[3] ?? '');
+      const counted = entry(match[VALUE_3] ?? '');
       /**
        The failed value.
        */

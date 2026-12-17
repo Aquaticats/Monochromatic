@@ -23,6 +23,27 @@ import { join } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_45 value used by this script.
+ */
+const VALUE_45 = 45;
+
+/**
  The container limits value.
  */
 const containerLimits = containerBounds();
@@ -37,7 +58,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The config value.
  */
@@ -114,15 +135,15 @@ async function run({
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   if (result.error) throw result.error;
   return {
     status: result.status,
     output: (result.stdout ?? '') + (result.stderr ?? ''),
-    seconds: (Date.now() - started) / 1_000
+    seconds: (Date.now() - started) / MILLISECONDS_PER_SECOND
   };
 }
 try {
@@ -247,7 +268,7 @@ try {
   }));
   if ((killed.status === 0) || (!killed.output
     .includes('TIMEOUT'))
-    || (killed.seconds > 45)) {
+    || (killed.seconds > VALUE_45)) {
     throw new Error(`The hung test was not terminated by the probe profile within seconds:\n${  killed.output}`);
   }
   console.log('nextest reads .config/nextest.toml of the package and terminates a hung test');

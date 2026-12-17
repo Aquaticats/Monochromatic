@@ -1,3 +1,12 @@
+
+/**
+ The ASCII_LOWERCASE_A value used by this script.
+ */
+const ASCII_LOWERCASE_A = 0x61;
+/**
+ The ASCII_LOWERCASE_Z value used by this script.
+ */
+const ASCII_LOWERCASE_Z = 0x7A;
 // The test-name filter words the refresh-latency measurement accepts before it starts a container.
 // What: whether a word holds only lowercase ASCII letters and underscores, and at least one character.
 // Why: the measurement passes the word to a test-name filter, so a word of another shape must be refused before it
@@ -32,7 +41,7 @@ export function isLowercaseTestNamePart(word: string): boolean {
      The code unit value.
      */
     const codeUnit = word.charCodeAt(index);
-    if (!(((codeUnit >= 0x61) && (codeUnit <= 0x7A)) || (codeUnit === underscoreCodeUnit))) return false;
+    if (!(((codeUnit >= ASCII_LOWERCASE_A) && (codeUnit <= ASCII_LOWERCASE_Z)) || (codeUnit === underscoreCodeUnit))) return false;
   }
   return true;
 }

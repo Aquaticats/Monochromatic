@@ -46,6 +46,43 @@ import {
 import { isProcessNumberName } from './process-number-name.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_19 value used by this script.
+ */
+const VALUE_19 = 19;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+/**
+ The VALUE_30 value used by this script.
+ */
+const VALUE_30 = 30;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_2_000 value used by this script.
+ */
+const VALUE_2_000 = 2_000;
+/**
+ The VALUE_5 value used by this script.
+ */
+const VALUE_5 = 5;
+
+/**
  The binary value.
  */
 const binary = resolve('target/debug/ide-language-inspect');
@@ -78,7 +115,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The base value.
  */
@@ -334,7 +371,7 @@ async function processes(): Promise< ProcessInfo[] > {
         return [{
           pid: Number(pid),
           parent: Number(fields[1]),
-          start: fields[19],
+          start: fields[VALUE_19],
           name: stat.slice(
             stat.indexOf('(') + 1,
             stat.lastIndexOf(')')
@@ -670,8 +707,8 @@ for (const item of cases) {
     {
       encoding: 'utf8',
       env: environment,
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   (await writeFile(
@@ -824,7 +861,7 @@ for (const item of cases) {
       relabelled: relabelled.map(function mapEntry(entry) { return entry.line
         .slice(
         0,
-        300
+        VALUE_300
         ); })
     }
   }));
@@ -834,7 +871,7 @@ for (const item of cases) {
     ...loud.map(function mapEntry(entry) { return entry.line; })
   ])) console.log(`     ${  line.slice(
     0,
-    300
+    VALUE_300
   )}`);
   console.log(`     helix-lsp healthy-server records by shape, with their levels: ${  JSON.stringify(shapes)}`);
 }
@@ -970,8 +1007,8 @@ for (const item of cases) {
    The deadline value.
    */
   const deadline = Date.now() + (((item.warm * 2)
-    + 30)
-    * 1_000);
+    + VALUE_30)
+    * MILLISECONDS_PER_SECOND);
   while ((!answered()) && (child.exitCode === null)
     && (Date.now() < deadline)) await wait(100);
   /**
@@ -979,7 +1016,7 @@ for (const item of cases) {
    */
   const hoverAnswered = answered();
   // Let background work that follows the first answer (cargo check, project loading) get under way.
-  await wait(2_000);
+  await wait(VALUE_2_000);
   /**
    The before value.
    */
@@ -1008,12 +1045,12 @@ for (const item of cases) {
   for (const second of [
     0,
     1,
-    5,
+    VALUE_5,
     10
   ]) {
     await wait(Math.max(
       0,
-      (second * 1_000)
+      (second * MILLISECONDS_PER_SECOND)
         - (Date.now() - started)
     ));
     ticks.push({

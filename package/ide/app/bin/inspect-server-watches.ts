@@ -48,6 +48,43 @@ import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_3_000 value used by this script.
+ */
+const VALUE_3_000 = 3_000;
+/**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The VALUE_256 value used by this script.
+ */
+const VALUE_256 = 256;
+/**
+ The VALUE_40 value used by this script.
+ */
+const VALUE_40 = 40;
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+/**
+ The VALUE_25 value used by this script.
+ */
+const VALUE_25 = 25;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_500 value used by this script.
+ */
+const VALUE_500 = 500;
+
+/**
  The binary value.
  */
 const binary = resolve('target/debug/ide-language-inspect');
@@ -80,7 +117,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The base value.
  */
@@ -174,17 +211,17 @@ async function folder({
 @param root - The root argument.
  */
 async function filler(root: string): Promise<void> {
-  for (let index = 0; index < 3_000; index++) (await folder({
+  for (let index = 0; index < VALUE_3_000; index++) (await folder({
     root,
     relative: `target/debug/build/dep-${
        String(index)
          .padStart(
-        4,
+        VALUE_4,
         '0'
         )
        }/out`
   }));
-  for (let index = 0; index < 256; index++) (await folder({
+  for (let index = 0; index < VALUE_256; index++) (await folder({
     root,
     relative: `.git/objects/${
        index.toString(16)
@@ -210,14 +247,14 @@ const rust = join(
  The crates value.
  */
 const crates: string[] = [];
-for (let crate = 0; crate < 40; crate++) {
+for (let crate = 0; crate < VALUE_40; crate++) {
   /**
    The name value.
    */
   const name = `c${
      String(crate)
        .padStart(
-      3,
+      VALUE_3,
       '0'
       )}`;
   crates.push(name);
@@ -238,7 +275,7 @@ for (let crate = 0; crate < 40; crate++) {
    The modules value.
    */
   const modules: string[] = [];
-  for (let module = 0; module < 25; module++) {
+  for (let module = 0; module < VALUE_25; module++) {
     /**
      The module name value.
      */
@@ -274,12 +311,12 @@ for (let crate = 0; crate < 40; crate++) {
   }));
 }
 // A package with both Cargo.toml and package.json keeps its JavaScript dependencies beside its sources.
-for (let pkg = 0; pkg < 1_000; pkg++) (await folder({
+for (let pkg = 0; pkg < MILLISECONDS_PER_SECOND; pkg++) (await folder({
   root: rust,
   relative: `crates/c000/node_modules/pkg-${
      String(pkg)
        .padStart(
-      4,
+      VALUE_4,
       '0'
       )
      }/lib`
@@ -349,14 +386,14 @@ const ts = join(
     2
   )  }\n`
 }));
-for (let pkg = 0; pkg < 3_000; pkg++) {
+for (let pkg = 0; pkg < VALUE_3_000; pkg++) {
   /**
    The name value.
    */
   const name = `pkg-${
      String(pkg)
        .padStart(
-      4,
+      VALUE_4,
       '0'
       )}`;
   (await write({
@@ -381,15 +418,15 @@ for (let pkg = 0; pkg < 3_000; pkg++) {
        }/lib`
   }));
 }
-for (let group = 0; group < 40; group++) {
-  for (let file = 0; file < 25; file++) {
+for (let group = 0; group < VALUE_40; group++) {
+  for (let file = 0; file < VALUE_25; file++) {
     /**
      The pkg value.
      */
     const pkg = `pkg-${
-       String((group * 25) + file)
+       String((group * VALUE_25) + file)
          .padStart(
-        4,
+        VALUE_4,
         '0'
         )}`;
     (await write({
@@ -906,7 +943,7 @@ for (const item of cases) {
       {
         label: 'load',
         do: 'sleep',
-        milliseconds: sampleSeconds * 1_000
+        milliseconds: sampleSeconds * MILLISECONDS_PER_SECOND
       },
       {
         label: 'change',
@@ -942,7 +979,7 @@ for (const item of cases) {
       {
         label: 'load',
         do: 'sleep',
-        milliseconds: beforeSeconds * 1_000
+        milliseconds: beforeSeconds * MILLISECONDS_PER_SECOND
       },
       {
         label: 'close',
@@ -1062,7 +1099,7 @@ for (const item of cases) {
           )
         }
       );
-      if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1_000);
+      if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / MILLISECONDS_PER_SECOND);
       if ((row.watches > 0) && (row.watches >= previous.watches)) {
         /**
          The counted value.
@@ -1080,7 +1117,7 @@ for (const item of cases) {
         kinds[row.comm] = counted;
       }
     }
-    await wait(500);
+    await wait(VALUE_500);
   }
   /**
    The anonymous value.

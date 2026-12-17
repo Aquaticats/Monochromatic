@@ -10,6 +10,11 @@ import {
 } from './scan-characters.ts';
 
 /**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  The timestamp one strace line states, in milliseconds.
  
  What: one pass over the line's start: an optional run of ASCII digits and whitespace (the process number), then a run
@@ -64,5 +69,5 @@ export function straceLineMilliseconds(line: string): number {
   return Math.round(Number(line.slice(
     secondsStart,
     end
-  )) * 1_000);
+  )) * MILLISECONDS_PER_SECOND);
 }

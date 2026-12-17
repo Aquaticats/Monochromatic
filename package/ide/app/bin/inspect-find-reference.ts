@@ -14,6 +14,15 @@ import {
 import { pathToFileURL } from 'node:url';
 
 /**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
  Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.
  */
 const scratchBase = join(
@@ -127,8 +136,8 @@ async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
     {
       env: environment,
       encoding: 'utf8',
-      maxBuffer: 4 * 1_024
-        * 1_024
+      maxBuffer: VALUE_4 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   /**

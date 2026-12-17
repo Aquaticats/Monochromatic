@@ -26,6 +26,23 @@ import {
 } from '../bin/nested-compositor.ts';
 
 /**
+ The VALUE_8 value used by this script.
+ */
+const VALUE_8 = 8;
+/**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The VALUE_12 value used by this script.
+ */
+const VALUE_12 = 12;
+/**
+ The VALUE_61 value used by this script.
+ */
+const VALUE_61 = 61;
+
+/**
  The nested compositor of this repository's toolchain, for a script given no other.
 
  What: the build the compositor package of this checkout produces.
@@ -95,21 +112,21 @@ export async function flat(png: Buffer): Promise<boolean> {
    The chunks value.
    */
   const chunks: Buffer[] = [];
-  for (let offset = 8; offset < png.length;) {
+  for (let offset = VALUE_8; offset < png.length;) {
     /**
      The length value.
      */
     const length = png.readUInt32BE(offset);
     if (png.toString(
       'latin1',
-      offset + 4,
-      offset + 8
+      offset + VALUE_4,
+      offset + VALUE_8
     ) === 'IDAT') chunks.push(png.subarray(
-      offset + 8,
-      offset + 8
+      offset + VALUE_8,
+      offset + VALUE_8
         + length
     ));
-    offset += 12 + length;
+    offset += VALUE_12 + length;
   }
   /**
    The width value.
@@ -123,19 +140,19 @@ export async function flat(png: Buffer): Promise<boolean> {
    The stride value.
    */
   const stride = 1 + (width
-    * 4);
+    * VALUE_4);
   /**
    The colors value.
    */
   const colors = new Set<number>();
   for (let row = 0; (row * stride)
     < rows.length; row++) {
-    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE((row * stride)
+    for (let column = row % VALUE_61; column < width; column += VALUE_61) colors.add(rows.readUInt32BE((row * stride)
       + 1
       + (column
-        * 4)));
+        * VALUE_4)));
   }
-  return colors.size <= 8;
+  return colors.size <= VALUE_8;
 }
 
 /**

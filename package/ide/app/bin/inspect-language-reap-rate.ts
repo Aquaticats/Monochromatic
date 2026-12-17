@@ -37,6 +37,27 @@ import {
 } from './language-reap-records.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_600 value used by this script.
+ */
+const VALUE_600 = 600;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_MINUS_7 value used by this script.
+ */
+const VALUE_MINUS_7 = -7;
+
+/**
  The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
  */
 const containerLimits = containerBounds();
@@ -51,7 +72,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The disposable function.
 
@@ -97,7 +118,7 @@ const cargoHome = process.env
  */
 const runs = Number(process.env
   .usage_runs
-  ?? 600);
+  ?? VALUE_600);
 /**
  The parallel value.
  */
@@ -194,8 +215,8 @@ async function bounded({
   ],
   {
     encoding: 'utf8',
-    maxBuffer: 64 * 1_024
-      * 1_024
+    maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+      * BYTES_PER_KIBIBYTE
   }
 )); }
 /**
@@ -314,7 +335,7 @@ async function measure(label: string): Promise< void > {
       .filter(function filterName(name) { return name.endsWith('.failed'); })
       .map(function mapName(name) { return name.slice(
         0,
-        -7
+        VALUE_MINUS_7
       ); });
 /**
      What a failed run left behind decides who can do something about it:

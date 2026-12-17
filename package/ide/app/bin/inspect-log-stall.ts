@@ -53,6 +53,87 @@ import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_30 value used by this script.
+ */
+const VALUE_30 = 30;
+/**
+ The VALUE_5 value used by this script.
+ */
+const VALUE_5 = 5;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_10_000 value used by this script.
+ */
+const VALUE_10_000 = 10_000;
+/**
+ The VALUE_120_000 value used by this script.
+ */
+const VALUE_120_000 = 120_000;
+/**
+ The VALUE_120 value used by this script.
+ */
+const VALUE_120 = 120;
+/**
+ The VALUE_200 value used by this script.
+ */
+const VALUE_200 = 200;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_40 value used by this script.
+ */
+const VALUE_40 = 40;
+/**
+ The VALUE_50 value used by this script.
+ */
+const VALUE_50 = 50;
+/**
+ The VALUE_12 value used by this script.
+ */
+const VALUE_12 = 12;
+/**
+ The BYTE_BUFFER_SIZE value used by this script.
+ */
+const BYTE_BUFFER_SIZE = 65_536;
+/**
+ The VALUE_20 value used by this script.
+ */
+const VALUE_20 = 20;
+/**
+ The VALUE_500 value used by this script.
+ */
+const VALUE_500 = 500;
+/**
+ The VALUE_30_000 value used by this script.
+ */
+const VALUE_30_000 = 30_000;
+/**
+ The VALUE_27 value used by this script.
+ */
+const VALUE_27 = 27;
+/**
+ The VALUE_220 value used by this script.
+ */
+const VALUE_220 = 220;
+/**
+ The VALUE_5_000 value used by this script.
+ */
+const VALUE_5_000 = 5_000;
+
+/**
  The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
  */
 const containerLimits = containerBounds();
@@ -67,7 +148,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The disposable function.
 
@@ -113,8 +194,8 @@ const cargoHome = process.env
  */
 const seconds = Number(process.env
   .usage_seconds
-  ?? 30);
-if ((!Number.isInteger(seconds)) || (seconds < 5)) throw new Error('seconds must be a whole number of at least 5');
+  ?? VALUE_30);
+if ((!Number.isInteger(seconds)) || (seconds < VALUE_5)) throw new Error('seconds must be a whole number of at least 5');
 /**
  The origin value.
  */
@@ -128,7 +209,7 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const configuredLiveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!configuredLiveRoot) || (((await stat(configuredLiveRoot)).mode & 0o077) !== 0)
+if ((!configuredLiveRoot) || (((await stat(configuredLiveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
   || ((await statfs(configuredLiveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
 /**
  The live root value.
@@ -241,8 +322,8 @@ async function build(label: string): Promise< string > {
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   (await writeFile(
@@ -481,7 +562,7 @@ async function control({
   /**
    The bound value.
    */
-  const bound = { signal: AbortSignal.timeout(10_000) };
+  const bound = { signal: AbortSignal.timeout(VALUE_10_000) };
   try {
     await once(
       socket,
@@ -727,7 +808,7 @@ async function session(variant: Variant): Promise<Variant> {
      The compositor lists the IDE's window once the IDE has committed its first frame. A loop that is blocked
      before that never maps a window, which counts as a window that never showed, not as a setup failure.
      */
-    const ready = performance.now() + 120_000;
+    const ready = performance.now() + VALUE_120_000;
     variant.windowShown = false;
     while (performance.now() < ready) {
       if (host.exitCode !== null) throw new Error(`${variant.name  }: the compositor exited early; inspect ${
@@ -748,17 +829,17 @@ async function session(variant: Variant): Promise<Variant> {
         // The control socket does not exist yet, or the compositor is not answering; the loop's own deadline decides.
         variant.lastStartupError = (Error.isError(error,) ? error.message : String(error)).slice(
           0,
-          120
+          VALUE_120
         );
       }
-      await wait(200);
+      await wait(VALUE_200);
     }
     variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
 /**
      Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
      */
     const end = performance.now() + (seconds
-      * 1_000);
+      * MILLISECONDS_PER_SECOND);
     measuredFrom = Date.now();
     /**
      The down value.
@@ -777,9 +858,9 @@ async function session(variant: Variant): Promise<Variant> {
           line: `key ${  down ? 'down' : 'up'}`
         });
         if (response.startsWith('ok')) keys += 1;
-        if ((keys % 40)
+        if ((keys % VALUE_40)
           === 0) down = !down;
-        await wait(50);
+        await wait(VALUE_50);
       }
     })();
 /**
@@ -793,11 +874,11 @@ async function session(variant: Variant): Promise<Variant> {
       0,
       lastHash.slice(
         0,
-        12
+        VALUE_12
       )
     ]);
     while (variant.windowShown && (performance.now() < end)) {
-      await wait(200);
+      await wait(VALUE_200);
       /**
        The at value.
        */
@@ -813,7 +894,7 @@ async function session(variant: Variant): Promise<Variant> {
         at,
         hash.slice(
           0,
-          12
+          VALUE_12
         )
       ]);
       if (hash !== lastHash) changes.push(at);
@@ -842,7 +923,7 @@ async function session(variant: Variant): Promise<Variant> {
       /**
        The buffer value.
        */
-      const buffer = Buffer.alloc(65_536);
+      const buffer = Buffer.alloc(BYTE_BUFFER_SIZE);
       for (;;) {
         let count: number;
         try { count = (await drainHandle.read(
@@ -866,9 +947,9 @@ async function session(variant: Variant): Promise<Variant> {
      */
     const draining = setInterval(
       function drainTick() { void drainOnce(); },
-      20
+      VALUE_20
     );
-    await wait(500);
+    await wait(VALUE_500);
     /**
      The quit at value.
      */
@@ -886,14 +967,14 @@ async function session(variant: Variant): Promise<Variant> {
     // The compositor gets time to stop its private bus; a forced kill leaves that bus behind.
     if (await endedWithin(
       exited,
-      30_000
+      VALUE_30_000
     )) {
       variant.exit = await exited;
     } else {
       host.kill('SIGTERM');
       if (await endedWithin(
         exited,
-        10_000
+        VALUE_10_000
       )) variant.exit = await exited;
       else {
         host.kill('SIGKILL');
@@ -967,7 +1048,7 @@ async function session(variant: Variant): Promise<Variant> {
       .filter(function filterLine(line) { return line.includes('monochromatic_ide::native::input:'); })
       .map(function mapLine(line) { return Date.parse(line.slice(
         0,
-        27
+        VALUE_27
       )); })
       .filter(function filterAt(at) { return (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? (-Infinity))); });
     variant.keysHandled = handled.length;
@@ -989,7 +1070,7 @@ async function session(variant: Variant): Promise<Variant> {
       .filter(function filterLine(line) { return line.includes('were not written because the log output did not accept them'); })
       .map(function mapLine(line) { return line.slice(
         0,
-        220
+        VALUE_220
       ); });
   }
 /**
@@ -1074,7 +1155,7 @@ function describePicture(item: Variant): string { return !item.windowShown ? 'no
  @returns The stalled result.
  */
 function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
-  || ((item.longestInputPauseMs ?? 0) >= 5_000); }
+  || ((item.longestInputPauseMs ?? 0) >= VALUE_5_000); }
 /**
  The stillPicture function.
 
@@ -1083,7 +1164,7 @@ function stalled(item: Variant): boolean { return (!item.windowShown) || (item.k
  @returns The stillPicture result.
  */
 function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
-  || ((item.longestStillMs ?? 0) >= 5_000); }
+  || ((item.longestStillMs ?? 0) >= VALUE_5_000); }
 /**
  The checks value.
  */

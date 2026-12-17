@@ -39,6 +39,43 @@ import {
 import { registerStopHandlers } from './stress-native-signals.ts';
 
 /**
+ The VALUE_20 value used by this script.
+ */
+const VALUE_20 = 20;
+/**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The VALUE_60 value used by this script.
+ */
+const VALUE_60 = 60;
+/**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_5_000 value used by this script.
+ */
+const VALUE_5_000 = 5_000;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_30 value used by this script.
+ */
+const VALUE_30 = 30;
+
+/**
  The options of one stress run, from the command line.
  */
 type Options = {
@@ -163,14 +200,14 @@ function parse(argv: readonly string[]): Options {
       1,
       whole(
         'count',
-        20
+        VALUE_20
       )
     ),
     copies: Math.max(
       1,
       whole(
         'copies',
-        4
+        VALUE_4
       )
     ),
     retries: whole(
@@ -188,7 +225,7 @@ function parse(argv: readonly string[]): Options {
       1,
       whole(
         'deadline-minutes',
-        60
+        VALUE_60
       )
     ),
   };
@@ -221,7 +258,7 @@ const privateRoot = join(
 ));
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) {
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) {
   throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 }
 /**
@@ -288,8 +325,8 @@ async function podman(
       'pipe',
       'pipe'
     ],
-    maxBuffer: 64 * 1_024
-      * 1_024
+    maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+      * BYTES_PER_KIBIBYTE
   }
 )); }
 
@@ -488,7 +525,7 @@ async function startContainer(
     'HELIX_RUNTIME=/work/target/debug/runtime',
     image,
     'sleep',
-    String(options.deadlineMinutes * 60),
+    String(options.deadlineMinutes * VALUE_60),
   ]));
   if (started.status !== 0) {
     throw new Error(`Could not start the container: ${  started.stderr}`);
@@ -560,7 +597,7 @@ try {
    */
   const sampler = setInterval(
     function sampleTick() { void sample(); },
-    5_000
+    VALUE_5_000
   );
   /**
    The runs value.
@@ -621,11 +658,11 @@ try {
     )); }
   )),
   );
-  console.log(`Stress run: filter ${options.filter}, ${options.copies} copies x ${options.count} iterations, 2 CPUs, retries ${options.retries}, threads ${options.threads} per copy, ${Math.round((Date.now() - began) / 1_000)} s`);
+  console.log(`Stress run: filter ${options.filter}, ${options.copies} copies x ${options.count} iterations, 2 CPUs, retries ${options.retries}, threads ${options.threads} per copy, ${Math.round((Date.now() - began) / MILLISECONDS_PER_SECOND)} s`);
   console.log(`Logs: ${logs}`);
   console.log(`Pressure: video memory peak ${(pressure.vramPeak / (2
-    ** 30)).toFixed(2)} of ${(pressure.vramTotal / (2
-      ** 30)).toFixed(2)} GiB (all programs), load average peak ${pressure.loadPeak
+    ** VALUE_30)).toFixed(2)} of ${(pressure.vramTotal / (2
+      ** VALUE_30)).toFixed(2)} GiB (all programs), load average peak ${pressure.loadPeak
         .toFixed(1)}, ${pressure.samples} samples`);
   console.log(tally.report);
   process.exitCode = tally.failures > 0 ? 1 : 0;

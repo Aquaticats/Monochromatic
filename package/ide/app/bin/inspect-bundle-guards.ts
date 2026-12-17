@@ -22,6 +22,31 @@ import {
 } from 'node:path';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The DATA_FILE_MODE value used by this script.
+ */
+const DATA_FILE_MODE = 0o644;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The EXECUTABLE_FILE_MODE value used by this script.
+ */
+const EXECUTABLE_FILE_MODE = 0o755;
+/**
+ The VALUE_300 value used by this script.
+ */
+const VALUE_300 = 300;
+
+/**
  The private root value.
  */
 const privateRoot = join(
@@ -31,7 +56,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The executable value.
  */
@@ -111,7 +136,7 @@ const cases: GuardCase[] = [
     name: 'executable-bit-cleared',
     damage: async function damageCopy(copy) {  (await chmod(
       copy,
-      0o644
+      DATA_FILE_MODE
     )); },
     checks: [
       'inventory',
@@ -280,8 +305,8 @@ async function inspect({
     ['bin/inspect-bundle.ts'],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1_024
-        * 1_024,
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE,
       env: {
         ...process.env,
         usage_file: file,
@@ -378,7 +403,7 @@ for (const item of selected) {
   ));
   (await chmod(
     copy,
-    0o755
+    EXECUTABLE_FILE_MODE
   ));
   await item.damage(copy);
   /**
@@ -414,7 +439,7 @@ for (const item of selected) {
       detail: record.passed ? undefined : String(record.detail)
         .slice(
         0,
-        300
+        VALUE_300
         )
     };
   });

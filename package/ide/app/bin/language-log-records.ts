@@ -10,6 +10,71 @@
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 
 /**
+ The ASCII_ZERO value used by this script.
+ */
+const ASCII_ZERO = 0x30;
+/**
+ The ASCII_NINE value used by this script.
+ */
+const ASCII_NINE = 0x39;
+/**
+ The ASCII_SEMICOLON value used by this script.
+ */
+const ASCII_SEMICOLON = 0x3B;
+/**
+ The CODE_TAB value used by this script.
+ */
+const CODE_TAB = 0x00_09;
+/**
+ The CODE_CARRIAGE_RETURN value used by this script.
+ */
+const CODE_CARRIAGE_RETURN = 0x00_0D;
+/**
+ The CODE_SPACE value used by this script.
+ */
+const CODE_SPACE = 0x00_20;
+/**
+ The CODE_NO_BREAK_SPACE value used by this script.
+ */
+const CODE_NO_BREAK_SPACE = 0x00_A0;
+/**
+ The CODE_OGHAM_SPACE value used by this script.
+ */
+const CODE_OGHAM_SPACE = 0x16_80;
+/**
+ The CODE_EN_QUAD value used by this script.
+ */
+const CODE_EN_QUAD = 0x20_00;
+/**
+ The CODE_LINE_SEPARATOR value used by this script.
+ */
+const CODE_LINE_SEPARATOR = 0x20_0A;
+/**
+ The CODE_LINE_SEPARATOR_10 value used by this script.
+ */
+const CODE_LINE_SEPARATOR_10 = 0x20_28;
+/**
+ The CODE_PARAGRAPH_SEPARATOR value used by this script.
+ */
+const CODE_PARAGRAPH_SEPARATOR = 0x20_29;
+/**
+ The CODE_WORD_JOINER value used by this script.
+ */
+const CODE_WORD_JOINER = 0x20_2F;
+/**
+ The CODE_MEDIUM_MATHEMATICAL_SPACE value used by this script.
+ */
+const CODE_MEDIUM_MATHEMATICAL_SPACE = 0x20_5F;
+/**
+ The CODE_IDEOGRAPHIC_SPACE value used by this script.
+ */
+const CODE_IDEOGRAPHIC_SPACE = 0x30_00;
+/**
+ The CODE_REPLACEMENT_CHARACTER value used by this script.
+ */
+const CODE_REPLACEMENT_CHARACTER = 0xFE_FF;
+
+/**
  The escape character that starts a colour sequence.
  */
 const ESCAPE = '\u001B';
@@ -37,7 +102,7 @@ const SELECT_GRAPHIC_RENDITION = 'm';
  @returns whether the character may stand inside a colour sequence's parameter list
  */
 function isGraphicRenditionParameter(codeUnit: number): boolean {
-  return ((codeUnit >= 0x30) && (codeUnit <= 0x39)) || (codeUnit === 0x3B);
+  return ((codeUnit >= ASCII_ZERO) && (codeUnit <= ASCII_NINE)) || (codeUnit === ASCII_SEMICOLON);
 }
 
 /**
@@ -112,17 +177,17 @@ export function withoutColourSequences(text: string): string {
  @returns whether the character is whitespace
  */
 function isPatternWhitespace(codeUnit: number): boolean {
-  return ((codeUnit >= 0x00_09) && (codeUnit <= 0x00_0D))
-    || (codeUnit === 0x00_20)
-    || (codeUnit === 0x00_A0)
-    || (codeUnit === 0x16_80)
-    || ((codeUnit >= 0x20_00) && (codeUnit <= 0x20_0A))
-    || (codeUnit === 0x20_28)
-    || (codeUnit === 0x20_29)
-    || (codeUnit === 0x20_2F)
-    || (codeUnit === 0x20_5F)
-    || (codeUnit === 0x30_00)
-    || (codeUnit === 0xFE_FF);
+  return ((codeUnit >= CODE_TAB) && (codeUnit <= CODE_CARRIAGE_RETURN))
+    || (codeUnit === CODE_SPACE)
+    || (codeUnit === CODE_NO_BREAK_SPACE)
+    || (codeUnit === CODE_OGHAM_SPACE)
+    || ((codeUnit >= CODE_EN_QUAD) && (codeUnit <= CODE_LINE_SEPARATOR))
+    || (codeUnit === CODE_LINE_SEPARATOR_10)
+    || (codeUnit === CODE_PARAGRAPH_SEPARATOR)
+    || (codeUnit === CODE_WORD_JOINER)
+    || (codeUnit === CODE_MEDIUM_MATHEMATICAL_SPACE)
+    || (codeUnit === CODE_IDEOGRAPHIC_SPACE)
+    || (codeUnit === CODE_REPLACEMENT_CHARACTER);
 }
 
 /**
@@ -235,9 +300,9 @@ const SERVER_STANDARD_ERROR = ' err <- "';
  @returns whether the character is a line terminator
  */
 function isLineTerminator(codeUnit: number): boolean {
-  return (codeUnit === 0x00_0A) || (codeUnit === 0x00_0D)
-    || (codeUnit === 0x20_28)
-    || (codeUnit === 0x20_29);
+  return (codeUnit === 0x00_0A) || (codeUnit === CODE_CARRIAGE_RETURN)
+    || (codeUnit === CODE_LINE_SEPARATOR_10)
+    || (codeUnit === CODE_PARAGRAPH_SEPARATOR);
 }
 
 /**

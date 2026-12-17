@@ -1,3 +1,12 @@
+
+/**
+ The ASCII_ZERO value used by this script.
+ */
+const ASCII_ZERO = 0x30;
+/**
+ The ASCII_NINE value used by this script.
+ */
+const ASCII_NINE = 0x39;
 // The `/proc` entry names that are process numbers, read with a character walk instead of a regular expression.
 // What: whether one directory entry name of a `/proc` listing is a process number.
 // Why: both lifecycle inspection scripts walk `/proc` for a language server and its sandbox, and every other entry
@@ -29,7 +38,7 @@ export function isProcessNumberName(name: string): boolean {
      The code unit value.
      */
     const codeUnit = name.charCodeAt(index);
-    if ((codeUnit < 0x30) || (codeUnit > 0x39)) return false;
+    if ((codeUnit < ASCII_ZERO) || (codeUnit > ASCII_NINE)) return false;
   }
   return true;
 }

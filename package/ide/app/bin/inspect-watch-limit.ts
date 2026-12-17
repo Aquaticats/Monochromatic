@@ -45,6 +45,83 @@ import { straceLineMilliseconds } from './strace-timestamp.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+/**
+ The VALUE_8 value used by this script.
+ */
+const VALUE_8 = 8;
+/**
+ The VALUE_23 value used by this script.
+ */
+const VALUE_23 = 23;
+/**
+ The VALUE_120_000 value used by this script.
+ */
+const VALUE_120_000 = 120_000;
+/**
+ The VALUE_200 value used by this script.
+ */
+const VALUE_200 = 200;
+/**
+ The VALUE_1_500 value used by this script.
+ */
+const VALUE_1_500 = 1_500;
+/**
+ The VALUE_6 value used by this script.
+ */
+const VALUE_6 = 6;
+/**
+ The VALUE_9 value used by this script.
+ */
+const VALUE_9 = 9;
+/**
+ The VALUE_500 value used by this script.
+ */
+const VALUE_500 = 500;
+/**
+ The VALUE_2_000 value used by this script.
+ */
+const VALUE_2_000 = 2_000;
+/**
+ The VALUE_3_000 value used by this script.
+ */
+const VALUE_3_000 = 3_000;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_27 value used by this script.
+ */
+const VALUE_27 = 27;
+/**
+ The VALUE_220 value used by this script.
+ */
+const VALUE_220 = 220;
+/**
+ The VALUE_70_000 value used by this script.
+ */
+const VALUE_70_000 = 70_000;
+/**
+ The VALUE_2_500 value used by this script.
+ */
+const VALUE_2_500 = 2_500;
+
+/**
  The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
  */
 const containerLimits = containerBounds();
@@ -59,7 +136,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
@@ -132,7 +209,7 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!liveRoot) || (((await stat(liveRoot)).mode & 0o077) !== 0)
+if ((!liveRoot) || (((await stat(liveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
   || ((await statfs(liveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log');
 for (const tool of [
   'unshare',
@@ -229,8 +306,8 @@ const built = (await spawnProcess(
   ],
   {
     encoding: 'utf8',
-    maxBuffer: 64 * 1_024
-      * 1_024
+    maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+      * BYTES_PER_KIBIBYTE
   }
 ));
 (await writeFile(
@@ -277,7 +354,7 @@ for (let index = 0; index < folders; index++) {
     `folder-${
        String(index)
          .padStart(
-          3,
+          VALUE_3,
           '0'
         )}`
   );
@@ -285,7 +362,7 @@ for (let index = 0; index < folders; index++) {
     folder,
     { recursive: true }
   ));
-  for (let entry = 0; entry < 8; entry++) (await writeFile(
+  for (let entry = 0; entry < VALUE_8; entry++) (await writeFile(
     join(
       folder,
       `file-${  entry
@@ -399,7 +476,7 @@ async function key({
   if (!response.startsWith('ok')) throw new Error(`Key ${  name
      } was refused: ${
      response}`);
-  await wait(8);
+  await wait(VALUE_8);
 }
 /**
  The live value.
@@ -442,7 +519,7 @@ async function own(): Promise<string[]> { return (await lines())
  */
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
-  23
+  VALUE_23
 )  }Z`); }
 /**
  The socket path value.
@@ -555,7 +632,7 @@ try {
 /**
    The IDE is the child whose program is the IDE binary after `sh` replaced itself.
    */
-  const deadline = performance.now() + 120_000;
+  const deadline = performance.now() + VALUE_120_000;
   /**
    The pid value.
    */
@@ -591,14 +668,14 @@ try {
         }
     }));
     pid = children[matches.indexOf(true)];
-    await wait(200);
+    await wait(VALUE_200);
   }
   while (!(await own())
     .some(function someLine(line) { return line.includes('started inotify file-change watching'); })) {
     if (performance.now() > deadline) throw new Error('The IDE did not start watching in 120 s');
-    await wait(200);
+    await wait(VALUE_200);
   }
-  await wait(1_500);
+  await wait(VALUE_1_500);
 /**
    Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
  
@@ -607,7 +684,7 @@ try {
   async function listed() { return new Set((await own())
     .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
     .map(function mapLine(line) { return listedDirectoryPath(line); })).size; }
-  for (let attempt = 0; (attempt < 6) && ((await listed()) < folders); attempt++) {
+  for (let attempt = 0; (attempt < VALUE_6) && ((await listed()) < folders); attempt++) {
     for (const name of [
       'tab',
       'home'
@@ -616,7 +693,7 @@ try {
       name
     });
     for (let step = 0; (step < (2
-      * (9 * folders
+      * (VALUE_9 * folders
         + 2))) && ((await listed()) < folders); step++) {
       await key({
         socketPath,
@@ -627,14 +704,14 @@ try {
         name: 'down'
       });
     }
-    await wait(500);
+    await wait(VALUE_500);
   }
   if ((await listed()) < folders) throw new Error(`Only ${  (await listed())
      } of ${
      folders
      } folders were expanded; inspect ${
      livePath}`);
-  await wait(2_000);
+  await wait(VALUE_2_000);
   /**
    The trace path value.
    */
@@ -672,7 +749,7 @@ try {
   const startLines = (await own())
     .length;
   // A file created in the last folder, which sorts last and so waits on the limit.
-  await wait(3_000);
+  await wait(VALUE_3_000);
 /**
    The IDE logs canonical paths and the scratch root can be a symlink (the agent scratch lives on another drive),
    so the log is searched by the canonical folder path.
@@ -682,7 +759,7 @@ try {
     `folder-${
        String(folders - 1)
          .padStart(
-          3,
+          VALUE_3,
           '0'
         )}`
   );
@@ -697,8 +774,8 @@ try {
     ),
     'seen through the sweep\n'
   ));
-  await wait((seconds * 1_000)
-    - 3_000);
+  await wait((seconds * MILLISECONDS_PER_SECOND)
+    - VALUE_3_000);
   tracer.kill('SIGINT');
   await traced;
   /**
@@ -725,15 +802,15 @@ try {
   ))
     .split('\n')
     .filter(function filterLine(line) { return line.includes('inotify_add_watch('); });
-  results.observed_seconds = Math.round((Date.now() - observedFrom) / 1_000);
+  results.observed_seconds = Math.round((Date.now() - observedFrom) / MILLISECONDS_PER_SECOND);
   results.limit_warnings = all.filter(function filterLine(line) { return line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'); })
     .length;
   results.directory_failure_warnings = all.filter(function filterLine(line) { return line.includes('directory watch failed'); })
     .length;
   results.warn_lines = all.filter(function filterLine(line) { return line.includes(' WARN '); })
     .map(function mapLine(line) { return line.slice(
-      27,
-      220
+      VALUE_27,
+      VALUE_220
     ); });
   results.watching_lines = all.filter(function filterLine(line) { return line.includes('watching directory'); })
     .length;
@@ -773,7 +850,7 @@ try {
     scrollTracer,
     'exit'
   );
-  await wait(1_500);
+  await wait(VALUE_1_500);
   /**
    The scrolled at value.
    */
@@ -782,7 +859,7 @@ try {
     socketPath,
     name: 'home'
   });
-  await wait(1_500);
+  await wait(VALUE_1_500);
   scrollTracer.kill('SIGINT');
   await scrollTraced;
   /**
@@ -831,8 +908,8 @@ try {
    */
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while (((Date.now() - raisedAt) < 70_000) && (!(await own())
-    .some(function someLine(line) { return line.includes(limitEndedLine); }))) await wait(500);
+  while (((Date.now() - raisedAt) < VALUE_70_000) && (!(await own())
+    .some(function someLine(line) { return line.includes(limitEndedLine); }))) await wait(VALUE_500);
   /**
    The back value.
    */
@@ -892,10 +969,10 @@ console.log(JSON.stringify(
 const failures: string[] = [];
 if (results.limit_warnings !== 1) failures.push(`expected one limit warning, saw ${  results.limit_warnings}`);
 if (results.directory_failure_warnings !== 0) failures.push(`per-directory failure warnings: ${  results.directory_failure_warnings}`);
-if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > 2_500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
+if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > VALUE_2_500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
 if ((results.failed_watch_calls_in_window ?? 0) > 10) failures.push(`too many failing watch calls: ${  results.failed_watch_calls_in_window}`);
 if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_scroll_ms === null)
-  || ((results.first_watch_call_after_scroll_ms ?? 0) > 1_000)) failures.push('scrolling did not retry the watches within a second');
+  || ((results.first_watch_call_after_scroll_ms ?? 0) > MILLISECONDS_PER_SECOND)) failures.push('scrolling did not retry the watches within a second');
 if (results.watch_calls_before_scroll !== 0) failures.push(`watch calls in the 1.5 s before the scroll: ${  results.watch_calls_before_scroll}`);
 if (results.available_again_lines !== 1) failures.push(`expected one line when watches became available, saw ${  results.available_again_lines}`);
 if (failures.length > 0) throw new Error(`Watch-limit control failed: ${  failures.join('; ')

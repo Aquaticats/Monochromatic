@@ -53,6 +53,75 @@ import {
 } from './strace-summary.ts';
 
 /**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_200 value used by this script.
+ */
+const VALUE_200 = 200;
+/**
+ The VALUE_3 value used by this script.
+ */
+const VALUE_3 = 3;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_8 value used by this script.
+ */
+const VALUE_8 = 8;
+/**
+ The VALUE_40 value used by this script.
+ */
+const VALUE_40 = 40;
+/**
+ The VALUE_11 value used by this script.
+ */
+const VALUE_11 = 11;
+/**
+ The VALUE_12 value used by this script.
+ */
+const VALUE_12 = 12;
+/**
+ The VALUE_23 value used by this script.
+ */
+const VALUE_23 = 23;
+/**
+ The VALUE_6 value used by this script.
+ */
+const VALUE_6 = 6;
+/**
+ The VALUE_9 value used by this script.
+ */
+const VALUE_9 = 9;
+/**
+ The VALUE_500 value used by this script.
+ */
+const VALUE_500 = 500;
+/**
+ The VALUE_120_000 value used by this script.
+ */
+const VALUE_120_000 = 120_000;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_5_000 value used by this script.
+ */
+const VALUE_5_000 = 5_000;
+/**
+ The VALUE_5 value used by this script.
+ */
+const VALUE_5 = 5;
+
+/**
  The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
  */
 const containerLimits = containerBounds();
@@ -67,7 +136,7 @@ const privateRoot = join(
 );
 if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
@@ -143,7 +212,7 @@ const folderCounts = (process.env
   ?? '1,12,100').split(',')
   .map(Number);
 if (folderCounts.some(function someCount(count) { return (!Number.isInteger(count)) || (count < 1)
-  || (count > 200); })) throw new Error('folders must be whole numbers from 1 to 200');
+  || (count > VALUE_200); })) throw new Error('folders must be whole numbers from 1 to 200');
 
 /**
  The IDE writes its log from a writer thread, but a log on a busy disk still delays the records this
@@ -155,7 +224,7 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!liveRoot) || (((await stat(liveRoot)).mode & 0o077) !== 0)
+if ((!liveRoot) || (((await stat(liveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
   || ((await statfs(liveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
 
 /**
@@ -243,7 +312,7 @@ const policy = (await readFile(
  */
 const shipped = safetySweepDeclaration(policy);
 if (!shipped) throw new Error(`Cannot find the SAFETY_SWEEP constant in ${  policyPath}`);
-if (seconds < (3
+if (seconds < (VALUE_3
   * Math.max(
     shipped.seconds,
     compare
@@ -287,8 +356,8 @@ async function build(label: string): Promise< string > {
     ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
   ));
   (await writeFile(
@@ -389,7 +458,7 @@ async function fixture(count: number): Promise< {
       `folder-${
          String(index)
            .padStart(
-            3,
+            VALUE_3,
             '0'
           )}`
     );
@@ -397,7 +466,7 @@ async function fixture(count: number): Promise< {
       folder,
       { recursive: true }
     ));
-    for (let entry = 0; entry < 8; entry++) (await writeFile(
+    for (let entry = 0; entry < VALUE_8; entry++) (await writeFile(
       join(
         folder,
         `file-${  entry
@@ -415,7 +484,7 @@ async function fixture(count: number): Promise< {
   );
   (await writeFile(
     file,
-    'I am a big cat.\n'.repeat(40)
+    'I am a big cat.\n'.repeat(VALUE_40)
   ));
   return {
     project,
@@ -499,7 +568,7 @@ async function cpuTicks(pid: string): Promise< number > {
    */
   const fields = stat.slice(stat.lastIndexOf(')') + 2)
     .split(' ');
-  return Number(fields[11]) + Number(fields[12]);
+  return Number(fields[VALUE_11]) + Number(fields[VALUE_12]);
 }
 /**
  The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
@@ -654,7 +723,7 @@ function differences(values: number[]): number[] { return values.slice(1)
  */
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
-  23
+  VALUE_23
 )  }Z`); }
 
 /**
@@ -685,7 +754,7 @@ async function expandAll({
     if (!response.startsWith('ok')) throw new Error(`Key ${  name
        } was refused: ${
        response}`);
-    await wait(8);
+    await wait(VALUE_8);
   };
   /**
    The watching value.
@@ -697,19 +766,19 @@ async function expandAll({
     .split('\n')
     .filter(function filterLine(line) { return line.includes('watching directory'); })
     .length; };
-  for (let attempt = 0; (attempt < 6) && ((await watching()) < (count
+  for (let attempt = 0; (attempt < VALUE_6) && ((await watching()) < (count
     + 1)); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
     await key('home');
     for (let step = 0; (step < (2
-      * (9 * count
-        + 12))) && ((await watching()) < (count
+      * (VALUE_9 * count
+        + VALUE_12))) && ((await watching()) < (count
           + 1)); step++) {
       await key('right');
       await key('down');
     }
-    await wait(500);
+    await wait(VALUE_500);
   }
   if ((await watching()) < (count
     + 1)) throw new Error(`Only ${  await watching()
@@ -829,7 +898,7 @@ async function session<Value>({
     /**
      The deadline value.
      */
-    const deadline = performance.now() + 120_000;
+    const deadline = performance.now() + VALUE_120_000;
     /**
      The pid value.
      */
@@ -876,15 +945,15 @@ async function session<Value>({
         .filter(function filterLine(line) { return line.includes('watching directory'); })
         .length;
       if (pid && (watching >= 1)) break;
-      await wait(200);
+      await wait(VALUE_200);
     }
-    await wait(1_000);
+    await wait(MILLISECONDS_PER_SECOND);
     await expandAll({
       socketPath,
       logPath: livePath,
       count
     });
-    await wait(5_000);
+    await wait(VALUE_5_000);
     value = await measure(
       pid,
       livePath
@@ -978,11 +1047,11 @@ function sample(sweep: number) { return async function pidCallback(
       .split(' ')[0],
     pressure: await pressure()
   };
-  await wait(seconds * 1_000);
+  await wait(seconds * MILLISECONDS_PER_SECOND);
   /**
    The elapsed value.
    */
-  const elapsed = (performance.now() - before.at) / 1_000;
+  const elapsed = (performance.now() - before.at) / MILLISECONDS_PER_SECOND;
   /**
    The after value.
    */
@@ -1021,7 +1090,7 @@ function sample(sweep: number) { return async function pidCallback(
   /**
    The silence value.
    */
-  const silence = Math.max(...differences(stamps)) / 1_000;
+  const silence = Math.max(...differences(stamps)) / MILLISECONDS_PER_SECOND;
   /**
    The sweeps value.
    */
@@ -1042,7 +1111,7 @@ function sample(sweep: number) { return async function pidCallback(
   return {
     inotify_watches: (await inotifyWatches(pid)),
     cpu_ms_per_s: round({
-      value: (((after.ticks - before.ticks) * 1_000)
+      value: (((after.ticks - before.ticks) * MILLISECONDS_PER_SECOND)
         / ticksPerSecond) / elapsed,
       digits: 2
     }),
@@ -1064,7 +1133,7 @@ function sample(sweep: number) { return async function pidCallback(
     directories_listed: new Set(listed.map(listedDirectoryPath)).size,
     sweeps_started: sweeps.length,
     sweep_gap_median_s: gaps.length === 0 ? null : round({
-      value: (median(gaps) ?? 0) / 1_000,
+      value: (median(gaps) ?? 0) / MILLISECONDS_PER_SECOND,
       digits: 2
     }),
     longest_silence_s: round({
@@ -1223,11 +1292,11 @@ try {
            The started value.
            */
           const started = performance.now();
-          await wait(seconds * 1_000);
+          await wait(seconds * MILLISECONDS_PER_SECOND);
           /**
            The elapsed value.
            */
-          const elapsed = (performance.now() - started) / 1_000;
+          const elapsed = (performance.now() - started) / MILLISECONDS_PER_SECOND;
           tracer.kill('SIGINT');
           await done;
           /**
@@ -1250,12 +1319,12 @@ try {
             /**
              The calls value.
              */
-            const calls = row[3] ?? '';
+            const calls = row[VALUE_3] ?? '';
             /**
              The name value.
              */
             const name = row.at(-1) ?? '';
-            if ((row.length >= 5) && isPrintedDecimal(seconds)
+            if ((row.length >= VALUE_5) && isPrintedDecimal(seconds)
               && isPrintedWholeNumber(calls)) counted[name] = round({
                 value: Number(calls) / elapsed,
                 digits: 1

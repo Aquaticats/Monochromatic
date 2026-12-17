@@ -16,6 +16,11 @@ import {
   LOWEST_DISK_WEIGHT
 } from '../../../container-limit/core/src/index.ts';
 
+/**
+ The VALUE_30 value used by this script.
+ */
+const VALUE_30 = 30;
+
 // The disk weight and its two options come from the shared package; this file re-exports the arguments for the tasks
 // and scripts that import them from here.
 export { diskWeightArguments };
@@ -163,7 +168,7 @@ export function hostBound(host: Host): HostBound { return {
   memoryGiB: Math.max(
     minimumMemoryGiB,
     Math.floor((hostShare * host.memoryBytes) / (2
-      ** 30))
+      ** VALUE_30))
   ),
 }; }
 

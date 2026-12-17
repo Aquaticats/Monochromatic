@@ -26,6 +26,23 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { isProcessNumberName } from './process-number-name.ts';
 
 /**
+ The VALUE_4 value used by this script.
+ */
+const VALUE_4 = 4;
+/**
+ The VALUE_48 value used by this script.
+ */
+const VALUE_48 = 48;
+/**
+ The VALUE_57 value used by this script.
+ */
+const VALUE_57 = 57;
+/**
+ The VALUE_160 value used by this script.
+ */
+const VALUE_160 = 160;
+
+/**
  Milliseconds a compositor gets to end after its quit request before a check stops it by force.
  */
 export const SESSION_END_PATIENCE_MS = 10_000;
@@ -44,7 +61,7 @@ export const oldestCompositor: readonly [
   number
 ] = [
   0,
-  4,
+  VALUE_4,
   0
 ];
 
@@ -77,8 +94,8 @@ export function readVersion(text: string): [
   
    @returns The isDigit result.
    */
-  function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= 48)
-    && (text.charCodeAt(index) <= 57); }
+  function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= VALUE_48)
+    && (text.charCodeAt(index) <= VALUE_57); }
   /**
    The runEnd function.
   
@@ -401,7 +418,7 @@ export async function sweepSessionLeftovers({
     found.push(parts.join(' ')
       .slice(
       0,
-      160
+      VALUE_160
       ));
     try { process.kill(
       Number(entry),
