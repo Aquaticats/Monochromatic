@@ -26,6 +26,7 @@ await describe({ name: '', children: [
   it({ name: 'requests provider cancellation when owned scope ends', fn: async (): Promise<void> => {
     /** Cancellation lifetime under test. */
     const cancellation = createAdvisorCancellation();
+    expect(cancellation.disposalEffect,).toBe('cancels',);
     expect(cancellation.controller.signal.aborted,).toBe(false,);
     cancellation[Symbol.dispose]();
     expect(cancellation.controller.signal.aborted,).toBe(true,);
