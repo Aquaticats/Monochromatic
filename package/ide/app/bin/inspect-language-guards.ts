@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed Language regressions failing after guard removal in a disposable package copy.
 // Guards: stale-result fencing (file, revision, server process), the readiness gate in front of
 // every helix-lsp call, the refusal of server-initiated workspace edits, the helix-lsp embedder

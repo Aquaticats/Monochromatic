@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed source-view reading regressions failing after guard removal in a disposable package copy.
 import { spawnProcess } from './async-child-process.ts';
 import {

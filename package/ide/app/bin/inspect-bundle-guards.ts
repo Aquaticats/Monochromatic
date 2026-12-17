@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe the bundle checks failing on damaged copies of a single application executable.
 // Each case damages its own copy below the private agent scratch root; the checked executable is only read.
 // These cases damage the file itself. Checks of run-time behavior (the cache comparison, ignoring a user Helix

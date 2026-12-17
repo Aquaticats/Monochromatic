@@ -33,9 +33,17 @@ const disposableRoot = join(
   disposableRoot,
   { recursive: true }
 ));
-if ((process.env.usage_project === undefined) || (process.env.usage_project === '')
-  || (process.env.usage_file === undefined)
-  || (process.env.usage_file === '')) throw new Error('Name the project directory and the file in it');
+if ((process.env
+  .usage_project
+  === undefined) || (process.env
+  .usage_project
+  === '')
+  || (process.env
+    .usage_file
+    === undefined)
+  || (process.env
+    .usage_file
+    === '')) throw new Error('Name the project directory and the file in it');
 /**
  The project value.
  */

@@ -109,7 +109,10 @@ function paethPredictor(
  @internal
  */
 export function sampledColors(png: Buffer): number {
-  if ((png.length < minimumPngLength) || (!png.subarray(0, pngSignature.length)
+  if ((png.length < minimumPngLength) || (!png.subarray(
+    0,
+    pngSignature.length
+  )
     .equals(pngSignature))) {
     throw new Error('the screenshot is not a PNG');
   }
