@@ -218,7 +218,23 @@ the owner declares completion.
   I said 'be okay with pi committing directly to main',
   not that they have to."
 - On 2026-11-09 twenty agents ran at once and met no rate-limit error;
-  the old drives' ceiling search and its owner quotes are in `doc/handover/agents-at-once-on-this-machine.md`.
+  the old drives' ceiling search and its owner quotes are in `doc/handover/agents-at-once-on-this-machine.md`,
+  and the trial in `doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md`:
+  "Try 20,
+  and if it doesn't blow up (in terms of api rate limits),
+  we're permanently raising the practical limit to 20,"
+  and "no,
+  that's definitely going to blow up."
+- The owner on 2026-11-10:
+  "Kimi trials don't count within 20 slots because 20 is neuralwatt's effective concurrency and kimi runs on Synthetic.",
+  "You can use -flex postfix on neuralwatt models.
+  They have their own separate pool of 22 slots.
+  They're around 100% slower than standard in practice.",
+  and of the three pools:
+  "In practice,
+  opencode-go may have worse inference quality and worse speed than neuralwatt's flex,
+  so prefer neuralwatt."
+  The pool order and its answers are in `doc/decision/pi-driver-and-provider-owner-answers-2026-11-09-to-2026-11-11.md`.
 - On 2026-11-11 from 01:19Z,
   16 runs ended on Neuralwatt's 429 "Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash:
   6/6 slots in use.
@@ -242,6 +258,11 @@ the owner declares completion.
   2026-11-11T05:40-05:00:
   "I've re-enabled auto-renew.
   Treat the prev Neuralwatt 429s void."
+  The pools returned to standard DeepSeek 20,
+  DeepSeek flex 22 and Kimi flex 22,
+  and only a 429 seen after that sets a lower number;
+  a limit is lowered from a measured refusal,
+  never from an assumption about another model.
 - Two launcher defects showed that night,
   fixed in the scratch launcher and since answered in `package/pi-shared/subagent-driver`:
   a run whose launcher process had gone was counted in the `opencode-go` pool;
@@ -319,11 +340,15 @@ the owner declares completion.
   `pi auth check --provider anthropic` answered `not_ready` on 2026-12-01,
   and the owner wrote "No,
   I don't plan to sign in..".
-- The two owner instructions of 2026-12-01T21:22:10-05:00 and how they were read are recorded at
+- The two owner instructions of 2026-12-01T21:22:10-05:00:
+  "Overflow writers to sonnet."
+  and "Avoid running short reviews at all for now to deal with the limited capacity."
+  They and how they were read are recorded at
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Two instructions of 2026-12-01T21:22:10-05:00:
   writers overflow to Sonnet,
   and no short reviews for now".
+  The earlier reviewer answers are in `doc/decision/pi-writers-and-reviewers-owner-answers-and-audits-2026-11-17-to-2026-11-19.md`.
   That record holds the owner's "Both,
   subagents first (Recommended)",
   "No,
