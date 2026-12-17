@@ -34,7 +34,7 @@ use std::path::Path;
 ///  a sweep may hand a removal record to the same drain,
 ///  and no person waits for either.
 pub(crate) async fn delete_subvolumes_and_run_sweeps_awaiting<H: WorkHandlers + Sync + ?Sized>(
-    held: HeldClaims,
+    held_claims: HeldClaims,
     work_dir: &Path,
     mut deletions: Vec<Claimed>,
     mut sweeps: Vec<Claimed>,
@@ -44,14 +44,14 @@ pub(crate) async fn delete_subvolumes_and_run_sweeps_awaiting<H: WorkHandlers + 
     left_for_a_later_round: &mut Vec<Claimed>,
 ) -> Option<HeldClaims> {
     if deletions.is_empty() && sweeps.is_empty() {
-        return Some(held);
+        return Some(held_claims);
     }
     if !may_start_housekeeping(slice, housekeeping_has_started) {
         left_for_a_later_round.append(&mut deletions);
         left_for_a_later_round.append(&mut sweeps);
-        return Some(held);
+        return Some(held_claims);
     }
-    let mut held: HeldClaims = held;
+    let mut held: HeldClaims = held_claims;
     if !deletions.is_empty() {
         held = delete_subvolumes_awaiting(held, work_dir, deletions, handlers).await?;
     }
