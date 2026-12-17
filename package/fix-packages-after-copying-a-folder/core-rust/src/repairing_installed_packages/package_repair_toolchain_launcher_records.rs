@@ -27,6 +27,7 @@ use super::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
     LAUNCHERS,
+    LEGACY_LAUNCHERS,
     RECORD_EXTENSION,
 };
 /// Import the object comparisons a record is judged by.
@@ -149,7 +150,7 @@ fn names_declared_by(lock_file: &Path) -> Option<HashSet<String>> {
 /// Why:
 ///   A launcher the install wrote names the installed program it runs,
 ///  which for the toolchain program is the machine-wide install's own `chromapm/current/chromapm`,
-///  so a worktree whose link under `.cache/toolchain-bin` is missing still has a program to repair it with.
+///  so a worktree whose link under `.cache/chromapm-bin` is missing still has a program to repair it with.
 ///  A record that cannot be read,
 ///  or one that names a program another install has deleted since,
 ///  answers nothing,
@@ -157,22 +158,33 @@ fn names_declared_by(lock_file: &Path) -> Option<HashSet<String>> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const installedProgramOf = (destination) => { const named = programNamedByRecord(join(destination, '.cache/toolchain-launchers', 'chromapm.launch')); return named !== undefined && isFile(named) ? named : undefined; };
+/// const installedProgramOf = (destination) => { const named = programNamedByRecord(join(destination, '.cache/chromapm-launchers', 'chromapm.launch')); return named !== undefined && isFile(named) ? named : undefined; };
 /// ```
 pub(super) fn installed_program_of(destination: &Path) -> Option<PathBuf> {
-    // What: the record beside the launcher the program is exposed as, named after the program itself.
-    // Why:  that is the launcher a worktree copied from another checkout carries, and the record is what says which
-    //       installed program it runs.
-    // In TS: `const record = join(destination, '.cache/toolchain-launchers', 'chromapm.launch');`
-    let record: PathBuf = destination
-        .join(LAUNCHERS)
-        .join(CHROMAPM_PROGRAM)
-        .with_extension(RECORD_EXTENSION);
-    let named: PathBuf = program_named_by_record(record.as_path())?;
-    // What: `is_file()` asks whether a plain file is at the path, and `then_some` wraps the path only when it is.
-    // Why:  a record an install wrote before the program was deleted names a path nothing runs.
-    // In TS: `return isFile(named) ? named : undefined;`
-    return named.as_path().is_file().then_some(named);
+    // What: each launcher folder by its new name and then its older name.
+    // Why:  a worktree made from an older commit has only the older folder,
+    //       and the new name is asked first so a changed folder is read once.
+    // In TS: `for (const dir of [LAUNCHERS, LEGACY_LAUNCHERS])`
+    for directory in [LAUNCHERS, LEGACY_LAUNCHERS] {
+        // What: the record beside the launcher the program is exposed as, named after the program itself.
+        // Why:  that is the launcher a worktree copied from another checkout carries, and the record is what says which
+        //       installed program it runs.
+        // In TS: `const record = join(destination, dir, 'chromapm.launch');`
+        let record: PathBuf = destination
+            .join(directory)
+            .join(CHROMAPM_PROGRAM)
+            .with_extension(RECORD_EXTENSION);
+        let Some(named) = program_named_by_record(record.as_path()) else {
+            continue;
+        };
+        // What: `is_file()` asks whether a plain file is at the path, and `then_some` wraps the path only when it is.
+        // Why:  a record an install wrote before the program was deleted names a path nothing runs.
+        // In TS: `if (isFile(named)) return named`
+        if named.as_path().is_file() {
+            return Some(named);
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -272,28 +284,40 @@ pub(super) fn launchers_of(destination: &Path) -> Launchers {
 /// function staleLaunchRecords(destination: string): string[];
 /// ```
 pub fn stale_launch_records(destination: &Path) -> Vec<PathBuf> {
-    let Ok(listing) = std::fs::read_dir(destination.join(LAUNCHERS)) else {
-        return Vec::new();
-    };
     let own: ThisWorktreesLock = ThisWorktreesLock::of(destination);
     let mut stale: Vec<PathBuf> = Vec::new();
-    for item in listing.flatten() {
-        let path: PathBuf = item.path();
-        let is_record: bool = match path.extension() {
-            Some(extension) => extension == RECORD_EXTENSION,
-            None => false,
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for directory in [LAUNCHERS, LEGACY_LAUNCHERS] {
+        let folder: PathBuf = destination.join(directory);
+        let Ok(canonical) = std::fs::canonicalize(folder.as_path()) else {
+            continue;
         };
-        if !is_record {
+        if seen.contains(&canonical) {
             continue;
         }
-        match own.names_another_lock(path.as_path()) {
-            Some(true) => stale.push(path),
-            Some(false) => {}
-            None => tracing::debug!(
-                tag = TAG,
-                message =
-                    format!("{} names no lock file and is left alone", path.display()).as_str(),
-            ),
+        seen.push(canonical);
+        let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
+            continue;
+        };
+        for item in listing.flatten() {
+            let path: PathBuf = item.path();
+            let is_record: bool = match path.extension() {
+                Some(extension) => extension == RECORD_EXTENSION,
+                None => false,
+            };
+            if !is_record {
+                continue;
+            }
+            match own.names_another_lock(path.as_path()) {
+                Some(true) => stale.push(path),
+                Some(false) => {}
+                None => tracing::debug!(
+                    tag = TAG,
+                    message =
+                        format!("{} names no lock file and is left alone", path.display())
+                            .as_str(),
+                ),
+            }
         }
     }
     stale.sort();
