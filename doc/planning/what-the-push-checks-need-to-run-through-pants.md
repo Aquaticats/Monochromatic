@@ -110,13 +110,16 @@ up to the whole repository when a shared input changes.
   `//package/logger/core.fuzz:test:unit`,
   `//package/logger/core.fuzz:fuzz -- --budget 3000`,
   `//package/logger/core.fuzz:fuzz:coverage`.
-- `Run the toml-edit fuzz smoke, the conformance suite and the coverage gate` runs seven lines:
+- `Run the toml-edit fuzz smoke, the conformance suite and the coverage gate` runs ten lines:
   `//package/toml-edit/core:build`,
   `//package/toml-edit/core:lint:types`,
+  `//package/toml-edit/core.conformance:lint:types`,
+  `//package/toml-edit/core.conformance:test:unit`,
   `//package/toml-edit/core.fuzz:lint:types`,
+  `//package/toml-edit/core:test:unit`,
   `//package/toml-edit/core.fuzz:test:unit`,
   `//package/toml-edit/core.fuzz:fuzz -- --budget 3000`,
-  `//package/toml-edit/core:test:conformance`,
+  `//package/toml-edit/core.conformance:test:conformance`,
   `//package/toml-edit/core.fuzz:fuzz:coverage`.
 - `Type-check the wrapper fuzz sidecar against the wrapper` runs `//package/git-policy/cli.fuzz:lint:types`.
 - `Rust lockfile frozen install` runs `cargo-shadow install --frozen-lockfile` directly,

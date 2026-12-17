@@ -1503,6 +1503,97 @@ fn a_notice_of_a_gone_branch_says_when_the_refs_could_not_be_read() {
     remove(root.as_path());
 }
 
+/// What:
+///  A push whose branch question could not be asked says so,
+///  names the scratch folder that stopped it,
+///  keeps the reason,
+///  and stays planned.
+/// Why:
+///   The push used to say the branch named no commit and hide the folder's refusal,
+///  so a branch that did name a commit was described as naming none,
+///  and neither the person's words nor the service's log line named the folder or why Git could not be asked.
+///  An ordinary file stands where the state folder should be,
+///  so the control fails the same way for root as for any account.
+#[test]
+fn a_push_whose_branch_question_could_not_be_asked_names_git_and_the_folder() {
+    let home: PathBuf = fixture("push-question-unwritable-state-home");
+    std::fs::create_dir_all(home.join(".local").as_path())
+        .expect("the throwaway home's .local folder");
+    std::fs::write(
+        home.join(".local/state"),
+        b"an ordinary file where the state folder should stand\n",
+    )
+    .expect("the state folder's place taken by an ordinary file");
+    let named: [(&str, &std::ffi::OsStr); 2] = [
+        ("HOME", home.as_os_str()),
+        (
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
+            std::ffi::OsStr::new("off"),
+        ),
+    ];
+    let cleared: [&str; 1] = ["XDG_STATE_HOME"];
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_push_whose_branch_question_could_not_be_asked_names_git_and_the_folder",
+        named.as_slice(),
+        cleared.as_slice(),
+        || {
+            let stage: Stage = stage("push-question-unwritable-state");
+            let git_dir: PathBuf = stage.repo.join(".git");
+            let scratch: PathBuf =
+                PathBuf::from(std::env::var_os("HOME").expect("the fixture's home"))
+                    .join(".local/state/monochromatic-git-policy-cli/scratch");
+            let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+            let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
+            assert!(
+                round_of(git_dir.as_path(), &handlers, &mut retries).is_some(),
+                "the push stays planned, because the folder may become writable later"
+            );
+            let record: String = std::fs::read_dir(notice_directory(git_dir.as_path()))
+                .expect("the notices")
+                .flatten()
+                .map(|entry| {
+                    return std::fs::read_to_string(entry.path()).expect("notice");
+                })
+                .collect();
+            assert!(
+                record.contains("Git could not be asked which commit refs/heads/main names"),
+                "the words say Git was not asked: {record}"
+            );
+            assert!(
+                record.contains(scratch.to_string_lossy().as_ref()),
+                "the words name the scratch folder that stopped the question: {record}"
+            );
+            assert!(
+                record.contains("Not a directory") || record.contains("os error 20"),
+                "the words keep the reason the folder could not be made: {record}"
+            );
+            assert!(
+                !record.contains("named no commit"),
+                "a question that was never asked is not answered as a branch with no commit: {record}"
+            );
+            let git: crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit =
+                handlers.push_git(&stage.item);
+            let exists_debug = format!(
+                "{:?}",
+                crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+                    crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_branch_questions::branch_exists_awaiting(
+                        &git,
+                        stage.item.branch_ref.as_str(),
+                    ),
+                ),
+            );
+            assert!(
+                exists_debug.starts_with("Err(")
+                    && exists_debug.contains(scratch.to_string_lossy().as_ref()),
+                "the existence question keeps its failure and names the folder: {exists_debug}"
+            );
+            remove(stage.root.as_path());
+        },
+    );
+    remove(home.as_path());
+}
+
 /// The names a state directory of a work directory holds,
 /// sorted.
 fn names_in(

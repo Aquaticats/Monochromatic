@@ -9,12 +9,10 @@ import {
   memoryAlertLine,
   notificationTitleOf,
   sessionAlertLine,
-} from './session-alert-text.ts';
-import type { Judgement, } from './session-reading.ts';
-import type {
-  MemoryReading,
-  SessionReading,
-} from './types.ts';
+  type Judgement,
+  type MemoryReading,
+  type SessionReading,
+} from '../dist/final/node/index.mjs';
 
 /**
  The host's memory in these controls: 64 GiB, 4 GiB of room, and no ZFS ARC.

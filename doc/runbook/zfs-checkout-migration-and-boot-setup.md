@@ -1019,8 +1019,7 @@ An equal Git status alone misses changes to ignored data.
     /usr/bin/git --no-optional-locks -C "$checkout" worktree list --porcelain
     ```
 
-A checkout configured the old way is still private until the boot unit's propagation step or one
-command changes it.
+A checkout configured the old way is still private until the boot unit's propagation step or one command changes it.
 The step makes a private checkout shared at the next root run or boot.
 Without a reboot,
 make the checkout and any clone mounted beneath it shared with one command:
@@ -1962,21 +1961,47 @@ What the boot arms showed:
 
 [event-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
+## A removal whose holder only keeps a copy of the mount
+
+A removal without `--force` whose fresh scan after the unmount finds only holders that keep a copy of the clone's mount,
+and no task using a file or a working folder in it,
+removes the worktree folder and Git's entry at once.
+The clone stays unmounted and its destruction is owed in a plan keyed by the clone's GUID.
+The removal prints one line saying the space is freed later and what it waits for,
+and `git monochromatic-git-policy-cli doctor` lists the clone's name,
+its `used` size,
+who holds it and since when.
+The commit service destroys the clone when the last copy is gone,
+a later wrapper command takes the owed plan up when the service is gone,
+and the boot unit leaves an owed clone unmounted.
+Such a removal cannot be cancelled,
+and the cancel command says so.
+A new worktree of the same name can be a clone again while the old clone is still owed.
+A holder with an open file,
+a working folder,
+its root or a mapped file in the clone still cancels the removal as before,
+and `--force --force` is unchanged.
+
 ## The release that unmounts at the slot
 
 The release whose removal unmounts a clone at its slot needs the checkout's mount shared.
 The commands on the workstation,
 in this order,
-are the owner's acts through the package's own
-tools;
+are the owner's acts through the package's own tools;
 an agent asks before running any of them.
 With about twenty worktrees mounted,
 none of these unmounts or removes a worktree.
 
+**Root's own copy of the program comes first.**
+While `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` is older than this release,
+every root run and every boot makes the checkout private again,
+and none of the steps here lasts.
+Its version is what that program prints for `monochromatic-git-policy-cli zfs-root --version`;
+[how it is installed](#write-the-routes-root-owned-files).
+
 1.  Install the release:
     `mise run //package/git-policy/cli:native:install -- <version>`.
-    This exchanges the installed executable and the commit service's copy atomically and updates
-    `chromapm.lock.json`;
+    This exchanges the installed executable and the commit service's copy atomically and updates `chromapm.lock.json`;
     running worktrees and their mounts are untouched.
     Omitted:
     the old binary keeps the private checkout and the staging move,
@@ -1985,21 +2010,18 @@ none of these unmounts or removes a worktree.
 2.  Rewrite the installed boot units:
     `git monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace`.
     This writes the new unit texts,
-    whose propagation service asks the gate to verify shared
-    propagation;
+    whose propagation service asks the gate to verify shared propagation;
     no mount and no dataset changes.
     Omitted:
     the installed texts still say private and the gate reads its same reload,
-    so a root
-    run still repairs the checkout;
+    so a root run still repairs the checkout;
     only the texts are stale until the next write or boot setup.
 3.  `systemctl daemon-reload`.
     This makes the manager read the rewritten files;
     it stops and starts nothing.
     Omitted:
     the old unit files stay loaded until the next reload or boot;
-    the running gate and
-    propagation service keep working.
+    the running gate and propagation service keep working.
 4.  `sudo --non-interactive mount --make-rshared /home/user/Monochromatic`.
     This changes the checkout mount and every mounted worktree mount beneath it,
     about twenty clone mounts,
@@ -2007,16 +2029,12 @@ none of these unmounts or removes a worktree.
     No file changes,
     no mount moves,
     and no worktree is removed;
-    each mounted worktree keeps
-    working.
-    New namespaces and programs restarted after this receive copies that follow the host's
-    unmounts;
-    a program already running with an old private copy keeps that copy until it is
-    restarted,
+    each mounted worktree keeps working.
+    New namespaces and programs restarted after this receive copies that follow the host's unmounts;
+    a program already running with an old private copy keeps that copy until it is restarted,
     so a removal blocked by it still names that holder.
     Omitted:
     the next root run's propagation step makes the checkout shared by itself,
     and the next boot does too;
     old clone mounts stay private until remounted,
-    and old copies in running
-    programs keep stopping their removals until the program restarts or the machine reboots.
+    and old copies in running programs keep stopping their removals until the program restarts or the machine reboots.

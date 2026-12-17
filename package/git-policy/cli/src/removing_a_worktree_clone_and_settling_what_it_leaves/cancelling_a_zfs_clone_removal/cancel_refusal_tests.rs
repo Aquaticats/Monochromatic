@@ -18,8 +18,8 @@ use super::{
     CALLERS_MISTAKE,
     CancelRefusal,
     THE_OPERATION_FAILED,
-    of_pointer,
 };
+use super::super::the_pointer_refusal_as_a_cancel_refusal::of_pointer;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::GitPointerRefusal;
 use std::path::PathBuf;
 

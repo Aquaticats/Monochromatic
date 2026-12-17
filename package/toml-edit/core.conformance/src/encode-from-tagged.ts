@@ -12,7 +12,7 @@
 
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
-import type { TomlWrappedInput, } from '../index.ts';
+import type { TomlWrappedInput, } from '@monochromatic-dev/toml-edit-core';
 
 import type { TaggedType, } from './tagged-types.ts';
 

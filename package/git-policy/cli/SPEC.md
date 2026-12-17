@@ -4189,18 +4189,30 @@ and where a checkout's file system sets it,
 the registrations are read for the worktree Git picks for the operand as typed.
 
 A worktree whose branch a merge landed is removed by those same routes,
-and the removal a merge cannot make is recorded for the commit service instead of run there
+and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item
 (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`):
-the merge verifies that the creation record in the Git registration names this worktree,
+the merge writes one record naming the branch it ran in,
+its tip before and after,
+the worktree it ran in,
+the candidate branches with their tips,
+and the registrations that stood when it began,
+wakes the service,
+and returns as soon as the merge is complete;
+when no service can be reached the merge says so in one line and the record waits for a later command's wake.
+The service's sweep verifies that the creation record in the Git registration names this worktree,
 that its branch holds a commit of its own,
-that it is not the worktree the merge runs in,
+that it is not the worktree the merge ran in,
+that its branch still holds the tip the merge landed,
 that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
 that each individually listed ignored file matches the one in the worktree the merge ran in,
 and that the records of its own Git directory are copied,
-and then it records the removal and returns.
+and then it records the removal or destroys the subvolume,
+recording a notice for the person's next command.
+Two merges that bring in the same branches at the same tips write one item with the same id,
+and a service killed while holding the item leaves it claimed for the next service to begin again.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
@@ -4220,7 +4232,7 @@ a live matching clone and an intact registration.
 A missing or unreadable marker or a mismatch leaves the worktree in place.
 A path-only marker cannot authorize an ordinary removal while a binding may exist.
 
-The merge hands a proven clone directly to the service.
+The landed sweep hands a proven clone directly to the service.
 While holding the slot claim the service repeats the checks and uses only unforced ZFS removal.
 It checks for stranded commits and hidden edits after scanning the content.
 It logs ignored entries before unmounting.
@@ -4293,6 +4305,9 @@ and it gives up that a listed program which really works in the worktree loses t
 and that an entry fifteen characters long also matches every program whose name begins with those characters
 (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`,
 issue 6321).
+A worktree the service removes is named in a record under the common Git directory,
+`monochromatic-git-policy-cli/removed-worktree-notices`,
+which the next wrapper command in any worktree of that repository shows once.
 A worktree the service keeps is named in a record under the common Git directory,
 `monochromatic-git-policy-cli/kept-worktree-notices`,
 which the next wrapper command in any worktree of that repository shows once,
@@ -4310,6 +4325,27 @@ and the one line says how many holders remain and names `git monochromatic-git-p
 which lists each holder's details.
 A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
 a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
+
+A removal without `--force` tells a holder that uses the clone from one that only has a copy of its mount.
+The scan reads each holder namespace's tasks through the same reads the forced act uses:
+a task whose working folder,
+its root,
+an open file or a mapped file lies under one of the clone's mount points uses the clone and still cancels the removal,
+while a namespace whose tasks show none of those holds only the mount and does not cancel it.
+A namespace whose tasks could not be read is not shown to use the clone,
+so an incomplete read alone stops no removal,
+as today.
+When the fresh scan after the unmount sees only mount-only holders,
+the removal without `--force` publishes the destruction plan with head `owed`,
+writes the clone's local property `org.monochromatic:git-worktree-clone-destruction-owed`,
+removes the worktree folder and Git's entry at once through the settle,
+removes the binding and its two inventories while keeping the plan,
+sends no snapshot request and destroys no snapshot of the clone,
+leaves the clone unmounted,
+and prints one line saying the space is freed later and what it waits for.
+The plan keyed by the clone's GUID is the durable record that outlives a crash.
+A holder that uses the clone still cancels and is recorded in `held-worktrees` as before,
+and `--force --force` is unchanged.
 An automatic removal,
 from a landed sweep or the commit service,
 skips a worktree while a recorded holder with the recorded start time still runs,
@@ -7109,6 +7145,23 @@ so the removal's own folder never names the cancellation's,
 which the crate's layout rules require.
 The manual way back from a removal that did not finish is `cancel-worktree-removal <slot>`,
 which this release's management grammar admits.
+A removal whose plan has head `owed` cannot be cancelled,
+and `cancel-worktree-removal` says plainly that this removal cannot be cancelled.
+
+A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
+and whose destruction waits for the last copy of its mount.
+The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+It learns that a holder ended from a pidfd of the processes the scan saw,
+waiting on those descriptors in a thread of its own that does not keep the service alive and asks nothing on a timer;
+it does not stay alive waiting for the holder.
+When the service is gone,
+a later wrapper command's finish pass takes the record up,
+and if the pool answers `dataset is busy` once more the plan stays as it is and no snapshot of the clone is destroyed.
+Once the clone is destroyed the plan goes even when a new worktree of the same slot has a binding of its own.
+The boot sweep reads the clone's owed property and leaves an owed clone unmounted.
+While an owed plan for `<container>/<slot>` stands,
+a new add of the same slot makes its clone dataset `<container>/<slot>-<the nonce's first twelve hex digits>`,
+and the clone carries its local slot property so the root sweep still finds the slot by the name the worktree has.
 
 The tail a kill leaves behind a head word of `gone` has a driver of its own,
 `removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans`,
@@ -8176,6 +8229,12 @@ names its holders the same way,
 and reports an absent,
 unreadable or older file as unknown with that state said plainly
 (`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/clone_facts_gathering_holders.rs`).
+`doctor` also lists every destruction plan whose head is `owed` from the plan folder itself,
+even after the removal has removed the slot's binding:
+the line names the clone,
+its `used` size,
+the namespaces and processes that hold it,
+and since when the removal recorded it as owed.
 Before each snapshot request and the head destroy,
 the client also requires a service report matching this plan's unmount nonce,
 dataset GUID and name.

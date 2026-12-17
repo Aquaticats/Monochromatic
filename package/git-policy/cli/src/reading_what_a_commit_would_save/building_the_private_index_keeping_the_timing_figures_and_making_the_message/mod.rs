@@ -15,6 +15,8 @@
 //!   the two child variables that select a private index and its object store.
 //! - `commit_facts.rs`:
 //!   rule facts from the real repository with candidates read from the private index.
+//! - `commit_facts_borrowed_provider.rs`:
+//!   a borrowed repository-facts provider that answers like the provider it borrows.
 //! - `commit_index_builds.rs`:
 //!   how each build of the private commit index was made,
 //!   and whether it kept the real index's stat data,
@@ -82,6 +84,9 @@ pub mod commit_facts_private_entries;
 
 /// Rule facts from the real repository with candidates read from the private index.
 pub mod commit_facts;
+
+/// A borrowed repository-facts provider that answers like the provider it borrows.
+pub mod commit_facts_borrowed_provider;
 
 /// What the client did to hand one request to the service and get its answer,
 /// as the timing record states it.

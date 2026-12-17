@@ -1,5 +1,10 @@
 # TOML edit mutation campaign
 
+Note 2026-12-17:
+the conformance adapters and encoder boundary test moved from
+`package/toml-edit/core/src/conformance/` to `package/toml-edit/core.conformance`;
+references to `src/conformance/` in this historical campaign record name that earlier location.
+
 ## Goal and scope
 
 The user requested mutation testing against `package/toml-edit/core` and fixes for actionable findings.

@@ -33,8 +33,9 @@ use std::ffi::{
 /// Why:
 ///  `checkout.guess=false` makes Git refuse the short name itself,
 ///  so the guard must not resolve a branch Git never creates.
-///  An unset key leaves the guess on, and a value Git does not read as a boolean is a
-///  configuration error Git refuses itself, so the guard resolves nothing there either.
+///  An unset key leaves the guess on,
+///  and a value Git does not read as a boolean is a configuration error Git refuses itself,
+///  so the guard resolves nothing there either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,7 +79,8 @@ pub(super) fn guesses_are_left_on_in_this_repository(facts: &mut GitFacts) -> Re
 /// Why:
 ///  One remote-tracking branch of that name is the branch Git creates;
 ///  several are an ambiguity Git refuses unless `checkout.defaultRemote` names one of them.
-///  A listing that failed is a failure of the query, never "no branch to guess".
+///  A listing that failed is a failure of the query,
+///  never "no branch to guess".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,13 +148,16 @@ pub(super) fn remote_branch_a_checkout_would_create_from(
 }
 
 /// What:
-///  Every remote this repository has, as Git lists them.
-///  `Vec<Vec<u8>>` is a list of owned names, each a remote's exact bytes.
+///  Every remote this repository has,
+///  as Git lists them.
+///  `Vec<Vec<u8>>` is a list of owned names,
+///  each a remote's exact bytes.
 /// Why:
 ///  A remote-tracking refname is `<remote>/<branch>`,
 ///  and a remote's own name may hold a slash,
 ///  so the split between the two is only knowable from the list of remotes.
-///  A listing that failed is a failure, never "no remote".
+///  A listing that failed is a failure,
+///  never "no remote".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +187,8 @@ fn remote_names(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
 }
 
 /// What:
-///  The `checkout.defaultRemote` this repository sets, or nothing when it sets none.
+///  The `checkout.defaultRemote` this repository sets,
+///  or nothing when it sets none.
 ///  `Option<OsString>` is the configured remote's name.
 /// Why:
 ///  It decides which remote Git guesses from when several carry the branch,

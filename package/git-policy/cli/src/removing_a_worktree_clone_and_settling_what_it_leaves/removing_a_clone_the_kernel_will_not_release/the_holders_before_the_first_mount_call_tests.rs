@@ -790,14 +790,13 @@ fn two_forces_stop_at_a_private_copy_even_if_the_task_holds_no_path() {
 }
 
 /// What:
-///  An ordinary removal held only by Podman's idle pause process names that process and the command that frees it.
+///  An ordinary removal goes on past Podman's idle pause process when it only holds a copy of the mount.
 /// Why:
-///  The kernel locked the pause process's copy,
-///  so no unmount reaches it and this removal signals no process;
-///  the person reads what holds the worktree and what to type,
-///  and the refusal does not send them to a two-force removal that still may not signal it.
+///  The pause process uses no file or folder of the clone,
+///  so it cancels no removal without force;
+///  the fresh scan after the unmount owes the clone's destruction instead.
 #[test]
-fn an_ordinary_removal_names_podmans_idle_pause_process_and_the_command_that_frees_it() {
+fn an_ordinary_removal_goes_on_past_podmans_idle_pause_process_that_only_holds_a_copy() {
     let root: PathBuf = fixture("preflight-ordinary-podman-pause");
     let proc: PathBuf = proc_with_one_holder(root.as_path());
     mark_as_podmans_idle_pause(proc.as_path(), HOLDER_PID);
@@ -812,43 +811,22 @@ fn an_ordinary_removal_names_podmans_idle_pause_process_and_the_command_that_fre
             locked: true,
         }),
     };
-    let refused: UnmountOutcome = preflight
-        .before_the_first_mount_call(&question.at())
-        .expect("Podman's idle pause process holds a copy and refuses an ordinary removal");
-    let UnmountOutcome::Refused {
-        step,
-        said,
-        ..
-    } = refused
-    else {
-        panic!("a refused turn answers with its refusal: {refused:?}");
-    };
-    assert_eq!(step, "holder-held");
-    for part in [
-        "Podman's idle pause process",
-        "process 4242",
-        A_NAMESPACE,
-        SLOT,
-        "mount 77",
-        "podman system migrate",
-        "stops every running container",
-        "Nothing was changed and nothing was ended",
-    ] {
-        assert!(said.contains(part), "the sentence says {part}: {said}");
-    }
-    for part in [
-        "git worktree remove --force --force",
-        "end the process or unit named above",
-    ] {
-        assert!(
-            !said.contains(part),
-            "the sentence stops suggesting {part}: {said}"
-        );
-    }
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a holder that only has a copy of the mount does not stop an ordinary removal"
+    );
     let reader: ScanFile = a_scan_folder(root.as_path());
-    reader
+    let scan = reader
         .read_the_scan_file(question.dataset, &question.nonce)
-        .expect("the scan file stands after the refusal");
+        .expect("the scan file stands for the fresh scan after the unmount");
+    assert!(
+        scan.holders
+            .iter()
+            .any(|holder| return holder.namespace == A_NAMESPACE),
+        "the scan files the mount-only holder for the later owed destruction"
+    );
 }
 
 /// What:
@@ -923,7 +901,7 @@ fn a_container_or_another_process_keeps_the_holder_refusal_as_today() {
         inside: Some(&TheChildThatEntersAHolderNamespace),
         namespaces: Some(&AStatedHolderNamespace {
             tasks: vec![proc.join(HOLDER_PID), proc.join("4343")],
-            holds: TaskHolds::DoesNotHold,
+            holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
             locked: true,
         }),
     };
@@ -968,7 +946,7 @@ fn a_container_or_another_process_keeps_the_holder_refusal_as_today() {
         inside: Some(&TheChildThatEntersAHolderNamespace),
         namespaces: Some(&AStatedHolderNamespace {
             tasks: vec![container_proc.join(HOLDER_PID), container_proc.join("4343")],
-            holds: TaskHolds::DoesNotHold,
+            holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
             locked: true,
         }),
     };

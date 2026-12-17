@@ -43,12 +43,13 @@ await describe({
   name: 'claude-cpu-watch.service',
   children: [
     it({
-      name: 'starts the daemon from this checkout with the node on the user manager\'s PATH, and restarts it thirty seconds after a failure',
-      fn: async function startsWithTheNodeOnThePath() {
+      name: 'starts the installed current bundle with the toolchain node exposure link, never the checkout source, and restarts it thirty seconds after a failure',
+      fn: async function startsInstalledBundle() {
         const service = sectionLines({ text: await readFile(UNIT, 'utf8',), section: 'Service', },);
         expect(service,).toContain(
-          'ExecStart=/usr/bin/env node %h/Monochromatic/package/claude-cpu-cap/daemon/src/cpu-watch.ts',
+          'ExecStart=%h/.local/share/monochromatic-dev/toolchain-global/exposure/node %h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs',
         );
+        expect(service.some((line,) => line.includes('src/cpu-watch.ts',),),).toBe(false,);
         expect(service,).toContain('Restart=on-failure',);
         expect(service,).toContain('RestartSec=30',);
       },

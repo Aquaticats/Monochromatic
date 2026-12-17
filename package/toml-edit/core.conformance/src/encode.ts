@@ -14,7 +14,7 @@ import {
   emptyTomlEdit,
   tomlSet,
   tomlStringify,
-} from '../index.ts';
+} from '@monochromatic-dev/toml-edit-core';
 
 import {
   failAdapter,

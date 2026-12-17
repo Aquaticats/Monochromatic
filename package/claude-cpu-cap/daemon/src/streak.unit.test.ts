@@ -3,7 +3,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { advanceStreak, QUIET, } from './streak.ts';
+import {
+  advanceStreak,
+  QUIET,
+} from '../dist/final/node/index.mjs';
 
 await describe({
   name: advanceStreak.name,

@@ -13,5 +13,10 @@ export default {
   },
   "build:js:node": {
     "extends": "build:js:node"
+  },
+  "test:tui": {
+    "description": "Run the fake-terminal TUI verification (needs tmux, failing with an install hint when it is missing; spawns a nested Pi and skips inside a Pi session unless BASH_POKE_TUI_VERIFY=1)",
+    "depends": ["build"],
+    "run": "node src/tui.expensive.unit.test.ts"
   }
 } as const;

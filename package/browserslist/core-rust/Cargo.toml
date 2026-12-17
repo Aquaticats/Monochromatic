@@ -52,6 +52,9 @@ hyper = { workspace = true, features = ["client", "http1"] }
 hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
 http-body-util = { workspace = true }
 hyper-rustls = { workspace = true }
+# Builds the AWS-LC crypto provider passed to hyper-rustls' native-root connector.
+# These features are the ones hyper-rustls and tokio-rustls already enable, so default features add none.
+rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 tokio = { workspace = true, features = ["rt", "net", "time"] }
 
 # Events on the fetch, verify and cache decisions; with no subscriber installed they cost a level check.
@@ -83,6 +86,7 @@ http-body-util = ">=0.1.5"
 hyper = ">=1.13.1"
 hyper-rustls = ">=0.27.11"
 hyper-util = ">=0.1.22"
+rustls = { version = ">=0.23.49", default-features = false }
 serde_json = ">=1.0.157"
 sha2 = ">=0.11.3"
 tar = { version = ">=0.4.47", default-features = false }

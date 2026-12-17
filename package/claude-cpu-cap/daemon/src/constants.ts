@@ -24,6 +24,12 @@ export const MS_PER_DAY = 86_400_000;
 export const INTERVAL_MS = 2_000;
 
 /**
+ Argument that makes the watcher resolve its paths, sensors and limits, log its start line and exit zero without running a pass.
+ The installer runs the installed bundle with it as the start check before switching the `current` link.
+ */
+export const CHECK_START_ARGUMENT = '--check-start';
+
+/**
  The watcher's own intervals in a row across which nothing of a hook run may move before the run is ended.
 
  Two, and not a number of seconds: the test is an equality of two readings of counters the kernel keeps, so no threshold is

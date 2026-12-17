@@ -222,7 +222,9 @@ and a second handler on a listed event,
 fail it.
 
 The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run.
-Its own task runs it:
+Its own task runs it,
+and the push check `bash-poke-tui` runs the task when a push changes files under this package
+(installing `tmux` on the Linux runner when its image lacks it):
 
 ```sh
 mise run //package/pi-plugin/bash-poke:test:tui

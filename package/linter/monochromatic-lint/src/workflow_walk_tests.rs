@@ -407,7 +407,10 @@ fn anchors_after_keys_and_list_items_leave_the_content_in_place() {
 }
 
 /// An alias stands for what its anchor holds,
-///  in a step list, a job, a shell, a run value and a runner.
+///  in a step list,
+///  a job,
+///  a shell,
+///  a run value and a runner.
 #[test]
 fn aliases_stand_for_their_anchors() {
     let text: &str = "jobs:\n  a: &base\n    runs-on: &runner windows-latest\n    defaults:\n      run:\n        shell: &sh pwsh\n    steps: &steps\n      - run: &cmd echo one\n        shell: *sh\n      - run: *cmd\n        shell: *sh\n  b: *base\n  c:\n    runs-on: *runner\n    steps: *steps\n";
