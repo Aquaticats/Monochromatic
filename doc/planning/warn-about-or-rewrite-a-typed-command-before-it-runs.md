@@ -145,6 +145,58 @@ Together they form one sequence.
 }
 ```
 
+### The owner's first wanted rules
+
+Asked for at 2026-12-16T20:57:19-05:00:
+"make --yolo map to --dangerously-skip-permissions in claude",
+and "warn and hold when running atop w/o sudo".
+They are in the owner's config folder,
+and the program's tests hold copies of them.
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/claude.jsonc
+// claude --yolo is short for --dangerously-skip-permissions.
+{
+  "strings": {
+    // One argument, quoted parts kept whole. A bare "--" is not one, so nothing after it changes.
+    "argument-with-quotes": "(?:(?:[^-\\s\"']|-[^-\\s\"']|--[^\\s\"'])(?:[^\\s\"']|\"[^\"]*\"|'[^']*')*|-|\"[^\"]*\"\\S*|'[^']*'\\S*)",
+    "claude-yolo": {
+      "concat": [
+        "^(?<before>claude(?:\\s+", { "string": "argument-with-quotes" }, ")*?\\s+)",
+        "--yolo(?<after>\\s|$)",
+      ],
+    },
+  },
+  "rules": [
+    {
+      "name": "claude-yolo",
+      "rewrite": { "replace": { "string": "claude-yolo" }, "with": "${before}--dangerously-skip-permissions${after}" },
+    },
+  ],
+}
+```
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/atop.jsonc
+{
+  "rules": [
+    {
+      "name": "atop-without-sudo",
+      // "sudo atop" is the command sudo, so this matches only without it.
+      "when": "^atop(?:\\s|$)",
+      "warn": "atop cannot show disk use per process without sudo. Use: sudo atop",
+      "hold": true,
+    },
+  ],
+}
+```
+
+A third,
+"make pacman -Syu not use table display",
+is no rule:
+pacman has no option for it,
+only `VerbosePkgLists` in `/etc/pacman.conf`.
+
 ### A string
 
 Wherever a rule takes a string (a pattern,
@@ -172,6 +224,8 @@ so name the groups a rewrite uses.
   required and unique across all files.
 - `when`:
   a condition.
+  A rule with a `rewrite` may leave it out,
+  and then acts wherever `replace` matches.
 - `on`:
   `"command"` (the default) or `"line"`.
 - `warn`:
