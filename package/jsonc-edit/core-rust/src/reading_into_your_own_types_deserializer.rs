@@ -33,6 +33,7 @@ use serde::de::{
     IntoDeserializer,
     MapAccess,
     SeqAccess,
+    Unexpected,
     VariantAccess,
     Visitor,
 };
@@ -336,6 +337,21 @@ impl<'de> Deserializer<'de> for JsoncReader<'_> {
         ));
     }
 
+    /// A type with named fields is written as an object.
+    /// `serde` would also fill in the fields from a list by their order,
+    /// and then a list in the wrong place would be no mistake.
+    fn deserialize_struct<V: Visitor<'de>>(
+        self,
+        _name: &'static str,
+        _fields: &'static [&'static str],
+        visitor: V,
+    ) -> Result<V::Value, JsoncShapeError> {
+        if matches!(self.value.kind, JsoncKind::Array { .. }) {
+            return Err(JsoncShapeError::invalid_type(Unexpected::Seq, &visitor));
+        }
+        return self.deserialize_any(visitor);
+    }
+
     /// Nobody will look at the value,
     /// so it is not even read.
     fn deserialize_ignored_any<V: Visitor<'de>>(
@@ -348,7 +364,7 @@ impl<'de> Deserializer<'de> for JsoncReader<'_> {
     // All other questions are answered with whatever is there.
     serde::forward_to_deserialize_any! {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-        bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier
+        bytes byte_buf unit unit_struct seq tuple tuple_struct map identifier
     }
 }
 

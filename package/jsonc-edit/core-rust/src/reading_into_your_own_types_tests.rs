@@ -271,3 +271,9 @@ fn the_deepest_document_can_be_kept() {
     let kept: JsoncValue = parse_jsonc_as(&source).expect("nested lists");
     assert_eq!(kept, parse_jsonc(&source).expect("nested lists"));
 }
+
+/// The order of the fields means nothing to whoever writes the file.
+#[test]
+fn a_list_does_not_fill_in_a_type_with_named_fields() {
+    assert!(problem::<Settings>(r#"["a", true]"#).starts_with("invalid type: sequence"));
+}
