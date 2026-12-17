@@ -147,12 +147,14 @@ pub(crate) fn resume_the_record(
 }
 
 /// What:
-///  The clone dataset name a new add takes: the usual `<container>/<slot>`,
+///  The clone dataset name a new add takes:
+///  the usual `<container>/<slot>`,
 ///  or a name carrying the add nonce's first 12 hex digits when an earlier
 ///  clone of the same slot is still owed at the usual name.
 /// Why:
 ///  The old dataset cannot be renamed or destroyed while a program holds its
-///  copy, and a new worktree of the same name must be a clone again.
+///  copy,
+///  and a new worktree of the same name must be a clone again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

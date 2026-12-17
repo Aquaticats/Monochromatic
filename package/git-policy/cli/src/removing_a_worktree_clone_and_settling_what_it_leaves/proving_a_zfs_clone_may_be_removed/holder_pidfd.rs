@@ -1,12 +1,16 @@
 //! What:
-//!  Whether one process a holder scan saw has ended, learned from a pidfd on
+//!  Whether one process a holder scan saw has ended,
+//!  learned from a pidfd on
 //!  Linux rather than by asking in a loop,
 //!  and the blocking wait on the pidfds of the processes a scan saw.
 //! Why:
 //!  The commit service and a later command destroy an owed clone when the last
-//!  copy of its mount is gone.  A holder process's end is the event they can
-//!  observe; pidfd_open plus a zero-timeout poll answers whether it has ended
-//!  without waiting or polling, and a blocking poll on the same descriptors
+//!  copy of its mount is gone.
+//!   A holder process's end is the event they can
+//!  observe;
+//!  pidfd_open plus a zero-timeout poll answers whether it has ended
+//!  without waiting or polling,
+//!  and a blocking poll on the same descriptors
 //!  wakes on each exit without asking again.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,7 +24,8 @@ use std::path::PathBuf;
 /// What:
 ///  Whether one process has ended as its pidfd reports now.
 /// Why:
-///  pidfd_open fails with ESRCH for a process already gone; a live process's
+///  pidfd_open fails with ESRCH for a process already gone;
+///  a live process's
 ///  pidfd is not readable until its exit.
 ///
 /// In TS you'd write (pseudocode):
@@ -45,12 +50,14 @@ pub(crate) fn a_holder_process_ended(pid: u32) -> bool {
 
 /// What one `pidfd_open` answered.
 /// Why:
-///  `ESRCH` is the kernel's answer for a process that is gone; no other
-///  refusal proves an end, and the caller keeps the plan for a later attempt.
+///  `ESRCH` is the kernel's answer for a process that is gone;
+/// no other refusal proves an end,
+/// and the caller keeps the plan for a later attempt.
 enum OpenPidfd {
     /// The process's descriptor is open.
     Opened(RawFd),
-    /// The kernel answered `ESRCH`, so the process has already ended.
+    /// The kernel answered `ESRCH`,
+    /// so the process has already ended.
     Gone,
     /// The kernel refused a descriptor for a live or unknown process.
     Refused,
@@ -70,7 +77,8 @@ fn open_pidfd(pid: u32) -> OpenPidfd {
     return OpenPidfd::Refused;
 }
 
-/// Whether one pidfd is readable now, which a pidfd is exactly when its
+/// Whether one pidfd is readable now,
+/// which a pidfd is exactly when its
 /// process has ended.
 #[cfg(test)]
 fn readable_now(fd: RawFd) -> bool {
@@ -87,7 +95,8 @@ fn readable_now(fd: RawFd) -> bool {
 /// What:
 ///  Every process number a set of holder tasks names.
 /// Why:
-///  A scan names each holder namespace by one task path; the process number
+///  A scan names each holder namespace by one task path;
+///  the process number
 ///  its path carries is what pidfd_open takes.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +130,10 @@ pub(crate) fn holder_process_numbers(
 /// What:
 ///  The pidfds of the holder processes a scan saw that are still running.
 /// Why:
-///  A pidfd pins the process instance, so a later process reusing the number
-///  is not mistaken for the holder, and a blocking poll learns each end
+///  A pidfd pins the process instance,
+///  so a later process reusing the number
+///  is not mistaken for the holder,
+///  and a blocking poll learns each end
 ///  without asking in a loop.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,7 +142,8 @@ pub(crate) fn holder_process_numbers(
 /// held?.waitUntilAllEnded();
 /// ```
 pub(crate) struct HolderPidfds {
-    /// The open descriptors, each closed once when this value drops or its process ends.
+    /// The open descriptors,
+    /// each closed once when this value drops or its process ends.
     fds: Vec<RawFd>,
 }
 
@@ -153,10 +165,11 @@ impl HolderPidfds {
         return self.fds.iter().all(|fd| return readable_now(*fd));
     }
 
-    /// Wait until every pinned process has ended, waking on each exit.
+    /// Wait until every pinned process has ended,
+    /// waking on each exit.
     /// Why:
-    ///  `poll` with no timeout blocks until one descriptor is readable, so
-    ///  the wait wakes when a process ends and asks nothing on a timer.
+    ///  `poll` with no timeout blocks until one descriptor is readable,
+    /// so the wait wakes when a process ends and asks nothing on a timer.
     pub fn wait_until_all_ended(mut self) {
         while !self.fds.is_empty() {
             let mut watched: Vec<libc::pollfd> = self
@@ -191,7 +204,7 @@ impl HolderPidfds {
                 .map(|entry| return entry.fd)
                 .collect();
             for fd in ended {
-                if let Some(at) = self.fds.iter().position(|known| *known == fd) {
+                if let Some(at) = self.fds.iter().position(|known| return *known == fd) {
                     self.fds.remove(at);
                     // SAFETY: this descriptor is removed before it is closed.
                     unsafe {
@@ -212,7 +225,8 @@ pub(crate) fn open_the_holder_pidfds(
     return open_pidfds_or_refusal(tasks).ok();
 }
 
-/// The pidfds, or the refusal of one process's descriptor.
+/// The pidfds,
+/// or the refusal of one process's descriptor.
 fn open_pidfds_or_refusal(
     tasks: &[PathBuf],
 ) -> Result<HolderPidfds, ()> {

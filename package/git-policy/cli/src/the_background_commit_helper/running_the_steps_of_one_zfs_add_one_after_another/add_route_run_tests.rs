@@ -667,7 +667,8 @@ fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
 ///  A new worktree of the same name takes a unique dataset name while the old
 ///  clone's plan says its destruction is owed.
 /// Why:
-///  The old dataset stays until the last mount copy is gone, so the slot's
+///  The old dataset stays until the last mount copy is gone,
+///  so the slot's
 ///  usual dataset name is taken and the new clone must still be made.
 #[test]
 fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {

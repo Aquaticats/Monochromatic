@@ -284,10 +284,7 @@ impl RemovalStop {
             } => format!(
                 "the plan says `head={head}` and the clone `{clone}` still answers on the pool, so the record and the pool disagree about whether a destroy happened. Nothing was destroyed. Ways forward: read the plan's file in the wrapper's plan folder and compare it with the pool; a removal never rewrites a recorded outcome to match what it finds."
             ),
-            RemovalStop::TheOwedPropertyCouldNotBeWritten {
-                clone,
-                said,
-            } => format!(
+            RemovalStop::TheOwedPropertyCouldNotBeWritten(clone, said) => format!(
                 "the clone `{clone}` stays unmounted with its worktree folder and Git entry still present, and the property that tells the boot sweep its destruction is owed could not be written ({said}). Its destruction plan is published with head `owed`. Nothing was destroyed. Ways forward: fix what the pool answered for that property, then run the removal again or wait for a later command or the commit service to finish the owed destruction."
             ),
             RemovalStop::TheSettleRefused {

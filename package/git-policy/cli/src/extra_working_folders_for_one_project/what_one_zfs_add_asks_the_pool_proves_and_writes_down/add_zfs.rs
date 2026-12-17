@@ -248,13 +248,10 @@ impl OpenedDevice {
         clone: &str,
         slot: &str,
     ) -> Result<(), String> {
-        return self
-            .device
-            .set_prop(clone, &clone_slot_property(slot))
-            .map(|_reply| return ())
-            .map_err(|error| {
-                return format!("the slot property of {clone} was refused ({error})");
-            });
+        match self.device.set_prop(clone, &clone_slot_property(slot)) {
+            Ok(_reply) => return Ok(()),
+            Err(error) => return Err(format!("the slot property of {clone} was refused ({error})")),
+        }
     }
 
     /// The origin snapshot a clone dataset came from,

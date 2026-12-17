@@ -11,6 +11,8 @@
 //!   the account's effective delegation over the two datasets.
 //! - `the_names_in_the_clone_record_folder.rs`:
 //!   the slots the account's records name and any refused listings.
+//! - `the_owed_destruction_notes.rs`:
+//!   the owed destructions doctor lists from the plan folder.
 //! - `the_managed_worktrees_read.rs`:
 //!   per-clone evidence and ordinary Git registrations.
 //! - `the_machines_route_facts.rs`:
@@ -32,6 +34,8 @@
 mod the_delegation_read;
 /// Per-clone checks and ordinary Git registrations.
 mod the_managed_worktrees_read;
+/// Owed destructions listed from the plan folder.
+mod the_owed_destruction_notes;
 /// Account-owned record names,
 /// without interpreting their contents.
 mod the_names_in_the_clone_record_folder;

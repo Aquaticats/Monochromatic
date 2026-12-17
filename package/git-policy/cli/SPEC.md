@@ -7113,7 +7113,8 @@ The commit service takes that plan up after its upkeep and destroys the clone wh
 It learns that a holder ended from a pidfd of the processes the scan saw,
 waiting on those descriptors in a thread of its own that does not keep the service alive and asks nothing on a timer;
 it does not stay alive waiting for the holder.
-When the service is gone, a later wrapper command's finish pass takes the record up,
+When the service is gone,
+a later wrapper command's finish pass takes the record up,
 and if the pool answers `dataset is busy` once more the plan stays as it is and no snapshot of the clone is destroyed.
 Once the clone is destroyed the plan goes even when a new worktree of the same slot has a binding of its own.
 The boot sweep reads the clone's owed property and leaves an owed clone unmounted.

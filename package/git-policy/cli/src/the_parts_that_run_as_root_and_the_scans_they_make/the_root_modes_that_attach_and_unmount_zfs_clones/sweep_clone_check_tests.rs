@@ -512,8 +512,8 @@ fn every_refusal_names_a_short_step_and_its_dataset() {
 /// A clone whose dataset name carries the add nonce's suffix still names the
 /// slot its local property holds.
 /// Why:
-///  A new worktree of the same slot is a clone again while the old clone's
-///  destruction is owed, so its dataset name is suffixed and the sweep must
+///  A new worktree of the same slot is a clone again while the old clone's destruction is owed,
+/// so its dataset name is suffixed and the sweep must
 ///  read the slot from the clone's own property instead of the name's leaf.
 #[test]
 fn a_suffixed_clone_slot_comes_from_its_local_property() {

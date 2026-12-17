@@ -108,9 +108,10 @@ impl DatasetDestroyDevice for ZfsDevice {
         nonce: &str,
     ) -> Result<(), DeviceError> {
         let properties = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_slot_and_owed_properties::owed_destruction_property(nonce);
-        return self
-            .set_prop(name, &properties)
-            .map(|_reply| return ());
+        match self.set_prop(name, &properties) {
+            Ok(_reply) => return Ok(()),
+            Err(error) => return Err(error),
+        }
     }
 }
 

@@ -40,7 +40,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 
 /// What:
 ///  What the fresh scan after the unmount says about the holders it saw:
-///  clear, a holder whose task uses the clone, or a holder that has only
+///  clear,
+///  a holder whose task uses the clone,
+///  or a holder that has only
 ///  the mount.
 /// Why:
 ///  A holder that uses the clone still cancels a removal without a force,
@@ -60,7 +62,8 @@ pub(super) enum HoldersAfterTheUnmount {
         /// How many reads the scan could not complete.
         incomplete: usize,
     },
-    /// Holders remain, and none is shown to use the clone.
+    /// Holders remain,
+    /// and none is shown to use the clone.
     MountOnly {
         /// The scan's holder lines.
         lines: Vec<String>,
@@ -70,15 +73,16 @@ pub(super) enum HoldersAfterTheUnmount {
 }
 
 /// What:
-///  Read the root unmount scan and the fresh scan after the unmount, and
-///  tell a holder that uses the clone from one that has only the mount.
+///  Read the root unmount scan and the fresh scan after the unmount,
+///  and tell a holder that uses the clone from one that has only the mount.
 /// Why:
 ///  A missing or mismatched root scan still stops the removal;
 ///  an incomplete read of a task is not proof of use and stops no removal;
 ///  and only a removal with no force takes the owed path.
 ///
 /// # Throws
-/// The root scan refusal, or a fresh scan that could not be made.
+/// The root scan refusal,
+/// or a fresh scan that could not be made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

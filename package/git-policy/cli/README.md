@@ -2133,7 +2133,8 @@ A worktree that holds another worktree keeps both,
 and `git worktree remove` of the inner one is the way forward,
 because it keeps that branch and refuses while anything there is uncommitted.
 A ZFS clone whose removal found its clone held by another mount namespace is treated by what that holder does with the clone.
-A holder that uses it, meaning a task whose working folder,
+A holder that uses it,
+meaning a task whose working folder,
 its root,
 an open file or a mapped file lies under one of the clone's mount points,
 still cancels the removal without `--force`,
@@ -2159,7 +2160,8 @@ and such a removal cannot be cancelled;
 The commit service destroys the clone when the last copy is gone,
 learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
 and a later wrapper command takes the record up when the service is gone.
-If the pool answers `dataset is busy` once more, the plan stays as it is.
+If the pool answers `dataset is busy` once more,
+the plan stays as it is.
 `doctor` lists each owed destruction by name,
 size,
 holder and since when,

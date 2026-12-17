@@ -173,11 +173,16 @@ impl CloneReportFacts<'_> {
 /// const lines = clones.flatMap((clone) => [stateLine(clone), ...]);
 /// ```
 /// What:
-///  The plan line, with the name, size, holders and start time when the plan
+///  The plan line,
+///  with the name,
+///  size,
+///  holders and start time when the plan
 ///  says a clone's destruction is owed.
 /// Why:
-///  A person has to know what space is still used, by what name, which
-///  process holds it and since when, even though the folder and Git's entry
+///  A person has to know what space is still used,
+///  by what name,
+///  which process holds it and since when,
+///  even though the folder and Git's entry
 ///  are already gone.
 ///
 /// In TS you'd write (pseudocode):

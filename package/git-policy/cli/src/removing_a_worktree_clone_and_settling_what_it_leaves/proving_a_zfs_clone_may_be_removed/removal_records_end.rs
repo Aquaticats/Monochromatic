@@ -284,12 +284,15 @@ fn refuse_a_binding_of_another_clone(
 ///  The binding and its two inventories removed while the plan stays as
 ///  the record of a destruction that is owed.
 /// Why:
-///  The slot's name is free at once, so a new worktree of the same name can
-///  be a clone again, while the plan keyed by the old clone's GUID carries
+///  The slot's name is free at once,
+///  so a new worktree of the same name can
+///  be a clone again,
+///  while the plan keyed by the old clone's GUID carries
 ///  the owed destruction past a crash.
 ///
 /// # Throws
-/// A binding that cannot be read or disagrees, or a file that could not go.
+/// A binding that cannot be read or disagrees,
+/// or a file that could not go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -766,14 +766,19 @@ fn the_cancel_word_reverses_a_removal_a_kill_left() {
 }
 
 /// What:
-///  A process shaped like Steam's container: a user namespace and a mount
-///  namespace of its own, made while the clone is mounted, whose copy of the
+///  A process shaped like Steam's container:
+///  a user namespace and a mount
+///  namespace of its own,
+///  made while the clone is mounted,
+///  whose copy of the
 ///  clone is locked and does not follow the host's unmount.
 /// Why:
 ///  This is the holder a removal without force leaves the clone unmounted
-///  for, and it never touches a running Steam or runs outside the guest.
+///  for,
+///  and it never touches a running Steam or runs outside the guest.
 struct ASteamStandIn {
-    /// The child running the stand-in, ended on drop.
+    /// The child running the stand-in,
+    /// ended on drop.
     child: std::process::Child,
 }
 
@@ -810,7 +815,8 @@ impl ASteamStandIn {
         return ASteamStandIn { child };
     }
 
-    /// End the stand-in and wait for it, so its copy is gone and its pid cannot be reused.
+    /// End the stand-in and wait for it,
+    /// so its copy is gone and its pid cannot be reused.
     fn ended(mut self) {
         let _killed = self.child.kill();
         let _waited = self.child.wait();
@@ -846,8 +852,10 @@ fn pool_answers(
 ///  the cancel command says it cannot be cancelled,
 ///  and the commit service's waiter destroys it when the stand-in ends.
 /// Why:
-///  Only a real pool, a real namespace holder and the built wrapper show the
-///  whole path from the removal to the pool's dataset going, and the guest is
+///  Only a real pool,
+///  a real namespace holder and the built wrapper show the
+///  whole path from the removal to the pool's dataset going,
+///  and the guest is
 ///  where that may run.
 #[test]
 fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() {

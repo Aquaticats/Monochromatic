@@ -347,7 +347,8 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
 ///  A task reading of a holder namespace that a control states.
 /// Why:
 ///  The scan tells a holder that uses the clone from one that only has the
-///  mount by the per-task reads the act uses, and a control states them
+///  mount by the per-task reads the act uses,
+///  and a control states them
 ///  without a mount namespace of its own.
 struct AStatedTaskTable {
     holds: crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::TaskHolds,
@@ -393,7 +394,7 @@ impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_cl
 
 #[test]
 fn a_holder_that_only_has_the_mount_is_told_from_one_whose_task_uses_it() {
-    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::holders_using_the_clone;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holders_that_use_the_clone::holders_using_the_clone;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
         HowItHolds,
         TaskHolds,

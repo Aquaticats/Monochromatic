@@ -22,7 +22,6 @@
 //! ```
 
 use super::the_refusal_for_a_slot_pointer;
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::GitPointerRefusal;
 use std::path::PathBuf;
 
 /// The exit code of a caller's mistake.
@@ -151,7 +150,8 @@ pub enum CancelRefusal {
         live_guid: String,
     },
     /// The removal's plan says its destruction is owed until the last
-    /// copy of its mount is gone, so this removal cannot be cancelled.
+    /// copy of its mount is gone,
+    /// so this removal cannot be cancelled.
     AnOwedRemovalCannotBeCancelled {
         /// The slot whose removal is owed.
         slot: String,
@@ -441,40 +441,6 @@ impl CancelRefusal {
             ),
         };
     }
-}
-
-/// What:
-///  The pointer refusal as this command's,
-///  with the slot it named.
-/// Why:
-///  The reader's own arms carry the details a person needs,
-///  and this command's exit code follows the design's split:
-///  another registration is the caller's mistake,
-///  and a damaged pointer is the operation failing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = ofPointer(slot, pointerRefusal);
-/// ```
-pub fn of_pointer(
-    slot: &str,
-    refusal: &GitPointerRefusal,
-) -> CancelRefusal {
-    return match refusal {
-        GitPointerRefusal::AnotherRegistration {
-            points_at,
-            wanted,
-            ..
-        } => CancelRefusal::ASlotOfAnotherRepository {
-            slot: String::from(slot),
-            points_at: points_at.display().to_string(),
-            this_repository: wanted.display().to_string(),
-        },
-        other => CancelRefusal::ThePointerIsNotOneGitdirLine {
-            slot: String::from(slot),
-            said: other.message(),
-        },
-    };
 }
 
 /// Controls stay out of the release executable.

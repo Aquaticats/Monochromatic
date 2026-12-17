@@ -139,8 +139,10 @@ impl CloneDestructionProof {
     ///  The identity proof a remove uses to settle the Git registration of a
     ///  clone whose destruction is owed while the clone still stands.
     /// Why:
-    ///  No snapshot or head destroy was sent, so this proof is not the gone
-    ///  proof: only the registration directory's own identity and the
+    ///  No snapshot or head destroy was sent,
+    ///  so this proof is not the gone
+    ///  proof:
+    ///  only the registration directory's own identity and the
     ///  recorded clone pair are checked by the settle.
     pub(crate) fn an_owed_clone(
         slot: &str,

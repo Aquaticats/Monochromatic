@@ -21,6 +21,8 @@
 //! - `local_user_property.rs`:
 //!   the property reply's `value` and `source` pair,
 //!   and the local-versus-inherited decision.
+//! - `clone_slot_and_owed_properties.rs`:
+//!   the slot a clone's worktree name gives and whether its destruction is owed.
 //! - `clone_mount_intent.rs`:
 //!   the intent grammar and the reading that separates a request from an inherited or malformed value.
 //! - `clone_mount_sweep_nonce.rs`:

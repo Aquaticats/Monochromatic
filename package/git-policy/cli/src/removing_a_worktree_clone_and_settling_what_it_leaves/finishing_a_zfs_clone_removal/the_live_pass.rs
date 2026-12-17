@@ -58,11 +58,13 @@ pub fn finish_the_removal_plans_live(common_dir: &Path) -> Vec<String> {
 }
 
 /// What:
-///  The pass as the commit service runs it, with a waiter on any holder the
+///  The pass as the commit service runs it,
+///  with a waiter on any holder the
 ///  owed plan still has.
 /// Why:
 ///  The service destroys the clone when the last copy is gone without staying
-///  alive for the wait: the waiter is a thread of its own that wakes on the
+///  alive for the wait:
+///  the waiter is a thread of its own that wakes on the
 ///  holders' pidfds and ends when the service ends.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,6 +136,7 @@ fn finish_the_removal_plans_over(ask: &TheLivePassOneCommandRuns<'_>) -> Vec<Str
     };
     let owed: TheLiveOwedCloneDestroyer = TheLiveOwedCloneDestroyer {
         watch_holders: ask.watch_owed,
+        finish_pass: finish_the_removal_plans_live,
     };
     let pass: FinishPass<'_> = FinishPass {
         common_dir: ask.common_dir,

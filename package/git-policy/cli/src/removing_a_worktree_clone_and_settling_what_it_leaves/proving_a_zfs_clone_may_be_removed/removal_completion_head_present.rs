@@ -185,23 +185,12 @@ fn the_path_while_the_clone_stands(
         match holders_after_the_unmount(input, &plan)? {
             HoldersAfterTheUnmount::Clear {
                 incomplete: readers_unfinished,
-            } => {
-                residual = residual.max(readers_unfinished);
-            }
+            } => residual = residual.max(readers_unfinished),
             HoldersAfterTheUnmount::MountOnly {
                 lines,
                 incomplete,
             } => {
-                return owe_the_destruction(
-                    input,
-                    folder,
-                    plan,
-                    plan_path,
-                    forced,
-                    lost,
-                    lines,
-                    incomplete,
-                );
+                return owe_the_destruction(input, folder, plan, plan_path, forced, lost, lines, incomplete);
             }
         }
     }

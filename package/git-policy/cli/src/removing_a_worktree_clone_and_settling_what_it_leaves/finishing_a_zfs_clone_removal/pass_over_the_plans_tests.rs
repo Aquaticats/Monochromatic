@@ -255,7 +255,8 @@ fn the_plan_is_filed_under_its_clone_guid_and_no_other_name() {
 }
 
 /// What:
-///  An owed plan waits while a holder remains, is destroyed when clear,
+///  An owed plan waits while a holder remains,
+///  is destroyed when clear,
 ///  and a busy pool leaves it as it is.
 /// Why:
 ///  The finish pass is the later command that takes an owed record up,
@@ -270,7 +271,7 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         outcome: OwedDestruction::StillBusy,
         calls: std::cell::Cell::new(0),
     };
-    let lines: Vec<String> = the_pass_with_owed(
+    let held_lines: Vec<String> = the_pass_with_owed(
         &fixture,
         &TheLivePlansFolder,
         &AGate::passing(),
@@ -279,12 +280,12 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         &held,
         &busy,
     );
-    assert!(lines.is_empty(), "a holder leaves the owed plan silently: {lines:?}");
+    assert!(held_lines.is_empty(), "a holder leaves the owed plan silently: {held_lines:?}");
     assert_eq!(busy.calls.get(), 0, "the destroyer is not asked while a holder stands");
     assert!(stands(path.as_path()), "the owed plan stands");
 
     let clear: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
-    let lines: Vec<String> = the_pass_with_owed(
+    let clear_lines: Vec<String> = the_pass_with_owed(
         &fixture,
         &TheLivePlansFolder,
         &AGate::passing(),
@@ -294,7 +295,7 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         &busy,
     );
     assert_eq!(busy.calls.get(), 1, "the clear holder state asks the destroyer once");
-    assert!(lines.is_empty(), "a still-busy pool leaves the plan as it is: {lines:?}");
+    assert!(clear_lines.is_empty(), "a still-busy pool leaves the plan as it is: {clear_lines:?}");
     assert!(stands(path.as_path()), "the busy pool leaves the owed plan standing");
 
     let destroyed: AOwedDestroyer = AOwedDestroyer {
@@ -305,7 +306,7 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         },
         calls: std::cell::Cell::new(0),
     };
-    let lines: Vec<String> = the_pass_with_owed(
+    let destroyed_lines: Vec<String> = the_pass_with_owed(
         &fixture,
         &TheLivePlansFolder,
         &AGate::passing(),
@@ -316,5 +317,5 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
     );
     assert_eq!(destroyed.calls.get(), 1, "the destroyed state asks the destroyer once");
     assert!(!stands(path.as_path()), "the owed plan goes once the clone is destroyed");
-    assert!(!lines.is_empty(), "the pass prints that the owed plan finished");
+    assert!(!destroyed_lines.is_empty(), "the pass prints that the owed plan finished");
 }

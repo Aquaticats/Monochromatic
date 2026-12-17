@@ -145,7 +145,8 @@ pub(crate) fn settle_the_registration(
 ///  The Git settle of a removal whose clone is owed and still stands.
 /// Why:
 ///  The folder and Git's entry must go at once while the clone stays
-///  unmounted, so the absence proof the ordinary settle makes is not asked;
+///  unmounted,
+///  so the absence proof the ordinary settle makes is not asked;
 ///  the registration's own identity and the lock's sentence are still checked
 ///  by the live settle.
 ///

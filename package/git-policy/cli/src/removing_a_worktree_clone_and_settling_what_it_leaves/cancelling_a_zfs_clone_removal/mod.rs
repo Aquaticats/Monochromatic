@@ -37,6 +37,9 @@
 //!   every state that prevents the command,
 //!   with its exit code and the sentence a person reads.
 //!
+//! - `the_pointer_refusal_as_a_cancel_refusal.rs`:
+//!   the pointer refusal as the cancel command's own.
+//!
 //! - `the_removal_claim.rs`:
 //!   the per-clone removal claim,
 //!   taken through the repository's own generation claim.
@@ -109,6 +112,9 @@ mod the_refusal_for_a_slot_pointer;
 /// Every state that prevents the command,
 /// with its exit code and its sentence.
 pub mod cancel_refusal;
+
+/// The pointer refusal as the cancel command's own.
+pub mod the_pointer_refusal_as_a_cancel_refusal;
 
 /// The per-clone removal claim one account takes for the whole removal.
 pub mod the_removal_claim;

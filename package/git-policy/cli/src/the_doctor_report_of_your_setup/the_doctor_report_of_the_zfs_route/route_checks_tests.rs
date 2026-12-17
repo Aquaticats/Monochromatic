@@ -537,10 +537,13 @@ fn an_absent_results_folder_a_refused_clone_read_left_empty_is_a_finding() {
 }
 
 /// What:
-///  An owed plan's doctor line names the clone, size, holder and since when.
+///  An owed plan's doctor line names the clone,
+///  size,
+///  holder and since when.
 /// Why:
 ///  A person must learn what space an owed clone still uses and which holder
-///  the record waits for, even though the folder and Git entry are gone.
+///  the record waits for,
+///  even though the folder and Git entry are gone.
 #[test]
 fn an_owed_destruction_names_the_name_size_holder_and_since_when() {
     use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CHECKOUT;

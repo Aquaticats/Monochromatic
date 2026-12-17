@@ -166,10 +166,12 @@ pub(crate) fn the_holders_the_root_scan_file_answers(
 }
 
 /// What:
-///  The holders one scan names, in words a person can act on.
+///  The holders one scan names,
+///  in words a person can act on.
 /// Why:
-///  An owed destruction's line names each holder's namespace, mount and
-///  process, and an incomplete read says the list may be short.
+///  An owed destruction's line names each holder's namespace,
+///  mount and process,
+///  and an incomplete read says the list may be short.
 pub(crate) fn holder_scan_words(
     scan: &TheHoldersOfOneClone,
 ) -> String {
