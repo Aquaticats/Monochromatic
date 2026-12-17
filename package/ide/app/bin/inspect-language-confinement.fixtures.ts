@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures for inspect-language-confinement.
 import { dirname, join, resolve } from 'node:path';
 import { execFileProcess } from './async-child-process.ts';

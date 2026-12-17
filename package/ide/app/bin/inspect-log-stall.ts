@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Check at the user boundary that a reader that stops reading the IDE's log does not freeze the window,
 // and observe the defect it replaced as the guard control.

@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // cases and watched inodes for inspect-server-watches.
 import { join } from 'node:path';
 import { readFile, readdir, readlink, stat } from 'node:fs/promises';

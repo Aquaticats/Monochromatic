@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // arguments for inspect-cadence.
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

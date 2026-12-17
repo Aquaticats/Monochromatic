@@ -1,4 +1,3 @@
-/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The runner starts containers and samples pressure in step order, each step waiting for the one before. */
 // Run a filtered set of the IDE's native tests many times at once on two starved CPUs and count failures per test.
 // What: builds the test binary once in a container with the normal build bound, then starts a second GPU container

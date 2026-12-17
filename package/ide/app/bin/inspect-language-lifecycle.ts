@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Lifecycle check of the headless Language module against real servers on disposable projects:
 // open, one request, close, and the worker's shutdown, with every record the application logged
 // captured. helix-lsp forwards each line a server writes to standard error into that log, so the

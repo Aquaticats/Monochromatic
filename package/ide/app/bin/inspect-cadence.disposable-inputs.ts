@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // disposable inputs for inspect-cadence.
 import { join, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';

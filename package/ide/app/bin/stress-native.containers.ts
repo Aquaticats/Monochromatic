@@ -1,3 +1,5 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
+/* oxlint-disable eslint/no-await-in-loop -- The runner starts containers and samples pressure in step order, each step waiting for the one before. */
 // containers for stress-native.
 import { containerBounds, diskWeightArguments, type ContainerBounds } from './container-bounds.ts';
 import { join, resolve } from 'node:path';

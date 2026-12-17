@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // project for inspect-watch-limit.
 import { join } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
