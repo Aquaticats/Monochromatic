@@ -11,6 +11,12 @@
 
 /// Mount rows and namespace tables.
 use super::receiver_closure::MountRow;
+/// The holders that use the clone, and the namespace task reads.
+use super::holders_that_use_the_clone::holder_uses_the_clone;
+use super::the_live_process_table::TheLiveProcessTable;
+use super::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
+use std::path::Path;
 /// The mount table readers.
 use super::the_mount_table_the_act_reads::rows_of;
 /// The reads inside a holder namespace.
@@ -69,5 +75,37 @@ pub(super) fn holders_that_stop_the_unmount(
     return HolderScan {
         holders: kept,
         ..scan.clone()
+    };
+}
+
+/// What:
+///  The holders that stop an ordinary removal:
+///  only those whose tasks use the clone.
+/// Why:
+///  A holder that only keeps a copy of the mount does not cancel a removal without force;
+///  the fresh scan after the unmount owes its destruction instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopped = holdersThatStopAnOrdinaryRemoval(remaining, procRoot, stated);
+/// ```
+pub(super) fn holders_that_stop_an_ordinary_removal(
+    remaining: HolderScan,
+    proc_root: &Path,
+    stated: Option<&dyn AHolderNamespacesTasks>,
+) -> HolderScan {
+    let live: TheLiveProcessTable<'_> = TheLiveProcessTable {
+        records_root: proc_root,
+    };
+    let namespaces: &dyn AHolderNamespacesTasks = stated.unwrap_or(&live);
+    let using: Vec<NamespaceHolder> = remaining
+        .holders
+        .iter()
+        .filter(|holder| return holder_uses_the_clone(holder, namespaces))
+        .cloned()
+        .collect();
+    return HolderScan {
+        holders: using,
+        ..remaining
     };
 }
