@@ -68,8 +68,27 @@ That gives exactly the logged pair of lines,
 and the reason is a debug message that is off by default.
 A momentary link fault in the chip or its firmware would look the same in this log.
 
-To settle it,
-turn that message on and wait for the next drop.
+#### An Android debug server wakes the hub about every 1.3 seconds
+
+Turning on the kernel's resume messages on 2026-12-17T00:36:33-05:00 showed `usb 7-2: usb auto-resume`
+about every 1.3 seconds,
+and the same for `6-2`.
+A trace of the kernel's `rpm:rpm_resume` event named the program behind every wake of `7-2` in its eight seconds:
+the thread `adb usb hotplug` of `adb -L tcp:5037 fork-server server`,
+platform-tools 37.0.3.
+That server had started 19 seconds after IntelliJ IDEA,
+in the JetBrains Toolbox service's cgroup,
+on 2026-12-15T16:31:59-05:00.
+
+Both drops of the boot that began 2026-12-15T07:01:25-05:00 came after that start.
+Whether an adb server ran at the earlier drops is not recorded.
+So the hub goes through a sleep and a wake tens of thousands of times a day while that server runs,
+and a wake that fails very rarely is enough to explain the drops.
+That makes a failed wake more plausible and still does not prove it.
+
+#### The test that settles it
+
+Turn on the failed-resume message and wait for the next drop.
 This kernel is built with `CONFIG_DYNAMIC_DEBUG=y`,
 and `/proc/dynamic_debug/control` lists the message as off.
 The setting changes logging only and is lost at reboot:
@@ -115,8 +134,14 @@ No drop of `6-2` is in the same journal.
 ## Verified workarounds
 
 None yet:
-nothing was changed on the machine.
-The candidate is to keep the USB 3 half awake,
+only kernel logging was changed on the machine.
+
+Stopping the adb server (`adb kill-server`) ends the constant waking until something starts it again;
+IntelliJ IDEA or any `adb` command does.
+It also cuts off every phone and emulator that server is serving.
+This was not tried.
+
+The other candidate is to keep the USB 3 half awake,
 which also tests the likely cause:
 
 ```text
