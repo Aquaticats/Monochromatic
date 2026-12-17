@@ -85,6 +85,13 @@ through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
 single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
+`src/package-task-file-mirror.unit.test.ts` checks every package that has both a
+`mise.toml` and a `task.ts`: each shared task reaches the same task references and
+dependencies in both files, an explicit test file list matches the files mise runs,
+and every plain command step mise declares appears in the task file.
+It reads mise's resolved task listing and loads each package task file,
+so a test file added to one list and not the other fails the guard.
+
 `src/package-declared-imports.unit.test.ts` checks that every tracked source import
 names a module its owning package manifest declares.
 `src/workspace-import-built-output-sites.unit.test.ts` checks that every cross-package
