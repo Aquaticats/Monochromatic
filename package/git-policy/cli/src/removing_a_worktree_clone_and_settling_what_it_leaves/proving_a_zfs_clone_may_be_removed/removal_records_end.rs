@@ -280,6 +280,70 @@ fn refuse_a_binding_of_another_clone(
     return Ok(());
 }
 
+/// What:
+///  The binding and its two inventories removed while the plan stays as
+///  the record of a destruction that is owed.
+/// Why:
+///  The slot's name is free at once, so a new worktree of the same name can
+///  be a clone again, while the plan keyed by the old clone's GUID carries
+///  the owed destruction past a crash.
+///
+/// # Throws
+/// A binding that cannot be read or disagrees, or a file that could not go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gone = removeTheBindingAndInventoriesKeepingThePlan(commonDir, slot, plan);
+/// ```
+pub fn remove_the_binding_and_inventories_keeping_the_plan(
+    common_dir: &Path,
+    slot: &str,
+    plan: &DestructionPlan,
+) -> Result<RecordsGone, RemovalStop> {
+    let home: PathBuf = home_folder(common_dir);
+    let binding_path: PathBuf = home.join(binding_name(slot));
+    let record = read_binding(home.as_path(), slot).map_err(|refusal| {
+        return RemovalStop::TheRecordsCouldNotGo {
+            path: binding_path.clone(),
+            said: format!("{refusal:?}"),
+        };
+    })?;
+    refuse_a_binding_of_another_clone(
+        &record,
+        plan,
+        binding_path.as_path(),
+        WhichCloneThisRunDestroyed::TheRecordsOwn,
+    )?;
+    let mut gone: RecordsGone = RecordsGone {
+        files: Vec::new(),
+        plan_removed: false,
+        folder_removed: false,
+    };
+    for name in [
+        origin_inventory_name(slot),
+        clone_inventory_name(slot),
+        binding_name(slot),
+    ] {
+        let path: PathBuf = home.join(name.as_str());
+        remove_one_file(path.as_path())?;
+        gone.files.push(String::from(name));
+    }
+    for name in [
+        origin_inventory_name(slot),
+        clone_inventory_name(slot),
+        binding_name(slot),
+    ] {
+        let path: PathBuf = home.join(name.as_str());
+        if std::fs::symlink_metadata(path.as_path()).is_ok() {
+            return Err(RemovalStop::TheRecordsCouldNotGo {
+                path,
+                said: String::from("the file still answers after its removal"),
+            });
+        }
+    }
+    return Ok(gone);
+}
+
 /// One record file removed,
 /// with a name already gone read as the same removal.
 ///

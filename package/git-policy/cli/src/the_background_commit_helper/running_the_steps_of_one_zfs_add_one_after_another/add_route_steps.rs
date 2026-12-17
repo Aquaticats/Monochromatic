@@ -112,6 +112,10 @@ pub fn step_clone(
         },
     };
     refuse_a_clone_that_is_not_legacy_from_the_container(steps, &facts)?;
+    steps
+        .device
+        .set_clone_slot(record.clone_dataset.as_str(), steps.route.slot.as_str())
+        .map_err(StepRefusal::refused)?;
     record.clone_guid = Some(identity.guid);
     record.clone_createtxg = Some(identity.createtxg);
     let inventory = steps

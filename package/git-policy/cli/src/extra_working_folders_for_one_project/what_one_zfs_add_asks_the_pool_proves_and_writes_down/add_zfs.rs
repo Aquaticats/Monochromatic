@@ -55,6 +55,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_slot_and_owed_properties::clone_slot_property;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     NvList,
@@ -235,6 +236,25 @@ impl OpenedDevice {
         let reply: Option<NvList> = self.device.clone(target, origin, None).map_err(|error| return format!("the clone {target} was refused ({error}); the pool may be full, and the origin snapshot's identity is recorded"))?;
         refuse_any_element(reply.as_ref(), "the clone")?;
         return read_the_clone(&self.device, target);
+    }
+
+    /// Write the slot property on one clone so the root sweep derives the
+    /// worktree slot from the property when the dataset name is suffixed.
+    ///
+    /// # Errors
+    /// The kernel refused the write or the device cannot be used.
+    pub fn set_clone_slot(
+        &self,
+        clone: &str,
+        slot: &str,
+    ) -> Result<(), String> {
+        return self
+            .device
+            .set_prop(clone, &clone_slot_property(slot))
+            .map(|_reply| return ())
+            .map_err(|error| {
+                return format!("the slot property of {clone} was refused ({error})");
+            });
     }
 
     /// The origin snapshot a clone dataset came from,

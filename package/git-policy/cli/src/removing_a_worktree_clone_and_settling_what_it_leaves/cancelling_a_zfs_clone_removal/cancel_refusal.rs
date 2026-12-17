@@ -150,6 +150,16 @@ pub enum CancelRefusal {
         /// The live GUID.
         live_guid: String,
     },
+    /// The removal's plan says its destruction is owed until the last
+    /// copy of its mount is gone, so this removal cannot be cancelled.
+    AnOwedRemovalCannotBeCancelled {
+        /// The slot whose removal is owed.
+        slot: String,
+        /// The clone dataset whose destruction is owed.
+        clone: String,
+        /// The plan file that records it.
+        path: PathBuf,
+    },
     /// The clone's head is gone,
     /// so nothing can attach it again.
     TheHeadIsGone {
@@ -354,6 +364,14 @@ impl CancelRefusal {
                 live_guid,
             } => format!(
                 "the removal cannot be reversed: the recorded snapshot name `{name}` now carries GUID `{live_guid}`, and the plan recorded GUID `{recorded_guid}`, so the name was reused for another object and the recorded outcome cannot be settled. Nothing was mounted and nothing was changed. Ways forward: compare the two identities with `zfs get -H -p -o value guid,createtxg <name>`; no wrapper command settles a reused name."
+            ),
+            CancelRefusal::AnOwedRemovalCannotBeCancelled {
+                slot,
+                clone,
+                path,
+            } => format!(
+                "the removal of `{slot}` cannot be cancelled: `{clone}` is unmounted and its destruction is owed until no process holds a copy of its mount. The plan at {} records it, and a later command or the commit service destroys the clone once the last copy is gone.",
+                path.display()
             ),
             CancelRefusal::TheHeadIsGone {
                 slot,

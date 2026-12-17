@@ -49,6 +49,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::{CancelRefusal, of_pointer};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::{
     RecordedBinding,
     read_the_recorded_binding,
@@ -155,6 +156,13 @@ pub(crate) fn read_the_plan(
             what: String::from("the plan and the binding name different clone datasets"),
             first: standing_plan.facts.clone_dataset.clone(),
             second: recorded.clone_dataset.clone(),
+        });
+    }
+    if standing_plan.head == HeadWord::Owed {
+        return Err(CancelRefusal::AnOwedRemovalCannotBeCancelled {
+            slot: String::from(input.slot),
+            clone: recorded.clone_dataset.clone(),
+            path: plan_path,
         });
     }
     return Ok(plan);

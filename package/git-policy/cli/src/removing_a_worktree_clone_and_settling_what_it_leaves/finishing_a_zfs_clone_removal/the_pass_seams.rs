@@ -23,6 +23,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_ga
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::ThePlansFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::RegistrationSettle;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedCloneDestroyer;
 use std::path::Path;
 
 /// What:
@@ -47,4 +49,8 @@ pub struct FinishPass<'a> {
     pub probe: &'a dyn DatasetReader,
     /// The Git settle the list's step 11 runs through.
     pub settle: &'a dyn RegistrationSettle,
+    /// The fresh all-namespace holder scan an owed plan is left for.
+    pub holders: &'a dyn FreshHolderScan,
+    /// The act that destroys an owed clone and attempts its origin cleanup.
+    pub owed: &'a dyn OwedCloneDestroyer,
 }

@@ -142,6 +142,9 @@ pub mod local_user_property;
 /// The durable mount intent.
 pub mod clone_mount_intent;
 
+/// The clone's slot and owed-destruction local properties.
+pub mod clone_slot_and_owed_properties;
+
 /// The clone-local sweep nudge.
 pub mod clone_mount_sweep_nonce;
 

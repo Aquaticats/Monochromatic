@@ -30,6 +30,12 @@ pub const DESIRED_STATE_PROPERTY: &str = "org.monochromatic:git-worktree-clone-m
 /// It is not a mount instruction.
 pub const SWEEP_NONCE_PROPERTY: &str = "org.monochromatic:git-worktree-clone-mount-sweep-nonce";
 
+/// The clone's local property naming the slot its worktree has.
+pub const SLOT_PROPERTY: &str = "org.monochromatic:git-worktree-clone-slot";
+
+/// The clone's local property saying its destruction is owed.
+pub const OWED_DESTRUCTION_PROPERTY: &str = "org.monochromatic:git-worktree-clone-destruction-owed";
+
 /// The version word every intent value begins with;
 /// a nudge carries the nonce alone and no version word.
 pub const VALUE_VERSION: &str = "v1";

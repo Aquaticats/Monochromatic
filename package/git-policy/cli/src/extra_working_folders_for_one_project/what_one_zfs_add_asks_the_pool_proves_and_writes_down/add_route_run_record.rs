@@ -146,6 +146,41 @@ pub(crate) fn resume_the_record(
     return Ok(record);
 }
 
+/// What:
+///  The clone dataset name a new add takes: the usual `<container>/<slot>`,
+///  or a name carrying the add nonce's first 12 hex digits when an earlier
+///  clone of the same slot is still owed at the usual name.
+/// Why:
+///  The old dataset cannot be renamed or destroyed while a program holds its
+///  copy, and a new worktree of the same name must be a clone again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dataset = theCloneDatasetForANewAdd(route, proposed, nonce);
+/// ```
+pub(crate) fn the_clone_dataset_for_a_new_add(
+    route: &RouteFacts,
+    proposed: String,
+    nonce: &str,
+) -> String {
+    let old_plan = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::the_plan_naming_the_clone(
+        route.common_dir.as_path(),
+        None,
+        proposed.as_str(),
+    );
+    if let Ok(Some(found)) = old_plan
+        && found.head == crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord::Owed
+    {
+        return format!(
+            "{}/{}-{}",
+            route.container_dataset,
+            route.slot,
+            &nonce[..12.min(nonce.len())]
+        );
+    }
+    return proposed;
+}
+
 /// Write the record's first version before any mutation beyond the claim.
 pub(crate) fn fresh_the_record(
     route: &RouteFacts,
@@ -160,7 +195,12 @@ pub(crate) fn fresh_the_record(
     // person reads beside it (plan step 10's choice 2C). The same call stands in the
     // preflight, so one state prints one sentence.
     refuse_while_a_plan_stands(route, &preflight.device)?;
-    let names: AddNames = name_the_add(route, plan, arguments).map_err(StepRefusal::refused)?;
+    let mut names: AddNames = name_the_add(route, plan, arguments).map_err(StepRefusal::refused)?;
+    names.clone_dataset = the_clone_dataset_for_a_new_add(
+        route,
+        names.clone_dataset,
+        names.nonce.as_str(),
+    );
     clear_other_adds_records(
         home_folder(route.common_dir.as_path()).as_path(),
         route.slot.as_str(),

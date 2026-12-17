@@ -294,6 +294,19 @@ pub(super) fn snapshot_ahead_awaiting<'a>(
     });
 }
 
+/// The common Git directory of a worktree's own Git directory.
+fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
+    let Some(parent) = git_dir.parent() else {
+        return git_dir.to_path_buf();
+    };
+    if parent.file_name().is_some_and(|name| return name == "worktrees")
+        && let Some(common) = parent.parent()
+    {
+        return common.to_path_buf();
+    }
+    return git_dir.to_path_buf();
+}
+
 pub(crate) fn maintenance(
     handlers: &GitHandlers,
     item: &WorkItem,
@@ -332,6 +345,14 @@ pub(crate) fn maintenance_awaiting<'a>(
             item.git_dir.as_path(),
         )
         .await;
+        let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
+        for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live(
+            common.as_path(),
+        ) {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
+                format!("the removal plan pass: {line}").as_str(),
+            );
+        }
         return answer;
     });
 }

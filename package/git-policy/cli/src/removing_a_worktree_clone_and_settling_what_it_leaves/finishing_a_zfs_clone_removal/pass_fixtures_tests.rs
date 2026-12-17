@@ -545,6 +545,133 @@ pub(crate) fn the_folder_no_act_filed_in(
     );
 }
 
+/// A holder scan that answers an error and is never asked by these controls.
+struct ANoHolderScan;
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan for ANoHolderScan {
+    fn check_the_unmount_scan(
+        &self,
+        _dataset: DatasetGuid,
+        _nonce: &RequestNonce,
+        _source: &str,
+    ) -> Result<(), String> {
+        return Ok(());
+    }
+
+    fn unmount_scan_holders(
+        &self,
+        _dataset: DatasetGuid,
+        _nonce: &RequestNonce,
+        _source: &str,
+    ) -> Result<Vec<String>, String> {
+        return Ok(Vec::new());
+    }
+
+    fn holders_that_use_the_clone(
+        &self,
+        _scan: &crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan,
+    ) -> Result<Vec<String>, RemovalStop> {
+        return Ok(Vec::new());
+    }
+
+    fn holders_of(
+        &self,
+        _dataset: &str,
+        _dataset_guid: DatasetGuid,
+    ) -> Result<
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan,
+        RemovalStop,
+    > {
+        return Err(RemovalStop::NoRunNonce {
+            reason: String::from("this control is not about an owed plan"),
+        });
+    }
+}
+
+/// An owed destroyer that answers a refusal and is never asked by these controls.
+struct ANoOwedDestroyer;
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedCloneDestroyer for ANoOwedDestroyer {
+    fn destroy_the_owed_clone(
+        &self,
+        _common_dir: &Path,
+        _plan: &DestructionPlan,
+        _probe: &dyn DatasetReader,
+    ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction {
+        return crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::Refused {
+            said: String::from("this control is not about an owed plan"),
+        };
+    }
+}
+
+/// What:
+///  A destroyer a control answers an owed plan with.
+/// Why:
+///  The pass's owed path must not open a ZFS device in a host control,
+///  so the control states what the destroyer answered and counts calls.
+pub struct AOwedDestroyer {
+    /// What the destroyer answers.
+    pub outcome: crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction,
+    /// How many calls were made.
+    pub calls: Cell<usize>,
+}
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedCloneDestroyer for AOwedDestroyer {
+    fn destroy_the_owed_clone(
+        &self,
+        _common_dir: &Path,
+        _plan: &DestructionPlan,
+        _probe: &dyn DatasetReader,
+    ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction {
+        self.calls.set(self.calls.get() + 1);
+        return match &self.outcome {
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::StillBusy => {
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::StillBusy
+            }
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::Refused { said } => {
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::Refused { said: said.clone() }
+            }
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::Destroyed { origin } => {
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction::Destroyed { origin: origin.clone() }
+            }
+        };
+    }
+}
+
+/// What:
+///  The pass run over a repository with stated holder and owed seams.
+/// Why:
+///  An owed plan's controls state both without a device or the machine's
+///  process table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = thePassWithOwed(fixture, liveFolder, gate, probe, settle, holders, owed);
+/// ```
+pub fn the_pass_with_owed(
+    fixture: &RemovalFixture,
+    folder: &dyn ThePlansFolder,
+    gate: &dyn BeforeRequests,
+    probe: &dyn DatasetReader,
+    settle: &dyn RegistrationSettle,
+    holders: &dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan,
+    owed: &dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedCloneDestroyer,
+) -> Vec<String> {
+    let pass: FinishPass<'_> = FinishPass {
+        common_dir: fixture.common(),
+        folder,
+        gate,
+        probe,
+        settle,
+        holders,
+        owed,
+    };
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_over_the_plans::finish_the_removal_plans(
+        &pass,
+        &the_folder_no_act_filed_in(fixture.common()),
+    );
+}
+
 /// What:
 ///  The pass run over one repository with the seams a control names,
 ///  which is one call and no file left out.
@@ -599,6 +726,8 @@ pub fn the_pass_over_a_folder_a_control_names(
         gate,
         probe,
         settle,
+        holders: &ANoHolderScan,
+        owed: &ANoOwedDestroyer,
     };
     return crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_over_the_plans::finish_the_removal_plans(
         &pass, receipts,

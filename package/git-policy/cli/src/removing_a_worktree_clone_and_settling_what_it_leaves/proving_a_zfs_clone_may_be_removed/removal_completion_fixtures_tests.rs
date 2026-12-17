@@ -363,6 +363,10 @@ pub struct ScriptedHolders {
     pub asked: RefCell<Vec<String>>,
     /// How many calls were made.
     pub calls: Cell<usize>,
+    /// The holder namespaces a control declares are shown to use the clone.
+    pub using: Vec<String>,
+    /// Whether the scan's holders have only the mount and do not use the clone.
+    pub mount_only: bool,
 }
 
 impl ScriptedHolders {
@@ -373,6 +377,8 @@ impl ScriptedHolders {
             answers: vec![answer],
             asked: RefCell::new(Vec::new()),
             calls: Cell::new(0),
+            using: Vec::new(),
+            mount_only: false,
         };
     }
 
@@ -384,6 +390,8 @@ impl ScriptedHolders {
             answers,
             asked: RefCell::new(Vec::new()),
             calls: Cell::new(0),
+            using: Vec::new(),
+            mount_only: false,
         };
     }
 }
@@ -401,6 +409,33 @@ impl FreshHolderScan for ScriptedHolders {
         return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::check_the_root_scan_before_a_delete(
             files, dataset, nonce, source,
         );
+    }
+
+    fn unmount_scan_holders(
+        &self,
+        dataset: DatasetGuid,
+        nonce: &RequestNonce,
+        source: &str,
+    ) -> Result<Vec<String>, String> {
+        let Some(files) = &self.unmount_report else {
+            return Ok(Vec::new());
+        };
+        return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_root_scan_holders_before_a_delete(
+            files, dataset, nonce, source,
+        );
+    }
+
+    fn holders_that_use_the_clone(
+        &self,
+        scan: &HolderScan,
+    ) -> Result<Vec<String>, RemovalStop> {
+        if self.mount_only {
+            return Ok(Vec::new());
+        }
+        if !self.using.is_empty() {
+            return Ok(self.using.clone());
+        }
+        return Ok(crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_holder_lines(scan));
     }
 
     fn holders_of(

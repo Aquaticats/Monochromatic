@@ -54,6 +54,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
+    AHolderNamespacesTasks,
+    TaskHolds,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_live_process_table::TheLiveProcessTable;
 use std::path::Path;
 
 /// What:
@@ -74,6 +79,26 @@ pub trait FreshHolderScan {
         nonce: &RequestNonce,
         source: &str,
     ) -> Result<(), String>;
+
+    /// The holders a verified unmount scan named, or why it could not be verified.
+    fn unmount_scan_holders(
+        &self,
+        dataset: DatasetGuid,
+        nonce: &RequestNonce,
+        source: &str,
+    ) -> Result<Vec<String>, String>;
+
+    /// The holder namespaces whose tasks are shown to use the clone.
+    ///
+    /// A namespace whose tasks cannot be read is not shown to use it, and
+    /// an incomplete read alone stops no removal.
+    ///
+    /// # Throws
+    /// The scan seam's own refusal.
+    fn holders_that_use_the_clone(
+        &self,
+        scan: &HolderScan,
+    ) -> Result<Vec<String>, RemovalStop>;
 
     /// A fresh scan of every mount namespace for one dataset.
     ///
@@ -111,6 +136,25 @@ impl FreshHolderScan for TheLiveHolderScan {
         source: &str,
     ) -> Result<(), String> {
         return check_the_root_scan_before_a_delete(&ScanFile::live(), dataset, nonce, source);
+    }
+
+    fn unmount_scan_holders(
+        &self,
+        dataset: DatasetGuid,
+        nonce: &RequestNonce,
+        source: &str,
+    ) -> Result<Vec<String>, String> {
+        return the_root_scan_holders_before_a_delete(&ScanFile::live(), dataset, nonce, source);
+    }
+
+    fn holders_that_use_the_clone(
+        &self,
+        scan: &HolderScan,
+    ) -> Result<Vec<String>, RemovalStop> {
+        let table: TheLiveProcessTable<'_> = TheLiveProcessTable {
+            records_root: Path::new(PROC_ROOT),
+        };
+        return Ok(holders_using_the_clone(scan, &table));
     }
 
     fn holders_of(
@@ -436,6 +480,97 @@ fn the_other_mounts_at_unmount(
 }
 
 /// What:
+///  Classify each holder namespace: one whose task is shown to use the clone
+///  (working directory, root, open file, running program or mapping under a mount)
+///  names the holder namespace; one whose tasks show none is mount-only.
+/// Why:
+///  A program that holds only a copy of the mount (Steam's container) and one
+///  that uses a file in the clone are told apart by the same per-task reads the
+///  forced act uses.  A task whose read is refused is not shown to use it, so an
+///  incomplete read alone stops no removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const using = holdersUsingTheClone(scan, namespaces);
+/// ```
+pub(crate) fn holders_using_the_clone(
+    scan: &HolderScan,
+    namespaces: &dyn AHolderNamespacesTasks,
+) -> Vec<String> {
+    let mut using: Vec<String> = Vec::new();
+    for holder in &scan.holders {
+        let points: Vec<std::path::PathBuf> = holder
+            .mounts
+            .iter()
+            .map(|mount| return mount.mount_point.clone())
+            .collect();
+        let Ok(tasks) = namespaces.the_processes_of(holder.namespace.as_str()) else {
+            continue;
+        };
+        for task in tasks {
+            if let TaskHolds::Holds(how) =
+                namespaces.why_this_task_holds(task.as_path(), points.as_slice())
+            {
+                let pid: String = task
+                    .file_name()
+                    .and_then(|name| return name.to_str())
+                    .map_or_else(|| return String::from("?"), String::from);
+                using.push(format!(
+                    "namespace {} at {} is used by process {pid} in {}",
+                    holder.namespace,
+                    points
+                        .iter()
+                        .map(|point| return point.display().to_string())
+                        .collect::<Vec<String>>()
+                        .join(", "),
+                    how.said()
+                ));
+                break;
+            }
+        }
+    }
+    return using;
+}
+
+/// What:
+///  The holders a verified unmount scan named, or the reason it could not be verified.
+/// Why:
+///  A missing or mismatched scan is a missing answer and still stops the
+///  removal; a valid scan naming only mount holders is told apart from it here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holders = theRootScanHoldersBeforeADelete(files, dataset, nonce, source);
+/// ```
+pub(crate) fn the_root_scan_holders_before_a_delete(
+    files: &ScanFile,
+    dataset: DatasetGuid,
+    nonce: &RequestNonce,
+    source: &str,
+) -> Result<Vec<String>, String> {
+    let scan = match files.read_the_scan_file(dataset, nonce) {
+        Ok(scan) if scan.source == source => scan,
+        Ok(other) => {
+            return Err(the_scan_file_names_another_clone(
+                files,
+                dataset,
+                source,
+                other.source.as_str(),
+            ));
+        }
+        Err(refusal) => {
+            return Err(format!(
+                "the holders of `{source}` are not named because {} Retry the removal to request a fresh scan.",
+                the_words_of_a_scan_file_refusal(&refusal)
+            ));
+        }
+    };
+    let mut lines = Vec::new();
+    add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
+    return Ok(lines);
+}
+
+/// What:
 ///  Simulate the handler's clear report only in tests with a simulated unmount.
 /// Why:
 ///  The guest's pool and the caller's fresh namespace scan are real,
@@ -457,6 +592,25 @@ impl FreshHolderScan for TheScanAfterASimulatedUnmount {
         _source: &str,
     ) -> Result<(), String> {
         return Ok(());
+    }
+
+    fn unmount_scan_holders(
+        &self,
+        _dataset: DatasetGuid,
+        _nonce: &RequestNonce,
+        _source: &str,
+    ) -> Result<Vec<String>, String> {
+        return Ok(Vec::new());
+    }
+
+    fn holders_that_use_the_clone(
+        &self,
+        scan: &HolderScan,
+    ) -> Result<Vec<String>, RemovalStop> {
+        let table: TheLiveProcessTable<'_> = TheLiveProcessTable {
+            records_root: Path::new(PROC_ROOT),
+        };
+        return Ok(holders_using_the_clone(scan, &table));
     }
 
     fn holders_of(

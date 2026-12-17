@@ -2994,3 +2994,53 @@ fn an_identity_record_refusal_is_read_again_after_the_release() {
 }
 
 //endregion
+
+/// What:
+///  A clone whose local owed-destruction property is set is left unmounted by
+///  the boot sweep even when its mount intent asks for a mount.
+/// Why:
+///  The unit that mounts clones at boot must leave an owed clone unmounted
+///  until its destruction can run.
+#[test]
+fn a_boot_sweep_leaves_an_owed_clone_unmounted() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::a_boot_sweep_leaves_an_owed_clone_unmounted",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("owed-unmounted");
+    let reader: ScriptedReader = reader_with(Some(request_nonce().as_str()), CLONE);
+    {
+        let mut replies = reader.replies.borrow_mut();
+        let (_name, _stats, properties) = replies.first_mut().expect("the clone reply");
+        properties.add_nvlist(
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::OWED_DESTRUCTION_PROPERTY,
+            {
+                let mut pair = NvList::new();
+                pair.add_str("value", "v1:00112233445566778899aabbccddeeff");
+                pair.add_str("source", CLONE);
+                pair
+            },
+        );
+    }
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let outcome: CloneOutcome = sweep_one_clone(
+        &context(&fixture, &reader, &attach, &receipts, &claims),
+        CLONE,
+        None,
+    );
+    assert!(
+        matches!(outcome, CloneOutcome::NothingAsked { ref why, .. } if why.contains("owed")),
+        "{outcome:?}"
+    );
+    assert_eq!(attach.asked.get(), 0, "an owed clone is not mounted");
+    assert!(filed(&fixture, &receipts).is_none(), "no mount receipt is filed");
+}

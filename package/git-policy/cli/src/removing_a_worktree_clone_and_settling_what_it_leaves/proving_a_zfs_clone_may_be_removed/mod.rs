@@ -383,6 +383,12 @@ pub mod removal_completion_head_gone;
 
 pub mod removal_completion_head_present;
 
+/// The path of a removal whose destruction is owed until its mount has no copy.
+mod removal_completion_owe;
+
+/// Whether a holder process a scan saw has ended, learned from a pidfd.
+pub(crate) mod holder_pidfd;
+
 pub mod removal_completion_holder_scan;
 
 pub mod removal_completion_inputs;

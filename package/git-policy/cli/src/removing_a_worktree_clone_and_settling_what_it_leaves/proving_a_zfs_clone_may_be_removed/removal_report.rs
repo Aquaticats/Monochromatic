@@ -162,12 +162,20 @@ impl TheRemovalDone {
     /// ```
     pub fn lines(&self) -> Vec<String> {
         let mut lines: Vec<String> = Vec::new();
-        lines.push(format!(
-            "the ZFS worktree clone at `{}` (dataset `{}`) is destroyed, with {} of the snapshot(s) this removal recorded.",
-            self.slot,
-            self.dataset,
-            self.destroyed.len()
-        ));
+        lines.push(if self.head == HeadWord::Owed {
+            format!(
+                "the ZFS worktree clone at `{}` (dataset `{}`) is removed from its slot and its Git entry, and its destruction is owed.",
+                self.slot,
+                self.dataset
+            )
+        } else {
+            format!(
+                "the ZFS worktree clone at `{}` (dataset `{}`) is destroyed, with {} of the snapshot(s) this removal recorded.",
+                self.slot,
+                self.dataset,
+                self.destroyed.len()
+            )
+        });
         for name in &self.destroyed {
             lines.push(format!("  destroyed snapshot {name}"));
         }
@@ -194,6 +202,9 @@ impl TheRemovalDone {
             HeadWord::Requested | HeadWord::Present => {
                 String::from("  no head destroy was proved for this clone.")
             }
+            HeadWord::Owed => String::from(
+                "  the clone's destruction is owed until no process holds a copy of its mount.",
+            ),
         });
         if self.holder_reads_unfinished > 0 {
             lines.push(format!(
@@ -228,6 +239,11 @@ impl TheRemovalDone {
         }
         if self.records.plan_removed {
             lines.push(String::from("  The removal's plan, binding and inventories are gone. The worktree name can be used again for a ZFS clone after an unmount root served ends its slot record when the live folder was the recorded one. A record whose folder is gone without such an unmount, including one an earlier release left, or one kept because the live folder was not the recorded one, keeps the slot off the clone route: choose a new name for a ZFS clone or use ordinary Git. A removal killed between the unmount and the end of the record leaves that one name on an ordinary checkout until a later removal that root serves ends the record; a removal run again after such a kill answers from the finished staged unmount, destroys the clone and ends no record."));
+        } else if self.head == HeadWord::Owed {
+            lines.push(format!(
+                "  the removal's plan stays at {} as the record of the destruction that is owed, and a later command or the commit service destroys the clone once its last mount copy is gone; the worktree name is free at once.",
+                self.plan_path.display()
+            ));
         } else {
             lines.push(format!(
                 "  the removal's plan still stands at {}; nothing was destroyed twice.",
@@ -322,6 +338,9 @@ impl TheRemovalDone {
     /// const left = done.namesSomethingAPersonHasToDo();
     /// ```
     pub fn names_something_a_person_has_to_do(&self) -> bool {
+        if self.head == HeadWord::Owed {
+            return false;
+        }
         if !self.remaining.is_empty() || self.head != HeadWord::Gone {
             return true;
         }

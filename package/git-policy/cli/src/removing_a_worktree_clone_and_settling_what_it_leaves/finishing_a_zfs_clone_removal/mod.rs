@@ -78,6 +78,9 @@ pub mod pass_over_the_plans;
 pub mod pass_refusal_lines;
 pub mod the_live_pass;
 pub mod the_pass_seams;
+
+/// The act that destroys an owed clone behind one seam.
+pub mod the_owed_clone_destroyer;
 pub mod the_plans_binding;
 pub mod the_plans_file;
 pub mod the_plans_folder;

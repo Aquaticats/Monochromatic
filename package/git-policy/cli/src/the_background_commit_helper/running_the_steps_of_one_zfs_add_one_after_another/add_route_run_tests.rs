@@ -17,6 +17,7 @@
 //!  the add printed a Rust `Debug` value here).
 
 use super::fresh_the_record;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_run_record::the_clone_dataset_for_a_new_add;
 use super::resume_the_record;
 use super::run_a_zfs_add;
 use super::run_the_route;
@@ -660,4 +661,43 @@ fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
         assert!(refusal.message.contains("takes the managed lock itself"));
         assert!(refusal.message.contains(given), "{}", refusal.message);
     }
+}
+
+/// What:
+///  A new worktree of the same name takes a unique dataset name while the old
+///  clone's plan says its destruction is owed.
+/// Why:
+///  The old dataset stays until the last mount copy is gone, so the slot's
+///  usual dataset name is taken and the new clone must still be made.
+#[test]
+fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
+    let root: PathBuf = fixture("route-owed-slot-dataset");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the checkout's path");
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: repo.join(".git"),
+        git_dir: repo.join(".git"),
+        destination: repo.join(".claude").join("worktrees").join("topic"),
+        slot: String::from("topic"),
+        checkout_dataset: String::from("tank/checkouts/checkout"),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let mut standing: APlanAControlPlants =
+        APlanAControlPlants::a_removals_first_write(ACloneAPlanNames::a_fixture_clone(
+            route.common_dir.as_path(),
+            route.clone_dataset().as_str(),
+            DatasetGuid::parse(THE_PLANS_KEY).expect("the plan's key is a canonical GUID"),
+        ));
+    standing.head = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Owed;
+    let _plan_path: PathBuf = plant(&standing);
+    let nonce: &str = "0123456789abcdef0123456789abcdef";
+    let chosen: String =
+        the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce);
+    assert_eq!(chosen, "tank/clones/topic-0123456789ab");
+    let usual: String =
+        the_clone_dataset_for_a_new_add(&route, String::from("tank/clones/other"), nonce);
+    assert_eq!(usual, "tank/clones/other");
+    remove(root.as_path());
 }

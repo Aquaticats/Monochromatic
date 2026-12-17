@@ -66,6 +66,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zf
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::{
+    OwedDestruction,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
     CloneAbsence,
@@ -94,7 +97,7 @@ pub fn finish_one_plan(
     plan_path: &Path,
     lines: &mut Vec<String>,
 ) {
-    if plan.head != HeadWord::Gone {
+    if plan.head != HeadWord::Gone && plan.head != HeadWord::Owed {
         debug(
             TAG,
             format!(
@@ -130,7 +133,11 @@ pub fn finish_one_plan(
             return;
         }
     };
-    finish_under_the_claim(pass, plan, plan_path, slot.as_str(), lines);
+    if plan.head == HeadWord::Owed {
+        finish_owed_plan_under_the_claim(pass, plan, plan_path, slot.as_str(), lines);
+    } else {
+        finish_under_the_claim(pass, plan, plan_path, slot.as_str(), lines);
+    }
     // The claim is the list's step 14 and is given back after the plan's own step; a release that
     // failed leaves a claim naming this process, which stops counting as alive when it ends.
     if let Err(said) = give_the_claim_back(&mut claim) {
@@ -317,6 +324,110 @@ fn finish_under_the_claim(
             _,
         ) => {}
     }
+}
+
+/// What:
+///  One owed plan taken as far as its holder state allows:
+///  a fresh scan leaves it while any namespace still holds a copy,
+///  the destroyer destroys the clone when none does,
+///  and the gone path then clears the plan and any old binding.
+/// Why:
+///  The commit service or a later command destroys the clone when the last
+///  copy of its mount is gone; a pool still saying busy leaves the plan as it
+///  is, and a new binding at the same slot is left untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// finishOwedPlanUnderTheClaim(pass, plan, planPath, slot, lines);
+/// ```
+fn finish_owed_plan_under_the_claim(
+    pass: &FinishPass<'_>,
+    plan: &DestructionPlan,
+    plan_path: &Path,
+    slot: &str,
+    lines: &mut Vec<String>,
+) {
+    if let Verdict::Refused(refusal) = pass.gate.verdict() {
+        lines.push(the_gate_refused(plan_path, format!("{refusal}").as_str()));
+        return;
+    }
+    let scan = match pass
+        .holders
+        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)
+    {
+        Ok(scan) => scan,
+        Err(stop) => {
+            lines.push(the_pool_could_not_prove(plan_path, stop.message().as_str()));
+            return;
+        }
+    };
+    let holder_tasks: Vec<std::path::PathBuf> = scan
+        .holders
+        .iter()
+        .map(|holder| return holder.task.clone())
+        .collect();
+    let holders_ended: bool = !scan.holders.is_empty()
+        && crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_pidfd::every_scanned_holder_ended(
+            holder_tasks.as_slice(),
+        );
+    if (!scan.holders.is_empty() && !holders_ended) || !scan.own_mounts.is_empty() {
+        debug(
+            TAG,
+            format!(
+                "the owed plan {} still waits for a copy of its mount",
+                plan_path.display()
+            )
+            .as_str(),
+        );
+        return;
+    }
+    match pass
+        .owed
+        .destroy_the_owed_clone(pass.common_dir, plan, pass.probe)
+    {
+        OwedDestruction::StillBusy => {
+            debug(
+                TAG,
+                format!(
+                    "the owed clone of {} answered dataset is busy, so its plan stays",
+                    plan.facts.clone_dataset
+                )
+                .as_str(),
+            );
+            return;
+        }
+        OwedDestruction::Refused {
+            said,
+        } => {
+            lines.push(the_pool_could_not_prove_plan(plan_path, said.as_str()));
+            return;
+        }
+        OwedDestruction::Destroyed {
+            origin,
+        } => {
+            if let crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone::Blocked {
+                line: Some(line),
+                ..
+            } = &origin
+            {
+                lines.push(line.clone());
+            }
+            let mut done: DestructionPlan = plan.clone();
+            done.head = HeadWord::Gone;
+            finish_under_the_claim(pass, &done, plan_path, slot, lines);
+        }
+    }
+}
+
+/// The line for an owed clone the destroyer refused.
+fn the_pool_could_not_prove_plan(
+    plan: &Path,
+    said: &str,
+) -> String {
+    return format!(
+        "The owed destruction of the plan {} did not run: {said}, so the plan stands and a later command or the commit service tries again.",
+        plan.display()
+    );
 }
 
 /// What:

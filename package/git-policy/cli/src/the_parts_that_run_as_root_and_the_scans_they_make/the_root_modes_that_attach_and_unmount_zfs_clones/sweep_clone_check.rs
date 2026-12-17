@@ -43,6 +43,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     slot_name_refusal,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_slot_and_owed_properties::the_clones_slot;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_source_name::check_dataset_name;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_property_values::CLONE_ORIGIN_SNAPSHOT_PREFIX;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_property_values::ENCRYPTION_OFF;
@@ -237,7 +238,48 @@ pub fn verify(
     parent: &str,
     checkout_dataset: &str,
 ) -> Result<VerifiedClone, CloneRefusal> {
-    let slot: String = slot_of(facts.name.as_str(), parent)?;
+    let slot: String = match the_clones_slot(Some(&facts.properties), facts.name.as_str()) {
+        Some(named) => {
+            let prefix: String = format!("{parent}/");
+            let Some(leaf) = facts.name.strip_prefix(prefix.as_str()) else {
+                return Err(CloneRefusal::NotAChild {
+                    name: facts.name.clone(),
+                    parent: String::from(parent),
+                });
+            };
+            if leaf.is_empty() || leaf.contains('/') {
+                return Err(CloneRefusal::NotAChild {
+                    name: facts.name.clone(),
+                    parent: String::from(parent),
+                });
+            }
+            if let Some(reason) = clone_slot_refusal(named.as_str()) {
+                return Err(CloneRefusal::SlotName {
+                    name: facts.name.clone(),
+                    slot: named,
+                    reason,
+                });
+            }
+            if named.len() as u64 > SLOT_NAME_MAXIMUM_BYTES {
+                return Err(CloneRefusal::SlotName {
+                    name: facts.name.clone(),
+                    slot: named,
+                    reason: format!(
+                        "it is longer than the {SLOT_NAME_MAXIMUM_BYTES} bytes a slot record's name holds"
+                    ),
+                });
+            }
+            if let Err(why) = check_dataset_name(facts.name.as_str()) {
+                return Err(CloneRefusal::SlotName {
+                    name: facts.name.clone(),
+                    slot: named,
+                    reason: why.message(),
+                });
+            }
+            named
+        }
+        None => slot_of(facts.name.as_str(), parent)?,
+    };
     if facts.object_type != DMU_OBJECT_SET_FILESYSTEM {
         return Err(CloneRefusal::NotAFilesystem {
             name: facts.name.clone(),

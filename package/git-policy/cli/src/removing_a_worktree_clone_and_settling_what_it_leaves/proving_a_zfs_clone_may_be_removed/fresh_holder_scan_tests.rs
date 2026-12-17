@@ -327,3 +327,81 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     answer.failed_step = None;
     assert!(verify_the_clone_unmount(&answer, &expected, &source, &files).is_ok());
 }
+
+/// What:
+///  A task reading of a holder namespace that a control states.
+/// Why:
+///  The scan tells a holder that uses the clone from one that only has the
+///  mount by the per-task reads the act uses, and a control states them
+///  without a mount namespace of its own.
+struct AStatedTaskTable {
+    holds: crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::TaskHolds,
+}
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks for AStatedTaskTable {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(vec![PathBuf::from("/proc/1234")]);
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &std::path::Path,
+        _mount_points: &[PathBuf],
+    ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::TaskHolds {
+        return self.holds.clone();
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &std::path::Path,
+    ) -> Result<String, crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead> {
+        return Ok(String::from("mnt:[4026532001]"));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &std::path::Path,
+    ) -> Result<String, crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead> {
+        return Ok(String::new());
+    }
+
+    fn is_locked(
+        &self,
+        _task: &std::path::Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+#[test]
+fn a_holder_that_only_has_the_mount_is_told_from_one_whose_task_uses_it() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::holders_using_the_clone;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
+        HowItHolds,
+        TaskHolds,
+    };
+    let scan: HolderScan = a_scan();
+    let mount_only: AStatedTaskTable = AStatedTaskTable {
+        holds: TaskHolds::DoesNotHold,
+    };
+    assert!(
+        holders_using_the_clone(&scan, &mount_only).is_empty(),
+        "a task that shows nothing under the clone leaves the holder mount-only"
+    );
+    let incomplete: AStatedTaskTable = AStatedTaskTable {
+        holds: TaskHolds::Unreadable(String::from("refused")),
+    };
+    assert!(
+        holders_using_the_clone(&scan, &incomplete).is_empty(),
+        "an incomplete read alone stops no removal and shows no use"
+    );
+    let using_task: AStatedTaskTable = AStatedTaskTable {
+        holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
+    };
+    let lines = holders_using_the_clone(&scan, &using_task);
+    assert_eq!(lines.len(), 1, "the holder whose task uses it is named: {lines:?}");
+    assert!(lines[0].contains("mnt:[4026532001]"), "{lines:?}");
+}

@@ -23,6 +23,8 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_over_the_plans::finish_the_removal_plans;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_pass_seams::FinishPass;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::TheLiveOwedCloneDestroyer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::{
     FolderLook,
     TheLivePlansFolder,
@@ -115,6 +117,8 @@ fn finish_the_removal_plans_over(ask: &TheLivePassOneCommandRuns<'_>) -> Vec<Str
         gate: &gate,
         probe: &probe,
         settle: &TheLiveSettle,
+        holders: &TheLiveHolderScan,
+        owed: &TheLiveOwedCloneDestroyer,
     };
     // What: the folder this repository's forced acts file their answers in.
     // Why:  the answer lives in the account's own record home,

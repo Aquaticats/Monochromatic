@@ -37,6 +37,7 @@ use super::check_outcome::{
     Check,
     CheckOutcome,
     CheckReport,
+    finding,
     unknown,
 };
 /// The origin one record names,
@@ -84,9 +85,12 @@ use super::registration_checks::{
 /// The destruction plan that names one clone,
 /// with its check.
 use super::removal_plan_checks::{
+    PlanFileReading,
     RemovalPlanFacts,
     check_removal_plan,
 };
+use super::zfs_checks_reading::Reading;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 /// Distinguish a file that failed to read from a record that has no clone yet.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::BindingReading;
 
@@ -168,6 +172,76 @@ impl CloneReportFacts<'_> {
 /// ```ts
 /// const lines = clones.flatMap((clone) => [stateLine(clone), ...]);
 /// ```
+/// What:
+///  The plan line, with the name, size, holders and start time when the plan
+///  says a clone's destruction is owed.
+/// Why:
+///  A person has to know what space is still used, by what name, which
+///  process holds it and since when, even though the folder and Git's entry
+///  are already gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = owedPlanReport(clone, planReport);
+/// ```
+fn owed_plan_report(
+    clone: &CloneReportFacts<'_>,
+    mut report: CheckReport,
+) -> CheckReport {
+    let PlanFileReading::Standing {
+        path,
+        plan,
+    } = &clone.plan.reading
+    else {
+        return report;
+    };
+    if plan.head != HeadWord::Owed {
+        return report;
+    }
+    let size: String = match &clone.retention.dataset {
+        Reading::Read(dataset) => match dataset.used.number() {
+            Some(bytes) => format!("{bytes} bytes (`used`)"),
+            None => String::from("unreadable"),
+        },
+        Reading::Missing {
+            ..
+        }
+        | Reading::Unreadable {
+            ..
+        } => String::from("unreadable"),
+    };
+    let holders: String = if clone.holders.holders.is_empty() {
+        String::from("no namespace the scan read holds it now")
+    } else {
+        clone
+            .holders
+            .holders
+            .iter()
+            .map(|holder| {
+                return format!(
+                    "{} at {} ({}); process since: {}",
+                    holder.namespace,
+                    holder.mount_point.display(),
+                    holder.process_words,
+                    holder.process_words
+                );
+            })
+            .collect::<Vec<String>>()
+            .join("; ")
+    };
+    report.outcome = finding(
+        "plan",
+        format!(
+            "the destruction of `{}` is owed at {}: the clone `{clone_dataset}` has its folder and Git entry gone, is unmounted, has size {size}, was owed since {} (when the removal wrote the plan), and waits for: {holders}. A later command or the commit service destroys the clone once its last mount copy is gone, and nothing of the clone's own snapshots is destroyed before then.",
+            clone.plan.clone,
+            path.display(),
+            plan.facts.started,
+            clone_dataset = plan.facts.clone_dataset
+        ),
+    );
+    return report;
+}
+
 pub(super) fn clone_reports(clones: &[CloneReportFacts<'_>]) -> Vec<CheckReport> {
     let mut reports: Vec<CheckReport> = Vec::new();
     for clone in clones {
@@ -187,11 +261,12 @@ pub(super) fn clone_reports(clones: &[CloneReportFacts<'_>]) -> Vec<CheckReport>
             check_managed_lock,
         ));
         reports.push(CheckReport::new(Check::BindingRecord, binding));
-        reports.push(clone.depending_on_the_record(
+        let plan_report: CheckReport = clone.depending_on_the_record(
             Check::RemovalPlan,
             clone.plan,
             check_removal_plan,
-        ));
+        );
+        reports.push(owed_plan_report(clone, plan_report));
         reports.push(clone.depending_on_the_record(
             Check::CloneSnapshots,
             clone.snapshots,
