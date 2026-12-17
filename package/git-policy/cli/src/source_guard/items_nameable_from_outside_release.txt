@@ -13061,3 +13061,8 @@ making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cla
 #   effeb6a2e3 fix(git-policy-cli): publish the live staging seam's constructor and format the claim changes
 #   publishes the constructor the external native_binary staging control makes a live seam through
 removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder fn LiveRemovalStagingFolder::new
+
+# New code of commit cf852f4a510, published because the commit's own code is, one reason per name:
+#   cf852f4a510 fix(git-policy-cli): only warn when a prefix overwrites a file outside the worktree
+#   publishes what stood outside the worktree at a written place, which the public repository-facts trait answers with
+running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command struct StandingOutsideEntry

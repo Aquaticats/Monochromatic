@@ -46,7 +46,10 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the
 use git_policy_cli::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::Output;
 
 /// A repository with one tracked file edited,
@@ -4015,6 +4018,304 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
         b"from-topic\n",
         "the opt-out did not run the form as Git runs it"
     );
+    remove(&fixture);
+}
+
+/// What:
+///  A repository whose inside holds a tracked file,
+///  ignore rules for `out/`,
+///  and a tracked link to a directory outside it,
+///  with one linked worktree on a branch of its own.
+/// Why:
+///  Every shape the two controls below type names a place outside that worktree,
+///  and the link reaches one through a path inside it.
+fn repository_with_a_link_to_an_outside_folder(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), b"from-the-index\n").expect("tracked file");
+    std::fs::write(repo.join(".gitignore"), b"out/\n").expect("ignore rules");
+    let outside_folder: PathBuf = fixture.root.join("outside");
+    std::fs::create_dir_all(outside_folder.as_path()).expect("outside folder");
+    std::os::unix::fs::symlink("../outside", repo.join("link-out")).expect("link outside");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", ".gitignore", "link-out"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=files"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    return (repo, linked, outside_folder);
+}
+
+/// What:
+///  Empty the outside folder of everything an earlier arm wrote there.
+/// Why:
+///  Each arm starts with only the person's file or nothing at all,
+///  and a file left by another arm would be named as overwritten.
+fn empty_the_outside_folder(outside_folder: &Path) {
+    if outside_folder.exists() {
+        std::fs::remove_dir_all(outside_folder).expect("clear the outside folder");
+    }
+    std::fs::create_dir_all(outside_folder).expect("outside folder");
+}
+
+/// What:
+///  A place outside the worktree,
+///  or one reached through a tracked link to an outside folder,
+///  never stops `git checkout-index --prefix`:
+///  the command runs with Git's status,
+///  overwrites the person's file,
+///  and the wrapper names the overwritten file in one notice that says it kept no copy.
+///  A free path gives no notice,
+///  a failed command gives none,
+///  and `--quiet` keeps it quiet.
+/// Why:
+///  The owner's answer of 2026-12-17 for a file outside the worktree is "Only warn":
+///  the command runs and the wrapper names the overwritten file afterwards.
+///  Real Git 2.56.1 in a throwaway repository overwrote the person's file in both shapes,
+///  and the guard used to refuse the command instead.
+#[test]
+fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
+    let fixture: Fixture = fixture("discard-written-path-outside");
+    let (_repo, linked, outside_folder): (PathBuf, PathBuf, PathBuf) =
+        repository_with_a_link_to_an_outside_folder(&fixture);
+    let person: &[u8] = b"the person wrote this outside\n";
+    let outside: PathBuf = outside_folder.join("a.txt");
+    // A prefix that climbs out of the worktree writes beside it, where no status looks.
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let checked: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=../outside/", "-a"],
+    );
+    assert!(!rejected_by_policy(&checked), "{}", stderr_of(&checked));
+    assert_eq!(checked.code, Some(0), "{}", stderr_of(&checked));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("person file outside"),
+        b"from-the-index\n",
+        "the checkout-index did not overwrite the file outside the worktree"
+    );
+    let said: String = stderr_of(&checked);
+    assert!(
+        said.contains("overwrote") && said.contains("no copy"),
+        "the notice says the file was overwritten and no copy was kept: {said}"
+    );
+    assert!(
+        said.contains("outside/a.txt"),
+        "the notice names the overwritten file: {said}"
+    );
+    assert!(
+        !said.contains(".gitignore") && !said.contains("link-out"),
+        "the notice names no file that did not stand there: {said}"
+    );
+    // With nothing standing outside, the same command runs and says nothing.
+    empty_the_outside_folder(outside_folder.as_path());
+    let free: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=../outside/", "-a"],
+    );
+    assert!(!rejected_by_policy(&free), "{}", stderr_of(&free));
+    assert_eq!(free.code, Some(0), "{}", stderr_of(&free));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("written file outside"),
+        b"from-the-index\n",
+        "the checkout-index did not write outside"
+    );
+    assert!(
+        !stderr_of(&free).contains("overwrote") && !stderr_of(&free).contains("no copy"),
+        "a free path gave a notice: {}",
+        stderr_of(&free)
+    );
+    // A command that failed before it wrote gives no notice.
+    empty_the_outside_folder(outside_folder.as_path());
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let failed: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=../outside/", "--", "missing.txt"],
+    );
+    assert!(!rejected_by_policy(&failed), "{}", stderr_of(&failed));
+    assert_eq!(failed.code, Some(1), "{}", stderr_of(&failed));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("person file outside"),
+        person,
+        "the failed checkout-index changed the file outside the worktree"
+    );
+    assert!(
+        !stderr_of(&failed).contains("overwrote") && !stderr_of(&failed).contains("no copy"),
+        "a failed command gave a notice: {}",
+        stderr_of(&failed)
+    );
+    // A prefix through a tracked link to a directory outside writes at the link's target,
+    //  and the notice names the file where it lies.
+    empty_the_outside_folder(outside_folder.as_path());
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let through_link: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=link-out/", "-a"],
+    );
+    assert!(!rejected_by_policy(&through_link), "{}", stderr_of(&through_link));
+    assert_eq!(
+        through_link.code,
+        Some(0),
+        "{}",
+        stderr_of(&through_link)
+    );
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("person file outside"),
+        b"from-the-index\n",
+        "the checkout-index did not write through the link over the file outside"
+    );
+    let link_said: String = stderr_of(&through_link);
+    assert!(
+        link_said.contains("overwrote")
+            && link_said.contains("no copy")
+            && link_said.contains("outside/a.txt"),
+        "the notice names the file the link reached: {link_said}"
+    );
+    // And with nothing standing at the link's target, the same command runs and says nothing.
+    empty_the_outside_folder(outside_folder.as_path());
+    let free_link: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=link-out/", "-a"],
+    );
+    assert!(!rejected_by_policy(&free_link), "{}", stderr_of(&free_link));
+    assert_eq!(free_link.code, Some(0), "{}", stderr_of(&free_link));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("written file outside"),
+        b"from-the-index\n",
+        "the checkout-index did not write at the link's target"
+    );
+    assert!(
+        !stderr_of(&free_link).contains("overwrote")
+            && !stderr_of(&free_link).contains("no copy"),
+        "a free path through a link gave a notice: {}",
+        stderr_of(&free_link)
+    );
+    // `--quiet` and `-q` follow the wrapper's other notices and print none of this one.
+    empty_the_outside_folder(outside_folder.as_path());
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let quiet_short: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-q", "-f", "--prefix=../outside/", "-a"],
+    );
+    assert!(!rejected_by_policy(&quiet_short), "{}", stderr_of(&quiet_short));
+    assert_eq!(quiet_short.code, Some(0), "{}", stderr_of(&quiet_short));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("person file outside"),
+        b"from-the-index\n",
+        "the quiet checkout-index did not overwrite the file outside"
+    );
+    assert!(
+        !stderr_of(&quiet_short).contains("overwrote")
+            && !stderr_of(&quiet_short).contains("no copy"),
+        "a quiet command gave a notice: {}",
+        stderr_of(&quiet_short)
+    );
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let quiet_long: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "--quiet", "-f", "--prefix=../outside/", "-a"],
+    );
+    assert!(!rejected_by_policy(&quiet_long), "{}", stderr_of(&quiet_long));
+    assert_eq!(quiet_long.code, Some(0), "{}", stderr_of(&quiet_long));
+    assert!(
+        !stderr_of(&quiet_long).contains("overwrote")
+            && !stderr_of(&quiet_long).contains("no copy"),
+        "a --quiet command gave a notice: {}",
+        stderr_of(&quiet_long)
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A place outside the worktree at a `git read-tree -u --prefix` never stops the command either:
+///  Git's own refusal of the prefix is its exit status and the wrapper adds nothing.
+/// Why:
+///  The guard used to refuse an outside prefix itself,
+///  while Git 2.56.1 refuses `../outside/` with `invalid path` and a tracked link with its untracked-file error,
+///  writing nothing;
+///  the command's own answer is the one a person must read.
+#[test]
+fn a_read_tree_prefix_outside_the_worktree_is_left_to_git() {
+    let fixture: Fixture = fixture("discard-read-tree-prefix-outside");
+    let (_repo, linked, outside_folder): (PathBuf, PathBuf, PathBuf) =
+        repository_with_a_link_to_an_outside_folder(&fixture);
+    let person: &[u8] = b"the person wrote this outside\n";
+    let outside: PathBuf = outside_folder.join("a.txt");
+    for arguments in [
+        vec!["read-tree", "-u", "--prefix=../outside/", "HEAD"],
+        vec!["read-tree", "-u", "--prefix=link-out/", "HEAD"],
+    ] {
+        empty_the_outside_folder(outside_folder.as_path());
+        std::fs::write(outside.as_path(), person).expect("person file outside");
+        let direct: Observed = run_direct(&fixture, linked.as_path(), arguments.as_slice());
+        let read: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert!(!rejected_by_policy(&read), "{arguments:?}: {}", stderr_of(&read));
+        assert_eq!(read.code, direct.code, "{arguments:?}: {}", stderr_of(&read));
+        assert_eq!(
+            std::fs::read(outside.as_path()).expect("person file outside"),
+            person,
+            "{arguments:?} changed the file outside the worktree"
+        );
+        assert!(
+            !stderr_of(&read).contains("overwrote") && !stderr_of(&read).contains("no copy"),
+            "{arguments:?} gave a notice though nothing was overwritten: {}",
+            stderr_of(&read)
+        );
+    }
+    remove(&fixture);
+}
+
+/// What:
+///  A `git read-tree -u --prefix` that writes inside the worktree is still refused
+///  while an ignored file stands at a path it writes,
+///  and `-q` does not silence the refusal.
+/// Why:
+///  The owner's "Only warn" answer covers files outside the worktree;
+///  inside it the refusal and its opt-out stay as they are for the other commands that discard.
+#[test]
+fn a_read_tree_prefix_writing_inside_the_worktree_is_still_refused() {
+    let fixture: Fixture = fixture("discard-read-tree-prefix-inside");
+    let (_repo, linked, _outside_folder): (PathBuf, PathBuf, PathBuf) =
+        repository_with_a_link_to_an_outside_folder(&fixture);
+    let person: &[u8] = b"the person wrote this inside the ignored folder\n";
+    std::fs::create_dir_all(linked.join("out")).expect("ignored prefix folder");
+    std::fs::write(linked.join("out/a.txt"), person).expect("person file in ignored folder");
+    for arguments in [
+        vec!["read-tree", "-u", "--prefix=out/", "HEAD"],
+        vec!["read-tree", "-q", "-u", "--prefix=out/", "HEAD"],
+    ] {
+        let read_tree: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert!(
+            rejected_by_policy(&read_tree),
+            "{arguments:?} was not refused: {}",
+            stderr_of(&read_tree)
+        );
+        assert!(
+            stderr_of(&read_tree).contains("out/a.txt"),
+            "{arguments:?} names the file under the prefix: {}",
+            stderr_of(&read_tree)
+        );
+        assert_eq!(
+            std::fs::read(linked.join("out/a.txt")).expect("person file in ignored folder"),
+            person,
+            "{arguments:?} wrote over the ignored file under its prefix"
+        );
+    }
     remove(&fixture);
 }
 

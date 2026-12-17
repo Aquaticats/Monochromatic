@@ -199,6 +199,10 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     /// Plain notices the checks produced for the person (the place a clean's saved repository went),
     /// shown before Git runs.
     pub notices: Vec<String>,
+    /// What stood outside the worktree where this command writes,
+    ///  recorded before Git runs so the notice after it names only what Git overwrote.
+    pub(crate) outside_overwritten_watch:
+        Option<Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>>,
     /// The guarded decision about the command Git will run,
     ///  once it has been asked for;
     ///  the guard,
@@ -271,6 +275,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         markdown: markdown_state(Box::new(embedded_linter())),
         worktree_place: crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig::defaults().worktree_place,
         notices: Vec::new(),
+        outside_overwritten_watch: None,
         forwarded: None,
         environment: Vec::new(),
         // `.clone()` copies the directory, so a checks value outlives the read that named it.
@@ -448,6 +453,7 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     self.allowed_worktree_dirs.as_slice(),
                     self.discarded_limits,
                     &mut self.notices,
+                    &mut self.outside_overwritten_watch,
                     self.start_directory.path(),
                 );
             }

@@ -1,0 +1,8 @@
+{
+  "native/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_facts_written_places.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "repository_facts_written_places",
+    "why": "It places each written path inside or outside the worktree and finds the entries standing outside, which the entries-in-the-way fact in this folder asks about."
+  }
+}

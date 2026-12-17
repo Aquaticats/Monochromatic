@@ -90,6 +90,9 @@ use std::ffi::OsString;
 /// Writing the merge's own output.
 use std::io::Write;
 
+/// The notice naming what a command overwrote outside the worktree.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::outside_watch_notice;
+
 /// What:
 ///  The location of the real index a command writes,
 /// or nothing when the command writes none that the commit service holds.
@@ -185,17 +188,31 @@ pub(crate) fn run_coordinated_forward(
     let location: LandingLocation = match written_real_index(&context, &typed.command) {
         Ok(Some(found)) => found,
         Ok(None) => {
-            // A copy keeps the wrapper alive around Git; otherwise the caller may replace the process.
+            // A copy keeps the wrapper alive around Git; otherwise the caller may replace the process,
+            //  unless what stood outside the worktree must be named after the run.
             let Some(facts) = typed.copy.as_ref() else {
-                return BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated);
+                if typed.outside_watch.is_none() {
+                    return BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated);
+                }
+                let run: ForwardedRun = run_forwarded_git(
+                    typed.real_git.as_path(),
+                    typed.arguments.as_slice(),
+                    typed.overlay.as_slice(),
+                    None,
+                    forced_arm,
+                );
+                write_outside_watch_notice(typed.outside_watch.as_ref().map(Vec::as_slice));
+                return BeforeTheSecondPass::Ended(from_forwarded(run));
             };
-            return BeforeTheSecondPass::Ended(from_forwarded(run_forwarded_git(
+            let run: ForwardedRun = run_forwarded_git(
                 typed.real_git.as_path(),
                 typed.arguments.as_slice(),
                 typed.overlay.as_slice(),
                 Some(facts),
                 forced_arm,
-            )));
+            );
+            write_outside_watch_notice(typed.outside_watch.as_deref());
+            return BeforeTheSecondPass::Ended(from_forwarded(run));
         }
         Err(reason) => {
             return BeforeTheSecondPass::Ended(failed_with(
@@ -320,6 +337,7 @@ pub(crate) fn run_coordinated_forward(
             forced_arm,
         )
     };
+    write_outside_watch_notice(forward.outside_watch.as_deref());
     let finished: CoordinatedRun = from_forwarded(outcome);
     // What: a command that ran is what the step reads further; every other ending is the caller's whole answer.
     // Why:  A merge, rebase, cherry-pick or revert that Git stopped on a conflict gets the word-level second pass,
@@ -338,6 +356,27 @@ pub(crate) fn run_coordinated_forward(
         },
         other => BeforeTheSecondPass::Ended(other),
     };
+}
+
+/// What:
+///  Write the notice naming the files and links a command overwrote outside the worktree,
+///  after Git has run.
+/// Why:
+///  The pre-run look recorded what stood there;
+///  comparing the records now names only what Git replaced and says nothing when it failed before writing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeOutsideWatchNotice(forward.outsideWatch);
+/// ```
+fn write_outside_watch_notice(
+    standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>,
+) {
+    if let Some(files) = standing
+        && let Some(notice) = outside_watch_notice(files)
+    {
+        let _written = std::io::stderr().write_all(notice.as_bytes());
+    }
 }
 
 /// What:
