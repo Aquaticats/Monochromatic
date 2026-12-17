@@ -465,6 +465,73 @@ fn on_shared_line(deck: &DeckGeometryWindow) -> bool {
     return prev.1 < control.1 + control.3 && control.1 < prev.1 + prev.3;
 }
 
+/// A short clock occupies only part of the space reserved for the longest clock.
+/// Check the painted digits inside the seek row because the reserved boxes already lined up in issue 6942.
+#[test]
+fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
+    use crate::ui_render_support::{draw_frame, install_software_platform};
+
+    let window = install_software_platform();
+    let deck = DeckGeometryWindow::new().expect("the deck builds on the software renderer");
+    crate::ui_deck_labels::wire_deck_labels(deck.global::<crate::DeckLabels>());
+    // The reported 3840 by 1932 client at scale three gives the left deck 640 by 644 logical pixels.
+    let width = 640;
+    let height = 644;
+    deck.window().set_size(slint::PhysicalSize::new(width, height));
+    deck.global::<crate::Theme>().set_scheme_override(1);
+    deck.set_shuffle_folder_label(REFERENCE_FOLDER.into());
+    deck.set_elapsed(100.0);
+    deck.set_duration(215.0);
+    deck.show().expect("the deck opens");
+    let frame = draw_frame(&window, width as usize, height as usize);
+    assert!(!on_shared_line(&deck));
+    let control = box_one(&deck, "TransportDeck::mode-control");
+    let seek = box_one(&deck, "TransportDeck::seek-touch");
+    let rows = seek.1 as usize..(seek.1 + seek.3) as usize;
+    let background = frame.at(0, rows.start);
+    let painted = |x: &usize| return rows.clone().any(|y| return frame.at(*x, y) != background);
+    let left = (0..seek.0 as usize).find(painted).expect("elapsed digits");
+    let right = ((seek.0 + seek.2).ceil() as usize..frame.width)
+        .rfind(painted)
+        .expect("duration digits") + 1;
+    // Allow the side bearing of a digit, never the empty places reserved for extra minutes.
+    let half_digit = box_one(&deck, "TransportDeck::m-time").2 / "888:88".len() as f32 / 2.0;
+    assert!(
+        (left as f32 - control.0).abs() <= half_digit
+            && (right as f32 - control.0 - control.2).abs() <= half_digit,
+        "clock ink {left}..{right}, mode control {control:?}, allowed bearing {half_digit}"
+    );
+    deck.set_duration(36_000.0);
+    deck.set_elapsed(35_999.0);
+    let _long_clocks = draw_frame(&window, width as usize, height as usize);
+    assert_eq!(seek, box_one(&deck, "TransportDeck::seek-touch"));
+}
+
+/// Check both ends of a full heading and the centering of a short one at every own-row arrangement.
+#[test]
+fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
+    for placement in [one_row(), two_by_two(), one_per_row()] {
+        let deck = deck_at(placement, REFERENCE_FOLDER, 1);
+        let control = box_one(&deck, "TransportDeck::mode-control");
+        let short = box_one(&deck, "TransportDeck::title-text");
+        assert!(near(short.0 + short.2 / 2.0, control.0 + control.2 / 2.0));
+        deck.set_playing_folder(REFERENCE_FOLDER.into());
+        deck.set_playing_title(LONG_FOLDER.repeat(REFERENCE_FOLDER.len()).into());
+        crate::ui_test_support::settle();
+        for name in ["TransportDeck::folder-text", "TransportDeck::folder-touch"] {
+            let folder = box_one(&deck, name);
+            assert!(near(folder.0, control.0), "{name}: {folder:?} vs {control:?}");
+        }
+        for name in ["TransportDeck::title-text", "TransportDeck::title-touch"] {
+            let title = box_one(&deck, name);
+            assert!(
+                near(title.0 + title.2, control.0 + control.2),
+                "{name}: {title:?} vs {control:?}"
+            );
+        }
+    }
+}
+
 /// What:
 /// `near` compares two logical lengths to the one-pixel tolerance.
 fn near(
