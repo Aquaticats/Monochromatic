@@ -47,9 +47,9 @@ It is not part of the shipped product and should not be extended with `done`-onl
 ### Dependencies
 
 - `done` depends on the workspace's shared `@monochromatic-dev/hyperscript-core`.
-- `done-postcss` additionally depends on `@monochromatic-dev/css-cli` and `postcss`,
-   plus the `@monochromatic-dev/rolldown-plugin-import-attributes`
-  devDependency that lets client code import pre-built CSS via `with { type: 'text' }`.
+- `done-postcss` additionally depends on `@monochromatic-dev/css-cli` and `postcss`;
+  its client code imports pre-built CSS via `with { type: 'text' }`,
+  which rolldown supports with the shared config's enabled `experimental.importAttributes`.
 
 ### Database default
 
@@ -58,11 +58,12 @@ It is not part of the shipped product and should not be extended with `done`-onl
   so both apps can run side by side from the same account without overwriting
   each other's task data.
 
-### tsdown config
+### Rolldown config
 
-- `done`'s `tsdown.client.config.ts` registers no extra plugins.
-- `done-postcss`'s config registers `importAttributesPlugin()` so the client bundle
-  can inline the pre-built CSS string.
+- `done`'s `rolldown.client.config.ts` registers no extra plugins.
+- `done-postcss`'s config registers no extra plugins either:
+  the shared rolldown config enables `experimental.importAttributes`,
+  so the client bundle inlines the pre-built CSS string.
 
 ## How it runs
 
