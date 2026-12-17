@@ -61,6 +61,10 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         return (**self).index_vs_head();
     }
 
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        return (**self).head_reference();
+    }
+
     fn staged_selection(
         &mut self,
         pathspecs: Vec<OsString>,

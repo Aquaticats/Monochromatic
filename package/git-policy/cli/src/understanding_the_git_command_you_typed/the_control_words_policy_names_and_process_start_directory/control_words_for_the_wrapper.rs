@@ -184,6 +184,10 @@ pub const CONTROL_SPELLINGS: &[ControlSpelling] = &[
         meaning: ControlMeaning::Escape(PolicyId::DependentVersionBump),
     },
     ControlSpelling {
+        flag: "--no-enforce-mono/changed-package-version-bump",
+        meaning: ControlMeaning::Escape(PolicyId::ChangedPackageVersionBump),
+    },
+    ControlSpelling {
         flag: "--no-enforce-mono/catalog-specifiers",
         meaning: ControlMeaning::Escape(PolicyId::CatalogSpecifiers),
     },

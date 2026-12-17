@@ -117,6 +117,9 @@ pub trait WorkspaceContent {
     /// Every tracked path in the candidate state,
     /// in the provider's order (Git's index order in the wrapper).
     fn tracked_paths(&mut self) -> Result<Vec<TrackedPath>, ContentUnavailable>;
+    /// Every tracked path in the base state,
+    /// in the provider's order.
+    fn base_tracked_paths(&mut self) -> Result<Vec<TrackedPath>, ContentUnavailable>;
     /// The bytes of a tracked path in the candidate state.
     fn candidate_bytes(
         &mut self,
@@ -259,9 +262,6 @@ pub fn display_path(path: &[u8]) -> String {
     return String::from_utf8_lossy(path).into_owned();
 }
 
-/// The escape hatch named in every remedy.
-const HATCH: &str = "--no-enforce-mono/dependent-version-bump";
-
 /// What:
 /// The complete diagnostic for a planning failure,
 /// naming the input and every way forward.
@@ -273,6 +273,24 @@ const HATCH: &str = "--no-enforce-mono/dependent-version-bump";
 /// function planErrorMessage(error: PlanError): string;
 /// ```
 pub fn plan_error_message(error: &PlanError) -> String {
+    return plan_error_message_for("mono/dependent-version-bump", error);
+}
+
+/// What:
+/// The complete diagnostic for a planning failure under one policy name,
+/// naming the input and every way forward.
+/// Why:
+///  Each policy's remedy names that policy's own escape hatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planErrorMessageFor(policyName: string, error: PlanError): string;
+/// ```
+pub fn plan_error_message_for(
+    policy_name: &str,
+    error: &PlanError,
+) -> String {
+    let hatch: String = format!("--no-enforce-{policy_name}");
     match error {
         PlanError::ContentUnavailable(unavailable) => {
             // `.as_deref()` borrows the optional path; `map_or` picks a default for none.
@@ -281,16 +299,16 @@ pub fn plan_error_message(error: &PlanError) -> String {
                 None => String::from("the list of tracked files"),
             };
             return format!(
-                "mono/dependent-version-bump could not read {subject}: {}. \
+                "{policy_name} could not read {subject}: {}. \
                  Nothing was decided; retry once the content is readable, \
-                 or pass {HATCH} to skip this policy for one command.",
+                 or pass {hatch} to skip this policy for one command.",
                 unavailable.reason
             );
         }
         PlanError::WhatMakesAPolicyCheckIncomplete(incomplete) => {
             return format!(
-                "mono/dependent-version-bump could not finish: {}. \
-                 Correct the file and retry, or pass {HATCH} to skip this policy for one command.",
+                "{policy_name} could not finish: {}. \
+                 Correct the file and retry, or pass {hatch} to skip this policy for one command.",
                 incomplete_reason(incomplete)
             );
         }

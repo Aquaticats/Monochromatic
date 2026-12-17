@@ -903,3 +903,34 @@ fn a_commit_names_every_dependent_a_failed_listing_left_behind() {
         );
     }
 }
+
+/// A manifest another policy raised in the previous pass is planned against
+///  even though it was not among the originally selected candidates.
+#[test]
+fn a_corrected_manifest_not_originally_selected_raises_its_dependents() {
+    let root: PathBuf = fixture("dependent-corrected-manifest");
+    let repo: PathBuf = workspace(root.as_path());
+    let config_path: String = CONFIG_PATH.to_owned();
+    let config = format!(
+        "{}\n# another change\n",
+        config_text(&["@s/a", "@s/b", "@s/c"])
+    );
+    write(repo.as_path(), &config_path, &config);
+    let mut facts: ScriptedFacts = facts_in(repo.as_path());
+    let lifecycle: LifecycleContent = direct(&[config_path.as_str()]);
+    let mut content: ContentState = ContentState::new();
+    content.apply(vec![Correction {
+        path: path_of("a").into_bytes(),
+        mode: CandidateMode::Regular,
+        before: Rc::from(manifest("@s/a", "1.0.0", None).as_bytes()),
+        after: Rc::from(manifest("@s/a", "1.1.0", None).as_bytes()),
+    }]);
+    assert_eq!(
+        check_dependent_version(&mut content, &lifecycle, &mut facts, Trigger::DirectCheck),
+        PolicyOutcome::Findings(vec![
+            stale("b", "2.0.0", "2.0.1"),
+            stale("c", "3.0.0", "3.0.1"),
+        ])
+    );
+    remove(root.as_path());
+}

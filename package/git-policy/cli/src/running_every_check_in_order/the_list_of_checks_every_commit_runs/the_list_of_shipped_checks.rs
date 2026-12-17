@@ -40,6 +40,8 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::pol
     DependentCheck,
     check_dependent_version,
 };
+/// The changed-package version check over the candidate state on main.
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_changed_package_version::check_changed_package_version;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent module",
@@ -509,6 +511,18 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     forwards_commit: self.forwards_commit,
                     real_index: self.real_index.as_deref(),
                 });
+            }
+            PolicyId::ChangedPackageVersionBump => {
+                return check_changed_package_version(
+                    crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_changed_package_version::ChangedPackageCheck {
+                        content: &mut self.content,
+                        lifecycle: &self.candidates,
+                        facts: &mut self.facts,
+                        trigger,
+                        forwards_commit: self.forwards_commit,
+                        real_index: self.real_index.as_deref(),
+                    },
+                );
             }
             PolicyId::CatalogSpecifiers => {
                 return check_catalog_specifiers(

@@ -43,6 +43,7 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dep
 ///  decision and findings.
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::{
     Candidate,
+    CandidateChange,
     DependentFinding,
     DependentRequest,
     find_dependent_bumps,
@@ -176,7 +177,26 @@ pub fn check_dependent_version<F: RepositoryFacts>(
         Ok(None) => return clean(),
         Err(outcome) => return outcome,
     };
-    let candidates: Vec<Candidate> = version.candidates().iter().map(planner_candidate).collect();
+    let mut candidates: Vec<Candidate> = version.candidates().iter().map(planner_candidate).collect();
+    // What: files another policy corrected in an earlier pass join the candidate list as modified.
+    // Why:  a manifest the changed-package rule added was not among the originally selected paths,
+    //       so without this the dependent rule would not see its raised version in the next pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const path of content.correctedPaths()) if (!candidates.some(c => c.path === path)) candidates.push({ path, change: 'modified' });
+    // ```
+    for path in content.corrected_paths() {
+        if !candidates
+            .iter()
+            .any(|known: &Candidate| return known.path.as_slice() == path.as_slice())
+        {
+            candidates.push(Candidate {
+                path,
+                change: CandidateChange::Modified,
+            });
+        }
+    }
     let request: DependentRequest<'_> = DependentRequest {
         trigger,
         forwards_commit,

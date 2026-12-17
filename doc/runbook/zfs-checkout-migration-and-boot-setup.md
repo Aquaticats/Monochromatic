@@ -1992,12 +1992,26 @@ an agent asks before running any of them.
 With about twenty worktrees mounted,
 none of these unmounts or removes a worktree.
 
-**Root's own copy of the program comes first.**
+**Root's own copy comes before the mount change and the boot units.**
 While `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` is older than this release,
 every root run and every boot makes the checkout private again,
-and none of the steps here lasts.
-Its version is what that program prints for `monochromatic-git-policy-cli zfs-root --version`;
-[how it is installed](#write-the-routes-root-owned-files).
+so the mount change and the unit rewrite do not last.
+Read both versions with the words that carry no mode:
+
+```bash
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+bin="$data/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/current/monochromatic-git-policy-cli"
+handler=/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
+"$bin" monochromatic-git-policy-cli zfs-root --version
+"$handler" monochromatic-git-policy-cli zfs-root --version
+```
+
+The second line is root's copy.
+If it names a release older than `0.6.1-alpha.110`,
+that copy is the cause when `doctor` or a clone attach says the checkout is not a whole shared mount,
+and the cure is replacing root's copy first,
+not `mount --make-shared` alone.
 
 **The `zed` AppArmor profile comes with it.**
 Root's program runs inside that profile when ZFS events call it,
@@ -2018,40 +2032,100 @@ and the ordinary removal works after that.
 
 1.  Install the release:
     `mise run //package/git-policy/cli:native:install -- <version>`.
-    This exchanges the installed executable and the commit service's copy atomically and updates `chromapm.lock.json`;
+    This exchanges the account's installed executable and the commit service's copy atomically
+    and updates `chromapm.lock.json`;
+    it does not replace root's copy under `/usr/libexec`;
     running worktrees and their mounts are untouched.
     Omitted:
-    the old binary keeps the private checkout and the staging move,
-    so removing a worktree
-    while Steam or a container holds its copy still fails with `dataset is busy`.
-2.  Rewrite the installed boot units:
-    `git monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace`.
-    This writes the new unit texts,
-    whose propagation service asks the gate to verify shared propagation;
-    no mount and no dataset changes.
+    the account keeps the previous release's program and none of this release's add or removal changes are in use.
+2.  Replace root's own copy with this release and keep the old copy beside it.
+    This runs `sudo` and changes no mount and no dataset:
+
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    old=/usr/libexec/monochromatic-git-policy-cli/.provider-before-0.6.1-alpha.110
+    exchange=/usr/libexec/monochromatic-git-policy-cli/.exchange-0.6.1-alpha.110
+    sudo --non-interactive cp --preserve=mode,ownership "$handler" "$old"
+    sudo --non-interactive cmp "$handler" "$old"
+    sudo --non-interactive install --mode=0755 --owner=root --group=root "$bin" "$exchange"
+    sudo --non-interactive cmp "$bin" "$exchange"
+    sudo --non-interactive mv --force "$exchange" "$handler"
+    sudo --non-interactive cmp "$bin" "$handler"
+    "$handler" monochromatic-git-policy-cli zfs-root --version
+    ```
+
+    The last line must name the release `"$bin" ... zfs-root --version` names.
     Omitted:
-    the installed texts still say private and the gate reads its same reload,
-    so a root run still repairs the checkout;
-    only the texts are stale until the next write or boot setup.
-3.  `systemctl daemon-reload`.
+    the old root copy keeps making the checkout private on every root run and boot,
+    undoing the mount change below,
+    and a removal still finds the checkout private.
+3.  Rewrite the installed boot units as root:
+    `sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace`.
+    The mode needs root:
+    as an account it exits 2 and writes nothing.
+    It rewrites only the files whose text differs from this build's plan;
+    on the rehearsed setup that was one file,
+    `/etc/systemd/system/checkout-propagation.service`,
+    whose description changed from private to shared propagation.
+    Omitted:
+    the installed unit files keep the old description until the next rewrite or boot setup;
+    their commands are unchanged,
+    so no mount changes and the next root run still repairs the checkout.
+4.  Reload the manager:
+    `sudo --non-interactive systemctl daemon-reload`.
     This makes the manager read the rewritten files;
     it stops and starts nothing.
     Omitted:
-    the old unit files stay loaded until the next reload or boot;
+    the manager keeps the old unit text loaded until the next reload or boot;
     the running gate and propagation service keep working.
-4.  `sudo --non-interactive mount --make-rshared /home/user/Monochromatic`.
-    This changes the checkout mount and every mounted worktree mount beneath it,
-    about twenty clone mounts,
-    to shared propagation in one call.
+5.  Make the checkout and every mounted clone beneath it shared:
+    `sudo --non-interactive mount --make-rshared /home/user/Monochromatic`.
+    This changes one mount subtree,
+    the checkout and about twenty clone mounts,
+    in one call.
     No file changes,
-    no mount moves,
+    no mount moves
     and no worktree is removed;
     each mounted worktree keeps working.
     New namespaces and programs restarted after this receive copies that follow the host's unmounts;
-    a program already running with an old private copy keeps that copy until it is restarted,
-    so a removal blocked by it still names that holder.
+    a program already running with an old private copy keeps that copy until it is restarted.
     Omitted:
     the next root run's propagation step makes the checkout shared by itself,
-    and the next boot does too;
-    old clone mounts stay private until remounted,
-    and old copies in running programs keep stopping their removals until the program restarts or the machine reboots.
+    and the next boot does too,
+    but the clone mounts already beneath it stay private until they are remounted or the machine reboots,
+    and old copies in running programs keep stopping their removals until the program restarts.
+
+Way back from the finished state,
+with the old copy saved by the replace above:
+
+```bash
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+handler=/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
+old=/usr/libexec/monochromatic-git-policy-cli/.provider-before-0.6.1-alpha.110
+exchange=/usr/libexec/monochromatic-git-policy-cli/.exchange-restore-0.6.1-alpha.106
+sudo --non-interactive install --mode=0755 --owner=root --group=root "$old" "$exchange"
+sudo --non-interactive cmp "$old" "$exchange"
+sudo --non-interactive mv --force "$exchange" "$handler"
+"$handler" monochromatic-git-policy-cli zfs-root --version
+sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace
+sudo --non-interactive systemctl daemon-reload
+sudo --non-interactive mount --make-rprivate /home/user/Monochromatic
+```
+
+In the guest rehearsal the way back restored the old five unit files byte for byte,
+made the checkout and its clones private,
+and left every remaining worktree answering with its uncommitted work intact.
+
+The rehearsal ran on 2026-12-17 in a throwaway Ubuntu 24.04 guest with OpenZFS 2.4.4
+against the published `0.6.1-alpha.106` and `0.6.1-alpha.110` archives,
+and its verdict was `SAFE`.
+The four commands left the checkout and every mounted clone shared while the worktrees kept working.
+`write-boot-units --replace` as `ubuntu` exited 2 and wrote nothing,
+and as root it changed only `/etc/systemd/system/checkout-propagation.service`.
+The reboot kept the new root copy,
+the shared mounts,
+and the dirty worktree's uncommitted work,
+and a new worktree added afterwards mounted shared.
+The guest needed the source-built ZED's own zedlet folder and a user-cache pin;
+the workstation's packaged ZED reads `/etc/zfs/zed.d`
+and its cache pin is already recorded.

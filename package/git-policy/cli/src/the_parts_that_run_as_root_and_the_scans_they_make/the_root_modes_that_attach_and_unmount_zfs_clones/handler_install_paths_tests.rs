@@ -42,6 +42,15 @@ fn the_root_mode_path_is_the_designed_one() {
     );
 }
 
+/// The old-root-copy sentence names the same install path this build installs to.
+#[test]
+fn the_sentence_names_the_one_install_path() {
+    assert_eq!(
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::installed_root_copy_version::ROOT_COPY_PATH,
+        ROOT_MODE_INSTALL_PATH
+    );
+}
+
 /// The ZED entry is the history event the design names,
 /// and ZED only runs a file whose name starts with `history_event-`.
 #[test]

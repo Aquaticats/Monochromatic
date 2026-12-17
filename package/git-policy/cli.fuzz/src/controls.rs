@@ -530,6 +530,21 @@ impl RepositoryFacts for FixedFacts {
         return Ok(self.location.clone());
     }
 
+    /// What:
+    ///  Answer that the fuzzed checkout is detached,
+    ///  so the main-only version policy plans nothing.
+    /// Why:
+    ///  These controls drive the wrapper's other policies;
+    ///  a branch fact is needed by the trait and a detached checkout keeps the fuzzer's cases unchanged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// headReference() { return undefined; }
+    /// ```
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        return Ok(None);
+    }
+
     fn index_vs_head(&mut self) -> Result<IndexVsHead, String> {
         return Ok(self.index);
     }

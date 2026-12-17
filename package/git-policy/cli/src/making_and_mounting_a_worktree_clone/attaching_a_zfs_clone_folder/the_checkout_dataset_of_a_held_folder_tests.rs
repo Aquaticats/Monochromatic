@@ -45,17 +45,17 @@ fn the_dataset_must_be_mounted_at_the_checkout() {
     let canonical = Path::new(CHECKOUT);
     let mut mount = checkout_mount("/", " shared:7");
     assert_eq!(
-        source_of_checkout(&mount, canonical).expect("shared ZFS mount"),
+        source_of_checkout(&mount, canonical, None).expect("shared ZFS mount"),
         Some(DATASET)
     );
     assert_eq!(
-        source_of_checkout(&mount, &canonical.join("child")).expect("another folder"),
+        source_of_checkout(&mount, &canonical.join("child"), None).expect("another folder"),
         None
     );
-    assert!(source_of_checkout(&checkout_mount("/child", " shared:7"), canonical).is_err());
+    assert!(source_of_checkout(&checkout_mount("/child", " shared:7"), canonical, None).is_err());
     mount.filesystem_type = String::from("btrfs");
     assert_eq!(
-        source_of_checkout(&mount, canonical).expect("another filesystem"),
+        source_of_checkout(&mount, canonical, None).expect("another filesystem"),
         None
     );
 }
@@ -67,7 +67,7 @@ fn only_a_shared_mount_can_supply_a_checkout_guid() {
     for propagation in ["", " master:7", " unbindable"] {
         let mount = checkout_mount("/", propagation);
         assert_eq!(mount.optional_fields.join(" "), propagation.trim());
-        let error = source_of_checkout(&mount, Path::new(CHECKOUT))
+        let error = source_of_checkout(&mount, Path::new(CHECKOUT), None)
             .expect_err("a non-shared mount must never supply a checkout proof");
         let said = refused_mount(Path::new(CHECKOUT), &error).message();
         assert_eq!(said.matches(CHECKOUT).count(), 1);
@@ -80,8 +80,26 @@ fn only_a_shared_mount_can_supply_a_checkout_guid() {
     }
     let both: MountFacts = checkout_mount("/", " shared:9 master:7");
     assert_eq!(
-        source_of_checkout(&both, Path::new(CHECKOUT))
+        source_of_checkout(&both, Path::new(CHECKOUT), None)
             .expect("shared and slave still counts shared"),
         Some(DATASET)
     );
+}
+
+/// A private checkout refused while root's copy is old carries the changeover sentence.
+#[test]
+fn an_old_root_copy_gives_the_changeover_sentence() {
+    let mount: MountFacts = checkout_mount("/", "");
+    let error = source_of_checkout(
+        &mount,
+        Path::new(CHECKOUT),
+        Some("monochromatic-git-policy-cli zfs-root 0.6.1-alpha.106"),
+    )
+    .expect_err("a private checkout refuses");
+    let said: String = refused_mount(Path::new(CHECKOUT), &error).message();
+    assert!(said.contains("0.6.1-alpha.106"), "{said}");
+    assert!(said.contains("install --mode=0755"), "{said}");
+    assert!(said.contains("write-boot-units --checkout"), "{said}");
+    assert!(said.contains("mount --make-rshared"), "{said}");
+    assert!(!said.contains("--make-shared"), "{said}");
 }

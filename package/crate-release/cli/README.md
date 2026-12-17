@@ -376,6 +376,16 @@ mise run //package/forbidden-strings/cli:release:wait -- <run URL or id> 0.6.1
 The git-policy wrapper has the same two tasks under the names `native:release` and `native:release:wait`.
 `mise run //package/crate-release/cli:release -- --crate <name> ...` does the same for any crate in the registry.
 
+Release crates one after the other when one depends on the other,
+directly or through a lockfile one of them refreshes.
+Each release commits its version bump to `main`,
+and that commit changes a path the other release watches,
+so the run that pushes second stops with `PUSH REFUSED`
+and names the paths (section "A branch that moves during the release").
+Start the next release when the release run of the one before has ended;
+the bump of a crate also raises the pins of the crates in this repository that depend on it.
+Crates that share no path can be released side by side.
+
 ## The registry
 
 `releasable-crates.json` is an object of crates by their crates.io name,
