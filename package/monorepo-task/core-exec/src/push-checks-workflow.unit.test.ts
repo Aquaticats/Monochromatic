@@ -1316,6 +1316,69 @@ await describe({
       ],
     },),
     //endregion The heavy jobs' conditions
+    //region The small Linux host-evidence checks share one job
+    describe({
+      name: 'the four small Linux host-evidence checks',
+      children: [
+        it({
+          name: 'share one Linux job with one checkout and setup, and each keeps its own plan guard, step and record',
+          fn: async () => {
+            /**
+             The four checks of the former env-local-json, fs-id and readonly-semantic-bridge Linux jobs.
+             */
+            const ids = [
+              'env-local-json-host',
+              'env-local-json-container',
+              'fs-id-linux',
+              'semantic-bridge-linux',
+            ];
+            /**
+             The job they run in.
+             */
+            const job = jobOf({ id: 'host-evidence-linux', },);
+            /**
+             What the job starts on.
+             */
+            const guard = valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'if',
+            },);
+            for (const id of ids) {
+              /**
+               The catalogue's check of this id.
+               */
+              const check = CHECK_CATALOGUE.find(function isThis(candidate: PushCheck,): boolean {
+                return candidate.id === id;
+              },);
+              expect(check?.job,).toBe('host-evidence-linux',);
+              expect(guard,).toContain(`needs.quick.outputs.check-${id}-runs == 'true'`,);
+              /**
+               Every record step of this check in the shared job.
+               */
+              const records = recordStepsOf({ job, },)
+                .filter(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
+                  return candidate.check.id === id;
+                },);
+              expect(records.length,).toBeGreaterThan(0,);
+              for (const record of records) {
+                /**
+                 What the record step runs under.
+                 */
+                const condition = record.step.fields.get('if',) ?? '';
+                expect(condition,).toContain(`check-${id}-record == 'on-success'`,);
+                expect(condition,).toContain(`check-${id}-runs == 'true'`,);
+                expect(condition,).toContain(`steps.${id}.outcome == 'success'`,);
+              }
+            }
+            for (const oldId of ['env-local-json-host', 'env-local-json-container', 'fs-id-linux', 'semantic-bridge-linux']) {
+              expect(JOBS.some(function isOldJob(candidate: WorkflowJob,): boolean {
+                return candidate.id === oldId;
+              },),).toBe(false,);
+            }
+          },
+        },),
+      ],
+    },),
     //region The setup only the heavy jobs need
     describe({
       name: 'the setup that only the heavy jobs need',

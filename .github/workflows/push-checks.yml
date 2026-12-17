@@ -743,17 +743,28 @@ jobs:
         with:
           path: .cache/cargo-shadow
           key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
-  semantic-bridge-linux:
-    name: readonly semantic bridge host evidence (linux)
+  host-evidence-linux:
+    name: Linux host evidence checks
     needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-semantic-bridge-linux-runs == 'true') }}
+# The four small Linux host-evidence checks share one checkout and one setup, and keep one record each: any one of them
+# selects this job, each check step starts only on its own plan answer, and each record step follows its own outcome.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-host-runs == 'true' || needs.quick.outputs.check-env-local-json-container-runs == 'true' || needs.quick.outputs.check-fs-id-linux-runs == 'true' || needs.quick.outputs.check-semantic-bridge-linux-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: ${{ github.workflow }}-semantic-bridge-linux-${{ github.event_name }}-${{ github.ref }}
+      group: ${{ github.workflow }}-host-evidence-linux-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: false
     outputs:
+      env-local-json-host-outcome: ${{ steps.env-local-json-host.outcome }}
+      env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
+      fs-id-linux-outcome: ${{ steps.fs-id-linux.outcome }}
       semantic-bridge-linux-outcome: ${{ steps.semantic-bridge-linux.outcome }}
+    env:
+      # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
+      # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
+      # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
+      # to leave it out.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -761,8 +772,22 @@ jobs:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
+      - name: Install age
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age
+      - name: Install sops
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        run: |
+          curl -fsSL https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 --output /usr/local/bin/sops
+          sudo chmod +x /usr/local/bin/sops
+      - name: Verify podman
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
+        run: podman --version
       - name: run the readonly semantic bridge host evidence on linux
         id: semantic-bridge-linux
+        if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' }}
         continue-on-error: true
         env:
           TASKS: |
@@ -773,6 +798,44 @@ jobs:
       - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' && steps.semantic-bridge-linux.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on linux at this commit
+      - name: run the filesystem identity host evidence on linux
+        id: fs-id-linux
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-runs == 'true' }}
+        continue-on-error: true
+        run: node package/fs-id/core/src/host-evidence.ts
+      - name: record fs-id-linux ci-push-checks-fs-id-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
+        run: echo The filesystem identity host evidence passed on linux at this commit
+      - name: run the env-local-json reader tests against real sops and age
+        id: env-local-json-host
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/test-harness/core-matrix:test
+            //package/env-local-json/core:build
+            //package/env-local-json/core:test:unit
+            //package/search-fetch/core:build
+            //package/search-fetch/core:test:unit
+            //package/search-fetch/mcp:buildAndTest
+            //package/search-fetch/pi-plugin:verify:extension
+            //package/search-fetch/cli:buildAndTest
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-record == 'on-success' && needs.quick.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}
+        run: echo The env-local-json reader passed against real sops and age at this commit
+      - name: run the env-local-json reader container matrix
+        id: env-local-json-container
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/env-local-json/core:build
+            //package/env-local-json/core:test:container
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
+        run: echo The env-local-json reader container matrix passed at this commit
   semantic-bridge-macos:
     name: readonly semantic bridge host evidence (macos)
     needs: quick
@@ -833,31 +896,6 @@ jobs:
       - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on windows at this commit
-  fs-id-linux:
-    name: filesystem identity host evidence (linux)
-    needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-linux-runs == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-fs-id-linux-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
-    outputs:
-      fs-id-linux-outcome: ${{ steps.fs-id-linux.outcome }}
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-      - name: run the filesystem identity host evidence on linux
-        id: fs-id-linux
-        continue-on-error: true
-        run: node package/fs-id/core/src/host-evidence.ts
-      - name: record fs-id-linux ci-push-checks-fs-id-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
-        run: echo The filesystem identity host evidence passed on linux at this commit
   fs-id-macos:
     name: filesystem identity host evidence (macos)
     needs: quick
@@ -911,98 +949,15 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
-  env-local-json-host:
-    name: env-local-json reader against real sops and age
-    needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-host-runs == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-env-local-json-host-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
-    outputs:
-      env-local-json-host-outcome: ${{ steps.env-local-json-host.outcome }}
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-      - name: Install age
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends age
-      - name: Install sops
-        run: |
-          curl -fsSL https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 --output /usr/local/bin/sops
-          sudo chmod +x /usr/local/bin/sops
-      - name: run the env-local-json reader tests against real sops and age
-        id: env-local-json-host
-        continue-on-error: true
-        env:
-          TASKS: |
-            //package/test-harness/core-matrix:test
-            //package/env-local-json/core:build
-            //package/env-local-json/core:test:unit
-            //package/search-fetch/core:build
-            //package/search-fetch/core:test:unit
-            //package/search-fetch/mcp:buildAndTest
-            //package/search-fetch/pi-plugin:verify:extension
-            //package/search-fetch/cli:buildAndTest
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-record == 'on-success' && needs.quick.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}
-        run: echo The env-local-json reader passed against real sops and age at this commit
-  env-local-json-container:
-    name: env-local-json reader container matrix
-    needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-container-runs == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-env-local-json-container-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
-    outputs:
-      env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
-    env:
-      # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
-      # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
-      # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
-      # to leave it out.
-      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-      - name: Verify podman
-        run: podman --version
-      - name: run the env-local-json reader container matrix
-        id: env-local-json-container
-        continue-on-error: true
-        env:
-          TASKS: |
-            //package/env-local-json/core:build
-            //package/env-local-json/core:test:container
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
-        run: echo The env-local-json reader container matrix passed at this commit
   status:
     name: one status for this commit
     needs:
       - quick
       - oxlint-packages
-      - env-local-json-container
-      - env-local-json-host
-      - fs-id-linux
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
-      - semantic-bridge-linux
+      - host-evidence-linux
       - semantic-bridge-macos
       - semantic-bridge-windows
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, and
@@ -1031,20 +986,14 @@ jobs:
           QUICK_RESULT: ${{ needs.quick.result }}
           OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}
           OXLINT_PACKAGES_OUTPUTS: ${{ toJSON(needs.oxlint-packages.outputs) }}
-          ENV_LOCAL_JSON_CONTAINER_RESULT: ${{ needs.env-local-json-container.result }}
-          ENV_LOCAL_JSON_CONTAINER_OUTPUTS: ${{ toJSON(needs.env-local-json-container.outputs) }}
-          ENV_LOCAL_JSON_HOST_RESULT: ${{ needs.env-local-json-host.result }}
-          ENV_LOCAL_JSON_HOST_OUTPUTS: ${{ toJSON(needs.env-local-json-host.outputs) }}
-          FS_ID_LINUX_RESULT: ${{ needs.fs-id-linux.result }}
-          FS_ID_LINUX_OUTPUTS: ${{ toJSON(needs.fs-id-linux.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}
           FS_ID_WINDOWS_OUTPUTS: ${{ toJSON(needs.fs-id-windows.outputs) }}
           HEAVY_LINUX_RESULT: ${{ needs.heavy-linux.result }}
           HEAVY_LINUX_OUTPUTS: ${{ toJSON(needs.heavy-linux.outputs) }}
-          SEMANTIC_BRIDGE_LINUX_RESULT: ${{ needs.semantic-bridge-linux.result }}
-          SEMANTIC_BRIDGE_LINUX_OUTPUTS: ${{ toJSON(needs.semantic-bridge-linux.outputs) }}
+          HOST_EVIDENCE_LINUX_RESULT: ${{ needs.host-evidence-linux.result }}
+          HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}
