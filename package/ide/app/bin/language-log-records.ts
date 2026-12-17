@@ -250,14 +250,14 @@ export function isServerStandardErrorLine(line: string): boolean {
   return someHelixTransportTail(
     line,
     tail => {
-    if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
-    const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
-    if (!quoted.endsWith('"')) return false;
-    for (let index = 0; index < (quoted.length - 1); index += 1) {
-      if (isLineTerminator(quoted.charCodeAt(index))) return false;
+      if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
+      const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
+      if (!quoted.endsWith('"')) return false;
+      for (let index = 0; index < (quoted.length - 1); index += 1) {
+        if (isLineTerminator(quoted.charCodeAt(index))) return false;
+      }
+      return true;
     }
-    return true;
-  }
   );
 }
 
@@ -308,12 +308,12 @@ export function isMootErrorAnswer(line: string): boolean {
   return someHelixTransportTail(
     line,
     tail => {
-    if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
-    const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
-    const digit = afterWording.slice(0, 1);
-    if ((digit !== '0') && (digit !== '1')) return false;
-    return afterWording.slice(1)
-      .startsWith(MOOT_ERROR_ANSWER_REST);
-  }
+      if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
+      const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
+      const digit = afterWording.slice(0, 1);
+      if ((digit !== '0') && (digit !== '1')) return false;
+      return afterWording.slice(1)
+        .startsWith(MOOT_ERROR_ANSWER_REST);
+    }
   );
 }

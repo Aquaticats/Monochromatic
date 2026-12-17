@@ -68,9 +68,9 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(
   mkdtempSync(join(
-  privateRoot,
-  'ide-server-watches-'
-)),
+    privateRoot,
+    'ide-server-watches-'
+  )),
 );
 const results = join(
   base,
@@ -132,9 +132,9 @@ function filler(root: string): void {
     relative: 'target/debug/build/dep-'
       + String(index)
         .padStart(
-    4,
-    '0'
-  )
+        4,
+        '0'
+        )
       + '/out'
   });
   for (let index = 0; index < 256; index++) folder({
@@ -142,9 +142,9 @@ function filler(root: string): void {
     relative: '.git/objects/'
       + index.toString(16)
         .padStart(
-    2,
-    '0'
-  )
+        2,
+        '0'
+        )
   });
   folder({
     root,
@@ -162,9 +162,9 @@ for (let crate = 0; crate < 40; crate++) {
   const name = 'c'
     + String(crate)
       .padStart(
-    3,
-    '0'
-  );
+      3,
+      '0'
+      );
   crates.push(name);
   write({
     root: rust,
@@ -173,7 +173,7 @@ for (let crate = 0; crate < 40; crate++) {
     text: [
       '[package]',
       'name = "' + name
-      + '"',
+        + '"',
       'version = "0.1.0"',
       'edition = "2024"',
       ''
@@ -184,9 +184,9 @@ for (let crate = 0; crate < 40; crate++) {
     const moduleName = 'm'
       + String(module)
         .padStart(
-      2,
-      '0'
-    );
+        2,
+        '0'
+        );
     modules.push('pub mod ' + moduleName
       + ';');
     write({
@@ -218,9 +218,9 @@ for (let pkg = 0; pkg < 1_000; pkg++) folder({
   relative: 'crates/c000/node_modules/pkg-'
     + String(pkg)
       .padStart(
-  4,
-  '0'
-)
+      4,
+      '0'
+      )
     + '/lib'
 });
 write({
@@ -230,9 +230,9 @@ write({
     '[workspace]',
     'resolver = "3"',
     'members = ['
-    + crates.map(name => '"crates/' + name + '"')
-      .join(', ')
-    + ']',
+      + crates.map(name => '"crates/' + name + '"')
+        .join(', ')
+      + ']',
     ''
   ].join('\n')
 });
@@ -246,7 +246,7 @@ write({
     'version = 4',
     '',
     ...crates.flatMap(name => ['[[package]]', 'name = "' + name
-    + '"', 'version = "0.1.0"', ''])
+      + '"', 'version = "0.1.0"', ''])
   ].join('\n')
 });
 filler(rust);
@@ -260,27 +260,27 @@ write({
   root: ts,
   relative: 'package.json',
   text: JSON.stringify(
-  { name: 'watch-ts', private: true, type: 'module' },
-  null,
-  2
-) + '\n'
+    { name: 'watch-ts', private: true, type: 'module' },
+    null,
+    2
+  ) + '\n'
 });
 write({
   root: ts,
   relative: 'tsconfig.json',
   text: JSON.stringify(
-  { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
-  null,
-  2
-) + '\n'
+    { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
+    null,
+    2
+  ) + '\n'
 });
 for (let pkg = 0; pkg < 3_000; pkg++) {
   const name = 'pkg-'
     + String(pkg)
       .padStart(
-    4,
-    '0'
-  );
+      4,
+      '0'
+      );
   write({
     root: ts,
     relative: 'node_modules/' + name
@@ -304,23 +304,23 @@ for (let group = 0; group < 40; group++) {
     const pkg = 'pkg-'
       + String((group * 25) + file)
         .padStart(
-      4,
-      '0'
-    );
+        4,
+        '0'
+        );
     write({
       root: ts,
       relative: 'src/g'
         + String(group)
           .padStart(
-      2,
-      '0'
-    )
+          2,
+          '0'
+          )
         + '/f'
         + String(file)
           .padStart(
-      2,
-      '0'
-    )
+          2,
+          '0'
+          )
         + '.ts',
       text: 'import { value } from "' + pkg
         + '";\nexport const doubled: number = value * 2;\n'
@@ -449,16 +449,16 @@ function descendants(root: number | undefined): WatchRow[] {
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   XDG_CACHE_HOME: join(
-  base,
-  'app-cache'
-)
+    base,
+    'app-cache'
+  )
 };
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
 const selected = process.env
   .SERVER_WATCH_CASES ? new Set(process.env
-  .SERVER_WATCH_CASES
-  .split(',')) : undefined;
+    .SERVER_WATCH_CASES
+    .split(',')) : undefined;
 // Each change replaces the imported file's content; the next case writes the original back first.
 // rust-analyzer's own analysis reports a call with the wrong number of arguments (mismatched-arg-count);
 // `cargo check` runs only on save, so it is turned off here and cannot report the change by coincidence.
@@ -519,21 +519,21 @@ const allCases: WatchCase[] = [
   },
   ...(process.env
     .SERVER_WATCH_BEFORE_BINARY ? [
-    {
-      name: 'rust-before',
-      project: rust,
-      file: 'crates/c000/src/lib.rs',
-      binary: process.env
-        .SERVER_WATCH_BEFORE_BINARY
-    },
-    {
-      name: 'typescript-before',
-      project: ts,
-      file: 'src/g00/f00.ts',
-      binary: process.env
-        .SERVER_WATCH_BEFORE_BINARY
-    },
-  ] : []),
+      {
+        name: 'rust-before',
+        project: rust,
+        file: 'crates/c000/src/lib.rs',
+        binary: process.env
+          .SERVER_WATCH_BEFORE_BINARY
+      },
+      {
+        name: 'typescript-before',
+        project: ts,
+        file: 'src/g00/f00.ts',
+        binary: process.env
+          .SERVER_WATCH_BEFORE_BINARY
+      },
+    ] : []),
 ];
 // SERVER_WATCH_ROUNDS repeats the selected cases in order, so two cases alternate and runs of one case can be compared.
 const rounds = Number(process.env
@@ -751,12 +751,12 @@ for (const item of cases) {
     .on(
     'data',
     chunk => { stdout += chunk; }
-  );
+    );
   run.stderr
     .on(
     'data',
     chunk => { stderr += chunk; }
-  );
+    );
   const done = once(
     run,
     'exit'

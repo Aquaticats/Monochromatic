@@ -47,44 +47,44 @@ for (const scheme of [
   const env = sessionEnvironment({ directory });
   await captureSession(
     {
-    application,
-    project,
-    file: 'sample.rs',
-    scheme,
-    size: '1100x660',
-    directory,
-    env,
-    logPath: join(output, 'session-' + scheme
-      + '.log'),
-    ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-  },
+      application,
+      project,
+      file: 'sample.rs',
+      scheme,
+      size: '1100x660',
+      directory,
+      env,
+      logPath: join(output, 'session-' + scheme
+        + '.log'),
+      ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
+    },
     async control => {
-    await wait(4_000);
-    await settleScreenshot({
-      control,
-      path: join(output, 'wrap-' + scheme
-        + '.png')
-    });
+      await wait(4_000);
+      await settleScreenshot({
+        control,
+        path: join(output, 'wrap-' + scheme
+          + '.png')
+      });
     // Select from the middle of the first long row to the middle of the third long line, across wrapped rows, with a click and a Shift+click.
-    console.log(await control('click 400 56'));
-    await wait(700);
-    await settleScreenshot({
-      control,
-      path: join(output, 'wrap-' + scheme
-        + '-click.png')
-    });
-    await control('key shift press');
-    await wait(200);
-    console.log(await control('click 520 230'));
-    await wait(300);
-    await control('key shift release');
-    await wait(500);
-    await settleScreenshot({
-      control,
-      path: join(output, 'wrap-' + scheme
-        + '-selection.png')
-    });
-  }
+      console.log(await control('click 400 56'));
+      await wait(700);
+      await settleScreenshot({
+        control,
+        path: join(output, 'wrap-' + scheme
+          + '-click.png')
+      });
+      await control('key shift press');
+      await wait(200);
+      console.log(await control('click 520 230'));
+      await wait(300);
+      await control('key shift release');
+      await wait(500);
+      await settleScreenshot({
+        control,
+        path: join(output, 'wrap-' + scheme
+          + '-selection.png')
+      });
+    }
   );
 }
 console.log('done');

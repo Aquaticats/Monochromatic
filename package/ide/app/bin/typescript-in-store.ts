@@ -74,9 +74,9 @@ function packageInStore({
   });
   const contents = entriesOf({
     directory: join(
-    holder,
-    versions[0] ?? ''
-  ),
+      holder,
+      versions[0] ?? ''
+    ),
     store,
     name,
     step: 'content'

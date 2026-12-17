@@ -29,10 +29,10 @@ const configuredDataHome = process.env
   .XDG_DATA_HOME
   ?? '';
 const dataHome = isAbsolute(configuredDataHome) ? configuredDataHome : join(
-      home,
-      '.local',
-      'share'
-    );
+  home,
+  '.local',
+  'share'
+);
 const executable = resolve(process.argv[2] ?? 'dist/monochromatic-ide');
 const entry = resolve('share/applications/monochromatic.ide.desktop');
 if ((!existsSync(executable)) || (!statSync(executable)
@@ -135,7 +135,7 @@ const refresh = spawnSync(
 );
 if ((refresh.error !== undefined) && ('code' in refresh.error)
   && (refresh.error.code
-  === 'ENOENT')) console.log(`update-desktop-database is not installed; the MIME cache of ${  applications  } was not refreshed`);
+    === 'ENOENT')) console.log(`update-desktop-database is not installed; the MIME cache of ${  applications  } was not refreshed`);
 else if (refresh.status !== 0) throw new Error(`update-desktop-database ${  applications  } failed: ${  refresh.stderr
   || refresh.error
     ?.message}`);

@@ -46,7 +46,7 @@ function disposable({
   const path = realpathSync(value);
   if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
     .isDirectory())) throw new Error(name + ' must be a disposable directory below '
-    + privateRoot);
+      + privateRoot);
   return path;
 }
 const caches = {
@@ -58,10 +58,10 @@ const caches = {
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
 const cargoHome = process.env
   .usage_cargo ? disposable({
-  name: 'the Cargo home copy',
-  value: process.env
-    .usage_cargo
-}) : 'ide-cargo';
+    name: 'the Cargo home copy',
+    value: process.env
+      .usage_cargo
+  }) : 'ide-cargo';
 const runs = Number(process.env
   .usage_runs
   ?? '3');
@@ -175,9 +175,9 @@ pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navi
 );
 replaceOne({
   path: join(
-  sources.viewport,
-  'src/native/navigation/tick.rs'
-),
+    sources.viewport,
+    'src/native/navigation/tick.rs'
+  ),
   before: '    watch::update(source, &mut navigation);\n',
   after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n'
 });
@@ -203,7 +203,7 @@ for (let run = 1; run <= runs; run++) {
       .slice(
       0,
       3
-    )
+      )
       .join(' ');
     const result = spawnSync(
       'podman',
@@ -260,9 +260,9 @@ for (let run = 1; run <= runs; run++) {
       + scope
       + ' scope failed; inspect '
       + join(
-      artifact,
-      scope + '-run-' + run + '.log'
-    ));
+        artifact,
+        scope + '-run-' + run + '.log'
+      ));
     const line = output.split('\n')
       .find(text => text.startsWith('{"case":"watch-scope"'));
     if (line === undefined) throw new Error('Run ' + run
@@ -270,9 +270,9 @@ for (let run = 1; run <= runs; run++) {
       + scope
       + ' scope printed no watch-scope record; inspect '
       + join(
-      artifact,
-      scope + '-run-' + run + '.log'
-    ));
+        artifact,
+        scope + '-run-' + run + '.log'
+      ));
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms
       .filter(value => value > 0)
@@ -297,8 +297,8 @@ for (let run = 1; run <= runs; run++) {
       'load=' + load,
       'watches=' + measured.kernel_watches,
       'fresh=' + measured.fresh_at_reveal
-      + '/'
-      + measured.trials,
+        + '/'
+        + measured.trials,
       'stale_median=' + staleMedian,
       'stale_max=' + (stale.at(-1) ?? 0)
     ].join(' '));

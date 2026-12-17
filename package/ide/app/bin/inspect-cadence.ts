@@ -121,7 +121,7 @@ const scrollDelta = whole({
 });
 if ((!process.env
   .usage_project) || (!process.env
-  .usage_file)) throw new Error('Name the project directory and the file in it');
+    .usage_file)) throw new Error('Name the project directory and the file in it');
 // endregion
 
 // region disposable inputs
@@ -216,12 +216,12 @@ function control(line: string): Promise<string> { return new Promise((
   connection.on(
     'data',
     chunk => {
-    reply += chunk;
-    if (reply.includes('\n')) {
-      connection.end();
-      resolveReply(reply.trim());
+      reply += chunk;
+      if (reply.includes('\n')) {
+        connection.end();
+        resolveReply(reply.trim());
+      }
     }
-  }
   );
   connection.write(line + '\n');
 }) }
@@ -387,9 +387,9 @@ const names = readdirSync(framesDirectory)
   .sort();
 const hashes = names.map(name => frameHash(
   readFileSync(join(
-  framesDirectory,
-  name
-)),
+    framesDirectory,
+    name
+  )),
 ));
 const window = inputWindow({
   offsetMs: run.offsetMs,
@@ -401,12 +401,12 @@ const cadence = analyzeCadence({
 });
 if (!process.env
   .IDE_CADENCE_KEEP_FRAMES) rmSync(
-  framesDirectory,
-  {
-    recursive: true,
-    force: true
-  }
-);
+    framesDirectory,
+    {
+      recursive: true,
+      force: true
+    }
+  );
 writeFileSync(
   join(artifact, 'hashes.json'),
   JSON.stringify(hashes)

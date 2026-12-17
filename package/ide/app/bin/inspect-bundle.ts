@@ -73,8 +73,8 @@ const names = [
 ];
 const only = process.env
   .usage_only ? new Set(process.env
-  .usage_only
-  .split(',')) : undefined;
+    .usage_only
+    .split(',')) : undefined;
 for (const name of only ?? []) if (!names.includes(name)) throw new Error('Unknown check name ' + name
   + '; the checks are '
   + names.join(', '));
@@ -110,9 +110,9 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const artifact = realpathSync(
   mkdtempSync(join(
-  privateRoot,
-  'ide-bundle-check-'
-)),
+    privateRoot,
+    'ide-bundle-check-'
+  )),
 );
 console.log('BUNDLE_CHECK_ARTIFACT=' + artifact);
 console.log('BUNDLE_CHECK_FILE=' + executable);
@@ -178,13 +178,13 @@ function expectedFiles(): [
     string
   ][] = [
     ['runtime/manifest.json', join(
-    runtime,
-    'manifest.json'
-  )],
+      runtime,
+      'manifest.json'
+    )],
     ['runtime/Helix-LICENSE', join(
-    runtime,
-    'Helix-LICENSE'
-  )]
+      runtime,
+      'Helix-LICENSE'
+    )]
   ];
   for (const relative of filesBelow(join(
     runtime,
@@ -192,10 +192,10 @@ function expectedFiles(): [
   ))) files.push([
     'runtime/queries/' + relative,
     join(
-    runtime,
-    'queries',
-    relative
-  )
+      runtime,
+      'queries',
+      relative
+    )
   ]);
   for (const library of libraries) {
     const name = library.slice(
@@ -205,10 +205,10 @@ function expectedFiles(): [
     files.push([
       'runtime/grammars/' + library,
       join(
-      runtime,
-      'grammars',
-      library
-    )
+        runtime,
+        'grammars',
+        library
+      )
     ]);
     for (const relative of filesBelow(join(
       runtime,
@@ -216,14 +216,14 @@ function expectedFiles(): [
       name
     ))) files.push([
       'runtime/licenses/' + name
-      + '/'
-      + relative,
+        + '/'
+        + relative,
       join(
-      runtime,
-      'licenses',
-      name,
-      relative
-    )
+        runtime,
+        'licenses',
+        name,
+        relative
+      )
     ]);
   }
   for (const relative of filesBelow(join(
@@ -232,10 +232,10 @@ function expectedFiles(): [
   ))) files.push([
     'LICENSES/' + relative,
     join(
-    source,
-    'LICENSES',
-    relative
-  )
+      source,
+      'LICENSES',
+      relative
+    )
   ]);
   for (const notice of [
     'Inter-LICENSE.txt',
@@ -243,11 +243,11 @@ function expectedFiles(): [
   ]) files.push([
     'LICENSES/font/' + notice,
     join(
-    source,
-    'asset',
-    'font',
-    notice
-  )
+      source,
+      'asset',
+      'font',
+      notice
+    )
   ]);
   files.push([
     'LICENSES/crates.json',
@@ -286,9 +286,9 @@ const checks: Record<string, Check> = {
     demand({
       condition: binary()
         .subarray(
-      0,
-      4
-    )
+        0,
+        4
+        )
         .equals(Buffer.from([
           0x7f,
           0x45,
@@ -315,9 +315,9 @@ const checks: Record<string, Check> = {
         + files.length
         + ' runtime files byte for byte: '
         + missing.slice(
-      0,
-      8
-    )
+          0,
+          8
+        )
           .join(', ')
     });
     const embeddedBytes = files.reduce(
@@ -382,9 +382,9 @@ const checks: Record<string, Check> = {
       });
       demand({
         condition: readFileSync(
-        inputFile(relative),
-        'utf8'
-      )
+          inputFile(relative),
+          'utf8'
+        )
           .includes(phrase),
         message: relative + ' does not contain "'
           + phrase
@@ -397,9 +397,9 @@ const checks: Record<string, Check> = {
     ]) {
       demand({
         condition: hasProjectAuthorsCopyrightLine(readFileSync(
-        inputFile(relative),
-        'utf8'
-      )),
+          inputFile(relative),
+          'utf8'
+        )),
         message: relative + ' lacks its copyright line'
       });
     }
@@ -422,9 +422,9 @@ const checks: Record<string, Check> = {
       });
       const texts = filesBelow(directory)
         .filter(file => statSync(join(
-        directory,
-        file
-      )).size > 0);
+          directory,
+          file
+        )).size > 0);
       demand({
         condition: texts.length > 0,
         message: 'runtime/licenses/' + name
@@ -432,9 +432,9 @@ const checks: Record<string, Check> = {
       });
       demand({
         condition: texts.some(file => mentionsCopyright(readFileSync(
-        join(directory, file),
-        'utf8'
-      ))),
+          join(directory, file),
+          'utf8'
+        ))),
         message: 'runtime/licenses/' + name
           + ' holds no copyright notice'
       });
@@ -450,9 +450,9 @@ const checks: Record<string, Check> = {
         demand({
           condition: isFile(headers)
             && readFileSync(
-          headers,
-          'utf8'
-        )
+              headers,
+              'utf8'
+            )
               .includes('Copyright'),
           message: 'runtime/licenses/' + name
             + ' ships license texts without REUSE-headers.txt copyright lines'
@@ -504,9 +504,9 @@ const checks: Record<string, Check> = {
         + listing.stderr
           .toString('utf8')
           .slice(
-      0,
-      600
-    )
+          0,
+          600
+          )
     });
     demand({
       condition: listing.stderr
@@ -517,9 +517,9 @@ const checks: Record<string, Check> = {
         + listing.stderr
           .toString('utf8')
           .slice(
-      0,
-      600
-    )
+          0,
+          600
+          )
     });
     const printed = listing.stdout
       .toString('utf8');
@@ -538,9 +538,9 @@ const checks: Record<string, Check> = {
       + rule
       + '\n\n'
       + readFileSync(
-      file,
-      'utf8'
-    )));
+        file,
+        'utf8'
+      )));
     demand({
       condition: unprinted.length === 0,
       message: '--licenses does not print in full: '
@@ -678,9 +678,9 @@ async function session({
     XDG_CONFIG_HOME: config,
     XDG_CACHE_HOME: cache,
     XDG_DATA_HOME: join(
-    directory,
-    'data'
-  )
+      directory,
+      'data'
+    )
   };
   for (const key of [
     'HELIX_RUNTIME',
@@ -731,12 +731,12 @@ async function session({
     .on(
     'data',
     chunk => chunks.push(chunk)
-  );
+    );
   child.stderr
     .on(
     'data',
     chunk => chunks.push(chunk)
-  );
+    );
   const output = () => withoutColourSequences(Buffer.concat(chunks)
     .toString());
   const exited = once(
@@ -959,8 +959,8 @@ function keyFolder(cache: string): string {
   const key = keys[0];
   if ((keys.length !== 1) || (key === undefined)
     || (!isRuntimeCacheKeyFolderName(key))) throw new Error('expected one runtime key folder below ' + root
-    + ', found '
-    + JSON.stringify(keys));
+      + ', found '
+      + JSON.stringify(keys));
   return join(
     root,
     key
@@ -1034,10 +1034,10 @@ checks['lone-copy-highlights'] = async () => {
     application,
     cache,
     config: join(
-    artifact,
-    'lone-home',
-    'config'
-  )
+      artifact,
+      'lone-home',
+      'config'
+    )
   });
   const spans = spansOf({
     output,
@@ -1093,9 +1093,9 @@ checks['later-start-reuses-cache'] = async () => {
     application,
     cache,
     config: join(
-    home,
-    'config'
-  )
+      home,
+      'config'
+    )
   });
   spansOf({
     output: first.output,
@@ -1107,9 +1107,9 @@ checks['later-start-reuses-cache'] = async () => {
     application,
     cache,
     config: join(
-    home,
-    'config'
-  )
+      home,
+      'config'
+    )
   });
   const spans = spansOf({
     output: second.output,
@@ -1163,9 +1163,9 @@ checks['damaged-cache-rebuilt'] = async () => {
     application,
     cache,
     config: join(
-    home,
-    'config'
-  )
+      home,
+      'config'
+    )
   });
   spansOf({
     output: first.output,
@@ -1183,9 +1183,9 @@ checks['damaged-cache-rebuilt'] = async () => {
     application,
     cache,
     config: join(
-    home,
-    'config'
-  )
+      home,
+      'config'
+    )
   });
   const spans = spansOf({
     output: second.output,
@@ -1219,9 +1219,9 @@ checks['damaged-cache-rebuilt'] = async () => {
       .split('\n')
       .find(line => line.includes(rewrittenPhrase))
       ?? '').slice(
-    0,
-    300
-  ),
+      0,
+      300
+      ),
     frame: second.frame
   };
 };
@@ -1236,13 +1236,13 @@ checks['shadowing-query-ignored'] = async () => {
     name: 'shadowing-without',
     application,
     cache: join(
-    home,
-    'cache'
-  ),
+      home,
+      'cache'
+    ),
     config: join(
-    home,
-    'config-empty'
-  )
+      home,
+      'config-empty'
+    )
   });
   const without = spansOf({
     output: plainRun.output,
@@ -1268,13 +1268,13 @@ checks['shadowing-query-ignored'] = async () => {
     name: 'shadowing-with',
     application,
     cache: join(
-    home,
-    'cache'
-  ),
+      home,
+      'cache'
+    ),
     config: join(
-    home,
-    'config-shadowing'
-  )
+      home,
+      'config-shadowing'
+    )
   });
   const withQuery = spansOf({
     output: shadowed.output,
@@ -1317,9 +1317,9 @@ checks['concurrent-first-starts'] = async () => {
     application: loneCopy(name + '-copy'),
     cache,
     config: join(
-    home,
-    'config'
-  )
+      home,
+      'config'
+    )
   }) }
   const [left, right] = await Promise.all([
     start('concurrent-left'),
@@ -1327,13 +1327,13 @@ checks['concurrent-first-starts'] = async () => {
   ]);
   const spans = [
     spansOf({
-    output: left.output,
-    what: 'the first concurrent start'
-  }),
+      output: left.output,
+      what: 'the first concurrent start'
+    }),
     spansOf({
-    output: right.output,
-    what: 'the second concurrent start'
-  })
+      output: right.output,
+      what: 'the second concurrent start'
+    })
   ];
   demand({
     condition: readFileSync(cachedSql(cache))
@@ -1380,9 +1380,9 @@ checks['damaged-embedded-part-reported'] = async () => {
   });
   demand({
     condition: bytes.indexOf(
-    library,
-    at + 1
-  ) < 0,
+      library,
+      at + 1
+    ) < 0,
     message: 'sql.so occurs twice in the executable, so the damaged copy would be ambiguous'
   });
   const middle = at + Math.floor(library.length / 2);
@@ -1403,13 +1403,13 @@ checks['damaged-embedded-part-reported'] = async () => {
     name: 'damaged-embedded-session',
     application,
     cache: join(
-    home,
-    'cache'
-  ),
+      home,
+      'cache'
+    ),
     config: join(
-    home,
-    'config'
-  )
+      home,
+      'config'
+    )
   });
   const report = output.split('\n')
     .find(line => line.includes(unavailable));
@@ -1443,9 +1443,9 @@ checks['damaged-embedded-part-reported'] = async () => {
   return {
     report: report.slice(report.indexOf(unavailable))
       .slice(
-    0,
-    400
-  ),
+      0,
+      400
+      ),
     frame
   };
 };
@@ -1553,11 +1553,11 @@ checks['old-cache-folders-removed'] = async () => {
   });
   demand({
     condition: isFile(join(
-    runtimeCache,
-    '0000000000000001',
-    'grammars',
-    'sql.so'
-  )),
+      runtimeCache,
+      '0000000000000001',
+      'grammars',
+      'sql.so'
+    )),
     message: 'the folder used a day ago was removed: ' + JSON.stringify(left)
   });
   const own = left.filter(name => name !== '0000000000000001');
@@ -1636,9 +1636,9 @@ checks['crate-licenses'] = async () => {
       + listing.stderr
         .toString('utf8')
         .slice(
-    0,
-    600
-  )
+        0,
+        600
+        )
   });
   const printed = listing.stdout
     .toString('utf8');
@@ -1684,11 +1684,11 @@ checks['crate-licenses'] = async () => {
       .replaceAll(
       ',',
       ' '
-    ));
+      ));
     const crates: string[] = [];
     for (let at = 0; (at + 1)
       < tokens.length; at += 2) crates.push(tokens[at] + ' '
-      + tokens[at + 1]);
+        + tokens[at + 1]);
     const expected = license.crates
       .map(item => item.name + ' ' + item.version);
     demand({
@@ -1725,9 +1725,9 @@ checks['crate-licenses'] = async () => {
       + linked.length
       + ' linked crates have no license text: '
       + uncovered.slice(
-    0,
-    12
-  )
+        0,
+        12
+      )
         .join(', ')
   });
   const named = new Set<string>(registryCratesNamedIn(binary().toString('latin1'))

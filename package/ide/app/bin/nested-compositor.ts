@@ -89,17 +89,17 @@ export function readVersion(text: string): [
       && (patchEnd > patchStart)) {
       return [
         Number(text.slice(
-        start,
-        majorEnd
-      )),
+          start,
+          majorEnd
+        )),
         Number(text.slice(
-        minorStart,
-        minorEnd
-      )),
+          minorStart,
+          minorEnd
+        )),
         Number(text.slice(
-        patchStart,
-        patchEnd
-      ))
+          patchStart,
+          patchEnd
+        ))
       ];
     }
     start = majorEnd;
@@ -275,9 +275,9 @@ export function sweepSessionLeftovers({
     : readdirSync(runtimeDirectory)
       .filter(name => name.startsWith(prefix))
       .map(name => join(
-      runtimeDirectory,
-      name
-    ));
+        runtimeDirectory,
+        name
+      ));
   const canonicalApplication = existsSync(application) ? realpathSync(application) : application;
   const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
   const found: string[] = [];
@@ -304,7 +304,7 @@ export function sweepSessionLeftovers({
       .slice(
       0,
       160
-    ));
+      ));
     try { process.kill(
       Number(entry),
       'SIGKILL'

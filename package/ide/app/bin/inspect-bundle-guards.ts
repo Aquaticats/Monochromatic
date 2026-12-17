@@ -36,9 +36,9 @@ const runtime = realpathSync(resolve(process.env
   || 'target/release/runtime'));
 const artifact = realpathSync(
   mkdtempSync(join(
-  privateRoot,
-  'ide-bundle-guard-'
-)),
+    privateRoot,
+    'ide-bundle-guard-'
+  )),
 );
 console.log('BUNDLE_GUARD_ARTIFACT=' + artifact);
 
@@ -74,9 +74,9 @@ const cases: GuardCase[] = [
   {
     name: 'executable-bit-cleared',
     damage: copy => chmodSync(
-    copy,
-    0o644
-  ),
+      copy,
+      0o644
+    ),
     checks: [
       'inventory',
       'license-texts'
@@ -86,9 +86,9 @@ const cases: GuardCase[] = [
   {
     name: 'embedded-query-damaged',
     damage: flipInside(join(
-    runtime,
-    'queries/sql/highlights.scm'
-  )),
+      runtime,
+      'queries/sql/highlights.scm'
+    )),
     checks: [
       'inventory',
       'license-texts',
@@ -99,9 +99,9 @@ const cases: GuardCase[] = [
   {
     name: 'embedded-grammar-damaged',
     damage: flipInside(join(
-    runtime,
-    'grammars/sql.so'
-  )),
+      runtime,
+      'grammars/sql.so'
+    )),
     checks: [
       'inventory',
       'license-texts',
@@ -112,9 +112,9 @@ const cases: GuardCase[] = [
   {
     name: 'embedded-grammar-notice-damaged',
     damage: flipInside(join(
-    runtime,
-    'licenses/rust/LICENSE'
-  )),
+      runtime,
+      'licenses/rust/LICENSE'
+    )),
     checks: [
       'inventory',
       'license-texts'
@@ -142,9 +142,9 @@ const cases: GuardCase[] = [
   {
     name: 'embedded-helix-license-damaged',
     damage: flipInside(join(
-    runtime,
-    'Helix-LICENSE'
-  )),
+      runtime,
+      'Helix-LICENSE'
+    )),
     checks: [
       'inventory',
       'license-texts'
@@ -154,11 +154,11 @@ const cases: GuardCase[] = [
   {
     name: 'embedded-crate-licenses-damaged',
     damage: flipInside(resolve(
-    runtime,
-    '..',
-    '..',
-    'crate-licenses.json'
-  )),
+      runtime,
+      '..',
+      '..',
+      'crate-licenses.json'
+    )),
     checks: [
       'inventory',
       'license-texts',
@@ -169,8 +169,8 @@ const cases: GuardCase[] = [
 ];
 const only = process.env
   .usage_only ? new Set(process.env
-  .usage_only
-  .split(',')) : undefined;
+    .usage_only
+    .split(',')) : undefined;
 const selected = only ? cases.filter(item => only.has(item.name)) : cases;
 if (only && (selected.length !== only.size)) throw new Error('Unknown guard name in: '
   + process.env
@@ -282,9 +282,9 @@ for (const item of selected) {
       asExpected,
       detail: record.passed ? undefined : String(record.detail)
         .slice(
-      0,
-      300
-    )
+        0,
+        300
+        )
     };
   });
   const accepted = (status !== 0) && verdicts.every(verdict => verdict.asExpected);

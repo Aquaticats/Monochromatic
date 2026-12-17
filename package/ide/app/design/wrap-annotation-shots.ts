@@ -146,29 +146,29 @@ for (const scheme of [
     };
     await captureSession(
       {
-      application,
-      project,
-      file: 'sample.rs',
-      scheme,
-      size,
-      directory,
-      env,
-      logPath: join(output, 'session-' + scheme
-        + '-'
-        + name
-        + '.log'),
-      ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-    },
-      async control => {
-      await wait(5_000);
-      await settleScreenshot({
-        control,
-        path: join(output, 'wrap-annotations-' + scheme
+        application,
+        project,
+        file: 'sample.rs',
+        scheme,
+        size,
+        directory,
+        env,
+        logPath: join(output, 'session-' + scheme
           + '-'
           + name
-          + '.png')
-      });
-    }
+          + '.log'),
+        ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
+      },
+      async control => {
+        await wait(5_000);
+        await settleScreenshot({
+          control,
+          path: join(output, 'wrap-annotations-' + scheme
+            + '-'
+            + name
+            + '.png')
+        });
+      }
     );
   }
 }

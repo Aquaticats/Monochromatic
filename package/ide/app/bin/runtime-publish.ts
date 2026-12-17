@@ -184,13 +184,13 @@ export function publishTree({
   for (const name of readdirSync(source)) {
     publishTree({
       source: join(
-      source,
-      name
-    ),
+        source,
+        name
+      ),
       destination: join(
-      destination,
-      name
-    )
+        destination,
+        name
+      )
     });
   }
 }
@@ -268,7 +268,7 @@ export async function withExclusiveLock<Result>(
     .on(
     'error',
     () => {}
-  );
+    );
   const failedToStart = async (): Promise<never> => {
     const [error] = await once(
       holder,
@@ -287,8 +287,8 @@ export async function withExclusiveLock<Result>(
   };
   const waiting = setTimeout(
     () => {
-    console.error(`Waiting for another runtime preparation to release ${lockFile}`);
-  },
+      console.error(`Waiting for another runtime preparation to release ${lockFile}`);
+    },
     1_000
   );
   try {

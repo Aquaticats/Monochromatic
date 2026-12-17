@@ -76,7 +76,7 @@ function disposable({
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(what + ' must be a disposable directory below '
-    + privateRoot);
+      + privateRoot);
   return resolved;
 }
 if (!process.env
@@ -88,10 +88,10 @@ const cache = disposable({
 });
 const cargoHome = process.env
   .usage_cargo ? disposable({
-  value: process.env
-    .usage_cargo,
-  what: 'Cargo home copy'
-}) : 'ide-cargo';
+    value: process.env
+      .usage_cargo,
+    what: 'Cargo home copy'
+  }) : 'ide-cargo';
 const seconds = Number(process.env
   .usage_seconds
   ?? 30);
@@ -147,9 +147,9 @@ console.log('LOG_STALL_ARTIFACT='
   + artifact
   + ' load='
   + readFileSync(
-  '/proc/loadavg',
-  'utf8'
-)
+    '/proc/loadavg',
+    'utf8'
+  )
     .trim());
 
 // region builds
@@ -326,13 +326,13 @@ for (const name of [
 ));
 const runtime = [
   join(
-  origin,
-  'target/debug/runtime'
-),
+    origin,
+    'target/debug/runtime'
+  ),
   join(
-  cache,
-  'debug/runtime'
-)
+    cache,
+    'debug/runtime'
+  )
 ].find(existsSync);
 // The private font cache is built once before the first session; otherwise the first window waits for it
 // (38 s once at a load average of 90) and the two variants would start under different conditions.
@@ -452,17 +452,17 @@ async function session(variant: Variant): Promise<Variant> {
     SLINT_BACKEND: 'winit',
     FONTCONFIG_FILE: fontConfig,
     XDG_CONFIG_HOME: join(
-    artifact,
-    'config'
-  ),
+      artifact,
+      'config'
+    ),
     XDG_CACHE_HOME: join(
-    artifact,
-    'cache'
-  ),
+      artifact,
+      'cache'
+    ),
     XDG_DATA_HOME: join(
-    artifact,
-    'data'
-  ),
+      artifact,
+      'data'
+    ),
     IDE_STALL_FIFO: fifo,
     IDE_STALL_RUST_LOG: 'ide_app=debug,monochromatic_ide=debug'
   };
@@ -580,9 +580,9 @@ async function session(variant: Variant): Promise<Variant> {
     if (lastHash !== undefined) probes.push([
       0,
       lastHash.slice(
-      0,
-      12
-    )
+        0,
+        12
+      )
     ]);
     while (variant.windowShown && (performance.now() < end)) {
       await wait(200);
@@ -594,9 +594,9 @@ async function session(variant: Variant): Promise<Variant> {
       probes.push([
         at,
         hash.slice(
-        0,
-        12
-      )
+          0,
+          12
+        )
       ]);
       if (hash !== lastHash) changes.push(at);
       lastHash = hash;
@@ -627,9 +627,9 @@ async function session(variant: Variant): Promise<Variant> {
         if (count === 0) return;
         drained.push(
           Buffer.from(buffer.subarray(
-          0,
-          count
-        )),
+            0,
+            count
+          )),
         );
       }
     };
@@ -718,9 +718,9 @@ async function session(variant: Variant): Promise<Variant> {
     const handled = text.split('\n')
       .filter(line => line.includes('monochromatic_ide::native::input:'))
       .map(line => Date.parse(line.slice(
-      0,
-      27
-    )))
+        0,
+        27
+      )))
       .filter(at => (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? -Infinity)));
     variant.keysHandled = handled.length;
     variant.measured = (measuredFrom === undefined) || (measuredTo === undefined) ? null : {
@@ -738,9 +738,9 @@ async function session(variant: Variant): Promise<Variant> {
     variant.gapWarnings = text.split('\n')
       .filter(line => line.includes('were not written because the log output did not accept them'))
       .map(line => line.slice(
-      0,
-      220
-    ));
+        0,
+        220
+      ));
   }
   // The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture
   // that stops changing for good shows that stillness too. The resolution is one photograph, about 200 ms.
@@ -752,11 +752,11 @@ async function session(variant: Variant): Promise<Variant> {
   Object.assign(
     variant,
     {
-    keys,
-    photographs: probes.length,
-    pictureChanges: changes.length,
-    longestStillMs: longestGap(stillEdges),
-  }
+      keys,
+      photographs: probes.length,
+      pictureChanges: changes.length,
+      longestStillMs: longestGap(stillEdges),
+    }
   );
   return variant;
 }
@@ -798,29 +798,29 @@ const checks: [
 ][] = [
   [
     'with the background writer, the window kept handling input (' + describe(current)
-    + ')',
+      + ')',
     !stalled(current)
   ],
   [
     'with the background writer, the picture kept changing (' + describePicture(current)
-    + ')',
+      + ')',
     !stillPicture(current)
   ],
   [
     'with the synchronous writer, the window stopped handling input (' + describe(synchronous)
-    + ')',
+      + ')',
     stalled(synchronous)
   ],
   [
     'with the synchronous writer, the picture stood still (' + describePicture(synchronous)
-    + ')',
+      + ')',
     stillPicture(synchronous)
   ],
   [
     'no process the compositor started outlived it',
     results.every(item => item.leftovers
-    ?.length
-    === 0)
+      ?.length
+      === 0)
   ],
 ];
 for (const [check, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + check);

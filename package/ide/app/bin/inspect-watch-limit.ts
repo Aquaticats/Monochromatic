@@ -256,17 +256,17 @@ const environment: NodeJS.ProcessEnv = {
   SLINT_BACKEND: 'winit',
   FONTCONFIG_FILE: fontConfig,
   XDG_CONFIG_HOME: join(
-  artifact,
-  'config'
-),
+    artifact,
+    'config'
+  ),
   XDG_CACHE_HOME: join(
-  artifact,
-  'cache'
-),
+    artifact,
+    'cache'
+  ),
   XDG_DATA_HOME: join(
-  artifact,
-  'data'
-)
+    artifact,
+    'data'
+  )
 };
 
 async function control({
@@ -430,10 +430,10 @@ try {
       )
         .split('\0')[0]
         === binary; } catch (error) {
-        if (!((Error.isError(error,)) && ('code' in error)
-          && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
-        return false;
-      }
+          if (!((Error.isError(error,)) && ('code' in error)
+            && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
+          return false;
+        }
     });
     await wait(200);
   }
@@ -534,9 +534,9 @@ try {
     .length;
   results.warn_lines = all.filter(line => line.includes(' WARN '))
     .map(line => line.slice(
-    27,
-    220
-  ));
+      27,
+      220
+    ));
   results.watching_lines = all.filter(line => line.includes('watching directory'))
     .length;
   results.sweeps_in_window = window.filter(line => line.includes('started the safety reread'))

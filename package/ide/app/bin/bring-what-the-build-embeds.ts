@@ -30,9 +30,9 @@ export function bringWhatTheBuildEmbeds({
 }): void {
   for (const part of [
     join(
-    profile,
-    'runtime'
-  ),
+      profile,
+      'runtime'
+    ),
     'crate-licenses.json'
   ]) {
     const prepared = join(

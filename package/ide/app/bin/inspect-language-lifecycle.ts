@@ -65,9 +65,9 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(
   mkdtempSync(join(
-  privateRoot,
-  'ide-language-lifecycle-'
-)),
+    privateRoot,
+    'ide-language-lifecycle-'
+  )),
 );
 const results = join(
   base,
@@ -124,19 +124,19 @@ write({
   root: ts,
   relative: 'package.json',
   text: JSON.stringify(
-  { name: 'lifecycle-ts', private: true, type: 'module' },
-  null,
-  2
-) + '\n'
+    { name: 'lifecycle-ts', private: true, type: 'module' },
+    null,
+    2
+  ) + '\n'
 });
 write({
   root: ts,
   relative: 'tsconfig.json',
   text: JSON.stringify(
-  { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
-  null,
-  2
-) + '\n'
+    { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
+    null,
+    2
+  ) + '\n'
 });
 write({
   root: ts,
@@ -241,24 +241,24 @@ type ProcessInfo = {
 function processes(): ProcessInfo[] { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
-  try {
-    const stat = readFileSync(
-      join('/proc', pid, 'stat'),
-      'utf8'
-    );
+    try {
+      const stat = readFileSync(
+        join('/proc', pid, 'stat'),
+        'utf8'
+      );
     // The command name is in parentheses and may contain spaces; fields follow the last `)`.
-    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-    return [{
-      pid: Number(pid),
-      parent: Number(fields[1]),
-      start: fields[19],
-      name: stat.slice(
-      stat.indexOf('(') + 1,
-      stat.lastIndexOf(')')
-    )
-    }];
-  } catch { return []; }
-}) }
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      return [{
+        pid: Number(pid),
+        parent: Number(fields[1]),
+        start: fields[19],
+        name: stat.slice(
+          stat.indexOf('(') + 1,
+          stat.lastIndexOf(')')
+        )
+      }];
+    } catch { return []; }
+  }) }
 // Every descendant of `root`, found before the application process is ended.
 function descendants(root: number | undefined): ProcessInfo[] {
   const all = processes();
@@ -280,21 +280,21 @@ function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
 function marked(marker: string): string[] { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
-  let found = false;
-  try { found = readFileSync(
-    join('/proc', pid, 'environ'),
-    'latin1'
-  ).includes('IDE_LANGUAGE_SESSION=' + marker); } catch { /* another user's process, or it ended */ }
-  try { found ||= readlinkSync(join(
-    '/proc',
-    pid,
-    'cwd'
-  )).startsWith(base); } catch { /* as above */ }
-  try { return found ? [pid + ' ' + readFileSync(
-    join('/proc', pid, 'comm'),
-    'utf8'
-  ).trim()] : []; } catch { return []; }
-}) }
+    let found = false;
+    try { found = readFileSync(
+      join('/proc', pid, 'environ'),
+      'latin1'
+    ).includes('IDE_LANGUAGE_SESSION=' + marker); } catch { /* another user's process, or it ended */ }
+    try { found ||= readlinkSync(join(
+      '/proc',
+      pid,
+      'cwd'
+    )).startsWith(base); } catch { /* as above */ }
+    try { return found ? [pid + ' ' + readFileSync(
+      join('/proc', pid, 'comm'),
+      'utf8'
+    ).trim()] : []; } catch { return []; }
+  }) }
 // One record of the application log per line; ANSI color sequences removed.
 function logRecords(text: string): string[] { return withoutColourSequences(text)
   .split('\n')
@@ -336,9 +336,9 @@ function tomlTable(variables: Record<string, string>): string { return '{ '
 const environment: NodeJS.ProcessEnv = {
   ...process.env,
   XDG_CACHE_HOME: join(
-  base,
-  'app-cache'
-),
+    base,
+    'app-cache'
+  ),
   RUST_LOG: 'ide_app=debug,helix_lsp=debug'
 };
 delete environment.CARGO_TARGET_DIR;
@@ -399,10 +399,10 @@ function record({
 }): void {
   summary.cases
     .push({
-    name,
-    checks: checks.map(([check, passed]) => ({ check, passed })),
-    ...extra
-  });
+      name,
+      checks: checks.map(([check, passed]) => ({ check, passed })),
+      ...extra
+    });
   for (const [check, passed] of checks) {
     if (!passed) failed = true;
     console.log((passed ? 'PASS ' : 'FAIL ') + name
@@ -430,11 +430,11 @@ for (const item of cases) {
     project: item.project,
     extra_languages: item.definition(marker),
     steps: [
-    { label: 'open', do: 'open', file: item.file },
-    { label: 'ready', do: 'ready', seconds: item.warm },
-    { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
-    { label: 'close', do: 'close' },
-  ]
+      { label: 'open', do: 'open', file: item.file },
+      { label: 'ready', do: 'ready', seconds: item.warm },
+      { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
+      { label: 'close', do: 'close' },
+    ]
   };
   const planPath = join(
     results,
@@ -475,10 +475,10 @@ for (const item of cases) {
   // Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
   const relabelled = lines.flatMap(line => helixShapes.filter(([, matches]) => matches(line))
     .map(([shape]) => ({
-    shape,
-    level: levelOf(line),
-    line
-  })));
+      shape,
+      level: levelOf(line),
+      line
+    })));
   const loud = relabelled.filter(entry => !([
     'INFO',
     'DEBUG'
@@ -486,7 +486,7 @@ for (const item of cases) {
   const shapes = Object.fromEntries(helixShapes.map(([shape]) => [
     shape,
     relabelled.filter(entry => entry.shape === shape)
-    .map(entry => entry.level)
+      .map(entry => entry.level)
   ]));
   const state = join(
     base,
@@ -496,62 +496,62 @@ for (const item of cases) {
   );
   const confined = existsSync(state)
     && readdirSync(
-    state,
-    {
-      recursive: true,
-      encoding: 'utf8'
-    }
-  )
+      state,
+      {
+        recursive: true,
+        encoding: 'utf8'
+      }
+    )
       .some(path => path.endsWith(item.server));
   const left = marked(marker);
   record({
     name: item.name + ' quiet shutdown',
     checks: [
-    [
-      'the application process exited with status 0',
-      run.status === 0
+      [
+        'the application process exited with status 0',
+        run.status === 0
+      ],
+      [
+        'every step was recorded',
+        steps.length
+          === plan.steps
+            .length
+      ],
+      [
+        'hover names the called function',
+        (steps[2]?.result?.matched === true) && hoverText.includes(item.hover)
+      ],
+      [
+        'the server ran with private sandbox state',
+        confined
+      ],
+      [
+        'the log has no ERROR-level record (' + errors.length
+          + ' found)',
+        errors.length === 0
+      ],
+      [
+        'the log has no bare shutdown error (' + bare.length
+          + ' found)',
+        bare.length === 0
+      ],
+      [
+        'helix-lsp\'s healthy-server records are in the log below WARN (' + relabelled.length
+          + ' found, '
+          + loud.length
+          + ' at WARN or above)',
+        (relabelled.length > 0) && (loud.length === 0)
+      ],
+      [
+        'no server or sandbox process is left',
+        left.length === 0
+      ],
     ],
-    [
-      'every step was recorded',
-      steps.length
-      === plan.steps
-        .length
-    ],
-    [
-      'hover names the called function',
-      (steps[2]?.result?.matched === true) && hoverText.includes(item.hover)
-    ],
-    [
-      'the server ran with private sandbox state',
-      confined
-    ],
-    [
-      'the log has no ERROR-level record (' + errors.length
-      + ' found)',
-      errors.length === 0
-    ],
-    [
-      'the log has no bare shutdown error (' + bare.length
-      + ' found)',
-      bare.length === 0
-    ],
-    [
-      'helix-lsp\'s healthy-server records are in the log below WARN (' + relabelled.length
-      + ' found, '
-      + loud.length
-      + ' at WARN or above)',
-      (relabelled.length > 0) && (loud.length === 0)
-    ],
-    [
-      'no server or sandbox process is left',
-      left.length === 0
-    ],
-  ],
     extra: { errors, bare, warnings: lines.filter(line => levelOf(line) === 'WARN'), left, records: lines.length, shapes, relabelled: relabelled.map(entry => entry.line
       .slice(
-    0,
-    300
-  )) }
+      0,
+      300
+      )) }
   });
   for (const line of new Set([
     ...errors,
@@ -574,12 +574,12 @@ for (const item of cases) {
     project: item.project,
     extra_languages: item.definition(marker),
     steps: [
-    { label: 'open', do: 'open', file: item.file },
-    { label: 'ready', do: 'ready', seconds: item.warm },
-    { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
+      { label: 'open', do: 'open', file: item.file },
+      { label: 'ready', do: 'ready', seconds: item.warm },
+      { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
     // The application process is ended from outside during this step.
-    { label: 'idle', do: 'sleep', milliseconds: 600_000 },
-  ]
+      { label: 'idle', do: 'sleep', milliseconds: 600_000 },
+    ]
   };
   const planPath = join(
     results,
@@ -607,12 +607,12 @@ for (const item of cases) {
     .on(
     'data',
     chunk => { output += chunk; }
-  );
+    );
   child.stderr
     .on(
     'data',
     chunk => { log += chunk; }
-  );
+    );
   const ended = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
@@ -679,32 +679,32 @@ for (const item of cases) {
   record({
     name: item.name + ' SIGKILL of the application',
     checks: [
-    [
-      'the server answered a hover before the application was ended',
-      hoverAnswered
+      [
+        'the server answered a hover before the application was ended',
+        hoverAnswered
+      ],
+      [
+        'the application was ended by SIGKILL',
+        outcome.signal === 'SIGKILL'
+      ],
+      [
+        'a bubblewrap process and a server process were running',
+        before.some(entry => entry.name === 'bwrap') && (before.length >= 2)
+          && (markedBefore.length > 0)
+      ],
+      [
+        'no descendant of the application is left after 10 s',
+        last.descendants
+          .length
+          === 0
+      ],
+      [
+        'no process with the session marker or inside the fixture is left after 10 s',
+        last.marked
+          .length
+          === 0
+      ],
     ],
-    [
-      'the application was ended by SIGKILL',
-      outcome.signal === 'SIGKILL'
-    ],
-    [
-      'a bubblewrap process and a server process were running',
-      before.some(entry => entry.name === 'bwrap') && (before.length >= 2)
-      && (markedBefore.length > 0)
-    ],
-    [
-      'no descendant of the application is left after 10 s',
-      last.descendants
-      .length
-      === 0
-    ],
-    [
-      'no process with the session marker or inside the fixture is left after 10 s',
-      last.marked
-      .length
-      === 0
-    ],
-  ],
     extra: { before: before.map(entry => entry.pid + ' '
       + entry.name
       + ' parent '

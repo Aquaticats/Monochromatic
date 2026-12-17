@@ -56,7 +56,7 @@ function disposable({
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(what + ' must be a disposable directory below '
-    + privateRoot);
+      + privateRoot);
   return resolved;
 }
 if (!process.env
@@ -68,10 +68,10 @@ const cache = disposable({
 });
 const cargoHome = process.env
   .usage_cargo ? disposable({
-  value: process.env
-    .usage_cargo,
-  what: 'Cargo home copy'
-}) : 'ide-cargo';
+    value: process.env
+      .usage_cargo,
+    what: 'Cargo home copy'
+  }) : 'ide-cargo';
 const runs = Number(process.env
   .usage_runs
   ?? 600);
@@ -215,11 +215,11 @@ function measure(label: string): void {
         'bash',
         '-c',
         'seq ' + runs
-        + ' | xargs --max-procs='
-        + parallel
-        + " -I{} bash -c '"
-        + one
-        + "'"
+          + ' | xargs --max-procs='
+          + parallel
+          + " -I{} bash -c '"
+          + one
+          + "'"
       ]
     });
     if (loop.error) throw loop.error;
@@ -229,9 +229,9 @@ function measure(label: string): void {
     ))
       .filter(name => name.endsWith('.failed'))
       .map(name => name.slice(
-      0,
-      -7
-    ));
+        0,
+        -7
+      ));
     // What a failed run left behind decides who can do something about it:
     // - zombie: the process ended and nobody collected it, which is the worker's reaping;
     // - running: the kernel had not ended the killed process when the test stopped waiting (state D or R);
@@ -343,7 +343,7 @@ function total({
     item
   ) => sum + item[kind],
   0
-) }
+  ) }
 for (const test of tests) {
   for (const variant of [
     'fixed-pause',
@@ -360,10 +360,10 @@ for (const test of tests) {
       'running',
       'other'
     ] as const).map(kind => total({
-    prefix: variant,
-    test,
-    kind
-  }) + ' ' + kind)
+      prefix: variant,
+      test,
+      kind
+    }) + ' ' + kind)
       .join(', '));
 }
 console.log('Language reap rates: ' + join(

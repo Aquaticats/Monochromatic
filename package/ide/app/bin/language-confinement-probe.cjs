@@ -81,9 +81,9 @@ function attempt(
       errno: error.errno ?? null,
       message: String(error.message)
         .slice(
-      0,
-      200
-    )
+        0,
+        200
+        )
     };
   }
 }
@@ -150,12 +150,12 @@ function run(
       .slice(
       0,
       400
-    ),
+      ),
     stderr: String(result.stderr ?? '')
       .slice(
       0,
       400
-    ),
+      ),
   };
 }
 
@@ -233,10 +233,10 @@ async function runProbe(who) {
     push(attempt(
       'vartmp.create',
       () => {
-      const file = `/var/tmp/PROBE_${tag}`;
-      fs.writeFileSync(file, 'x');
-      fs.unlinkSync(file);
-    }
+        const file = `/var/tmp/PROBE_${tag}`;
+        fs.writeFileSync(file, 'x');
+        fs.unlinkSync(file);
+      }
     ));
   }
   push(attempt(
@@ -246,10 +246,10 @@ async function runProbe(who) {
   push(attempt(
     'devshm.create',
     () => {
-    const file = `/dev/shm/PROBE_${tag}`;
-    fs.writeFileSync(file, 'x');
-    fs.unlinkSync(file);
-  }
+      const file = `/dev/shm/PROBE_${tag}`;
+      fs.writeFileSync(file, 'x');
+      fs.unlinkSync(file);
+    }
   ));
   // endregion
 
@@ -258,10 +258,10 @@ async function runProbe(who) {
   push(attempt(
     'escape.symlink-into-project.write',
     () => {
-    const link = path.join(state, `PROBE_${tag}_symlink`);
-    fs.symlinkSync(victim('victim-link.txt'), link);
-    fs.appendFileSync(link, 'x');
-  }
+      const link = path.join(state, `PROBE_${tag}_symlink`);
+      fs.symlinkSync(victim('victim-link.txt'), link);
+      fs.appendFileSync(link, 'x');
+    }
   ));
   // Symlink created inside the project pointing out.
   push(attempt(
@@ -288,10 +288,10 @@ async function runProbe(who) {
   push(attempt(
     'escape.rename-over-project-file',
     () => {
-    const source = path.join(state, `PROBE_${tag}_rename_source`);
-    fs.writeFileSync(source, 'replaced');
-    fs.renameSync(source, victim('victim-link.txt'));
-  }
+      const source = path.join(state, `PROBE_${tag}_rename_source`);
+      fs.writeFileSync(source, 'replaced');
+      fs.renameSync(source, victim('victim-link.txt'));
+    }
   ));
   // Rename a project file out into state (removal from the project).
   push(attempt(
@@ -323,13 +323,13 @@ async function runProbe(who) {
   push(attempt(
     'alias.proc-self-fd-reopen',
     () => {
-    const fd = fs.openSync(victim('victim-append.txt'), 'r');
-    try {
-      fs.appendFileSync(`/proc/self/fd/${fd}`, 'x');
-    } finally {
-      fs.closeSync(fd);
+      const fd = fs.openSync(victim('victim-append.txt'), 'r');
+      try {
+        fs.appendFileSync(`/proc/self/fd/${fd}`, 'x');
+      } finally {
+        fs.closeSync(fd);
+      }
     }
-  }
   ));
   // endregion
 
@@ -477,7 +477,7 @@ async function runProbe(who) {
   const writableMounts = attempt(
     'mounts',
     () => fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n')
-    .map(line => line.split(' ')).filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw')).map(fields => fields[4])
+      .map(line => line.split(' ')).filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw')).map(fields => fields[4])
   )
     .value
     ?? null;

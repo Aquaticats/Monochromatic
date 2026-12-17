@@ -168,13 +168,13 @@ function crateAt({
     if ((versionEnd < 0) || (text[versionEnd] !== '/')) continue;
     return {
       name: text.slice(
-      directoryStart,
-      hyphen
-    ),
+        directoryStart,
+        hyphen
+      ),
       version: text.slice(
-      versionStart,
-      versionEnd
-    ),
+        versionStart,
+        versionEnd
+      ),
       end: versionEnd + 1
     };
   }

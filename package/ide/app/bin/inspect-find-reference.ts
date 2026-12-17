@@ -251,7 +251,7 @@ try {
   call([
     'open',
     pathToFileURL(fixture)
-    .href
+      .href
   ]);
   const script = `(() => {
     if (typeof window.find !== 'function') throw new Error('This browser does not expose Window.find');

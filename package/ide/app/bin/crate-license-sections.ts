@@ -221,9 +221,9 @@ function readUsedBy(
   }
   return {
     block: text.slice(
-    from,
-    cursor
-  ),
+      from,
+      cursor
+    ),
     next: cursor
   };
 }

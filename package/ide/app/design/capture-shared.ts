@@ -307,26 +307,26 @@ export function sessionEnvironment({
  */
 export async function captureSession(
   {
-  application,
-  project,
-  file,
-  scheme,
-  size,
-  directory,
-  env,
-  logPath,
-  compositor = defaultCompositor
-}: {
-  application: string;
-  project: string;
-  file: string;
-  scheme: string;
-  size: string;
-  directory: string;
-  env: NodeJS.ProcessEnv;
-  logPath: string;
-  compositor?: string;
-},
+    application,
+    project,
+    file,
+    scheme,
+    size,
+    directory,
+    env,
+    logPath,
+    compositor = defaultCompositor
+  }: {
+    application: string;
+    project: string;
+    file: string;
+    scheme: string;
+    size: string;
+    directory: string;
+    env: NodeJS.ProcessEnv;
+    logPath: string;
+    compositor?: string;
+  },
   body: (control: (line: string) => Promise<string>) => Promise<void>
 ): Promise<void> {
   const socket = join(
@@ -363,12 +363,12 @@ export async function captureSession(
     .on(
     'data',
     chunk => chunks.push(chunk)
-  );
+    );
   child.stderr
     .on(
     'data',
     chunk => chunks.push(chunk)
-  );
+    );
   const exited = once(
     child,
     'exit'

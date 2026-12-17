@@ -69,5 +69,5 @@ export function projectStateDirectoryName(projectPath: string): string {
     .slice(
     0,
     NAME_LENGTH_LIMIT
-  );
+    );
 }

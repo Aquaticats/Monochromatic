@@ -51,9 +51,9 @@ if ((statSync(privateRoot)
 // Language servers report resolved paths, so the fixture root is resolved up front.
 const base = realpathSync(
   mkdtempSync(join(
-  privateRoot,
-  'ide-language-inspect-'
-)),
+    privateRoot,
+    'ide-language-inspect-'
+  )),
 );
 const results = join(
   base,
@@ -112,22 +112,22 @@ write({
   root: ts,
   relative: 'package.json',
   text: JSON.stringify(
-  { name: 'inspect-ts', private: true, type: 'module' },
-  null,
-  2
-) + '\n'
+    { name: 'inspect-ts', private: true, type: 'module' },
+    null,
+    2
+  ) + '\n'
 });
 write({
   root: ts,
   relative: 'tsconfig.json',
   text: JSON.stringify(
-  {
-  compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
-  include: ['src'],
-},
-  null,
-  2
-) + '\n'
+    {
+      compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
+      include: ['src'],
+    },
+    null,
+    2
+  ) + '\n'
 });
 write({
   root: ts,
@@ -441,18 +441,18 @@ const cases: LanguageCase[] = [
 function leftovers() { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
-  try {
-    const cwd = readlinkSync(join(
-      '/proc',
-      pid,
-      'cwd'
-    ));
-    return cwd.startsWith(base) ? [pid + ' ' + cwd + ' ' + readFileSync(
-      join('/proc', pid, 'comm'),
-      'utf8'
-    ).trim()] : [];
-  } catch { return []; }
-}) }
+    try {
+      const cwd = readlinkSync(join(
+        '/proc',
+        pid,
+        'cwd'
+      ));
+      return cwd.startsWith(base) ? [pid + ' ' + cwd + ' ' + readFileSync(
+        join('/proc', pid, 'comm'),
+        'utf8'
+      ).trim()] : [];
+    } catch { return []; }
+  }) }
 
 function version({
   command,
@@ -495,9 +495,9 @@ const summary: {
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   XDG_CACHE_HOME: join(
-  base,
-  'app-cache'
-)
+    base,
+    'app-cache'
+  )
 };
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
@@ -674,108 +674,108 @@ for (const item of cases) {
     [
       'every step was recorded',
       steps.length
-      === item.plan
-        .steps
-        .length
+        === item.plan
+          .steps
+          .length
     ],
     [
       'a server became ready',
       result('ready')
-      .ready
-      === true
+        .ready
+        === true
     ],
     [
       'hover names the called function',
       (result('hover').matched === true)
-      && hoverText('hover')
-        .includes(item.hover)
+        && hoverText('hover')
+          .includes(item.hover)
     ],
     [
       'definition opens the other project file',
       targets('definition')
-      .some(target => target.path?.endsWith(item.definition) && (target.outsideProject === false) && Array.isArray(target.range))
+        .some(target => target.path?.endsWith(item.definition) && (target.outsideProject === false) && Array.isArray(target.range))
     ],
     [
       'references include both files',
       targets('references')
-      .some(target => target.sameDocument)
-      && targets('references')
-        .some(target => target.path?.endsWith(item.definition))
+        .some(target => target.sameDocument)
+        && targets('references')
+          .some(target => target.path?.endsWith(item.definition))
     ],
     [
       'dependency definition is ' + (item.externalOutside ? 'flagged outside project' : 'inside the project'),
       targets('external')
-      .some(target => target.path?.endsWith(item.external) && (target.outsideProject === item.externalOutside))
+        .some(target => target.path?.endsWith(item.external) && (target.outsideProject === item.externalOutside))
     ],
     [
       'hover on a blank line is an empty result',
       result('blank')
-      .matched
-      === true
+        .matched
+        === true
     ],
     [
       'inlay hints arrived',
       (result('hints').enough === true) && ((lastOf({
-      label: 'hints',
-      key: 'hints'
-    })
-      ?.items
-      .length
-      ?? 0) > 0)
+        label: 'hints',
+        key: 'hints'
+      })
+        ?.items
+        .length
+        ?? 0) > 0)
     ],
     [
       'diagnostics name the type error',
       (result('diagnostics').within === true)
-      && JSON.stringify(lastOf({
-      label: 'diagnostics',
-      key: 'diagnostics'
-    }))
-        .includes(item.diagnostic)
+        && JSON.stringify(lastOf({
+          label: 'diagnostics',
+          key: 'diagnostics'
+        }))
+          .includes(item.diagnostic)
     ],
     [
       'hover after the reload names the same function',
       (result('hover-reloaded').matched === true)
-      && hoverText('hover-reloaded')
-        .includes(item.hover)
+        && hoverText('hover-reloaded')
+          .includes(item.hover)
     ],
     [
       'definition after the reload still resolves',
       targets('definition-reloaded')
-      .some(target => target.path?.endsWith(item.definition))
+        .some(target => target.path?.endsWith(item.definition))
     ],
     [
       'inlay hints after the reload describe the new revision',
       (result('hints-reloaded').enough === true) && (lastOf({
-      label: 'hints-reloaded',
-      key: 'hints'
-    })?.revision === 1)
+        label: 'hints-reloaded',
+        key: 'hints'
+      })?.revision === 1)
     ],
     [
       'diagnostics stay empty after the fix',
       result('diagnostics-fixed')
-      .within
-      === true
+        .within
+        === true
     ],
     [
       'the overtaken reply was not delivered',
       result('stale')
-      .delivered
-      === false
+        .delivered
+        === false
     ],
     [
       'hover works after the stale case',
       (result('hover-restored').matched === true)
-      && hoverText('hover-restored')
-        .includes(item.hover)
+        && hoverText('hover-restored')
+          .includes(item.hover)
     ],
     [
       'diagnostics return with the restored error',
       (result('diagnostics-restored').within === true)
-      && JSON.stringify(lastOf({
-      label: 'diagnostics-restored',
-      key: 'diagnostics'
-    }))
-        .includes(item.diagnostic)
+        && JSON.stringify(lastOf({
+          label: 'diagnostics-restored',
+          key: 'diagnostics'
+        }))
+          .includes(item.diagnostic)
     ],
   ];
   const left = leftovers();
@@ -791,18 +791,18 @@ for (const item of cases) {
   checks.push([
     'only the reloaded file changed',
     tree.changed
-    .every(path => path === item.plan.steps[0]?.file)
+      .every(path => path === item.plan.steps[0]?.file)
   ]);
   // Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
   // Each record is a full snapshot, so the largest one counts, not the sum over records.
   const compilerItems = events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
     .map(diagnostics => (diagnostics.items ?? []).filter(diagnostic => diagnostic.source === item.compilerSource))
     .reduce<DiagnosticItem[]>(
-      (
-        largest,
-        found
-      ) => (found.length > largest.length ? found : largest),
-      []
+    (
+      largest,
+      found
+    ) => (found.length > largest.length ? found : largest),
+    []
     );
   if (item.compilerSource) checks.push([
     'compiler diagnostics arrived from ' + item.compilerSource,

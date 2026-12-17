@@ -46,15 +46,15 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(
   mkdtempSync(join(
-  privateRoot,
-  'ide-language-toolchain-'
-)),
+    privateRoot,
+    'ide-language-toolchain-'
+  )),
 );
 const outside = realpathSync(
   mkdtempSync(join(
-  tmpdir(),
-  'ide-language-toolchain-'
-)),
+    tmpdir(),
+    'ide-language-toolchain-'
+  )),
 );
 const results = join(
   base,
@@ -369,12 +369,12 @@ const cases: LookupCase[] = [
     plan: plan({
       root: withToolchain,
       steps: [
-      { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'ready', do: 'ready', seconds: 60 },
-      bashHover(offsetOf({ text: script, needle: 'greet "world"', within: 1 })),
-      { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'run.sh' },
+        { label: 'ready', do: 'ready', seconds: 60 },
+        bashHover(offsetOf({ text: script, needle: 'greet "world"', within: 1 })),
+        { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
   {
@@ -384,11 +384,11 @@ const cases: LookupCase[] = [
     plan: plan({
       root: withToolchain,
       steps: [
-      { label: 'open', do: 'open', file: 'data.toml' },
-      { label: 'ready', do: 'ready', seconds: 60 },
-      { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'data.toml' },
+        { label: 'ready', do: 'ready', seconds: 60 },
+        { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
   {
@@ -398,11 +398,11 @@ const cases: LookupCase[] = [
     plan: plan({
       root: withToolchain,
       steps: [
-      { label: 'open', do: 'open', file: 'notes.md' },
-      { label: 'ready', do: 'ready', seconds: 60 },
-      { label: 'hover', do: 'request', kind: 'hover', at: offsetOf({ text: notes, needle: '[[other]]', within: 3 }), until: 'hover', seconds: 60 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'notes.md' },
+        { label: 'ready', do: 'ready', seconds: 60 },
+        { label: 'hover', do: 'request', kind: 'hover', at: offsetOf({ text: notes, needle: '[[other]]', within: 3 }), until: 'hover', seconds: 60 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
   {
@@ -412,11 +412,11 @@ const cases: LookupCase[] = [
     plan: plan({
       root: broken,
       steps: [
-      { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-      { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'run.sh' },
+        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
+        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
   {
@@ -426,11 +426,11 @@ const cases: LookupCase[] = [
     plan: plan({
       root: uninstalled,
       steps: [
-      { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-      { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'run.sh' },
+        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
+        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
   {
@@ -440,11 +440,11 @@ const cases: LookupCase[] = [
     plan: plan({
       root: outside,
       steps: [
-      { label: 'open', do: 'open', file: 'a.lua' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-      { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'a.lua' },
+        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
+        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
   {
@@ -454,11 +454,11 @@ const cases: LookupCase[] = [
     plan: plan({
       root: hung,
       steps: [
-      { label: 'open', do: 'open', file: 'run.sh' },
-      { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-      { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 60 },
-      { label: 'close', do: 'close' },
-    ]
+        { label: 'open', do: 'open', file: 'run.sh' },
+        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
+        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 60 },
+        { label: 'close', do: 'close' },
+      ]
     }),
   },
 ];
@@ -532,20 +532,20 @@ function unchanged(tree: TreeDifference): boolean { return (tree.added.length ==
 function leftovers() { return readdirSync('/proc')
   .filter(name => /^\d+$/.test(name))
   .flatMap(pid => {
-  try {
-    const cwd = readlinkSync(join(
-      '/proc',
-      pid,
-      'cwd'
-    ));
-    const command = readFileSync(
-      join('/proc', pid, 'cmdline'),
-      'utf8'
-    ).split('\0').join(' ').trim();
-    const inside = cwd.startsWith(base) || cwd.startsWith(outside);
-    return inside ? [pid + ' ' + cwd + ' ' + command] : [];
-  } catch { return []; }
-}) }
+    try {
+      const cwd = readlinkSync(join(
+        '/proc',
+        pid,
+        'cwd'
+      ));
+      const command = readFileSync(
+        join('/proc', pid, 'cmdline'),
+        'utf8'
+      ).split('\0').join(' ').trim();
+      const inside = cwd.startsWith(base) || cwd.startsWith(outside);
+      return inside ? [pid + ' ' + cwd + ' ' + command] : [];
+    } catch { return []; }
+  }) }
 
 const summary: {
   base: string;
@@ -574,9 +574,9 @@ function environment(path: string): NodeJS.ProcessEnv { return {
   ...process.env,
   PATH: path,
   XDG_CACHE_HOME: join(
-  base,
-  'app-cache'
-)
+    base,
+    'app-cache'
+  )
 } }
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 type LookupEvent = {
@@ -657,9 +657,9 @@ for (const item of cases) {
   ][] = [
     ['process exited cleanly', run.status === 0],
     ['every step was recorded', steps.length
-    === item.plan
-      .steps
-      .length]
+      === item.plan
+        .steps
+        .length]
   ];
   if (item.name === 'toolchain-project-node-server') {
     checks.push([
@@ -669,8 +669,8 @@ for (const item of cases) {
     checks.push([
       'the Node server became ready through the toolchain',
       result('ready')
-      .ready
-      === true
+        .ready
+        === true
     ]);
     checks.push([
       'hover names the function',
@@ -685,8 +685,8 @@ for (const item of cases) {
     checks.push([
       'the Markdown server became ready through the toolchain',
       result('ready')
-      .ready
-      === true
+        .ready
+        === true
     ]);
     checks.push([
       'hover on a wiki link shows the linked note',
@@ -697,13 +697,13 @@ for (const item of cases) {
     checks.push([
       'the binary server became ready through the toolchain',
       result('ready')
-      .ready
-      === true
+        .ready
+        === true
     ]);
     checks.push([
       'taplo is not reported missing and the lookup has nothing to say',
       (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
-      && (!notice.includes('toolchain lookup reported'))
+        && (!notice.includes('toolchain lookup reported'))
     ]);
   }
   if (item.name === 'broken-project') {
@@ -765,18 +765,18 @@ for (const item of cases) {
   ]);
   summary.cases
     .push({
-    name: item.name,
-    seconds,
-    lookupMilliseconds: elapsed,
-    tree,
-    leftovers: left,
-    notice,
-    hover: hover.slice(
-    0,
-    300
-  ),
-    checks: checks.map(([name, passed]) => ({ name, passed }))
-  });
+      name: item.name,
+      seconds,
+      lookupMilliseconds: elapsed,
+      tree,
+      leftovers: left,
+      notice,
+      hover: hover.slice(
+        0,
+        300
+      ),
+      checks: checks.map(([name, passed]) => ({ name, passed }))
+    });
   for (const [name, passed] of checks) report({
     name: item.name + ': '
       + name,
@@ -825,9 +825,9 @@ report({
     uninstalled,
     outside
   ].every(root => !existsSync(join(
-  root,
-  'scratch-note.txt'
-)))
+    root,
+    'scratch-note.txt'
+  )))
 });
 
 const resultsPath = join(

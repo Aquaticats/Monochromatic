@@ -177,9 +177,9 @@ const shipped = safetySweepDeclaration(policy);
 if (!shipped) throw new Error('Cannot find the SAFETY_SWEEP constant in ' + policyPath);
 if (seconds < (3
   * Math.max(
-  shipped.seconds,
-  compare
-))) throw new Error('seconds must cover at least three safety sweeps of the slower build');
+    shipped.seconds,
+    compare
+  ))) throw new Error('seconds must cover at least three safety sweeps of the slower build');
 function build(label: string): string {
   const result = spawnSync(
     'podman',
@@ -317,13 +317,13 @@ for (const name of [
 ));
 const runtime = [
   join(
-  origin,
-  'target/debug/runtime'
-),
+    origin,
+    'target/debug/runtime'
+  ),
   join(
-  cache,
-  'debug/runtime'
-)
+    cache,
+    'debug/runtime'
+  )
 ].find(existsSync);
 // The IDE logs warnings only unless RUST_LOG asks for more; this measurement reads its debug records and the
 // compositor's close records, and both programs read RUST_LOG.
@@ -332,17 +332,17 @@ const environment: NodeJS.ProcessEnv = {
   SLINT_BACKEND: 'winit',
   FONTCONFIG_FILE: fontConfig,
   XDG_CONFIG_HOME: join(
-  artifact,
-  'config'
-),
+    artifact,
+    'config'
+  ),
   XDG_CACHE_HOME: join(
-  artifact,
-  'cache'
-),
+    artifact,
+    'cache'
+  ),
   XDG_DATA_HOME: join(
-  artifact,
-  'data'
-),
+    artifact,
+    'data'
+  ),
   RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug'
 };
 if (runtime) environment.HELIX_RUNTIME = runtime;
@@ -360,15 +360,15 @@ function cpuTicks(pid: string): number {
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
 function inotifyWatches(pid: string): number { return readdirSync('/proc/' + pid + '/fd')
   .filter(fd => {
-  try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
-})
+    try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
+  })
   .reduce(
   (
     total,
     fd
   ) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
   0
-) }
+  ) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
 type ProcessIo = {
   syscr: number;
@@ -399,19 +399,19 @@ function pressure(): Record<string, number> { return [
 ].map(resource => pressureShares({
   resource,
   text: readFileSync(
-  '/proc/pressure/' + resource,
-  'utf8'
-)
+    '/proc/pressure/' + resource,
+    'utf8'
+  )
 }))
   .reduce(
-    (
-      all,
-      shares
-    ) => ({
-      ...all,
-      ...shares
-    }),
-    {}
+  (
+    all,
+    shares
+  ) => ({
+    ...all,
+    ...shares
+  }),
+  {}
   ) }
 async function control({
   socketPath,
@@ -494,10 +494,10 @@ async function expandAll({
   }
   if (watching() < (count
     + 1)) throw new Error('Only ' + watching()
-    + ' of '
-    + (count + 1)
-    + ' folders became watched; inspect '
-    + logPath);
+      + ' of '
+      + (count + 1)
+      + ' folders became watched; inspect '
+      + logPath);
 }
 
 // Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
@@ -654,9 +654,9 @@ async function session<Value>({
   return {
     value,
     forced_close: withoutColourSequences(readFileSync(
-    logPath,
-    'utf8'
-  ))
+      logPath,
+      'utf8'
+    ))
       .includes('ignored close request')
   };
 }
@@ -693,9 +693,9 @@ function sample(sweep: number) { return async (
     at: performance.now(),
     wall: Date.now(),
     load: readFileSync(
-    '/proc/loadavg',
-    'utf8'
-  )
+      '/proc/loadavg',
+      'utf8'
+    )
       .split(' ')[0],
     pressure: pressure()
   };
@@ -718,7 +718,7 @@ function sample(sweep: number) { return async (
   const stamps = [
     before.wall,
     ...own.map(stampOf)
-    .filter(Number.isFinite),
+      .filter(Number.isFinite),
     after.wall
   ];
   const silence = Math.max(...differences(stamps)) / 1_000;
@@ -772,12 +772,12 @@ function sample(sweep: number) { return async (
     pressure_after: after.pressure,
     ...(silence > (sweep
       + 1) ? { rejected: 'the IDE logged nothing for ' + round({
-      value: silence,
-      digits: 1
-    })
-      + ' s, longer than one '
-      + sweep
-      + ' s sweep plus 1 s' } : {}),
+        value: silence,
+        digits: 1
+      })
+        + ' s, longer than one '
+        + sweep
+        + ' s sweep plus 1 s' } : {}),
   };
 } }
 
@@ -853,40 +853,40 @@ try {
         count,
         tag,
         measure: async pid => {
-        const tracer = spawn(
-          'strace',
-          [
-            '--follow-forks',
-            '--summary-only',
-            '--attach=' + pid,
-            '--output=' + summaryPath
-          ],
-          { stdio: 'ignore' }
-        );
-        const done = once(
-          tracer,
-          'exit'
-        );
-        const started = performance.now();
-        await wait(seconds * 1_000);
-        const elapsed = (performance.now() - started) / 1_000;
-        tracer.kill('SIGINT');
-        await done;
-        const counted: Record<string, number> = {};
-        for (const line of readFileSync(
-          summaryPath,
-          'utf8'
-        )
-          .split('\n')) {
-          const row = reportedColumns(line);
-          const seconds = row[0] ?? '';
-          const calls = row[3] ?? '';
-          const name = row.at(-1) ?? '';
-          if ((row.length >= 5) && isPrintedDecimal(seconds)
-            && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
+          const tracer = spawn(
+            'strace',
+            [
+              '--follow-forks',
+              '--summary-only',
+              '--attach=' + pid,
+              '--output=' + summaryPath
+            ],
+            { stdio: 'ignore' }
+          );
+          const done = once(
+            tracer,
+            'exit'
+          );
+          const started = performance.now();
+          await wait(seconds * 1_000);
+          const elapsed = (performance.now() - started) / 1_000;
+          tracer.kill('SIGINT');
+          await done;
+          const counted: Record<string, number> = {};
+          for (const line of readFileSync(
+            summaryPath,
+            'utf8'
+          )
+            .split('\n')) {
+            const row = reportedColumns(line);
+            const seconds = row[0] ?? '';
+            const calls = row[3] ?? '';
+            const name = row.at(-1) ?? '';
+            if ((row.length >= 5) && isPrintedDecimal(seconds)
+              && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
+          }
+          return counted;
         }
-        return counted;
-      }
       });
       results.push({
         sweep_s: variant.sweep,
@@ -948,7 +948,7 @@ for (const count of folderCounts) {
       'SUMMARY',
       'folders=' + count,
       'sweep=' + variant.sweep
-      + 's',
+        + 's',
       'accepted=' + kept.length,
       'rejected=' + (all.length - kept.length),
       ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => name + '='
