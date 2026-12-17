@@ -21,7 +21,10 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { mkdir, writeFile, } from 'node:fs/promises';
+import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
   argv,

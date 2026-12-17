@@ -76,6 +76,23 @@ async function makeFolder(): Promise<{
 }
 
 /**
+ Awaits a promise and answers the failure it threw, or nothing when it answered.
+
+ @param promise - the call whose failure is caught
+
+ @returns what it threw, or nothing when it did not throw
+ */
+async function failureOf(promise: Promise<unknown>,): Promise<unknown> {
+  try {
+    await promise;
+    return undefined;
+  }
+  catch (error) {
+    return error;
+  }
+}
+
+/**
  Writes a stand-in store whose ciphertext names one variable.
 
  @param folder - the folder the store is written in
@@ -186,7 +203,7 @@ await describe({
         /**
          The failure the read ended with.
          */
-        const failure = await valuesInTheCheckoutStore({
+        const failure = await failureOf(valuesInTheCheckoutStore({
           checkoutFolder: folder.path,
           environment: {
             PATH: process.env.PATH ?? '',
@@ -210,14 +227,7 @@ await describe({
           waitForRetry: async function waitForRetry(milliseconds: number) {
             waits.push(milliseconds,);
           },
-        },).then(
-          function answered(value,) {
-            return value;
-          },
-          function failed(error: unknown,) {
-            return error;
-          },
-        );
+        },),);
         expect(reads,).toBe(2,);
         expect(waits,).toEqual([START_PAUSE_MILLISECONDS,],);
         expect(failure instanceof SecretEnvironmentUnreadableError,).toBe(true,);
@@ -245,7 +255,7 @@ await describe({
         /**
          The failure the read ended with.
          */
-        const failure = await valuesInTheCheckoutStore({
+        const failure = await failureOf(valuesInTheCheckoutStore({
           checkoutFolder: folder.path,
           environment: {
             PATH: process.env.PATH ?? '',
@@ -270,14 +280,7 @@ await describe({
           waitForRetry: async function waitForRetry(milliseconds: number) {
             waits.push(milliseconds,);
           },
-        },).then(
-          function answered(value,) {
-            return value;
-          },
-          function failed(error: unknown,) {
-            return error;
-          },
-        );
+        },),);
         expect(reads,).toBe(1,);
         expect(waits,).toEqual([],);
         expect(failure instanceof SecretEnvironmentUnreadableError,).toBe(true,);
