@@ -235,9 +235,9 @@ use rustix::termios::tcsetattr;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CursorInText } from './laying_out_the_question.ts';
+/// import { CursorInText } from './fitting_text_into_rows.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::laying_out_the_question::CursorInText;
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
 
 /// What:
 /// Everything the question shows:
@@ -282,9 +282,9 @@ use crate::answering_the_shell_and_the_person::laying_out_the_question::question
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rowsBehindCursor } from './laying_out_the_question.ts';
+/// import { rowsBehindCursor } from './fitting_text_into_rows.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::laying_out_the_question::rows_behind_cursor;
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::rows_behind_cursor;
 
 /// What:
 /// How long no key may come before the question listens,

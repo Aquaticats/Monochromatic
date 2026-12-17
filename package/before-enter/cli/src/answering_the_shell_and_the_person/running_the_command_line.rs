@@ -347,9 +347,9 @@ use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CursorInText } from './laying_out_the_question.ts';
+/// import { CursorInText } from './fitting_text_into_rows.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::laying_out_the_question::CursorInText;
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
 
 /// What:
 /// Everything the question shows:

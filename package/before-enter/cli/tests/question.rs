@@ -34,9 +34,9 @@ use before_enter::answering_the_shell_and_the_person::laying_out_the_question::S
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CursorInText } from '@monochromatic-dev/before-enter/answering_the_shell_and_the_person/laying_out_the_question.ts';
+/// import { CursorInText } from '@monochromatic-dev/before-enter/answering_the_shell_and_the_person/fitting_text_into_rows.ts';
 /// ```
-use before_enter::answering_the_shell_and_the_person::laying_out_the_question::CursorInText;
+use before_enter::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
 
 /// What:
 /// How many rows of the typed text are below the cursor.
@@ -46,9 +46,9 @@ use before_enter::answering_the_shell_and_the_person::laying_out_the_question::C
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rowsBehindCursor } from '@monochromatic-dev/before-enter/answering_the_shell_and_the_person/laying_out_the_question.ts';
+/// import { rowsBehindCursor } from '@monochromatic-dev/before-enter/answering_the_shell_and_the_person/fitting_text_into_rows.ts';
 /// ```
-use before_enter::answering_the_shell_and_the_person::laying_out_the_question::rows_behind_cursor;
+use before_enter::answering_the_shell_and_the_person::fitting_text_into_rows::rows_behind_cursor;
 
 /// What:
 /// Makes the question from the changed lines and the typed one.
@@ -110,15 +110,22 @@ fn plain(
     rows: usize,
     columns: usize,
 ) -> Vec<String> {
-    return question_rows(question, marked, ScreenSize { rows, columns })
-        .iter()
-        .map(|row| {
-            return row
-                .replace("\x1b[0m", "")
-                .replace("\x1b[1m", "")
-                .replace("\x1b[2m", "");
-        })
-        .collect();
+    return question_rows(
+        question,
+        marked,
+        ScreenSize {
+            rows,
+            columns,
+        },
+    )
+    .iter()
+    .map(|row| {
+        return row
+            .replace("\x1b[0m", "")
+            .replace("\x1b[1m", "")
+            .replace("\x1b[2m", "");
+    })
+    .collect();
 }
 
 /// The changed line comes first and has the mark,
@@ -140,10 +147,14 @@ fn both_lines_stand_below_the_message() {
 /// so it can be seen without colors and by people who do not notice one of them.
 #[test]
 fn the_marked_line_is_shown_in_two_ways() {
-    let rows: Vec<String> = question_rows(&about(&["b"], "a"), 1, ScreenSize {
-        rows: 24,
-        columns: 80,
-    });
+    let rows: Vec<String> = question_rows(
+        &about(&["b"], "a"),
+        1,
+        ScreenSize {
+            rows: 24,
+            columns: 80,
+        },
+    );
     assert!(rows[1].starts_with("  1  b"), "{rows:?}");
     assert!(rows[2].starts_with("\x1b[1m> 0  a\x1b[0m"), "{rows:?}");
 }
@@ -163,7 +174,12 @@ fn only_nine_changed_lines_have_a_number() {
 /// and a pasted line could show something else than it is.
 #[test]
 fn characters_that_a_terminal_obeys_are_named() {
-    let rows: Vec<String> = plain(&about(&["a\x1b[2Jb\tc"], "x\u{202e}y\u{9b}z\x7f"), 0, 24, 80);
+    let rows: Vec<String> = plain(
+        &about(&["a\x1b[2Jb\tc"], "x\u{202e}y\u{9b}z\x7f"),
+        0,
+        24,
+        80,
+    );
     assert_eq!(rows[1], "> 1  a^[[2Jb^Ic   rule");
     assert_eq!(rows[2], "  0  x<U+202E>y<U+009B>z^?   as you typed it");
 }
@@ -224,7 +240,15 @@ fn a_tiny_screen_keeps_the_lines_and_drops_messages() {
 #[test]
 fn a_line_that_is_wider_than_the_screen_is_wrapped() {
     assert_eq!(
-        plain(&about(&["push aaaaaaaaaaaaaaaaaaa --lease"], "push aaaaaaaaaaaaaaaaaaa -f"), 0, 24, 30),
+        plain(
+            &about(
+                &["push aaaaaaaaaaaaaaaaaaa --lease"],
+                "push aaaaaaaaaaaaaaaaaaa -f"
+            ),
+            0,
+            24,
+            30
+        ),
         [
             "  be careful",
             "> 1  push aaaaaaaaaaaaaaaaaaa ",
@@ -245,7 +269,9 @@ fn a_line_that_is_wider_than_the_screen_is_wrapped() {
 #[test]
 fn a_long_message_is_wrapped_between_words() {
     let question: Question = question_about(
-        vec![String::from("this path is shared with other people /a/very/long/path/to/it")],
+        vec![String::from(
+            "this path is shared with other people /a/very/long/path/to/it",
+        )],
         vec![],
         "rm it",
     );
@@ -265,7 +291,8 @@ fn a_long_message_is_wrapped_between_words() {
 /// Chinese characters take two columns and an accent of its own takes none.
 #[test]
 fn no_row_is_wider_than_the_screen() {
-    let changed = "echo 你好你好你好你好你好 e\u{301}e\u{301}e\u{301} and some more words behind it";
+    let changed =
+        "echo 你好你好你好你好你好 e\u{301}e\u{301}e\u{301} and some more words behind it";
     for columns in 10..90 {
         for rows in 2..20 {
             for marked in 0..3 {
@@ -308,7 +335,14 @@ fn many_lines_on_a_small_screen_follow_the_mark() {
 /// and the shell takes them for a part of a word.
 #[test]
 fn characters_that_cannot_be_seen_are_named() {
-    for character in ["\u{a0}", "\u{ad}", "\u{2028}", "\u{200b}", "\u{3164}", "\u{e0041}"] {
+    for character in [
+        "\u{a0}",
+        "\u{ad}",
+        "\u{2028}",
+        "\u{200b}",
+        "\u{3164}",
+        "\u{e0041}",
+    ] {
         let code: u32 = character.chars().next().expect("one character") as u32;
         let rows: Vec<String> = plain(&about(&[&format!("a{character}b")], "a"), 0, 24, 80);
         assert_eq!(rows[1], format!("> 1  a<U+{code:04X}>b   rule"));
@@ -338,6 +372,10 @@ fn the_rows_behind_the_cursor_are_counted_as_the_screen_shows_them() {
             text: String::from(text),
             cursor,
         };
-        assert_eq!(rows_behind_cursor(&typed, column, 20), expected, "{text:?} {cursor}");
+        assert_eq!(
+            rows_behind_cursor(&typed, column, 20),
+            expected,
+            "{text:?} {cursor}"
+        );
     }
 }

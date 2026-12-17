@@ -218,16 +218,15 @@ Exporting it turns the program off for that shell.
 - Other keys that submit a line,
   such as Ctrl+O in bash,
   are not covered.
+- In bash with vi keys,
+  Enter in the mode for replacing (`R`) runs the line unchecked.
+  readline sets that key itself and asks no binding.
 - Taking a variable away does not work for aliases,
   functions and commands that are part of the shell.
 - What you type at a `read` prompt is never checked.
 
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
-- In bash with vi keys,
-  Enter in the mode for replacing (`R`) runs the line unchecked.
-  readline sets that key itself and asks no binding.
-
 ## What it costs
 
 At every Enter the shell starts this program once,

@@ -54,7 +54,7 @@ so no hook can see it.
   and the shells' own prompts behave the same way.
 - **Rules that clash in a chain** double the number of lines with each group:
   12 groups in a row gave 4096 lines and took 2.3 seconds.
-  Nobody writes such rules by accident,
+  It takes that many groups whose rules all hold and all change the same text,
   and Ctrl+C works during the wait.
 - **A pasted block that is taller than the window**,
   with the cursor in its first line in fish,

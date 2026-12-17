@@ -1490,8 +1490,12 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
             if shell == Shell::Bash && keys.ends_with('R') {
                 continue;
             }
-            let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[vi_keys.clone()]);
-            for (line, is_held) in [("touch first", false), ("touch typed", true), ("touch last", false)] {
+            let mut session = Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
+            for (line, is_held) in [
+                ("touch first", false),
+                ("touch typed", true),
+                ("touch last", false),
+            ] {
                 session.write_text(line);
                 session.wait_quiet(Duration::from_millis(300));
                 for key in keys.chars() {
@@ -1503,9 +1507,7 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                 if is_held {
                     session.answer("0");
                 }
-                let made: PathBuf = session
-                    .home()
-                    .join(line.trim_start_matches("touch "));
+                let made: PathBuf = session.home().join(line.trim_start_matches("touch "));
                 assert!(
                     session.wait_for_file(&made, Duration::from_secs(5)),
                     "shell {shell:?} keys {keys:?} line {line:?}: {}",

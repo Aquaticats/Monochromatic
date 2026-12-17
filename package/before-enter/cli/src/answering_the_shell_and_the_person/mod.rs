@@ -13,6 +13,7 @@
 //! - `answer_for_the_hook.rs`
 //! - `desktop_notification.rs`
 //! - `mistakes_already_shown.rs`
+//! - `fitting_text_into_rows.rs`
 //! - `laying_out_the_question.rs`
 //! - `asking_on_the_terminal.rs`
 //! - `hook_text_for_each_shell.rs`
@@ -24,6 +25,7 @@
 //! export * from './answer_for_the_hook';
 //! export * from './desktop_notification';
 //! export * from './mistakes_already_shown';
+//! export * from './fitting_text_into_rows';
 //! export * from './laying_out_the_question';
 //! export * from './asking_on_the_terminal';
 //! export * from './hook_text_for_each_shell';
@@ -38,6 +40,9 @@ pub mod desktop_notification;
 
 /// Remembers which mistakes a shell session was told.
 pub mod mistakes_already_shown;
+
+/// Cuts texts into rows that a terminal can show.
+pub mod fitting_text_into_rows;
 
 /// Writes the question about a held line as rows of text.
 pub mod laying_out_the_question;
