@@ -61,6 +61,8 @@ Missing-X robustness:
 - Missing all `node_modules`,
    missing `pnpm-workspace.yaml`:
    fail cleanly with a clear error.
+   The `error` expectation asserts the tool's documented `Error:` line,
+   so a crash or a shim misfire fails the scenario instead of passing on any non-zero exit.
 
 ## How it runs
 
@@ -96,6 +98,8 @@ mise run //package/dependency-catalog/cli-tighten.matrix:test:unit
    unit-tested).
 - `src/container-paths.ts`:
    host and in-container path constants shared by the orchestrator and its entrypoint.
+- `src/assert-outcome.ts`:
+   the scenario outcome assertion, importable by host-only unit tests.
 - `src/mutations.ts`:
    the post-install mutations each scenario applies,
    such as seeding a stale orphan or removing a file
