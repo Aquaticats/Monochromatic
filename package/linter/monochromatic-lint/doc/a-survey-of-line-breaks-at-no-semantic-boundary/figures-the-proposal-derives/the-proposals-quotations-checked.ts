@@ -11,230 +11,268 @@
 // This is the TypeScript the round of 2026-11-28 rewrote from `the-proposals-quotations-checked.py`;
 // both print the same bytes on the same proposal and copies.
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  access,
+  readFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
 
-const proposalPath: string = process.argv[2]!;
-const copiesRoot: string = process.argv[3]!;
-const worktreeRoot: string = process.argv[4]!;
-const lines: string[] = readFileSync(proposalPath, 'utf8').split('\n');
+import {
+  type Block,
+  type Candidate,
+  candidatesOf,
+  fencedBlocks,
+  namesCitation,
+  quotesNoFile,
+  sortedCandidates,
+} from './the-proposals-quotations-checked-blocks.ts';
 
-// Blocks that quote no repository file: fixtures the proposal shows, tables it derives, and the
-// commands and outputs it prints. Each is named by its own first line.
-const NOT_A_QUOTATION: readonly string[] = [
-  'paths in the kept list:',
-  'block-marker      65',
-  'doc/planning        45,636',
-  '# from package/linter/monochromatic-lint',
-  'kind              A',
-  'no to all five kinds',
-  'Aaa bbb',
-  'running 1 test',
-  '$ monochromatic-lint',
-  '$ cat fixed-comma.md',
-  '$ git show',
-  'SURVEY_LIST=',
-  'ec6828ff',
-];
+/**
+ Command-line slot holding the proposal path.
+ */
+const PROPOSAL_ARGUMENT = 2;
 
-/** One fenced block: the proposal line its fence closes on, the twelve lines before it, and its lines. */
-type Block = {
-  endLine: number;
-  before: string[];
-  body: string[];
+/**
+ Command-line slot holding the copies root.
+ */
+const COPIES_ARGUMENT = 3;
+
+/**
+ Command-line slot holding the worktree root.
+ */
+const WORKTREE_ARGUMENT = 4;
+
+/**
+ Proposal file to check, taken from the script's first argument.
+ */
+const proposalPath: string = process.argv[PROPOSAL_ARGUMENT] ?? '';
+
+/**
+ Root holding the copies of files at the survey commit, taken from the second argument.
+ */
+const copiesRoot: string = process.argv[COPIES_ARGUMENT] ?? '';
+
+/**
+ Root where files quoted as they stand today are read, taken from the third argument.
+ */
+const worktreeRoot: string = process.argv[WORKTREE_ARGUMENT] ?? '';
+
+/**
+ Number of characters of a block's first line shown in a quotes-no-file message.
+ */
+const PRINTED_FIRST_LINE_CHARACTERS = 70;
+
+/**
+ Number of characters of a block's first line shown in a mismatch message.
+ */
+const PRINTED_BLOCK_FIRST_CHARACTERS = 100;
+
+/**
+ Offset in a candidate tuple that names the line number when printed, absent when none was named.
+ */
+const NO_LINE_NUMBER = -1;
+
+/**
+ Lowest control character printed as a hex escape by the Python-style repr.
+ */
+const FIRST_CONTROL_CHARACTER = '\u0020'.codePointAt(0,) ?? 0;
+
+/**
+ Del character printed as a hex escape by the Python-style repr.
+ */
+const DEL_CHARACTER = '\u007F'.codePointAt(0,) ?? 0;
+
+/**
+ Sentinel standing for a candidate file that does not exist under a root.
+ */
+const ABSENT_FILE: unique symbol = Symbol('candidate file is absent under this root');
+
+/**
+ Sentinel standing for a block that matched no candidate.
+ */
+const NOT_MATCHED: unique symbol = Symbol('block matches no candidate file');
+
+/**
+ One matching block: the file path and the first line it was found at.
+ */
+type MatchPlace = {
+  readonly foundPath: string;
+  readonly foundStart: number;
 };
 
-const blocks: Block[] = [];
-const window: string[] = [];
-let index: number = 0;
-while (index < lines.length) {
-  const line: string = lines[index]!;
-  const fence: RegExpExecArray | null = /^(\s*)```(\w*)$/u.exec(line);
-  if (fence !== null) {
-    const indent: string = fence[1]!;
-    const body: string[] = [];
-    index += 1;
-    while (index < lines.length && !/^\s*```$/u.test(lines[index]!)) {
-      const item: string = lines[index]!;
-      body.push(item.startsWith(indent) ? item.slice(indent.length) : item);
-      index += 1;
-    }
-    blocks.push({ endLine: index, before: window.slice(-12), body });
-    index += 1;
-    continue;
-  }
-  if (line.trim().length > 0) {
-    window.push(line.trim());
-  }
-  index += 1;
+/**
+ How Python prints a list of (path, line) tuples, which the mismatch line shows.
+
+ @param candidates - candidates to print
+
+ @returns the Python list literal
+ */
+function pythonCandidates({ candidates, }: { readonly candidates: readonly Candidate[]; },): string {
+  /**
+   Printed tuple for each candidate.
+   */
+  const printed: readonly string[] = candidates.map(function tuple(entry: Candidate,): string {
+    /**
+     Line number text, or `None` when no line was named.
+     */
+    const number: string = entry.line === undefined ? 'None' : entry.line
+      .toString();
+    return `('${entry.path}', ${number})`;
+  },);
+  return `[${printed.join(', ',)}]`;
 }
 
-const PAIR: RegExp = /`([\w./@+-]+\.(?:md|rs)):(\d+)`/gu;
-const PLAIN: RegExp = /`([\w./@+-]+\.(?:md|rs))`/gu;
+/**
+ How Python's `repr` writes a string that is shown with `!r`.
 
-/** One file a block may quote: its path, and the line it is named with, or `null` where no line is named. */
-type Candidate = {
-  path: string;
-  number: number | null;
-};
+ @param text - string to quote
 
-/** How Python prints a list of (path, line) tuples, which the mismatch line shows. */
-function pythonCandidates(candidates: readonly Candidate[]): string {
-  const printed: string[] = candidates.map(function tuple(entry: Candidate): string {
-    const number: string = entry.number === null ? 'None' : entry.number.toString();
-    return "('" + entry.path + "', " + number + ')';
-  });
-  return '[' + printed.join(', ') + ']';
-}
-
-/** How Python's `repr` writes a string that is shown with `!r`. */
-function pythonRepr(text: string): string {
-  const quote: string = text.includes("'") && !text.includes('"') ? '"' : "'";
-  let body: string = '';
+ @returns the Python repr literal
+ */
+function pythonRepr({ text, }: { readonly text: string; },): string {
+  /**
+   Quote character Python selects: double quotes when the text holds a single quote and no double quote.
+   */
+  const quote: string = text.includes('\'',) && (!text.includes('"',)) ? '"' : '\'';
+  /**
+   Escaped body pieces.
+   */
+  const body: string[] = [];
   for (const character of text) {
+    /**
+     Code point of the current character.
+     */
+    const codePoint: number = character.codePointAt(0,) ?? 0;
     if (character === '\\') {
-      body += '\\\\';
-    } else if (character === quote) {
-      body += '\\' + character;
-    } else if (character === '\n') {
-      body += '\\n';
-    } else if (character === '\r') {
-      body += '\\r';
-    } else if (character === '\t') {
-      body += '\\t';
-    } else if ((character.codePointAt(0) ?? 0) < 0x20 || character.codePointAt(0) === 0x7f) {
-      body += '\\x' + (character.codePointAt(0) ?? 0).toString(16).padStart(2, '0');
-    } else {
-      body += character;
+      body.push(String.raw`\\`,);
+    }
+    else if (character === quote) {
+      body.push(`\\${character}`,);
+    }
+    else if (character === '\n') {
+      body.push(String.raw`\n`,);
+    }
+    else if (character === '\r') {
+      body.push(String.raw`\r`,);
+    }
+    else if (character === '\t') {
+      body.push(String.raw`\t`,);
+    }
+    else if ((codePoint < FIRST_CONTROL_CHARACTER) || (codePoint === DEL_CHARACTER)) {
+      body.push(`\\x${codePoint.toString(16,)
+        .padStart(
+          2,
+          '0',
+        )}`,);
+    }
+    else {
+      body.push(character,);
     }
   }
-  return quote + body + quote;
+  return `${quote}${body.join('',)}${quote}`;
 }
 
-/** Every match a pattern makes, as its captured groups. */
-function captures(
-  pattern: RegExp,
-  text: string,
-): RegExpExecArray[] {
-  const found: RegExpExecArray[] = [];
-  const scanned: RegExp = new RegExp(pattern.source, pattern.flags);
-  let match: RegExpExecArray | null = scanned.exec(text);
-  while (match !== null) {
-    found.push(match);
-    if (match[0].length === 0) {
-      scanned.lastIndex += 1;
-    }
-    match = scanned.exec(text);
+/**
+ Whether a file exists at a path.
+
+ @param path - full path to probe
+
+ @returns true when the path can be accessed
+ */
+async function fileExists({ path, }: { readonly path: string; },): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
   }
-  return found;
+  catch (error) {
+    return false;
+  }
 }
 
-/** Whether a text is one of the blocks that quote no file. */
-function quotesNoFile(first: string): boolean {
-  for (const prefix of NOT_A_QUOTATION) {
-    if (first.startsWith(prefix)) {
-      return true;
-    }
+/**
+ Reads a file as trimmed lines after confirming it exists.
+
+ @param path - full path to read
+
+ @returns trimmed lines, or the absent sentinel when the file does not exist
+ */
+async function trimmedLinesAt({ path, }: { readonly path: string; },): Promise<readonly string[] | typeof ABSENT_FILE> {
+  if (!await fileExists({ path, },)) {
+    return ABSENT_FILE;
   }
-  return false;
+  return (await readFile(
+    path,
+    'utf8',
+  ))
+    .split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },);
 }
 
-/** The candidates of one block, in the order the check tries them. */
-function candidatesOf(before: readonly string[], first: string): Candidate[] {
-  const candidates: Candidate[] = [];
-  if (first.startsWith('"Put the semantic')) {
-    // the hold's words: the paragraph above them names the record, not the lines
-    candidates.push({ path: 'doc/planning/repository-linter-stays-at-zero.md', number: 40 });
-  }
-  for (const item of before) {
-    for (const match of captures(PAIR, item)) {
-      candidates.push({ path: match[1]!, number: Number.parseInt(match[2]!, 10) });
-    }
-    for (const match of captures(PLAIN, item)) {
-      candidates.push({ path: match[1]!, number: null });
-    }
-  }
-  return candidates;
-}
+/**
+ Finds the first candidate and root whose file holds the block's lines in order.
 
-/** The distinct candidates of one block, in the order Python's `sorted(set(...))` gives them. */
-function sortedCandidates(candidates: readonly Candidate[]): Candidate[] {
-  const distinct: Map<string, Candidate> = new Map<string, Candidate>();
-  for (const entry of candidates) {
-    distinct.set(entry.path + '\u0000' + String(entry.number), entry);
-  }
-  const ordered: Candidate[] = [...distinct.values()];
-  ordered.sort(function byPathThenLine(one: Candidate, other: Candidate): number {
-    if (one.path !== other.path) {
-      return one.path < other.path ? -1 : 1;
-    }
-    return (one.number ?? -1) - (other.number ?? -1);
-  });
-  return ordered;
-}
+ @param body - block body lines
 
-let matched: number = 0;
-let skipped: number = 0;
-let problems: number = 0;
-for (const block of blocks) {
-  const wanted: string[] = block.body.map(function trimmed(item: string): string {
+ @param candidates - candidates to try, in reverse search order
+
+ @param roots - roots to search, worktree first
+
+ @returns the match place, or the not-matched sentinel
+ */
+async function findMatch({
+  body,
+  candidates,
+  roots,
+}: {
+  readonly body: readonly string[];
+  readonly candidates: readonly Candidate[];
+  readonly roots: readonly string[];
+},): Promise<MatchPlace | typeof NOT_MATCHED> {
+  /**
+   Wanted trimmed lines.
+   */
+  const wanted: readonly string[] = body.map(function trimmed(item: string,): string {
     return item.trim();
-  });
-  const first: string = block.body.length > 0 ? block.body[0]! : '';
-  let namesAPath: boolean = false;
-  for (const item of block.before) {
-    if (captures(PAIR, item).length > 0 || captures(PLAIN, item).length > 0) {
-      namesAPath = true;
-    }
-  }
-  if (quotesNoFile(first) && !first.startsWith('"Put the semantic')) {
-    skipped += 1;
-    console.log(
-      'quotes no file, at proposal line ' +
-        block.endLine +
-        ': ' +
-        pythonRepr(first.slice(0, 70)),
-    );
-    continue;
-  }
-  if (!namesAPath && !first.startsWith('"Put the semantic')) {
-    skipped += 1;
-    console.log(
-      'quotes no file, at proposal line ' +
-        block.endLine +
-        ': ' +
-        pythonRepr(first.slice(0, 70)),
-    );
-    continue;
-  }
-  const candidates: Candidate[] = candidatesOf(block.before, first);
-  let foundPath: string | null = null;
-  let foundStart: number = 0;
-  let foundRoot: string = '';
-  const reversed: Candidate[] = [...candidates].reverse();
-  for (const entry of reversed) {
-    for (const root of [worktreeRoot, copiesRoot]) {
-      const full: string = join(root, entry.path);
-      if (!existsSync(full)) {
+  },);
+  for (const entry of candidates.toReversed()) {
+    for (const root of roots) {
+      /**
+       File lines under this root, absent when the path does not exist.
+       */
+      // oxlint-disable-next-line eslint/no-await-in-loop -- search order is fixed and early exit keeps the first matching root
+      const fileLines: readonly string[] | typeof ABSENT_FILE = await trimmedLinesAt({
+        path: join(
+          root,
+          entry.path,
+        ),
+      },);
+      if (fileLines === ABSENT_FILE) {
         continue;
       }
-      const fileLines: string[] = readFileSync(full, 'utf8')
-        .split('\n')
-        .map(function trimmed(line: string): string {
-          return line.trim();
-        });
-      const starts: number[] = [];
-      if (entry.number !== null && root === copiesRoot) {
-        for (let offset = 0; offset < wanted.length; offset += 1) {
-          starts.push(entry.number - 1 - offset);
-        }
-      } else {
-        for (let at = 0; at < fileLines.length; at += 1) {
-          starts.push(at);
-        }
-      }
+      /**
+       Candidate start offsets in the file's lines.
+       */
+      const starts: readonly number[] = ((entry.line !== undefined) && (root === copiesRoot))
+        ? wanted.map(function offsetStart(
+          _item: string,
+          offset: number,
+        ): number {
+          return entry.line === undefined ? NO_LINE_NUMBER : entry.line - 1
+            - offset;
+        },)
+        : fileLines.map(function everyStart(
+          _item: string,
+          at: number,
+        ): number {
+          return at;
+        },);
       for (const start of starts) {
-        if (start >= 0 && start + wanted.length <= fileLines.length) {
+        if ((start >= 0) && ((start + wanted.length) <= fileLines.length)) {
+          /**
+           Whether every wanted line matches the file at the offset.
+           */
           let same: boolean = true;
           for (let offset = 0; offset < wanted.length; offset += 1) {
             if (wanted[offset] !== fileLines[start + offset]) {
@@ -242,50 +280,126 @@ for (const block of blocks) {
             }
           }
           if (same) {
-            foundPath = entry.path;
-            foundStart = start + 1;
-            foundRoot = root;
-            break;
+            return {
+              foundPath: entry.path,
+              foundStart: start + 1,
+            };
           }
         }
       }
-      if (foundPath !== null) {
-        break;
-      }
-    }
-    if (foundPath !== null) {
-      break;
     }
   }
-  if (foundPath !== null) {
-    matched += 1;
-    console.log(
-      'ok, proposal line ' +
-        block.endLine +
-        ': ' +
-        wanted.length +
-        ' lines are ' +
-        foundPath +
-        ' lines ' +
-        foundStart +
-        '..' +
-        (foundStart + wanted.length - 1),
-    );
-  } else {
-    problems += 1;
-    console.log(
-      'MISMATCH at proposal line ' +
-        block.endLine +
-        ': candidates ' +
-        pythonCandidates(sortedCandidates(candidates)),
-    );
-    console.log('   block begins: ' + first.slice(0, 100));
-  }
-  void foundRoot;
+  return NOT_MATCHED;
 }
 
-console.log();
-console.log('blocks that quote a file and match it: ' + matched);
-console.log('blocks that quote no file: ' + skipped);
-console.log('blocks that do not match: ' + problems);
+/**
+ Checks every fenced block and prints one line per block and the totals.
+
+ @returns the number of mismatched blocks
+ */
+async function checkBlocks(): Promise<number> {
+  /**
+   Lines of the proposal.
+   */
+  const lines: readonly string[] = (await readFile(
+    proposalPath,
+    'utf8',
+  )).split('\n',);
+  /**
+   Every fenced block in the proposal.
+   */
+  const blocks: readonly Block[] = fencedBlocks({ lines, },);
+  /**
+   Blocks that quoted a file and matched it.
+   */
+  let matched: number = 0;
+  /**
+   Blocks that quoted no file.
+   */
+  let skipped: number = 0;
+  /**
+   Blocks that matched no candidate.
+   */
+  let problems: number = 0;
+  for (const block of blocks) {
+    /**
+     First line of the block, or empty for an empty block.
+     */
+    const first: string = block.body[0] ?? '';
+    /**
+     Whether any line before the fence names a citation.
+     */
+    const namesAPath: boolean = block.before
+      .some(function namesCandidate(item: string,): boolean {
+        return namesCitation({ item, },);
+      },);
+    if (quotesNoFile({ first, },) && (!first.startsWith('"Put the semantic',))) {
+      skipped += 1;
+      console.log(
+        `quotes no file, at proposal line ${block.endLine}: ${pythonRepr({ text: first.slice(
+          0,
+          PRINTED_FIRST_LINE_CHARACTERS,
+        ) },)}`,
+      );
+      continue;
+    }
+    if ((!namesAPath) && (!first.startsWith('"Put the semantic',))) {
+      skipped += 1;
+      console.log(
+        `quotes no file, at proposal line ${block.endLine}: ${pythonRepr({ text: first.slice(
+          0,
+          PRINTED_FIRST_LINE_CHARACTERS,
+        ) },)}`,
+      );
+      continue;
+    }
+    /**
+     Candidates this block may quote.
+     */
+    const candidates: readonly Candidate[] = candidatesOf({
+      before: block.before,
+      first,
+    },);
+    /**
+     Match found for this block, or the not-matched sentinel.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- output lines follow the proposal's block order
+    const place: MatchPlace | typeof NOT_MATCHED = await findMatch({
+      body: block.body,
+      candidates,
+      roots: [
+        worktreeRoot,
+        copiesRoot,
+      ],
+    },);
+    if (place === NOT_MATCHED) {
+      problems += 1;
+      console.log(
+        `MISMATCH at proposal line ${block.endLine}: candidates ${pythonCandidates({ candidates: sortedCandidates({ candidates, },), },)}`,
+      );
+      console.log(`   block begins: ${first.slice(
+        0,
+        PRINTED_BLOCK_FIRST_CHARACTERS,
+      )}`,);
+      continue;
+    }
+    matched += 1;
+    console.log(
+      `ok, proposal line ${block.endLine}: ${block.body
+        .length} lines are ${place.foundPath} lines ${place.foundStart}..${(place.foundStart
+          + block.body
+            .length) - 1}`,
+    );
+  }
+  console.log();
+  console.log(`blocks that quote a file and match it: ${matched}`,);
+  console.log(`blocks that quote no file: ${skipped}`,);
+  console.log(`blocks that do not match: ${problems}`,);
+  return problems;
+}
+
+/**
+ Number of mismatched blocks, used only to choose the exit status.
+ */
+const problems: number = await checkBlocks();
 process.exitCode = problems === 0 ? 0 : 1;

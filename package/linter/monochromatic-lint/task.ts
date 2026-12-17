@@ -6,6 +6,9 @@
 
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 
+/**
+ Task declarations this package runs under either task runner.
+ */
 const tasks: PackageTaskFile = {
   'build': {
     description: 'Build the native unified-linter implementation',
