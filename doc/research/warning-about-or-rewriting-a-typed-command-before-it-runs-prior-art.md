@@ -117,6 +117,20 @@ On an unfinished multi-line command,
 bash and zsh call the hook for each line,
 while fish hands over the whole text each time.
 
+Further runs on 2026-12-16T20:46:18-05:00 found:
+
+- A line or a block brought back with Up arrow reaches the hook in all three shells,
+  also after a copy of this machine's real configuration had loaded.
+- bash and zsh can give the hook every line of an unfinished command,
+  and the tree-sitter grammars then do not report a here-document's body as commands.
+- The hook also runs for answers typed at `read -e`,
+  `vared` and fish's `read`.
+  It can tell these apart by `PROMPT_COMMAND` and `PS0` in bash,
+  `CONTEXT` in zsh,
+  and `status current-command` in fish.
+- The fish grammar gives `FOO=1 git push` as one command text,
+  without marking the assignment.
+
 ### After the line is accepted
 
 - zsh `preexec` and the `fish_preexec` event could warn and could not stop the command.

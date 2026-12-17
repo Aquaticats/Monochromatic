@@ -9,6 +9,10 @@ or both.
 ## Status
 
 Design written 2026-12-16T20:19:38-05:00.
+Revised 2026-12-16T20:46:18-05:00 after a second-pass reading
+(Claude Sonnet,
+the same vendor as the author,
+so not an independent review).
 Nothing is built,
 and the owner has not yet confirmed a shared understanding.
 Prior art and measurements:
@@ -55,6 +59,12 @@ Prior art and measurements:
 - An environment variable on the same line skips the rules for its own command.
   A key sequence was offered and refused,
   because in fish a pause inside it does something else.
+  The option the owner chose also skips whole-line rules,
+  and turns the tool off for a shell that exports the variable.
+- Abbreviations and recall (2026-12-16T20:46:18-05:00):
+  "Consider using abbv or recall while also using our thingy another user error resulting in undefined behavior."
+  And then:
+  "Up arrow recall isn't covered in that user error exemption."
 
 Put to the owner and not objected to:
 one small Rust program does the matching,
@@ -90,7 +100,7 @@ Together they form one sequence.
     },
     {
       "name": "codex-shared-server",
-      "when": { "all": ["^codex\\b", { "not": { "rule": "codex-without-shared-server" } }] },
+      "when": { "all": ["^codex(?:\\s|$)", { "not": { "rule": "codex-without-shared-server" } }] },
       "warn": "Codex started without --no-daemon. A shared server restart can leave follow-ups queued.",
     },
   ],
@@ -98,19 +108,19 @@ Together they form one sequence.
 ```
 
 ```jsonc
-// ~/.config/monochromatic-dev/before-enter/git.jsonc
+// ~/.config/monochromatic-dev/before-enter/habits.jsonc
 {
   "rules": [
     {
       "name": "force-with-lease",
-      "when": "^git push\\b",
+      "when": "^git\\s+push(?:\\s|$)",
       "rewrite": { "replace": "\\s(?:-f|--force)(\\s|$)", "with": " --force-with-lease$1" },
       "warn": "Rewrote --force to --force-with-lease.",
     },
     {
       "parallel": [
-        { "name": "pipe-to-shell", "on": "line", "when": "\\bcurl\\b.*\\|\\s*(?:ba|z|fi)?sh\\b", "warn": "This runs a download unread.", "hold": true },
-        { "name": "npm-to-pnpm", "when": "^npm\\b", "rewrite": { "replace": "^npm\\b", "with": "pnpm" } },
+        { "name": "pipe-to-shell", "on": "line", "when": "\\bcurl\\b[^|]*\\|\\s*(?:sudo\\s+)?(?:ba|da|fi|k|z)?sh(?:\\s|$)", "warn": "This runs a download unread.", "hold": true },
+        { "name": "npm-to-pnpm", "when": "^npm\\s+(?:install|run)(?:\\s|$)", "rewrite": { "replace": "^npm", "with": "pnpm" } },
       ],
     },
   ],
@@ -135,11 +145,8 @@ A named pattern such as `npm|yarn` therefore needs its own `(?:...)`.
 A `strings` entry may itself use both forms.
 Names are unique across all files,
 and every file can use them.
-An unknown name,
-or strings that name each other in a circle,
-is an error in the file.
-An error in a joined pattern is reported at the rule that uses it,
-with the joined text.
+A capturing group inside a named string moves the numbers of the groups after it,
+so name the groups a rewrite uses.
 
 ### A rule
 
@@ -158,9 +165,16 @@ with the joined text.
   A rule whose `replace` matches nothing changes nothing,
   prints no warning,
   and holds nothing.
+  `${1}` is needed before a letter,
+  digit or underscore,
+  and `$$` is a plain dollar sign.
+  Naming a group that does not exist is an error in the rule.
 - `hold`:
   `true` keeps the line for a second Enter.
   The default is `false`.
+  A rule with only `hold` says which rule held the line.
+
+Ending a pattern with `(?:\s|$)` rather than `\b` keeps `^npm` from matching `npm-run-all`.
 
 ### A condition
 
@@ -171,7 +185,7 @@ A pattern,
 nested freely.
 Naming a rule tests that rule's `when` against the text being looked at now,
 whether or not that rule acted.
-Rules that name each other in a circle are an error in the file.
+A rule and a string may share a name.
 
 ### A group
 
@@ -182,9 +196,12 @@ each rule sees the text the one before it left.
 In a parallel group,
 every member sees the text the group started with,
 and their changes are merged.
-Each rule is tried once for each line,
+Each rule takes one turn for each submitted line,
+in which it looks at every command,
 so rules cannot undo each other forever.
-When two members of a parallel group change the same text,
+Where one command contains another,
+the same piece of text is changed once.
+When two members of a parallel group make different changes to overlapping text,
 a warning names both,
 the line is held whatever the rules say about `hold`,
 and the result is undefined:
@@ -196,25 +213,48 @@ The hold shows the person that text before a second Enter runs it.
 
 - The text of a command starts at its command name,
   after any `NAME=value` in front of it,
+  and ends before any redirection,
   so `^git` matches `FOO=1 git push`.
-  Commands inside `$(...)` count as commands too.
+  The fish grammar does not mark either,
+  so the program removes them itself.
+- Commands inside `$(...)`,
+  loops and conditions count as commands too.
+  Text in a here-document or a quoted string is not a command.
 - Nothing is expanded:
   aliases,
   variables and `!!` are seen as typed.
-  A wrapper such as `sudo` is the command,
+  A wrapper such as `sudo` or `time` is the command,
   so `^codex` does not match `sudo codex`.
 - When the grammar reports an error,
-  rules for commands see the whole line instead.
-- In bash and zsh each line of an unfinished multi-line command is checked by itself when it is submitted.
-  fish hands over the whole text,
-  as all three do for a paste.
+  the commands it still found are used.
+  Only when it found none do rules for commands see the whole line.
+  The line is given to the grammar with a final newline,
+  without which the fish grammar always reports an error.
+- In bash and zsh an unfinished command is submitted line by line.
+  Each check is given all its lines so far,
+  looks only at commands that reach into the new line,
+  and can change only the new line.
+- In fish an Enter that only adds a line to an unfinished command is not checked.
+  The finished command is checked once,
+  whole.
+- A line brought back with Up arrow is checked like a typed one.
+- An answer typed at a prompt of `read`,
+  `read -e` or `vared` is never checked.
+
+### Undefined
+
+Using fish abbreviations,
+or search recall such as Ctrl+R,
+together with this tool is a user error,
+and what happens is undefined.
+In the prototypes a rule did not see what an abbreviation expanded to,
+and Enter inside a Ctrl+R search skipped the rules in zsh and fish.
 
 ## Skipping
 
-`BEFORE_ENTER=off git push -f` skips the rules for that command,
-and the rules about the whole line,
-which would touch it.
-Other commands on the line are still checked.
+`BEFORE_ENTER=off git push -f` skips the rules for that command.
+Rules about the whole line are then skipped as well.
+Rules for the other commands on the line still act.
 Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 
 ## What the person sees
@@ -226,20 +266,30 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 - If any rule that acted holds,
   or two parallel rules changed the same text,
   the line stays.
-  Enter on the unchanged line runs it without checking again;
-  an edited line is checked again.
+  Enter on the unchanged line,
+  at that same prompt,
+  runs it without checking again.
+  An edited line,
+  and the same line at any later prompt,
+  is checked.
 
 ## When something is wrong
 
-- A broken file is reported once for each shell,
-  with its name and line,
-  and again when the file changes.
-  Its rules are off,
-  and the other files still work.
-  A rule elsewhere that names one of them is off too,
-  and the notice says so.
+- A file that is not valid `.jsonc` is off as a whole.
+- A mistake in one rule turns off that rule and every rule that names it.
+  Such mistakes are an unknown key,
+  an unknown rule or string name,
+  names that form a circle,
+  a pattern that does not compile,
+  and a name already taken,
+  where the first one read keeps it.
+- Everything else still works.
+- Each mistake is reported once for each shell,
+  with its file and line,
+  and again when a file changes.
+  A joined pattern is reported with its joined text.
 - A missing program is reported once for each shell.
-- In both cases,
+- In all these cases,
   and when the program fails,
   the line runs as typed.
 
@@ -259,9 +309,11 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   and `portable-pty` for tests.
 - `before-enter init bash|zsh|fish` prints the hook for the shell's start file.
 - `before-enter check --shell=<shell>` is what the hook runs:
-  the line on standard input,
-  the line to use on standard output,
-  warnings on standard error.
+  the text on standard input,
+  and on standard output one line saying `run` or `hold`,
+  then the line to use.
+  Warnings go to standard error.
+  Any exit code but 0 means the line runs as typed.
 - `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
   their joined patterns,
   and what each did,
@@ -270,13 +322,20 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   Its own cost is unmeasured;
   starting any program costs about 1 ms here.
 - It never stores or sends what was typed.
+- Files are read in the byte order of their names,
+  directly in the folder,
+  and names starting with a dot are passed over.
 
 ## The hooks
 
 - zsh replaces the `accept-line` widget and then calls the one it replaced.
+  It acts only while a command is being typed,
+  which zsh's `CONTEXT` says.
 - bash binds Enter and Ctrl+J to a readline macro that runs the check and then a second key sequence,
-  which the check sets to accept the line or to keep it.
-- fish binds Enter in its insert and default modes.
+  which the hook sets to accept the line or to keep it.
+  `PROMPT_COMMAND` marks that a prompt is showing and `PS0` clears the mark,
+  beside whatever the person already has there.
+- fish binds Enter and Ctrl+J in its insert and default modes.
 - Other ways to submit a line,
   such as Ctrl+O in bash,
   are not covered.
@@ -293,6 +352,10 @@ a held line does not run,
 a clash between parallel rules holds the line,
 a rewritten line replaces the typed one,
 history holds one copy,
+Up arrow in each shell,
+an unfinished command and a here-document,
+an answer at a prompt,
+Ctrl+C while a check runs never runs the line,
 a broken file,
 a missing program and a failing program all let the line run,
 and the skip variable.
