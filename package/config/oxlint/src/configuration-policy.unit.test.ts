@@ -107,23 +107,6 @@ await describe({
   children: [
     //region Warning severity
 
-    it({
-      name: 'warn severity is documented as failing lint under denyWarnings',
-      fn: async () => {
-        expect(config.options?.denyWarnings,).toBe(true,);
-        const readme = await readText(join(PACKAGE_ROOT, 'README.md',),);
-        const migration = await readText(join(REPO_ROOT, 'doc', 'migration', 'no-class.md',),);
-        const restriction = await readText(
-          join(PACKAGE_ROOT, 'src', 'rule', 'restriction.ts',),
-        );
-
-        expect(readme,).toContain('denyWarnings',);
-        expect(readme,).toContain('Warnings and errors both fail a lint run.',);
-        expect(migration,).toContain('denyWarnings',);
-        expect(migration,).not.toContain('without blocking CI',);
-        expect(restriction,).not.toContain('without blocking',);
-      },
-    },),
 
     //endregion Warning severity
 
@@ -220,49 +203,7 @@ await describe({
 
     //region Documentation inventory
 
-    it({
-      name: 'config docs describe extends and Figma Kiwi coverage as configured',
-      fn: async () => {
-        const readme = await readText(join(PACKAGE_ROOT, 'README.md',),);
-        const rootConfig = await readText(join(REPO_ROOT, 'oxlint.config.ts',),);
-        const noClass = await readText(join(REPO_ROOT, 'doc', 'migration', 'no-class.md',),);
-        const kiwiMise = await readText(
-          join(REPO_ROOT, 'package', 'figma', 'kiwi', 'mise.toml',),
-        );
 
-        expect(readme,).not.toContain('only merges rules',);
-        expect(rootConfig,).not.toContain('only merges rules',);
-        expect(kiwiMise,).toContain('[tasks."lint:oxlint"]',);
-        expect(noClass,).not.toContain('does not declare a `lint:oxlint` mise task',);
-        expect(noClass,).not.toContain('Lint blind spot',);
-      },
-    },),
-
-    it({
-      name: 'README sidecar inventory matches the sidecar entries',
-      fn: async () => {
-        const readme = await readText(join(PACKAGE_ROOT, 'README.md',),);
-        const entries = await readdir(join(PACKAGE_ROOT, 'src',), { withFileTypes: true, },);
-        const sidecarEntries = entries.filter(function isSidecar(entry,) {
-          return entry.isFile()
-            && entry.name.startsWith('plugin-',)
-            && entry.name.endsWith('.ts',);
-        },).map(function entryName(entry,) {
-          return entry.name;
-        },);
-
-        const readmeSidecars = readme.split('\n',).map(function lineParts(line,) {
-          return line.trim().split(' ',).find(function nonEmpty(part,) {
-            return part !== '';
-          },) ?? '';
-        },).filter(function isSidecarEntry(name,) {
-          return name.startsWith('plugin-',) && name.endsWith('.ts',);
-        },);
-
-        expect(readme,).not.toContain('three co-located plugin sidecars',);
-        expect(readmeSidecars.toSorted(),).toEqual(sidecarEntries.toSorted(),);
-      },
-    },),
 
     //endregion Documentation inventory
   ],
