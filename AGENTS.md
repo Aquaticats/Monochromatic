@@ -1788,9 +1788,10 @@ Markdown ships only after a rendered check (live page or renderer output);
 lint misses CommonMark emphasis edge cases.
 
 SCF:
-Before accepting a screenshot,
-verify the target application/window and intended rendered state;
-recapture mismatches or transitional frames.
+Verify the window and settled state.
+For visual bugs,
+reproduce the interaction and check every reported feature in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`:
