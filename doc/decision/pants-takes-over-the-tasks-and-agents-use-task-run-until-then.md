@@ -161,9 +161,16 @@ nothing of it starts until the tasks have moved.
 
 The same day the owner wrote:
 "Also chromapm shouldn't own env var injection."
-So `chromapm` installs tools and says where they are,
-and whatever sets variables for a shell or a program is somebody else's job.
-Who that is was not decided.
+and then,
+to make the boundary exact:
+"Yes it doesn't already inject env vars.
+It merely configures and declares them.
+There is a difference."
+So `chromapm` goes on declaring the variables its tools need,
+in its lock and in the file it writes for whoever reads them;
+putting them into a shell or a program is another program's job.
+Today that is Mise.
+Which one it will be was not decided.
 
 ## Why
 

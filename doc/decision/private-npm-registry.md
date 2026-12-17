@@ -171,15 +171,14 @@ The reason for the change:
 148 of the 151 packages in the registry were older than `main` that day,
 so mends never reached whoever installs them.
 
-The question named one cost beside the number of publishes:
-when two branches change the same package,
-one version can get lost.
-The coordinating session's reading,
-open to the owner's veto:
+Asked the same day where that happens,
+the owner chose "Only on main":
 the number rises in the commit that lands on `main`,
+a direct one or a merge,
 compared with what `main` holds at that moment,
 and never on a branch.
 Two branches then cannot pick the same number,
+which would lose the version of the one that lands second,
 and no branch carries a version line that another one changes too.
 
 [versions-page]: ../planning/how-the-versions-of-the-registry-could-rise-by-themselves.md
