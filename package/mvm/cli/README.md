@@ -237,6 +237,27 @@ address,
 provider identifier or account name
 reaches mvm's output.
 
+### Running any command on Beam in a checkout of a pushed commit
+
+`mvm --backend beam run-commit` runs one command line in a checkout of the current worktree's commit and returns that command's output and exit code.
+It knows nothing of tasks, so any shell command line works:
+
+```sh
+# Run one command line in a fresh ephemeral machine
+mvm --backend beam run-commit -- uname -a
+
+# Reuse one named machine across runs for a prepared checkout and build folders
+mvm --backend beam run-commit --name build-box -- pnpm test
+```
+
+Only a pushed commit can be checked out, because the machine fetches it anonymously from the public remote the worktree configures; the remote URL is stripped of credentials, query and fragment.
+Before any machine is made the command refuses a worktree with uncommitted or untracked changes and a commit the remote does not hold, naming the push command to run.
+The guest resets tracked files to that exact commit and deletes untracked files, but keeps ignored files, so ignored dependency and build folders survive between calls to one named machine.
+A run that names no machine makes an ephemeral machine and destroys it when the command ends; a run that names a machine creates it when absent and leaves it standing.
+A machine name is not a lock: two simultaneous calls that name the same machine race on its checkout and on its creation, so one worktree should use one machine name of its own.
+The command prints the command's output while it runs, writes mvm's own progress to standard error, and exits with the command's status; when the command succeeded but the ephemeral machine could not be confirmed destroyed, it exits with mvm's machine-may-still-stand status instead.
+The command transfers no named files; output and exit code are what it brings back.
+
 ## Usage
 
 These examples name `libvirt`,
