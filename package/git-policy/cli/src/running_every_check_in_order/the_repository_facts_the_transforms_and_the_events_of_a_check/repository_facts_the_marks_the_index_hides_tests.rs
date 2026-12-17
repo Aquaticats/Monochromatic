@@ -43,6 +43,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::ffi::OsString;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -117,6 +118,8 @@ fn a_repository_with_one_file(name: &str) -> (PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("f.txt"), b"base\n").expect("the tracked file");
+    std::fs::set_permissions(repo.join("f.txt"), std::fs::Permissions::from_mode(0o644))
+        .expect("the tracked file's mode");
     git(repo.as_path(), &["add", "--", "f.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     return (root, repo);
@@ -197,6 +200,90 @@ fn an_edit_behind_a_mark_is_named_and_the_same_edit_unmarked_is_not() {
     assert_eq!(
         index_work_no_status_names(&mut unmarked, ASSUME_ONLY).expect("the marks read"),
         nothing()
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A change of the executable bit alone behind either mark is named,
+///  a permission bit Git does not track is not,
+///  and a file the index records as executable whose worktree copy is not is named too.
+/// Why:
+///  `git hash-object` reads the bytes alone,
+///  so the guard called a marked file with the person's executable bit clean,
+///  while a forced checkout set the bit back to the index's mode and said nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(changesTheIndexMarksHide(git, ASSUME_ONLY).assumeUnchanged).toEqual(['f.txt']);
+/// ```
+#[test]
+fn an_executable_bit_change_behind_either_mark_is_named() {
+    let (root, repo): (PathBuf, PathBuf) = a_repository_with_one_file("behind-a-mark-mode");
+    let path: PathBuf = repo.join("f.txt");
+    git(
+        repo.as_path(),
+        &["update-index", "--assume-unchanged", "--", "f.txt"],
+    );
+    // The owner's execute bit is the one Git records; a group execute bit alone is no change.
+    std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the person's executable bit");
+    let status: std::process::Output = git(
+        repo.as_path(),
+        &["status", "--porcelain=v1", "--untracked-files=no"],
+    );
+    assert!(
+        status.stdout.is_empty(),
+        "the status hides the mode change: {}",
+        String::from_utf8_lossy(status.stdout.as_slice())
+    );
+    let mut assumed: GitFacts = facts_for(repo.as_path());
+    assert_eq!(
+        index_work_no_status_names(&mut assumed, ASSUME_ONLY).expect("the marks read"),
+        one("f.txt")
+    );
+    std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o654))
+        .expect("a group execute bit alone");
+    let mut group_only: GitFacts = facts_for(repo.as_path());
+    assert_eq!(
+        index_work_no_status_names(&mut group_only, ASSUME_ONLY).expect("the marks read"),
+        nothing()
+    );
+    // The index holds the executable bit and the worktree copy lost it.
+    git(
+        repo.as_path(),
+        &["update-index", "--chmod=+x", "--", "f.txt"],
+    );
+    git(
+        repo.as_path(),
+        &["update-index", "--assume-unchanged", "--", "f.txt"],
+    );
+    std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o644))
+        .expect("the lost executable bit");
+    let mut lost: GitFacts = facts_for(repo.as_path());
+    assert_eq!(
+        index_work_no_status_names(&mut lost, ASSUME_ONLY).expect("the marks read"),
+        one("f.txt")
+    );
+    // The same change behind a skip-worktree mark is named for a form that writes such entries.
+    git(
+        repo.as_path(),
+        &["update-index", "--chmod=-x", "--", "f.txt"],
+    );
+    git(
+        repo.as_path(),
+        &["update-index", "--no-assume-unchanged", "--", "f.txt"],
+    );
+    git(
+        repo.as_path(),
+        &["update-index", "--skip-worktree", "--", "f.txt"],
+    );
+    std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the person's executable bit");
+    let mut skipped: GitFacts = facts_for(repo.as_path());
+    assert_eq!(
+        index_work_no_status_names(&mut skipped, BOTH).expect("the marks read"),
+        one_skip_worktree("f.txt")
     );
     remove(root.as_path());
 }
