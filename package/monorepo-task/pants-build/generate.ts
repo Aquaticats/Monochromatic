@@ -313,10 +313,11 @@ function planTask(
     if (expanded.includes('{{vars.fanout')) {
       return { kind: 'unsupported', reason: 'fanout body shape' };
     }
+    const body = expanded.replace(/\n+$/u, '');
     return {
       kind: 'node-inline',
-      body: expanded,
-      args: ['--input-type=module-typescript', '-e', expanded],
+      body,
+      args: ['--input-type=module-typescript', '-e', body],
     };
   }
   const trimmed = expanded.trim();
