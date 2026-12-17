@@ -136,7 +136,8 @@ function beforeRebootScript(): string {
     'echo "STEP19-CHANGEOVER before=private"',
     // A base commit and two old worktrees: one dirty, one clean.
     `printf 'base\\n' > ${checkoutPath}/base.txt`,
-    `git -C ${checkoutPath} add base.txt`,
+    `printf '/.claude/\\n' > ${checkoutPath}/.gitignore`,
+    `git -C ${checkoutPath} add base.txt .gitignore`,
     `git -C ${checkoutPath} -c user.name=step19 -c user.email=step19@example.invalid commit --quiet -m 'base for the changeover'`,
     accountEnvironment,
     `git -C ${checkoutPath} worktree add --quiet --detach .claude/worktrees/wt-dirty`,
