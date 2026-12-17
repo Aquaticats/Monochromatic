@@ -8,119 +8,272 @@ description: >-
 
 # Pi as a subagent
 
-History, owner quotes and incidents behind this skill:
+History,
+owner quotes and incidents behind this skill:
 [The history behind the Pi brief rules and the Pi subagent skill](../../../doc/decision/the-history-behind-the-pi-brief-rules-and-the-pi-subagent-skill.md).
 
-Pi is a second subagent runtime here beside Claude Code native subagents; a rule saying "subagent" without naming a runtime binds it too.
+Pi is a second subagent runtime here beside Claude Code native subagents;
+a rule saying "subagent" without naming a runtime binds it too.
 Drive `pi --mode rpc` through `package/pi-shared/subagent-driver` with the writer and reviewer models below,
 started in the repository where Pi loads `AGENTS.md` (from another folder rule `ATH` is not in its context).
-Real coding tasks always go through the driver; never `--print`.
+Real coding tasks always go through the driver;
+never `--print`.
 
 Every prompt cites rule `ATH` (the model writes scratch to `/tmp` unprompted) and quotes the synthetic-load ban (`NLD`).
-Also tell every agent, in every prompt:
+Also tell every agent,
+in every prompt:
 
-- Run Git only as plain `git`, never real Git: no `/usr/bin/git`, no other absolute path to a Git binary, no other route around the wrapper that plain `git` reaches (real Git skips every guard and commit policy).
-- Never print the environment (`env`, `printenv`, `set`, even through a filter), never read another process's (`/proc/<pid>/environ`, `ps e`), and name the one variable it wants.
-  The driver removes environment variables whose names hold `TOKEN`, `SECRET`, `KEY`, `PASSWORD`, `CREDENTIAL` or `AUTH` from Pi's environment; keep the sentence because a command can print a token found in a file.
-- When it writes code, which skill and guide to follow: the language's coding skill (`dum-dum-non-ts` for any language but TypeScript, `testing-practices` for TypeScript tests) and the package's own guide where one exists, named by its path on `main` (git wrapper: `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
+- Run Git only as plain `git`,
+  never real Git:
+  no `/usr/bin/git`,
+  no other absolute path to a Git binary,
+  no other route around the wrapper that plain `git` reaches (real Git skips every guard and commit policy).
+- Never print the environment (`env`,
+  `printenv`,
+  `set`,
+  even through a filter),
+  never read another process's (`/proc/<pid>/environ`,
+  `ps e`),
+  and name the one variable it wants.
+  The driver removes environment variables whose names hold `TOKEN`,
+  `SECRET`,
+  `KEY`,
+  `PASSWORD`,
+  `CREDENTIAL` or `AUTH` from Pi's environment;
+  keep the sentence because a command can print a token found in a file.
+- When it writes code,
+  which skill and guide to follow:
+  the language's coding skill (`dum-dum-non-ts` for any language but TypeScript,
+  `testing-practices` for TypeScript tests) and the package's own guide where one exists,
+  named by its path on `main` (git wrapper:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
   Pi lists the skills but loads one only when told.
-- If it has a worktree, its path, and to run every command and make every edit inside it.
-- If it runs plain `git` in a throwaway repository, to give that run its own `HOME` and `XDG_RUNTIME_DIR` under its run folder, and to unset `DBUS_SESSION_BUS_ADDRESS` or point it at a private `dbus-daemon` of the run's own (the wrapper hands pushes to the commit service of the session it runs in, and a fixture's directories do not keep a program off this machine's session bus).
-- Never to ask the system service manager to act: no `systemctl` verb that changes or signals a unit unless it carries `--user` and names a unit the agent started; no call on the system bus; no `pkexec` or `run0`; `--no-ask-password` on every `systemctl`.
-  A request needing authorization puts a password dialog on the owner's desktop and waits; take its answer from source or measure it in a guest.
-- To leave `--tools` unstated: it is an allowlist for every tool, extension tools included, so naming some removes the rest.
+- If it has a worktree,
+  its path,
+  and to run every command and make every edit inside it.
+- If it runs plain `git` in a throwaway repository,
+  to give that run its own `HOME` and `XDG_RUNTIME_DIR` under its run folder,
+  and to unset `DBUS_SESSION_BUS_ADDRESS` or point it at a private `dbus-daemon` of the run's own (the wrapper hands pushes to the commit service of the session it runs in,
+  and a fixture's directories do not keep a program off this machine's session bus).
+- Never to ask the system service manager to act:
+  no `systemctl` verb that changes or signals a unit unless it carries `--user` and names a unit the agent started;
+  no call on the system bus;
+  no `pkexec` or `run0`;
+  `--no-ask-password` on every `systemctl`.
+  A request needing authorization puts a password dialog on the owner's desktop and waits;
+  take its answer from source or measure it in a guest.
+- To leave `--tools` unstated:
+  it is an allowlist for every tool,
+  extension tools included,
+  so naming some removes the rest.
 
-Pi saves the session by default and the owner wants that kept, so a run can be read back or resumed with `--session <path|id>`.
-Pi may commit directly on `main`, which auto-pushes, and may equally work in a worktree; worktrees are allowed, not required.
+Pi saves the session by default and the owner wants that kept,
+so a run can be read back or resumed with `--session <path|id>`.
+Pi may commit directly on `main`,
+which auto-pushes,
+and may equally work in a worktree;
+worktrees are allowed,
+not required.
 
 ## Agents at once
 
-Count every agent going on the machine, all sessions, and read `doc/handover/agents-at-once-on-this-machine.md` ("The cap now") before starting one; start none past the cap there.
-Count the free slots whenever a run ends or a batch finishes starting, and start work in them the same turn: keep all slots filled, because dozens of agents at once is normal operation.
+Count every agent going on the machine,
+all sessions,
+and read `doc/handover/agents-at-once-on-this-machine.md` ("The cap now") before starting one;
+start none past the cap there.
+Count the free slots whenever a run ends or a batch finishes starting,
+and start work in them the same turn:
+keep all slots filled,
+because dozens of agents at once is normal operation.
 A run on another provider's account is outside the cap.
 Work that fills free slots is the Git wrapper's and nothing else unless the owner names it (scope in `doc/handover/cli-git-rust-implementation.md`).
-A tool that slows down with dozens of agents has a defect to fix; the number of agents is never the explanation and never a reason to start fewer.
+A tool that slows down with dozens of agents has a defect to fix;
+the number of agents is never the explanation and never a reason to start fewer.
 
 Each run is its own driver process with its own run folder and unit name.
-Runs in one checkout share its files, so two in one crate build each other's half-finished edits; give a run its own worktree whenever anything else is working in the same packages.
-Start a run for every independent queued item up to the cap; resource limits that add up to more than the host has are ceilings, not usage, and no reason to hold work back.
+Runs in one checkout share its files,
+so two in one crate build each other's half-finished edits;
+give a run its own worktree whenever anything else is working in the same packages.
+Start a run for every independent queued item up to the cap;
+resource limits that add up to more than the host has are ceilings,
+not usage,
+and no reason to hold work back.
 
-The owner on runs that do not come back:
-"Regularly, check in on subagents that should have finished their jobs (based on time estimations 90%+ percentile) but haven't returned."
+Check in regularly on subagents that should have finished (past the 90th percentile of estimated time) and have not returned.
 `watch-overdue-pi-runs` is that check in the shape rule `MWK` asks for:
-it ends when a run is past the 90th percentile of finished runs in `--runs-folder`, or when `--deadline-seconds` passes,
-prints one line per run to act on and nothing else, and computes the limit itself.
-When a line names a unit, `check-in-on-pi-runs --runs-folder=<folder> --unit=<that unit>` prints its open tool call and the processes under the agent with their age, state and kernel wait.
+it ends when a run is past the 90th percentile of finished runs in `--runs-folder`,
+or when `--deadline-seconds` passes,
+prints one line per run to act on and nothing else,
+and computes the limit itself.
+When a line names a unit,
+`check-in-on-pi-runs --runs-folder=<folder> --unit=<that unit>` prints its open tool call and the processes under the agent with their age,
+state and kernel wait.
 Both commands and their options are in `package/pi-shared/subagent-driver/README.md`.
 
 A run sitting in one tool call past the limit its own driver computes is named by that driver with no watch running,
 because every start prints what every run going holds open and `check-in-on-pi-runs` prints it too.
-Read that run's folder with `check-in-on-pi-runs`, drop a message in its `inbox/`, and end the hung process by process number.
+Read that run's folder with `check-in-on-pi-runs`,
+drop a message in its `inbox/`,
+and end the hung process by process number.
 A quiet feed is usually a long test run.
-A message in `inbox/` reaches Pi only between tool calls, so a tool call that will never return gets the message first, then has its hung process ended by process number.
+A message in `inbox/` reaches Pi only between tool calls,
+so a tool call that will never return gets the message first,
+then has its hung process ended by process number.
 
 ## Who writes and who reviews
 
-Writers and reviewers both run through Pi and this driver, both on DeepSeek V4.1 Flash.
-Two owner instructions of 2026-12-01T21:22:10-05:00 stand until the owner lifts them:
-"Overflow writers to sonnet." and "Avoid running short reviews at all for now to deal with the limited capacity."
+Writers and reviewers both run through Pi and this driver,
+both on DeepSeek V4.1 Flash.
+Standing owner instructions,
+until the owner lifts them:
+overflow a writer round to Claude Sonnet,
+and run no short reviews at all for now because capacity is limited.
 
-A writer round the Pi pools cannot take runs on Claude Sonnet, where "cannot take" means the pool refuses it, never that a start had to wait its turn.
-The owner prefers Pi over Claude Code native subagents because Sonnet draws way more quota.
-No short review is started, by a Pi run on the reviewer or by any other second reader: none is asked of a round, and no merge waits for one.
-Gate reviews and long-horizon audits stay on Claude Sonnet by whatever route the harness offers, outside Pi (rule `LHZ`); long means a review at a gate: an integration pass before main, a release, or a design put to the owner.
+A writer round the Pi pools cannot take runs on Claude Sonnet,
+where "cannot take" means the pool refuses it,
+never that a start had to wait its turn.
+Prefer Pi over Claude Code native subagents,
+because Sonnet draws way more quota.
+No short review is started,
+by a Pi run on the reviewer or by any other second reader:
+none is asked of a round,
+and no merge waits for one.
+Gate reviews and long-horizon audits stay on Claude Sonnet by whatever route the harness offers,
+outside Pi (rule `LHZ`);
+long means a review at a gate:
+an integration pass before main,
+a release,
+or a design put to the owner.
 No read on Sonnet stands in for a paused short review.
-Pi's virtual writer stays a writer's first home, and a round the pool cut stays with the loop that resumes it, so no branch has two writers.
+Pi's virtual writer stays a writer's first home,
+and a round the pool cut stays with the loop that resumes it,
+so no branch has two writers.
 
-Pi has no Claude provider, and the owner wrote "No, I don't plan to sign in..".
-An overflow writer is a Claude Code subagent on Sonnet the coordinating session starts: in a worktree made for it under `.claude/worktrees/`, with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`, renting no machine, named to its merge owner at its start and at its end because it has no `pi-` unit and no run folder, and counted among the Claude subagents the session runs at once.
-The driver's guards do not cover it, so its brief says in words what the driver enforces for a Pi run: no printed environment, and no edit outside its worktree.
-A change Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor: label that read a second pass (rule `IRW`).
+Pi has no Claude provider,
+so an overflow writer is a Claude Code subagent on Sonnet the coordinating session starts:
+in a worktree made for it under `.claude/worktrees/`,
+with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
+renting no machine,
+named to its merge owner at its start and at its end because it has no `pi-` unit and no run folder,
+and counted among the Claude subagents the session runs at once.
+The driver's guards do not cover it,
+so its brief says in words what the driver enforces for a Pi run:
+no printed environment,
+and no edit outside its worktree.
+A change Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor:
+label that read a second pass (rule `IRW`).
 A long-lived Claude subagent reads its whole context on every answer.
-The owner chose `Sonnet, small context`: such an agent keeps a brief of at most 1,500 words that a successor can work from, and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
+Keep it on Sonnet with a small context:
+such an agent keeps a brief of at most 1,500 words that a successor can work from,
+and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
 (`mise run //package/pi-shared/subagent-driver:report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer` with `--mark-tokens=250000` reads that figure from a transcript and starts the fresh agent).
 
-- **A writer**, a run that changes code or documents, runs on Pi's virtual writer, `--provider=rate-limit-fallback --model=writer`, whose router asks the reviewer's members in the reviewer's order.
-  The members and their order are written in one place, `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`, which the router and driver both read: read that file for the model ids, never a copy of them.
+- **A writer**,
+  a run that changes code or documents,
+  runs on Pi's virtual writer,
+  `--provider=rate-limit-fallback --model=writer`,
+  whose router asks the reviewer's members in the reviewer's order.
+  The members and their order are written in one place,
+  `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`,
+  which the router and driver both read:
+  read that file for the model ids,
+  never a copy of them.
   A launcher names the virtual writer rather than one pool.
-  A `429` before any output moves the request to the next member with the same transcript (`package/pi-plugin/rate-limit-fallback/README.md`, "Order and refusal policy"); a member whose own window cannot hold the request is passed over for that request alone, and the next member that can hold it answers.
-  The selection advertises its head member's window, so a writer round may fill a million tokens before Pi compacts.
-  The driver counts such a run in no pool (`VIRTUAL_POOLS` in `package/pi-shared/subagent-driver/src/pool-limits.ts`): the gate counts only runs pinned to one pool, and no member's room bounds such a run.
-- **Standard Neuralwatt DeepSeek is closed**, and no run names it.
-  A run that names no provider or model is a default run, placed on the first open default pool with room.
-- **A review of a change** runs on the qwen plan's review pool, `qwen-token-plan-individual/qwen4-max`, read from the same model-pool file (`QWEN_PLAN_QWEN4_MAX_MODEL`).
-  (Later decision of 2026-12-15: the review pool runs `qwen4-max`; it supersedes the earlier DeepSeek reviewer order.)
-- **The provider `deepseek` is never used**, for any run.
-- **Gate reviews and long-horizon audits** stay on Claude Sonnet, outside Pi (rule `LHZ`).
+  A `429` before any output moves the request to the next member with the same transcript (`package/pi-plugin/rate-limit-fallback/README.md`,
+  "Order and refusal policy");
+  a member whose own window cannot hold the request is passed over for that request alone,
+  and the next member that can hold it answers.
+  The selection advertises its head member's window,
+  so a writer round may fill a million tokens before Pi compacts.
+  The driver counts such a run in no pool (`VIRTUAL_POOLS` in `package/pi-shared/subagent-driver/src/pool-limits.ts`):
+  the gate counts only runs pinned to one pool,
+  and no member's room bounds such a run.
+- **Standard Neuralwatt DeepSeek is closed**,
+  and no run names it.
+  A run that names no provider or model is a default run,
+  placed on the first open default pool with room.
+- **A review of a change** runs on the qwen plan's review pool,
+  `qwen-token-plan-individual/qwen4-max`,
+  read from the same model-pool file (`QWEN_PLAN_QWEN4_MAX_MODEL`).
+- **The provider `deepseek` is never used**,
+  for any run.
+- **Gate reviews and long-horizon audits** stay on Claude Sonnet,
+  outside Pi (rule `LHZ`).
 
-A writer and its short reviewer are the same vendor, so a short review is a second pass labelled so (rule `IRW`); independence comes from gate reviews and audits on Sonnet.
-A review that ends on a Synthetic 429 moves to the next pool and resumes its session there with `--session=<session file>`; a run that names Synthetic itself belongs to no pool and is counted nowhere, so count such runs before starting more.
-The driver's pool table (`package/pi-shared/subagent-driver/src/pool-limits.ts`) and its model record (`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`) name the current pools, limits, members and order; read those files, not a copy.
-Closed pools take no new run; Kimi is closed.
+A writer and its short reviewer are the same vendor,
+so a short review is a second pass labelled so (rule `IRW`);
+independence comes from gate reviews and audits on Sonnet.
+A review that ends on a Synthetic 429 moves to the next pool and resumes its session there with `--session=<session file>`;
+a run that names Synthetic itself belongs to no pool and is counted nowhere,
+so count such runs before starting more.
+The driver's pool table (`package/pi-shared/subagent-driver/src/pool-limits.ts`) and its model record (`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`) name the current pools,
+limits,
+members and order;
+read those files,
+not a copy.
+Closed pools take no new run;
+Kimi is closed.
 Rerun a reviewer's reproduction before believing a finding.
 
 ## Start a run
 
-`pi` is in `~/Monochromatic`, on `PATH` only through that folder's `mise` environment:
-`command -v pi` finds nothing there, and `mise exec -- pi` run from `~/Monochromatic` works.
-A systemd user unit does not inherit the shell's `PATH`; launches without `--setenv=PATH` fail in seconds with `spawn pi ENOENT`.
-The driver asks the `git` that `PATH` resolves in the folder the run works in whether it is this repository's Git policy wrapper, and refuses before Pi starts when it is not, naming the program it found and the folder to put on `PATH`.
-The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout, which `mise run chromapm:install` makes.
+`pi` is in `~/Monochromatic`,
+on `PATH` only through that folder's `mise` environment:
+`command -v pi` finds nothing there,
+and `mise exec -- pi` run from `~/Monochromatic` works.
+A systemd user unit does not inherit the shell's `PATH`;
+launches without `--setenv=PATH` fail in seconds with `spawn pi ENOENT`.
+The driver asks the `git` that `PATH` resolves in the folder the run works in whether it is this repository's Git policy wrapper,
+and refuses before Pi starts when it is not,
+naming the program it found and the folder to put on `PATH`.
+The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
+which `mise run chromapm:install` makes.
 `start-pi-run-in-a-worktree` asks the same question before it starts a unit.
 
-1.  From `~/Monochromatic`, check that `mise exec -- pi --version` prints a version.
-2.  Make a new run folder under `${HOME}/temp/agent`, one per run; the driver writes everything there.
-    Give the run's own scratch a folder of its own, and tell the run that the run folder and prompt file belong to the driver and that it deletes only inside its scratch folder, with every `rm` path written literally.
-    Choose where Pi works: its own worktree (`git worktree add -b <branch> .claude/worktrees/<name> main`), or the main checkout for a small change with nothing else in those packages.
-    Tell the run not to run `pnpm install` in a new worktree: the wrapper's commit service relinks its `node_modules` after the add returns.
+1.  From `~/Monochromatic`,
+    check that `mise exec -- pi --version` prints a version.
+2.  Make a new run folder under `${HOME}/temp/agent`,
+    one per run;
+    the driver writes everything there.
+    Give the run's own scratch a folder of its own,
+    and tell the run that the run folder and prompt file belong to the driver and that it deletes only inside its scratch folder,
+    with every `rm` path written literally.
+    Choose where Pi works:
+    its own worktree (`git worktree add -b <branch> .claude/worktrees/<name> main`),
+    or the main checkout for a small change with nothing else in those packages.
+    Tell the run not to run `pnpm install` in a new worktree:
+    the wrapper's commit service relinks its `node_modules` after the add returns.
 3.  Write the prompt to a file.
-    Beside rules `ATH` and `NLD`, give it the owner's words as the requirement, quoted; your own reading as a suggestion it may reject; the files it must not edit, including everything `file-enforcer` generates; that it commits its own work with explicit paths as `AGENTS.md` says on the branch checked out where it works; and a final report of each change, each commit, each disagreement and anything it could not do, because it cannot ask you.
-    The report is its very last message, repeated whole if it sends anything after it: `summary.json`'s `lastAssistantText` keeps only the last message, and `longestAssistantText` keeps a longer message when a later one replaced it, so the report survives its answer to a notice.
-4.  Start it as its own capped unit, in the background.
-    `--wait` makes this one command end when the unit ends, print the unit's result, and exit with its status.
-    The entry file uses only Node built-ins, so it runs from source with no build and no `node_modules`.
-    The example starts a writer; a reviewer names the provider and model its pool gives.
-    The driver gives each run's Pi its own temporary folder, `temporary-files-pi-wrote` inside the run folder (mode `0700`), and starts Pi with `TMPDIR`, `TMP` and `TEMP` naming it, so Pi's spilled tool output stays out of `/tmp` with nothing passed here.
+    Beside rules `ATH` and `NLD`,
+    give it the owner's words as the requirement,
+    quoted;
+    your own reading as a suggestion it may reject;
+    the files it must not edit,
+    including everything `file-enforcer` generates;
+    that it commits its own work with explicit paths as `AGENTS.md` says on the branch checked out where it works;
+    and a final report of each change,
+    each commit,
+    each disagreement and anything it could not do,
+    because it cannot ask you.
+    The report is its very last message,
+    repeated whole if it sends anything after it:
+    `summary.json`'s `lastAssistantText` keeps only the last message,
+    and `longestAssistantText` keeps a longer message when a later one replaced it,
+    so the report survives its answer to a notice.
+4.  Start it as its own capped unit,
+    in the background.
+    `--wait` makes this one command end when the unit ends,
+    print the unit's result,
+    and exit with its status.
+    The entry file uses only Node built-ins,
+    so it runs from source with no build and no `node_modules`.
+    The example starts a writer;
+    a reviewer names the provider and model its pool gives.
+    The driver gives each run's Pi its own temporary folder,
+    `temporary-files-pi-wrote` inside the run folder (mode `0700`),
+    and starts Pi with `TMPDIR`,
+    `TMP` and `TEMP` naming it,
+    so Pi's spilled tool output stays out of `/tmp` with nothing passed here.
 
     ```sh
     # run from ~/Monochromatic
@@ -135,7 +288,8 @@ The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under
     ```
 
     Size `--turn-cap` to the task from past runs at every launch:
-    read what finished runs of the same kind used, narrowing by the run folders' names.
+    read what finished runs of the same kind used,
+    narrowing by the run folders' names.
 
     ```sh
     # run from anywhere; <runs> holds the run folders, and the pattern picks the runs like this one
@@ -144,80 +298,201 @@ The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under
       <runs>/*-findings-fixed-*/summary.json
     ```
 
-    Set the cap a quarter above `highest`; when too few runs of that kind have finished, read every run instead.
-    A cap exists to end a run that stopped getting anywhere; one that fires on a working run costs a resume and leaves its work uncommitted.
+    Set the cap a quarter above `highest`;
+    when too few runs of that kind have finished,
+    read every run instead.
+    A cap exists to end a run that stopped getting anywhere;
+    one that fires on a working run costs a resume and leaves its work uncommitted.
 5.  Read progress from `<run>/feed.jsonl` when asked.
-    To steer, write a text file under a name starting with a dot in `<run>/inbox/`, then rename it to one without the dot, because the driver reads any other name at once.
-    Pi gets it as a steer while it runs and as a new prompt while it is idle, and `--idle-seconds` is how long the driver stays up for one after Pi settles.
-    It defaults to 0, and a message already in `inbox/` when Pi settles is still delivered.
+    To steer,
+    write a text file under a name starting with a dot in `<run>/inbox/`,
+    then rename it to one without the dot,
+    because the driver reads any other name at once.
+    Pi gets it as a steer while it runs and as a new prompt while it is idle,
+    and `--idle-seconds` is how long the driver stays up for one after Pi settles.
+    It defaults to 0,
+    and a message already in `inbox/` when Pi settles is still delivered.
     Pass a positive value only when you will steer a settled run.
-    An entry must be an ordinary file: a named pipe is set aside rather than waited on.
-    A message Pi refused, or an entry that cannot be read, stays there as `.failed-<name>`, and a later message of the same name that is also refused gets a number after it, so nothing replaces an earlier one.
-    To end the run early, create `<run>/stop`.
-6.  Read the result from `<run>/summary.json`, which appears last, so its presence means the driver has finished.
-    `piExit` is there only when Pi's exit was seen, so a summary naming `pi-not-stopped` claims nothing about Pi having gone: the unit's own cleanup ends that process, and its `RuntimeMaxSec` is what bounds the driver when a file system call or a named pipe keeps it alive past the summary.
-    `endReason` says how it ended: `idle` and `stop-file` exit 0; `prompt-rejected`, `pi-exited`, `turn-cap`, `wall-clock`, `driver-failed`, `model-error` and `pi-not-stopped` fail the unit; a Pi that left with a failing status after the run ended as `idle` fails it as `pi-exited`.
-    `lastAssistantText` holds the last assistant message whole; `longestAssistantText` holds the longest message since its last prompt when a later short message replaced it, so the report survives an answer to a notice (issue 6337); `sessionStats` holds the cost and names the session file; `modelError` holds what the model said when it settled on an error nothing recovered from; `modelErrorAttempts` says how many attempts that took; `retries` counts the attempts after a model error; `rateLimitErrors` counts the model errors that named a rate limit or a quota; `feedProblem` names why the feed is incomplete when it is.
-    The driver answers a transient model error with another attempt on its own: a provider server error, a request timeout, a dropped connection, or a rate limit is retried up to `--retry-cap` times with a growing wait; anything else ends the run on its first error.
-    Each attempt is a `retry` line on `feed.jsonl`, and `summary.json` says what they were.
-    A run that used up its attempts still ends `model-error`: start it again from the same session file as step 7 says.
-7.  For a follow-up after the driver has exited, start the same unit under a new name, with a new run folder, a new prompt file, and `--session="<session file>"`.
-8.  Read what it committed with `git log` and `git show`, fix anything wrong with further commits, regenerate anything `file-enforcer` owns, and merge a worktree's branch into `main`.
+    An entry must be an ordinary file:
+    a named pipe is set aside rather than waited on.
+    A message Pi refused,
+    or an entry that cannot be read,
+    stays there as `.failed-<name>`,
+    and a later message of the same name that is also refused gets a number after it,
+    so nothing replaces an earlier one.
+    To end the run early,
+    create `<run>/stop`.
+6.  Read the result from `<run>/summary.json`,
+    which appears last,
+    so its presence means the driver has finished.
+    `piExit` is there only when Pi's exit was seen,
+    so a summary naming `pi-not-stopped` claims nothing about Pi having gone:
+    the unit's own cleanup ends that process,
+    and its `RuntimeMaxSec` is what bounds the driver when a file system call or a named pipe keeps it alive past the summary.
+    `endReason` says how it ended:
+    `idle` and `stop-file` exit 0;
+    `prompt-rejected`,
+    `pi-exited`,
+    `turn-cap`,
+    `wall-clock`,
+    `driver-failed`,
+    `model-error` and `pi-not-stopped` fail the unit;
+    a Pi that left with a failing status after the run ended as `idle` fails it as `pi-exited`.
+    `lastAssistantText` holds the last assistant message whole;
+    `longestAssistantText` holds the longest message since its last prompt when a later short message replaced it,
+    so the report survives an answer to a notice;
+    `sessionStats` holds the cost and names the session file;
+    `modelError` holds what the model said when it settled on an error nothing recovered from;
+    `modelErrorAttempts` says how many attempts that took;
+    `retries` counts the attempts after a model error;
+    `rateLimitErrors` counts the model errors that named a rate limit or a quota;
+    `feedProblem` names why the feed is incomplete when it is.
+    The driver answers a transient model error with another attempt on its own:
+    a provider server error,
+    a request timeout,
+    a dropped connection,
+    or a rate limit is retried up to `--retry-cap` times with a growing wait;
+    anything else ends the run on its first error.
+    Each attempt is a `retry` line on `feed.jsonl`,
+    and `summary.json` says what they were.
+    A run that used up its attempts still ends `model-error`:
+    start it again from the same session file as step 7 says.
+7.  For a follow-up after the driver has exited,
+    start the same unit under a new name,
+    with a new run folder,
+    a new prompt file,
+    and `--session="<session file>"`.
+8.  Read what it committed with `git log` and `git show`,
+    fix anything wrong with further commits,
+    regenerate anything `file-enforcer` owns,
+    and merge a worktree's branch into `main`.
     Read which suites the agent's report names instead of running them again.
-    After merging `main` into the branch, run only the compile or type check, which is what the agent could not have run on the combined tree, and skip that too when `main` was already in the branch.
-9.  Remove a run's worktree as soon as its unit has ended, whether or not its branch has landed.
-    Remove it with the wrapper's `git worktree remove <worktree>`, without `--force`, which refuses a worktree holding uncommitted work.
-    The branch stays, and a later run of the same name adds the worktree again from it.
-    Leave a worktree whose unit is active, one a process still works in, and one with uncommitted work, and say which were left and why.
+    After merging `main` into the branch,
+    run only the compile or type check,
+    which is what the agent could not have run on the combined tree,
+    and skip that too when `main` was already in the branch.
+9.  Remove a run's worktree as soon as its unit has ended,
+    whether or not its branch has landed.
+    Remove it with the wrapper's `git worktree remove <worktree>`,
+    without `--force`,
+    which refuses a worktree holding uncommitted work.
+    The branch stays,
+    and a later run of the same name adds the worktree again from it.
+    Leave a worktree whose unit is active,
+    one a process still works in,
+    and one with uncommitted work,
+    and say which were left and why.
 
 ## Protocol
 
-- One JSON command per line on stdin, one JSON record per line on stdout, logs on stderr.
-  Split stdout on LF only, because Unicode line separators are valid inside JSON strings; closing stdin ends the process.
+- One JSON command per line on stdin,
+  one JSON record per line on stdout,
+  logs on stderr.
+  Split stdout on LF only,
+  because Unicode line separators are valid inside JSON strings;
+  closing stdin ends the process.
 - Every command takes an optional `id` that its `response` repeats.
-- `{"id":"c1","type":"prompt","message":"..."}` answers `disposition: "started"`: accepted, not finished.
-  A prompt sent mid-run needs `"streamingBehavior":"steer"` and answers `queued`; without it Pi rejects the prompt.
+- `{"id":"c1","type":"prompt","message":"..."}` answers `disposition: "started"`:
+  accepted,
+  not finished.
+  A prompt sent mid-run needs `"streamingBehavior":"steer"` and answers `queued`;
+  without it Pi rejects the prompt.
   `{"type":"steer","message":"..."}` and `{"type":"follow_up","message":"..."}` also queue during a run.
-  `{"type":"get_last_assistant_text"}` returns `data.text`, or an empty object when the session has no assistant message.
-- Wait for `agent_settled` before reading the final text; `agent_end` ends only one low-level run.
-  Register that waiter before sending `prompt` or `abort`, because `agent_settled` can arrive before the response does.
-- A dialog request (`extension_ui_request` with method `select`, `confirm`, `input`, or `editor`) waits for an answer, and the source leaves it pending forever unless a timeout field or an abort resolves it.
-  Answer each with an `extension_ui_response` carrying the request's `id`; `{"type":"extension_ui_response","id":<the request id>,"cancelled":true}` declines it, and the driver declines all of them.
-  The other UI methods (`notify`, `setStatus`, `setWidget`, `setTitle`, `set_editor_text`) need no reply.
-- A prompt that cannot start (a missing key, for example) comes back as a `response` with an error text and no events, so a client that waits only for `agent_settled` waits forever: give it a deadline and an exit handler.
-- A process holds one active session at a time; `fork`, `clone`, `switch_session`, and `new_session` replace it.
+  `{"type":"get_last_assistant_text"}` returns `data.text`,
+  or an empty object when the session has no assistant message.
+- Wait for `agent_settled` before reading the final text;
+  `agent_end` ends only one low-level run.
+  Register that waiter before sending `prompt` or `abort`,
+  because `agent_settled` can arrive before the response does.
+- A dialog request (`extension_ui_request` with method `select`,
+  `confirm`,
+  `input`,
+  or `editor`) waits for an answer,
+  and the source leaves it pending forever unless a timeout field or an abort resolves it.
+  Answer each with an `extension_ui_response` carrying the request's `id`;
+  `{"type":"extension_ui_response","id":<the request id>,"cancelled":true}` declines it,
+  and the driver declines all of them.
+  The other UI methods (`notify`,
+  `setStatus`,
+  `setWidget`,
+  `setTitle`,
+  `set_editor_text`) need no reply.
+- A prompt that cannot start (a missing key,
+  for example) comes back as a `response` with an error text and no events,
+  so a client that waits only for `agent_settled` waits forever:
+  give it a deadline and an exit handler.
+- A process holds one active session at a time;
+  `fork`,
+  `clone`,
+  `switch_session`,
+  and `new_session` replace it.
   `switch_session` to a file that does not exist still reports success.
   Parallel agents need separate processes.
 
 ## Pi quirks
 
-- A Pi agent may end its turn while work it started keeps running (a build or a reproduction in its own scope); whoever drives it resumes the session when that work ends.
-  Never brief a Pi agent to wait for long commands in one tool call: that rule exists only for Claude Code native subagents, whose turn end returns to the main agent.
-  The driver keeps the run while it sees such work and sends the agent back when it ends; for work the driver cannot detect, see the rules file on running it in the foreground with a bound.
-- A round a restart ended goes on from its own session, not from a fresh one: the package's resume commands resume the newest session of its worktree and name the batch to start it.
+- A Pi agent may end its turn while work it started keeps running (a build or a reproduction in its own scope);
+  whoever drives it resumes the session when that work ends.
+  Never brief a Pi agent to wait for long commands in one tool call:
+  that rule exists only for Claude Code native subagents,
+  whose turn end returns to the main agent.
+  The driver keeps the run while it sees such work and sends the agent back when it ends;
+  for work the driver cannot detect,
+  see the rules file on running it in the foreground with a bound.
+- A round a restart ended goes on from its own session,
+  not from a fresh one:
+  the package's resume commands resume the newest session of its worktree and name the batch to start it.
   The session already holds its turns.
   A round that ended by itself has `summary.json` in its run folder and its report under its `keep/`.
-- Before a restart of the machine, check that every round still going has a commit of its work on `origin` or a `state-so-far.md` in its `keep/`, since nothing under `${HOME}/temp/agent` is counted on to outlast one.
-- Leave extensions loaded: some providers exist only because an extension registers them, and `--no-extensions` made `synthetic` unknown.
-- `pi auth check` can print `invalid_state` while the same model works in a real run: trust a prompt that gets a reply.
-- The repository's `ask-user-question` tool works only in the terminal UI and answers RPC with an unavailable-tool error, and `ui.custom()` returns `undefined` at once in RPC mode, so the subagent cannot put a question to the human.
-- The owner's real home has a `thinking-default` plugin (`package/pi-plugin/thinking-default`) that sets the level on every start and model change, whatever the command line says: `xhigh` when the model offers it, and `high` when it does not (it never picks `max`).
-  Leave the thinking level alone: pass no `--thinking` and send no `set_thinking_level`.
-- In a throwaway folder, project `.pi/settings.json` was ignored with no message unless the child got `--approve`; other project resources were not tested.
-- A multi-block `edit` is rejected whole when any one `oldText` does not match, and a `find` given a path as its pattern returns "No files found" with `isError` false, so a soft miss and a success look alike until the result text is read.
+- Before a restart of the machine,
+  check that every round still going has a commit of its work on `origin` or a `state-so-far.md` in its `keep/`,
+  since nothing under `${HOME}/temp/agent` is counted on to outlast one.
+- Leave extensions loaded:
+  some providers exist only because an extension registers them,
+  and `--no-extensions` made `synthetic` unknown.
+- `pi auth check` can print `invalid_state` while the same model works in a real run:
+  trust a prompt that gets a reply.
+- The repository's `ask-user-question` tool works only in the terminal UI and answers RPC with an unavailable-tool error,
+  and `ui.custom()` returns `undefined` at once in RPC mode,
+  so the subagent cannot put a question to the human.
+- The owner's real home has a `thinking-default` plugin (`package/pi-plugin/thinking-default`) that sets the level on every start and model change,
+  whatever the command line says:
+  `xhigh` when the model offers it,
+  and `high` when it does not (it never picks `max`).
+  Leave the thinking level alone:
+  pass no `--thinking` and send no `set_thinking_level`.
+- In a throwaway folder,
+  project `.pi/settings.json` was ignored with no message unless the child got `--approve`;
+  other project resources were not tested.
+- A multi-block `edit` is rejected whole when any one `oldText` does not match,
+  and a `find` given a path as its pattern returns "No files found" with `isError` false,
+  so a soft miss and a success look alike until the result text is read.
 
 ## DeepSeek V4.1 Flash quirks
 
-- Run it at its middle thinking level (`high`); a provider reporting `xhigh` for it sends the same effort.
+- Run it at its middle thinking level (`high`);
+  a provider reporting `xhigh` for it sends the same effort.
   Expensive models are not necessarily more trustworthy than cheap models.
-- Unprompted, it declines a hard or open objective (such as "prove the Collatz conjecture"): phrase a hard objective as attempts to make, and steer with one concrete next attempt when it stalls.
+- Unprompted,
+  it declines a hard or open objective (such as "prove the Collatz conjecture"):
+  phrase a hard objective as attempts to make,
+  and steer with one concrete next attempt when it stalls.
 - It recovers from its own tool-argument slips without help.
-- Long thinking leaves the feed quiet: check the process state and the time of the last event before calling a run stuck.
-- It finds and uses repo docs that already describe the problem, including ones that name the cause, so a good result may come from the doc and not from its own work.
-- It builds more than the problem needs: read the diff's scope against the problem.
-- Offer your reading as a suggestion to check, not an instruction; it may disagree and cite the commit that proves it right.
-- It may write `.mjs` scratch files despite rule `NMJ`; rule `ATH` governs its scratch folder.
+- Long thinking leaves the feed quiet:
+  check the process state and the time of the last event before calling a run stuck.
+- It finds and uses repo docs that already describe the problem,
+  including ones that name the cause,
+  so a good result may come from the doc and not from its own work.
+- It builds more than the problem needs:
+  read the diff's scope against the problem.
+- Offer your reading as a suggestion to check,
+  not an instruction;
+  it may disagree and cite the commit that proves it right.
+- It may write `.mjs` scratch files despite rule `NMJ`;
+  rule `ATH` governs its scratch folder.
 
 The driver's options and files are in `package/pi-shared/subagent-driver/README.md`.
 Recorded experiments and protocol evidence:
-`doc/agent/drive-pi-as-a-subagent.md`, `doc/agent/drive-pi-as-a-coding-subagent.md`, and `doc/agent/pi-goal-extension-driven-through-rpc.md`.
+`doc/agent/drive-pi-as-a-subagent.md`,
+`doc/agent/drive-pi-as-a-coding-subagent.md`,
+and `doc/agent/pi-goal-extension-driven-through-rpc.md`.
