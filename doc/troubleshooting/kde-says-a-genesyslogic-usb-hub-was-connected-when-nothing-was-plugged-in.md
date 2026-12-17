@@ -111,7 +111,7 @@ That server had started 19 seconds after IntelliJ IDEA,
 in the JetBrains Toolbox service's cgroup,
 on 2026-12-15T16:31:59-05:00.
 
-Both drops of the boot that began 2026-12-15T07:01:25-05:00 came after that start.
+All three drops of the boot that began 2026-12-15T07:01:25-05:00 came after that start.
 Whether an adb server ran at the earlier drops is not recorded.
 So the hub goes through a sleep and a wake tens of thousands of times a day while that server runs,
 and a wake that fails very rarely is enough to explain the drops.
@@ -253,8 +253,7 @@ for the hub's id and chip name with the error text,
 autosuspend and the board family,
 found no report of this failure.
 The kernel mailing list was not searched directly.
-The nearest hit is a
-[patch series for the `dwc3` controller](https://lists.openwall.net/linux-kernel/2026/12/16/1102)
+The nearest hit is a [patch series for the `dwc3` controller](https://lists.openwall.net/linux-kernel/2026/12/16/1102)
 tested with the same hub chip.
 It covers a controller that loses power in system sleep,
 which is not what happens here.
