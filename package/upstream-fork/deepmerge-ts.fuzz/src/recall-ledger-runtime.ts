@@ -12,6 +12,7 @@
  */
 
 import type { RuntimeBug, } from './recall-ledger.ts';
+import type { DeepmergeTarget, } from './target.ts';
 
 /**
  Runtime bugs in release order.
@@ -23,7 +24,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'empty-call-record',
     issue: '',
     regressionTest: 'tests/deepmerge.test.ts "return undefined when nothing to merge"',
-    reproduces: function emptyCallReturnsRecord(library,) {
+    reproduces: function emptyCallReturnsRecord(library: DeepmergeTarget,): boolean {
       /**
        Zero-argument call, typed to return a value so the check reads it.
        */
@@ -47,7 +48,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'inherited-property',
     issue: '#8',
     regressionTest: 'none in the fix commit; enumerable-key test added later in a8de1ca',
-    reproduces: function inheritedPropertyMerged(library,) {
+    reproduces: function inheritedPropertyMerged(library: DeepmergeTarget,): boolean {
       return (typeof Reflect.get(
         library.deepmerge(
           { toString: 1, },
@@ -73,7 +74,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'proto-assignment',
     issue: '',
     regressionTest: 'tests/deepmerge.test.ts "prototype pollution" (d637db7)',
-    reproduces: function protoReplacesPrototype(library,) {
+    reproduces: function protoReplacesPrototype(library: DeepmergeTarget,): boolean {
       return Object.getPrototypeOf(library.deepmerge(
         {},
         JSON.parse('{"__proto__":{"polluted":1}}',),
@@ -96,7 +97,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'hidden-symbol-key',
     issue: '',
     regressionTest: 'tests/deepmerge.test.ts "enumerable keys" (a8de1ca)',
-    reproduces: function hiddenSymbolReachesResult(library,) {
+    reproduces: function hiddenSymbolReachesResult(library: DeepmergeTarget,): boolean {
       /**
        Non-enumerable symbol key.
        */
@@ -143,7 +144,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'into-proto-wrapper',
     issue: '',
     regressionTest: 'tests/deepmerge-into.test.ts own `__proto__` test; the fix dropped its expected throw',
-    reproduces: function intoTargetMissesProtoKey(library,) {
+    reproduces: function intoTargetMissesProtoKey(library: DeepmergeTarget,): boolean {
       /**
        Into target.
        */
@@ -174,7 +175,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'undefined-middle',
     issue: '#460',
     regressionTest: 'tests/deepmerge.test.ts "undefined doesn\'t intefer with merging" (0784f63)',
-    reproduces: function undefinedMiddleReplaces(library,) {
+    reproduces: function undefinedMiddleReplaces(library: DeepmergeTarget,): boolean {
       return Reflect.get(
         Reflect.get(
           library.deepmerge(
@@ -204,7 +205,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'into-source-leak',
     issue: '',
     regressionTest: 'tests/deepmerge-into.test.ts "does not mutate nested array input containers" and seven siblings (2cd7824)',
-    reproduces: function intoMutatesSource(library,) {
+    reproduces: function intoMutatesSource(library: DeepmergeTarget,): boolean {
       /**
        Source whose nested array must stay untouched.
        */
@@ -232,7 +233,7 @@ export const RUNTIME_BUGS: readonly RuntimeBug[] = [
     id: 'cycle-stack-exhaustion',
     issue: '#707, #715',
     regressionTest: 'tests/deepmerge-circular.test.ts "merging simple circular objects" and siblings (3984927)',
-    reproduces: function cycleOverflowsStack(library,) {
+    reproduces: function cycleOverflowsStack(library: DeepmergeTarget,): boolean {
       /**
        Record that holds itself.
        */

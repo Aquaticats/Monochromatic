@@ -29,10 +29,21 @@ import {
   type Arbitrary,
 } from 'fast-check';
 
+import {
+  type Entry,
+  entryOf,
+  indexKeys,
+  keyOfPair,
+  type KeyedSample,
+  MAX_ELEMENTS,
+  MAX_INDEX_KEYS,
+  objectOf,
+  scalar,
+  type Sampled,
+} from './declared-type-sample-entry.ts';
 import { LEAF_INTEGER, } from './declared-type-leaf.ts';
 import {
   emitType,
-  SYMBOL_NAMES,
   type ObjectNode,
   type PropNode,
   type TypeNode,
@@ -40,196 +51,17 @@ import {
 
 /**
  A drawn value and TypeScript source that evaluates to an equal value.
+ 
+ @internal
  */
-export type Sampled = {
-  readonly value: unknown;
-  readonly source: string
-};
+export type { Sampled, } from './declared-type-sample-entry.ts';
 
 /**
  Runtime symbols keyed by the constant names the generated file declares.
+ 
+ @internal
  */
-export const RUNTIME_SYMBOLS: Readonly<Record<string, symbol>> = Object.fromEntries(SYMBOL_NAMES.map(function toSymbol(name: string,) {
-  return [
-    name,
-    Symbol(name,),
-  ];
-},),);
-
-/**
- Most elements per sampled array, Set, or Map.
- */
-const MAX_ELEMENTS = 3;
-
-/**
- Most extra keys an index signature contributes.
- */
-const MAX_INDEX_KEYS = 2;
-
-/**
- One drawn object entry: runtime key, key source, and sampled value.
- */
-type Entry = {
-  readonly key: PropertyKey;
-  readonly keySource: string;
-  readonly sampled: Sampled
-};
-
-/**
- Drawn key paired with its sampled value, before it becomes an entry or Map pair.
- */
-type KeyedSample<Key,> = readonly [
-  Key,
-  Sampled
-];
-
-/**
- Uniqueness selector of keyed samples.
-
- @param keyed - Key and sample.
-
- @returns Key.
-
- @example
- ```ts
- keyOfPair(['a', sampled,]); // 'a'
- ```
- */
-function keyOfPair<const Key,>(keyed: KeyedSample<Key>,): Key {
-  return keyed[0];
-}
-
-/**
- Scalar sample whose source is its JSON form.
-
- @param value - Scalar value.
-
- @returns Sampled scalar.
-
- @example
- ```ts
- scalar(1); // { value: 1, source: '1' }
- ```
- */
-function scalar(value: unknown,): Sampled {
-  return {
-    source: value === undefined ? 'undefined' : JSON.stringify(value,),
-    value,
-  };
-}
-
-/**
- Entry for a declared property or an index-signature key.
-
- @param key - String key or symbol constant name.
-
- @param symbolKey - Whether `key` names a symbol constant.
-
- @param sampled - Sampled value.
-
- @returns Entry with runtime key and source key.
-
- @throws When `key` names no runtime symbol.
-
- @example
- ```ts
- entryOf({ key: 'a', symbolKey: false, sampled, });
- ```
- */
-function entryOf({
-  key,
-  symbolKey,
-  sampled,
-}: {
-  readonly key: string;
-  readonly symbolKey: boolean;
-  readonly sampled: Sampled
-},): Entry {
-  if (!symbolKey)
-    return {
-      key,
-      keySource: JSON.stringify(key,),
-      sampled,
-    };
-  /**
-   Runtime symbol for the constant name.
-   */
-  const symbol = RUNTIME_SYMBOLS[key];
-  if (symbol === undefined)
-    throw new Error(`no runtime symbol for ${key}`,);
-  return {
-    key: symbol,
-    keySource: `[${key}]`,
-    sampled,
-  };
-}
-
-/**
- Assemble drawn entries into an object and its literal source.
-
- @param entries - Present entries in order.
-
- @returns Sampled object.
-
- @example
- ```ts
- objectOf([entry,]);
- ```
- */
-function objectOf(entries: readonly Entry[],): Sampled {
-  return {
-    source: `{ ${entries.map(function property(entry: Entry,) {
-      return `${entry.keySource}: ${entry.sampled
-        .source}`;
-    },)
-      .join(', ',)} }`,
-    value: Object.defineProperties(
-      {},
-      Object.fromEntries(entries.map(function toDescriptor(entry: Entry,) {
-        return [
-          entry.key,
-          {
-            configurable: true,
-            enumerable: true,
-            value: entry.sampled
-              .value,
-            writable: true,
-          },
-        ];
-      },),),
-    ),
-  };
-}
-
-/**
- Extra keys an index signature may contribute, never colliding with declared props.
-
- @param keyKind - Signature key kind.
-
- @returns Key names; `SYM_INDEX` names a symbol constant.
-
- @example
- ```ts
- indexKeys('template'); // ['k1', 'kz']
- ```
- */
-function indexKeys(keyKind: 'number' | 'string' | 'symbol' | 'template',): readonly string[] {
-  return {
-    number: [
-      '0',
-      '1',
-    ],
-    string: [
-      'x',
-      'y',
-    ],
-    symbol: ['SYM_INDEX',],
-    template: [
-      'k1',
-      'kz',
-    ],
-  }[keyKind];
-}
+export { RUNTIME_SYMBOLS, } from './declared-type-sample-entry.ts';
 
 /**
  Entries of one object type, honoring wrappers and index signatures.
@@ -426,17 +258,23 @@ function sampleMap(node: Extract<TypeNode, { readonly kind: 'map'; }>,): Arbitra
  */
 export function sampleValue(node: TypeNode,): Arbitrary<Sampled> {
   if ((node.kind === 'number') || (node.kind === 'brand'))
-    return LEAF_INTEGER.map(scalar,);
+    return LEAF_INTEGER.map(function toScalar(value: unknown,): Sampled {
+      return scalar(value,);
+    },);
   if (node.kind === 'string')
     return constantFrom(
       'a',
       'b',
       'zz',
     )
-      .map(scalar,);
+      .map(function toScalar(value: unknown,): Sampled {
+        return scalar(value,);
+      },);
   if (node.kind === 'boolean')
     return boolean()
-      .map(scalar,);
+      .map(function toScalar(value: unknown,): Sampled {
+        return scalar(value,);
+      },);
   if ((node.kind === 'null') || (node.kind === 'undefined'))
     return constant(scalar(node.kind === 'null' ? null : undefined,),);
   if (node.kind === 'literal')
@@ -485,7 +323,9 @@ export function sampleValue(node: TypeNode,): Arbitrary<Sampled> {
             },);
           },);
       },),)
-      .map(objectOf,);
+      .map(function toObject(entries: readonly Entry[],): Sampled {
+        return objectOf(entries,);
+      },);
   }
   if (node.kind === 'box') {
     return sampleValue(node.inner,)
@@ -523,5 +363,7 @@ export function sampleValue(node: TypeNode,): Arbitrary<Sampled> {
   if (node.kind !== 'object')
     throw new Error(`sampleValue: unhandled node ${JSON.stringify(node,)}`,);
   return sampleEntries(node,)
-    .map(objectOf,);
+    .map(function toObject(entries: readonly Entry[],): Sampled {
+      return objectOf(entries,);
+    },);
 }
