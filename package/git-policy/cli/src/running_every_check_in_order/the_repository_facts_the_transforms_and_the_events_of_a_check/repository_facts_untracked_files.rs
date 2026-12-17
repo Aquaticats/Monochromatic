@@ -75,7 +75,13 @@ pub(crate) fn untracked_files_the_tree_tracks(
     if let Some(only) = written_paths {
         // A set lets each tree path be compared with the paths the write can touch in one lookup.
         let wanted: std::collections::BTreeSet<&[u8]> = only.iter().map(Vec::as_slice).collect();
-        tracked.retain(|path| return wanted.contains(path.as_slice()));
+        let mut only_written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(tracked.len());
+        for path in std::mem::take(&mut tracked) {
+            if wanted.contains(path.as_slice()) {
+                only_written.push(path);
+            }
+        }
+        tracked = only_written;
     }
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());

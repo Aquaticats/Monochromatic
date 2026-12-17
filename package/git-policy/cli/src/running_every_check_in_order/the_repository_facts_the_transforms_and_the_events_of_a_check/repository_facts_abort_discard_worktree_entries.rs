@@ -82,9 +82,12 @@ pub(super) fn worktree_top(facts: &mut GitFacts) -> Option<PathBuf> {
 ///  including an ignored build folder no tree names;
 ///  such a directory cannot itself be a file standing in the way,
 ///  because every tree path inside it is asked in its own right and its own file is what loses.
-///  A path that is absent holds nothing, a symlink or file is kept, and a directory the tree writes as a file is
-///  kept so its existing answer still names what it replaces.
-///  A worktree Git did not name keeps every asked path, so a reading that cannot tell refuses nothing.
+///  A path that is absent holds nothing,
+///  a symlink or file is kept,
+///  and a directory the tree writes as a file is kept,
+///  so its existing answer still names what it replaces.
+///  A worktree Git did not name keeps every asked path,
+///  so a reading that cannot tell refuses nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,7 +119,7 @@ pub(super) fn paths_a_write_could_replace(
             // A directory the tree needs as a directory cannot itself be a file in the way; its own tree paths ask for
             //  the files below it, and its own path is not one the tree writes as a file.
             Ok(metadata) if metadata.file_type().is_dir() => {
-                if tree_paths.iter().any(|known| return known == path) {
+                if tree_paths.contains(path) {
                     kept.push(path.clone());
                 }
             }
