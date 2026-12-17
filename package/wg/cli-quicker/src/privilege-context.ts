@@ -1,11 +1,10 @@
 import { constants, } from 'node:fs';
 import {
-  mkdtemp,
   open,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { PrivilegeError, } from './errors.ts';
 import {
@@ -66,17 +65,23 @@ export async function createPrivilegeContextFile(): Promise<PrivilegeContextFile
     .TMPDIR
     ?? '/tmp';
   /**
-   User-private directory retained while sudo child runs.
+   User-private directory retained while sudo child runs, removed again if
+   writing the context file fails.
    */
-  const directory = await mkdtemp(join(
-    temporaryRoot,
-    'wg-quicker-context-',
-  ),);
+  const directory = await usingTempDirectory({
+    parent: temporaryRoot,
+    prefix: 'wg-quicker-context-',
+  },);
+  /**
+   Disposables transferred to the returned context file.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   /**
    Fixed file name inside unpredictable private directory.
    */
   const path = join(
-    directory,
+    directory.path,
     'context.json',
   );
   await writeFile(
@@ -88,19 +93,17 @@ export async function createPrivilegeContextFile(): Promise<PrivilegeContextFile
       mode: 0o600,
     },
   );
+  /**
+   Disposables restored by the returned context file scope.
+   */
+  const owned = cleanup.move();
   return {
     path,
     /**
      Removes caller context even after sudo failure.
      */
     async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        directory,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
+      await owned.disposeAsync();
     },
   };
 }
