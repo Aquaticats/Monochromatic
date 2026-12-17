@@ -12,6 +12,7 @@
 
  Usage:
    node package/monorepo-task/pants-build/generate.ts --package package/pi-shared/model-pool --write
+   node package/monorepo-task/pants-build/generate.ts --all --write
    node package/monorepo-task/pants-build/generate.ts --report
  */
 
@@ -632,6 +633,7 @@ function main(): number {
   const packagePath = packageIndex !== -1 ? args[packageIndex + 1] : null;
   const write = args.includes('--write');
   const report = args.includes('--report');
+  const all = args.includes('--all');
 
   if (report) {
     const rootTasks = tasksOf(rootConfig, templates, vars, true);
@@ -691,8 +693,37 @@ function main(): number {
     return 0;
   }
 
+  if (all) {
+    if (!write) {
+      console.error('--all needs --write');
+      return 2;
+    }
+    const packages = activePackages(repoRoot);
+    const allBinaries = new Set<string>(['node']);
+    let taskTotal = 0;
+    let taskSupported = 0;
+    for (const path of packages) {
+      const config = readToml(join(repoRoot, path, 'mise.toml'));
+      const tasks = tasksOf(config, templates, vars, false);
+      const taskNames = tasks.map((task) => task.name);
+      const rendered = renderPackageBuild(path, tasks, vars, repoRoot);
+      writeFileSync(join(repoRoot, path, 'BUILD'), rendered.text);
+      taskTotal += tasks.length;
+      taskSupported += rendered.supported;
+      for (const task of tasks) {
+        const plan = planTask(task, vars, taskNames);
+        if (plan.kind === 'argv') {
+          allBinaries.add((plan.argv ?? [])[0] ?? '');
+        }
+      }
+    }
+    writeFileSync(join(repoRoot, 'BUILD'), renderRootBuild([...allBinaries]));
+    console.log(`wrote ${packages.length} package BUILD files and BUILD (${taskSupported}/${taskTotal} tasks)`);
+    return 0;
+  }
+
   if (packagePath === null) {
-    console.error('name --package <path> or --report');
+    console.error('name --package <path>, --all --write, or --report');
     return 2;
   }
   const config = readToml(join(repoRoot, packagePath, 'mise.toml'));
