@@ -780,7 +780,12 @@ In the public build a wheel scroll to 720 followed by two clicks selected and th
 The measured title,
 clock and mode edges matched the corrected capture.
 The owner confirmed the local animation before release.
-This record cites no confirmation of production use.
+After trying the published desktop build the owner reported "Nice.
+I'm trying it and I think everything works."
+Codex checked that the running executable still matched the public Linux download and
+[closed issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942#issuecomment-7798660176)
+at 2026-12-17T02:31:38-05:00.
+The previous closure had cited the truncation fix on `main` alone.
 
 The owner rejected mandatory rehearsals and requested "Update the runbook."
 The grouped workflow merged in `aa3f57dfdb3` after this release began.

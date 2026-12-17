@@ -168,6 +168,9 @@ object SessionStore {
     /** Preference key of the Auto-play on select setting. */
     private const val KEY_AUTO_PLAY_ON_SELECT: String = "auto_play_on_select"
 
+    /** Whether to use the opposite of the current system theme. */
+    private const val KEY_INVERT_THEME: String = "invert_theme"
+
     // What:     `private val TEMPLATE_VALIDATION_TRACKS` are the stand-in tracks plus one track with no values.
     // Why:      A stored template must apply to a track whose duration and peak are unknown, which is every row
     //           before analysis, so the blank track is checked alongside the samples.
@@ -319,6 +322,14 @@ object SessionStore {
         prefs(context).edit {
             putBoolean(KEY_AUDIO_ACCESS_REQUESTED, requested)
         }
+    }
+
+    /** An absent preference keeps following the system theme. */
+    fun loadInvertTheme(context: Context): Boolean = prefs(context).getBoolean(KEY_INVERT_THEME, false)
+
+    /** Write only the appearance preference so playback and template saves stay independent. */
+    fun saveInvertTheme(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_INVERT_THEME, enabled) }
     }
 
     // What:     `fun loadAutoPlayOnSelect(context: Context): Boolean` reads the Auto-play on select setting.

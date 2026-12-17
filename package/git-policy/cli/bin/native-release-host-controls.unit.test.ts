@@ -192,6 +192,17 @@ await describe({
           },
         }),
         it({
+          name: 'ignores the end summary line that repeats a control which did not run without its own reason',
+          fn: async function summaryRepeats() {
+            const verdict = judgeHostControlRun(run({
+              output: passingOutput({
+                extra: ['not run: BTRFS CONTROL NOT RUN: off-btrfs-ioctls',],
+              }),
+            }));
+            expect(verdict.kind).toBe('green');
+          },
+        }),
+        it({
           name: 'counts a test once though nextest prints its passing line twice, which is what the run does at its end',
           fn: async function countsOnce() {
             const verdict = judgeHostControlRun(run({

@@ -20,8 +20,10 @@
 //! // untrackedFilesTheTreeTracks(facts, 'rebase-merge/orig-head') => ['victim.txt']
 //! ```
 
-/// The tree reading both facts share.
-use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The tree resolution this fact shares with the entries question.
+use super::repository_facts_the_tree_word_resolution::paths_the_word_writes;
+/// How the stored revision is resolved, with no branch, tag or guess reading.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// The readings of one `git ls-files --others` answer over the asked paths.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     nul_separated_paths,
@@ -59,7 +61,14 @@ pub(crate) fn untracked_files_the_tree_tracks(
     revision: &OsStr,
 ) -> Result<Vec<String>, String> {
     // The revision the abort restores; a tree Git did not list is a failure that names the word and the opt-out.
-    let tracked: Vec<Vec<u8>> = tree_the_form_writes(facts, revision)?;
+    let Some(tracked): Option<Vec<Vec<u8>>> =
+        paths_the_word_writes(facts, revision, TreeWordForm::AS_A_STORED_OBJECT)?
+    else {
+        return Err(format!(
+            "Git could not read the tree of a revision: the operation's own record names `{}`, which is no object this repository holds",
+            revision.to_string_lossy()
+        ));
+    };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
     }

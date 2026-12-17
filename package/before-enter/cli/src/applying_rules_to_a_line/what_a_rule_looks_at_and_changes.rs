@@ -114,12 +114,30 @@ pub struct RuleReport {
 }
 
 /// What:
-/// The result of applying all rules to one line.
+/// One line that a person can choose to run.
 /// Why:
-/// The hook uses the line and the hold flag;
-/// warnings and reports feed stderr and `explain`.
+/// Rules that clash each lead to a line of their own,
+/// and the person should see which rule stands behind which.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Offer {
+    /// The whole line as the rules have made it.
+    pub line: String,
+    /// The rules that changed it,
+    /// in the order they did.
+    pub rules: Vec<String>,
+}
+
+/// What:
+/// What all rules together make of a line.
+/// Why:
+/// The caller prints and asks;
+/// this only says what there is to print and to ask about.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EvalResult {
+    /// Every line the rules lead to that is not the typed one,
+    /// in the order they were found.
+    /// There is more than one only when parallel rules clash.
+    pub offers: Vec<Offer>,
     /// The line to run,
     /// with every change in it.
     pub line: String,
@@ -193,6 +211,7 @@ pub(crate) enum ChangeOrigin {
 /// Why:
 /// Taking a line apart costs more than most rules do,
 /// so it is done once for all rules that see the same line.
+#[derive(Clone)]
 pub(crate) struct LineToCheck {
     /// The whole line.
     pub(crate) text: String,
@@ -208,6 +227,7 @@ pub(crate) struct LineToCheck {
 /// a command or the whole line.
 /// Why:
 /// Every unit has its own text and environment view.
+#[derive(Clone)]
 pub(crate) struct Unit {
     /// Where this text starts in the whole line,
     /// so a match in it can be found there.
@@ -280,4 +300,10 @@ pub(crate) struct MemberChange {
     /// The rules behind the change,
     /// which a warning about a clash names.
     pub(crate) authors: Vec<String>,
+    /// The place of the member in its group.
+    /// A member that is a group itself can lead to several changes,
+    /// and only one of them can be made at a time.
+    pub(crate) member: usize,
+    /// Whether the member asks before the line runs.
+    pub(crate) holds: bool,
 }

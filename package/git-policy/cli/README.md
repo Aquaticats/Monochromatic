@@ -5173,29 +5173,25 @@ The rule is:
   the message below where Git refuses the command or runs it itself;
   a `git checkout` and a `git switch` read theirs by the last spelling,
   as Git's own option table does.
-- A forced form reads its first positional word as the tree it writes,
-  so `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` are refused where Git itself
-  refuses them without writing anything
+- A forced form reads its first positional word the way its own Git command resolves it:
+  `checkout` and `switch` take a local branch of a name that is both a branch and a tag,
+  map a symmetric range `A...B` to the merge base Git writes,
+  and guess a local branch from a single remote-tracking ref unless `--no-guess` or
+  `checkout.guess=false` turns that off,
+  while `reset` and `read-tree` read the tag first and accept no range.
+  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form
+  writes a commit,
+  so Git refuses them before writing anything
   (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
-  measured with Git 2.56.1);
-  the words the guard must read are `HEAD`,
-  a branch name,
-  and a revision that names a commit.
-- A word that listing does not read as a tree is never read as `HEAD`'s either:
-  Git's own branch guess resolves a name only a remote-tracking ref holds,
-  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
-  writes that branch's tree while `git ls-tree topic` refuses the word
-  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
-  and `Switched to a new branch 'topic'` from the checkout).
-  The guarded form is refused there,
-  naming the word,
-  Git's own line about it,
-  and the opt-out;
-  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
+  measured with Git 2.56.1) and the guard leaves that refusal to Git.
+  A word Git resolves to no object writes no path and is left to Git's own refusal too.
   A tree whose object cannot be read,
   and a read a signal ended,
-  stop the form the same way,
+  are a failure that names the word,
   because a question Git cannot answer is never read as clean.
+  A forced `checkout` of a name only a remote-tracking ref holds is refused only while that
+  branch's tree holds an ignored or untracked entry at a path it writes,
+  and runs when nothing stands in the way.
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
@@ -9785,8 +9781,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   fetches that full commit from its anonymous public remote on the machine,
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's snapshot with one line when the remote does not answer,
-  runs the action's own cargo line
-  and ends with its exit status;
+  runs the action's own cargo line,
+  ends a test action with the names and count of the controls that reported they did not run,
+  and ends with the action's exit status;
   a `check` call also compiles the fuzz sidecar beside this package
   (`package/git-policy/cli.fuzz`) after that line,
   so a trait item or a record this crate moves leaves a round's own check red instead of a sidecar nobody can build:
@@ -9896,6 +9893,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and runs every target on that root with `--success-output=final`,
   so a control that cannot run fails the run with the filesystem it found instead of passing,
   a control that had nothing to check here names itself in the log,
+  its last lines name each control that did nothing and count them
+  (`bin/native-test-host-btrfs.ts` prints them through `notRunControlLinesFromLinesOf` in
+  `bin/native-rented-gate-summary.ts`),
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call

@@ -204,14 +204,14 @@ class LicensesWiringTest {
 
     /** The About group comes after the Playback group, and its row is a button labelled by its title. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theRowSitsInAnAboutGroupAfterPlayback() {
+    fun theRowSitsInAnAboutGroupAfterAppearance() {
         showHost()
         openSettings()
         composeTestRule.onNodeWithText("About").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         val aboutTop = composeTestRule.onNodeWithText("About").getUnclippedBoundsInRoot().top
-        val switchBottom = composeTestRule.onNode(isToggleable()).getUnclippedBoundsInRoot().bottom
-        assertTrue("About starts below the Playback row: $aboutTop and $switchBottom", aboutTop >= switchBottom)
+        val switchBottom = composeTestRule.onNode(isToggleable() and hasText("Invert theme")).getUnclippedBoundsInRoot().bottom
+        assertTrue("About starts below the Appearance row: $aboutTop and $switchBottom", aboutTop >= switchBottom)
         val rowTop = licensesRow().getUnclippedBoundsInRoot().top
         assertTrue("the row sits under its heading: $rowTop and $aboutTop", rowTop >= aboutTop)
     }
@@ -225,14 +225,14 @@ class LicensesWiringTest {
         assertEquals("one line each keeps the 72 dp row", 72f, bounds.bottom.value - bounds.top.value, 0.5f)
     }
 
-    /** Tab reaches the row from the switch row of Playback, and Enter on it opens the page. */
+    /** Tab reaches the row from the Appearance switch, and Enter on it opens the page. */
     @Test(timeout = CASE_LIMIT_MS)
     fun tabReachesTheRowAfterTheSwitchAndEnterOpensThePage() {
         showHost()
         openSettings()
         useKeyboard()
-        composeTestRule.onNode(isToggleable()).requestFocus()
-        composeTestRule.onNode(isToggleable()).performKeyInput { pressKey(Key.Tab) }
+        composeTestRule.onNode(isToggleable() and hasText("Invert theme")).requestFocus()
+        composeTestRule.onNode(isToggleable() and hasText("Invert theme")).performKeyInput { pressKey(Key.Tab) }
         composeTestRule.waitForIdle()
         licensesRow().assertIsFocused()
         licensesRow().performKeyInput { pressKey(Key.Enter) }

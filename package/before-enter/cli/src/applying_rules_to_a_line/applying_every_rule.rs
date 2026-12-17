@@ -108,6 +108,19 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::LineToChe
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberChange;
 
 /// What:
+/// One line that a person can choose to run,
+/// with the rules behind it.
+/// Why:
+/// Every line that the rules lead to is handed to the caller,
+/// who asks the person which one to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Offer } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
+
+/// What:
 /// What one rule or group did.
 /// Why:
 /// Every rule and group gives one back,
@@ -212,6 +225,18 @@ use crate::applying_rules_to_a_line::merging_parallel_changes::change_from_to;
 use crate::applying_rules_to_a_line::merging_parallel_changes::merge_changes;
 
 /// What:
+/// Every way to make as many changes as fit together.
+/// Why:
+/// When rules clash,
+/// each way to put changes together becomes a line of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { setsThatFit } from './merging_parallel_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::merging_parallel_changes::sets_that_fit;
+
+/// What:
 /// Applies all rules to one line.
 /// `edit_floor` is where the part starts that may still change,
 /// or `None` when all of it may.
@@ -228,22 +253,66 @@ pub fn evaluate(
         shell,
         edit_floor,
     };
-    let outcome: Outcome = evaluate_group(
+    let branches: Vec<Outcome> = evaluate_group(
         &program.root,
         program,
         &take_apart(line, &context),
         &context,
     );
-    return EvalResult {
-        line: outcome.line,
-        hold: outcome.hold,
-        warnings: outcome.warnings,
-        reports: outcome.reports,
+    let mut result: EvalResult = EvalResult {
+        offers: Vec::new(),
+        line: line.to_string(),
+        hold: false,
+        warnings: Vec::new(),
+        reports: Vec::new(),
     };
+    for branch in branches {
+        result.hold = result.hold || branch.hold;
+        add_new(&mut result.warnings, branch.warnings);
+        add_new(&mut result.reports, branch.reports);
+        // Two ways can lead to the same line,
+        // and one way can lead back to the typed one.
+        let is_new: bool = branch.line != line
+            && result
+                .offers
+                .iter()
+                .all(|offer| return offer.line != branch.line);
+        if is_new {
+            result.offers.push(Offer {
+                line: branch.line,
+                rules: branch.changed_names,
+            });
+        }
+    }
+    // Without a clash there is one line at most,
+    // and that is the one to run.
+    if let Some(first) = result.offers.first() {
+        result.line = first.line.clone();
+    }
+    return result;
+}
+
+/// What:
+/// Adds the entries that are not in the list yet.
+/// `T: PartialEq` is any type whose values can be compared.
+/// Why:
+/// Branches share what happened before they parted,
+/// and a person should read it once.
+fn add_new<T: PartialEq>(
+    list: &mut Vec<T>,
+    entries: Vec<T>,
+) {
+    for entry in entries {
+        if !list.contains(&entry) {
+            list.push(entry);
+        }
+    }
 }
 
 /// What:
 /// Runs the members of a group in the way the group asks for.
+/// It gives every line that the group can lead to,
+/// which is one unless parallel rules clash.
 /// Why:
 /// Both ways give back the same shape,
 /// so a group can stand wherever a rule can.
@@ -252,96 +321,164 @@ fn evaluate_group(
     program: &CompiledProgram,
     line: &LineToCheck,
     context: &EvalContext,
-) -> Outcome {
+) -> Vec<Outcome> {
     if group.parallel {
         return evaluate_in_parallel(group, program, line, context);
     }
-    let mut total: Outcome = Outcome::empty(&line.text);
-    // Nothing is in here until a member changes the line.
-    let mut changed: Option<LineToCheck> = None;
+    // What:
+    // Each entry is what happened so far on one way through the members,
+    // with the line taken apart again once it was changed.
+    // Why:
+    // After a clash the members that follow see several lines,
+    // and each of them goes its own way from there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let branches: [Outcome, LineToCheck | undefined][] = [[emptyOutcome(line.text), undefined]];
+    // ```
+    let mut branches: Vec<(Outcome, Option<LineToCheck>)> =
+        vec![(Outcome::empty(&line.text), None)];
     for member in &group.members {
-        // What:
-        // `as_ref` lends what is inside the `Option`,
-        // and `unwrap_or` takes the other line when there is nothing.
-        // Why:
-        // Each member sees the line as the ones before it have left it,
-        // and that is what makes it a sequence.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const current = changed ?? line;
-        // ```
-        let current: &LineToCheck = changed.as_ref().unwrap_or(line);
-        let outcome: Outcome = evaluate_member(member, program, current, context);
-        if !outcome.edits.is_empty() {
-            // The places of the first change are counted in the line the group started with.
-            // Those of a later one are not,
-            // so from then on only the whole difference can be told.
-            total.edits = if total.edits.is_empty() {
-                outcome.edits
-            } else {
-                vec![change_from_to(&line.text, &outcome.line)]
-            };
-            changed = Some(take_apart(&outcome.line, context));
+        let mut grown: Vec<(Outcome, Option<LineToCheck>)> = Vec::new();
+        for (so_far, changed) in branches {
+            // What:
+            // `as_ref` lends what is inside the `Option`,
+            // and `unwrap_or` takes the other line when there is nothing.
+            // Why:
+            // Each member sees the line as the ones before it have left it,
+            // and that is what makes it a sequence.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const current = changed ?? line;
+            // ```
+            let current: &LineToCheck = changed.as_ref().unwrap_or(line);
+            for outcome in evaluate_member(member, program, current, context) {
+                let next: Option<LineToCheck> = if outcome.edits.is_empty() {
+                    changed.clone()
+                } else {
+                    Some(take_apart(&outcome.line, context))
+                };
+                grown.push((one_after_the_other(&line.text, &so_far, outcome), next));
+            }
         }
-        total.line = outcome.line;
-        total.hold = total.hold || outcome.hold;
-        total.warnings.extend(outcome.warnings);
-        total.reports.extend(outcome.reports);
-        total.changed_names.extend(outcome.changed_names);
+        branches = grown;
     }
+    return branches
+        .into_iter()
+        .map(|(outcome, _)| return outcome)
+        .collect();
+}
+
+/// What:
+/// Puts together what happened so far and what the next member did.
+/// `start` is the line the whole group began with.
+/// Why:
+/// Whoever asked the group wants one outcome and not a list of steps.
+fn one_after_the_other(
+    start: &str,
+    so_far: &Outcome,
+    next: Outcome,
+) -> Outcome {
+    let mut total: Outcome = so_far.clone();
+    // The places of the first change are counted in the line the group started with.
+    // Those of a later one are not,
+    // so from then on only the whole difference can be told.
+    total.edits = if next.edits.is_empty() {
+        total.edits
+    } else if total.edits.is_empty() {
+        next.edits
+    } else {
+        vec![change_from_to(start, &next.line)]
+    };
+    total.line = next.line;
+    total.hold = total.hold || next.hold;
+    total.warnings.extend(next.warnings);
+    total.reports.extend(next.reports);
+    total.changed_names.extend(next.changed_names);
     return total;
 }
 
 /// What:
 /// Lets every member start from the same line and puts their changes together.
+/// When members clash and all of them hold,
+/// it gives a line for each way to put changes together without a clash.
 /// Why:
 /// None of them can depend on what another one did,
 /// so their order means nothing.
+/// A rule that holds wants the person to decide,
+/// and then the person can decide between two of them as well.
 fn evaluate_in_parallel(
     group: &CompiledGroup,
     program: &CompiledProgram,
     line: &LineToCheck,
     context: &EvalContext,
-) -> Outcome {
+) -> Vec<Outcome> {
     let mut total: Outcome = Outcome::empty(&line.text);
     let mut changes: Vec<MemberChange> = Vec::new();
-    for member in &group.members {
-        let outcome: Outcome = evaluate_member(member, program, line, context);
-        total.hold = total.hold || outcome.hold;
-        total.warnings.extend(outcome.warnings);
-        total.reports.extend(outcome.reports);
-        if !outcome.edits.is_empty() {
-            changes.push(MemberChange {
-                edits: outcome.edits,
-                authors: outcome.changed_names,
-            });
+    // `enumerate` counts the members while it hands them out.
+    for (member, entry) in group.members.iter().enumerate() {
+        for outcome in evaluate_member(entry, program, line, context) {
+            total.hold = total.hold || outcome.hold;
+            add_new(&mut total.warnings, outcome.warnings);
+            add_new(&mut total.reports, outcome.reports);
+            if !outcome.edits.is_empty() {
+                changes.push(MemberChange {
+                    edits: outcome.edits,
+                    authors: outcome.changed_names,
+                    member,
+                    holds: outcome.hold,
+                });
+            }
         }
     }
     let conflicts: Vec<(usize, usize)> = find_conflicts(&changes);
-    for (left, right) in &conflicts {
-        total.warnings.push(Warning {
-            text: Some(format!(
-                "before-enter: rules \"{}\" and \"{}\" changed the same text in different ways; \
-                 their group changes nothing and the line is held",
-                changes[*left].authors.join("\", \""),
-                changes[*right].authors.join("\", \"")
-            )),
-            notify: None,
-        });
-    }
-    // The person decides what should have happened,
-    // so the line stays as it was and waits for a second Enter.
-    if !conflicts.is_empty() {
+    let everyone_holds: bool = conflicts
+        .iter()
+        .all(|(left, right)| return changes[*left].holds && changes[*right].holds);
+    if !everyone_holds {
+        for (left, right) in conflicts {
+            total
+                .warnings
+                .push(clash_warning(&changes[left], &changes[right]));
+        }
+        // Nobody can say what should have happened,
+        // so the line stays as it was and the person is asked about it.
         total.hold = true;
-        return total;
+        return vec![total];
     }
-    total.edits = changes_that_count(&line.text, &merge_changes(context.shell, &changes));
-    total.line = write_changes(&line.text, &total.edits);
-    for change in changes {
-        total.changed_names.extend(change.authors);
+    let mut branches: Vec<Outcome> = Vec::new();
+    for set in sets_that_fit(&changes) {
+        let chosen: Vec<&MemberChange> = set.iter().map(|place| return &changes[*place]).collect();
+        let mut branch: Outcome = total.clone();
+        branch.edits = changes_that_count(&line.text, &merge_changes(context.shell, &chosen));
+        branch.line = write_changes(&line.text, &branch.edits);
+        for change in chosen {
+            branch.changed_names.extend(change.authors.clone());
+        }
+        branches.push(branch);
     }
-    return total;
+    return branches;
+}
+
+/// What:
+/// Words the warning about two members that clash without both of them holding.
+/// Why:
+/// It is a mistake in the rules,
+/// and the person has to know which rules and what would help.
+fn clash_warning(
+    left: &MemberChange,
+    right: &MemberChange,
+) -> Warning {
+    return Warning {
+        text: Some(format!(
+            "before-enter: rules \"{}\" and \"{}\" changed the same text in different ways, \
+             so their group changes nothing; with \"hold\": true in each of them you could choose",
+            left.authors.join("\", \""),
+            right.authors.join("\", \"")
+        )),
+        notify: None,
+    };
 }
 
 /// What:
@@ -354,7 +491,7 @@ fn evaluate_member(
     program: &CompiledProgram,
     line: &LineToCheck,
     context: &EvalContext,
-) -> Outcome {
+) -> Vec<Outcome> {
     // What:
     // `match` picks the case for the kind of member;
     // `*position` is the number behind the loan.
@@ -367,7 +504,12 @@ fn evaluate_member(
     // ```
     return match member {
         CompiledMember::Rule(position) => {
-            evaluate_rule(&program.rules[*position], program, line, context)
+            vec![evaluate_rule(
+                &program.rules[*position],
+                program,
+                line,
+                context,
+            )]
         }
         CompiledMember::Group(group) => evaluate_group(group, program, line, context),
     };
