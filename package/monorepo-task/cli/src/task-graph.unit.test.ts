@@ -216,7 +216,7 @@ await describe({
     it({
       name: 'built command preserves literal arguments through a shell body',
       fn: async () => {
-        const argv = ['space inside', "quote'inside", 'line\nbreak', '$(printf unused)', '../path', '--literal',];
+        const argv = ['space inside', "quote'inside", 'line\nbreak', '$(printf unused)', '../path', '--literal', 'path/with space', '',];
         const tasks = {
           capture: {
             run: `node --input-type=module -e 'import { appendFileSync } from "node:fs"; if (!process.env.TASK_TEST_FIXTURE_ROOT) throw new Error("Missing fixture root"); appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + "/calls", JSON.stringify(process.argv.slice(1)) + "\\n");' --`,
@@ -226,6 +226,23 @@ await describe({
         expect(actual,).toEqual([argv,],);
       },
     },),
+    ...(['source', 'built',] as const).map(consumer => it({
+      name: `${consumer} passes paths, words with spaces and an empty word after -- to an inline Node body`,
+      fn: async () => {
+        const argv = ['path/with space', '', 'two words', 'a/b',];
+        const tasks = {
+          capture: {
+            run: {
+              shell: 'node --input-type=module-typescript -e',
+              run: `const { appendFileSync } = await import('node:fs');
+appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify(process.argv.slice(1)) + '\\n');`,
+            },
+          },
+        } satisfies FixtureTasks;
+        const actual = await recordedExecutions({ tasks, target: 'capture', consumer, argv, },);
+        expect(actual,).toEqual([argv,],);
+      },
+    },),),
     it({
       name: 'built command provides function bodies with explicit cwd, environment and arguments',
       fn: async () => {
@@ -306,6 +323,19 @@ await appendFile(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({
       },
     },),),
     ...(['source', 'built',] as const).flatMap(consumer => [
+      it({
+        name: `${consumer} passes paths, words with spaces and an empty word through a shell body`,
+        fn: async () => {
+          const argv = ['path/with space', '', 'two words', 'a/b',];
+          const tasks = {
+            capture: {
+              run: `node --input-type=module -e 'import { appendFileSync } from "node:fs"; if (!process.env.TASK_TEST_FIXTURE_ROOT) throw new Error("Missing fixture root"); appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + "/calls", JSON.stringify(process.argv.slice(1)) + "\\n");' --`,
+            },
+          } satisfies FixtureTasks;
+          const actual = await recordedExecutions({ tasks, target: 'capture', consumer, argv, },);
+          expect(actual,).toEqual([argv,],);
+        },
+      },),
       it({
         name: `${consumer} refuses a valued flag whose next word is another flag`,
         fn: async () => {
