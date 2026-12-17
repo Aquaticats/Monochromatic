@@ -99,6 +99,8 @@ This plugin provides individual rules for each banned syntax pattern instead.
 
 `no-regex` is enabled by the shared `@monochromatic-dev/config-oxlint` package.
 Necessary regex sites must use scoped disable justifications.
+The shared `LN3` record for this package's suppressed rules is
+[Suppression boundaries](doc/lint-suppression-boundaries.md).
 
 ## Semantic readonly companion
 
@@ -459,8 +461,7 @@ The classifier reaches zero misclassifications where the threshold baselines do 
 
 The plugin also includes `no-disable-*` rules that block broad or stale disable comments.
 Both `oxlint-disable*` and `eslint-disable*` directives are recognized,
-because oxlint honors
-`eslint-disable` directives by default.
+because oxlint honors `eslint-disable` directives by default.
 Use a tightly-scoped `oxlint-disable-next-line` with a justification when a rule cannot be satisfied structurally.
 
 ## Usage
