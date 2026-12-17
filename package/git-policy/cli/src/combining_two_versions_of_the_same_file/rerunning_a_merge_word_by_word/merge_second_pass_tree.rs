@@ -292,8 +292,8 @@ pub async fn resolve_tree(
         return None;
     }
     return match pass.tree {
-        Some(tree) => Some(Resolved {
-            tree,
+        Some(resolved_tree) => Some(Resolved {
+            tree: resolved_tree,
             merged: pass.merged,
         }),
         None => None,
