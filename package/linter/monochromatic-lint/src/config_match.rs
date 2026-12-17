@@ -140,16 +140,15 @@ fn directory_subtree_prefix(pattern: &str) -> Option<String> {
         Some(prefix) => Some(prefix),
         None => pattern.strip_suffix('/'),
     };
-    // What: `let Some(prefix) = stripped else` returns absence unless a suffix matched.
+    // What: `stripped?` returns `None` from this function when no suffix matched.
     // Why: a pattern naming files alone prunes no directory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (stripped === undefined) return undefined;
+    // const prefix = stripped;
+    // if (prefix === undefined) return undefined;
     // ```
-    let Some(prefix) = stripped else {
-        return None;
-    };
+    let prefix: &str = stripped?;
     if prefix.is_empty() {
         return None;
     }

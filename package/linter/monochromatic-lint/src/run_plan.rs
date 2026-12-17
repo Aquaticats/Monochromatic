@@ -459,9 +459,9 @@ impl ConfigStore {
             // ```ts
             // const configuration = this.configurationForDirectory(directory);
             // ```
-            let configuration: Option<Arc<PreparedConfiguration>> =
+            let found: Option<Arc<PreparedConfiguration>> =
                 self.configuration_for_directory(directory)?;
-            let Some(configuration) = configuration else {
+            let Some(configuration) = found else {
                 continue;
             };
             // What: A loop checks whether an earlier root already reported this configuration file.
