@@ -1034,17 +1034,19 @@ jobs:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
     runs-on: ubuntu-24.04
-    permissions:
+    outputs:
+      fresh_runner: ${{ steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner }}
+    permissions: &android-permissions
       contents: read
       # Attest build provenance for the files this job uploads.
       id-token: write
       attestations: write
-    env:
+    env: &android-environment
       VERSION: ${{ needs.detect.outputs.version }}
       VERSION_CODE: ${{ needs.detect.outputs.version_code }}
       USE_RELEASE_KEY: ${{ needs.detect.outputs.use_release_key }}
       DRY_RUN: ${{ needs.detect.outputs.dry_run }}
-    steps:
+    steps: &android-steps
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -1240,11 +1242,14 @@ jobs:
     # licensee fails here when an Android library is under a license outside the allow-list in app/build.gradle.kts,
     # and cargo-about when a native crate is outside rust/about.toml; either stops the release.
     - name: Write the APK's license notices
+      id: notices
       env:
         ANDROID_RELEASE_TASK: notices
       run: node package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts
 
     - name: Build the signed release APK
+      id: assemble
+      if: ${{ steps.notices.outputs.fresh_runner != 'true' }}
       env:
         ANDROID_RELEASE_TASK: 'build:release'
         # The key steps before this one exported the four MUSIC_PLAYER_* signing values; with this set,
@@ -1256,6 +1261,7 @@ jobs:
 
     - name: Verify and package the APK
       id: pkg
+      if: ${{ steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true' }}
       env:
         EXPECTED_PACKAGE: dev.monochromatic.musicplayer
       run: |
@@ -1352,7 +1358,7 @@ jobs:
     # Only dependency artifacts are kept: this package's own Rust artifacts, the copied-out libraries and the
     # incremental directories are rebuilt every run anyway.
     - name: Trim the native target directory before caching
-      if: ${{ needs.detect.outputs.save_cache == 'true' && steps.cache-native.outputs.cache-hit != 'true' }}
+      if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.save_cache == 'true' && steps.cache-native.outputs.cache-hit != 'true' }}
       run: |
         set -euo pipefail
         root=package/music-player/android-app/rust/target
@@ -1371,7 +1377,7 @@ jobs:
         du -sh "$root" ~/.cargo/registry/index ~/.cargo/registry/cache ~/.cargo/git/db ~/.gradle/caches ~/.gradle/wrapper/dists 2>/dev/null || true
 
     - name: Save the cargo and native target caches
-      if: ${{ needs.detect.outputs.save_cache == 'true' && steps.cache-native.outputs.cache-hit != 'true' }}
+      if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.save_cache == 'true' && steps.cache-native.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -1382,7 +1388,7 @@ jobs:
         key: ${{ steps.cache-native.outputs.cache-primary-key }}
 
     - name: Save Gradle dependencies and wrapper
-      if: ${{ needs.detect.outputs.save_cache == 'true' && steps.cache-gradle.outputs.cache-hit != 'true' }}
+      if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.save_cache == 'true' && steps.cache-gradle.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -1397,7 +1403,7 @@ jobs:
       run: rm -f "$RUNNER_TEMP/music-player-release.p12" "$RUNNER_TEMP/throwaway.p12"
 
     - name: Attest provenance
-      if: ${{ needs.detect.outputs.dry_run == 'false' }}
+      if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.dry_run == 'false' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
         subject-path: |
@@ -1405,6 +1411,7 @@ jobs:
           ${{ steps.pkg.outputs.notices }}
 
     - name: Upload asset as workflow artifact
+      if: ${{ steps.pkg.outcome == 'success' }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         name: asset-android
@@ -1413,6 +1420,17 @@ jobs:
           ${{ steps.pkg.outputs.notices }}
         if-no-files-found: error
         retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
+
+  # A second Gradle process on one runner failed on the same plugin in run 49976778274.
+  # A new job starts with a new workspace. Only the primary job can request it. Both jobs run the
+  # same signing, verification and cleanup steps. Only the job that verified the APKs uploads anything.
+  android-fresh-runner:
+    needs: [detect, build-android]
+    if: ${{ needs.build-android.outputs.fresh_runner == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions: *android-permissions
+    env: *android-environment
+    steps: *android-steps
 
   # Tests of the Alpine Linux (musl libc) build, moved here from the former music-player-alpine.yml so they run
   # only when a release runs (a version bump or a manual run) and gate it. Decision: doc/decision/music-player-alpine.md.
@@ -2675,7 +2693,7 @@ jobs:
   # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
   # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
-    needs: [detect, notices, build-desktop, build-desktop-musl, build-android, test-alpine, test-windows]
+    needs: [detect, notices, build-desktop, build-desktop-musl, build-android, android-fresh-runner, test-alpine, test-windows]
     if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     permissions:

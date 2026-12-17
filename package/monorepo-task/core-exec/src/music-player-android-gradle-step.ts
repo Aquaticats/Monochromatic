@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- Runs the Android release task again only when Gradle reports an unresolved plugin or a failed repository request.
- The first failure stays visible. A second failure ends the step, including a genuinely missing plugin.
+ Requests a fresh runner for the Android build when Gradle reports an unresolved plugin or a failed repository request.
+ The first diagnostic stays visible. A failed replacement job stops the release.
  Uses Node built-ins and sibling programs so it runs before a workspace install.
 
  @module
@@ -17,9 +17,9 @@ import type {
 } from 'node:stream';
 
 import {
+  appendToRunnerFile,
   failWith,
   requiredEnvironment,
-  runProgramOrEnd,
   runStep,
   sayOnStandardError,
   StepExitError,
@@ -127,11 +127,12 @@ await runStep(async function androidReleaseTask() {
   ],);
   if (child.exitCode === 0)
     return;
-  if ((child.exitCode === null) || (!(stdout || stderr)))
+  // A second process in the same job reused the failing runner in run 49976778274.
+  // A replacement job must propagate any failure. A signal or an unrelated error must never request a retry.
+  if ((child.exitCode === null) || (!(stdout || stderr)) || (process.env.GITHUB_JOB !== 'build-android'))
     throw new StepExitError(child.exitCode ?? 1,);
-  // The same Compose plugin resolved in run 49958647193. Give a failed download one fresh Gradle invocation.
-  sayOnStandardError(`::warning::Gradle could not fetch a dependency. Retrying Android ${task} once.`,);
-  await runProgramOrEnd(request,);
+  await appendToRunnerFile({ variable: 'GITHUB_OUTPUT', text: 'fresh_runner=true\n', },);
+  sayOnStandardError(`::warning::Gradle could not fetch a dependency during ${task}. Requesting a fresh Android runner.`,);
 },);
 
 //endregion A single retry preserves the same task, environment and signing checks
