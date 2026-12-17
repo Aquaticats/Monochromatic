@@ -311,7 +311,7 @@ void test('the compositor-driving scripts pass their session leftovers to the sw
   const scripts = [
     '../bin/inspect-cadence.ts',
     '../bin/inspect-idle-cost.session-and-wait.ts',
-    '../bin/inspect-watch-limit.ts',
+    '../bin/inspect-watch-limit.session.ts',
     '../design/capture-shared.ts',
   ];
   for (const script of scripts) {
