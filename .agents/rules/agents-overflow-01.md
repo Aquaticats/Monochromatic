@@ -4,6 +4,7 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 ---
 
 Generated from `AGENTS.md` by file-enforcer.
+Links are relative to the repository root.
 
 SCR:
 Never write bash or PowerShell scripts or `mise.<action>.ts` files.
