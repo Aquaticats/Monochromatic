@@ -6,41 +6,22 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T02:31:38-05:00)
+## Current player work (2026-12-17T04:29:50-05:00)
 
-The owner requested "update handover now and update it as you go."
-Codex verified that [0.1.16](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) is published
-and the desktop launcher is running the downloaded Linux executable.
-The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
-See the package design decisions D106 and D136 for the wheel and alignment checks.
+The owner said "Publish."
+Codex verified [the public 0.1.17 release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.17)
+and its downloads. See [the release checks](../runbook/release-the-music-player.md).
+The Linux check used a disposable profile. No installed copy was updated by publication.
 
-### Check the Android heading and the next player build (2026-12-17T03:29:02-05:00)
+### Check the Android heading
 
 The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
-Codex [measured a separate problem at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
-The heading layout remains unchanged.
+Codex [measured the issue at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
+The heading layout remains unchanged in 0.1.17.
 Keep Android on system sizing and compare the visible text at the Pixel's scale when changing the layout.
-
-The owner specified "I want it to display on the right side when it allows."
-Codex verified the Settings changes in the desktop app and Android emulator.
-See D132 in [the player decisions](../../package/music-player/design/decisions.md).
-The Tab S4 was available for the stock Settings reference, then disconnected from USB before app testing.
-No test build was installed on either physical device.
-The owner authorized publication of the completed changes with "Publish."
+The Settings layout was verified on an emulator.
+The Tab S4 disconnected after the stock Settings reference check and before app testing.
 Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) on hold for the owner's decision.
-
-### Verify Music Player 0.1.17 (2026-12-17T03:38:26-05:00)
-
-Codex merged the version bump in `872a70681ff` after the owner said "Publish."
-[Production run 50012094810](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810)
-started on that push. Follow this run and retry only failed jobs.
-The focused checks are recorded in D132. Both Cargo workspaces resolved offline with their locks enforced,
-and Claude Sonnet reported no blocker in the version diff.
-Codex verified an [exact Gradle cache hit](../decision/ci-caching.md#gradle-downloads-for-the-player)
-and successful Android signing on the first runner.
-Check the remaining [grouped jobs](../decision/music-player-releases.md),
-then the production tag, downloads, checksums, attestations and APK certificates.
-The Pixel large-text heading is outside this release.
 
 ### Remove the remaining local worktrees
 
