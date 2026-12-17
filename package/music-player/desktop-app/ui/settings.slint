@@ -31,6 +31,17 @@ export struct SettingsTemplateRow {
 // A row-shaped overlay: the selection fill and the hover or pressed layer share one set of corner radii, so a tint
 // never pokes out of the group rounding or the selection pill. Slint's StateLayer takes a single radius, and a row
 // has a different radius at each end of its group.
+global SettingsColors {
+    out property <color> templates: #67D4FF;
+    out property <color> on-templates: #004D68;
+    out property <color> playback: #FFAEE4;
+    out property <color> on-playback: #8D0053;
+    out property <color> appearance: #FFB683;
+    out property <color> on-appearance: #753403;
+    out property <color> about: #A1C9FF;
+    out property <color> on-about: #04409F;
+}
+
 component RowShape inherits Rectangle {
     // Fill under the layer: the selected pill, or transparent.
     in property <color> fill: transparent;
@@ -109,6 +120,8 @@ component SettingsSwitchRow inherits Rectangle {
     in property <string> label;
     in property <string> supporting;
     in property <string> icon-path;
+    in property <color> icon-background;
+    in property <color> icon-color;
     in property <bool> checked;
     in property <bool> keyboard-focused;
     in property <length> bottom-radius: root.group-radius;
@@ -154,7 +167,7 @@ component SettingsSwitchRow inherits Rectangle {
         padding-bottom: 12px;
         spacing: 12px;
 
-        // Icon circle in the secondary role with the glyph in the on-secondary role (D109), centered
+        // Fixed group colors for the icon circle and glyph (D109), centered
         // on the row's height.
         VerticalLayout {
             alignment: center;
@@ -162,7 +175,7 @@ component SettingsSwitchRow inherits Rectangle {
                 width: root.icon-circle;
                 height: root.icon-circle;
                 border-radius: root.icon-circle / 2;
-                background: Theme.secondary;
+                background: root.icon-background;
                 Path {
                     x: (parent.width - 24px) / 2;
                     y: (parent.height - 24px) / 2;
@@ -171,7 +184,7 @@ component SettingsSwitchRow inherits Rectangle {
                     viewbox-width: 24;
                     viewbox-height: 24;
                     commands: root.icon-path;
-                    fill: Theme.on-secondary;
+                    fill: root.icon-color;
                 }
             }
         }
@@ -766,14 +779,14 @@ export component SettingsPage inherits Rectangle {
                             radius-bl: parent.radius-bottom;
                             radius-br: parent.radius-bottom;
                         }
-                        // Icon circle in the secondary role with the glyph in the on-secondary role (D109, D110).
+                        // Fixed group colors for the icon circle and glyph (D109, D110).
                         row-icon := Rectangle {
                             x: root.icon-x;
                             y: (root.row-height - root.icon-circle) / 2;
                             width: root.icon-circle;
                             height: root.icon-circle;
                             border-radius: root.icon-circle / 2;
-                            background: Theme.secondary;
+                            background: SettingsColors.templates;
                             Path {
                                 x: (parent.width - 24px) / 2;
                                 y: (parent.height - 24px) / 2;
@@ -782,7 +795,7 @@ export component SettingsPage inherits Rectangle {
                                 viewbox-width: 24;
                                 viewbox-height: 24;
                                 commands: row.icon == "queue_music" ? root.queue-music-path : root.play-circle-path;
-                                fill: Theme.on-secondary;
+                                fill: SettingsColors.on-templates;
                             }
                         }
                         // Width probe: the name at the bold weight, never shown. The title's box takes this width (capped
@@ -860,6 +873,8 @@ export component SettingsPage inherits Rectangle {
                     padding-right: root.side-margin;
 
                     switch-row := SettingsSwitchRow {
+                        icon-background: SettingsColors.playback;
+                        icon-color: SettingsColors.on-playback;
                         label: "Auto-play on select";
                         icon-path: root.autoplay-path;
                         checked: root.auto-play-enabled;
@@ -902,6 +917,8 @@ export component SettingsPage inherits Rectangle {
                     spacing: root.row-gap;
 
                     invert-row := SettingsSwitchRow {
+                        icon-background: SettingsColors.appearance;
+                        icon-color: SettingsColors.on-appearance;
                         label: "Invert theme";
                         icon-path: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0 -20Z M12 4a8 8 0 0 1 0 16Z";
                         checked: Theme.invert-theme;
@@ -946,10 +963,10 @@ export component SettingsPage inherits Rectangle {
                             width: root.icon-circle;
                             height: self.width;
                             border-radius: self.width / 2;
-                            background: Theme.secondary;
+                            background: SettingsColors.appearance;
                             Text {
                                 text: "Aa";
-                                color: Theme.on-secondary;
+                                color: SettingsColors.on-appearance;
                                 font-size: Theme.body-large;
                                 font-weight: 500;
                                 horizontal-alignment: center;
@@ -1127,14 +1144,14 @@ export component SettingsPage inherits Rectangle {
                             radius-bl: root.group-radius;
                             radius-br: root.group-radius;
                         }
-                        // Icon circle in the secondary role with the glyph in the on-secondary role, placed as in a template row.
+                        // Fixed group colors for the icon circle and glyph, placed as in a template row.
                         licenses-icon := Rectangle {
                             x: root.icon-x;
                             y: (root.row-height - root.icon-circle) / 2;
                             width: root.icon-circle;
                             height: root.icon-circle;
                             border-radius: root.icon-circle / 2;
-                            background: Theme.secondary;
+                            background: SettingsColors.about;
                             Path {
                                 x: (parent.width - 24px) / 2;
                                 y: (parent.height - 24px) / 2;
@@ -1143,7 +1160,7 @@ export component SettingsPage inherits Rectangle {
                                 viewbox-width: 24;
                                 viewbox-height: 24;
                                 commands: root.license-path;
-                                fill: Theme.on-secondary;
+                                fill: SettingsColors.on-about;
                             }
                         }
                         licenses-title := Text {

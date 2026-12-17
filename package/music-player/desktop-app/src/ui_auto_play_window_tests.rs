@@ -480,9 +480,7 @@ fn the_arrow_keys_reach_the_switch_row_and_space_and_enter_toggle_it() {
         Route::Settings,
         "Enter on the switch opens no editor"
     );
-    // Down moves through the four Text size steppers and the Reset text sizes row to the Licenses row, the last stop:
-    // Space there opens its page and toggles nothing.
-    for _ in 0..6 {
+    for _ in ["Invert theme", "Text size", "Licenses"] {
         tap(&app, "Down");
     }
     tap(&app, " ");
@@ -521,10 +519,8 @@ fn space_on_the_switch_row_sends_no_engine_command() {
     open_settings(&app);
     settle();
     host.clear();
-    // End reaches the Licenses row, the last stop; six Ups pass the Reset text sizes row and the four Text size steppers
-    // and reach the switch row above them.
     tap(&app, "End");
-    for _ in 0..6 {
+    for _ in ["Text size", "Invert theme", "Auto-play on select"] {
         tap(&app, "Up");
     }
     tap(&app, " ");
@@ -830,8 +826,9 @@ fn invert_theme_follows_the_opposite_scheme_and_leaves_playback_alone() {
     let theme = app.global::<crate::Theme>();
     theme.set_scheme_override(1);
     assert!(!theme.get_dark());
-    let invert = ElementHandle::find_by_accessible_label(&app, "Invert theme")
-        .next()
+    let invert = elements(&app, "SettingsSwitchRow::switch-touch")
+        .into_iter()
+        .find(|element| return element.accessible_label().as_deref() == Some("Invert theme"))
         .expect("Appearance has an Invert theme switch");
     let playback = switch_touch(&app).accessible_checked();
     assert_eq!(invert.accessible_checked(), Some(false));
