@@ -43,6 +43,18 @@ use regex::Regex;
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
+/// A file,
+/// a line and a column.
+/// Why:
+/// With the start and the end of a rule it is known which mistakes are in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::Place;
+
+/// What:
 /// A rule file's path and a number made from its text.
 /// Why:
 /// A mistake holds only the number of its file,
@@ -86,6 +98,25 @@ pub struct CompiledProgram {
     /// What to run:
     /// one sequence over all files.
     pub root: CompiledGroup,
+    /// Every rule and named string with the place it takes up,
+    /// also those that are off.
+    pub parts: Vec<NamedPart>,
+}
+
+/// What:
+/// A rule or a named string,
+/// with the words to call it by and where it starts and ends.
+/// Why:
+/// A person finds a mistake by the name of what it is in.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NamedPart {
+    /// What to call it,
+    /// such as `rule "claude-yolo"`.
+    pub label: String,
+    /// Where it starts.
+    pub start: Place,
+    /// Where the first character behind it is.
+    pub end: Place,
 }
 
 /// What:

@@ -66,7 +66,7 @@ fn every_rule_file_is_listed_with_its_path_and_what_is_in_it() {
     assert_eq!(output.status.code(), Some(0));
     let text: String = common::stdout_text(&output);
     assert!(
-        text.contains(&format!("\nrule folder: {}\n", rules.display())),
+        text.starts_with(&format!("rule folder: {}\n", rules.display())),
         "{text}"
     );
     assert!(
@@ -130,11 +130,11 @@ fn a_missing_or_empty_folder_is_still_named() {
         .join("config")
         .join("monochromatic-dev")
         .join("before-enter");
-    let named: String = format!("\nrule folder: {}\n", folder.display());
+    let named: String = format!("rule folder: {}\n", folder.display());
     let missing: Output = common::run_cli_in_home(&["info"], "", home.path(), &[]);
     assert_eq!(missing.status.code(), Some(0));
     let missing_text: String = common::stdout_text(&missing);
-    assert!(missing_text.contains(&named), "{missing_text}");
+    assert!(missing_text.starts_with(&named), "{missing_text}");
     assert!(
         missing_text.contains("no rule files: make this folder"),
         "{missing_text}"
@@ -143,7 +143,7 @@ fn a_missing_or_empty_folder_is_still_named() {
     let empty: Output = common::run_cli_in_home(&["info"], "", home.path(), &[]);
     assert_eq!(empty.status.code(), Some(0));
     let empty_text: String = common::stdout_text(&empty);
-    assert!(empty_text.contains(&named), "{empty_text}");
+    assert!(empty_text.starts_with(&named), "{empty_text}");
     assert!(
         empty_text.contains("no rule files: files in this folder"),
         "{empty_text}"
@@ -164,7 +164,7 @@ fn the_folder_is_in_the_home_folder_when_no_other_is_set() {
         .join("before-enter");
     let text: String = common::stdout_text(&output);
     assert!(
-        text.contains(&format!("\nrule folder: {}\n", folder.display())),
+        text.starts_with(&format!("rule folder: {}\n", folder.display())),
         "{text}"
     );
 }
