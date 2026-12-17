@@ -306,6 +306,49 @@ pub(super) async fn place_slices_awaiting(
     return outcomes;
 }
 
+/// What:
+///  Place one regular file of a clone for a control of the program:
+///  the source folder and destination folder the clone uses,
+///  the entry's path below them,
+///  and the copy the caller hands the clone.
+/// Why:
+///   The program's own control of the copy's cleanup needs the one file-placing step with another command's file already at the destination,
+///  which a whole clone refuses because it makes its own destination.
+///  This seam exists only in a build made for tests,
+///  so no release publishes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function placeOneFileForAControl(source: string, destination: string, relative: string, copy: CopyFileExclusively): string | undefined;
+/// ```
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn place_one_file_for_a_control(
+    source: &Path,
+    destination: &Path,
+    relative: &Path,
+    copy: CopyFileExclusively,
+) -> Result<Option<PathBuf>, String> {
+    // What: the one file entry names the path below the two folders and the kind the seam places.
+    // Why:  the control's subject is one regular file whose destination another command holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = { relative, kind: 'file' };
+    // ```
+    let entry: Entry = Entry {
+        relative: relative.to_path_buf(),
+        kind: Kind::File,
+    };
+    // What: `place` is the clone's own single-file step, which this seam lends to the program's tests.
+    // Why:  the control must drive the exact cleanup branch a copy failure reaches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return place(source, destination, entry, copy);
+    // ```
+    return place(source, destination, &entry, copy);
+}
+
 /// The copy controls stay out of the release executable.
 #[cfg(test)]
 #[path = "package_repair_tree_clone_placing_tests.rs"]

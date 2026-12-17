@@ -8,6 +8,7 @@
 
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone::clone_tree;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::place_one_file_for_a_control;
 use std::path::Path;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_entries_and_places::PARALLEL_MIN_ENTRIES;
@@ -274,6 +275,58 @@ fn an_unreadable_directory_is_made_empty_and_left_out() {
     )
     .expect("give access back");
     remove(&root);
+}
+
+/// What:
+///  A clone that cannot read one source file never removes a file another command put where that entry goes.
+/// Why:
+///  The cleanup branch removed the destination whenever the copy failed,
+///  and a create that found another command's file fails before this clone made anything:
+///  the wrong result is loss of that command's file,
+///  which issue 6426's state F27 names with a review that reproduced it.
+///  The interleaving that state needs is placed here rather than timed:
+///  the listing holds the entry,
+///  the destination already holds another command's file,
+///  and the source file cannot be read.
+#[test]
+fn a_clone_never_removes_a_file_another_command_put_at_the_entrys_place() {
+    let root: PathBuf = fixture("tree-clone-another-commands-file");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir_all(source.as_path()).expect("source");
+    std::fs::create_dir_all(destination.as_path()).expect("the destination the clone already made");
+    std::fs::write(source.join("victim"), b"source").expect("source file");
+    std::fs::set_permissions(
+        source.join("victim"),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("no access to the source file");
+    // Another command won the race and put its own file where this entry goes.
+    let anothers: PathBuf = destination.join("victim");
+    std::fs::write(anothers.as_path(), b"another command's data")
+        .expect("the other command's file");
+    let placed: Result<Option<PathBuf>, String> = place_one_file_for_a_control(
+        source.as_path(),
+        destination.as_path(),
+        Path::new("victim"),
+        the_programs_copy(),
+    );
+    assert_eq!(
+        placed.expect("an unreadable source file is left out and named"),
+        Some(PathBuf::from("victim")),
+    );
+    let kept: Option<Vec<u8>> = std::fs::read(anothers.as_path()).ok();
+    assert_eq!(
+        kept,
+        Some(b"another command's data".to_vec()),
+        "the clone removed a file it never made",
+    );
+    std::fs::set_permissions(
+        source.join("victim"),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("give the source its access back");
+    remove(root.as_path());
 }
 
 /// A tree with nothing unreadable leaves nothing out (the control that the new field is not always filled).
