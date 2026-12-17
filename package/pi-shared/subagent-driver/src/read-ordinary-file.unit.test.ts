@@ -206,23 +206,25 @@ await describe({
             await writeFile(file, '{"endReason":"idle"}\n',);
             /**
              How long the bound is, which is longer than any read of one small file takes and long enough that a child which
-             waits it out is told apart from one that does not on a loaded machine.
+             keeps its timer is told apart from one that does not on a loaded machine.
              */
             const boundMilliseconds = 8_000;
             /**
-             How long the child may live after it has reported its read, which is the gap the timer would fill.
-             */
-            const exitLagMilliseconds = 900;
-            /**
-             The reading, in a process of its own, so that what keeps that process alive is the read's own timer.
+             The reading, in a process of its own, so that what keeps that process alive is the read's own timer, and how many
+             timers that process holds before and after the read.
              */
             const child = spawn(process.execPath, [
               '--input-type=module-typescript',
               '--eval',
-              `import { readOrdinaryFileWithin, } from ${JSON.stringify(new URL('../dist/final/node/index.mjs', import.meta.url,).href,)};
-const started = Date.now();
+              `import { setTimeout as wait, } from 'node:timers/promises';
+import { readOrdinaryFileWithin, } from ${JSON.stringify(new URL('../dist/final/node/index.mjs', import.meta.url,).href,)};
+function timersHeld() { return process.getActiveResourcesInfo().filter(function isATimer(name) { return name === 'Timeout'; }).length; }
+// Let the logger's own startup probe clear before counting the timers this script holds.
+await wait(0);
+const timersBefore = timersHeld();
 const text = await readOrdinaryFileWithin({ path: ${JSON.stringify(file,)}, milliseconds: ${String(boundMilliseconds,)} });
-console.log(JSON.stringify({ text, milliseconds: Date.now() - started, endedAt: Date.now() }));`,
+const timersAfter = timersHeld();
+console.log(JSON.stringify({ text, timersBefore, timersAfter }));`,
             ], {
               cwd: folder.path,
               stdio: ['ignore', 'pipe', 'pipe',],
@@ -233,23 +235,18 @@ console.log(JSON.stringify({ text, milliseconds: Date.now() - started, endedAt: 
               stdout += chunk;
             },);
             const closed: readonly unknown[] = await once(child, 'close',);
-            const closedAt = Date.now();
             expect(closed[0],).toBe(0,);
             /**
-             What the child's record says it read, how long that took, and when it said its reading had ended.
+             What the child's record says it read, and how many timers it held before and after the read.
              */
-            const read = JSON.parse(stdout,) as { readonly text?: unknown; readonly milliseconds?: unknown; readonly endedAt?: unknown };
+            const read = JSON.parse(stdout,) as { readonly text?: unknown; readonly timersBefore?: unknown; readonly timersAfter?: unknown };
             expect(read.text,).toBe('{"endReason":"idle"}\n',);
-            expect(typeof read.milliseconds,).toBe('number',);
-            expect(typeof read.endedAt,).toBe('number',);
-            /**
-             How long the child lived after it had reported its read, which is the time the read's timer would have held it for.
-             */
-            const exitLag = closedAt - Number(read.endedAt,);
-            // With the timer left alive the child lives until the bound, which is minutes of lag; the read answers in a
-            // millisecond and the child ends. Measured this way, a loaded machine stretching the child's start or its module load
-            // moves neither number against the other.
-            expect(exitLag,).toBeLessThan(exitLagMilliseconds,);
+            expect(typeof read.timersBefore,).toBe('number',);
+            expect(typeof read.timersAfter,).toBe('number',);
+            // The timer the read was given is gone before the process ends: the child holds no more timers after its read than it
+            // did before it, so nothing of the bound keeps it alive. A loaded machine can delay the child's start, its module
+            // load or its end, and leaves this comparison alone.
+            expect(read.timersAfter,).toBe(read.timersBefore,);
           },
         },),
       ],

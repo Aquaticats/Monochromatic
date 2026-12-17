@@ -27,9 +27,15 @@ The owner confirmed it at 2026-12-16T20:48:12-05:00:
 "Yes,
 build it (Recommended)".
 The program and the hooks for bash,
-zsh and fish are built on the branch `feat/before-enter-cli-the-hooks`.
-A gate review,
-the merge and the first release are still open.
+zsh and fish are built in `package/before-enter/cli`.
+Two Claude Sonnet reviewers read and tried them
+(the same vendor as the author,
+so a second pass),
+and
+[what they found](../../package/before-enter/cli/doc/what-the-gate-review-found-before-the-first-release.md)
+is fixed or named there as left alone.
+The first crates.io release is open;
+versions labelled `alpha` go to GitHub releases.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
@@ -358,6 +364,7 @@ Where one command contains another,
 the same piece of text is changed once.
 When two members of a parallel group make different changes to overlapping text,
 a warning names both,
+none of the changes of the group is made,
 the line is held whatever the rules say about `hold`,
 and the result is undefined:
 the program must not crash,
@@ -389,6 +396,9 @@ The hold shows the person that text before a second Enter runs it.
   Each check is given all its lines so far,
   looks only at commands that reach into the new line,
   and can change only the new line.
+  Only the hook knows which lines the shell has taken,
+  so it says how many there are.
+  A pasted command of several lines has none and is checked whole.
 - In fish an Enter that only adds a line to an unfinished command is not checked.
   The finished command is checked once,
   whole.
@@ -478,18 +488,21 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   the text on standard input,
   and on standard output one line with `run` or `hold` and how many lines of messages follow,
   then the messages,
-  then the line to use.
+  then the text to use.
   The messages are part of the answer because zsh and fish draw over anything
   that is printed while their line editor is active,
   so only the hook can show them in the right place.
+  An answer that lacks any of it counts as none.
   Any exit code but 0 means the line runs as typed.
 - `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
   their joined patterns,
   and what each did,
   without running anything.
+  It lists every mistake in the rule files each time,
+  because a rule that seems dead is the usual reason to ask.
 - It starts once for each submitted line and leaves nothing running.
-  Its own cost is unmeasured;
-  starting any program costs about 1 ms here.
+  What that costs is in the package's `README.md`,
+  section "What it costs".
 - It never stores or sends what was typed.
 - Files are read in the byte order of their names,
   directly in the folder,
@@ -497,6 +510,9 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 
 ## The hooks
 
+- Loading a hook again in the same shell,
+  as `source ~/.bashrc` does,
+  changes nothing.
 - zsh replaces the `accept-line` widget and then calls the one it replaced.
   It acts only while a command is being typed,
   which zsh's `CONTEXT` says.
@@ -505,6 +521,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   `PROMPT_COMMAND` marks that a prompt is showing and `PS0` clears the mark,
   beside whatever the person already has there.
 - fish binds Enter and Ctrl+J in its insert and default modes.
+  Messages about a line that runs are printed at its `fish_preexec` event,
+  because a repaint at Enter would mix up lines that were typed ahead.
 - Other ways to submit a line,
   such as Ctrl+O in bash,
   are not covered.

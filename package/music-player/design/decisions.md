@@ -2919,6 +2919,32 @@ Every shortcut is covered by an end-to-end test that presses the real keys throu
 resulting state,
 which is the second reason for this decision.
 
+#### Keep a wheel-scrolled track under the pointer (2026-12-17T00:56:33-05:00)
+
+The owner reported a second selection jumping back to the previous track or its neighbor.
+"Right pane desktop wide screen,
+playing."
+The owner specified "wheel."
+and chose "Include it in 0.1.16 after its checks pass".
+
+Codex reproduced the jump in a 1280 by 644 desktop window at scale 3.
+With focus on the deck and track 1 playing,
+scrolling the list by 720 logical pixels brought track 12 under the pointer.
+Clicking selected track 12 but also moved focus to the list.
+The keyboard reveal then moved the viewport back to offset 0.
+Another click at the same location selected track 2.
+With focus already on the list the pointer kept its target.
+These results explain the jump and the repeated click.
+They do not establish that a single click sent a different index from the one under the pointer.
+
+A row click now selects the keyboard target without requesting a scroll.
+In the running player both clicks left the offset at 720 and the second paused track 12.
+Tab and the list keys still reveal the keyboard target.
+The release review identified a second path when returning to the window after scrolling.
+Codex reproduced the same offset change in a window activation test.
+Window activation restores the focus zone without asking the track list to reveal a row.
+This record cites no user acceptance of the published fix.
+
 ### D107. True-peak analysis progress is a system notification, never an in-app banner (2026-10-11)
 
 The human said the analysis banner should never block anything,
@@ -4681,6 +4707,26 @@ Padding now stays on the separator side and the focus ring stays outside the tar
 All 1,556 Android unit tests passed,
 including the unmerged text bounds of both heading parts.
 This record cites the requested correction and no acceptance of the new build.
+
+#### Size the desktop clocks by track duration (2026-12-17T00:46:06-05:00)
+
+The owner pointed out "Inter has tabular number mode."
+and chose "Use Inter’s tabular digits and size the clocks by track duration".
+A duration of `3:35` reserves one minute digit and `10:00` reserves two.
+The slider can resize between tracks.
+Neither digit substitutions nor a change from `9:59` to `10:00` during playback moves it.
+Keep normal text for the accessibility labels.
+
+The deck uses one inset and one available width for its separate rows.
+A flexible layout can share those edges but cannot select a font feature or set the alignment inside a text box.
+Use the [bundled Inter figures](../../../doc/troubleshooting/slint-tabular-clock-digits.md) on desktop.
+Android already requests `tnum`.
+Codex repeated the scale 3 check with the same pane and times.
+Visible insets in physical pixels were 97 and 97 for the title,
+97 and 96 for the clocks and 93 and 93 for the selector.
+The measurement allows for the glyph side bearings.
+The desktop test checks the rendered digits,
+slider width at minute boundaries and accessible time strings.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 

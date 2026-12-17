@@ -35,6 +35,7 @@ import {
   webkit,
   type BrowserContext,
   type BrowserType,
+  type Page,
   type PlaywrightTestArgs,
   type PlaywrightTestOptions,
   type PlaywrightWorkerArgs,
@@ -79,6 +80,110 @@ function browserTypeNamed(typeName: string,): BrowserType {
 }
 
 //endregion Browser types
+
+//region Capability probe
+
+/**
+ Result of probing whether this browser can round-trip an origin private file system file.
+ */
+export type OpfsAvailability = {
+  /**
+   Whether the page opened an OPFS file, wrote it, read the bytes back, and removed it.
+   */
+  readonly available: boolean;
+  /**
+   Browser refusal text when unavailable, or an empty string when available.
+   */
+  readonly diagnostic: string;
+};
+
+/**
+ In-page probe body, declared as a named function so the page boundary receives one self-contained function.
+
+ @returns whether OPFS round-trips a write, and the browser's own refusal text otherwise
+ */
+async function probeInPage(): Promise<OpfsAvailability> {
+  /**
+   Storage manager the page exposes, or undefined on a browser without the Storage API.
+   */
+  const storage = globalThis.navigator
+    ?.storage;
+  if (storage === undefined) {
+    return {
+      available: false,
+      diagnostic: 'navigator.storage is unavailable',
+    };
+  }
+  if ((typeof storage.getDirectory) !== 'function') {
+    return {
+      available: false,
+      diagnostic: 'navigator.storage.getDirectory is unavailable',
+    };
+  }
+  try {
+    /**
+     Origin private file system root for this page's origin.
+     */
+    const root = await storage.getDirectory();
+    /**
+     Unique probe file name kept outside the logger's own log-file family.
+     */
+    const probeName = `monochromatic-opfs-probe-${Date.now()}.tmp`;
+    /**
+     Handle for the probe file this capability check creates and removes.
+     */
+    const handle = await root.getFileHandle(
+      probeName,
+      { create: true, },
+    );
+    /**
+     Writable stream used to persist the probe bytes before reading them back.
+     */
+    const writable = await handle.createWritable();
+    await writable.write('opfs-probe',);
+    await writable.close();
+    /**
+     Bytes read back after closing the writable stream.
+     */
+    const readBack = await (await handle.getFile()).text();
+    await root.removeEntry(probeName,);
+    if (readBack === 'opfs-probe') {
+      return {
+        available: true,
+        diagnostic: '',
+      };
+    }
+    return {
+      available: false,
+      diagnostic: `OPFS probe read back ${JSON.stringify(readBack,)}`,
+    };
+  }
+  catch (error: unknown) {
+    return {
+      available: false,
+      diagnostic: String(error,),
+    };
+  }
+}
+
+/**
+ Independent storage probe run in the page, without calling the logger sink, so a test can tell a
+ browser without origin private file system storage from a logger regression.
+
+ @param page - Playwright page already loaded on the harness origin
+
+ @returns whether OPFS round-trips a write, and the browser's own refusal text otherwise
+
+ @example
+ ```ts
+ const availability = await probeOpfsAvailability({ page });
+ ```
+ */
+export async function probeOpfsAvailability({ page, }: { readonly page: Page; }): Promise<OpfsAvailability> {
+  return await page.evaluate(probeInPage,);
+}
+
+//endregion Capability probe
 
 //region Fixture
 

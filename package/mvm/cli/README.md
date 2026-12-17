@@ -158,6 +158,20 @@ Beam's refusal of the
 machine's size on shared tries performance,
 while a refusal for any other reason
 is reported with Beam's own masked words and asks for no dearer tier.
+Beam's processor limit is the account's,
+not a tier's:
+it counts the account's running vCPUs across every tier,
+sandbox and serverless app,
+and paused or stopped machines do not count.
+Beam's pricing page said so on 2026-12-16,
+and a real try on 2026-12-17 confirmed it:
+with 30 running spot vCPUs in the account,
+a one-vCPU shared create answered
+`Error: concurrency_limit_reached: cpu quota exceeded`.
+So that refusal is not a capacity refusal and mvm asks for no other tier:
+the error says the account's processors are all in use,
+how many running machines stand under the caller's prefix and under mvm's `mvm-` prefix,
+and that the call works again when one of them ends.
 No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
@@ -264,6 +278,12 @@ the remote URL is stripped of credentials,
 query and fragment.
 Before any machine is made the command refuses a worktree with uncommitted or untracked changes and a commit the remote does not hold,
 naming the push command to run.
+A commit counts as pushed when any branch or tag the remote lists names it or reaches it through its history,
+so a commit that another push moved past on the same branch is still taken.
+The check first asks the remote for the tips of its branches and tags,
+fetches those tips into the checkout's object store with no branch,
+remote-tracking or tag name written when the commit is none of them,
+and reads reachability from them.
 The guest resets tracked files to that exact commit and deletes untracked files,
 but keeps ignored files,
 so ignored dependency and build folders survive between calls to one machine.

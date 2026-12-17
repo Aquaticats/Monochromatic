@@ -2702,3 +2702,7 @@ and refuses the attribute only for an error whose `is_fatal` is true.
 The controls are `a_path_attribute_reads_through_a_whitespace_warning_and_refuses_an_escape_error`
 and `a_path_attribute_with_a_whitespace_warning_is_not_read_by_the_module_name`,
 each failing before the change.
+
+Path note (2026-12-17):
+the closure modules this record cites as `src/closure_*.rs` or `closure_*.rs`
+now stand in `src/closure/` under the same file names.

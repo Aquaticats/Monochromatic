@@ -182,9 +182,11 @@ before process-index reuse.
 The measured 834-source semantic project satisfies the exact target,
 but this result is not a general bound for larger projects.
 
-Analysis has a 120-second project-wide runtime safety ceiling.
-That ceiling fails closed for pathological graphs;
-it is not the 10-second acceptance limit.
+Analysis has a 20,000-step project-wide work safety ceiling.
+It counts completed analysis steps rather than elapsed clock time,
+so a busy host cannot exhaust it;
+the ceiling fails closed for pathological graphs,
+and it is not the 10-second acceptance limit.
 The 10-second result is an empirical gate on the exact command and workload.
 `effect-analysis-budget.ts` raises `analysis-incomplete` when the ceiling is exhausted,
 and a zero-budget regression proves no partial summary is returned.
