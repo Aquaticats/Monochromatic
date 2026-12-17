@@ -326,6 +326,7 @@ use crate::error::PlayerError;
 /// ```ts
 /// import { audioError, failLoad } from "./engine_worker_failures";
 /// ```
+#[path = "engine_worker_failures.rs"]
 mod engine_worker_failures;
 /// What:
 ///  Bring the two failure helpers into this module's scope.
