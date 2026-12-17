@@ -4,6 +4,11 @@
  @module
  */
 
+import {
+  hasErrorCode,
+  isRecord,
+} from '@monochromatic-dev/type-guard-core/ts';
+
 //region Command line rendering
 
 /**
@@ -224,26 +229,6 @@ export class CommandTimedOutError extends Error {
  */
 const MISSING_EXECUTABLE_CODE = 'ENOENT';
 
-/**
- Reads the `code` property of a caught value, when it has one.
-
- @param value - Caught value or its cause
-
- @returns The code, or `''` when the value carries none
-
- @example
- ```ts
- codeOf(Object.assign(new Error('spawn x ENOENT'), { code: 'ENOENT' })); // => 'ENOENT'
- ```
- */
-function codeOf(value: unknown,): string {
-  if (((typeof value) === 'object') && (value !== null)
-    && ('code' in value)
-    && ((typeof value.code) === 'string')) {
-    return value.code;
-  }
-  return '';
-}
 
 /**
  Checks whether a caught spawn failure means the executable does not exist.
@@ -264,13 +249,17 @@ function codeOf(value: unknown,): string {
  ```
  */
 export function isMissingExecutable(error: unknown,): boolean {
-  if (codeOf(error,) === MISSING_EXECUTABLE_CODE) {
+  if (hasErrorCode({
+    error,
+    code: MISSING_EXECUTABLE_CODE,
+  },))
     return true;
-  }
-  return ((typeof error) === 'object')
-    && (error !== null)
-    && ('cause' in error)
-    && (codeOf(error.cause,) === MISSING_EXECUTABLE_CODE);
+  if (!isRecord(error,))
+    return false;
+  return hasErrorCode({
+    error: error.cause,
+    code: MISSING_EXECUTABLE_CODE,
+  },);
 }
 
 //endregion Recognizing a missing executable

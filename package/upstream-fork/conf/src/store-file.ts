@@ -15,6 +15,7 @@ import {
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
 import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import { dirname, } from 'node:path';
 
 import {
@@ -267,9 +268,10 @@ export function createStoreFile<T extends Record<string, unknown>>({
  ```
  */
 export function isMissingFileError(error: unknown,): boolean {
-  return Error.isError(error,)
-    && ('code' in error)
-    && (error.code === 'ENOENT');
+  return hasErrorCode({
+    error,
+    code: 'ENOENT',
+  },);
 }
 
 /**

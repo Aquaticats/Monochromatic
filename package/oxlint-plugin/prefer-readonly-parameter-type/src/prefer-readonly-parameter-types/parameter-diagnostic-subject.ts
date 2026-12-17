@@ -43,6 +43,41 @@ function quotedBindings(names: readonly string[],): string {
 }
 
 /**
+ Collects binding names belonging to one semantic parameter index in source order.
+ 
+ @param targetIndexes - Binding names mapped to owning parameter indexes.
+ 
+ @param parameterIndex - Semantic parameter index being named.
+ 
+ @returns binding names whose owner equals parameter index.
+ 
+ @example
+ ```ts
+ parameterBindingNames({ targetIndexes, parameterIndex: 0 });
+ ```
+ */
+export function parameterBindingNames({
+  targetIndexes,
+  parameterIndex,
+}: {
+  readonly targetIndexes: ReadonlyMap<string, number>;
+  readonly parameterIndex: number;
+},): readonly string[] {
+  /**
+   Authored binding names belonging to current parameter.
+   */
+  const names: string[] = [];
+  targetIndexes.forEach(function collectBindingName(
+    index,
+    name,
+  ): void {
+    if (index === parameterIndex)
+      names.push(name,);
+  },);
+  return names;
+}
+
+/**
  Builds stable one-line subject for one declared parameter.
  
  Identifier parameters retain their authored name.
@@ -86,13 +121,9 @@ export function parameterDiagnosticSubject({
   /**
    Local names introduced by current binding pattern in authored order.
    */
-  const names: string[] = [];
-  targetIndexes.forEach(function collectBinding(
-    index,
-    name,
-  ): void {
-    if (index === parameterIndex)
-      names.push(name,);
+  const names = parameterBindingNames({
+    targetIndexes,
+    parameterIndex,
   },);
   if (names.length === 0)
     return `Parameter ${String(parameterIndex + 1,)} at this location`;

@@ -297,6 +297,10 @@ fn prepend(
     node: &mut JsoncValue,
     leading: Vec<JsoncComment>,
 ) {
+    // Without a comment in front there is nothing to put in front.
+    if leading.is_empty() {
+        return;
+    }
     // What: `take()` moves the existing optional comment out and leaves absence behind.
     // Why: JsoncComment merging can take ownership without duplicating a potentially long body.
     //

@@ -7,7 +7,7 @@ import {
 } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
+import { errorCodeIn, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { RealGitNotFoundError, } from './error.ts';
 import {
@@ -256,6 +256,22 @@ function buildCandidateSequence({
 //region Candidate scanning and cache
 
 /**
+ Errno codes that mean no usable candidate stands at a path.
+ */
+const CANDIDATE_MISS_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ENOENT',
+  'ENOTDIR',
+],);
+
+/**
+ Errno codes that mean the filesystem refused a candidate's permission check.
+ */
+const ACCESS_DENIED_ERROR_CODES: ReadonlySet<string> = new Set([
+  'EACCES',
+  'EPERM',
+],);
+
+/**
  Reports candidate-unavailable filesystem outcomes that need no diagnostic.
  
  Rejections for a candidate's file shape carry their own diagnostics and are
@@ -268,15 +284,15 @@ function buildCandidateSequence({
  
  @example
  ```ts
- isExpectedCandidateMiss({ code: 'ENOENT' });
+ isExpectedCandidateMiss(Object.assign(new Error('missing'), { code: 'ENOENT' }));
  // => true
  ```
  */
 function isExpectedCandidateMiss(error: unknown,): boolean {
-  if (!isErrnoException(error,))
-    return false;
-  return (error.code === 'ENOENT')
-    || (error.code === 'ENOTDIR');
+  return errorCodeIn({
+    error,
+    codes: CANDIDATE_MISS_ERROR_CODES,
+  },);
 }
 
 /**
@@ -288,15 +304,15 @@ function isExpectedCandidateMiss(error: unknown,): boolean {
  
  @example
  ```ts
- isAccessDeniedCandidate({ code: 'EACCES' });
+ isAccessDeniedCandidate(Object.assign(new Error('denied'), { code: 'EACCES' }));
  // => true
  ```
  */
 function isAccessDeniedCandidate(error: unknown,): boolean {
-  if (!isErrnoException(error,))
-    return false;
-  return (error.code === 'EACCES')
-    || (error.code === 'EPERM');
+  return errorCodeIn({
+    error,
+    codes: ACCESS_DENIED_ERROR_CODES,
+  },);
 }
 
 /**

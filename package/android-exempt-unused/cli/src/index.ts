@@ -10,6 +10,8 @@
  @module
  */
 
+import { resolve, } from 'node:path';
+
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   cancel,
@@ -291,7 +293,27 @@ export {
 
 //endregion Internal surface
 
-if (import.meta.main) {
+/**
+ Built launcher an older `node_modules/.bin` shim names, which re-exports this source beside the build.
+ */
+const BUILT_LAUNCHER_PATH = resolve(
+  import.meta.dirname,
+  '../dist/final/node/index.mjs',
+);
+/**
+ Whether the process was launched with this source FILE as its entry.
+ */
+const launchedFromThisSource = process.argv[1] === import.meta.filename;
+/**
+ Whether the process was launched through the built launcher an older shim names.
+ */
+const launchedThroughBuiltLauncher = process.argv[1] === BUILT_LAUNCHER_PATH;
+/**
+ Whether this process should start the interactive flow.
+ */
+const shouldRunCli = import.meta.main || launchedFromThisSource
+  || launchedThroughBuiltLauncher;
+if (shouldRunCli) {
   try {
     await runCli();
   }

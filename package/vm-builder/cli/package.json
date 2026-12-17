@@ -5,7 +5,12 @@
   "type": "module",
   "private": true,
   "bin": {
-    "build-and-import": "dist/final/node/build-and-import.mjs"
+    "build-and-import": "src/build-and-import.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "build-and-import": "dist/final/node/build-and-import.published.mjs"
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

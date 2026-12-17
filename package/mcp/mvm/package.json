@@ -6,7 +6,12 @@
   "type": "module",
   "private": true,
   "bin": {
-    "mvm-mcp": "dist/final/node/index.mjs"
+    "mvm-mcp": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "mvm-mcp": "dist/final/node/index.published.mjs"
+    }
   },
   "dependencies": {
     "@monochromatic-dev/mvm-cli": "workspace:*",

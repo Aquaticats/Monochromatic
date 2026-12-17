@@ -223,7 +223,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.main)
+if (import.meta.main || (process.argv[1] === import.meta.filename))
   await main();
 
 //endregion Main execution

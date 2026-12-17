@@ -196,10 +196,15 @@ impl JsoncText {
         &self,
         text: &str,
     ) -> bool {
-        if let Some(plain) = self.plain() {
-            return plain == text;
+        // The quotes around a spelling are one byte each.
+        let inner: &str = &self.spelling[1..self.spelling.len() - 1];
+        // An escape takes more bytes than the character it stands for.
+        // So a spelling that is no longer than the text can only be equal without any escape,
+        // and a longer one only with at least one.
+        if inner.len() <= text.len() {
+            return inner == text && !inner.contains('\\');
         }
-        return self.units().into_iter().eq(text.encode_utf16());
+        return inner.contains('\\') && self.units().into_iter().eq(text.encode_utf16());
     }
 }
 

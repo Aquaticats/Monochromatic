@@ -14,12 +14,29 @@ import { SearchFetchCliConfigurationError, } from './errors.ts';
 //region Constants
 
 /**
- Manifest location relative to the built entry under `dist/final/node`.
+ Manifest location beside the source entry.
  */
-const packageJsonUrl = new URL(
+const MANIFEST_FROM_SOURCE = new URL(
+  '../package.json',
+  import.meta.url,
+);
+/**
+ Manifest location beside the built entry under `dist/final/node`.
+ */
+const MANIFEST_FROM_BUILT = new URL(
   '../../../package.json',
   import.meta.url,
 );
+/**
+ Whether the running module is the built entry under `dist/final/node`.
+ */
+const runningFromBuiltEntry = import.meta
+  .url
+  .includes('/dist/final/node/');
+/**
+ Manifest location for the entry that is running this module.
+ */
+const packageJsonUrl = runningFromBuiltEntry ? MANIFEST_FROM_BUILT : MANIFEST_FROM_SOURCE;
 
 //endregion Constants
 

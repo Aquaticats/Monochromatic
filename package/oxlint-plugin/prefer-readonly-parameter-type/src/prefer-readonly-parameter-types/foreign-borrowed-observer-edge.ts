@@ -22,6 +22,7 @@ import {
   memberCallReceiver,
   NO_MEMBER_RECEIVER,
 } from './effect-member-call-receiver.ts';
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import { parameterSlotTable, } from './effect-parameter-slots.ts';
 import { parametersOfSlots, } from './effect-slot-projection.ts';
 import {
@@ -135,8 +136,10 @@ function observerMethodName({
   if ((declaration === undefined)
     || (!isMethodSignatureDeclaration(declaration,))
     || (!isIdentifier(declaration.name,))
-    || (!project.program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return FOREIGN_OBSERVER_EDGE_UNAVAILABLE;
   /**
    Interface owning selected default-library method.

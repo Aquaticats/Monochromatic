@@ -169,9 +169,11 @@ Registering it by hand instead produces the same entry:
 }
 ```
 
-Point the path at the built bin,
-not at `src/index.ts`:
-the source entry imports workspace packages by name and does not run standalone.
+Point the path at the built entry,
+not at `src/index.ts` directly:
+in this checkout the built entry is a launcher that runs the source beside it,
+while an installed package carries only its built copy and a source path outside the workspace
+finds no workspace packages.
 A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.

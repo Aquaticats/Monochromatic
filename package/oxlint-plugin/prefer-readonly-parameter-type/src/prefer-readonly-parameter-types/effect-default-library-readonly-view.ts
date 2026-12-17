@@ -12,6 +12,7 @@ import {
 } from 'typescript/ast/is';
 import type { Project, } from 'typescript/sync';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import {
   UNPAIRED_VIEW_UNKNOWN,
   unpairedViewMembers,
@@ -110,9 +111,10 @@ export function collectionStructureClaim({
 }): CollectionStructureClaim {
   if ((!isMethodSignatureDeclaration(declaration,))
     || (!isIdentifier(declaration.name,))
-    || (!project
-      .program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return COLLECTION_UNRECOGNIZED;
   /**
    Default-library interface selected as method owner.
@@ -226,9 +228,10 @@ export function memberChannelIsVerifiedNarrow({
 }): boolean {
   if ((!isMethodSignatureDeclaration(declaration,))
     || (!isIdentifier(declaration.name,))
-    || (!project
-      .program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return false;
   /**
    Default-library interface selected as method owner.

@@ -66,7 +66,7 @@ OpenCodeReview is such a host.
 `search-fetch-mcp` speaks newline-delimited JSON-RPC 2.0 over stdin and stdout,
 so any MCP client that launches stdio servers can register it.
 
-Register the built artifact.
+Register the built entry (a launcher for the source beside it in this checkout).
 Nothing in this workspace depends on this package,
 so the bare `search-fetch-mcp` name resolves only where some `node_modules/.bin` on `PATH` links it,
 and in a plain checkout it resolves nowhere:

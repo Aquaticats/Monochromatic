@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { validateNetwork, } from './asn-network.ts';
 
@@ -47,7 +47,10 @@ async function statIfExists(path: string,): Promise<Stats | typeof PATH_ABSENT> 
     return await stat(path,);
   }
   catch (error) {
-    if (isErrnoException(error,) && (error.code === 'ENOENT'))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return PATH_ABSENT;
     throw error;
   }
@@ -75,7 +78,10 @@ async function readTextIfExists(path: string,): Promise<string | typeof PATH_ABS
     );
   }
   catch (error) {
-    if (isErrnoException(error,) && (error.code === 'ENOENT'))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return PATH_ABSENT;
     throw error;
   }

@@ -195,6 +195,32 @@ await describe({
     },),
 
     it({
+      name: 'propagates a plain object carrying ENOTFOUND, which is not a resolver error',
+      fn: async () => {
+        /**
+         Non-error value shaped like a resolver ENOTFOUND failure.
+         */
+        const plain = { code: 'ENOTFOUND', } as unknown as Error;
+        /**
+         Value the generation rejected with.
+         */
+        const error = await captureError({
+          operation: async function generateWithPlainObjectFailure(): Promise<string> {
+            return await generateAllowedIpsWithLookup({
+              allowedText: 'unknown.example',
+              disallowedText: '',
+              lookupAddresses: async function rejectWithPlainObject() {
+                throw plain;
+              },
+              lookupAsnNetworks: fixtureAsnLookup,
+            },);
+          },
+        },);
+        expect(error,).toBe(plain,);
+      },
+    },),
+
+    it({
       name: 'propagates lookup failure other than ENOTFOUND',
       fn: async () => {
         /**
