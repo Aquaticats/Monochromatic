@@ -59,12 +59,13 @@ pub(crate) const BUILT_FILE_LIMIT: u64 = 64 * 1024 * 1024;
 ///  One separate folder a merge builds in,
 ///  and the private index that checks it out.
 /// Why:
-///  Dropping the value removes both,
-///  so a failed merge leaves no build folder behind.
+///  Dropping the value removes all three,
+///  so a failed merge leaves no build folder,
+///  index or mise state behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class BuildFolder { root: string; index: string; [Symbol.dispose]() { rmSync(this.root, { recursive: true }); unlinkSync(this.index); } }
+/// class BuildFolder { root: string; index: string; state: string; [Symbol.dispose]() { rmSync(this.root, { recursive: true }); unlinkSync(this.index); rmSync(this.state, { recursive: true }); } }
 /// ```
 pub(crate) struct BuildFolder {
     /// The folder the task runs in,
@@ -73,12 +74,16 @@ pub(crate) struct BuildFolder {
     /// The private index `checkout-index` read,
     ///  outside `root`.
     pub(crate) index: PathBuf,
+    /// Where mise keeps its state for this build,
+    ///  removed with the folder instead of writing into the person's trusted-configs list.
+    pub(crate) state: PathBuf,
 }
 
 impl Drop for BuildFolder {
     fn drop(&mut self) {
         let _root_removed = std::fs::remove_dir_all(self.root.as_path());
         let _index_removed = std::fs::remove_file(self.index.as_path());
+        let _state_removed = std::fs::remove_dir_all(self.state.as_path());
     }
 }
 
@@ -293,6 +298,7 @@ pub(crate) async fn materialize_build_folder(
     let folder: BuildFolder = BuildFolder {
         root: scratch.join(format!("built-files-{name}")),
         index: scratch.join(format!("built-files-{name}.index")),
+        state: scratch.join(format!("built-files-{name}-mise-state")),
     };
     let root: PathBuf = folder.root.clone();
     match run_blocking_job_within_the_budget(move || return make_private_folder(root.as_path()))
@@ -381,7 +387,6 @@ pub(crate) fn built_file_mode(path: &Path) -> Result<u32, String> {
     if metadata.permissions().mode() & 0o111 != 0 {
         return Ok(0o100755);
     }
-    let _ = metadata;
     return Ok(0o100644);
 }
 

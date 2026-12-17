@@ -7971,6 +7971,9 @@ A task's process tree is stopped at 120 seconds,
 4 GiB of resident memory and 64 processes.
 The task the merge runs is named on standard error before it starts,
 and after it ends another line names the files it built and how long it took.
+The task runs with its own mise state folder beside the build folder,
+removed with it,
+so no trusted-config entry for the build folder is written into the person's list.
 A task that fails,
 runs past a bound,
 writes a file outside its pattern,

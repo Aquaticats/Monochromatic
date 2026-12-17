@@ -249,10 +249,12 @@ fn task_failure_text(
     return format!("the task ended with {status}: {stderr}");
 }
 
-/// Build the command that runs one mise task in one folder.
+/// Build the command that runs one mise task in one folder,
+/// keeping mise's state and its trusted-config links for that folder in the build's scratch state folder.
 pub(crate) fn task_command(
     task: &str,
     folder: &Path,
+    state: &Path,
 ) -> Result<Command, String> {
     let Some(folder_text) = folder.to_str() else {
         return Err(String::from("the build folder's path is not UTF-8 text"));
@@ -267,7 +269,8 @@ pub(crate) fn task_command(
         .env_remove("MISE_TASK_NAME")
         .env_remove("MISE_PROJECT_ROOT")
         .env_remove("MISE_ORIGINAL_CWD")
-        .env("MISE_TRUSTED_CONFIG_PATHS", folder_text);
+        .env("MISE_TRUSTED_CONFIG_PATHS", folder_text)
+        .env("MISE_STATE_DIR", state);
     #[cfg(unix)]
     command.process_group(0);
     return Ok(command);

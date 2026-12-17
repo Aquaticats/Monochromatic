@@ -44,7 +44,9 @@ fn conflicting_built_file_repository(
     std::fs::create_dir_all(repo.join("plugin")).expect("plugin folder");
     std::fs::write(
         repo.join("mise.toml"),
-        format!("[tasks.{TASK_NAME}]\nrun = \"{task_command_line}\"\n"),
+        format!(
+            "monorepo_root = true\n\n[monorepo]\nconfig_roots = [\"package/*/*\"]\n\n[tasks.{TASK_NAME}]\nrun = \"{task_command_line}\"\n"
+        ),
     )
     .expect("mise.toml");
     std::fs::write(repo.join("plugin/src.txt"), b"base source\n").expect("source");
@@ -140,6 +142,20 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
         .stdout,
         b"1\n",
         "one merge commit landed"
+    );
+    let trusted_configs: PathBuf = fixture.root.join("home/.local/state/mise/trusted-configs");
+    let trusted_names: Vec<String> = std::fs::read_dir(trusted_configs.as_path())
+        .map(|entries| {
+            return entries
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.contains("built-files-"))
+                .collect();
+        })
+        .unwrap_or_default();
+    assert!(
+        trusted_names.is_empty(),
+        "the task's build folder was not added to the person's trusted-configs list: {trusted_names:?}"
     );
     let scratch: PathBuf = fixture
         .root

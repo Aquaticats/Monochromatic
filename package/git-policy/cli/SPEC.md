@@ -692,6 +692,9 @@ The merge prints on standard error the task it runs before it starts,
 and after it ends the files it built and how long it took.
 A task's tree and elapsed time are looked at every half second,
 and its exit is noticed at once through its pidfd.
+The task runs with `MISE_TRUSTED_CONFIG_PATHS` naming the build folder and `MISE_STATE_DIR`
+naming a scratch state folder beside it that is removed with the build folder,
+so mise writes no trusted-config entry for the build folder into the person's list.
 On any failure the main checkout is unchanged before the conflict is handed on,
 and the merge is the real conflict the conflict path makes,
 with the reason printed on standard error.
