@@ -549,6 +549,37 @@ await describe({
     //region Fixture manifests
 
     describe({
+      name: 'CSS-only fixture TypeScript projects',
+      children: [
+        it({
+          name: 'declare an empty files list instead of an empty include',
+          fn: async () => {
+            const cssFixtureNames = [
+              'css-importing',
+              'css-imported',
+              'css-importing-filepath',
+              'css-imported-no-exports',
+            ];
+            const failing: {
+              readonly fixture: string;
+              readonly config: string;
+            }[] = [];
+            for (const fixtureName of cssFixtureNames) {
+              const tsconfigPath = join(fixtureRoot, fixtureName, 'tsconfig.json',);
+              const raw = await readFile(tsconfigPath, 'utf8',);
+              if (raw.includes('"include"',) || !raw.includes('"files": []',))
+                failing.push({
+                  fixture: fixtureName,
+                  config: raw,
+                },);
+            }
+            expect(failing,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    describe({
       name: 'exports-field integration fixture',
       children: [
         it({
