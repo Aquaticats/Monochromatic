@@ -1290,11 +1290,14 @@ run the real Git unchanged.
    and run records aside in a trash directory under `.claude/`,
      and the add hands that trash to the commit service and returns without waiting for it.
    A directory set aside whole is swept for those containers first,
-     at any depth,
+     in the folders that hold worktrees:
+     the source's own worktree folders and the same folders inside a copied worktree,
+     one worktree down as well,
      a nested worktree and another checkout among them,
    so nothing of another command's reaches the trash through that route either;
-     the sweep reads no file and follows no link,
-     and a directory it cannot look inside
+     the sweep does not list every `target` and `node_modules` of a copied worktree,
+     reads no file and follows no link,
+     and a folder it cannot look inside
    stops the leave-out with that path named instead of counting as one with nothing to sweep.
    Another command's stage container is not put in that trash at all:
      it is removed before the worktree is installed,
@@ -1330,6 +1333,11 @@ run the real Git unchanged.
      remotes and hooks,
      and leaves the trash directory,
      its manifest and the directories the add set aside until the worktree is removed.
+     A copied worktree set aside whole carries its own ignored files into that same trash,
+     because setting it aside is one rename of the directory;
+     in a kept trash they stay there until the worktree is removed,
+     which is the meant lifetime,
+     and they reach no commit because the trash parent is excluded.
      The manifest records that copy apart from the set-aside entries,
      and counts apart any leading entries moved out of an earlier add's trash the source carried,
      which the service still empties so the next add does not inherit them.

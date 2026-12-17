@@ -21,7 +21,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const { namesTheContainer, removeContainersBeneath, inheritedTrashEntries } = setAsideEntries;
+//! const { namesTheContainer, sweepContainers, inheritedTrashEntries } = setAsideEntries;
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
@@ -38,17 +38,24 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::remove_tree_beneath;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsString;
 use std::fs::File;
-use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{
     Path,
     PathBuf,
+};
+
+#[path = "worktree_trash_sweep_containers_in_worktree_folders.rs"]
+mod sweep_containers_in_worktree_folders;
+
+#[cfg(test)]
+pub(super) use sweep_containers_in_worktree_folders::watch_folders_listed;
+use sweep_containers_in_worktree_folders::{
+    Sweep,
+    is_dir_kind,
+    names_the_container,
+    sweep_containers,
 };
 
 /// What:
@@ -74,14 +81,6 @@ fn changed(directory: &File) -> std::io::Result<(i64, i64)> {
     return Ok((found.ctime(), found.ctime_nsec()));
 }
 
-/// Readers only report that a private stage exists.
-/// Only the caller removes one.
-#[derive(Clone, Copy)]
-enum Sweep {
-    Inspect,
-    Remove,
-}
-
 /// Where left-out directories go:
 /// into one trash directory when there is one,
 /// else they are removed in place.
@@ -101,6 +100,10 @@ pub(crate) struct Aside {
     pub(crate) entries: Vec<ObjectId>,
     /// How many directories were set aside.
     pub(crate) count: usize,
+    /// The folders this source's worktrees are made in,
+    /// relative to the snapshot root;
+    /// the sweep visits only these inside each directory moved whole.
+    pub(crate) worktree_folders: Vec<PathBuf>,
 }
 
 impl Aside {
@@ -151,7 +154,12 @@ impl Aside {
                 &shown,
                 "is not a plain directory",
             )?;
-            sweep_containers(&directory, &shown, Sweep::Remove)?;
+            sweep_containers(
+                &directory,
+                &shown,
+                self.worktree_folders.as_slice(),
+                Sweep::Remove,
+            )?;
         }
         return self.move_or_remove(relative);
     }
@@ -172,8 +180,13 @@ impl Aside {
         let stamp = path_failure(changed(&directory), &shown, "cannot be examined")?;
         // Keep the same handle for both outcomes. A stage changes what the
         // caller must do with this copy, never which copy it may touch.
-        let needs_sweep =
-            names_the_container(relative) || sweep_containers(&directory, &shown, Sweep::Inspect)?;
+        let needs_sweep = names_the_container(relative)
+            || sweep_containers(
+                &directory,
+                &shown,
+                self.worktree_folders.as_slice(),
+                Sweep::Inspect,
+            )?;
         return Ok(CheckedCopy {
             directory,
             clear_at: (!needs_sweep).then_some(stamp),
@@ -274,145 +287,17 @@ pub(super) fn unlink_pointer(directory: &Path) -> Result<(), String> {
 }
 
 /// What:
-/// Find the first stage in a read-only inspection or remove every stage during an ordered sweep.
-/// Return true only when a stage still needs removal.
+///  Whether a listed entry is a directory.
 /// Why:
-/// Another worktree can hold a private stage anywhere,
-/// including under a copied Git directory.
-/// Never move it into an installed checkout's trash.
-/// A failed listing or lookup is an error even when the folder itself can be renamed.
+///   Only directories are trash entries;
+/// a file the person put there is none of this add's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// if (inspection && isStage(entry)) return true;
+/// const isDirectoryEntry = (entry: DirEntry) => entry.fileType().isDirectory();
 /// ```
-fn sweep_containers(
-    directory: &File,
-    shown: &Path,
-    sweep: Sweep,
-) -> Result<bool, String> {
-    let mut children: Vec<(OsString, Option<bool>)> = Vec::new();
-    for listed in path_failure(
-        std::fs::read_dir(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(directory)),
-        shown,
-        "cannot be listed",
-    )? {
-        let entry: std::fs::DirEntry = path_failure(listed, shown, "cannot be listed")?;
-        children.push((entry.file_name(), listed_directory_of(&entry)));
-    }
-    for (child, listed_directory) in children {
-        if names_the_container(Path::new(child.as_os_str())) {
-            if matches!(sweep, Sweep::Inspect) {
-                return Ok(true);
-            }
-            let path = shown.join(&child);
-            path_failure(
-                remove_tree_beneath(shown, directory, child.as_os_str(), None),
-                path.as_path(),
-                "cannot be removed",
-            )?;
-            continue;
-        }
-        // The listing already carries whether the entry is a directory, so only a listing that does not say costs a
-        //  lookup of its own.
-        let is_directory: bool = match listed_directory {
-            Some(found) => found,
-            None => is_directory_entry_at(directory, child.as_os_str(), &shown.join(&child))?,
-        };
-        if !is_directory {
-            continue;
-        }
-        let path = shown.join(&child);
-        let nested = path_failure(
-            open_directory_at(directory, &child),
-            &path,
-            "is not a plain directory",
-        )?;
-        if sweep_containers(&nested, &path, sweep)? {
-            return Ok(true);
-        }
-    }
-    return Ok(false);
-}
-
-/// What:
-///  Whether a listed entry is a directory,
-/// not a link to one,
-/// as far as the listing said,
-/// or nothing when the listing did not say.
-/// Why:
-///   A walk reads every directory's entries anyway,
-/// and the type a listing hands back is the entry's own;
-/// re-examining the name would be one lookup per entry of every directory the leave-out sets aside.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const listedDirectoryOf = (entry) => entry.fileType().map((kind) => kind.isDirectory());
-/// ```
-fn listed_directory_of(entry: &std::fs::DirEntry) -> Option<bool> {
-    return entry.file_type().ok().map(is_dir_kind);
-}
-
-/// What:
-///  Whether the entry `name` of `directory` is a directory,
-/// not a link to one,
-/// and the reason when nobody could look at it.
-/// Why:
-///   Only a directory is walked,
-/// so a link named like a directory is never followed out of the snapshot.
-/// The answer comes from the held handle,
-/// so no path is resolved twice.
-/// A subtree the sweep could not examine is not a subtree with nothing in it:
-/// an entry that cannot be looked at is a reason to keep what holds it where it is,
-/// and the caller names it.
-/// An entry that is gone by now is neither,
-/// because there is nothing left to sweep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isDirectoryEntryAt = (directory, name, shown) => { let found; try { found = lstatSync(join(handlePath(directory), name)); } catch (error) { if (error.code === 'ENOENT') return false; throw `${shown} cannot be examined (${error})`; } return found.isDirectory(); };
-/// ```
-fn is_directory_entry_at(
-    directory: &File,
-    name: &OsStr,
-    shown: &Path,
-) -> Result<bool, String> {
-    let found: std::fs::Metadata =
-        match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at(directory, name) {
-            Ok(found) => found,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-            Err(error) => {
-                return path_failure::<bool, std::io::Error>(
-                    Err(error),
-                    shown,
-                    "cannot be examined",
-                );
-            }
-        };
-    return Ok(is_directory_metadata(found));
-}
-
-/// Whether a metadata is a directory's.
-fn is_directory_metadata(found: std::fs::Metadata) -> bool {
-    return found.is_dir();
-}
-
-/// What:
-///  Whether a path below the snapshot names another command's stage container,
-/// by its last component of the reserved prefix.
-/// Why:
-///   The walk calls the setting-aside step with the container itself,
-/// so the last component is what says whether what it holds is another command's ignored state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.basename(relative).startsWith(STAGE_PREFIX)
-/// ```
-pub(super) fn names_the_container(relative: &Path) -> bool {
-    let Some(name) = relative.file_name() else {
-        return false;
-    };
-    return name.as_bytes().starts_with(STAGE_PREFIX.as_bytes());
+fn is_directory_entry(entry: &std::fs::DirEntry) -> bool {
+    return entry.file_type().is_ok_and(is_dir_kind);
 }
 
 /// What:
@@ -427,25 +312,6 @@ pub(super) fn names_the_container(relative: &Path) -> bool {
 /// ```
 fn trash_name(trash: &Trash) -> &str {
     return trash.name();
-}
-
-/// What:
-///  Whether a listed entry is a directory.
-/// Why:
-///   Only directories are trash entries;
-/// a file the person put there is none of this add's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isDirectoryEntry = (entry: DirEntry) => entry.fileType().isDirectory();
-/// ```
-fn is_directory_entry(entry: &std::fs::DirEntry) -> bool {
-    return entry.file_type().is_ok_and(is_dir_kind);
-}
-
-/// Whether a file type is a directory's.
-fn is_dir_kind(kind: std::fs::FileType) -> bool {
-    return kind.is_dir();
 }
 
 /// What:
