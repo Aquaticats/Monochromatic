@@ -1,6 +1,6 @@
 /**
  The request one run's unit is built from: the caps and the model, the folders the run reads and writes, the node and the driver's
- own entry point a mise environment gives this package, and what the environment holds that the unit inherits only as a word.
+ own entry point, and what the environment holds that the unit inherits only as a word.
 
  Split out of `start-pi-run-in-a-worktree.ts` so that file stays one screen long, and because the questions the launcher asks the
  mise environment and this package's own built entries are the whole of what this module does.
@@ -8,9 +8,11 @@
  @module
  */
 
-import { env, } from 'node:process';
+import {
+  env,
+  execPath,
+} from 'node:process';
 import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
-import { requiredOutputOf, } from './required-output-of-a-command.ts';
 import type { RunCommand, } from './run-command.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import type { UnitCommandRequest, } from './unit-command-of-a-run.ts';
@@ -50,7 +52,7 @@ export type RequestOfAStart = {
   readonly pathOfMiseEnvironment: string;
 
   /**
-   The checkout the launcher works in, whose mise environment answers which node runs the driver.
+   The checkout the launcher works in.
    */
   readonly checkoutFolder: string;
 
@@ -103,26 +105,24 @@ export type RequestOfAStart = {
    The session file the run resumes, when it resumes one.
    */
   readonly session?: string;
-
-  /**
-   How one command is run, which the questions about the mise environment are asked through.
-   */
-  readonly run: RunCommand;
 };
-
 /**
- Builds the request one run's unit is started with, asking the mise environment for the node and this package's own built entries
- for the driver.
+ Builds the request one run's unit is started with, asking this package's own built entries where the driver is and running the
+ driver on the node that runs this launcher.
+
+ The node is `process.execPath` rather than a question of the mise environment: the launcher already runs on a node, and asking a
+ loaded machine `command -v node` cost a start its bound on 2026-11-30 (issue 6785). No answer is known before the question is asked
+ already.
 
  @param request - the run's caps, model, folders, what the unit may write and the environment it is built in
 
  @returns the request `runUnitOf` turns into one unit's command
 
- @throws the error the mise question or the entry lookup gives, such as a missing node
+ @throws the error the entry lookup gives, such as a missing driver entry
 
  @example
  ```ts
- const request = await unitRequestOfAStart({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', checkoutFolder: '/repo', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo',], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route',], }, run: runCommandWithChildProcess, });
+ const request = await unitRequestOfAStart({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', checkoutFolder: '/repo', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo',], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route',], }, });
  ```
  */
 export async function unitRequestOfAStart(request: RequestOfAStart,): Promise<UnitCommandRequest & {
@@ -151,20 +151,7 @@ export async function unitRequestOfAStart(request: RequestOfAStart,): Promise<Un
     // only by this word. Without it the driver reads the shipped table, finds the pool closed and refuses the run the launcher let
     // through, telling its reader to set the variable they already set.
     ...((poolLimits === undefined) ? {} : { poolLimits, }),
-    node: await requiredOutputOf({
-      run: request.run,
-      command: 'mise',
-      words: [
-        'exec',
-        '--',
-        'bash',
-        '--noprofile',
-        '--norc',
-        '-c',
-        'command -v node',
-      ],
-      folder: request.checkoutFolder,
-    },),
+    node: execPath,
     driverEntry: await siblingCommandEntry({
       folder: import.meta.dirname,
       command: 'drive-pi-subagent',

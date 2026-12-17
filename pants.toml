@@ -1,9 +1,19 @@
+# Locked-tool settings for Pants. The task-generator branch owns the [GLOBAL] keys that select the Pants version,
+# backends, ignores, workspace and system binaries; merge these keys into that [GLOBAL] table.
 [GLOBAL]
 pants_version = "2.33.2"
 backend_packages = ["pants.backend.experimental.adhoc"]
 pants_ignore = [".*/", "node_modules/", "dist/", "target/", "package-deprecated/", "package-paused/", ".pants.d/"]
 local_cache = true
-pantsd_max_memory_usage = "4GiB"
+# The pilot measured an idle daemon at 143 to 147 MiB PSS (160.6 MiB PSS on Beam) and the full graph `list ::`
+# at about 205 MiB RSS; 256 MiB worked cold and warm there, while 248 MiB and below restarted the scheduler.
+pantsd_max_memory_usage = "256MiB"
+# The local store is shared by every checkout on this account at ~/.cache/pants/lmdb_store; the pilot's store grew to
+# 1,875,968 bytes (1.8 MiB) in 96 files after one package task on GitHub. The caps below total 6 GiB, which garbage
+# collection shrinks to one tenth (about 614 MiB), and the 4 GiB file cap keeps each shard's per-file bound at 256 MiB.
+local_store_processes_max_size_bytes = 1073741824
+local_store_files_max_size_bytes = 4294967296
+local_store_directories_max_size_bytes = 1073741824
 
 [anonymous-telemetry]
 enabled = false

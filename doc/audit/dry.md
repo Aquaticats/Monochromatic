@@ -1062,7 +1062,7 @@ The first two `lib/http.ts` files are byte-near-identical with self-acknowledgin
 Suggested home:
 `package/module/es/src/web/http-status.ts`.
 
-#### `DEFAULT_PORT` declared in 8 packages with 4 different values
+#### `DEFAULT_PORT` declared in 8 packages with 5 different values
 
 - `package/webapp-forge/server/src/index.ts`:
    3000

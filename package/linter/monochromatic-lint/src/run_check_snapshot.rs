@@ -137,12 +137,17 @@ impl HostChecker<'_> {
 fn dedupe_workflow_findings(findings: Vec<Diagnostic>) -> Vec<Diagnostic> {
     let mut kept: Vec<Diagnostic> = Vec::new();
     for finding in findings {
-        let duplicate: bool = kept.iter().any(|existing| {
-            return existing.code == finding.code
+        let mut duplicate: bool = false;
+        for existing in &kept {
+            if existing.code == finding.code
                 && existing.severity == finding.severity
                 && existing.message == finding.message
-                && existing.labels == finding.labels;
-        });
+                && existing.labels == finding.labels
+            {
+                duplicate = true;
+                break;
+            }
+        }
         if duplicate {
             continue;
         }

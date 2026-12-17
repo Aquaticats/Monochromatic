@@ -310,7 +310,28 @@ await describe({
 
             expect(rules,).toContain('tsdoc(check-tag-names)',);
             expect(rules,).toContain('tsdoc(check-access)',);
+            expect(rules,).toContain('tsdoc(valid-types)',);
             expect(rules,).toContain('tsdoc(no-types)',);
+          },
+        },),
+        it({
+          name: 'reports malformed inline tags through oxlint',
+          fn: async () => {
+            const diagnostics = await lint('invalid/tag-validation-issues.ts',);
+            const messages = diagnostics
+              .filter(function isValidTypes(diagnostic,): boolean {
+                return diagnostic.code === 'tsdoc(valid-types)';
+              },)
+              .map(function getMessage(diagnostic,): string {
+                return diagnostic.message;
+              },);
+
+            expect(messages.some(function hasEmptyLink(message,): boolean {
+              return message.includes('tsdoc-link-tag-empty',);
+            },),).toBe(true,);
+            expect(messages.some(function hasUnclosedInlineTag(message,): boolean {
+              return message.includes('tsdoc-inline-tag-missing-right-brace',);
+            },),).toBe(true,);
           },
         },),
         it({

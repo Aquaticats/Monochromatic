@@ -42,8 +42,7 @@ anthropic tokens 60% left →120% (40s) · synthetic search 8% left (30m)
 ## Supported sources
 
 Pi exposes provider response headers through the `after_provider_response` event.
-Header names are normalized to lowercase keys on a `nullRecord` from
-`@monochromatic-dev/null-record-core`,
+Header names are normalized to lowercase keys on a `nullRecord` from `@monochromatic-dev/null-record-core`,
 so a header name such as `__proto__` stays an own property.
 The extension reads projectable usage windows from these sources:
 

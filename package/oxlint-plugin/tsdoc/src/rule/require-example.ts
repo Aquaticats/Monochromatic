@@ -213,22 +213,35 @@ export const requireExample: CreateOnceRule = {
     }
 
     /**
-     Checks a function-like node: reports immediately for direct exports,
-     or defers to after-pass for specifier-list exports.
+     Reports a directly exported documented node, or defers it for a later
+     specifier-list export.
      
-     @param node - AST node to check
+     @param node - function-like or variable declaration node
+     
+     @param context - Oxlint rule context used to find the node's TSDoc
      */
-    function checkFunction(node: ForeignBorrowed<Span>,): void {
+    function recordDocumentedFunction({
+      node,
+      context: ruleContext,
+    }: {
       /**
-       Attached TSDoc comment, when present; absent means nothing to validate.
+       Documented declaration node.
+       */
+      readonly node: ForeignBorrowed<Span>;
+      /**
+       Oxlint rule context used to find the node's TSDoc.
+       */
+      readonly context: Context;
+    },): void {
+      /**
+       Attached TSDoc comment for the declaration; absent means nothing to validate.
        */
       const comment = findTsdocComment({
         node,
-        context,
+        context: ruleContext,
       },);
       if (comment === NO_TSDOC)
         return;
-
       if (isDirectlyExported(node,)) {
         reportMissingExample({
           node,
@@ -239,7 +252,7 @@ export const requireExample: CreateOnceRule = {
 
       // Defer: might be exported via `export { name }` seen later
       /**
-       Identifier of the function, used to match later `export { name }` specifiers.
+       Declaration name used to match later `export { name }` specifiers.
        */
       const name = extractNodeName(node,);
       if (name !== 'anonymous') {
@@ -251,6 +264,19 @@ export const requireExample: CreateOnceRule = {
           },
         );
       }
+    }
+
+    /**
+     Checks a function-like node: reports immediately for direct exports,
+     or defers to after-pass for specifier-list exports.
+     
+     @param node - AST node to check
+     */
+    function checkFunction(node: ForeignBorrowed<Span>,): void {
+      recordDocumentedFunction({
+        node,
+        context,
+      },);
     }
 
     /**
@@ -300,38 +326,10 @@ export const requireExample: CreateOnceRule = {
         return;
       }
 
-      /**
-       Attached TSDoc comment for the variable; absent means nothing to validate.
-       */
-      const comment = findTsdocComment({
+      recordDocumentedFunction({
         node,
         context,
       },);
-      if (comment === NO_TSDOC)
-        return;
-
-      if (isDirectlyExported(node,)) {
-        reportMissingExample({
-          node,
-          comment,
-        },);
-        return;
-      }
-
-      // Defer for specifier-list exports
-      /**
-       Declared variable name, used to match later `export { name }` specifiers.
-       */
-      const name = extractNodeName(node,);
-      if (name !== 'anonymous') {
-        functionNodes.set(
-          name,
-          {
-            node,
-            comment,
-          },
-        );
-      }
     }
 
     return {

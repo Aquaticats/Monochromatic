@@ -86,6 +86,9 @@ pub fn refuse_while_a_plan_stands(
         Ok(Some(found)) => found,
         Err(unreadable) => return Err(StepRefusal::refused(unreadable.sentence)),
     };
+    if found.head == PlanHeadWord::Owed {
+        return Ok(());
+    }
     let presence: ClonePresence = the_presence_of_the_plans_clone(probe, &found);
     // What: the one line about a forced act of this slot that stopped short, said before the add's own refusal when the
     //       receipt beside this plan holds one.

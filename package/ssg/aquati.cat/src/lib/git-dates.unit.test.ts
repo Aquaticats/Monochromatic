@@ -39,9 +39,12 @@ import {
   authorOffsetMinutes,
   dropSkippedCommits,
   getPostDates,
+  getPostDatesForFiles,
   splitCommitAuthorDate,
+  textChangedWords,
   UPDATED_DATE_SKIP_HASHES,
   UPDATED_DATE_SKIP_HASH_SET,
+  wordsOutsideCodeBlocks,
   type CommitAuthorDate,
 } from '../../dist/final/node/index.mjs';
 
@@ -74,6 +77,15 @@ const FIXTURE_DATES = {
   moved: '2026-01-02T00:00:00+00:00',
   edited: '2026-01-03T00:00:00+00:00',
   rewrapped: '2026-01-04T00:00:00+00:00',
+} as const;
+
+/**
+ Author dates for the whitespace and code-block fixture commits.
+ */
+const WHITESPACE_DATES = {
+  added: '2026-02-01T00:00:00+00:00',
+  wrapped: '2026-02-02T00:00:00+00:00',
+  codeSpaced: '2026-02-03T00:00:00+00:00',
 } as const;
 
 /**
@@ -364,6 +376,90 @@ async function buildFixtureRepository(): Promise<FixtureRepository> {
 const fixture = await buildFixtureRepository();
 
 /**
+ Repository holding a post whose newer commits changed only white space,
+ another whose code block whitespace changed, and one whose only commits are
+ whitespace-only.
+ */
+type WhitespaceFixture = {
+  readonly directory: string;
+  readonly prosePath: string;
+  readonly codePath: string;
+  readonly blankFirstPath: string;
+};
+
+/**
+ Builds the whitespace and code-block fixture repository.
+ 
+ @returns fixture directory and its three post paths
+ */
+async function buildWhitespaceRepository(): Promise<WhitespaceFixture> {
+  /**
+   Unique scratch directory for the fixture.
+   */
+  const directory = await mkdtemp(join(
+    scratchRoot(),
+    'git-dates-whitespace-fixture-',
+  ),);
+  await runFixtureGit({
+    directory,
+    args: ['init', '--quiet', '.',],
+  },);
+  await writeFile(
+    join(directory, 'prose.mdx',),
+    'one\ntwo\nthree\n\n```ts\n  code\n```\n',
+  );
+  await writeFile(
+    join(directory, 'code.mdx',),
+    'text\n\n~~~\n  code\n~~~\n',
+  );
+  await writeFile(
+    join(directory, 'blank-first.mdx',),
+    '  \n\n',
+  );
+  await commitFixture({
+    directory,
+    message: 'add the whitespace fixture posts',
+    authorDate: WHITESPACE_DATES.added,
+    paths: ['prose.mdx', 'code.mdx', 'blank-first.mdx',],
+  },);
+  await writeFile(
+    join(directory, 'prose.mdx',),
+    'one two three\n\n```ts\n  code\n```\n',
+  );
+  await writeFile(
+    join(directory, 'blank-first.mdx',),
+    '\n   \n',
+  );
+  await commitFixture({
+    directory,
+    message: 'rewrap prose and blank-first without changing words',
+    authorDate: WHITESPACE_DATES.wrapped,
+    paths: ['prose.mdx', 'blank-first.mdx',],
+  },);
+  await writeFile(
+    join(directory, 'code.mdx',),
+    'text\n\n~~~\n   code\n~~~\n',
+  );
+  await commitFixture({
+    directory,
+    message: 'change spacing inside the code block',
+    authorDate: WHITESPACE_DATES.codeSpaced,
+    paths: ['code.mdx',],
+  },);
+  return {
+    directory,
+    prosePath: join(directory, 'prose.mdx',),
+    codePath: join(directory, 'code.mdx',),
+    blankFirstPath: join(directory, 'blank-first.mdx',),
+  };
+}
+
+/**
+ Shared fixture repository with whitespace-only and code-block history.
+ */
+const whitespaceFixture = await buildWhitespaceRepository();
+
+/**
  Repository holding a single commit whose hash the skip list names.
  */
 async function buildSingleListedCommitRepository(): Promise<{
@@ -494,6 +590,67 @@ await describe({
     //endregion Author offset
 
     //region The query's line format
+
+    //region Word comparison
+
+    describe({
+      name: wordsOutsideCodeBlocks.name,
+      children: [
+        it({
+          name: 'collapses line breaks and margins outside fenced code blocks',
+          fn: async function collapsesProse(): Promise<void> {
+            expect(wordsOutsideCodeBlocks('one\ntwo\n',),).toBe(
+              wordsOutsideCodeBlocks('one two\n',),
+            );
+            expect(textChangedWords({
+              before: 'one\r\ntwo\r\n',
+              after: 'one two\n',
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'keeps indentation inside backtick and tilde code blocks',
+          fn: async function keepsCodeWhitespace(): Promise<void> {
+            expect(textChangedWords({
+              before: '```ts\n  x\n```\n',
+              after: '```ts\n x\n```\n',
+            },),).toBe(true,);
+            expect(textChangedWords({
+              before: '~~~\r\n\tx\r\n~~~\r\n',
+              after: '~~~\r\n x\r\n~~~\r\n',
+            },),).toBe(true,);
+            expect(textChangedWords({
+              before: '```\nunclosed\n',
+              after: '```\nunclosed \n',
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'ignores fence indentation and treats a backtick in an info string as prose',
+          fn: async function fenceEdges(): Promise<void> {
+            expect(textChangedWords({
+              before: ' ```\nx\n ```\n',
+              after: '```\nx\n```\n',
+            },),).toBe(false,);
+            expect(textChangedWords({
+              before: '```not`fence\n  a\n',
+              after: '```not`fence\na\n',
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'reports a changed word as a word change',
+          fn: async function wordChanged(): Promise<void> {
+            expect(textChangedWords({
+              before: 'one two\n',
+              after: 'one three\n',
+            },),).toBe(true,);
+          },
+        }),
+      ],
+    },),
+
+    //endregion Word comparison
 
     describe({
       name: splitCommitAuthorDate.name,
@@ -713,12 +870,10 @@ await describe({
           },
         },),
         it({
-          name: 'falls back to file mtime when the only commits are ones the list names',
-          fn: async function onlyListedCommitsFallBack(): Promise<void> {
+          name: 'keeps the first commit dates when the only commit is one the list names',
+          fn: async function onlyListedCommitKeepsDates(): Promise<void> {
             /** Repository whose single commit the test then lists as skipped. */
             const listed = await buildSingleListedCommitRepository();
-            /** Modification time the fallback is expected to read. */
-            const { mtimeMs, } = await stat(listed.postPath,);
             /** Dates resolved with the only commit listed as skipped. */
             const dates = await getPostDates({
               filePath: listed.postPath,
@@ -728,8 +883,79 @@ await describe({
               repoDir: listed.directory,
               skipHashes: new Set([listed.hash,],),
             },);
-            expect(dates.published.getTime(),).toBe(Math.trunc(mtimeMs,),);
-            expect(dates.updated.getTime(),).toBe(Math.trunc(mtimeMs,),);
+            expect(dates.published,).toEqual(new Date(FIXTURE_DATES.added,),);
+            expect(dates.updated,).toEqual(new Date(FIXTURE_DATES.added,),);
+          },
+        },),
+        it({
+          name: 'ignores a whitespace-only newer commit and still dates a post whose only newer commits are such ones',
+          fn: async function whitespaceOnlyCommitIgnored(): Promise<void> {
+            /** Dates resolved for the prose post with the newer rewrap ignored. */
+            const dates = await getPostDates({
+              filePath: whitespaceFixture.prosePath,
+              isShallow: false,
+              githubSlug: ABSENT,
+              l: testLogger,
+              repoDir: whitespaceFixture.directory,
+              skipHashes: new Set<string>(),
+            },);
+            expect(dates.published,).toEqual(new Date(WHITESPACE_DATES.added,),);
+            expect(dates.updated,).toEqual(new Date(WHITESPACE_DATES.added,),);
+          },
+        },),
+        it({
+          name: 'still dates a post whose commits changed only whitespace',
+          fn: async function whitespaceOnlyHistoryHasDate(): Promise<void> {
+            /** Dates resolved for a post whose two commits both hold only whitespace. */
+            const dates = await getPostDates({
+              filePath: whitespaceFixture.blankFirstPath,
+              isShallow: false,
+              githubSlug: ABSENT,
+              l: testLogger,
+              repoDir: whitespaceFixture.directory,
+              skipHashes: new Set<string>(),
+            },);
+            expect(dates.published,).toEqual(new Date(WHITESPACE_DATES.added,),);
+            expect(dates.updated,).toEqual(new Date(WHITESPACE_DATES.added,),);
+          },
+        },),
+        it({
+          name: 'counts a whitespace change inside a fenced code block',
+          fn: async function codeBlockWhitespaceCounts(): Promise<void> {
+            /** Dates resolved for the code post. */
+            const dates = await getPostDates({
+              filePath: whitespaceFixture.codePath,
+              isShallow: false,
+              githubSlug: ABSENT,
+              l: testLogger,
+              repoDir: whitespaceFixture.directory,
+              skipHashes: new Set<string>(),
+            },);
+            expect(dates.published,).toEqual(new Date(WHITESPACE_DATES.added,),);
+            expect(dates.updated,).toEqual(new Date(WHITESPACE_DATES.codeSpaced,),);
+          },
+        },),
+        it({
+          name: 'resolves a batch of posts with the same dates as single lookups',
+          fn: async function batchMatchesSingle(): Promise<void> {
+            /** Dates resolved for a batch of fixture posts. */
+            const batch = await getPostDatesForFiles({
+              filePaths: [
+                whitespaceFixture.prosePath,
+                whitespaceFixture.codePath,
+              ],
+              isShallow: false,
+              githubSlug: ABSENT,
+              l: testLogger,
+              repoDir: whitespaceFixture.directory,
+              skipHashes: new Set<string>(),
+            },);
+            expect(batch.get(whitespaceFixture.prosePath,)?.updated,).toEqual(
+              new Date(WHITESPACE_DATES.added,),
+            );
+            expect(batch.get(whitespaceFixture.codePath,)?.updated,).toEqual(
+              new Date(WHITESPACE_DATES.codeSpaced,),
+            );
           },
         },),
         it({

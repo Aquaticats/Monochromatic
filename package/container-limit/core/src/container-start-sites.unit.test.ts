@@ -203,8 +203,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ].map((path,) => ({ path, role: 'hosted-runner' as const, }),),
   // The docker run of pnpr-publish.yml, which the runner's root docker daemon accepts with `--blkio-weight`.
   { path: '.github/workflows/pnpr-publish.yml', role: 'starts' as const, },
-  // The shared step of the music player's Alpine jobs, which spells its build and run bounds from the job's variables.
-  { path: '.github/actions/music-player-alpine/action.yml', role: 'starts' as const, },
+  // The music player's Alpine packaging and runtime smoke steps, which spell their container bounds from the job's
+  // BUILD_* and CONTAINER_EXTRA_OPTIONS variables.
+  { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-package.ts', role: 'starts' as const, },
+  { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-smoke.ts', role: 'starts' as const, },
   // Task files and scripts that start containers with the limits spelled in the file or taken from a helper.
   ...[
     'mise.toml',
@@ -279,6 +281,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // `podman image inspect` before either.
     'package/git-policy/cli/bin/native-rented-gate-images.ts',
     'package/git-policy/cli/bin/native-test-base.ts',
+    'package/monorepo-task/core-exec/src/music-player-alpine-action-images.ts',
+    'package/linter/monochromatic-lint/fixtures/music-player-release.yml',
     'package/monorepo-task/core-exec/src/playwright-image-build.ts',
     'package/mutation-test/cli/src/host/image.ts',
     'package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts',
@@ -373,6 +377,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
+    'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
+    'package/monorepo-task/core-exec/src/music-player-alpine-action-podman.ts',
     'package/monorepo-task/core-exec/src/playwright-build-context.ts',
     'package/monorepo-task/core-exec/src/playwright-image-logic.ts',
     'package/monorepo-task/core-exec/src/playwright-image-push.ts',
@@ -409,6 +415,20 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/containers-of-a-run-that-ended.ts',
     // This is the wrapper that hands a run's `podman` command to the account's manager; it passes the run's own words on.
     'package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts',
+    // This table holds the options podman accepts, so a command line can be read; it runs no command.
+    'package/pi-shared/subagent-driver/src/options-a-podman-command-accepts.data.ts',
+    // This reader finds the containers a run's `podman stop`, `kill` or `rm` names; it runs no command.
+    'package/pi-shared/subagent-driver/src/reading-the-options-of-a-podman-lifecycle-command.ts',
+    // This reader splits a run's `podman` command line into its words; it runs no command.
+    'package/pi-shared/subagent-driver/src/reading-the-words-of-a-podman-command.ts',
+    // This guard refuses a run's `podman` command that reaches the containers of others; it starts no container.
+    'package/pi-shared/subagent-driver/src/refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts',
+    // This module asks which containers a command would reach, with `podman ps`; it starts none.
+    'package/pi-shared/subagent-driver/src/the-containers-a-podman-command-reaches.ts',
+    // This module names the containers a command line reaches; it starts none.
+    'package/pi-shared/subagent-driver/src/the-containers-of-a-podman-command.ts',
+    // This is the linter's copy of the release workflow of the music player, read as text by its tests.
+    'package/linter/monochromatic-lint/fixtures/music-player-release.yml',
     // This module links the run's `podman` name and names the handler entry; it runs no command.
     'package/pi-shared/subagent-driver/src/podman-for-a-run.ts',
     // This launcher names the run's `podman` in a comment while putting it on the run's `PATH`.

@@ -1848,12 +1848,26 @@ Every other case is real `git worktree remove`,
 which reads every tracked and untracked file of the worktree,
 refuses what Git would keep,
 and can take minutes on a large tree.
-That removal never runs on the merge's own thread:
-the merge records it for the commit service of the worktree it ran in,
-and the line it prints names the record,
-where `done` means the worktree is gone and `failed` means it was kept,
-with the reason on the standard error of your next command in that repository,
-and Git's own sentence in the service's journal.
+That examination and removal never runs on the merge's own thread:
+after the branch moved,
+the merge writes one `landed-sweep` record naming the branches it brought in,
+the branch tips,
+the worktree it ran in and the registrations that stood when it began,
+wakes the commit service of the repository's common Git directory,
+and returns.
+The service runs the sweep by itself,
+examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
+When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
+and the worktrees stay until a later command wakes a service.
+On your next command the repository names once,
+shortly,
+what the service removed and what it left:
+a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
+and a kept one from `monochromatic-git-policy-cli/kept-worktree-notices` with its reason,
+while Git's own sentence for a refusal stands in the service's journal.
+A service killed while it holds the sweep leaves the record claimed,
+and the next service of that worktree begins the sweep again.
+Two merges that bring in the same branches at the same tips hand over one piece of work.
 Either way,
 **the branch is kept**,
 and so is every commit on it;
@@ -1950,7 +1964,7 @@ and anything else ignored that you put there yourself is gone.
 That is the whole reason a worktree is removed only when this program made it:
 a worktree you created by hand is never removed by itself,
 because this program cannot know which ignored files in it are yours.
-An ignored file you write after the merge returned is one the service compares again before it removes the worktree,
+An ignored file you write after the merge returned is one the service's sweep and its removal compare again before it removes the worktree,
 and it keeps the worktree;
 what goes with it is a file written in the moment between that reading and Git's deletion,
 which is the same window any check and the step relying on it leave.
@@ -2145,15 +2159,44 @@ so that folder is one a process is working in.
 A worktree that holds another worktree keeps both,
 and `git worktree remove` of the inner one is the way forward,
 because it keeps that branch and refuses while anything there is uncommitted.
-A ZFS clone whose removal found its clone held by other mount namespaces is left in place
-while those recorded holder processes,
-by process number and start time,
-still run:
-an automatic removal skips it rather than trying again on every command,
-and the next command queues the removal again once every recorded holder has ended.
+A ZFS clone whose removal found its clone held by another mount namespace is treated by what that holder does with the clone.
+A holder that uses it,
+meaning a task whose working folder,
+its root,
+an open file or a mapped file lies under one of the clone's mount points,
+still cancels the removal without `--force`,
+and the attempt records each holder's process number,
+start time,
+namespace,
+mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`.
 That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
 which lists each holder's namespace,
 mount point and process details.
+An automatic removal skips it while those recorded holders still run,
+and the next command queues the removal again once every recorded holder has ended.
+A holder that only has a copy of the mount and no task shown to use the clone,
+such as Steam's container or another detached namespace,
+does not cancel a removal without `--force`:
+the worktree folder and Git's entry go at once,
+the clone stays unmounted,
+and its destruction is owed in the plan keyed by the clone's GUID.
+Nothing of the clone's own snapshots is destroyed before the clone itself can go.
+The removal prints one line saying the space is freed later and what it waits for,
+and such a removal cannot be cancelled;
+`cancel-worktree-removal` says so plainly.
+The commit service destroys the clone when the last copy is gone,
+learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
+and a later wrapper command takes the record up when the service is gone.
+If the pool answers `dataset is busy` once more,
+the plan stays as it is.
+`doctor` lists each owed destruction by name,
+size,
+holder and since when,
+the boot sweep leaves an owed clone unmounted,
+and a new worktree of the same name gets a clone again while the old one is still owed.
+An incomplete namespace read is not proof that a holder uses the clone and alone stops no removal,
+as before.
+`--force --force` is unchanged.
 A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
 a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 A `git worktree remove` a person types still attempts the removal and prints its whole report.
@@ -3162,7 +3205,13 @@ files the `unmount` request and waits for its verified answer,
 both under the clone's GUID as the pool answers it for the name the add's record holds,
 which is the GUID the handler opens that folder for and files its receipt under,
 writes the destruction plan,
-and sends the clone's own snapshots in requests split by one 64 KiB budget,
+and without force checks the fresh all-namespace holder scan after the unmount:
+a holder that uses the clone cancels the removal,
+while a holder that has only the mount leaves the plan's head `owed`,
+settles the Git registration and removes the folder and Git entry at once,
+removes the binding and inventories while keeping the plan,
+sends no snapshot request and prints one line saying the space is freed later and what it waits for.
+With no holder-only stop it sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
 then destroys the head,
 attempts the origin cleanup,
@@ -3276,6 +3325,8 @@ the first names the plan's file and
 `git monochromatic-git-policy-cli settle-worktree-clone-record <slot> --confirm-removal-of <slot> --confirm-clone-guid <the last four decimal digits of cloneGuid=>`,
 and the second names `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
 which puts the clone back at its slot.
+A plan whose head is `owed` is not one the cancel command reverses:
+`cancel-worktree-removal` says plainly that this removal cannot be cancelled.
 Both sentences also name the forced removal that goes past them.
 A phase that disagrees with its mount,
 and a clone mounted somewhere that is no staging folder,
@@ -5188,8 +5239,7 @@ The rule is:
   and guess a local branch from a single remote-tracking ref unless `--no-guess` or
   `checkout.guess=false` turns that off,
   while `reset` and `read-tree` read the tag first and accept no range.
-  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form
-  writes a commit,
+  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form writes a commit,
   so Git refuses them before writing anything
   (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
   measured with Git 2.56.1) and the guard leaves that refusal to Git.
@@ -6066,27 +6116,41 @@ for the reason "Hooks" gives:
 every Git the wrapper starts runs with `core.hooksPath` at a directory that cannot exist.
 The branch reflog reads `merge <branch>: Fast-forward`.
 
-A merge that lands a branch also removes the worktrees that hold it.
+A merge that lands a branch also removes the worktrees that hold it,
+and does so without waiting for their examination.
 After the branch moved,
-every linked worktree whose checked-out branch this merge brought in is removed by itself when
+the merge writes one `landed-sweep` record naming the branches it brought in,
+with the tip each held,
+the branch tips before and after,
+the worktree the merge ran in,
+and the registrations that stood when it began,
+and wakes the commit service;
+the merge returns as soon as the merge is complete.
+The service runs that sweep by itself:
+every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
 its branch holds a commit of its own,
-the merge runs in a different worktree,
+the merge ran in a different worktree,
 no personal lock is present,
 no operation is in progress in it,
 no process works inside it,
+its branch still holds the tip the merge landed,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
-Each worktree the merge removes,
-hands to the commit service,
-leaves,
-cannot prove it made,
-or removed the files of without removing its registration is named on standard error with its branch,
-the reason,
-and,
-for the last,
-the report that finishes the registration;
-a handed-over removal is named with the record its outcome is read from.
+A worktree whose branch moved after the merge,
+or in which somebody began to work again between the merge and its examination,
+stays.
+What was removed or left is named on the person's next command,
+short:
+a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
+and a kept worktree,
+with its branch and reason,
+from `monochromatic-git-policy-cli/kept-worktree-notices`.
+When no service can be reached the merge prints one line and returns;
+the worktrees stay until a later command wakes a service.
+A service killed while it held the sweep leaves its item claimed,
+and the next service begins it again;
+two merges that bring in the same branches at the same tips hand over one piece of work.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
 

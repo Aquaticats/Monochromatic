@@ -22,7 +22,9 @@
 
 /// The tree resolution this fact shares with the entries question.
 use super::repository_facts_the_tree_word_resolution::paths_the_word_writes;
-/// How the stored revision is resolved, with no branch, tag or guess reading.
+/// How the stored revision is resolved,
+/// with no branch,
+/// tag or guess reading.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// The readings of one `git ls-files --others` answer over the asked paths.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{

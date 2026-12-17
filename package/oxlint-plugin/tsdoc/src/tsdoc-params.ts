@@ -13,6 +13,7 @@ import type { ReadonlyDeep, } from 'type-fest';
 
 import {
   extractRawParams,
+  isRecord,
   type ReadonlyRecord,
   unwrapBindingPattern,
 } from './ast-access.ts';
@@ -40,8 +41,10 @@ import type {
  ```
  */
 export function extractParamNames(
-  node: ForeignBorrowed<Span & ReadonlyRecord>,
+  node: ForeignBorrowed<Span>,
 ): readonly string[] {
+  if (!isRecord(node,))
+    return [];
   return extractRawParams(node,)
     .flatMap(function extractName(param,): readonly string[] {
       return extractBindingName(param,);

@@ -64,10 +64,13 @@ fn fence_parts(line: &str) -> Option<(char, usize, bool)> {
     if marker != '`' && marker != '~' {
         return None;
     }
-    let run: usize = rest
-        .chars()
-        .take_while(|character| return *character == marker)
-        .count();
+    let mut run: usize = 0;
+    for character in rest.chars() {
+        if character != marker {
+            break;
+        }
+        run += 1;
+    }
     if run < 3 {
         return None;
     }
@@ -136,9 +139,10 @@ pub fn non_closing_fence_delimiter(
         }
         let written: &str = context.slice(*id);
         let lines: Vec<(usize, &str)> = authored_lines(written);
-        let Some((marker, outer_length, _)) =
-            lines.first().and_then(|line| return fence_parts(line.1))
-        else {
+        let Some(first) = lines.first() else {
+            continue;
+        };
+        let Some((marker, outer_length, _)) = fence_parts(first.1) else {
             continue;
         };
         let Some((index, relative)) = suspicious_delimiter(lines.as_slice(), marker, outer_length)

@@ -1,4 +1,7 @@
-import { isWhitespaceChar, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+import {
+  isTsdocBlock,
+  isWhitespaceChar,
+} from '@monochromatic-dev/oxlint-plugin-shared/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import type {
   Comment,
@@ -86,24 +89,6 @@ class AsteriskPrefixConfigurationError extends Error {
 //region Comment line reading
 // Split a TSDoc block into source-backed lines, and tell a canonical marker from
 // literal leading asterisk content such as `**Note**`.
-
-/**
- Checks whether comment uses TSDoc block opener `/**`.
-
- @param comment - Oxlint comment candidate
-
- @returns whether candidate is TSDoc block
-
- @example
- ```ts
- isTsdocBlock(comment);
- ```
- */
-function isTsdocBlock(comment: ForeignBorrowed<Comment>,): boolean {
-  return (comment.type === 'Block')
-    && comment.value
-      .startsWith('*',);
-}
 
 /**
  Removes carriage return retained after splitting CRLF text on line feeds.
@@ -526,7 +511,9 @@ export const requireAsteriskPrefix: CreateOnceRule = {
         const mode = configuredMode(context,);
         context.sourceCode
           .getAllComments()
-          .filter(isTsdocBlock,)
+          .filter(function keepTsdocBlock(comment: ForeignBorrowed<Comment>,): boolean {
+            return isTsdocBlock(comment,);
+          },)
           .forEach(function checkTsdocComment(comment,): void {
             checkComment({
               context,

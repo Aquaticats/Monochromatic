@@ -13,7 +13,16 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
 
 - `src/cpu-watch.ts`:
   the watcher entry point,
-  run as the user unit `claude-cpu-watch.service`.
+  built into `dist/final/node/cpu-watch.mjs` and installed as the user unit `claude-cpu-watch.service`.
+- `src/install.ts`,
+  `src/install-command.ts`,
+  `src/installed-daemon-paths.ts`,
+  `src/installed-daemon-releases.ts`,
+  `src/installed-daemon-start-check.ts`,
+  `src/installed-daemon-copy.ts`:
+  the install command that places a built copy in its own release folder and switches `current` after the copy starts.
+- `rolldown.node.config.ts`:
+  builds the library entry the tests import and the self-contained watcher and install bundles.
 - `src/run-pass.ts`:
   one watcher pass (cap,
   power,
@@ -42,6 +51,10 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
 - `src/hook-run-ending.ts`:
   the word that chooses between reporting and ending (`CPU_WATCH_HOOK_RUN_MODE`),
   and the one boundary a signal leaves through.
+- `src/pantsd-idle-stop.ts`:
+  the Pants daemon watch:
+  reads each `pantsd`'s children and TCP sockets from the pass's process table and ends a daemon
+  that has stayed idle for ten minutes through the same ending.
 - `src/io-weight.ts`:
   re-applies the cgroup's default IO weight (10,
   against the kernel default of 100) every pass,
@@ -80,7 +93,8 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
   leaving out empty fields and any column with no finite value in that range.
 - `systemd/claude-cpu-watch.service`:
   the unit;
-  `ExecStart` runs `src/cpu-watch.ts` from this checkout with the `node` on the user manager's `PATH`.
+  `ExecStart` runs `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with the machine-global toolchain
+  node exposure link.
 
 ## Overrides
 
@@ -105,8 +119,7 @@ for the session watch.
 `_HOOK_CLAIMS_DIR` point the watcher at other locations,
 which is how the tests run it on a disposable host.
 An override must be a finite number;
-blank or non-numeric text is rejected when the watcher starts with an error naming the
-variable and its value.
+blank or non-numeric text is rejected when the watcher starts with an error naming the variable and its value.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
 is the positive control that makes an alert fire.
@@ -451,7 +464,7 @@ both named in the determination:
   each with the file and line that shows the wait.
 
 The unit is not restarted by a change to this package;
-the coordinating session restarts `claude-cpu-watch.service` after a merge,
+the coordinating session runs the install task and restarts `claude-cpu-watch.service` after a merge,
 and `doc/runbook/claude-cpu-cap.md` says how to plant the positive control once.
 
 ### A deciding hook run and its own bound
@@ -490,13 +503,41 @@ the watcher types no second copy.
 
 What this way gives up:
 any process of the session's own user can write a claim file,
-which is the same trust boundary as
-the session;
+which is the same trust boundary as the session;
 a hook that calls its own deadline without passing `deadlineAnswer` writes no claim and is ended as before;
-and a
-hook that crashes before writing its claim is ended as before.
+and a hook that crashes before writing its claim is ended as before.
 A name typed into the watcher was rejected because it goes
 stale when a second deciding hook arrives and because it would not carry the hook's own bound.
+
+## Idle Pants daemons
+
+Pants 2.33.2 has no idle exit:
+`pantsd` stays until its pidfile changes,
+its memory bound passes,
+or it is killed.
+The pilot measured about 143 to 147 MiB PSS per idle daemon (160.6 MiB PSS on Beam) and 33 CPU-seconds per idle hour
+spending lease extensions,
+so twenty idle checkouts would hold about 3.1 GiB until the machine restarts
+(`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+"The move begins").
+No Pants option ends an idle daemon,
+so the pass that already reads the process table watches each `pantsd`:
+
+- a daemon is busy while a descendant process is alive,
+  while a TCP socket it holds is not only its listening socket,
+  or while its descriptors or TCP tables cannot be read;
+- a daemon seen idle is recorded by process id and start time in the watcher's state;
+- once it has been idle for ten minutes,
+  the pass reads its start time again and sends `SIGTERM` through the same signal boundary the hook-run watch uses,
+  logging `PANTSD-IDLE-STOPPED pid=<pid> checkout=<path> idle_ms=<ms>`;
+- a refused signal logs `PANTSD-IDLE-SIGNAL-REFUSED` with the kernel's reason;
+  a signal to a process that has already gone logs nothing.
+
+The ten minutes let consecutive agent steps reuse a warm daemon while a checkout left open does not hold its memory for
+an entire session;
+a daemon that was running a task between two passes is recorded as busy and starts its idle ten minutes again.
+The signal is the one `pantsd` handles by exiting;
+`PANTSD-IDLE-STOPPED` names the checkout whose working directory the daemon reported.
 
 ## IO weight
 
@@ -632,22 +673,72 @@ Both need root,
 and both change how every cgroup shares the disk,
 so they are out of scope for this package.
 
+## Installed copy
+
+The service runs a built copy,
+never repository source.
+`mise run //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`,
+a self-contained bundle that
+imports only node built-ins.
+`mise run //package/claude-cpu-cap/daemon:install` copies that bundle into
+`~/.local/share/claude-cpu-cap/daemon/releases/<sha256>/cpu-watch.mjs` and points the symbolic link
+`~/.local/share/claude-cpu-cap/daemon/current` at that release.
+The release folder is named by the SHA-256 digest of its bundle bytes.
+
+Before the link moves,
+the copied bundle runs once with `--check-start` under a disposable `.probe-*` folder inside the
+installed daemon folder.
+That run resolves paths,
+sensors,
+limits and inputs,
+writes the `WATCHER-STARTED` line and exits zero.
+Its `CPU_WATCH_CAP_FILE`,
+`CPU_WATCH_CGROUP_FILE`,
+`CPU_WATCH_IO_WEIGHT_FILE`,
+`CPU_WATCH_IO_BFQ_WEIGHT_FILE`,
+`CPU_WATCH_PROC_ROOT`,
+`CPU_WATCH_SAMPLE_DIR` and `CPU_WATCH_HOOK_CLAIMS_DIR` all point inside that probe folder,
+so even a copy that ignored `--check-start` could not write the live cgroup,
+sample log or hook claims before a ten
+second deadline kills it.
+
+A copy that does not start is removed and the install command exits one,
+naming the failure,
+its output and the copy
+that remains current.
+The `current` link is replaced with a sibling link renamed over it in one step,
+so a running watcher keeps the release
+it started from.
+After a successful switch the older release folders are removed;
+a release folder that cannot be removed is reported
+as a warning and kept.
+
+The `install` task never restarts the unit;
+it prints the `systemctl --user restart claude-cpu-watch.service` line
+for the coordinating session to run after the merge.
+
 ## Install
 
 The unit file in `~/.config/systemd/user/` is a regular copy of the file in `systemd/`,
 not a link into the repository:
 the user manager reads it while loading units,
 and a copy stays loadable whatever happens to the checkout.
-`ExecStart` finds `node` through `/usr/bin/env` on the user manager's `PATH`,
-which `~/.config/environment.d/` can extend,
-and `Restart=on-failure` with `RestartSec=30` and no start limit starts the watcher again after it fails,
+`ExecStart` runs `%h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with
+`%h/.local/share/monochromatic-dev/toolchain-global/exposure/node`,
+the machine-global exposure link the toolchain
+lock pins.
+`Restart=on-failure` with `RestartSec=30` and no start limit starts the watcher again after it fails,
 so it never ends in a failed state.
 Until the 2026-11-17 move to CachyOS the unit also ran the repository link check before each start,
 because the repository lived on the 860 drive and could be unmounted when the manager started;
 the repository now lives on the home volume.
-Copy again after every edit of the file in `systemd/`:
+
+Install the built copy and the unit once per computer,
+and after each edit of the unit file:
 
 ```bash
+# Install the built watcher copy before restarting the unit.
+mise run //package/claude-cpu-cap/daemon:install
 # systemd/claude-cpu-watch.service is the single source of the unit; the installed file is a copy of it.
 cp "${HOME}/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service" \
   "${HOME}/.config/systemd/user/claude-cpu-watch.service.new"
@@ -657,7 +748,8 @@ systemctl --user daemon-reload
 systemctl --user restart claude-cpu-watch.service
 ```
 
-`mise run //package/claude-cpu-cap/daemon:check:installed-unit` compares the installed file with the one in `systemd/`
+`mise run //package/claude-cpu-cap/daemon:check:installed-unit` compares the installed unit with the one in `systemd/`,
+checks that `current` points at a release whose bundle digest matches its folder name,
 and fails with the difference.
 
 ## State that stays on the host
@@ -672,3 +764,5 @@ so they are not in the repo:
 - `~/.local/share/claude-cpu-cap/samples/`:
   the CSV sample log,
   14 days kept.
+- `~/.local/share/claude-cpu-cap/daemon/`:
+  the installed release folders and the `current` link the service runs.

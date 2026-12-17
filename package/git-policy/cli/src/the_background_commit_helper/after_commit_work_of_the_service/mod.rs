@@ -85,9 +85,14 @@
 //! - `service_work_settling_with_words.rs`:
 //!   how one item whose kind answers with words is settled,
 //!   with the line the person reads for it.
+//! - `service_work_drain_landed_sweeps.rs`:
+//!   the drain's step that runs the landed sweeps a merge handed over.
 //! - `service_work_drain_deletes_subvolumes.rs`:
-//!   the drain's step that deletes the subvolumes a removal handed over.
-//! - `service_work_unreachable_repository_plans.rs`:
+//!   the drain's step that deletes the subvolumes a removal handed over
+//!   and runs the landed sweeps.
+//! - `service_work_landed_sweep.rs`:
+//!   the service's own run of one landed sweep and the notices it records.
+//! - `service_work_unreachable_repository_plans.rs`:     
 //!   the plans of a repository that is gone or cannot be reached.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
@@ -175,6 +180,13 @@ pub mod service_work_pushes;
 /// a snapshot ahead,
 /// and the automatic upkeep.
 pub mod service_work_worktree_upkeep;
+
+/// The service's run of one landed sweep a merge handed over,
+/// and the notices it records for what was removed and what was left.
+pub mod service_work_landed_sweep;
+
+/// The drain's step that runs the landed sweeps a merge handed over.
+pub mod service_work_drain_landed_sweeps;
 
 /// The notice for a push whose branch the person deleted.
 pub mod service_work_branch_is_gone;

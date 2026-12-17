@@ -30,9 +30,6 @@
     "tsdoc/no-multi-asterisks": "error",
     "tsdoc/tag-lines": "warn",
     "tsdoc/empty-tags": "error",
-    // tsdoc/escape-inline-tags is deliberately absent: a raw */ closes the block
-    // comment at parse time, so no TypeScript fixture source can make its visitor
-    // report; tag-escaping.unit.test.ts covers the helper and the report branch.
     "tsdoc/check-tag-names": "error",
     "tsdoc/check-access": "error",
     "tsdoc/valid-types": "warn",

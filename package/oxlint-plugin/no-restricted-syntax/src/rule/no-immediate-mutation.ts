@@ -9,6 +9,7 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 import {
   NO_STATIC_MEMBER_NAME,
   staticMemberName,
+  unwrapExpression,
 } from '@monochromatic-dev/oxlint-plugin-shared/ts';
 
 import {
@@ -18,7 +19,6 @@ import {
   previousInitInfo,
   previousSiblingStatement,
   referencesIdentifier,
-  unwrapExpression,
 } from './no-immediate-mutation.syntax.ts';
 
 //region Mutation classification

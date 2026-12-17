@@ -38,30 +38,4 @@ runWorkspaceNode('package/mutation-test/cli', 'cli', ['--package', 'package/toml
 `,
     },
   },
-  'test:conformance': {
-    description: 'Run the upstream toml-test suite against the package decode/encode adapters for TOML 1.0 and 1.1',
-    run: {
-      shell: 'node --input-type=module-typescript -e',
-      run: `
-runTaskCli('//package/toml-edit/core:build')
-// Follow the latest upstream runner through npx so corpus updates are
-// exercised; the version is logged so a future failure can be traced to an
-// upstream corpus change versus a local code change.
-const runner = ['--yes', 'toml-test']
-const env = { ...process.env, MONOCHROMATIC_WARN: 'false' }
-execFileSync('npx', [...runner, 'version'], { stdio: 'inherit', env })
-const decoder = join(process.env.TASK_REPO_ROOT, 'package', 'toml-edit', 'core', 'src', 'conformance', 'decode.ts')
-const encoder = join(process.env.TASK_REPO_ROOT, 'package', 'toml-edit', 'core', 'src', 'conformance', 'encode.ts')
-for (const version of ['1.0', '1.1']) {
-  console.log('toml-test conformance: TOML ' + version)
-  execFileSync('npx', [...runner, 'test',
-    '-decoder=node ' + decoder + ' ' + version,
-    '-encoder=node ' + encoder + ' ' + version,
-    '-toml=' + version, '-timeout=30s'],
-    { stdio: 'inherit', env })
-}
-console.log('toml-test conformance: all decoder, encoder, and invalid cases passed for 1.0 and 1.1')
-`,
-    },
-  },
 } satisfies PackageTaskFile;

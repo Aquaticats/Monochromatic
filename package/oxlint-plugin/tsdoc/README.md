@@ -71,14 +71,6 @@ TypeScript source is available at the `/ts` subpath (`/ts/*` for individual file
    `@readonly`,
    `@override`,
    etc.) have no content
-- **escape-inline-tags**:
-   detects unescaped `*/` inside comment content.
-  A raw `*/` ends the block comment at parse time,
-   so no TypeScript source can
-  deliver one to the rule's visitor through oxlint;
-   the helper and the visitor
-  report branch are unit-tested,
-   and the fixture config does not enable it.
 
 ### Tag validation
 
@@ -216,7 +208,8 @@ Files matching these extensions are skipped by all rules:
 - `tsdoc-utils.ts`:
    compatibility barrel for rules that need shared TSDoc helpers
 - `rule/tsdoc-visitors.ts`:
-   shared visitor factories,
+   documentable-node visitor factory taking the TSDoc parse step,
+   function-like visitor factory,
    ignored-file handling,
    and report-location helpers
 - `rule/require-tsdoc.ts` and `rule/require-example.ts`:
@@ -237,7 +230,6 @@ Files matching these extensions are skipped by all rules:
 - `rule/asterisk-validation.ts`,
   `rule/structural-tags.ts`,
   `rule/empty-tags.ts`,
-  `rule/tag-escaping.ts`,
   `rule/tag-names.ts`,
   `rule/tag-types.ts`,
   `rule/type-annotations.ts`,

@@ -1,6 +1,7 @@
 //! What:
 //! Runs `init`,
-//! `check` and `explain`.
+//! `check`,
+//! `explain` and `info`.
 //! Why:
 //! This is the only place that knows the order of things:
 //! read the line,
@@ -13,6 +14,7 @@
 //! before-enter init fish
 //! before-enter check --shell=fish < line
 //! before-enter explain --shell=fish < line
+//! before-enter info
 //! ```
 
 /// Import the text that the operating system hands over.
@@ -358,6 +360,17 @@ use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_te
 use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_mark;
 
 /// What:
+/// A function that writes where the rules are and what is in them.
+/// Why:
+/// `info` prints this and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { infoText } from './telling_where_the_rules_are.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::telling_where_the_rules_are::info_text;
+
+/// What:
 /// The whole command line.
 /// `#[derive(Parser)]` writes the code that reads it,
 /// and `#[command(...)]` gives the texts for `--help`.
@@ -366,7 +379,7 @@ use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_ma
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const commandLine = or(command('init', init), command('check', typedLine), command('explain', typedLine));
+/// const commandLine = or(command('init', init), command('check', typedLine), command('explain', typedLine), command('info', info));
 /// ```
 #[derive(Parser)]
 #[command(
@@ -374,6 +387,7 @@ use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_ma
     version,
     about = "Checks a typed command line against rules before it runs: warns, holds or rewrites it.",
     long_about = None,
+    after_help = "Rules are read from the .jsonc files in ${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/.\n`before-enter info` shows that folder and what is in it.",
     arg_required_else_help = true
 )]
 struct CommandLine {
@@ -386,7 +400,7 @@ struct CommandLine {
 /// The things this program can be asked to do.
 /// Why:
 /// A shell asks for the first when it starts and for the second at every Enter;
-/// the third is for a person who wonders why a line was changed.
+/// the others are for a person who wonders why a line was changed or where the rules are.
 #[derive(Subcommand)]
 enum Task {
     /// Print the code a shell runs at startup.
@@ -427,6 +441,12 @@ enum Task {
         )]
         shell: Shell,
     },
+    /// Say where the rules are.
+    #[command(
+        about = "Prints where the rule folder is, how many rules there are and which are in each file",
+        long_about = None
+    )]
+    Info,
 }
 
 /// What:
@@ -519,6 +539,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
         Task::Explain {
             shell,
         } => explain(shell),
+        Task::Info => info_text(is_switched_off()),
     };
     // What:
     // `and_then` goes on with the value of a success and passes a failure through.

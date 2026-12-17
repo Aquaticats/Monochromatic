@@ -1,0 +1,53 @@
+{
+  "strings": {
+    // Options in front of a subcommand, each with its value when it has one. A bare "--" is none.
+    "codex-options": "(?:\\s+(?:-[^-\\s\"']|--[^\\s\"'])(?:[^\\s\"']|\"[^\"]*\"|'[^']*')*(?:\\s+(?:[^-\\s\"']|\"[^\"]*\"|'[^']*')(?:[^\\s\"']|\"[^\"]*\"|'[^']*')*)?)*?",
+    "codex-subcommands-without-session": "(?:agents|exec|e|review|login|logout|mcp|plugin|app-server|remote-control|completion|update|doctor|sandbox|debug|queue|archive|delete|migrate-rollouts|migrate-nfs-db|unarchive|exec-server|features|help)",
+  },
+  "rules": [
+    {
+      // Only a condition for the last rule: --no-daemon stands in front of any bare "--".
+      "name": "codex-without-shared-server",
+      "when": {
+        "concat": ["^codex(?:\\s+", { "string": "argument-with-quotes" }, ")*?\\s+--no-daemon(?:\\s|$)"],
+      },
+    },
+    {
+      // Only a condition as well: here the flag does nothing, or codex refuses it.
+      "name": "codex-without-local-session",
+      "when": {
+        "any": [
+          {
+            "concat": [
+              "^codex",
+              { "string": "codex-options" },
+              "\\s+",
+              { "string": "codex-subcommands-without-session" },
+              "(?:\\s|$)",
+            ],
+          },
+          {
+            "concat": [
+              "^codex(?:\\s+",
+              { "string": "argument-with-quotes" },
+              ")*?\\s+(?:-h|--help|-V|--version|--cloud|--remote(?:=\\S*)?)(?:\\s|$)",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "name": "codex-shared-server",
+      "when": {
+        "all": [
+          "^codex(?:\\s|$)",
+          { "not": { "rule": "codex-without-shared-server" } },
+          { "not": { "rule": "codex-without-local-session" } },
+        ],
+      },
+      "rewrite": { "replace": "^codex(?<rest>\\s|$)", "with": "codex --no-daemon${rest}" },
+      "warn": "A restart of the shared server can leave follow-ups queued. With --no-daemon it cannot, but the session ends with this terminal.",
+      "hold": true,
+    },
+  ],
+}

@@ -32,11 +32,11 @@ export default {
   },
   'generate:config': {
     description: 'Write the pnpr config.yaml from the workspace manifests',
-    run: 'node src/generate-config.ts',
+    run: 'node --disable-warning=ExperimentalWarning src/generate-config.ts',
   },
   'check:config': {
     description: 'Fail when the pnpr config.yaml differs from the generator',
-    run: 'node src/generate-config.ts --check',
+    run: 'node --disable-warning=ExperimentalWarning src/generate-config.ts --check',
   },
   'inspect:tarballs': {
     description: 'Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names or still exports ./ts source subpaths',

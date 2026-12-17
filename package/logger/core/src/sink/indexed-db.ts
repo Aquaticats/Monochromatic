@@ -3,12 +3,9 @@ import {
   awaitRequest,
   awaitTransaction,
 } from './indexed-db-util.ts';
-import { createRecordBuffer, } from './record-buffer.ts';
+import { createBufferedSink, } from './buffered-sink.ts';
 
-import type {
-  Level,
-  Sink,
-} from '../types.ts';
+import type { Sink, } from '../types.ts';
 
 /**
  Database holding this logger's batches, one per origin, shared by every tab.
@@ -130,7 +127,7 @@ async function persistBatch(
 
 /**
  Builds an IndexedDB sink that buffers serialized records through the shared
- {@link createRecordBuffer} policy and persists each newline-joined JSONL
+ {@link createBufferedSink} helper and persists each newline-joined JSONL
  batch as one string value per transaction, measured at 0.15 µs of
  main-thread enqueue per record on headless Chromium 149 (one `add` per
  32 KiB batch). The connection lives in this instance's closure (no
@@ -148,7 +145,7 @@ async function persistBatch(
  
  Flush triggers (32 KiB in-write cap, `warn`-or-worse severity, 250 ms
  quiet-period deadline, page lifecycle, and the `flush` hook) are the
- buffer's; see {@link createRecordBuffer}. The sink's `flush` hook awaits
+ buffer's; see {@link createBufferedSink}. The sink's `flush` hook awaits
  every issued batch transaction before resolving.
  
  @returns Sink backed by IndexedDB.
@@ -165,12 +162,6 @@ export function createIndexedDbSink(): Sink {
    write. Absent until a successful verification.
    */
   const state: { database?: IDBDatabase; } = {};
-
-  /**
-   Batch transactions issued and not yet settled; the `flush` hook drains
-   this so logger-level `flush()` observes every issued batch.
-   */
-  const pendingBatchWrites = new Set<Promise<void>>();
 
   /**
    Verifies IndexedDB is available and round-trips a probe value, keeping
@@ -262,74 +253,9 @@ export function createIndexedDbSink(): Sink {
     }
   }
 
-  /**
-   Removes a tracked batch write from {@link pendingBatchWrites} once it
-   settles.
-   
-   @param pending - Promise returned by {@link writeBatch}.
-   */
-  async function removePendingWhenSettled(pending: Promise<void>,): Promise<void> {
-    await pending;
-    pendingBatchWrites.delete(pending,);
-  }
-
-  /**
-   Backend handoff for the buffer: issues the batch transaction without
-   awaiting and tracks it for the `flush` hook.
-   
-   @param batch - Newline-joined JSONL batch from the buffer.
-   */
-  function handOffBatch(batch: string,): void {
-    /**
-     In-flight batch write; never rejects, because {@link writeBatch} reports internally.
-     */
-    const pending = writeBatch(batch,);
-    pendingBatchWrites.add(pending,);
-    void removePendingWhenSettled(pending,);
-  }
-
-  /**
-   Shared buffering stage; every flush trigger issues one batch transaction.
-   */
-  const buffer = createRecordBuffer({ onFlush: handOffBatch, },);
-
-  /**
-   Buffers a log record through the shared policy; see
-   {@link createRecordBuffer} for the flush triggers.
-   
-   @param record - Log record to buffer and eventually persist.
-   
-   @mutates record - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
-   */
-  function write(record: {
-    level: Level;
-    message: string;
-    timestamp: number;
-  },): Promise<void> {
-    buffer.add({
-      level: record.level,
-      serialized: JSON.stringify(record,),
-    },);
-    return Promise.resolve();
-  }
-
-  /**
-   Drains the buffer into the store and resolves once every issued batch
-   transaction has settled.
-   */
-  async function flush(): Promise<void> {
-    buffer.drain();
-    /**
-     Snapshot of in-flight batch writes at drain time.
-     */
-    const writes = [...pendingBatchWrites,];
-    await Promise.all(writes,);
-  }
-
-  return {
-    flush,
+  return createBufferedSink({
     name: 'IndexedDB',
     verify,
-    write,
-  };
+    writeBatch,
+  },);
 }

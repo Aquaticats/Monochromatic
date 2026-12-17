@@ -15,9 +15,11 @@
 //! - `mistakes_already_shown.rs`
 //! - `fitting_text_into_rows.rs`
 //! - `laying_out_the_question.rs`
+//! - `keys_in_the_newer_encodings.rs`
 //! - `asking_on_the_terminal.rs`
 //! - `asking_about_a_held_line.rs`
 //! - `hook_text_for_each_shell.rs`
+//! - `telling_where_the_rules_are.rs`
 //! - `running_the_command_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -28,9 +30,11 @@
 //! export * from './mistakes_already_shown';
 //! export * from './fitting_text_into_rows';
 //! export * from './laying_out_the_question';
+//! export * from './keys_in_the_newer_encodings';
 //! export * from './asking_on_the_terminal';
 //! export * from './asking_about_a_held_line';
 //! export * from './hook_text_for_each_shell';
+//! export * from './telling_where_the_rules_are';
 //! export * from './running_the_command_line';
 //! ```
 
@@ -49,6 +53,9 @@ pub mod fitting_text_into_rows;
 /// Writes the question about a held line as rows of text.
 pub mod laying_out_the_question;
 
+/// Translates keys from the newer encodings of terminals into the classic one.
+pub mod keys_in_the_newer_encodings;
+
 /// Shows the question and waits for the answer.
 pub mod asking_on_the_terminal;
 
@@ -58,6 +65,10 @@ pub mod asking_about_a_held_line;
 /// Holds the code that each shell runs at startup.
 pub mod hook_text_for_each_shell;
 
+/// Writes where the rule folder is and what is in its files.
+pub mod telling_where_the_rules_are;
+
 /// Runs `init`,
-/// `check` and `explain`.
+/// `check`,
+/// `explain` and `info`.
 pub mod running_the_command_line;

@@ -84,6 +84,23 @@ export const preferCaughtValueText: CreateOnceRule = {
       },);
     }
 
+    /**
+     Checks function-like node for a duplicate caught-value formatter.
+     
+     @param node - Function or arrow node to inspect.
+     */
+    function checkFormatterNode(
+      node: ForeignBorrowed<ESTree.Function | ESTree.ArrowFunctionExpression>,
+    ): void {
+      if (isCanonicalFormatterFile(context.filename,))
+        return;
+      if (duplicatesCaughtValueFormatter({
+        context,
+        node,
+      },))
+        reportDuplicate(node,);
+    }
+
     return {
       ConditionalExpression(node: ForeignBorrowed<ESTree.ConditionalExpression>,): void {
         if (isCanonicalFormatterFile(context.filename,))
@@ -109,33 +126,9 @@ export const preferCaughtValueText: CreateOnceRule = {
         },))
           reportDuplicate(node,);
       },
-      ArrowFunctionExpression(node: ForeignBorrowed<ESTree.ArrowFunctionExpression>,): void {
-        if (isCanonicalFormatterFile(context.filename,))
-          return;
-        if (duplicatesCaughtValueFormatter({
-          context,
-          node,
-        },))
-          reportDuplicate(node,);
-      },
-      FunctionDeclaration(node: ForeignBorrowed<ESTree.Function>,): void {
-        if (isCanonicalFormatterFile(context.filename,))
-          return;
-        if (duplicatesCaughtValueFormatter({
-          context,
-          node,
-        },))
-          reportDuplicate(node,);
-      },
-      FunctionExpression(node: ForeignBorrowed<ESTree.Function>,): void {
-        if (isCanonicalFormatterFile(context.filename,))
-          return;
-        if (duplicatesCaughtValueFormatter({
-          context,
-          node,
-        },))
-          reportDuplicate(node,);
-      },
+      ArrowFunctionExpression: checkFormatterNode,
+      FunctionDeclaration: checkFormatterNode,
+      FunctionExpression: checkFormatterNode,
     };
   },
 };

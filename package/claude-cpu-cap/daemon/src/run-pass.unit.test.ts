@@ -5,21 +5,30 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, SAMPLE_HEADER, } from './constants.ts';
-import { discoverSensors, } from './hwmon.ts';
 import {
+  ABSENT,
+  DEFAULT_BOOST_OFF_MHZ,
+  DEFAULT_IO_WEIGHT,
+  DEFAULT_THERMAL_TARGET_CELSIUS,
+  INTERVAL_MS,
+  PERIOD_USEC,
+  SAMPLE_HEADER,
+  discoverSensors,
   describeHardware,
   recordThermal,
   throttleShortfall,
-} from './pass-metrics.ts';
-import { resolveLimits, resolveSessionLimits, resolveThermalTuning, } from './paths.ts';
-import { NO_READING, } from './power.ts';
-import {
+  resolveLimits,
+  resolveSessionLimits,
+  resolveThermalTuning,
+  NO_READING,
   INITIAL_STATE_BASE,
   runPass,
   stateAfterFailedPass,
-} from './run-pass.ts';
-import { INITIAL_STREAKS, } from './streak.ts';
+  INITIAL_STREAKS,
+  type PassInputs,
+  type WatchState,
+} from '../dist/final/node/index.mjs';
+
 import {
   makeHost,
   notificationRecorder,
@@ -28,10 +37,6 @@ import {
   type RecordingLogger,
   TOOL_CGROUP_LEAF,
 } from './test-fixture.ts';
-import type {
-  PassInputs,
-  WatchState,
-} from './types.ts';
 
 /**
  Builds pass inputs for a fresh disposable host, which removes itself when the

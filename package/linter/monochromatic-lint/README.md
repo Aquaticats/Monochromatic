@@ -3511,8 +3511,7 @@ where the text stands,
 not again at each alias.
 GitHub Actions reads anchors and aliases in workflow and action files
 (GitHub's "Reusing workflow configurations",
-section "YAML anchors and aliases")
-and refuses an alias with no earlier anchor;
+section "YAML anchors and aliases") and refuses an alias with no earlier anchor;
 its reference lists no merge key,
 so a merge key stays refused.
 A folded,
