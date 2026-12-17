@@ -5309,6 +5309,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.0
       '@types/hyphen':
         specifier: 'catalog:'
         version: 1.14.0
