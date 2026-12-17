@@ -1,4 +1,5 @@
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed error wording checked against known strings; input-bound: one assertion message from sampledColors; backtracking-safety: literal words with no quantifiers. */
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the sampled-color probe the drawn-window checks read PNG screenshots with.
 // What: every PNG scanline filter is undone before colors are sampled, a flat and a nearly flat picture stay undrawn
 // under any filter, and malformed PNGs are refused with a message naming the problem.
