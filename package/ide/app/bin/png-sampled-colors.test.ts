@@ -131,12 +131,12 @@ void test('samples every spacing-th column from each row\'s own offset', () => {
 });
 
 void test('refuses bytes that are not an 8-bit RGBA PNG', () => {
-  assert.throws(() => sampledColors(Buffer.alloc(0)), /not a PNG/);
-  assert.throws(() => sampledColors(Buffer.from('not a png at all, just bytes')), /not a PNG/);
+  assert.throws(() => sampledColors(Buffer.alloc(0)), /not a PNG/u);
+  assert.throws(() => sampledColors(Buffer.from('not a png at all, just bytes')), /not a PNG/u);
   const notRgba = Buffer.from(png(2, 2, flatPixel, [0]));
   const ihdrData = 8 + 8;
   notRgba[ihdrData + 9] = 2;
-  assert.throws(() => sampledColors(notRgba), /not an 8-bit RGBA PNG/);
+  assert.throws(() => sampledColors(notRgba), /not an 8-bit RGBA PNG/u);
 });
 
 void test('refuses unknown scanline filters and truncated pixel data', () => {
@@ -152,12 +152,12 @@ void test('refuses unknown scanline filters and truncated pixel data', () => {
     chunk('IDAT', deflateSync(Buffer.from([unknownFilterType, 0, 0, 0, 0]))),
     chunk('IEND', Buffer.alloc(0)),
   ]);
-  assert.throws(() => sampledColors(invalidFilter), /unknown PNG scanline filter type 5/);
+  assert.throws(() => sampledColors(invalidFilter), /unknown PNG scanline filter type 5/u);
   const shortPixels = Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
     chunk('IHDR', header),
     chunk('IDAT', deflateSync(Buffer.from([0]))),
     chunk('IEND', Buffer.alloc(0)),
   ]);
-  assert.throws(() => sampledColors(shortPixels), /shorter than its dimensions/);
+  assert.throws(() => sampledColors(shortPixels), /shorter than its dimensions/u);
 });
