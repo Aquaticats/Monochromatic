@@ -1,5 +1,4 @@
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import { spawn as nodeSpawn, } from 'node:child_process';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   tagged,
   type Logger,
@@ -9,6 +8,22 @@ import {
   defaultProcessSignal,
   defaultWriteClear,
 } from './child-signal-and-clear-defaults.ts';
+import {
+  makeDefaultSpawn,
+  tagExited,
+  tagTimeout,
+  waitForExit,
+} from './child-process.ts';
+import { describeSpawnFailure, } from './spawn-failure-diagnostic.ts';
+import type {
+  ChildOptions,
+  ChildState,
+  ExitResult,
+  ProcessSignalFn,
+  SpawnedChildHandle,
+  SpawnFn,
+  WriteClearFn,
+} from './child-types.ts';
 
 /**
  Logger root for watch-restart after removing the package log shim.
@@ -44,348 +59,6 @@ export const DEFAULT_STOP_TIMEOUT_MS = 5_000;
  ```
  */
 export const NO_CHILD: unique symbol = Symbol('child process handle is not running',);
-
-/**
- State of the {@link Child}'s underlying process.
- 
- - `idle`: no child running.
- - `running`: child alive; `current` is defined.
- - `stopping`: SIGTERM dispatched, awaiting exit (with possible SIGKILL escalation).
- 
- State transitions are driven by the public methods plus the `exit` listener
- registered in `#spawnAndTrack`: a natural (uncommanded) exit also flips
- `running` to `idle` so the orchestrator's next event finds a clean slate.
- 
- @example
- ```ts
- if (child.state === 'idle') await child.start();
- ```
- */
-export type ChildState = 'idle' | 'running' | 'stopping';
-
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- mirrors node:child_process.ChildProcess 'exit' event: node delivers `code: number | null` (null when killed by signal) and `signal: NodeJS.Signals | null` (null when exited normally); this listener must be structurally assignable to `ChildProcess.once('exit', ...)`, so the nullish unions are dictated by the external API, not modelling our own optionality. */
-/**
- Listener shape compatible with `ChildProcess.once('exit', ...)`.
- 
- Hoisted so tests can build matching stubs without importing node's types directly,
- and so the {@link SpawnedChildHandle} signature stays readable.
- 
- @param code - exit code if the child exited normally, `null` if it was killed
- 
- @param signal - signal name if the child was killed by a signal, `null` otherwise
- */
-export type ExitListener = (
-  code: number | null,
-  signal: NodeJS.Signals | null,
-) => void;
-/* oxlint-enable no-restricted-syntax/no-nullish-union */
-
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- carries node:child_process.ChildProcess 'exit' values verbatim (see ExitListener); the nullish unions are the external API's shape, not our optionality. */
-/**
- Exit outcome the OS reported for a child: `code` is the numeric exit
- status (`null` when the process was terminated by a signal) and `signal`
- names the terminating signal (`null` when it exited normally). Both
- nullish slots come straight from node's `ChildProcess` 'exit' values; the
- single declaration keeps that external-boundary union in one place so
- {@link waitForExit} / {@link tagExited} reuse it instead of re-spelling it.
- */
-export type ExitResult = {
-  /**
-   Exit status code; `null` when the child was terminated by a signal.
-   */
-  readonly code: number | null;
-  /**
-   Terminating signal name; `null` when the child exited normally.
-   */
-  readonly signal: NodeJS.Signals | null;
-};
-/* oxlint-enable no-restricted-syntax/no-nullish-union */
-
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- mirrors node:child_process.ChildProcess so a real `ChildProcess` stays structurally assignable: `pid?: number | undefined` matches its optional+explicit-undefined `pid` (exactOptionalPropertyTypes forces the `| undefined` for assignability), and `exitCode: number | null` matches its `null`-while-running exit code. Both nullish slots are the external API's shape, not modelling our optionality. */
-/**
- Minimum surface {@link Child} requires from a spawned process.
- 
- `node:child_process.ChildProcess` satisfies this via structural compatibility;
- tests supply an in-memory fake implementing the same shape so the state-machine
- tests stay deterministic instead of depending on a real OS process.
- 
- Return types on `once`/`off` are `void`: callers do not chain, and a `void`
- declaration here accepts `ChildProcess`'s `this`-returning methods without
- forcing the test fake to also pretend to be chainable.
- 
- @example
- ```ts
- const handle: SpawnedChildHandle = nodeSpawn('node', ['src/server.ts'], { stdio: 'inherit', },);
- ```
- */
-export type SpawnedChildHandle = {
-  /**
-   OS process id; absent (`pid?`) only if the spawn failed before assignment, matching `ChildProcess.pid`.
-   */
-  readonly pid?: number | undefined;
-  /**
-   Exit code once the process has exited; `null` while still running.
-   */
-  readonly exitCode: number | null;
-  /**
-   Whether `kill()` has been called against this handle.
-   */
-  readonly killed: boolean;
-  /**
-   Sends a signal to the child; mirrors `ChildProcess.kill`.
-   */
-  readonly kill: (signal?: NodeJS.Signals | number,) => boolean;
-  /**
-   Registers a one-shot exit listener; mirrors `ChildProcess.once('exit', ...)`.
-   */
-  readonly once: (
-    event: 'exit',
-    listener: ExitListener,
-  ) => void;
-  /**
-   Removes a previously-registered exit listener; mirrors `ChildProcess.off`.
-   */
-  readonly off: (
-    event: 'exit',
-    listener: ExitListener,
-  ) => void;
-};
-/* oxlint-enable no-restricted-syntax/no-nullish-union */
-
-/**
- Factory that spawns a child process.
- 
- The default factory wraps `child_process.spawn(command, args, { stdio: 'inherit' })`;
- tests inject a stub so the state-machine assertions do not depend on a real
- OS process. Splitting this interface out keeps the {@link Child} class free of
- test-only branches and keeps the spawn-options decision (stdio inheritance,
- env propagation, ...) at one site.
- 
- @param args - command and argument list
- 
- @returns spawned child handle
- 
- @example
- ```ts
- const fake: SpawnFn = function fake() { return makeFakeHandle(); };
- const child = new Child({ command: 'node', spawn: fake, },);
- ```
- */
-export type SpawnFn = (args: {
-  readonly command: string;
-  readonly args: readonly string[];
-},) => SpawnedChildHandle;
-
-/**
- Sends a signal to a process (or process group) by pid.
- 
- Default implementation wraps `process.kill`; tests inject a recording
- function so assertions can verify which pid (positive for a single
- process, negative for a process group) received which signal without
- touching the real OS.
- 
- @param args - pid (negative targets the matching process group on POSIX) and signal
- 
- @example
- ```ts
- defaultProcessSignal({ pid: -1234, signal: 'SIGTERM', },);
- ```
- */
-export type ProcessSignalFn = (
-  args: {
-    readonly pid: number;
-    readonly signal: NodeJS.Signals | number;
-  },
-) => void;
-
-/**
- Writes the terminal-clear escape sequence (or whatever side-effect the
- caller wants) before each child spawn.
- 
- Default implementation writes `\x1b[2J\x1b[H` to `process.stdout`;
- tests inject a counting/recording function to assert call timing
- without polluting real stdout.
- 
- @example
- ```ts
- const writes = { count: 0, };
- function recordingWriteClear(): void { writes.count += 1; }
- ```
- */
-export type WriteClearFn = () => void;
-
-/**
- Construction options for {@link Child}.
- */
-export type ChildOptions = {
-  /**
-   Command to spawn (e.g. `'node'`).
-   */
-  readonly command: string;
-  /**
-   Argument list passed verbatim to the spawn factory. Defaults to empty.
-   */
-  readonly args?: readonly string[];
-  /**
-   SIGTERM-to-SIGKILL grace period (ms); defaults to {@link DEFAULT_STOP_TIMEOUT_MS}.
-   */
-  readonly stopTimeout?: number;
-  /**
-   Signal sent first when stopping or restarting the child; SIGKILL is
-   still the escalation after `stopTimeout` regardless of this value.
-   Defaults to `'SIGTERM'`. `'SIGHUP'` is the canonical "soft-reload"
-   choice for servers that re-read config without exiting.
-   */
-  readonly killSignal?: NodeJS.Signals;
-  /**
-   When `true`, spawn with `detached: true` (POSIX `setsid`) so the
-   child leads its own process group, and signal `-pid` (the negative
-   pid) so the whole subtree receives the signal. When `false`, signal
-   the direct child pid only. Defaults to `true`: the dev-server case
-   commonly spawns its own workers (e.g. node `--watch`, vite) that we
-   want to kill together with the parent.
-   */
-  readonly processGroup?: boolean;
-  /**
-   When `true`, run {@link writeClear} before every spawn (initial and
-   restart). Defaults to `false` so the terminal scrollback is
-   preserved unless the user opts in.
-   */
-  readonly clear?: boolean;
-  /**
-   Process-signal sink; injected by tests to record `(pid, signal)`
-   pairs without firing real `process.kill`. Defaults to a thin wrapper
-   around `process.kill`.
-   */
-  readonly processSignal?: ProcessSignalFn;
-  /**
-   Terminal-clear sink; injected by tests to count calls without
-   polluting stdout. Defaults to writing `\x1b[2J\x1b[H` to `process.stdout`.
-   */
-  readonly writeClear?: WriteClearFn;
-  /**
-   Spawn factory; defaults to wrapping `node:child_process.spawn` with `stdio: 'inherit'`.
-   */
-  readonly spawn?: SpawnFn;
-  /**
-   Parent logger; the child composes a {@link Child} tag on top.
-   */
-  readonly logger?: Logger;
-};
-
-/**
- Builds the default {@link SpawnFn}: wraps `node:child_process.spawn` with
- `stdio: 'inherit'` and `detached: <processGroup>`.
- 
- Stdio inheritance lets the Node child's logs flow through to the user's
- terminal unchanged; the watcher process does not buffer or recolor, which
- was a known failure mode under watchexec's nested-tree stdio handling.
- 
- `detached` is captured at Child construction time rather than passed
- through {@link SpawnFn}'s args so the public type stays narrow (tests
- inject a recording fake that does not know or care about detachment).
- 
- @param detached - forwarded to `node:child_process.spawn`'s options; when `true` the child becomes a process-group leader on POSIX
- 
- @returns spawn factory
- 
- @example
- ```ts
- const spawn = makeDefaultSpawn({ detached: true, },);
- const handle = spawn({ command: 'node', args: ['src/server.ts',], },);
- ```
- */
-function makeDefaultSpawn(
-  {
-    detached,
-  }: {
-    readonly detached: boolean;
-  },
-): SpawnFn {
-  return function defaultSpawn(
-    args: {
-      readonly command: string;
-      readonly args: readonly string[];
-    },
-  ): SpawnedChildHandle {
-    // `ChildProcess` structurally satisfies the narrower `SpawnedChildHandle`:
-    // `pid?` is optional on both, `exitCode`/`killed` line up, and the
-    // overload-rich `once`/`off` plus `this`-returning `kill` are assignable to
-    // the single-`exit`-event subset, so the spawn result returns directly with
-    // no assertion at this integration boundary.
-    return nodeSpawn(
-      args.command,
-      [...args.args,],
-      {
-        stdio: 'inherit',
-        detached,
-      },
-    );
-  };
-}
-
-/**
- Wraps a child handle's `'exit'` event in a promise that resolves with the
- `[code, signal]` pair the OS reported. Listener is `once` so it auto-removes
- after firing; the handle's EventEmitter is then eligible for GC even if the
- caller drops the returned promise.
- 
- @param handle - spawned child handle
- 
- @returns promise resolving with exit code and signal
- 
- @example
- ```ts
- const exited = waitForExit(handle,);
- handle.kill('SIGTERM',);
- const { code, signal, } = await exited;
- ```
- */
-function waitForExit(handle: SpawnedChildHandle,): Promise<ExitResult> {
-  // oxlint-disable-next-line promise/avoid-new -- EventEmitter -> Promise bridge needs the constructor form
-  return new Promise(function captureExit(resolve,) {
-    handle.once(
-      'exit',
-      function onExitForPromise(
-        code,
-        signal,
-      ) {
-        resolve({
-          code,
-          signal,
-        },);
-      },
-    );
-  },);
-}
-
-/**
- Awaits a promise and tags its resolution with `'exited'` so {@link Child.#stopRunning}
- can distinguish "child exited" from "stopTimeout elapsed" in a `Promise.race`.
- 
- @param promise - exit-watcher promise
- 
- @returns string tag `'exited'`
- */
-async function tagExited(
-  promise: Promise<ExitResult>,
-): Promise<'exited'> {
-  await promise;
-  return 'exited';
-}
-
-/**
- Sleeps for the given duration then resolves to `'timeout'`. Paired with
- {@link tagExited} inside a `Promise.race` to detect SIGTERM-grace expiry.
- 
- @param ms - milliseconds to wait
- 
- @returns string tag `'timeout'`
- */
-async function tagTimeout(ms: number,): Promise<'timeout'> {
-  await wait(ms,);
-  return 'timeout';
-}
 
 /* oxlint-disable no-restricted-syntax/no-class -- per-instance process state machine: one Child (owning the running handle, kill-signal config, and state transitions) lives per `startWatchRestart()` call, state is `#private`-encapsulated, and the class is an exported library primitive consumers instantiate via `new`; module-level state cannot model multiple concurrent child managers. */
 /**
@@ -639,16 +312,37 @@ export class Child {
     },);
     this.#current = handle;
     this.#state = 'running';
-    this.#logger
-      .info(
-      `spawned pid=${String(handle.pid
-        ?? '?',)} command=${this.#command}`,
-      );
 
     /**
-     Captured for the sync exit listener that needs class state.
+     Captured for the sync exit and error listeners that need class state.
      */
     const self = this;
+
+    handle.once(
+      'error',
+      function onSpawnError(error,) {
+        /**
+         Whether spawn had assigned a pid before the error arrived.
+         */
+        const started = handle.pid
+          !== undefined;
+        if ((!started)
+          && (self.#current
+            === handle)) {
+          self.#current = NO_CHILD;
+          if (self.#state
+            !== 'stopping') {
+            // A failed spawn leaves no process to stop; only a stop already in
+            // flight keeps its own transition and escalation wait.
+            self.#state = 'idle';
+          }
+        }
+        void self.#reportSpawnFailure({
+          error,
+          started,
+        },);
+      },
+    );
 
     handle.once(
       'exit',
@@ -679,6 +373,40 @@ export class Child {
           );
       },
     );
+    if (handle.pid
+      !== undefined) {
+      this.#logger
+        .info(
+        `spawned pid=${String(handle.pid,)} command=${this.#command}`,
+        );
+    }
+  }
+
+  /**
+   Logs one diagnostic line for a spawn error, naming the command and reason.
+   
+   @param error - error emitted by the handle
+   
+   @param started - whether spawn had succeeded before the error
+   */
+  async #reportSpawnFailure({
+    error,
+    started,
+  }: {
+    readonly error: Error;
+    readonly started: boolean;
+  },): Promise<void> {
+    /**
+     Plain-language diagnostic line built from the command and error.
+     */
+    const message = await describeSpawnFailure({
+      command: this.#command,
+      error,
+      started,
+      logger: this.#logger,
+    },);
+    this.#logger
+      .error(message,);
   }
 
   /**
