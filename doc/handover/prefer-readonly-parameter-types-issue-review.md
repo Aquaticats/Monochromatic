@@ -409,10 +409,17 @@ Verified controls:
   nested owned callers,
   and `flat` controls pin the diagnostic behavior;
 - corrupt persisted member or call-site strings force a cache miss and rebuild;
-- a matched 103-file sample across 14 packages removed 22 unnamed-call opacity findings,
-  reduced one aggregated finding's input subject to drop retention-only input,
-  and surfaced two inert `ForeignBorrowed` marker findings;
-  mutation and preference counts were unchanged;
+- a full-workspace chunked inventory over 207 configured package targets and root TypeScript files
+  (176 packages with plugin findings) measured before and after:
+  `prefer-readonly-parameter-types` `786` to `786`,
+  `no-opaque-parameter-effects` `8181` to `8014`,
+  `no-invalid-parameter-effect-contracts` `64` to `66`,
+  and `no-readonly-parameter-mutations` `42` to `42`;
+  `167` unnamed-call opacity findings were removed,
+  `18` named findings changed their boundary subject or `flat` collection wording,
+  and `2` inert `ForeignBorrowed` marker findings surfaced;
+  `44` fewer files carried any plugin finding;
+  two chunks exceeded the first `900`-second bound under recorded host load and were rerun for the same targets;
 - analysis step counts matched before and after on representative sources:
   `3`,
   `6`,
@@ -595,7 +602,10 @@ plus exact cold and warm fingerprint equality from the repaired cache.
 
 Current blockers recorded for #423:
 
-- the full-workspace inventory and cold and warm fingerprint parity remain pending;
+- a stable full-workspace cold and warm fingerprint remains pending;
+  the chunked inventory above was not a single cold and warm fingerprint,
+  and one mutation diagnostic at `package/monorepo-task/core-exec/src/depends-bounded-wait.ts`
+  embeds a TypeScript synthetic symbol suffix that differed between the two process sets;
 - no site-specific acceptance manifest exists;
 - `readonlyEffectSelfHostingOverride` still disables only `prefer-readonly-parameter-types`;
 - the three extracted entries in `package/config/oxlint/src/rule/restriction.ts` remain `off`.
