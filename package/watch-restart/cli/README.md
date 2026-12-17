@@ -2,8 +2,11 @@
 
 Ready to publish.
 
-Requires Node.js 24 or newer: the published `watch-restart` bin runs `src/cli.ts` directly,
-and built artifacts use `Error.isError` (`doc/decision/npm-publishing.md`, "Runtime floor: `engines.node >=24`").
+Requires Node.js 24 or newer:
+the published `watch-restart` bin runs `src/cli.ts` directly,
+and built artifacts use `Error.isError` (`doc/decision/npm-publishing.md`,
+"Runtime floor:
+`engines.node >=24`").
 
 Watch source files and restart a long-running child process on content change.
 
