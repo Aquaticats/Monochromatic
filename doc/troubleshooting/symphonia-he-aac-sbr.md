@@ -417,6 +417,22 @@ The AAC-LC transcode result passes:
 }
 ```
 
+## Desktop recurrence at 2026-12-17T10:10:39-05:00
+
+The owner reported repeated “Cannot play a file” notifications.
+Codex traced one to the startup peak scan of 4303 files in 0.1.16 at 02:20:21 local time.
+A playback click was unnecessary.
+The stream in this reproduction is the first audio stream after the video stream.
+The local 0.6.1 source in `symphonia-codec-aac/src/aac/mod.rs:92` to `96`
+still rejects `asc.sbr_present` with `aac: aac too complex`.
+
+Codex applied the [requested local profile change](cachyos-apparmor-enforcement-workload-tuning.md).
+`ffprobe` then reported HE-AAC, stereo, 44100 Hz and a duration of 206.611156 seconds.
+Running `ffmpeg -nostdin -v error -xerror -i "$input" -map 0:a:0 -vn -f null -`
+completed successfully on the same file with no output file.
+This establishes decoder availability for that sample.
+It does not establish that the player used FFmpeg.
+
 ## Verified workarounds
 
 ### Transcode HE-AAC/SBR files to AAC-LC

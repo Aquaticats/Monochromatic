@@ -144,7 +144,7 @@ fn pacman_upgrade_lines_set_columns() {
     let program: CompiledProgram = owner_rules();
     let cases: [(&str, &str); 3] = [
         ("sudo pacman -Syu", "sudo COLUMNS=0 pacman -Syu"),
-        ("pacman -Su", "COLUMNS=0 pacman -Su"),
+        ("pacman -Su", "sudo COLUMNS=0 pacman -Su"),
         (
             "sudo pacman -Syyu --noconfirm",
             "sudo COLUMNS=0 pacman -Syyu --noconfirm",

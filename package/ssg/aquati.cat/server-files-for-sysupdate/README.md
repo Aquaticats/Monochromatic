@@ -27,6 +27,13 @@ steps 3 and 5.
 - `aquati.cat-sysupdate.service` and `aquati.cat-sysupdate.timer`:
   the unit that runs `systemd-sysupdate update` and the timer that starts it every five minutes,
   installed under `/etc/systemd/system/`.
+  The service ends an update after four minutes.
+  It had no limit until 2026-12-17:
+  a download that stopped in the middle on 2026-12-15 kept it starting for two days,
+  and in that time neither the timer nor the webhook could start another (issue 7026).
+  A server with the older file shows this as a journal whose last line is days old;
+  `sudo systemctl stop aquati.cat-sysupdate.service` frees it,
+  and the file from here keeps it from coming back.
 - `import-pubring.pgp`:
   the public half of the build signing key,
   fingerprint `890E1591DEC6CCAE41F1C301D636EEEFA98CEAD6`,

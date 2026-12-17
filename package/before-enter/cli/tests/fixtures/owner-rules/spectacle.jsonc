@@ -1,0 +1,5 @@
+{
+  "rules": [
+    { "name": "spectacle-was-replaced", "rewrite": { "replace": "^spectacle(?:\\s.*)?$", "with": "lumine-capture" }, "warn": "Spectacle was removed from this machine.", "hold": true },
+  ],
+}

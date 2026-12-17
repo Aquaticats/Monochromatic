@@ -3,9 +3,12 @@ import {
   buildLogKey,
   compareLogKeys,
   parseLogKey,
-  type ParsedLogKey,
 } from './local-storage-key.ts';
 import { detectLocalStorageQuotaChars, } from './local-storage-quota.ts';
+import {
+  createWebStorageEvictionWalk,
+  type PriorLogEntry,
+} from './web-storage-eviction.ts';
 import { isQuotaExceededError, } from './web-storage-quota-error.ts';
 
 /**
@@ -21,10 +24,14 @@ const NONCE_RADIX = 36;
 const NONCE_LENGTH = 4;
 
 /**
- One adopted prior-run entry: its parsed identity plus the value length it
- occupies, captured once at adoption so eviction needs no re-read.
+ Resolves the live localStorage object lazily so a flagless Node process never
+ touches the getter at sink construction.
+
+ @returns The current global localStorage object.
  */
-type PriorEntry = ParsedLogKey & { readonly chars: number; };
+function currentLocalStorage(): Storage {
+  return globalThis.localStorage;
+}
 
 /**
  Builds the persistence engine behind the localStorage sink: each `persist`
@@ -32,7 +39,7 @@ type PriorEntry = ParsedLogKey & { readonly chars: number; };
  key, with proactive and reactive quota eviction. Run identity and counters
  live in this instance's closure (no module-global state), so independent
  sinks and tests never share keys or need a reset hook.
- 
+
  Unlike sessionStorage, localStorage is shared by every tab of the origin and
  survives restarts, so this engine differs from the sessionStorage engine in
  two ways. Keys carry a run identity (see `local-storage-key.ts`), so
@@ -45,14 +52,14 @@ type PriorEntry = ParsedLogKey & { readonly chars: number; };
  `globalThis.localStorage` on runtimes where the sink never verifies (plain
  Node warns on mere access). Keys that fail the strict parse, including the
  host application's, are never counted and never evicted.
- 
+
  The engine caps its own footprint (adopted entries included) at half the
  runtime's localStorage quota, proactively dropping oldest-first, and
  reactively drops again if the real store still overflows; see
  {@link createLocalStorageStore.persist}.
- 
+
  @returns Engine exposing `persist` for one batch value per call.
- 
+
  @example
  ```ts
  const store = createLocalStorageStore();
@@ -110,7 +117,7 @@ export function createLocalStorageStore(): { readonly persist: (batch: string,) 
    own, since they predate everything this run writes.
    */
   const prior: {
-    entries: readonly PriorEntry[];
+    entries: readonly PriorLogEntry[];
     cursor: number;
   } = {
     entries: [],
@@ -143,6 +150,20 @@ export function createLocalStorageStore(): { readonly persist: (batch: string,) 
   }
 
   /**
+   Oldest-first eviction walk shared with the sessionStorage engine,
+   parameterised by the live storage object and this engine's own-key builder.
+   */
+  const {
+    evictOldest,
+    hasEvictable,
+  } = createWebStorageEvictionWalk({
+    ownKey,
+    prior,
+    state,
+    storage: currentLocalStorage,
+  },);
+
+  /**
    Scans localStorage once for strictly-parsed entries left by other runs,
    sorts them oldest-first for eviction, and adds their lengths to the
    footprint tally. Entries another tab writes after this scan are invisible
@@ -158,7 +179,7 @@ export function createLocalStorageStore(): { readonly persist: (batch: string,) 
     /**
      Strictly-parsed foreign-run entries found by the scan, unsorted.
      */
-    const found: PriorEntry[] = [];
+    const found: PriorLogEntry[] = [];
     for (let slot = 0; slot < total; slot++) {
       /**
        Key at this enumeration slot; `null` past the end under concurrent removal.
@@ -205,86 +226,6 @@ export function createLocalStorageStore(): { readonly persist: (batch: string,) 
       },
       0,
     );
-  }
-
-  /**
-   Reports whether anything remains this engine may evict: an adopted
-   prior-run entry past the cursor, or one of this run's own entries.
-   
-   @returns Whether an eviction call would reclaim something.
-   */
-  function hasEvictable(): boolean {
-    /**
-     Count of adopted prior-run entries; those before the cursor are gone.
-     */
-    const priorCount = prior.entries
-      .length;
-    return (prior.cursor < priorCount)
-      || (state.oldestIndex < state.lineCounter);
-  }
-
-  /**
-   Removes the oldest not-yet-evicted adopted prior-run entry, if one
-   remains. Its length leaves the tally from the adoption snapshot: prior
-   keys are never rewritten (counters only advance), so a re-read could only
-   observe the same value or a concurrent removal, and in both cases the
-   snapshot is what the tally counted.
-   
-   @returns Whether a prior-run entry was evicted.
-   */
-  function evictOldestPrior(): boolean {
-    /**
-     Oldest remaining adopted entry, or `undefined` when all are consumed.
-     */
-    const entry = prior.entries[prior.cursor];
-    if (entry === undefined)
-      return false;
-    prior.cursor++;
-    globalThis.localStorage
-      .removeItem(entry.key,);
-    state.usedChars = Math.max(
-      0,
-      state.usedChars - entry.chars,
-    );
-    return true;
-  }
-
-  /**
-   Removes this run's oldest still-present entry, advancing the watermark
-   and subtracting the reclaimed entry's code units from the running
-   footprint. Reading the value back before removal keeps `usedChars` honest
-   even if the entry drifted from what was written.
-   */
-  function evictOldestOwn(): void {
-    /**
-     Key of the oldest owned entry, removed to reclaim its slot and its space.
-     */
-    const key = ownKey(state.oldestIndex,);
-    /**
-     Value being evicted, read back so its length can leave the footprint tally.
-     */
-    const evicted = globalThis.localStorage
-      .getItem(key,);
-    globalThis.localStorage
-      .removeItem(key,);
-    state.oldestIndex++;
-    if (evicted !== null)
-      state.usedChars = Math.max(
-        0,
-        state.usedChars - evicted.length,
-      );
-  }
-
-  /**
-   Evicts the single oldest thing the engine still owns: adopted prior-run
-   entries first (they predate everything this run wrote), then this run's
-   own oldest. Callers guard with {@link hasEvictable}.
-   */
-  function evictOldest(): void {
-    if (evictOldestPrior())
-      return;
-    if (state.oldestIndex < state.lineCounter)
-      evictOldestOwn();
   }
 
   /**
