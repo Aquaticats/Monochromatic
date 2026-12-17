@@ -78,10 +78,15 @@ the displayed word reflects what Claude was most recently talking about.
     and user entries are ignored
 6. A single-pass scanner reports every word that ends in `-ing` between word boundaries,
     including hyphenated compounds such as `type-checking`
-7. A noise filter removes non-activity words (pronouns,
+7. A noise filter removes non-activity words:
+    the hand-typed list in `src/gerund.ts` (pronouns,
     prepositions,
     adjectives,
-    phase-implying verbs)
+    phase-implying verbs),
+    and the nouns WordNet supplies,
+    such as "evening".
+    A hyphenated compound is also removed when the part after its hyphen is one of WordNet's nouns,
+    such as `commit-ceiling`
 8. The last surviving match of the newest entry that has one is capitalized and displayed
 9. When no gerund is found,
     the word from an earlier render of the same session is shown instead;
@@ -144,6 +149,51 @@ the render returns the word taken from the transcript and creates no state direc
    "needing",
    "using",
    "thinking"
+
+### Where the WordNet words come from
+
+`src/wordnet-nouns.json` lists words that end in "-ing" and are mostly nouns.
+[WordNet](https://wordnet.princeton.edu/) records how often each meaning of a word was used in texts tagged by hand,
+and `src/generate-wordnet-nouns.ts` lists a word when its uses as a noun outnumber those of the verb behind it:
+
+- "evening":
+   38 uses as a noun,
+   none of the verb "even",
+   so it is listed
+- "building":
+   52 uses as a noun,
+   139 of the verb "build",
+   so it stays an activity
+- "refactoring":
+   not in WordNet,
+   so it stays an activity
+
+Uses as an adjective count only when WordNet knows no verb behind the word ("upcoming").
+Nobody adds or removes words in that file.
+
+WordNet is neither a dependency nor imported by the status line,
+and the words take under 2 KB in the built file.
+The list needs regenerating only when the rule changes.
+The npm package `wordnet-db` carries WordNet 3.1,
+with the one file the generator reads:
+
+```bash
+# in an empty folder
+npm pack wordnet-db@3.1.14
+tar --extract --file wordnet-db-3.1.14.tgz
+realpath package/dict/index.sense
+
+# in this repository, with the path the last command printed
+mise run //package/claude-code-plugin/statusline:generate:wordnet-nouns <path>
+```
+
+The rule looks at words without their sentence,
+so it makes two kinds of mistake.
+It hides some real activities,
+such as "grouping" and "tuning",
+and the status line then shows an earlier word.
+It also lets through words WordNet lacks or never counted,
+such as "Syncthing" and "substring".
 
 ### Required settings
 
@@ -382,3 +432,40 @@ supports only the `agent` and `subagentStatusLine` keys;
 and is not a substitute for the main status line.
 That is why this directory has no `.claude-plugin/plugin.json`
 and is not listed in the repo's `marketplace.json`.
+
+## WordNet licence
+
+`src/wordnet-nouns.json` is derived from WordNet,
+whose licence asks for this notice on every copy:
+
+```text
+This software and database is being provided to you, the LICENSEE, by
+Princeton University under the following license.  By obtaining, using
+and/or copying this software and database, you agree that you have
+read, understood, and will comply with these terms and conditions.:
+
+Permission to use, copy, modify and distribute this software and
+database and its documentation for any purpose and without fee or
+royalty is hereby granted, provided that you agree to comply with
+the following copyright notice and statements, including the disclaimer,
+and that the same appear on ALL copies of the software, database and
+documentation, including modifications that you make for internal
+use or for distribution.
+
+WordNet 3.1 Copyright 2011 by Princeton University.  All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in
+advertising or publicity pertaining to distribution of the software
+and/or database.  Title to copyright in this software, database and
+any associated documentation shall at all times remain with
+Princeton University and LICENSEE agrees to preserve same.
+```

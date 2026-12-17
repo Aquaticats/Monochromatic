@@ -310,7 +310,7 @@ fn the_terminator_check_reads_the_production_code_row() {
     let source = include_str!("reading_boundaries.rs");
     let production = source
         .split_once("fn the_terminator_check_reads_the_production_code_row")
-        .map(|(before, _)| before)
+        .map(|(before, _)| return before)
         .expect("the guard function follows the terminator check");
     assert!(
         production.contains("line as f32 * CODE_ROW"),

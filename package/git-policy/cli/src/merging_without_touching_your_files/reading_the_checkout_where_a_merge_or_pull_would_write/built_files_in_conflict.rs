@@ -176,10 +176,18 @@ pub(crate) async fn resolve_built_file_conflicts(
         Err(error) => return failed(format!("its build folder could not be made: {error}")),
     };
     let mut produced: BTreeSet<String> = BTreeSet::new();
+    // Every conflicted path, named on the line that says what is being built and why.
+    let mut conflicted_names: Vec<String> = Vec::with_capacity(conflicts.len());
+    for conflict in conflicts {
+        if let Some(path) = conflict_text(conflict) {
+            conflicted_names.push(path);
+        }
+    }
+    let listed_conflicts: String = conflicted_names.join(", ");
     for (entry, matcher) in &matched {
         say_line(
             format!(
-                "git merge: rebuilding conflicted built files by running task {}",
+                "git merge: rebuilding conflicted built files {listed_conflicts} by running task {} because the merge conflicts only on those built files",
                 entry.task
             )
             .as_str(),

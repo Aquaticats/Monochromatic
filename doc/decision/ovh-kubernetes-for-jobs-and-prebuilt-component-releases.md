@@ -11,15 +11,21 @@ recorded 2026-12-16T21:09:10-05:00:
 "Everything should be able to run on Beam,
 that's the entire point."
 
-- So the goal is one general way that takes any work of this repository to a Beam machine,
+The owner decided that sentence and nothing more.
+What follows is the session's reading of it,
+corrected 2026-12-16T21:12:15-05:00:
+
+- The goal is one general way that takes any work of this repository to Beam,
   never a route of one package.
-  The wrapper's rented steps are its first user and not its shape.
-- Work runs in a virtual machine there.
-  A container lacks `openat2` and cannot run `podman`,
-  and a sandbox keeps no prepared state
+- Which kind of machine it uses is open.
+  The wrapper's own steps need a virtual machine,
+  because a container there lacks `openat2` and cannot run `podman`
   ([the measurement](../../package/git-policy/cli/doc/whether-our-beam-work-runs-in-a-sandbox-or-a-container-2026-12-16.md)).
-- What cannot run there is named with its reason and with what it would take,
-  never left out in silence.
+  That says nothing about a TypeScript build or a lint,
+  which use neither.
+  A sandbox does keep prepared state,
+  as a file system image that comes back in about a second after its first use.
+- What cannot run there is named with its reason and with what it would take.
 
 ## Four releases the owner chose on 2026-12-16
 

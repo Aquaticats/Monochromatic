@@ -438,6 +438,61 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   a PipeWire output whose first report underruns now passes the scenario,
   which still requires the stream to be linked to the null sink.
 
+### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
+
+The owner requested "Publish 0.1.16 after the checks pass".
+Codex checked the failed jobs in dry run 49954181870 and fixed the test inputs in `ab8d0b2d702`.
+
+- Both Alpine jobs failed in `the_notices_script_finds_its_files_under_a_path_with_a_space`
+  with `the fixture file is copied` and `No such file or directory`.
+  The container mounts only `package/music-player`.
+  The fixture looked outside it for the root license files.
+  Codex reproduced the missing paths in the pinned image and checked that the copies in
+  `desktop-app/LICENSES` matched the originals byte for byte.
+  The test uses those copies and the Linux test images now include Node to run the script.
+  The fixture also needs the parser and accepted licenses supplied in `f11f76a426e`.
+- Every Alpine and Windows test job reported `tasks with no env field: ["lint:types"]`.
+  Each task in `package/music-player/desktop-app/task.ts` needs the Slint environment from `mise.toml`.
+  Include that field when adding a task.
+
+The TypeScript check and all 19 selected license and task tests passed locally,
+including both failing cases.
+
+The Android job also failed at `:app:mergeReleaseResources`.
+The root Git attributes turn PNGs into Git LFS pointers,
+and the release job checks out the tree without fetching LFS objects.
+A local build with those objects already present did not catch the difference.
+Codex reproduced the failure with `aapt2 compile` on the committed pointer.
+The compiler reported "file does not start with PNG signature".
+Run 49956854737 was cancelled while pending because it still contained the pointers.
+
+The exception in `package/music-player/android-app/.gitattributes` keeps only
+`app/src/main/res/mipmap-*/ic_launcher.png` in ordinary Git.
+From a source archive of `daaa283af83` with LFS disabled,
+Codex verified that all five icons matched the original SHA-256 digests and compiled with AAPT2.
+Codex cancelled run 49957644019 when the compositor used in the Alpine checks changed.
+Run 49958647193 passed all 18 jobs.
+Codex checked all 12 files against the checksum list and ran the Linux x64 archive under a nested compositor.
+Switching from Repeat to Shuffle Aimer centered the visible content and kept the segment edges fixed.
+
+### Publication after passing platform tests (2026-12-16T21:36:20-05:00)
+
+The owner asked for publication "after the checks pass".
+A test job can fail while every file still exists.
+The checksum job had run after test failures in 49954181870.
+The missing APKs prevented a complete file set in that rehearsal.
+
+Codex updated the release job in `518a532c95f` to reject failed dependencies and require both the Alpine and
+Windows test jobs to succeed before publishing.
+A dry run may still omit test jobs for platforms outside the plan.
+Claude Sonnet reviewed the change and reported no blocker.
+Codex evaluated the old and new expressions locally for 512 combinations of build,
+test and checksum results,
+the dry run and build switches and an upstream failure.
+The former allowed 17 simulated cases in which publication should stop.
+The replacement allowed none.
+The simulation did not publish any files or exercise GitHub's scheduler.
+
 ## Caches
 
 The build jobs restore cargo,

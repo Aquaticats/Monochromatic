@@ -34,7 +34,7 @@ import {
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { spawnSync, } from 'node:child_process';
-import { existsSync, } from 'node:fs';
+import { existsSync, realpathSync, } from 'node:fs';
 import {
   mkdir,
   mkdtempDisposable,
@@ -63,6 +63,19 @@ import { writeScript, } from './github-actions-step-fixture-process.ts';
 const taskName = 'fetch:rust-dependencies';
 
 /**
+ Content of each fixture lock file: a package from crates.io that no cargo home has, so the task's fetch judgment always selects
+ every fixture directory and the recording stand-in still sees every fetch.
+ */
+const fixtureLockText = `version = 4
+
+[[package]]
+name = "fetch-rust-dependencies-fixture-crate"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+`;
+
+
+/**
  Header of the task's table in the root task file.
  */
 const fetchTaskHeader = `[tasks."${taskName}"]`;
@@ -81,6 +94,11 @@ const forwardedMarkerVariable = 'forwarded_arguments_marker';
  The root variable the fetch body interpolates to parse the words mise parsed into `usage_*` variables.
  */
 const parserVariable = 'parse_usage_args';
+
+/**
+ The root variable the fetch body interpolates to dispatch the workspace node module.
+ */
+const dispatchVariable = 'dispatch_workspace_node';
 
 /**
  Name of the shared parser function the root variable declares, which every parser reader calls.
@@ -322,6 +340,7 @@ function fixtureConfiguration(): string {
     varsHeader,
     variableDeclaration(forwardedMarkerVariable,),
     variableDeclaration(parserVariable,),
+    variableDeclaration(dispatchVariable,),
     '',
     fetchTask,
     '',
@@ -558,7 +577,7 @@ async function createFixture({
   await writeFile(join(root, 'mise.toml',), fixtureConfiguration(),);
   await Promise.all(directories.map(async (directory) => {
     await mkdir(join(root, directory,), { recursive: true, },);
-    await writeFile(join(root, directory, 'Cargo.lock',), '',);
+    await writeFile(join(root, directory, 'Cargo.lock',), fixtureLockText,);
   },),);
   const mise = await resolveMise();
   const base = fixtureEnvironment({ root, mise, },);
@@ -566,6 +585,8 @@ async function createFixture({
   const environment: NodeJS.ProcessEnv = {
     ...base,
     PATH: [programs, dirname(process.execPath,),].join(delimiter,),
+    MISE_MONOREPO_ROOT: realpathSync(new URL('../../../..', import.meta.url),),
+    CARGO_HOME: join(root, 'cargo-home',),
     [cargoRecordsVariable]: records,
     [cargoSettingsVariable]: JSON.stringify(settings,),
     [inFlightDirectoryVariable]: inFlight,

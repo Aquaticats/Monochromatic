@@ -471,6 +471,7 @@ fn killed_after_the_checkout(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
     };
     let record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the record");
@@ -2494,6 +2495,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         side_ref: Some(side.clone()),
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
     };
     git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
@@ -2637,22 +2639,24 @@ fn conclude_the_open_merge_of_held_and_typed(
 }
 
 /// What:
-///  A second merge whose own conflict no resolver settles still stops,
-///  even though it waited for the merge that was open.
+///  A second merge whose own conflict no resolver settles is parked,
+///  exits 1,
+///  and leaves no `MERGE_HEAD` and no markers in the checkout.
 /// Why:
-///  `SPEC.md` keeps that refusal:
-///  "a content conflict no resolver settles (the merge stops with the conflict recorded)".
+///  The owner chose on 2026-12-16 that a real conflict in the main checkout is parked and landed later
+///  (`doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md`,
+///  "A real conflict in the main checkout").
 ///  The conflict here is the second merge's own,
 ///  against `main`,
-///  and Git records it in the worktree the way it does without the wrapper.
+///  and main is unchanged after the open merge the command waited for concluded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ended = await runActingOnLine(command, 'waits for the merge that is already open', () => concludeTheOpenMerge());
-/// expect(ended.code).toBe(1); expect(exists('.git/MERGE_HEAD')).toBe(true); expect(read('one.txt')).toContain('<<<<<<<');
+/// expect(ended.code).toBe(1); expect(exists('.git/MERGE_HEAD')).toBe(false); expect(read('one.txt')).not.toContain('<<<<<<<');
 /// ```
 #[test]
-fn a_second_merge_with_a_conflict_of_its_own_still_stops() {
+fn a_second_merge_with_a_conflict_of_its_own_is_parked() {
     let fixture: Fixture = fixture("merge-open-second-conflicts");
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
@@ -2671,18 +2675,25 @@ fn a_second_merge_with_a_conflict_of_its_own_still_stops() {
     assert_eq!(
         ended.code,
         Some(1),
-        "the second merge stops on its own conflict: {}",
+        "the second merge parks on its own conflict: {}",
         ended.stderr
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the conflict is recorded in the checkout"
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the checkout is not left in a merge: {}",
+        ended.stderr
     );
     assert!(
-        std::fs::read_to_string(repo.join("one.txt"))
+        !std::fs::read_to_string(repo.join("one.txt"))
             .expect("the conflicted file")
             .contains("<<<<<<<"),
-        "Git wrote its markers for the person"
+        "no markers were written: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains("conflicts in one.txt"),
+        "the line names the conflict: {}",
+        ended.stderr
     );
     remove_settled(&fixture);
 }

@@ -1,7 +1,7 @@
 # @monochromatic-dev/kv-store-core
 
 Multi-backend key-value store with majority consensus,
-self-healing,
+self-healing when a majority decides,
 LRU eviction,
 and SuperJSON serialization.
 Synchronous and asynchronous variants.
@@ -67,9 +67,14 @@ then resolves a canonical value by majority vote:
 - A majority across all tiers wins.
 - On a cross-tier tie,
    the majority within the highest-priority tier wins.
-- A tie within the highest tier throws.
+- A tie within the highest tier throws:
+   the store cannot choose between equal-priority values without discarding one,
+   so the read changes no backend and both values stay in place.
+  The error names the key and the ways to reconcile:
+   write the key again with `set` (or remove it with `delete`),
+   or give the backends distinct `priority` values so the higher tier decides.
 
-After resolving,
+After a majority resolves a canonical value (including consensus on absence),
 the store heals divergent backends:
 mismatched entries are rewritten to the canonical value,
 and entries with no canonical value are deleted.

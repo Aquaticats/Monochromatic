@@ -37,7 +37,8 @@ type PrevErasePoint =
 
 /**
  Attaches pointerdown, pointermove, pointerup, and pointercancel
- handlers to the canvas for draw, erase, and text tools.
+ handlers to the canvas for draw, erase, and text tools,
+ plus `touchstart`/`touchmove` listeners that block iOS Safari's native gestures.
  
  @param deps - shared state and element references, see {@link PointerHandlerDeps}
  
@@ -87,11 +88,12 @@ export function setupPointerHandlers(deps: PointerHandlerDeps,): void {
       if (mode === 'zoom')
         return;
 
+      // What: prevent default for every mode this canvas handles.
+      // Why:  iOS Safari can fire pointercancel after pointerdown without this secondary
+      //       defence (doc/troubleshooting/ios-safari-touch.md), and text mode also needs
+      //       to keep the created input focused.
+      event.preventDefault();
       if (mode === 'text') {
-        /**
-         Suppress default focus-management so the created input keeps focus
-         */
-        event.preventDefault();
         placeTextInput(normalizePointer({
           event,
           canvas,
@@ -292,4 +294,32 @@ export function setupPointerHandlers(deps: PointerHandlerDeps,): void {
     'pointercancel',
     endGesture,
   );
+
+  //region iOS touch fallback
+  /**
+   iOS Safari may not fully honor `touch-action: none` in CSS and can
+   fire `pointercancel` to take over touch handling for native gestures
+   (scroll, page zoom, context menu). Explicitly preventing default on
+   `touchstart` and `touchmove` stops this at the touch-event level,
+   before pointer events are generated.
+   */
+  canvas.addEventListener(
+    'touchstart',
+    function handleDrawTouchStart(event: TouchEvent,): void {
+      if (getToolMode() !== 'zoom')
+        event.preventDefault();
+    },
+    { passive: false, },
+  );
+
+  canvas.addEventListener(
+    'touchmove',
+    function handleDrawTouchMove(event: TouchEvent,): void {
+      if (getToolMode() !== 'zoom')
+        event.preventDefault();
+    },
+    { passive: false, },
+  );
+
+  //endregion iOS touch fallback
 }

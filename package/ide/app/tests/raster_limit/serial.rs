@@ -34,7 +34,7 @@ fn lock_side() -> MutexGuard<'static, ()> {
     // and the next case must run rather than fail on poison.
     return TEXTURE_SIDE
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+        .unwrap_or_else(|poisoned| return poisoned.into_inner());
 }
 
 /// What:

@@ -147,6 +147,7 @@ pub(crate) fn record_of(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
 }
@@ -492,6 +493,7 @@ pub(super) fn deferred_record_of(
         side_ref: Some(String::from(side_ref)),
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent)
         .expect("the record of a saved merge");
@@ -528,6 +530,7 @@ pub(super) fn saved_beside_an_open_merge_of(
         side_ref: Some(String::from(side_ref)),
         carried: None,
         typed_ref: Some(String::from(typed_ref)),
+        conflict_paths: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent)
         .expect("the record of a saved merge");
@@ -641,6 +644,7 @@ pub(super) fn record_with_a_capture(
         side_ref: None,
         carried: Some(capture.clone()),
         typed_ref: None,
+        conflict_paths: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
 }

@@ -229,9 +229,12 @@ monochromatic-nested-wayland-session --list-gpus
   greedy app cannot starve the capture pipeline (see [60fps recording](#60fps-recording)).
   It degrades to a direct launch,
    with a warning,
-   when systemd is unavailable.
+   when `systemd-run` is missing or the user manager does not answer a scope probe.
 - `--app-cpu-quota PCT` overrides the app's CPU cap under `--isolate`,
    in percent of one core (`800` means eight cores' worth).
+   The accepted range is `1` to `21474836`,
+   the largest whole percent systemd 262's `CPUQuota` parser takes
+   (values over 100 are valid for more than one core).
    Default:
    leave roughly a quarter of the machine free for the compositor.
 - `--app-cpu-weight N` overrides the app's systemd `CPUWeight` (1 to 10000) under `--isolate`.
@@ -1957,7 +1960,8 @@ Three design choices make that possible:
   a `TasksMax` and an `IOWeight` of 10,
    reserving CPU for the capture pipeline and keeping a runaway app from exhausting memory,
   tasks or disk time.
-   When systemd is unavailable this degrades to a direct launch with a warning;
+   When `systemd-run` is missing or the user manager does not answer a scope probe,
+   this degrades to a direct launch with a warning;
    isolation is a robustness enhancement,
    never a hard requirement.
 
