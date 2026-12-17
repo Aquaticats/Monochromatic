@@ -1078,7 +1078,9 @@ async function domainIsDefined({
    */
   const claimed = Array.isArray(scenario.domains,)
     ? scenario.domains
-      .filter(isRecord,)
+      .filter(function isRecordEntry(entry,): entry is Readonly<Record<string, unknown>> {
+        return isRecord(entry,);
+      },)
       .map(function named(entry,) {
         return String(entry.name,);
       },)
@@ -1129,7 +1131,9 @@ function declaredState({
    */
   const declared = Array.isArray(scenario.domains,)
     ? scenario.domains
-      .filter(isRecord,)
+      .filter(function isRecordEntry(entry,): entry is Readonly<Record<string, unknown>> {
+        return isRecord(entry,);
+      },)
       .find(function named(entry,) {
         return String(entry.name,) === domain;
       },)
@@ -1254,7 +1258,9 @@ function listDomains({
    */
   const domains = Array.isArray(scenario.domains,)
     ? scenario.domains
-      .filter(isRecord,)
+      .filter(function isRecordEntry(entry,): entry is Readonly<Record<string, unknown>> {
+        return isRecord(entry,);
+      },)
       .filter(function stillDefined(domain,) {
         /**
          Name of the domain this row stands for.
