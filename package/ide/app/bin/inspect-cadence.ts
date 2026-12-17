@@ -21,51 +21,73 @@ import { analyzeCadence, formatCadenceReport, frameHash, inputWindow, recordFps 
 
 // region arguments
 // The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
-const scenario = process.env.usage_scenario;
+const scenario = process.env
+  .usage_scenario;
 if (scenario !== 'scroll' && scenario !== 'drag') throw new Error('scenario must be scroll or drag, not ' + String(scenario));
-const profile = process.env.usage_profile ?? 'debug';
+const profile = process.env
+  .usage_profile
+  ?? 'debug';
 if (profile !== 'debug' && profile !== 'release') throw new Error('profile must be debug or release, not ' + profile);
-const size = process.env.usage_size ?? '1100x660';
+const size = process.env
+  .usage_size
+  ?? '1100x660';
 if (!/^[1-9][0-9]*x[1-9][0-9]*$/.test(size)) throw new Error('size must be WIDTHxHEIGHT');
 const [widthText = '', heightText = ''] = size.split('x');
 const width = Number(widthText);
 const height = Number(heightText);
 const whole = ({ name, text, minimum = 1 }: { name: string; text: string; minimum?: number }): number => {
   const value = Number(text);
-  if (!Number.isInteger(value) || value < minimum) throw new Error(name + ' must be a whole number of at least ' + String(minimum) + ', not ' + String(text));
+  if (!Number.isInteger(value) || value < minimum) throw new Error(name + ' must be a whole number of at least '
+    + String(minimum)
+    + ', not '
+    + String(text));
   return value;
 };
 const steps = whole({
   name: 'steps',
-  text: process.env.usage_steps ?? '120'
+  text: process.env
+    .usage_steps
+    ?? '120'
 });
 const stepMs = whole({
   name: 'IDE_CADENCE_STEP_MS',
-  text: process.env.IDE_CADENCE_STEP_MS ?? '16'
+  text: process.env
+    .IDE_CADENCE_STEP_MS
+    ?? '16'
 });
 const settleMs = whole({
   name: 'IDE_CADENCE_SETTLE',
-  text: process.env.IDE_CADENCE_SETTLE ?? '10000',
+  text: process.env
+    .IDE_CADENCE_SETTLE
+    ?? '10000',
   minimum: 0
 });
 // The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
 const grab = whole({
   name: 'IDE_CADENCE_GRAB',
-  text: process.env.IDE_CADENCE_GRAB ?? '60',
+  text: process.env
+    .IDE_CADENCE_GRAB
+    ?? '60',
   minimum: 0
 });
 const dragEnd = Math.min(
   grab + whole({
     name: 'IDE_CADENCE_DISTANCE',
-    text: process.env.IDE_CADENCE_DISTANCE ?? '400'
+    text: process.env
+      .IDE_CADENCE_DISTANCE
+      ?? '400'
   }),
   height - 1
 );
 const scrollDelta = whole({
   name: 'IDE_CADENCE_SCROLL',
-  text: process.env.IDE_CADENCE_SCROLL ?? '3000'
+  text: process.env
+    .IDE_CADENCE_SCROLL
+    ?? '3000'
 });
-if (!process.env.usage_project || !process.env.usage_file) throw new Error('Name the project directory and the file in it');
+if (!process.env
+  .usage_project || !process.env
+  .usage_file) throw new Error('Name the project directory and the file in it');
 // endregion
 
 // region disposable inputs
@@ -80,11 +102,13 @@ mkdirSync(
   disposableRoot,
   { recursive: true }
 );
-const project = realpathSync(process.env.usage_project);
+const project = realpathSync(process.env
+  .usage_project);
 if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error('The project must be a disposable directory below ' + disposableRoot);
 const sourceFile = realpathSync(resolve(
   project,
-  process.env.usage_file
+  process.env
+    .usage_file
 ));
 if (!sourceFile.startsWith(project + sep)) throw new Error('The file must be inside the project');
 const binary = resolve(
@@ -92,7 +116,8 @@ const binary = resolve(
   profile,
   'monochromatic-ide'
 );
-if (!existsSync(binary)) throw new Error('Missing ' + binary + '; the inspect:cadence task builds it');
+if (!existsSync(binary)) throw new Error('Missing ' + binary
+  + '; the inspect:cadence task builds it');
 demandCurrentCompositor();
 const privateRoot = join(
   homedir(),
@@ -106,7 +131,9 @@ mkdirSync(
     mode: 0o700
   }
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-cadence-'
@@ -169,7 +196,9 @@ const environment = {
     'runtime'
   ),
   SLINT_BACKEND: 'winit',
-  RUST_LOG: process.env.RUST_LOG ?? 'warn',
+  RUST_LOG: process.env
+    .RUST_LOG
+    ?? 'warn',
   FONTCONFIG_FILE: fontConfig,
   XDG_CONFIG_HOME: join(
     artifact,
@@ -231,12 +260,33 @@ try {
     artifact,
     'before.png'
   ));
-  const record = await control('record ' + framesDirectory + ' ' + String(recordFps) + ' bmp');
+  const record = await control('record ' + framesDirectory
+    + ' '
+    + String(recordFps)
+    + ' bmp');
   const recordStartedAt = Date.now();
   await wait(500);
   const command = scenario === 'scroll'
-    ? 'scroll ' + String(Math.round(width / 3)) + ' ' + String(Math.round(height / 2)) + ' 0 ' + String(scrollDelta) + ' steps=' + String(steps) + ' step-ms=' + String(stepMs)
-    : 'drag ' + String(width - 55) + ' ' + String(grab) + ' ' + String(width - 55) + ' ' + String(dragEnd) + ' left steps=' + String(steps) + ' step-ms=' + String(stepMs);
+    ? 'scroll ' + String(Math.round(width / 3))
+      + ' '
+      + String(Math.round(height / 2))
+      + ' 0 '
+      + String(scrollDelta)
+      + ' steps='
+      + String(steps)
+      + ' step-ms='
+      + String(stepMs)
+    : 'drag ' + String(width - 55)
+      + ' '
+      + String(grab)
+      + ' '
+      + String(width - 55)
+      + ' '
+      + String(dragEnd)
+      + ' left steps='
+      + String(steps)
+      + ' step-ms='
+      + String(stepMs);
   const sentAt = Date.now();
   const commandReply = await control(command);
   const inputMs = Date.now() - sentAt;
@@ -273,7 +323,9 @@ try {
 // region report
 // The try block above assigns the run; a failure inside it ends the script before this point.
 if (run === undefined) throw new Error('The compositor session ended without a recorded run');
-const names = readdirSync(framesDirectory).filter(name => name.endsWith('.bmp')).sort();
+const names = readdirSync(framesDirectory)
+  .filter(name => name.endsWith('.bmp'))
+  .sort();
 const hashes = names.map(name => frameHash(readFileSync(join(
   framesDirectory,
   name
@@ -286,7 +338,8 @@ const cadence = analyzeCadence({
   hashes,
   window
 });
-if (!process.env.IDE_CADENCE_KEEP_FRAMES) rmSync(
+if (!process.env
+  .IDE_CADENCE_KEEP_FRAMES) rmSync(
   framesDirectory,
   {
     recursive: true,

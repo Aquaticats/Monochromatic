@@ -29,16 +29,26 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-if (!process.env.usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
-const cache = realpathSync(process.env.usage_cache);
-if (!cache.startsWith(realpathSync(privateRoot) + sep) || !statSync(cache).isDirectory()) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if (!process.env
+  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+const cache = realpathSync(process.env
+  .usage_cache);
+if (!cache.startsWith(realpathSync(privateRoot) + sep) || !statSync(cache)
+  .isDirectory()) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
 let cargoHome = 'ide-cargo';
-if (process.env.usage_cargo) {
-  cargoHome = realpathSync(process.env.usage_cargo);
-  if (!cargoHome.startsWith(realpathSync(privateRoot) + sep) || !statSync(cargoHome).isDirectory()) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
+if (process.env
+  .usage_cargo) {
+  cargoHome = realpathSync(process.env
+    .usage_cargo);
+  if (!cargoHome.startsWith(realpathSync(privateRoot) + sep) || !statSync(cargoHome)
+    .isDirectory()) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
 }
-const profile = process.env.usage_profile ?? 'debug';
+const profile = process.env
+  .usage_profile
+  ?? 'debug';
 if (profile !== 'debug' && profile !== 'release') throw new Error('profile must be debug or release');
 const positive = ({ name, fallback }: { name: string; fallback: string }): number => {
   const value = Number(process.env['usage_' + name] ?? fallback);
@@ -57,14 +67,18 @@ const runs = positive({
   name: 'runs',
   fallback: '3'
 });
-const folderCounts = (process.env.usage_folders ?? '1,12,100').split(',').map(Number);
-if (folderCounts.some(count => !Number.isInteger(count) || count < 1 || count > 200)) throw new Error('folders must be whole numbers from 1 to 200');
+const folderCounts = (process.env.usage_folders ?? '1,12,100').split(',')
+  .map(Number);
+if (folderCounts.some(count => !Number.isInteger(count) || count < 1
+  || count > 200)) throw new Error('folders must be whole numbers from 1 to 200');
 
 // The IDE writes its log from a writer thread, but a log on a busy disk still delays the records this
 // measurement times. The live log therefore goes to memory-backed storage and is copied to the artifact after.
 const TMPFS_MAGIC = 0x01021994;
-const liveRoot = process.env.XDG_RUNTIME_DIR;
-if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0 || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
+const liveRoot = process.env
+  .XDG_RUNTIME_DIR;
+if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0
+  || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
 
 const origin = process.cwd();
 demandCurrentCompositor();
@@ -89,7 +103,9 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+      .split(sep)[0]
+      ?? '')
   }
 );
 mkdirSync(
@@ -101,7 +117,9 @@ bringWhatTheBuildEmbeds({
   cache,
   profile
 });
-console.log('IDLE_COST_ARTIFACT=' + artifact + ' profile=' + profile);
+console.log('IDLE_COST_ARTIFACT=' + artifact
+  + ' profile='
+  + profile);
 
 // Build the shipped interval first, then the comparison interval from the same copy.
 const policyPath = join(
@@ -114,7 +132,8 @@ const policy = readFileSync(
 );
 const shipped = safetySweepDeclaration(policy);
 if (!shipped) throw new Error('Cannot find the SAFETY_SWEEP constant in ' + policyPath);
-if (seconds < 3 * Math.max(
+if (seconds < 3
+  * Math.max(
   shipped.seconds,
   compare
 )) throw new Error('seconds must cover at least three safety sweeps of the slower build');
@@ -130,15 +149,19 @@ const build = (label: string): string => {
   ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024
+      maxBuffer: 64 * 1024
+        * 1024
     }
   );
   writeFileSync(
-    join(artifact, 'build-' + label + '.log'),
+    join(artifact, 'build-' + label
+      + '.log'),
     (result.stdout ?? '') + (result.stderr ?? '')
   );
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error('Build ' + label + ' failed; inspect ' + artifact);
+  if (result.status !== 0) throw new Error('Build ' + label
+    + ' failed; inspect '
+    + artifact);
   const binary = join(
     artifact,
     'ide-sweep-' + label
@@ -160,7 +183,8 @@ const variants: Variant[] = [shippedVariant];
 if (compare !== shippedVariant.sweep) {
   writeFileSync(
     policyPath,
-    policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare + ');')
+    policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare
+      + ');')
   );
   variants.push({
     sweep: compare,
@@ -182,14 +206,17 @@ const fixture = (count: number): { project: string; file: string } => {
   for (let index = 0; index < count; index++) {
     const folder = join(
       project,
-      'folder-' + String(index).padStart(3, '0')
+      'folder-'
+        + String(index)
+          .padStart(3, '0')
     );
     mkdirSync(
       folder,
       { recursive: true }
     );
     for (let entry = 0; entry < 8; entry++) writeFileSync(
-      join(folder, 'file-' + entry + '.txt'),
+      join(folder, 'file-' + entry
+        + '.txt'),
       'idle fixture\n'
     );
   }
@@ -249,16 +276,20 @@ if (runtime) environment.HELIX_RUNTIME = runtime;
 
 const cpuTicks = (pid: string): number => {
   const stat = readFileSync(
-    '/proc/' + pid + '/stat',
+    '/proc/' + pid
+      + '/stat',
     'utf8'
   );
-  const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+  const fields = stat.slice(stat.lastIndexOf(')') + 2)
+    .split(' ');
   return Number(fields[11]) + Number(fields[12]);
 };
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
-const inotifyWatches = (pid: string): number => readdirSync('/proc/' + pid + '/fd').filter(fd => {
+const inotifyWatches = (pid: string): number => readdirSync('/proc/' + pid + '/fd')
+  .filter(fd => {
   try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
-}).reduce(
+})
+  .reduce(
   (total, fd) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
   0
 );
@@ -267,12 +298,18 @@ interface ProcessIo { syscr: number; rchar: number }
 const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync(
   '/proc/' + pid + '/io',
   'utf8'
-).trim().split('\n').map(line => line.split(': ')).map(([key, value]) => [key, Number(value)])) as ProcessIo;
+)
+  .trim()
+  .split('\n')
+  .map(line => line.split(': '))
+  .map(([key, value]) => [key, Number(value)])) as ProcessIo;
 const ticksPerSecond = Number(spawnSync(
   'getconf',
   ['CLK_TCK'],
   { encoding: 'utf8' }
-).stdout.trim());
+)
+  .stdout
+  .trim());
 // Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
 const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({
   resource,
@@ -300,11 +337,13 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
     'data'
   );
   socket.end();
-  return String(response).trim();
+  return String(response)
+    .trim();
 };
 const round = ({ value, digits }: { value: number; digits: number }): number => Number(value.toFixed(digits));
 // The distance from each value to the one before it.
-const differences = (values: number[]): number[] => values.slice(1).map((value, index) => value - (values[index] ?? value));
+const differences = (values: number[]): number[] => values.slice(1)
+  .map((value, index) => value - (values[index] ?? value));
 const stampOf = (line: string): number => Date.parse(line.slice(
   0,
   23
@@ -319,24 +358,35 @@ const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; l
       socketPath,
       line: 'key ' + name
     });
-    if (!response.startsWith('ok')) throw new Error('Key ' + name + ' was refused: ' + response);
+    if (!response.startsWith('ok')) throw new Error('Key ' + name
+      + ' was refused: '
+      + response);
     await wait(8);
   };
   const watching = () => withoutColourSequences(readFileSync(
     logPath,
     'utf8'
-  )).split('\n').filter(line => line.includes('watching directory')).length;
+  ))
+    .split('\n')
+    .filter(line => line.includes('watching directory'))
+    .length;
   for (let attempt = 0; attempt < 6 && watching() < count + 1; attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
     await key('home');
-    for (let step = 0; step < 2 * (9 * count + 12) && watching() < count + 1; step++) {
+    for (let step = 0; step < 2 * (9 * count
+      + 12) && watching() < count + 1; step++) {
       await key('right');
       await key('down');
     }
     await wait(500);
   }
-  if (watching() < count + 1) throw new Error('Only ' + watching() + ' of ' + (count + 1) + ' folders became watched; inspect ' + logPath);
+  if (watching() < count
+    + 1) throw new Error('Only ' + watching()
+    + ' of '
+    + (count + 1)
+    + ' folders became watched; inspect '
+    + logPath);
 };
 
 // Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
@@ -354,15 +404,18 @@ const session = async <Value>({ variant, count, tag, measure }: {
   const { project, file } = fixture(count);
   const socketPath = join(
     artifact,
-    'control-' + tag + '.sock'
+    'control-' + tag
+      + '.sock'
   );
   const livePath = join(
     live,
-    'ide-' + tag + '.log'
+    'ide-' + tag
+      + '.log'
   );
   const logPath = join(
     artifact,
-    'ide-' + tag + '.log'
+    'ide-' + tag
+      + '.log'
   );
   const log = openSync(
     livePath,
@@ -393,7 +446,11 @@ const session = async <Value>({ variant, count, tag, measure }: {
         'pgrep',
         ['--parent', String(host.pid)],
         { encoding: 'utf8' }
-      ).stdout.trim().split('\n').filter(Boolean)
+      )
+        .stdout
+        .trim()
+        .split('\n')
+        .filter(Boolean)
         .find(child => {
           try {
             return readFileSync(
@@ -409,7 +466,10 @@ const session = async <Value>({ variant, count, tag, measure }: {
       const watching = withoutColourSequences(readFileSync(
         livePath,
         'utf8'
-      )).split('\n').filter(line => line.includes('watching directory')).length;
+      ))
+        .split('\n')
+        .filter(line => line.includes('watching directory'))
+        .length;
       if (pid && watching >= 1) break;
       await wait(200);
     }
@@ -452,7 +512,8 @@ const session = async <Value>({ variant, count, tag, measure }: {
     forced_close: withoutColourSequences(readFileSync(
     logPath,
     'utf8'
-  )).includes('ignored close request')
+  ))
+      .includes('ignored close request')
   };
 };
 
@@ -480,13 +541,15 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
   const before = {
     ticks: cpuTicks(pid),
     io: io(pid),
-    log: statSync(logPath).size,
+    log: statSync(logPath)
+      .size,
     at: performance.now(),
     wall: Date.now(),
     load: readFileSync(
     '/proc/loadavg',
     'utf8'
-  ).split(' ')[0],
+  )
+      .split(' ')[0],
     pressure: pressure()
   };
   await wait(seconds * 1000);
@@ -500,25 +563,37 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
   const appended = withoutColourSequences(readFileSync(
     logPath,
     'utf8'
-  ).slice(before.log));
-  const lines = appended.split('\n').filter(Boolean);
+  )
+    .slice(before.log));
+  const lines = appended.split('\n')
+    .filter(Boolean);
   const own = lines.filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
-  const stamps = [before.wall, ...own.map(stampOf).filter(Number.isFinite), after.wall];
+  const stamps = [before.wall, ...own.map(stampOf)
+    .filter(Number.isFinite), after.wall];
   const silence = Math.max(...differences(stamps)) / 1000;
-  const sweeps = own.filter(line => line.includes('started the safety reread')).map(stampOf);
-  const gaps = differences(sweeps).sort((left, right) => left - right);
+  const sweeps = own.filter(line => line.includes('started the safety reread'))
+    .map(stampOf);
+  const gaps = differences(sweeps)
+    .sort((left, right) => left - right);
   const listed = own.filter(line => line.includes('read directory snapshot'));
   return {
     inotify_watches: inotifyWatches(pid),
     cpu_ms_per_s: round({
-      value: ((after.ticks - before.ticks) * 1000 / ticksPerSecond) / elapsed,
+      value: ((after.ticks - before.ticks) * 1000
+        / ticksPerSecond) / elapsed,
       digits: 2
     }),
     read_calls_per_s: round({
-      value: (after.io.syscr - before.io.syscr) / elapsed,
+      value: (after.io
+        .syscr
+        - before.io
+          .syscr) / elapsed,
       digits: 1
     }),
-    read_bytes_per_s: Math.round((after.io.rchar - before.io.rchar) / elapsed),
+    read_bytes_per_s: Math.round((after.io
+      .rchar
+      - before.io
+        .rchar) / elapsed),
     listings_per_s: round({
       value: listed.length / elapsed,
       digits: 2
@@ -541,10 +616,14 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
     host_load: Number(before.load),
     pressure_before: before.pressure,
     pressure_after: after.pressure,
-    ...(silence > sweep + 1 ? { rejected: 'the IDE logged nothing for ' + round({
+    ...(silence > sweep
+      + 1 ? { rejected: 'the IDE logged nothing for ' + round({
       value: silence,
       digits: 1
-    }) + ' s, longer than one ' + sweep + ' s sweep plus 1 s' } : {}),
+    })
+      + ' s, longer than one '
+      + sweep
+      + ' s sweep plus 1 s' } : {}),
   };
 };
 
@@ -575,7 +654,11 @@ try {
     for (let run = 1; run <= runs; run++) {
       for (const variant of variants) {
         for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-          const tag = variant.sweep + 's-' + count + '-run' + run + (attempt === 1 ? '' : '-try' + attempt);
+          const tag = variant.sweep + 's-'
+            + count
+            + '-run'
+            + run
+            + (attempt === 1 ? '' : '-try' + attempt);
           const { value, forced_close } = await session({
             variant,
             count,
@@ -600,10 +683,13 @@ try {
     }
     for (const variant of variants) {
       // One further run under strace counts every system call; its CPU time is not comparable and not recorded.
-      const tag = variant.sweep + 's-' + count + '-strace';
+      const tag = variant.sweep + 's-'
+        + count
+        + '-strace';
       const summaryPath = join(
         artifact,
-        'strace-' + tag + '.txt'
+        'strace-' + tag
+          + '.txt'
       );
       const { value: calls } = await session({
         variant,
@@ -628,12 +714,14 @@ try {
         for (const line of readFileSync(
           summaryPath,
           'utf8'
-        ).split('\n')) {
+        )
+          .split('\n')) {
           const row = reportedColumns(line);
           const seconds = row[0] ?? '';
           const calls = row[3] ?? '';
           const name = row.at(-1) ?? '';
-          if (row.length >= 5 && isPrintedDecimal(seconds) && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
+          if (row.length >= 5 && isPrintedDecimal(seconds)
+            && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
         }
         return counted;
       }
@@ -645,12 +733,14 @@ try {
         calls_per_s: calls
       });
       save();
-      const shown = ['openat', 'getdents64', 'read', 'statx', 'newfstatat', 'readlink', 'close', 'write', 'futex', 'total'].map(name => name + '=' + (calls[name] ?? 0)).join(' ');
+      const shown = ['openat', 'getdents64', 'read', 'statx', 'newfstatat', 'readlink', 'close', 'write', 'futex', 'total'].map(name => name + '=' + (calls[name] ?? 0))
+        .join(' ');
       console.log(JSON.stringify({
         sweep_s: variant.sweep,
         folders: count,
         run: 'strace'
-      }) + ' ' + shown);
+      }) + ' '
+        + shown);
     }
   }
 } finally {
@@ -671,10 +761,13 @@ const spread = (values: number[]): string => {
 };
 for (const count of folderCounts) {
   for (const variant of variants) {
-    const all = results.filter(row => row.folders === count && row.sweep_s === variant.sweep && row.run !== 'strace');
+    const all = results.filter(row => row.folders === count && row.sweep_s === variant.sweep
+      && row.run !== 'strace');
     const kept = all.filter(row => !row.rejected);
-    console.log(['SUMMARY', 'folders=' + count, 'sweep=' + variant.sweep + 's', 'accepted=' + kept.length, 'rejected=' + (all.length - kept.length),
-      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => name + '=' + spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]]))))].join(' '));
+    console.log(['SUMMARY', 'folders=' + count, 'sweep=' + variant.sweep
+      + 's', 'accepted=' + kept.length, 'rejected=' + (all.length - kept.length),
+      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => name + '='
+        + spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]]))))].join(' '));
   }
 }
 console.log('Idle cost results: ' + join(

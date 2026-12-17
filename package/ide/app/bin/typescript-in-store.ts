@@ -89,10 +89,12 @@ function packageInStore({ store, name }: { store: string; name: string }): strin
 function entriesOf({ directory, store, name, step }: { directory: string; store: string; name: string; step: string }): string[] {
   let held: string[] = [];
   try {
-    held = readdirSync(directory).toSorted();
+    held = readdirSync(directory)
+      .toSorted();
   } catch (error) {
     // A missing step is the store not holding the package; anything else is a real failure.
-    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+    if (!(error instanceof Error && 'code' in error
+      && error.code === 'ENOENT')) throw error;
     held = [];
   }
   if (held.length !== 1) {

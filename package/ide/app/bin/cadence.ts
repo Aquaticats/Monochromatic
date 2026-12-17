@@ -254,9 +254,22 @@ export interface CadenceReportRun {
 export function formatCadenceReport({ hashes, cadence, run }: { readonly hashes: readonly string[]; readonly cadence: Cadence; readonly run: CadenceReportRun }): readonly string[] {
   if (hashes.length === 0) throw new Error('The recording holds no frame; read ' + run.failureLog);
   return [
-    'scenario ' + run.scenario + ', ' + run.profile + ' build, window ' + run.size + ', file ' + run.sourceFile,
-    'command: ' + run.command + ' -> ' + run.commandReply + ' (' + String(run.inputMs) + ' ms)',
-    'record: ' + run.record + '; stop: ' + run.recordStop,
+    'scenario ' + run.scenario
+      + ', '
+      + run.profile
+      + ' build, window '
+      + run.size
+      + ', file '
+      + run.sourceFile,
+    'command: ' + run.command
+      + ' -> '
+      + run.commandReply
+      + ' ('
+      + String(run.inputMs)
+      + ' ms)',
+    'record: ' + run.record
+      + '; stop: '
+      + run.recordStop,
     ...formatCadence(cadence),
     'artifact: ' + run.artifact,
     'CADENCE ' + JSON.stringify({

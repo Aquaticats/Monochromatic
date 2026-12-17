@@ -10,8 +10,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { captureSession, disposableProject, settleScreenshot, sessionEnvironment, wait } from './capture-shared.ts';
 
-const [application, output, runtime, compositorArg] = process.argv.slice(2);
-if (application === undefined || output === undefined || runtime === undefined) {
+const [application, output, runtime, compositorArg] = process.argv
+  .slice(2);
+if (application === undefined || output === undefined
+  || runtime === undefined) {
   throw new Error('Usage: node design/wrap-annotation-shots.ts <debug application> <output directory> <runtime directory> [compositor]');
 }
 mkdirSync(
@@ -104,7 +106,9 @@ for (const scheme of ['light', 'dark']) {
   for (const [name, size] of sizes) {
     const directory = join(
       output,
-      'work-' + scheme + '-' + name
+      'work-' + scheme
+        + '-'
+        + name
     );
     const project = disposableProject({
       directory,
@@ -131,14 +135,20 @@ for (const scheme of ['light', 'dark']) {
       size,
       directory,
       env,
-      logPath: join(output, 'session-' + scheme + '-' + name + '.log'),
+      logPath: join(output, 'session-' + scheme
+        + '-'
+        + name
+        + '.log'),
       ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
     },
       async control => {
       await wait(5000);
       await settleScreenshot({
         control,
-        path: join(output, 'wrap-annotations-' + scheme + '-' + name + '.png')
+        path: join(output, 'wrap-annotations-' + scheme
+          + '-'
+          + name
+          + '.png')
       });
     }
     );

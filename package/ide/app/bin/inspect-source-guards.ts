@@ -68,7 +68,8 @@ cpSync(
       origin,
       path
     )
-      .split(sep)[0] ?? '')
+      .split(sep)[0]
+      ?? '')
   }
 );
 mkdirSync(
@@ -2702,7 +2703,8 @@ function run({
   item: Guard;
   phase: string;
 }): void {
-  if (!item.native && !item.lib && item.integration === undefined) throw new Error(`Guard ${item.name} names no native, library, or integration test`);
+  if (!item.native && !item.lib
+    && item.integration === undefined) throw new Error(`Guard ${item.name} names no native, library, or integration test`);
   // A case names a native test, a unit test of the library (`lib`), or an integration test file.
   let command = [
     'cargo',
@@ -2779,8 +2781,10 @@ function run({
     output
   );
   if (result.error) throw result.error;
-  const failedAsExpected = (result.status !== 0) && output.includes(item.test)
-    && [item.failure].flat().some(expected => output.includes(expected));
+  const failedAsExpected = (result.status !== 0)
+    && output.includes(item.test)
+    && [item.failure].flat()
+      .some(expected => output.includes(expected));
   const passedAsExpected = (result.status === 0) && output.includes(item.test)
     && ranOneTest(output);
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;

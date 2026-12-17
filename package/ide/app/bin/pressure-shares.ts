@@ -34,10 +34,12 @@ export class PressureLineError extends Error {
  */
 export function pressureShares({ resource, text }: { resource: string; text: string }): Record<string, number> {
   const shares: Record<string, number> = {};
-  for (const line of text.trim().split('\n')) {
+  for (const line of text.trim()
+    .split('\n')) {
     const average = tenSecondAverage(line);
     if (average === undefined) throw new PressureLineError('The pressure line has no avg10 value: ' + line);
-    shares[resource + '_' + line.split(' ')[0]] = average;
+    shares[resource + '_'
+      + line.split(' ')[0]] = average;
   }
   return shares;
 }

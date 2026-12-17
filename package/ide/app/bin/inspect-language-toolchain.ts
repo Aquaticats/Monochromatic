@@ -19,7 +19,9 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(mkdtempSync(join(
   privateRoot,
   'ide-language-toolchain-'
@@ -79,7 +81,12 @@ const programGiven = join(
   '.cache/toolchain-bin',
   names.program
 );
-if (!existsSync(programGiven)) throw new Error('This check needs the installed ' + names.program + ' link at ' + programGiven + '; run `mise run ' + names.install + '` first');
+if (!existsSync(programGiven)) throw new Error('This check needs the installed ' + names.program
+  + ' link at '
+  + programGiven
+  + '; run `mise run '
+  + names.install
+  + '` first');
 const planText = readFileSync(
   join(repoRoot, names.plan),
   'utf8'
@@ -96,10 +103,14 @@ const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; b
   if (run.status !== 0) throw new Error('the bin lookup failed: ' + (run.stderr || run.stdout));
   return JSON.parse(run.stdout);
 };
-const provisioned = answerOf(programGiven).bins;
+const provisioned = answerOf(programGiven)
+  .bins;
 const wanted = ['node', 'taplo', 'marksman', 'bash-language-server'];
 for (const name of wanted) {
-  if (!provisioned[name]) throw new Error('the provisioned toolchain has no ' + name + '; run `mise run ' + names.install + '` first; this check never installs anything');
+  if (!provisioned[name]) throw new Error('the provisioned toolchain has no ' + name
+    + '; run `mise run '
+    + names.install
+    + '` first; this check never installs anything');
 }
 
 // What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
@@ -109,12 +120,16 @@ const sessionPath = (() => {
     ['--user', 'show-environment'],
     { encoding: 'utf8' }
   );
-  const line = (shown.stdout ?? '').split('\n').find(text => text.startsWith('PATH='));
-  const found = line ? line.slice('PATH='.length) : process.env.PATH;
+  const line = (shown.stdout ?? '').split('\n')
+    .find(text => text.startsWith('PATH='));
+  const found = line ? line.slice('PATH='.length) : process.env
+    .PATH;
   if (found === undefined) throw new Error('Neither the systemd user session nor this process has a PATH');
   return found;
 })();
-console.log('launcher-like PATH entries: ' + sessionPath.split(':').length);
+console.log('launcher-like PATH entries: '
+  + sessionPath.split(':')
+    .length);
 
 const script = [
   '#!/bin/sh',
@@ -208,7 +223,10 @@ const broken = join(
 );
 worktree({
   root: broken,
-  program: { text: '#!/bin/sh\necho "' + names.program + ': ' + names.lock + ' is unreadable" >&2\nexit 1\n' }
+  program: { text: '#!/bin/sh\necho "' + names.program
+    + ': '
+    + names.lock
+    + ' is unreadable" >&2\nexit 1\n' }
 });
 const hung = join(
   base,
@@ -372,7 +390,8 @@ interface SnapshotEntry {
 const snapshot = (root: string): Record<string, SnapshotEntry> => {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
-    for (const name of readdirSync(directory).sort()) {
+    for (const name of readdirSync(directory)
+      .sort()) {
       const path = join(
         directory,
         name
@@ -390,7 +409,9 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
         ino: String(stat.ino)
       };
       if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
-      else if (stat.isFile()) entry.sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
+      else if (stat.isFile()) entry.sha256 = createHash('sha256')
+        .update(readFileSync(path))
+        .digest('hex');
       entries[path.slice(root.length + 1)] = entry;
       if (stat.isDirectory()) walk(path);
     }
@@ -400,14 +421,20 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
 };
 interface TreeDifference { added: string[]; removed: string[]; changed: string[] }
 const difference = ({ before, after }: { before: Record<string, SnapshotEntry>; after: Record<string, SnapshotEntry> }): TreeDifference => ({
-  added: Object.keys(after).filter(key => !(key in before)),
-  removed: Object.keys(before).filter(key => !(key in after)),
-  changed: Object.keys(after).filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
+  added: Object.keys(after)
+    .filter(key => !(key in before)),
+  removed: Object.keys(before)
+    .filter(key => !(key in after)),
+  changed: Object.keys(after)
+    .filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
 });
-const unchanged = (tree: TreeDifference): boolean => tree.added.length === 0 && tree.removed.length === 0 && tree.changed.length === 0;
+const unchanged = (tree: TreeDifference): boolean => tree.added.length === 0 && tree.removed.length === 0
+  && tree.changed.length === 0;
 
 // Processes of the fixtures: a working directory inside a fixture.
-const leftovers = () => readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
+const leftovers = () => readdirSync('/proc')
+  .filter(name => /^\d+$/.test(name))
+  .flatMap(pid => {
   try {
     const cwd = readlinkSync(join(
       '/proc',
@@ -450,8 +477,11 @@ interface LookupEvent {
   reply?: { outcome: { text?: string } };
   diagnostics?: { items?: { source?: string; message?: string }[] };
 }
-const noticeText = (events: LookupEvent[]): string => events.flatMap(event => (event.diagnostics ? [event.diagnostics] : [])).flatMap(diagnostics => diagnostics.items ?? [])
-  .filter(item => item.source === 'language support').map(item => item.message).join('\n');
+const noticeText = (events: LookupEvent[]): string => events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
+  .flatMap(diagnostics => diagnostics.items ?? [])
+  .filter(item => item.source === 'language support')
+  .map(item => item.message)
+  .join('\n');
 
 for (const item of cases) {
   const planPath = join(
@@ -470,7 +500,8 @@ for (const item of cases) {
     {
       encoding: 'utf8',
       env: environment(item.path),
-      maxBuffer: 64 * 1024 * 1024
+      maxBuffer: 64 * 1024
+        * 1024
     }
   );
   const seconds = (Date.now() - started) / 1000;
@@ -487,31 +518,46 @@ for (const item of cases) {
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
-  const events = (run.stdout ?? '').split('\n').filter(Boolean).map((line): LookupEvent => JSON.parse(line));
+  const events = (run.stdout ?? '').split('\n')
+    .filter(Boolean)
+    .map((line): LookupEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
-  const result = (label: string): { ready?: boolean; matched?: boolean } => steps[item.plan.steps.findIndex(step => step.label === label)]?.result ?? {};
+  const result = (label: string): { ready?: boolean; matched?: boolean } => steps[item.plan.steps.findIndex(step => step.label === label)]
+    ?.result
+    ?? {};
   const replies = events.flatMap(event => (event.reply ? [event.reply] : []));
-  const hover = replies.map(reply => reply.outcome.text ?? '').join('\n');
+  const hover = replies.map(reply => reply.outcome.text ?? '')
+    .join('\n');
   const notice = noticeText(events);
   const stderr = (run.stderr ?? '').replace(
     /\u001b\[[0-9;]*m/g,
     ''
   );
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(found => Number(found[1]));
-  const checks: [string, boolean][] = [['process exited cleanly', run.status === 0], ['every step was recorded', steps.length === item.plan.steps.length]];
+  const checks: [string, boolean][] = [['process exited cleanly', run.status === 0], ['every step was recorded', steps.length
+    === item.plan
+      .steps
+      .length]];
   if (item.name === 'toolchain-project-node-server') {
     checks.push(['the toolchain provides tool directories for the project', /the toolchain provides tool directories for the project/.test(stderr)]);
-    checks.push(['the Node server became ready through the toolchain', result('ready').ready === true]);
+    checks.push(['the Node server became ready through the toolchain', result('ready')
+      .ready
+      === true]);
     checks.push(['hover names the function', result('hover').matched === true && hover.includes('greet')]);
     checks.push(['the notice does not mention the toolchain', !/toolchain/i.test(notice)]);
   }
   if (item.name === 'toolchain-project-markdown-server') {
-    checks.push(['the Markdown server became ready through the toolchain', result('ready').ready === true]);
+    checks.push(['the Markdown server became ready through the toolchain', result('ready')
+      .ready
+      === true]);
     checks.push(['hover on a wiki link shows the linked note', result('hover').matched === true && hover.includes('Other note')]);
   }
   if (item.name === 'toolchain-project-binary-server') {
-    checks.push(['the binary server became ready through the toolchain', result('ready').ready === true]);
-    checks.push(['taplo is not reported missing and the lookup has nothing to say', !notice.includes('taplo is not available') && !notice.includes('toolchain lookup said') && !notice.includes('toolchain lookup reported')]);
+    checks.push(['the binary server became ready through the toolchain', result('ready')
+      .ready
+      === true]);
+    checks.push(['taplo is not reported missing and the lookup has nothing to say', !notice.includes('taplo is not available') && !notice.includes('toolchain lookup said')
+      && !notice.includes('toolchain lookup reported')]);
   }
   if (item.name === 'broken-project') {
     checks.push(['the notice quotes the lookup', notice.includes('the toolchain lookup said:')]);
@@ -534,7 +580,8 @@ for (const item of cases) {
   checks.push(['the project tree is unchanged', unchanged(tree)]);
   const left = leftovers();
   checks.push(['no process is left in the fixtures', left.length === 0]);
-  summary.cases.push({
+  summary.cases
+    .push({
     name: item.name,
     seconds,
     lookupMilliseconds: elapsed,
@@ -548,7 +595,8 @@ for (const item of cases) {
     checks: checks.map(([name, passed]) => ({ name, passed }))
   });
   for (const [name, passed] of checks) report({
-    name: item.name + ': ' + name,
+    name: item.name + ': '
+      + name,
     passed
   });
 }
@@ -575,7 +623,8 @@ const controlTree = difference({
 });
 report({
   name: 'control: the tree comparison sees a created file',
-  passed: controlTree.added.includes('scratch-note.txt')
+  passed: controlTree.added
+    .includes('scratch-note.txt')
 });
 rmSync(
   control,

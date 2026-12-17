@@ -40,10 +40,12 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
  * @returns The path to write first.
  */
 export const stagingPathFor = ({ output }: { output: string }): string =>
-  `${output}.${process.pid}.${randomBytes(4).toString('hex')}.new`;
+  `${output}.${process.pid}.${randomBytes(4)
+    .toString('hex')}.new`;
 
 const isSameFile = ({ left, right }: { left: Buffer; right: string }): boolean => {
-  if (!existsSync(right) || !lstatSync(right).isFile()) {
+  if (!existsSync(right) || !lstatSync(right)
+    .isFile()) {
     return false;
   }
   return left.equals(readFileSync(right));
@@ -223,7 +225,8 @@ export const withExclusiveLock = async <Result>(
     { stdio: ['pipe', 'pipe', 'inherit'] },
   );
   // Closing the pipe of a holder that already died reports EPIPE; the exit is handled by the waits below.
-  holder.stdin.on(
+  holder.stdin
+    .on(
     'error',
     () => {}
   );
@@ -236,7 +239,8 @@ export const withExclusiveLock = async <Result>(
   };
   const reportsHeld = async (): Promise<void> => {
     for await (const chunk of holder.stdout) {
-      if (String(chunk).includes('held')) {
+      if (String(chunk)
+        .includes('held')) {
         return;
       }
     }
@@ -262,7 +266,8 @@ export const withExclusiveLock = async <Result>(
       holder,
       'close'
     );
-    holder.stdin.end();
+    holder.stdin
+      .end();
     await closed;
   }
 };

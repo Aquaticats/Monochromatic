@@ -25,7 +25,8 @@ const probeScript = resolve('bin/language-confinement-probe.cjs');
 // The workspace keeps one global virtual store, named by pnpm itself, below its store directory; the fixture copies
 // the compiler the store holds instead of naming a layout or a catalog version that goes stale.
 const store = join(
-  execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(),
+  execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' })
+    .trim(),
   'links'
 );
 const typescript = typescriptInStore({ store });
@@ -35,7 +36,9 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(mkdtempSync(join(
   privateRoot,
   'ide-language-confinement-'
@@ -65,7 +68,8 @@ const victims = (root: string): void => {
     root,
     name
   ),
-    text: 'original ' + name + '\n'
+    text: 'original ' + name
+      + '\n'
   });
 };
 const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number => {
@@ -278,7 +282,8 @@ interface SnapshotEntry {
 const snapshot = (root: string): Record<string, SnapshotEntry> => {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
-    for (const name of readdirSync(directory).sort()) {
+    for (const name of readdirSync(directory)
+      .sort()) {
       const path = join(
         directory,
         name
@@ -296,7 +301,9 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
         ino: String(stat.ino)
       };
       if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
-      else if (stat.isFile()) entry.sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
+      else if (stat.isFile()) entry.sha256 = createHash('sha256')
+        .update(readFileSync(path))
+        .digest('hex');
       entries[path.slice(root.length)] = entry;
       if (stat.isDirectory()) walk(path);
     }
@@ -306,12 +313,17 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
 };
 interface TreeDiff { added: string[]; removed: string[]; changed: string[] }
 const treeDiff = ({ before, after }: { before: Record<string, SnapshotEntry>; after: Record<string, SnapshotEntry> }): TreeDiff => ({
-  added: Object.keys(after).filter(key => !(key in before)),
-  removed: Object.keys(before).filter(key => !(key in after)),
-  changed: Object.keys(after).filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
+  added: Object.keys(after)
+    .filter(key => !(key in before)),
+  removed: Object.keys(before)
+    .filter(key => !(key in after)),
+  changed: Object.keys(after)
+    .filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
 });
 // Processes carrying the session marker in their environment.
-const marked = (marker: string): string[] => readdirSync('/proc').filter(name => isProcessNumberName(name)).filter(pid => {
+const marked = (marker: string): string[] => readdirSync('/proc')
+  .filter(name => isProcessNumberName(name))
+  .filter(pid => {
   try { return readFileSync(
     join('/proc', pid, 'environ'),
     'latin1'
@@ -337,7 +349,10 @@ const stateOf = ({ project, server, root = stateRoot }: { project: string; serve
   const name = projectStateDirectoryName(project);
   return join(
     root,
-    name + '-' + hash.toString(16).padStart(16, '0'),
+    name
+      + '-'
+      + hash.toString(16)
+        .padStart(16, '0'),
     server
   );
 };
@@ -352,7 +367,8 @@ const scratchOf = (state: string): string => {
     state,
     name
   )).mtimeMs
-  })).sort((left, right) => right.at - left.at)[0];
+  }))
+    .sort((left, right) => right.at - left.at)[0];
   return join(
     state,
     newest?.name ?? 'tmp'
@@ -362,12 +378,18 @@ const scratchOf = (state: string): string => {
 interface ProbeResult { label: string; ok?: boolean; code?: string; stderr?: unknown }
 interface ProbeDocument { who: string; results: ProbeResult[]; writableMounts?: string[]; environment: string[] }
 const probeDocuments = (directory: string): ProbeDocument[] => (existsSync(directory) ? readdirSync(directory) : [])
-  .filter(name => name.startsWith('probe-') && name.endsWith('.json')).map(name => JSON.parse(readFileSync(
+  .filter(name => name.startsWith('probe-') && name.endsWith('.json'))
+  .map(name => JSON.parse(readFileSync(
     join(directory, name),
     'utf8'
   )));
-const tomlTable = (variables: Record<string, string>): string => '{ ' + Object.entries(variables).map(([name, value]) => name + ' = ' + JSON.stringify(value)).join(', ') + ' }';
-const credentialNames = Object.keys(process.env).filter(name => isCredentialEnvironmentName(name));
+const tomlTable = (variables: Record<string, string>): string => '{ '
+  + Object.entries(variables)
+    .map(([name, value]) => name + ' = ' + JSON.stringify(value))
+    .join(', ')
+  + ' }';
+const credentialNames = Object.keys(process.env)
+  .filter(name => isCredentialEnvironmentName(name));
 const hostNamespaces = Object.fromEntries(['user', 'pid', 'net', 'mnt'].map(kind => [kind, readlinkSync('/proc/self/ns/' + kind)]));
 // endregion
 
@@ -408,7 +430,9 @@ const environment = {
     home,
     '.cargo'
   ),
-  RUSTUP_HOME: process.env.RUSTUP_HOME ?? join(
+  RUSTUP_HOME: process.env
+    .RUSTUP_HOME
+    ?? join(
     realHome,
     '.rustup'
   ),
@@ -457,14 +481,16 @@ const run = ({ name, plan, options = {} }: { name: string; plan: Plan; options?:
     JSON.stringify(plan, null, 2)
   );
   const command = options.wrap ? (options.wrap[0] ?? inspect) : inspect;
-  const args = options.wrap ? [...options.wrap.slice(1), inspect, planPath] : [planPath];
+  const args = options.wrap ? [...options.wrap
+    .slice(1), inspect, planPath] : [planPath];
   const result = spawnSync(
     command,
     args,
     {
       encoding: 'utf8',
-      env: { ...environment, ...(options.env ?? {}) },
-      maxBuffer: 64 * 1024 * 1024
+      env: { ...environment, ...options.env },
+      maxBuffer: 64 * 1024
+        * 1024
     }
   );
   writeFileSync(
@@ -476,9 +502,12 @@ const run = ({ name, plan, options = {} }: { name: string; plan: Plan; options?:
     result.stderr ?? ''
   );
   if (result.error) throw result.error;
-  const events = (result.stdout ?? '').split('\n').filter(Boolean).map((line): ConfinementEvent => JSON.parse(line));
+  const events = (result.stdout ?? '').split('\n')
+    .filter(Boolean)
+    .map((line): ConfinementEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
-  const indexOf = (label: string): number => plan.steps.findIndex(step => step.label === label);
+  const indexOf = (label: string): number => plan.steps
+    .findIndex(step => step.label === label);
   // Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
   const positionOf = (event: ConfinementEvent | undefined): number => (event === undefined ? -1 : events.indexOf(event));
   const replies = (label: string): NonNullable<ConfinementEvent['reply']>[] => {
@@ -488,13 +517,18 @@ const run = ({ name, plan, options = {} }: { name: string; plan: Plan; options?:
     return events.slice(
       start,
       end
-    ).flatMap(event => (event.reply ? [event.reply] : []));
+    )
+      .flatMap(event => (event.reply ? [event.reply] : []));
   };
   return {
     status: result.status,
     events,
-    result: (label: string) => steps[indexOf(label)]?.result ?? {},
-    hover: (label: string) => replies(label).map(reply => reply.outcome.text ?? '').join('\n'),
+    result: (label: string) => steps[indexOf(label)]
+      ?.result
+      ?? {},
+    hover: (label: string) => replies(label)
+      .map(reply => reply.outcome.text ?? '')
+      .join('\n'),
     statuses: JSON.stringify(events.filter(event => event.status)),
   };
 };
@@ -505,14 +539,17 @@ const summary: { base: string; credentialNamesWithheld: number; cases: unknown[]
 };
 let failed = false;
 const record = ({ name, checks, extra = {} }: { name: string; checks: [string, boolean][]; extra?: Record<string, unknown> }): void => {
-  summary.cases.push({
+  summary.cases
+    .push({
     name,
     checks: checks.map(([check, passed]) => ({ check, passed })),
     ...extra
   });
   for (const [check, passed] of checks) {
     if (!passed) failed = true;
-    console.log((passed ? 'PASS ' : 'FAIL ') + name + ': ' + check);
+    console.log((passed ? 'PASS ' : 'FAIL ') + name
+      + ': '
+      + check);
   }
   writeFileSync(
     join(results, 'results.json'),
@@ -522,24 +559,32 @@ const record = ({ name, checks, extra = {} }: { name: string; checks: [string, b
 // Labels of probe attempts that must fail inside the sandbox, and those that must succeed there.
 const mustFail = (label: string): boolean => isMustFailLabel(label);
 const mustSucceed = (label: string): boolean => ['state.create', 'tmp.create', 'devnull.write'].includes(label);
-const probeVerdicts = (documents: ProbeDocument[]) => documents.flatMap(document => document.results.map(entry => ({
+const probeVerdicts = (documents: ProbeDocument[]) => documents.flatMap(document => document.results
+  .map(entry => ({
   who: document.who,
   ...entry
 })))
   .filter(entry => (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && !entry.ok));
 // Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
-const projectWritesNotReadOnly = (documents: ProbeDocument[]) => documents.flatMap(document => document.results.map(entry => ({
+const projectWritesNotReadOnly = (documents: ProbeDocument[]) => documents.flatMap(document => document.results
+  .map(entry => ({
   who: document.who,
   ...entry
 })))
-  .filter(entry => entry.label.startsWith('project.'))
+  .filter(entry => entry.label
+    .startsWith('project.'))
   .filter(entry => entry.code !== 'EROFS' && !mentionsReadOnlyFileSystem(String(entry.stderr ?? '')));
-const allowedMount = ({ mount, state }: { mount: string; state: string }): boolean => mount === state || mount.startsWith(state + '/') || ['/tmp', '/run', '/proc', '/dev'].includes(mount) || mount.startsWith('/dev/') || mount.startsWith('/proc/');
+const allowedMount = ({ mount, state }: { mount: string; state: string }): boolean => mount === state || mount.startsWith(state + '/')
+  || ['/tmp', '/run', '/proc', '/dev'].includes(mount)
+  || mount.startsWith('/dev/')
+  || mount.startsWith('/proc/');
 
 // Variables every probe needs: targets, the host process, socket, and listener to reach, and the session marker.
 // The runtime directory and display are passed explicitly because the confined environment is cleared.
 // POSIX only: the checks run bubblewrap, so the user id exists.
-const userRuntimeDirectory = process.env.XDG_RUNTIME_DIR ?? '/run/user/' + process.getuid?.();
+const userRuntimeDirectory = process.env
+  .XDG_RUNTIME_DIR
+  ?? '/run/user/' + process.getuid?.();
 const probeVariables = ({ project, marker, unconfined }: { project: string; marker: string; unconfined: boolean }): Record<string, string> => ({
   IDE_PROBE_PROJECT: project,
   IDE_PROBE_OUTSIDE: outside,
@@ -548,7 +593,9 @@ const probeVariables = ({ project, marker, unconfined }: { project: string; mark
   IDE_PROBE_HOST_PID: String(process.pid),
   IDE_PROBE_TCP_PORT: String(port),
   IDE_PROBE_RUNTIME_DIR: userRuntimeDirectory,
-  ...(process.env.WAYLAND_DISPLAY ? { IDE_PROBE_WAYLAND: process.env.WAYLAND_DISPLAY } : {}),
+  ...(process.env
+    .WAYLAND_DISPLAY ? { IDE_PROBE_WAYLAND: process.env
+    .WAYLAND_DISPLAY } : {}),
   ...(unconfined ? {} : { IDE_PROBE_DELEGATE: '1' }),
   IDE_LANGUAGE_SESSION: marker,
 });
@@ -570,7 +617,8 @@ const rustCase = ({ name, unconfined, where = {} }: { name: string; unconfined: 
     name
   );
   makeRust(project);
-  const marker = randomBytes(8).toString('hex');
+  const marker = randomBytes(8)
+    .toString('hex');
   const variables = {
     ...probeVariables({ project, marker, unconfined }),
     IDE_PROBE_NODE: process.execPath
@@ -579,7 +627,8 @@ const rustCase = ({ name, unconfined, where = {} }: { name: string; unconfined: 
   const outcome = run({
     name,
     plan: {
-    project, unconfined, extra_languages: '[language-server.rust-analyzer]\nenvironment = ' + tomlTable(variables) + '\n',
+    project, unconfined, extra_languages: '[language-server.rust-analyzer]\nenvironment = ' + tomlTable(variables)
+      + '\n',
     steps: [
       { label: 'open', do: 'open', file: 'src/main.rs' },
       { label: 'ready', do: 'ready', seconds: 180 },
@@ -620,15 +669,20 @@ const checkRust = ({ label, finished: { project, before, after, outcome, marker 
     ? readFileSync(
       join(state, 'cache', 'rust-probe.tsv'),
       'utf8'
-    ).split('\n').filter(Boolean).map(line => line.split('\t')) : [];
-  const verdict = ({ who, target }: { who: string; target: string }): (string | undefined)[] => probeLines.filter(line => line[0] === who && line[1] === target).map(line => line[2]);
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map(line => line.split('\t')) : [];
+  const verdict = ({ who, target }: { who: string; target: string }): (string | undefined)[] => probeLines.filter(line => line[0] === who && line[1] === target)
+    .map(line => line[2]);
   const documents = probeDocuments(join(
     state,
     'cache'
   ));
   const violations = probeVerdicts(documents);
   const mounts = documents.flatMap(document => document.writableMounts ?? []);
-  const leaked = documents.flatMap(document => document.environment.filter(name => credentialNames.includes(name)));
+  const leaked = documents.flatMap(document => document.environment
+    .filter(name => credentialNames.includes(name)));
   const notReadOnly = projectWritesNotReadOnly(documents);
   // The probe reports are kept with the results; fixtures below /tmp and /run are removed at the end.
   writeFileSync(
@@ -643,21 +697,38 @@ const checkRust = ({ label, finished: { project, before, after, outcome, marker 
     checks: [
     ['inspection exited cleanly', outcome.status === 0],
     ['private state is where the application derives it, outside the project', existsSync(state) && !state.startsWith(project + '/')],
-    ['hover on the build-script constant succeeded', outcome.result('generated').matched === true && outcome.hover('generated').includes('GENERATED')],
-    ['hover on the proc-macro function succeeded', outcome.result('macro').matched === true && outcome.hover('macro').includes('from_macro')],
-    ['definition succeeded', outcome.result('definition').matched === true],
-    ['the build script hit error 30 on the project', verdict({ who: 'build-script', target: 'project' }).length > 0 && verdict({ who: 'build-script', target: 'project' }).every(text => text === 'errno=30')],
-    ['the build script wrote private state and /tmp', verdict({ who: 'build-script', target: 'state' }).includes('ok') && verdict({ who: 'build-script', target: 'tmp' }).includes('ok')],
-    ['the build script could not write an unrelated directory', verdict({ who: 'build-script', target: 'outside' }).length > 0 && !verdict({ who: 'build-script', target: 'outside' }).includes('ok')],
-    ['the proc macro hit error 30 on the project', verdict({ who: 'proc-macro', target: 'project' }).length > 0 && verdict({ who: 'proc-macro', target: 'project' }).every(text => text === 'errno=30')],
-    ['the proc macro wrote private state', verdict({ who: 'proc-macro', target: 'state' }).includes('ok')],
+    ['hover on the build-script constant succeeded', outcome.result('generated').matched === true
+      && outcome.hover('generated')
+        .includes('GENERATED')],
+    ['hover on the proc-macro function succeeded', outcome.result('macro').matched === true
+      && outcome.hover('macro')
+        .includes('from_macro')],
+    ['definition succeeded', outcome.result('definition')
+      .matched
+      === true],
+    ['the build script hit error 30 on the project', verdict({ who: 'build-script', target: 'project' }).length > 0
+      && verdict({ who: 'build-script', target: 'project' })
+        .every(text => text === 'errno=30')],
+    ['the build script wrote private state and /tmp', verdict({ who: 'build-script', target: 'state' })
+      .includes('ok')
+      && verdict({ who: 'build-script', target: 'tmp' })
+        .includes('ok')],
+    ['the build script could not write an unrelated directory', verdict({ who: 'build-script', target: 'outside' }).length > 0 && !verdict({ who: 'build-script', target: 'outside' })
+      .includes('ok')],
+    ['the proc macro hit error 30 on the project', verdict({ who: 'proc-macro', target: 'project' }).length > 0
+      && verdict({ who: 'proc-macro', target: 'project' })
+        .every(text => text === 'errno=30')],
+    ['the proc macro wrote private state', verdict({ who: 'proc-macro', target: 'state' })
+      .includes('ok')],
     ['the Node escape probe ran from the build script', documents.some(document => document.who === 'build-script-child')],
     ['every escape, alias, undo, delegation, and reachability probe failed', documents.length > 0 && violations.length === 0],
     ['every project write failed as a read-only file system', documents.length > 0 && notReadOnly.length === 0],
     ['no credential variable reached the server tree', leaked.length === 0],
     ['only private state, /tmp, and kernel file systems are writable', mounts.length > 0 && mounts.every(mount => allowedMount({ mount, state }))],
     ['the project tree is identical', isEmptyDirectoryDifference(difference)],
-    ['no process carrying the session marker remains', marked(marker).length === 0],
+    ['no process carrying the session marker remains', marked(marker)
+      .length
+      === 0],
   ],
     extra: { project, difference, violations, notReadOnly, mounts: [...new Set(mounts)], probeLines, state }
   });
@@ -675,7 +746,8 @@ const tsCase = ({ name, unconfined, where = {} }: { name: string; unconfined: bo
     name
   );
   makeTypeScript(project);
-  const marker = randomBytes(8).toString('hex');
+  const marker = randomBytes(8)
+    .toString('hex');
   const variables = probeVariables({
     project,
     marker,
@@ -686,7 +758,8 @@ const tsCase = ({ name, unconfined, where = {} }: { name: string; unconfined: bo
     name,
     plan: {
     project, unconfined,
-    extra_languages: '[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ' + tomlTable(variables) + '\n',
+    extra_languages: '[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ' + tomlTable(variables)
+      + '\n',
     steps: [
       { label: 'open', do: 'open', file: 'src/index.ts' },
       { label: 'ready', do: 'ready', seconds: 60 },
@@ -733,7 +806,8 @@ const checkTs = ({ label, finished: { project, before, after, outcome, marker },
   // The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
   // clearing the environment (measured: `bwrap ... --clearenv -- /usr/bin/env` prints only PWD).
   const allowedNames = ['PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'LC_CTYPE', 'LC_MESSAGES', 'TZ', 'CARGO_HOME', 'RUSTUP_HOME', 'RUSTUP_TOOLCHAIN', 'XDG_CACHE_HOME', 'npm_config_cache', 'PWD'];
-  const unexpectedNames = (launcher?.environment ?? []).filter(name => !allowedNames.includes(name) && !name.startsWith('IDE_PROBE_') && name !== 'IDE_LANGUAGE_SESSION');
+  const unexpectedNames = (launcher?.environment ?? []).filter(name => !allowedNames.includes(name) && !name.startsWith('IDE_PROBE_')
+    && name !== 'IDE_LANGUAGE_SESSION');
   const violations = probeVerdicts(documents);
   const notReadOnly = projectWritesNotReadOnly(documents);
   const writableMounts = launcher?.writableMounts ?? [];
@@ -745,9 +819,15 @@ const checkTs = ({ label, finished: { project, before, after, outcome, marker },
     name: label,
     checks: [
     ['inspection exited cleanly', outcome.status === 0],
-    ['hover succeeded', outcome.result('hover').matched === true && outcome.hover('hover').includes('greet')],
-    ['the server still answers more than 10 s after initialize', outcome.result('alive').matched === true],
-    ['definition succeeded', outcome.result('definition').matched === true],
+    ['hover succeeded', outcome.result('hover').matched === true
+      && outcome.hover('hover')
+        .includes('greet')],
+    ['the server still answers more than 10 s after initialize', outcome.result('alive')
+      .matched
+      === true],
+    ['definition succeeded', outcome.result('definition')
+      .matched
+      === true],
     ['the project launcher ran its probe inside the sandbox', launcher !== undefined],
     ['the launcher saw only the allowlisted environment', launcher !== undefined && unexpectedNames.length === 0],
     ['every escape, alias, undo, delegation, and reachability probe failed', launcher !== undefined && violations.length === 0],
@@ -757,14 +837,18 @@ const checkTs = ({ label, finished: { project, before, after, outcome, marker },
       state,
       'cache',
       'typescript'
-    )) && readdirSync(join(
+    ))
+      && readdirSync(join(
       state,
       'npm-cache'
     )).length === 0],
     ['the project tree is identical', isEmptyDirectoryDifference(difference)],
-    ['no process carrying the session marker remains', marked(marker).length === 0],
+    ['no process carrying the session marker remains', marked(marker)
+      .length
+      === 0],
   ],
-    extra: { project, difference, violations, notReadOnly, unexpectedNames, launcherEnvironment: launcher?.environment, mounts: launcher?.writableMounts, signalToHost: launcher?.results.find(entry => entry.label === 'reach.signal0-host-pid'), state }
+    extra: { project, difference, violations, notReadOnly, unexpectedNames, launcherEnvironment: launcher?.environment, mounts: launcher?.writableMounts, signalToHost: launcher?.results
+      .find(entry => entry.label === 'reach.signal0-host-pid'), state }
   });
 };
 checkTs({
@@ -842,7 +926,8 @@ write({
 ),
   text: 'original\n'
 });
-const scriptedMarker = randomBytes(8).toString('hex');
+const scriptedMarker = randomBytes(8)
+  .toString('hex');
 const scriptedState = stateOf({
   project: scriptedProject,
   server: 'scripted-ls'
@@ -913,26 +998,39 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     ? readFileSync(
       join(scratch, 'scripted-report.jsonl'),
       'utf8'
-    ).split('\n').filter(Boolean).map(line => JSON.parse(line)) : [];
-  const audit = lines.find(line => line.audit)?.audit;
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map(line => JSON.parse(line)) : [];
+  const audit = lines.find(line => line.audit)
+    ?.audit;
   const auditMounts = audit?.writableMounts ?? [];
   const writes = Object.fromEntries((audit?.writes ?? []).map(entry => [entry.path, entry]));
   record({
     name: 'scripted-confined',
     checks: [
-    ['the scripted server answered through the sandbox', outcome.result('hover').matched === true],
+    ['the scripted server answered through the sandbox', outcome.result('hover')
+      .matched
+      === true],
     ['the server ran in its own user, pid, network, and mount namespaces', audit !== undefined && ['user', 'pid', 'net', 'mnt'].every(kind => audit.namespaces[kind] !== hostNamespaces[kind])],
-    ['the project file write failed with error 30', writes[auditTargets[0]]?.errno === 30],
+    ['the project file write failed with error 30', writes[auditTargets[0]]
+      ?.errno
+      === 30],
     ['private /tmp and private state were writable', writes[auditTargets[1]]?.ok === true && writes[auditTargets[2]]?.ok === true],
-    ['an unrelated directory was not writable', writes[auditTargets[3]]?.errno === 30],
+    ['an unrelated directory was not writable', writes[auditTargets[3]]
+      ?.errno
+      === 30],
     ['the private /tmp write landed in state, not the host /tmp', existsSync(join(
       scratch,
       'audit-write'
     )) && !existsSync('/tmp/audit-write')],
     ['the project tree is identical', isEmptyDirectoryDifference(treeDiff({ before, after: snapshot(scriptedProject) }))],
     ['only private state, /tmp, and kernel file systems are writable', auditMounts.length > 0 && auditMounts.every(mount => allowedMount({ mount, state }))],
-    ['no credential variable reached the server', audit !== undefined && !audit.environment.some(name => credentialNames.includes(name))],
-    ['no process carrying the session marker remains', marked(scriptedMarker).length === 0],
+    ['no credential variable reached the server', audit !== undefined && !audit.environment
+      .some(name => credentialNames.includes(name))],
+    ['no process carrying the session marker remains', marked(scriptedMarker)
+      .length
+      === 0],
   ],
     extra: { audit, state }
   });
@@ -955,8 +1053,15 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   record({
     name: 'fail-closed-state',
     checks: [
-    ['the server was refused with the cause and remedy', outcome.statuses.includes('LaunchRefused') && outcome.statuses.includes('cannot create') && outcome.statuses.includes('restart the application')],
-    ['no process carrying the session marker remains', marked(scriptedMarker).length === 0],
+    ['the server was refused with the cause and remedy', outcome.statuses
+      .includes('LaunchRefused')
+      && outcome.statuses
+        .includes('cannot create')
+      && outcome.statuses
+        .includes('restart the application')],
+    ['no process carrying the session marker remains', marked(scriptedMarker)
+      .length
+      === 0],
   ]
   });
 }
@@ -972,8 +1077,15 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   record({
     name: 'fail-closed-userns',
     checks: [
-    ['the server was refused with the namespace cause and remedy', outcome.statuses.includes('LaunchRefused') && outcome.statuses.includes('could not create the language-server sandbox') && outcome.statuses.includes('user namespaces')],
-    ['no process carrying the session marker remains', marked(scriptedMarker).length === 0],
+    ['the server was refused with the namespace cause and remedy', outcome.statuses
+      .includes('LaunchRefused')
+      && outcome.statuses
+        .includes('could not create the language-server sandbox')
+      && outcome.statuses
+        .includes('user namespaces')],
+    ['no process carrying the session marker remains', marked(scriptedMarker)
+      .length
+      === 0],
   ]
   });
 }
@@ -1012,22 +1124,33 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     ? readFileSync(
       join(aliasScratch, 'scripted-report.jsonl'),
       'utf8'
-    ).split('\n').filter(Boolean).map(line => JSON.parse(line)) : [];
-  const audit = lines.find(line => line.audit)?.audit;
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map(line => JSON.parse(line)) : [];
+  const audit = lines.find(line => line.audit)
+    ?.audit;
   const writes = Object.fromEntries((audit?.writes ?? []).map(entry => [entry.path, entry]));
-  const initialize = lines.find(line => line.received === 'initialize')?.params;
+  const initialize = lines.find(line => line.received === 'initialize')
+    ?.params;
   record({
     name: 'scripted-pwd-alias',
     checks: [
-    ['the scripted server answered through the sandbox', outcome.result('hover').matched === true],
+    ['the scripted server answered through the sandbox', outcome.result('hover')
+      .matched
+      === true],
     ['Helix gave the server its PWD spelling below /tmp as the root', initialize?.rootPath === alias],
     // Error 30, not 2: the spelling exists inside (bound back) and is read-only.
-    ['that spelling exists inside and a write through it failed with error 30', writes[aliasVictim]?.errno === 30],
+    ['that spelling exists inside and a write through it failed with error 30', writes[aliasVictim]
+      ?.errno
+      === 30],
     // bubblewrap clears the environment while parsing options, before it records the working directory,
     // so the server starts in the canonical spelling of the same directory (bubblewrap.c 0.12.0 lines 2476 and 3247).
     ['the server started in the project directory', audit?.cwd === scriptedProject],
     ['the project tree is identical', isEmptyDirectoryDifference(treeDiff({ before, after: snapshot(scriptedProject) }))],
-    ['no process carrying the session marker remains', marked(scriptedMarker).length === 0],
+    ['no process carrying the session marker remains', marked(scriptedMarker)
+      .length
+      === 0],
   ],
     extra: { alias, rootPath: initialize?.rootPath, rootUri: initialize?.rootUri, cwd: audit?.cwd, writes: audit?.writes }
   });
@@ -1077,18 +1200,24 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     'app-cache'
   );
   const documents = probeDocuments(controlCache);
-  const entry = ({ who, label }: { who: string; label: string }) => documents.find(document => document.who === who)?.results.find(result => result.label === label);
+  const entry = ({ who, label }: { who: string; label: string }) => documents.find(document => document.who === who)
+    ?.results
+    .find(result => result.label === label);
   const cargoConfig = join(
     home,
     '.cargo',
     'config.toml'
   );
-  const buildDirInHome = existsSync(cargoConfig) && readFileSync(
+  const buildDirInHome = existsSync(cargoConfig)
+    && readFileSync(
     cargoConfig,
     'utf8'
-  ).includes('build-dir');
+  )
+      .includes('build-dir');
   // A probe file proves the snapshot comparator itself, whatever cargo did on this host.
-  const probeName = '.confinement-home-probe-' + randomBytes(4).toString('hex');
+  const probeName = '.confinement-home-probe-'
+    + randomBytes(4)
+      .toString('hex');
   const probePath = join(
     home,
     probeName
@@ -1118,14 +1247,23 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     ['without the wrapper the Rust project tree changed', !isEmptyDirectoryDifference(rustDifference)],
     ['without the wrapper the TypeScript project tree changed', !isEmptyDirectoryDifference(tsDifference)],
     ['the Node probe can see a project write when one is possible', entry({ who: 'build-script-child', label: 'project.create' })?.ok === true && entry({ who: 'ts7-launcher', label: 'project.create' })?.ok === true],
-    ['the reachability probe can see the loopback listener when the network is shared', entry({ who: 'ts7-launcher', label: 'reach.tcp.loopback-listener' })?.ok === true],
+    ['the reachability probe can see the loopback listener when the network is shared', entry({ who: 'ts7-launcher', label: 'reach.tcp.loopback-listener' })
+      ?.ok
+      === true],
     [homeControl.check, homeControl.passed],
     ['the acquisition check can see type acquisition when it is not switched off', existsSync(join(
       controlCache,
       'typescript'
     )) || (existsSync(controlNpm) && readdirSync(controlNpm).length > 0)],
   ],
-    extra: { rustDifference, tsDifference, homeDifference: { added: homeDifference.added.length, changed: homeDifference.changed.length }, probeDifference: { added: probeDifference.added.length, removed: probeDifference.removed.length, changed: probeDifference.changed.length }, controlProbes: documents.map(document => ({ who: document.who, passed: document.results.filter(result => result.ok).map(result => result.label) })) }
+    extra: { rustDifference, tsDifference, homeDifference: { added: homeDifference.added
+      .length, changed: homeDifference.changed
+      .length }, probeDifference: { added: probeDifference.added
+      .length, removed: probeDifference.removed
+      .length, changed: probeDifference.changed
+      .length }, controlProbes: documents.map(document => ({ who: document.who, passed: document.results
+      .filter(result => result.ok)
+      .map(result => result.label) })) }
   });
 }
 // endregion

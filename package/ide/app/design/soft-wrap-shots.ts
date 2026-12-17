@@ -7,7 +7,8 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { captureSession, disposableProject, settleScreenshot, sessionEnvironment, wait } from './capture-shared.ts';
 
-const [application, output, compositorArg] = process.argv.slice(2);
+const [application, output, compositorArg] = process.argv
+  .slice(2);
 if (application === undefined || output === undefined) throw new Error('Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]');
 mkdirSync(
   output,
@@ -20,7 +21,8 @@ const sample = [
   '        let deeply_indented = compute_total(first_item, second_item, third_item, fourth_item, fifth_item, sixth_item, seventh_item); // a trailing comment',
   '    short();',
   '\tlet tabbed = values.iter().map(|value| value * 2).filter(|value| value % 3 == 0).collect::<Vec<u32>>().len(); // tab indented and long',
-  '    let unbroken = "' + 'x'.repeat(190) + '";',
+  '    let unbroken = "' + 'x'.repeat(190)
+    + '";',
   '}',
   '',
 ].join('\n');
@@ -43,21 +45,24 @@ for (const scheme of ['light', 'dark']) {
     size: '1100x660',
     directory,
     env,
-    logPath: join(output, 'session-' + scheme + '.log'),
+    logPath: join(output, 'session-' + scheme
+      + '.log'),
     ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
   },
     async control => {
     await wait(4000);
     await settleScreenshot({
       control,
-      path: join(output, 'wrap-' + scheme + '.png')
+      path: join(output, 'wrap-' + scheme
+        + '.png')
     });
     // Select from the middle of the first long row to the middle of the third long line, across wrapped rows, with a click and a Shift+click.
     console.log(await control('click 400 56'));
     await wait(700);
     await settleScreenshot({
       control,
-      path: join(output, 'wrap-' + scheme + '-click.png')
+      path: join(output, 'wrap-' + scheme
+        + '-click.png')
     });
     await control('key shift press');
     await wait(200);
@@ -67,7 +72,8 @@ for (const scheme of ['light', 'dark']) {
     await wait(500);
     await settleScreenshot({
       control,
-      path: join(output, 'wrap-' + scheme + '-selection.png')
+      path: join(output, 'wrap-' + scheme
+        + '-selection.png')
     });
   }
   );

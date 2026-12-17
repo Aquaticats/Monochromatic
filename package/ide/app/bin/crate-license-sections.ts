@@ -100,14 +100,18 @@ function readHeader(text: string, from: number): HeaderRead | undefined {
     text,
     from
   );
-  for (let split = nameLineEnd; split >= from + 1; split -= 1) {
+  for (let split = nameLineEnd; split >= from
+    + 1; split -= 1) {
     if (!text.startsWith(
       ' (',
       split
     )) continue;
     let idEnd = split + 2;
-    while (idEnd < text.length && text[idEnd] !== '(' && text[idEnd] !== ')' && text[idEnd] !== '\n') idEnd += 1;
-    if (idEnd === split + 2) continue;
+    while (idEnd < text.length && text[idEnd] !== '('
+      && text[idEnd] !== ')'
+      && text[idEnd] !== '\n') idEnd += 1;
+    if (idEnd === split
+      + 2) continue;
     if (!text.startsWith(
       '): ',
       idEnd
@@ -252,7 +256,8 @@ function readSection(printed: string, at: number): (CrateLicenseSection & { read
     SECTION_RULE + '\n\n',
     afterTextLine
   )) return undefined;
-  const end = afterTextLine + SECTION_RULE_LENGTH + 2;
+  const end = afterTextLine + SECTION_RULE_LENGTH
+    + 2;
   return {
     whole: printed.slice(
       at,

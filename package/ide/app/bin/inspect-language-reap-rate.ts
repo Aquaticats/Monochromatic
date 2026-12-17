@@ -23,24 +23,38 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const disposable = ({ value, what }: { value: string; what: string }): string => {
   const resolved = realpathSync(value);
-  if (!resolved.startsWith(realpathSync(privateRoot) + sep) || !statSync(resolved).isDirectory()) throw new Error(what + ' must be a disposable directory below ' + privateRoot);
+  if (!resolved.startsWith(realpathSync(privateRoot) + sep) || !statSync(resolved)
+    .isDirectory()) throw new Error(what + ' must be a disposable directory below '
+    + privateRoot);
   return resolved;
 };
-if (!process.env.usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (!process.env
+  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = disposable({
-  value: process.env.usage_cache,
+  value: process.env
+    .usage_cache,
   what: 'Target cache'
 });
-const cargoHome = process.env.usage_cargo ? disposable({
-  value: process.env.usage_cargo,
+const cargoHome = process.env
+  .usage_cargo ? disposable({
+  value: process.env
+    .usage_cargo,
   what: 'Cargo home copy'
 }) : 'ide-cargo';
-const runs = Number(process.env.usage_runs ?? 600);
-const parallel = Number(process.env.usage_parallel ?? 16);
-const rounds = Number(process.env.usage_rounds ?? 2);
+const runs = Number(process.env
+  .usage_runs
+  ?? 600);
+const parallel = Number(process.env
+  .usage_parallel
+  ?? 16);
+const rounds = Number(process.env
+  .usage_rounds
+  ?? 2);
 if (![runs, parallel, rounds].every(value => Number.isInteger(value) && value >= 1)) throw new Error('runs, parallel, and rounds must be positive whole numbers');
 const artifact = mkdtempSync(join(
   privateRoot,
@@ -56,7 +70,9 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+      .split(sep)[0]
+      ?? '')
   }
 );
 mkdirSync(
@@ -76,7 +92,8 @@ const bounded = ({ volumes, command }: { volumes: string[]; command: string[] })
 ],
   {
     encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024
+    maxBuffer: 64 * 1024
+      * 1024
   }
 );
 // The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
@@ -92,30 +109,43 @@ const measure = (label: string): void => {
     join(artifact, label + '-build.log'),
     (build.stdout ?? '') + (build.stderr ?? '')
   );
-  if (build.status !== 0) throw new Error('The test binary did not build for ' + label + '; inspect ' + artifact);
+  if (build.status !== 0) throw new Error('The test binary did not build for ' + label
+    + '; inspect '
+    + artifact);
   // Cargo names the executable it just built in its last "Executable" line.
   const binary = cargoLanguageTestExecutable(build.stderr ?? '');
   if (!binary) throw new Error('Cargo did not name the language test executable for ' + label);
   for (const test of tests) {
     const out = join(
       artifact,
-      label + '-' + test.split('::')[1]
+      label + '-'
+        + test.split('::')[1]
     );
     mkdirSync(
       join(out, 'runs'),
       { recursive: true }
     );
     // xargs replaces {} with the run number; a failed run leaves a marker beside its log.
-    const one = '/work/' + binary + ' ' + test + ' --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed';
+    const one = '/work/' + binary
+      + ' '
+      + test
+      + ' --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed';
     const loop = bounded({
       volumes: ['--volume', out + ':/out'],
-      command: ['bash', '-c', 'seq ' + runs + ' | xargs --max-procs=' + parallel + " -I{} bash -c '" + one + "'"]
+      command: ['bash', '-c', 'seq ' + runs
+        + ' | xargs --max-procs='
+        + parallel
+        + " -I{} bash -c '"
+        + one
+        + "'"]
     });
     if (loop.error) throw loop.error;
     const failed = readdirSync(join(
       out,
       'runs'
-    )).filter(name => name.endsWith('.failed')).map(name => name.slice(
+    ))
+      .filter(name => name.endsWith('.failed'))
+      .map(name => name.slice(
       0,
       -7
     ));
@@ -139,7 +169,9 @@ const measure = (label: string): void => {
     const pressure = existsSync('/proc/pressure/io') ? readFileSync(
       '/proc/pressure/io',
       'utf8'
-    ).split('\n')[0] ?? '' : 'unavailable';
+    )
+      .split('\n')[0]
+      ?? '' : 'unavailable';
     results.push({
       label,
       test,
@@ -165,7 +197,8 @@ const replaceOne = ({ text, before, after }: { text: string; before: string; aft
   return text.slice(
     0,
     start
-  ) + after + text.slice(start + before.length);
+  ) + after
+    + text.slice(start + before.length);
 };
 // The shutdown as it was: a fixed 50 ms pause inside the worker's runtime, and no reaping after it.
 const worker = join(
@@ -202,16 +235,25 @@ try {
   worker,
   current
 ); }
-const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number => results.filter(item => item.label.startsWith(prefix) && item.test === test).reduce(
+const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number => results.filter(item => item.label.startsWith(prefix) && item.test === test)
+  .reduce(
   (sum, item) => sum + item[kind],
   0
 );
 for (const test of tests) {
-  for (const variant of ['fixed-pause', 'reaping']) console.log(test + ' with ' + variant + ', of ' + runs * rounds + ' runs: ' + (['zombie', 'running', 'other'] as const).map(kind => total({
+  for (const variant of ['fixed-pause', 'reaping']) console.log(test
+    + ' with '
+    + variant
+    + ', of '
+    + runs
+      * rounds
+    + ' runs: '
+    + (['zombie', 'running', 'other'] as const).map(kind => total({
     prefix: variant,
     test,
     kind
-  }) + ' ' + kind).join(', '));
+  }) + ' ' + kind)
+      .join(', '));
 }
 console.log('Language reap rates: ' + join(
   artifact,

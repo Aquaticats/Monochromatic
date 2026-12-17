@@ -43,7 +43,8 @@ writeFileSync(
   fixture,
   '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Disposable find reference</title><pre id="sample"></pre>'
 );
-const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('AGENT_BROWSER_')));
+const environment = Object.fromEntries(Object.entries(process.env)
+  .filter(([key]) => !key.startsWith('AGENT_BROWSER_')));
 const options = ['--config', config, '--namespace', basename(directory), '--session', basename(directory), '--profile', profile, '--headed', 'false', '--no-webmcp', '--engine', 'chrome', '--json'];
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
 interface FindRow { name: string; text: string; query: string; found: boolean; selected: string; startUtf16: number; endUtf16: number }
@@ -55,7 +56,8 @@ const call = (args: readonly string[]): { result?: FindOutput } => {
     {
       env: environment,
       encoding: 'utf8',
-      maxBuffer: 4 * 1024 * 1024
+      maxBuffer: 4 * 1024
+        * 1024
     }
   );
   const result = JSON.parse(output);
@@ -210,7 +212,8 @@ const cases = [
   },
 ];
 try {
-  call(['open', pathToFileURL(fixture).href]);
+  call(['open', pathToFileURL(fixture)
+    .href]);
   const script = `(() => {
     if (typeof window.find !== 'function') throw new Error('This browser does not expose Window.find');
     const sample = document.querySelector('#sample');
@@ -235,16 +238,19 @@ try {
   );
   const result = (output.result ?? output) as FindOutput;
   const rowNamed = (name: string): FindRow => {
-    const row = result.results.find(item => item.name === name);
+    const row = result.results
+      .find(item => item.name === name);
     if (row === undefined) throw new Error('The browser reported no result for ' + name);
     return row;
   };
   assert.equal(
-    rowNamed('positive-literal').found,
+    rowNamed('positive-literal')
+      .found,
     true
   );
   assert.equal(
-    rowNamed('negative-literal').found,
+    rowNamed('negative-literal')
+      .found,
     false
   );
   console.log(JSON.stringify(

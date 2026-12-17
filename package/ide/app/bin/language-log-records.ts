@@ -175,7 +175,9 @@ const SERVER_STANDARD_ERROR = ' err <- "';
  @returns whether the character is a line terminator
  */
 function isLineTerminator(codeUnit: number): boolean {
-  return (codeUnit === 0x000a) || (codeUnit === 0x000d) || (codeUnit === 0x2028) || (codeUnit === 0x2029);
+  return (codeUnit === 0x000a) || (codeUnit === 0x000d)
+    || (codeUnit === 0x2028)
+    || (codeUnit === 0x2029);
 }
 
 /**
@@ -286,7 +288,8 @@ export function isMootErrorAnswer(line: string): boolean {
     const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
     const digit = afterWording.slice(0, 1);
     if ((digit !== '0') && (digit !== '1')) return false;
-    return afterWording.slice(1).startsWith(MOOT_ERROR_ANSWER_REST);
+    return afterWording.slice(1)
+      .startsWith(MOOT_ERROR_ANSWER_REST);
   }
   );
 }

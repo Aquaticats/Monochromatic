@@ -56,7 +56,8 @@ export function hasProjectAuthorsCopyrightLine(text: string): boolean {
     if (text.slice(
       afterLabel,
       lineEnd
-    ).includes(projectAuthors)) return true;
+    )
+      .includes(projectAuthors)) return true;
   }
   return false;
 }

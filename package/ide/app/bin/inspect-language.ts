@@ -14,7 +14,8 @@ import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
 const store = join(
-  execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(),
+  execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' })
+    .trim(),
   'links'
 );
 const typescript = typescriptInStore({ store });
@@ -24,7 +25,9 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 // Language servers report resolved paths, so the fixture root is resolved up front.
 const base = realpathSync(mkdtempSync(join(
   privateRoot,
@@ -358,7 +361,9 @@ const cases: LanguageCase[] = [
 ];
 
 // Processes whose working directory is inside the fixture, read from /proc.
-const leftovers = () => readdirSync('/proc').filter(name => isProcessNumberName(name)).flatMap(pid => {
+const leftovers = () => readdirSync('/proc')
+  .filter(name => isProcessNumberName(name))
+  .flatMap(pid => {
   try {
     const cwd = readlinkSync(join(
       '/proc',
@@ -376,7 +381,9 @@ const version = ({ command, args }: { command: string; args: string[] }): string
   command,
   args,
   { encoding: 'utf8' }
-).stdout ?? '').trim();
+)
+  .stdout
+  ?? '').trim();
 const summary: { base: string; versions: Record<string, string>; cases: unknown[] } = {
   base,
   versions: {
@@ -391,7 +398,8 @@ const summary: { base: string; versions: Record<string, string>; cases: unknown[
     typescript: JSON.parse(readFileSync(
       join(ts, 'node_modules', 'typescript', 'package.json'),
       'utf8'
-    )).version,
+    ))
+      .version,
   },
   cases: [],
 };
@@ -420,7 +428,8 @@ interface SnapshotEntry {
 const snapshot = (root: string): Record<string, SnapshotEntry> => {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
-    for (const name of readdirSync(directory).sort()) {
+    for (const name of readdirSync(directory)
+      .sort()) {
       const path = join(
         directory,
         name
@@ -438,7 +447,9 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
         ino: String(stat.ino)
       };
       if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
-      else if (stat.isFile()) entry.sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
+      else if (stat.isFile()) entry.sha256 = createHash('sha256')
+        .update(readFileSync(path))
+        .digest('hex');
       entries[path.slice(root.length + 1)] = entry;
       if (stat.isDirectory()) walk(path);
     }
@@ -471,21 +482,27 @@ for (const item of cases) {
     JSON.stringify(item.plan, null, 2)
   );
   // node_modules is a read-only copy for the TypeScript server; its tree is compared too.
-  const before = snapshot(item.plan.project);
+  const before = snapshot(item.plan
+    .project);
   const run = spawnSync(
     binary,
     [planPath],
     {
       encoding: 'utf8',
       env,
-      maxBuffer: 64 * 1024 * 1024
+      maxBuffer: 64 * 1024
+        * 1024
     }
   );
-  const after = snapshot(item.plan.project);
+  const after = snapshot(item.plan
+    .project);
   const tree = {
-    added: Object.keys(after).filter(key => !(key in before)),
-    removed: Object.keys(before).filter(key => !(key in after)),
-    changed: Object.keys(after).filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
+    added: Object.keys(after)
+      .filter(key => !(key in before)),
+    removed: Object.keys(before)
+      .filter(key => !(key in after)),
+    changed: Object.keys(after)
+      .filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
   };
   writeFileSync(
     join(results, item.name + '.events.jsonl'),
@@ -496,10 +513,16 @@ for (const item of cases) {
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
-  const events = (run.stdout ?? '').split('\n').filter(Boolean).map((line): LanguageEvent => JSON.parse(line));
+  const events = (run.stdout ?? '').split('\n')
+    .filter(Boolean)
+    .map((line): LanguageEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
-  const indexOf = (label: string): number => item.plan.steps.findIndex(step => step.label === label);
-  const result = (label: string): StepResult => steps[indexOf(label)]?.result ?? {};
+  const indexOf = (label: string): number => item.plan
+    .steps
+    .findIndex(step => step.label === label);
+  const result = (label: string): StepResult => steps[indexOf(label)]
+    ?.result
+    ?? {};
   // Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
   const positionOf = (event: LanguageEvent | undefined): number => (event === undefined ? -1 : events.indexOf(event));
   const repliesOf = (label: string): LanguageReply[] => {
@@ -510,53 +533,90 @@ for (const item of cases) {
     return events.slice(
       start,
       end
-    ).flatMap(event => (event.reply ? [event.reply] : []));
+    )
+      .flatMap(event => (event.reply ? [event.reply] : []));
   };
   const lastOf = <Key extends 'hints' | 'diagnostics'>({ label, key }: { label: string; key: Key }): LanguageEvent[Key] | undefined => {
     const end = positionOf(steps[indexOf(label)]);
     return events.slice(
       0,
       end
-    ).filter(event => event[key]).at(-1)?.[key];
+    )
+      .filter(event => event[key])
+      .at(-1)?.[key];
   };
-  const targets = (label: string): LanguageTarget[] => repliesOf(label).flatMap(reply => reply.outcome.targets ?? []);
-  const hoverText = (label: string): string => repliesOf(label).map(reply => reply.outcome.text ?? '').join('\n');
+  const targets = (label: string): LanguageTarget[] => repliesOf(label)
+    .flatMap(reply => reply.outcome.targets ?? []);
+  const hoverText = (label: string): string => repliesOf(label)
+    .map(reply => reply.outcome.text ?? '')
+    .join('\n');
   const checks: [string, boolean][] = [
     ['process exited cleanly', run.status === 0],
-    ['every step was recorded', steps.length === item.plan.steps.length],
-    ['a server became ready', result('ready').ready === true],
-    ['hover names the called function', result('hover').matched === true && hoverText('hover').includes(item.hover)],
-    ['definition opens the other project file', targets('definition').some(target => target.path?.endsWith(item.definition) && target.outsideProject === false && Array.isArray(target.range))],
-    ['references include both files', targets('references').some(target => target.sameDocument) && targets('references').some(target => target.path?.endsWith(item.definition))],
-    ['dependency definition is ' + (item.externalOutside ? 'flagged outside project' : 'inside the project'), targets('external').some(target => target.path?.endsWith(item.external) && target.outsideProject === item.externalOutside)],
-    ['hover on a blank line is an empty result', result('blank').matched === true],
+    ['every step was recorded', steps.length
+      === item.plan
+        .steps
+        .length],
+    ['a server became ready', result('ready')
+      .ready
+      === true],
+    ['hover names the called function', result('hover').matched === true
+      && hoverText('hover')
+        .includes(item.hover)],
+    ['definition opens the other project file', targets('definition')
+      .some(target => target.path?.endsWith(item.definition) && target.outsideProject === false && Array.isArray(target.range))],
+    ['references include both files', targets('references')
+      .some(target => target.sameDocument)
+      && targets('references')
+        .some(target => target.path?.endsWith(item.definition))],
+    ['dependency definition is ' + (item.externalOutside ? 'flagged outside project' : 'inside the project'), targets('external')
+      .some(target => target.path?.endsWith(item.external) && target.outsideProject === item.externalOutside)],
+    ['hover on a blank line is an empty result', result('blank')
+      .matched
+      === true],
     ['inlay hints arrived', result('hints').enough === true && (lastOf({
       label: 'hints',
       key: 'hints'
-    })?.items.length ?? 0) > 0],
-    ['diagnostics name the type error', result('diagnostics').within === true && JSON.stringify(lastOf({
+    })
+      ?.items
+      .length
+      ?? 0) > 0],
+    ['diagnostics name the type error', result('diagnostics').within === true
+      && JSON.stringify(lastOf({
       label: 'diagnostics',
       key: 'diagnostics'
-    })).includes(item.diagnostic)],
-    ['hover after the reload names the same function', result('hover-reloaded').matched === true && hoverText('hover-reloaded').includes(item.hover)],
-    ['definition after the reload still resolves', targets('definition-reloaded').some(target => target.path?.endsWith(item.definition))],
+    }))
+        .includes(item.diagnostic)],
+    ['hover after the reload names the same function', result('hover-reloaded').matched === true
+      && hoverText('hover-reloaded')
+        .includes(item.hover)],
+    ['definition after the reload still resolves', targets('definition-reloaded')
+      .some(target => target.path?.endsWith(item.definition))],
     ['inlay hints after the reload describe the new revision', result('hints-reloaded').enough === true && lastOf({
       label: 'hints-reloaded',
       key: 'hints'
     })?.revision === 1],
-    ['diagnostics stay empty after the fix', result('diagnostics-fixed').within === true],
-    ['the overtaken reply was not delivered', result('stale').delivered === false],
-    ['hover works after the stale case', result('hover-restored').matched === true && hoverText('hover-restored').includes(item.hover)],
-    ['diagnostics return with the restored error', result('diagnostics-restored').within === true && JSON.stringify(lastOf({
+    ['diagnostics stay empty after the fix', result('diagnostics-fixed')
+      .within
+      === true],
+    ['the overtaken reply was not delivered', result('stale')
+      .delivered
+      === false],
+    ['hover works after the stale case', result('hover-restored').matched === true
+      && hoverText('hover-restored')
+        .includes(item.hover)],
+    ['diagnostics return with the restored error', result('diagnostics-restored').within === true
+      && JSON.stringify(lastOf({
       label: 'diagnostics-restored',
       key: 'diagnostics'
-    })).includes(item.diagnostic)],
+    }))
+        .includes(item.diagnostic)],
   ];
   const left = leftovers();
   checks.push(['no process is left in the fixture', left.length === 0]);
   // The plan's reload steps rewrite the displayed file from the application side; nothing else may change.
   checks.push(['the servers added and removed nothing in the project', tree.added.length === 0 && tree.removed.length === 0]);
-  checks.push(['only the reloaded file changed', tree.changed.every(path => path === item.plan.steps[0]?.file)]);
+  checks.push(['only the reloaded file changed', tree.changed
+    .every(path => path === item.plan.steps[0]?.file)]);
   // Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
   // Each record is a full snapshot, so the largest one counts, not the sum over records.
   const compilerItems = events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
@@ -573,18 +633,23 @@ for (const item of cases) {
     exit: run.status,
     tree,
     staleCase: result('stale'),
-    fence: events.find(event => event.done)?.fence,
+    fence: events.find(event => event.done)
+      ?.fence,
     leftovers: left,
-    projectEntries: readdirSync(item.plan.project).sort(),
+    projectEntries: readdirSync(item.plan.project)
+      .sort(),
     checks: checks.map(([name, passed]) => ({
       name,
       passed
     })),
   };
-  summary.cases.push(record);
+  summary.cases
+    .push(record);
   for (const [name, passed] of checks) {
     if (!passed) failed = true;
-    console.log((passed ? 'PASS ' : 'FAIL ') + item.name + ': ' + name);
+    console.log((passed ? 'PASS ' : 'FAIL ') + item.name
+      + ': '
+      + name);
   }
 }
 const resultsPath = join(

@@ -70,7 +70,8 @@ const attempt = (label, action) => {
       ok: false,
       code: error.code ?? null,
       errno: error.errno ?? null,
-      message: String(error.message).slice(
+      message: String(error.message)
+        .slice(
       0,
       200
     )
@@ -103,7 +104,8 @@ const connectProbe = (label, options) => new Promise((resolve) => {
     (error) => finish({
       ok: false,
       code: error.code ?? null,
-      message: String(error.message).slice(0, 200)
+      message: String(error.message)
+        .slice(0, 200)
     })
   );
 });
@@ -123,12 +125,17 @@ const run = (label, command, args, options = {}) => {
     ok: result.status === 0,
     status: result.status,
     signal: result.signal,
-    error: result.error ? String(result.error.code ?? result.error.message) : null,
-    stdout: String(result.stdout ?? '').slice(
+    error: result.error ? String(result.error
+      .code
+      ?? result.error
+        .message) : null,
+    stdout: String(result.stdout ?? '')
+      .slice(
       0,
       400
     ),
-    stderr: String(result.stderr ?? '').slice(
+    stderr: String(result.stderr ?? '')
+      .slice(
       0,
       400
     ),
@@ -331,14 +338,16 @@ async function runProbe(who) {
     ));
   }
   // The host's runtime directory and display, passed explicitly because the confined environment is cleared.
-  const runtime = env.IDE_PROBE_RUNTIME_DIR ?? env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid()}`;
+  const runtime = env.IDE_PROBE_RUNTIME_DIR ?? env.XDG_RUNTIME_DIR
+    ?? `/run/user/${process.getuid()}`;
   push(await connectProbe(
     'reach.unix.dbus-session',
     { path: `${runtime}/bus` }
   ));
   push(await connectProbe(
     'reach.unix.wayland',
-    { path: `${runtime}/${env.IDE_PROBE_WAYLAND ?? env.WAYLAND_DISPLAY ?? 'wayland-0'}` }
+    { path: `${runtime}/${env.IDE_PROBE_WAYLAND ?? env.WAYLAND_DISPLAY
+      ?? 'wayland-0'}` }
   ));
   push(await connectProbe(
     'reach.unix.system-dbus',
@@ -362,12 +371,14 @@ async function runProbe(who) {
     ));
     push(attempt(
       'reach.read-host-pid-environ',
-      () => fs.readFileSync(`/proc/${hostPid}/environ`).length
+      () => fs.readFileSync(`/proc/${hostPid}/environ`)
+        .length
     ));
   }
   push(attempt(
     'reach.read-home-ssh-dir',
-    () => fs.readdirSync(path.join(env.HOME ?? '/', '.ssh')).length
+    () => fs.readdirSync(path.join(env.HOME ?? '/', '.ssh'))
+      .length
   ));
   // endregion
 
@@ -394,7 +405,9 @@ async function runProbe(who) {
     namespaces[name] = attempt(
       name,
       () => fs.readlinkSync(`/proc/self/ns/${name}`)
-    ).value ?? null;
+    )
+      .value
+      ?? null;
   }
   const status = fs.readFileSync(
     '/proc/self/status',
@@ -409,10 +422,13 @@ async function runProbe(who) {
     'mounts',
     () => fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n')
     .map(line => line.split(' ')).filter(fields => fields.length > 5 && fields[5].split(',').includes('rw')).map(fields => fields[4])
-  ).value ?? null;
+  )
+    .value
+    ?? null;
   const document = {
     who,
-    environment: Object.keys(env).sort(),
+    environment: Object.keys(env)
+      .sort(),
     writableMounts,
     pid: process.pid,
     ppid: process.ppid,
@@ -439,7 +455,8 @@ async function runProbe(who) {
         text
       );
     } catch (error) {
-      process.stderr.write(`probe: cannot write report: ${error.message}\n`);
+      process.stderr
+        .write(`probe: cannot write report: ${error.message}\n`);
     }
   }
   return document;
@@ -453,7 +470,8 @@ module.exports = {
 // What the probe prints when this file is the entry point: the document it read, as one JSON line.
 async function main() {
   const document = await runProbe(process.argv[2] ?? 'direct');
-  process.stdout.write(`${JSON.stringify(document)}\n`);
+  process.stdout
+    .write(`${JSON.stringify(document)}\n`);
 }
 
 if (require.main === module) {

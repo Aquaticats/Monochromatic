@@ -35,28 +35,40 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const disposable = ({ value, what }: { value: string; what: string }): string => {
   const resolved = realpathSync(value);
-  if (!resolved.startsWith(realpathSync(privateRoot) + sep) || !statSync(resolved).isDirectory()) throw new Error(what + ' must be a disposable directory below ' + privateRoot);
+  if (!resolved.startsWith(realpathSync(privateRoot) + sep) || !statSync(resolved)
+    .isDirectory()) throw new Error(what + ' must be a disposable directory below '
+    + privateRoot);
   return resolved;
 };
-if (!process.env.usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (!process.env
+  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = disposable({
-  value: process.env.usage_cache,
+  value: process.env
+    .usage_cache,
   what: 'Target cache'
 });
-const cargoHome = process.env.usage_cargo ? disposable({
-  value: process.env.usage_cargo,
+const cargoHome = process.env
+  .usage_cargo ? disposable({
+  value: process.env
+    .usage_cargo,
   what: 'Cargo home copy'
 }) : 'ide-cargo';
-const seconds = Number(process.env.usage_seconds ?? 30);
+const seconds = Number(process.env
+  .usage_seconds
+  ?? 30);
 if (!Number.isInteger(seconds) || seconds < 5) throw new Error('seconds must be a whole number of at least 5');
 const origin = process.cwd();
 // Memory-backed storage for the live session files (see `session`).
 const TMPFS_MAGIC = 0x01021994;
-const liveRoot = process.env.XDG_RUNTIME_DIR;
-if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0 || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
+const liveRoot = process.env
+  .XDG_RUNTIME_DIR;
+if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0
+  || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
 demandCurrentCompositor();
 const artifact = mkdtempSync(join(
   privateRoot,
@@ -79,7 +91,9 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+      .split(sep)[0]
+      ?? '')
   }
 );
 mkdirSync(
@@ -91,10 +105,14 @@ bringWhatTheBuildEmbeds({
   cache,
   profile: 'debug'
 });
-console.log('LOG_STALL_ARTIFACT=' + artifact + ' load=' + readFileSync(
+console.log('LOG_STALL_ARTIFACT='
+  + artifact
+  + ' load='
+  + readFileSync(
   '/proc/loadavg',
   'utf8'
-).trim());
+)
+    .trim());
 
 // region builds
 const build = (label: string): string => {
@@ -109,15 +127,19 @@ const build = (label: string): string => {
   ],
     {
       encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024
+      maxBuffer: 64 * 1024
+        * 1024
     }
   );
   writeFileSync(
-    join(artifact, 'build-' + label + '.log'),
+    join(artifact, 'build-' + label
+      + '.log'),
     (result.stdout ?? '') + (result.stderr ?? '')
   );
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error('Build ' + label + ' failed; inspect ' + artifact);
+  if (result.status !== 0) throw new Error('Build ' + label
+    + ' failed; inspect '
+    + artifact);
   const binary = join(
     artifact,
     'ide-' + label
@@ -138,7 +160,8 @@ const replaceOne = ({ text, before, after }: { text: string; before: string; aft
   return text.slice(
     0,
     start
-  ) + after + text.slice(start + before.length);
+  ) + after
+    + text.slice(start + before.length);
 };
 const nativePath = join(
   source,
@@ -205,7 +228,9 @@ const file = join(
 );
 writeFileSync(
   file,
-  Array.from({ length: 400 }, (_, index) => 'line ' + index + ' of a file whose caret moves while the log is not read').join('\n') + '\n'
+  Array.from({ length: 400 }, (_, index) => 'line ' + index + ' of a file whose caret moves while the log is not read')
+    .join('\n')
+    + '\n'
 );
 const fontConfig = join(
   artifact,
@@ -255,7 +280,8 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
       'data',
       bound
     );
-    return String(response).trim();
+    return String(response)
+      .trim();
   } finally {
     socket.destroy();
   }
@@ -267,11 +293,14 @@ const pictureHash = async ({ socketPath, path }: { socketPath: string; path: str
     line: 'screenshot ' + path
   });
   if (!response.startsWith('ok')) throw new Error('screenshot was refused: ' + response);
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
+  return createHash('sha256')
+    .update(readFileSync(path))
+    .digest('hex');
 };
 
 // The longest distance between two neighbouring edges, or null when there are fewer than two.
-const longestGap = (edges: number[]): number | null => (edges.length > 1 ? Math.max(...edges.slice(1).map((at, index) => at - (edges[index] ?? at))) : null);
+const longestGap = (edges: number[]): number | null => (edges.length > 1 ? Math.max(...edges.slice(1)
+  .map((at, index) => at - (edges[index] ?? at))) : null);
 
 const session = async (variant: Variant): Promise<Variant> => {
   const directory = join(
@@ -283,7 +312,8 @@ const session = async (variant: Variant): Promise<Variant> => {
   // would stall the compositor's own logging and blur what is measured. They are copied to the artifact after.
   const live = mkdtempSync(join(
     liveRoot,
-    'ide-log-stall-' + variant.name + '-'
+    'ide-log-stall-' + variant.name
+      + '-'
   ));
   const fifo = join(
     live,
@@ -292,7 +322,9 @@ const session = async (variant: Variant): Promise<Variant> => {
   if (spawnSync(
     'mkfifo',
     ['--mode=600', fifo]
-  ).status !== 0) throw new Error('mkfifo failed for ' + fifo);
+  )
+    .status
+    !== 0) throw new Error('mkfifo failed for ' + fifo);
   // Opened for reading and writing so the open does not wait for a writer; nothing is read until the drain.
   const unread = openSync(
     fifo,
@@ -367,7 +399,8 @@ const session = async (variant: Variant): Promise<Variant> => {
     const ready = performance.now() + 120000;
     variant.windowShown = false;
     while (performance.now() < ready) {
-      if (host.exitCode !== null) throw new Error(variant.name + ': the compositor exited early; inspect ' + directory);
+      if (host.exitCode !== null) throw new Error(variant.name + ': the compositor exited early; inspect '
+        + directory);
       try {
         const windows = await control({
           socketPath,
@@ -388,7 +421,8 @@ const session = async (variant: Variant): Promise<Variant> => {
     }
     variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
     // Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
-    const end = performance.now() + seconds * 1000;
+    const end = performance.now() + seconds
+      * 1000;
     measuredFrom = Date.now();
     let down = true;
     const typing = (async () => {
@@ -398,7 +432,8 @@ const session = async (variant: Variant): Promise<Variant> => {
           line: 'key ' + (down ? 'down' : 'up')
         });
         if (response.startsWith('ok')) keys += 1;
-        if (keys % 40 === 0) down = !down;
+        if (keys % 40
+          === 0) down = !down;
         await wait(50);
       }
     })();
@@ -446,7 +481,8 @@ const session = async (variant: Variant): Promise<Variant> => {
           0,
           buffer.length,
           null
-        ); } catch (error) { if (error instanceof Error && 'code' in error && error.code === 'EAGAIN') return; throw error; }
+        ); } catch (error) { if (error instanceof Error && 'code' in error
+          && error.code === 'EAGAIN') return; throw error; }
         if (count === 0) return;
         drained.push(Buffer.from(buffer.subarray(
           0,
@@ -498,12 +534,17 @@ const session = async (variant: Variant): Promise<Variant> => {
       'pgrep',
       ['--full', 'monochromatic-nested-wayland-session-' + host.pid + '-'],
       { encoding: 'utf8' }
-    ).stdout.trim().split('\n').filter(Boolean);
+    )
+      .stdout
+      .trim()
+      .split('\n')
+      .filter(Boolean);
     for (const pid of variant.leftovers) spawnSync(
       'kill',
       [pid]
     );
-    const text = withoutColourSequences(Buffer.concat(drained).toString());
+    const text = withoutColourSequences(Buffer.concat(drained)
+      .toString());
     writeFileSync(
       join(directory, 'ide-log-drained.log'),
       text
@@ -519,17 +560,22 @@ const session = async (variant: Variant): Promise<Variant> => {
         force: true
       }
     );
-    variant.drainedBytes = Buffer.concat(drained).length;
+    variant.drainedBytes = Buffer.concat(drained)
+      .length;
     variant.forcedByCompositor = readFileSync(
       join(directory, 'compositor.log'),
       'utf8'
-    ).includes('forcing shutdown');
+    )
+      .includes('forcing shutdown');
     // The IDE stamps each key it handles on the window's thread; the longest pause between two of them inside
     // the measured interval is the window's own account of how long it could not handle input.
-    const handled = text.split('\n').filter(line => line.includes('monochromatic_ide::native::input:')).map(line => Date.parse(line.slice(
+    const handled = text.split('\n')
+      .filter(line => line.includes('monochromatic_ide::native::input:'))
+      .map(line => Date.parse(line.slice(
       0,
       27
-    ))).filter(at => at >= (measuredFrom ?? Infinity) && at <= (measuredTo ?? -Infinity));
+    )))
+      .filter(at => at >= (measuredFrom ?? Infinity) && at <= (measuredTo ?? -Infinity));
     variant.keysHandled = handled.length;
     variant.measured = measuredFrom === undefined || measuredTo === undefined ? null : {
       from: new Date(measuredFrom).toISOString(),
@@ -539,7 +585,9 @@ const session = async (variant: Variant): Promise<Variant> => {
     const edges = measuredFrom === undefined || measuredTo === undefined ? [] : [measuredFrom, ...handled, measuredTo];
     variant.longestInputPauseMs = longestGap(edges);
     variant.probes = probes;
-    variant.gapWarnings = text.split('\n').filter(line => line.includes('were not written because the log output did not accept them')).map(line => line.slice(
+    variant.gapWarnings = text.split('\n')
+      .filter(line => line.includes('were not written because the log output did not accept them'))
+      .map(line => line.slice(
       0,
       220
     ));
@@ -575,16 +623,31 @@ if (current === undefined || synchronous === undefined) throw new Error('The che
 // stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
 // moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
 // so a stall needs 5 s, and slower answers are recorded in results.json but do not decide the check.
-const describe = (item: Variant): string => item.keysHandled + ' keys handled, longest pause ' + item.longestInputPauseMs + ' ms; window shown: ' + item.windowShown;
-const describePicture = (item: Variant): string => !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : item.pictureChanges + ' picture changes in ' + item.photographs + ' photographs, longest still ' + item.longestStillMs + ' ms';
-const stalled = (item: Variant): boolean => !item.windowShown || item.keysHandled === 0 || (item.longestInputPauseMs ?? 0) >= 5000;
-const stillPicture = (item: Variant): boolean => !item.windowShown || item.longestStillMs === null || (item.longestStillMs ?? 0) >= 5000;
+const describe = (item: Variant): string => item.keysHandled + ' keys handled, longest pause '
+  + item.longestInputPauseMs
+  + ' ms; window shown: '
+  + item.windowShown;
+const describePicture = (item: Variant): string => !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : item.pictureChanges + ' picture changes in '
+  + item.photographs
+  + ' photographs, longest still '
+  + item.longestStillMs
+  + ' ms';
+const stalled = (item: Variant): boolean => !item.windowShown || item.keysHandled === 0
+  || (item.longestInputPauseMs ?? 0) >= 5000;
+const stillPicture = (item: Variant): boolean => !item.windowShown || item.longestStillMs === null
+  || (item.longestStillMs ?? 0) >= 5000;
 const checks: [string, boolean][] = [
-  ['with the background writer, the window kept handling input (' + describe(current) + ')', !stalled(current)],
-  ['with the background writer, the picture kept changing (' + describePicture(current) + ')', !stillPicture(current)],
-  ['with the synchronous writer, the window stopped handling input (' + describe(synchronous) + ')', stalled(synchronous)],
-  ['with the synchronous writer, the picture stood still (' + describePicture(synchronous) + ')', stillPicture(synchronous)],
-  ['no process the compositor started outlived it', results.every(item => item.leftovers?.length === 0)],
+  ['with the background writer, the window kept handling input (' + describe(current)
+    + ')', !stalled(current)],
+  ['with the background writer, the picture kept changing (' + describePicture(current)
+    + ')', !stillPicture(current)],
+  ['with the synchronous writer, the window stopped handling input (' + describe(synchronous)
+    + ')', stalled(synchronous)],
+  ['with the synchronous writer, the picture stood still (' + describePicture(synchronous)
+    + ')', stillPicture(synchronous)],
+  ['no process the compositor started outlived it', results.every(item => item.leftovers
+    ?.length
+    === 0)],
 ];
 for (const [check, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + check);
 const resultsPath = join(
@@ -594,7 +657,8 @@ const resultsPath = join(
 writeFileSync(
   resultsPath,
   JSON.stringify({
-    load: readFileSync('/proc/loadavg', 'utf8').trim(),
+    load: readFileSync('/proc/loadavg', 'utf8')
+      .trim(),
     results,
     checks
   }, null, 2)

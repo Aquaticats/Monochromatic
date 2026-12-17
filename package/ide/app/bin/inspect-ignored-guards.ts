@@ -72,7 +72,8 @@ cpSync(
       origin,
       path
     )
-      .split(sep)[0] ?? '')
+      .split(sep)[0]
+      ?? '')
   }
 );
 mkdirSync(
@@ -570,11 +571,13 @@ function run({
   if (result.error) throw result.error;
   const failedAsExpected = (result.status !== 0) && output.includes(item.test
     .split('::')
-    .at(-1) ?? '')
+    .at(-1)
+    ?? '')
     && output.includes(item.failure);
   const passedAsExpected = (result.status === 0) && output.includes(item.test
     .split('::')
-    .at(-1) ?? '')
+    .at(-1)
+    ?? '')
     && /1 (?:test|passed)/.test(output);
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   const line = output.split('\n')

@@ -19,7 +19,8 @@ export type StopSignal = 'SIGINT' | 'SIGTERM';
 export function stopForSignal({ signal, cleanUp }: { readonly signal: StopSignal; readonly cleanUp: () => void }): never {
   cleanUp();
   process.exitCode = signal === 'SIGINT' ? 130 : 143;
-  throw new Error('stopped by ' + signal + '; the stress containers were removed');
+  throw new Error('stopped by ' + signal
+    + '; the stress containers were removed');
 }
 
 /**

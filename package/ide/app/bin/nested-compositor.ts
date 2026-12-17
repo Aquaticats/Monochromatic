@@ -42,7 +42,8 @@ export const oldestCompositor: readonly [number, number, number] = [0, 4, 0];
  @returns the three numbers, or null when the text holds no such run
  */
 export function readVersion(text: string): [number, number, number] | null {
-  const isDigit = (index: number): boolean => index < text.length && text.charCodeAt(index) >= 48 && text.charCodeAt(index) <= 57;
+  const isDigit = (index: number): boolean => index < text.length && text.charCodeAt(index) >= 48
+    && text.charCodeAt(index) <= 57;
   const runEnd = (from: number): number => {
     let end = from;
     while (isDigit(end)) end += 1;
@@ -59,7 +60,9 @@ export function readVersion(text: string): [number, number, number] | null {
     const minorEnd = runEnd(minorStart);
     const patchStart = minorEnd + 1;
     const patchEnd = runEnd(patchStart);
-    if (text[majorEnd] === '.' && minorEnd > minorStart && text[minorEnd] === '.' && patchEnd > patchStart) {
+    if (text[majorEnd] === '.' && minorEnd > minorStart
+      && text[minorEnd] === '.'
+      && patchEnd > patchStart) {
       return [Number(text.slice(
         start,
         majorEnd
@@ -88,18 +91,27 @@ export function demandCurrentCompositor(): void {
     { encoding: 'utf8' }
   );
   if (result.error) {
-    throw new Error('The nested compositor is not on PATH (' + result.error.message + '). Run `mise run chromapm:install`'
+    throw new Error('The nested compositor is not on PATH ('
+      + result.error
+        .message
+      + '). Run `mise run chromapm:install`'
       + ' so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through `mise run`.');
   }
   const version = readVersion(result.stdout);
-  if (version === null) throw new Error('Could not read a version from `' + compositor + ' --version` (status ' + result.status + '): '
-      + result.stdout + result.stderr);
+  if (version === null) throw new Error('Could not read a version from `' + compositor
+    + ' --version` (status '
+    + result.status
+    + '): '
+    + result.stdout
+    + result.stderr);
   const older = oldestCompositor.reduce<boolean | null>(
     (verdict, part, index) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part),
     null
   );
   if (older === true) {
-    throw new Error('The nested compositor on PATH is ' + version.join('.') + ', older than ' + oldestCompositor.join('.')
+    throw new Error('The nested compositor on PATH is ' + version.join('.')
+      + ', older than '
+      + oldestCompositor.join('.')
       + '. Older builds open a visible window on the host desktop. Run `mise run chromapm:install` to provision the locked tool version.');
   }
 }
@@ -204,13 +216,17 @@ export function sweepSessionLeftovers({
   compositorProcess,
   application,
   project,
-  runtimeDirectory = process.env.XDG_RUNTIME_DIR,
+  runtimeDirectory = process.env
+    .XDG_RUNTIME_DIR,
 }: SessionLeftovers): string[] {
   if (runtimeDirectory === undefined || runtimeDirectory === '') throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
-  const prefix = compositorProcess === undefined ? undefined : 'monochromatic-nested-wayland-session-' + String(compositorProcess) + '-';
+  const prefix = compositorProcess === undefined ? undefined : 'monochromatic-nested-wayland-session-' + String(compositorProcess)
+    + '-';
   const directories = prefix === undefined || !existsSync(runtimeDirectory)
     ? []
-    : readdirSync(runtimeDirectory).filter(name => name.startsWith(prefix)).map(name => join(
+    : readdirSync(runtimeDirectory)
+      .filter(name => name.startsWith(prefix))
+      .map(name => join(
       runtimeDirectory,
       name
     ));
@@ -223,18 +239,21 @@ export function sweepSessionLeftovers({
     let exe: string;
     let command: string[];
     try {
-      exe = readlinkSync('/proc/' + entry + '/exe');
+      exe = readlinkSync('/proc/' + entry
+        + '/exe');
       command = readFileSync(
         '/proc/' + entry + '/cmdline',
         'utf8'
-      ).split('\0');
+      )
+        .split('\0');
     } catch { continue; }
     const parts = command.filter(Boolean);
     const busProcess = directories.some(directory => parts.some(part => part.includes(directory + sep)));
     const hostedApplication = exe === canonicalApplication
       && (canonicalProject === undefined || parts.some(part => part === canonicalProject || part.startsWith(canonicalProject + sep)));
     if (!busProcess && !hostedApplication) continue;
-    found.push(parts.join(' ').slice(
+    found.push(parts.join(' ')
+      .slice(
       0,
       160
     ));

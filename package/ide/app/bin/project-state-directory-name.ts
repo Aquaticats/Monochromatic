@@ -63,7 +63,8 @@ export function projectStateDirectoryName(projectPath: string): string {
     keptFrom = index + 1;
   }
   kept.push(name.slice(keptFrom));
-  return kept.join('').slice(
+  return kept.join('')
+    .slice(
     0,
     NAME_LENGTH_LIMIT
   );

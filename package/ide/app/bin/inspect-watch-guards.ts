@@ -75,7 +75,8 @@ cpSync(
       origin,
       path
     )
-      .split(sep)[0] ?? '')
+      .split(sep)[0]
+      ?? '')
   }
 );
 mkdirSync(

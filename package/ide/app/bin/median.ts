@@ -22,6 +22,7 @@ export function median(values: readonly number[]): number | undefined {
   const sorted = [...values].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   // An odd-length list has one middle sample; an even-length list has two and their midpoint is the median.
-  if (sorted.length % 2 === 1) return sorted[middle];
+  if (sorted.length % 2
+    === 1) return sorted[middle];
   return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }

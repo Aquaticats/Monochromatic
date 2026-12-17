@@ -49,7 +49,8 @@ export function stepOutcome({ events, steps, label }: { readonly events: readonl
     events,
     steps,
     label
-  })?.result;
+  })
+    ?.result;
 }
 
 /**
@@ -64,5 +65,8 @@ export function readyFromEvents({ events, steps }: { readonly events: readonly S
     events,
     steps,
     label: 'ready'
-  })?.result?.ready === true;
+  })
+    ?.result
+    ?.ready
+    === true;
 }

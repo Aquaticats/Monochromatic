@@ -20,7 +20,13 @@ export interface DirectoryDifference {
  @returns true when all three lists are empty
  */
 export function isEmptyDirectoryDifference(difference: DirectoryDifference): boolean {
-  return difference.added.length + difference.removed.length + difference.changed.length === 0;
+  return difference.added
+    .length
+    + difference.removed
+      .length
+    + difference.changed
+      .length
+    === 0;
 }
 
 /**

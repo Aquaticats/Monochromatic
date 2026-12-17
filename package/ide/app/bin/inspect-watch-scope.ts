@@ -20,23 +20,33 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+if ((statSync(privateRoot)
+  .mode
+  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const disposable = ({ name, value }: { name: string; value: string | undefined }): string => {
   if (!value) throw new Error('Provide ' + name);
   const path = realpathSync(value);
-  if (!path.startsWith(realpathSync(privateRoot) + sep) || !statSync(path).isDirectory()) throw new Error(name + ' must be a disposable directory below ' + privateRoot);
+  if (!path.startsWith(realpathSync(privateRoot) + sep) || !statSync(path)
+    .isDirectory()) throw new Error(name + ' must be a disposable directory below '
+    + privateRoot);
   return path;
 };
 const caches = {
-  shipped: disposable({ name: 'the shipped-scope target cache', value: process.env.usage_cache }),
-  viewport: disposable({ name: 'the viewport-scope target cache', value: process.env.usage_viewport_cache })
+  shipped: disposable({ name: 'the shipped-scope target cache', value: process.env
+    .usage_cache }),
+  viewport: disposable({ name: 'the viewport-scope target cache', value: process.env
+    .usage_viewport_cache })
 };
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
-const cargoHome = process.env.usage_cargo ? disposable({
+const cargoHome = process.env
+  .usage_cargo ? disposable({
   name: 'the Cargo home copy',
-  value: process.env.usage_cargo
+  value: process.env
+    .usage_cargo
 }) : 'ide-cargo';
-const runs = Number(process.env.usage_runs ?? '3');
+const runs = Number(process.env
+  .usage_runs
+  ?? '3');
 if (!Number.isInteger(runs) || runs < 1) throw new Error('runs must be a positive integer');
 
 const origin = process.cwd();
@@ -55,7 +65,9 @@ const copy = (name: string): string => {
     target,
     {
       recursive: true,
-      filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+      filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+        .split(sep)[0]
+        ?? '')
     }
   );
   mkdirSync(
@@ -77,10 +89,13 @@ const replaceOne = ({ path, before, after }: { path: string; before: string; aft
   if (start < 0 || text.indexOf(
     before,
     start + before.length
-  ) >= 0) throw new Error('Patch anchor missing or ambiguous in ' + path + ': ' + before);
+  ) >= 0) throw new Error('Patch anchor missing or ambiguous in ' + path
+    + ': '
+    + before);
   writeFileSync(
     path,
-    text.slice(0, start) + after + text.slice(start + before.length)
+    text.slice(0, start) + after
+      + text.slice(start + before.length)
   );
 };
 // The viewport scope: the tree sends no watch set when rows change; every tick sends the root and the
@@ -145,10 +160,13 @@ for (let run = 1; run <= runs; run++) {
     const load = readFileSync(
       '/proc/loadavg',
       'utf8'
-    ).split(' ').slice(
+    )
+      .split(' ')
+      .slice(
       0,
       3
-    ).join(' ');
+    )
+      .join(' ');
     const result = spawnSync(
       'podman',
       [
@@ -163,26 +181,40 @@ for (let run = 1; run <= runs; run++) {
     ],
       {
         encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024
+        maxBuffer: 64 * 1024
+          * 1024
       }
     );
     const output = (result.stdout ?? '') + (result.stderr ?? '');
     writeFileSync(
-      join(artifact, scope + '-run-' + run + '.log'),
+      join(artifact, scope + '-run-'
+        + run
+        + '.log'),
       output
     );
     if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error('Run ' + run + ' of the ' + scope + ' scope failed; inspect ' + join(
+    if (result.status !== 0) throw new Error('Run ' + run
+      + ' of the '
+      + scope
+      + ' scope failed; inspect '
+      + join(
       artifact,
       scope + '-run-' + run + '.log'
     ));
-    const line = output.split('\n').find(text => text.startsWith('{"case":"watch-scope"'));
-    if (line === undefined) throw new Error('Run ' + run + ' of the ' + scope + ' scope printed no watch-scope record; inspect ' + join(
+    const line = output.split('\n')
+      .find(text => text.startsWith('{"case":"watch-scope"'));
+    if (line === undefined) throw new Error('Run ' + run
+      + ' of the '
+      + scope
+      + ' scope printed no watch-scope record; inspect '
+      + join(
       artifact,
       scope + '-run-' + run + '.log'
     ));
     const measured: WatchScopeMeasurement = JSON.parse(line);
-    const stale = measured.stale_ms.filter(value => value > 0).sort((left, right) => left - right);
+    const stale = measured.stale_ms
+      .filter(value => value > 0)
+      .sort((left, right) => left - right);
     const staleMedian = median(stale) ?? 0;
     results.push({
       run,
@@ -194,7 +226,9 @@ for (let run = 1; run <= runs; run++) {
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)
     );
-    console.log([run, scope, 'load=' + load, 'watches=' + measured.kernel_watches, 'fresh=' + measured.fresh_at_reveal + '/' + measured.trials,
+    console.log([run, scope, 'load=' + load, 'watches=' + measured.kernel_watches, 'fresh=' + measured.fresh_at_reveal
+      + '/'
+      + measured.trials,
       'stale_median=' + staleMedian, 'stale_max=' + (stale.at(-1) ?? 0)].join(' '));
   }
 }
