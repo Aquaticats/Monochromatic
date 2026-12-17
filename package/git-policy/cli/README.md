@@ -8063,7 +8063,8 @@ runs each matched task there with `mise run <task>`,
 and takes what the task built into the merge tree.
 The checkout runs in four private-index `git checkout-index` workers,
 and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
-A snapshot records each file's length, mode and timestamps instead of hashing every byte,
+A snapshot records each file's length,
+mode and timestamps instead of hashing every byte,
 and a task starts only after the wall clock has passed the newest recorded stamp by the measured margin,
 so a same-size rewrite outside the pattern is still a change.
 The main checkout is untouched until the merge lands.
