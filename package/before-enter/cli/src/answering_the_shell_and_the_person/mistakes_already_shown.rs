@@ -1,30 +1,13 @@
 //! What:
-//! Remembers which rule-file mistakes were already reported for each shell
-//! and each shell session.
+//! Remembers which mistakes in the rule files a shell session was already told.
 //! Why:
-//! Each mistake is reported once for each shell session and again when a file changes;
-//! nothing typed is ever stored,
-//! and ended sessions' entries are dropped so the state never grows with the number of sessions.
+//! The program runs again for every Enter,
+//! and the same mistake each time would be a nuisance.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function newMistakes(program: CompiledProgram, shell: Shell, session?: string): Mistake[];
 //! ```
-
-/// Import the lookup table.
-/// What:
-/// `HashMap` is the standard table of Rust that finds a value by its key.
-/// Unlike a TS `Map` it forgets in which order things were added;
-/// its sibling `BTreeMap` keeps the keys sorted.
-/// Why:
-/// Keeps apart what each open shell session was told.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const positions = new Map<string, number>();
-/// ```
-use std::collections::HashMap;
 
 /// Import the set.
 /// What:
@@ -71,6 +54,21 @@ use std::fs;
 /// const parent: number = process.ppid;
 /// ```
 use std::os::unix::process::parent_id;
+
+/// Import the path that is only lent.
+/// What:
+/// `Path` is a file path that belongs to someone else.
+/// A function that takes one can look at it but cannot keep it;
+/// its sibling `PathBuf` owns its text.
+/// Why:
+/// Looking at a path and writing to it only needs it lent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a path is a plain string in TS.
+/// function loadDirectory(directory: string): ParsedFiles;
+/// ```
+use std::path::Path;
 
 /// Import the path that can be kept.
 /// What:
@@ -125,6 +123,18 @@ use crate::reading_shell_text::shell_names::shell_name;
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
+/// A rule file's path and a number made from its text.
+/// Why:
+/// The number of the file changes with its text,
+/// so after an edit its mistakes are told again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SourceMeta } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
+
+/// What:
 /// A function that makes a number from bytes,
 /// the same one for the same bytes.
 /// Why:
@@ -152,190 +162,209 @@ use crate::reading_rule_files::json_values_with_their_places::content_hash;
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
-/// The directory holding one state file per shell.
+/// Picks the mistakes this shell session was not told yet,
+/// and remembers them as told.
 /// Why:
-/// XDG_STATE_HOME keeps the state out of the config folder and out of the repository.
-fn state_directory() -> Option<PathBuf> {
-    if let Some(xdg) = std::env::var_os("XDG_STATE_HOME")
-        && !xdg.is_empty()
-    {
-        return Some(
-            PathBuf::from(xdg)
-                .join("monochromatic-dev")
-                .join("before-enter"),
-        );
-    }
-    let home: std::ffi::OsString = std::env::var_os("HOME")?;
-    return Some(
-        PathBuf::from(home)
-            .join(".local")
-            .join("state")
-            .join("monochromatic-dev")
-            .join("before-enter"),
-    );
-}
-
-/// What:
-/// The identifier of the shell session that ran this check.
-/// Why:
-/// The hook passes the shell's own token;
-/// a direct run uses its parent process id,
-/// which stays the same for one shell and changes with the shell.
-fn session_token(session: Option<&str>) -> String {
-    if let Some(value) = session
-        && !value.is_empty()
-    {
-        return value
-            .chars()
-            .map(|character| {
-                return if character.is_whitespace() || character.is_control() {
-                    '_'
-                } else {
-                    character
-                };
-            })
-            .collect();
-    }
-    return format!("ppid-{}", parent_id());
-}
-
-/// What:
-/// The process id at the start of a hook's session token.
-/// Why:
-/// A token shaped `pid-random` lets a later check drop entries of ended sessions.
-fn token_process_id(token: &str) -> Option<u32> {
-    let prefix: &str = token.split('-').next()?;
-    if prefix.is_empty() || !prefix.bytes().all(|byte| return byte.is_ascii_digit()) {
-        return None;
-    }
-    return prefix.parse::<u32>().ok();
-}
-
-/// What:
-/// Whether another session's token still names a running process.
-/// Why:
-/// Dropping ended sessions keeps the state file from growing with every shell ever opened.
-fn token_is_alive(token: &str) -> bool {
-    let Some(pid) = token_process_id(token) else {
-        return false;
-    };
-    return PathBuf::from(format!("/proc/{pid}")).exists();
-}
-
-/// What:
-/// One mistake's identity:
-/// its file hash,
-/// place and message hash.
-/// Why:
-/// A compact key lets an unchanged mistake stay silent while a changed file or a new mistake reports again.
-fn mistake_key(
-    program: &CompiledProgram,
-    mistake: &Mistake,
-) -> Option<String> {
-    let meta = program.metas.get(mistake.place.file)?;
-    let message_hash: u64 = content_hash(mistake.message.as_bytes());
-    return Some(format!(
-        "{}\t{:016x}\t{}\t{}\t{:016x}",
-        meta.path.display(),
-        meta.hash,
-        mistake.place.line,
-        mistake.place.column,
-        message_hash
-    ));
-}
-
-/// What:
-/// Reads the state file into one key set per session token.
-/// Why:
-/// Each shell session suppresses only the mistakes it already reported.
-fn read_state(path: &PathBuf) -> HashMap<String, HashSet<String>> {
-    let mut sessions: HashMap<String, HashSet<String>> = HashMap::new();
-    let Ok(text) = fs::read_to_string(path) else {
-        return sessions;
-    };
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        let Some((token, key)) = line.split_once('\t') else {
-            continue;
-        };
-        sessions
-            .entry(token.to_string())
-            .or_default()
-            .insert(key.to_string());
-    }
-    return sessions;
-}
-
-/// What:
-/// Writes the live sessions' reported mistake keys to one shell's state file.
-/// Why:
-/// The next check compares against this map;
-/// a write failure only makes mistakes repeat.
-fn write_state(
-    path: &PathBuf,
-    sessions: &HashMap<String, HashSet<String>>,
-) {
-    let Some(directory) = path.parent() else {
-        return;
-    };
-    if fs::create_dir_all(directory).is_err() {
-        return;
-    }
-    let mut tokens: Vec<&String> = sessions.keys().collect();
-    tokens.sort();
-    let mut text: String = String::new();
-    for token in tokens {
-        let mut keys: Vec<&String> = sessions
-            .get(token)
-            .map(|set| return set.iter().collect())
-            .unwrap_or_default();
-        keys.sort();
-        for key in keys {
-            text.push_str(token);
-            text.push('\t');
-            text.push_str(key);
-            text.push('\n');
-        }
-    }
-    let _ = fs::write(path, text);
-}
-
-/// What:
-/// Filters the program's mistakes to those not yet reported in this shell session.
-/// Why:
-/// The hook runs for every submitted line,
-/// but a mistake prints once per shell session until its file changes.
+/// Each line of the file is one mistake told to one session.
+/// What a person typed is never part of it.
 pub fn new_mistakes(
     program: &CompiledProgram,
     shell: Shell,
     session: Option<&str>,
 ) -> Vec<Mistake> {
-    let Some(directory) = state_directory() else {
+    // Without a place to remember anything it is better to repeat a mistake than to hide it.
+    let Some(path) = state_file(shell) else {
         return program.mistakes.clone();
     };
-    let current_token: String = session_token(session);
-    let state_path: PathBuf = directory.join(format!("{}.state", shell_name(shell)));
-    let mut sessions: HashMap<String, HashSet<String>> = read_state(&state_path);
-    sessions.retain(|token, _| return token == &current_token || token_is_alive(token));
-    let previous: HashSet<String> = sessions.remove(&current_token).unwrap_or_default();
-    let mut current: HashSet<String> = HashSet::new();
+    let token: String = session_token(session);
+    // What:
+    // `unwrap_or_default` gives an empty text when the file cannot be read.
+    // Why:
+    // At the first run there is no file,
+    // and a broken one only means that mistakes are told once more.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let before = ''; try { before = readFileSync(path, 'utf8'); } catch { /* told again */ }
+    // ```
+    let before: String = fs::read_to_string(&path).unwrap_or_default();
+    let told: HashSet<&str> = before.lines().collect();
+    // What:
+    // `filter` keeps the lines the small function says yes to.
+    // Why:
+    // The lines of other open sessions are theirs,
+    // and those of ended ones would pile up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = before.split('\n').filter((line) => belongsToAnother(line, token));
+    // ```
+    let mut kept: Vec<String> = before
+        .lines()
+        .filter(|line| return belongs_to_another_open_session(line, &token))
+        .map(String::from)
+        .collect();
     let mut fresh: Vec<Mistake> = Vec::new();
     for mistake in &program.mistakes {
-        match mistake_key(program, mistake) {
-            Some(key) => {
-                if !previous.contains(&key) {
-                    fresh.push(mistake.clone());
-                }
-                current.insert(key);
-            }
-            None => fresh.push(mistake.clone()),
+        let line: String = remembered_as(program, mistake, &token);
+        if !told.contains(line.as_str()) {
+            fresh.push(mistake.clone());
         }
+        // A mistake that is gone is not added again,
+        // so it is told anew if it ever comes back.
+        kept.push(line);
     }
-    if !current.is_empty() {
-        sessions.insert(current_token, current);
+    let after: String = kept
+        .iter()
+        .map(|line| return format!("{line}\n"))
+        .collect();
+    // Most of the time nothing is new,
+    // and then nothing is written while the person waits.
+    if after != before {
+        remember(&path, &after);
     }
-    write_state(&state_path, &sessions);
     return fresh;
+}
+
+/// What:
+/// Gives the path of the file for one kind of shell.
+/// Why:
+/// The standard for these folders has one for what a program remembers,
+/// apart from what a person configures.
+/// Shells of different kinds never wait for or overwrite each other.
+fn state_file(shell: Shell) -> Option<PathBuf> {
+    // What:
+    // `var_os` gives a variable or `None`,
+    // `filter` turns an empty one into `None` as well,
+    // and `or_else` tries the next way when there is `None`.
+    // The `?` ends the function with `None` when that fails too.
+    // Why:
+    // The standard says that an empty variable counts as not set.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = process.env.XDG_STATE_HOME || (home && join(home, '.local', 'state'));
+    // ```
+    let state: PathBuf = std::env::var_os("XDG_STATE_HOME")
+        .filter(|value| return !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            let home = std::env::var_os("HOME")?;
+            return Some(PathBuf::from(home).join(".local").join("state"));
+        })?;
+    return Some(
+        state
+            .join("monochromatic-dev")
+            .join("before-enter")
+            .join(format!("{}.state", shell_name(shell))),
+    );
+}
+
+/// What:
+/// Gives the name under which a session is remembered.
+/// Why:
+/// The hook passes one that begins with the process number of the shell.
+/// When a person runs the program by hand,
+/// the shell they run it from stands for the session.
+fn session_token(session: Option<&str>) -> String {
+    let token: &str = session.unwrap_or_default();
+    if token.is_empty() {
+        return parent_id().to_string();
+    }
+    // A blank or a line end in it would be read as the end of the name.
+    return token.replace(
+        |character: char| return character.is_whitespace() || character.is_control(),
+        "_",
+    );
+}
+
+/// What:
+/// Whether a line belongs to another session that is still open.
+/// Why:
+/// A process number that is in use again can keep a few old lines for longer,
+/// which harms nobody.
+fn belongs_to_another_open_session(
+    line: &str,
+    token: &str,
+) -> bool {
+    // What:
+    // `split_once` cuts at the first tab and gives both sides,
+    // or `None` when there is no tab.
+    // Why:
+    // A line without one was not written by this program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [owner, rest] = line.split('\t', 2);
+    // if (rest === undefined || owner === token) return false;
+    // ```
+    let Some((owner, _)) = line.split_once('\t') else {
+        return false;
+    };
+    let process: &str = owner.split('-').next().unwrap_or_default();
+    let is_a_number: bool =
+        !process.is_empty() && process.bytes().all(|byte| return byte.is_ascii_digit());
+    // Linux has a folder in `/proc` for every program that runs.
+    return owner != token && is_a_number && Path::new("/proc").join(process).exists();
+}
+
+/// What:
+/// Writes a mistake as the line by which it is recognized.
+/// Why:
+/// The same mistake at the same place of an unchanged file gives the same line,
+/// and any edit of the file gives another one.
+fn remembered_as(
+    program: &CompiledProgram,
+    mistake: &Mistake,
+    token: &str,
+) -> String {
+    let meta: &SourceMeta = &program.metas[mistake.place.file];
+    // What:
+    // `{:016x}` writes a number with hexadecimal digits,
+    // filled up with zeros to a fixed width.
+    // Why:
+    // The message itself can hold tabs and line ends,
+    // and its number cannot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [token, meta.path, hex(meta.hash), line, column, hex(contentHash(mistake.message))].join('\t');
+    // ```
+    return format!(
+        "{token}\t{}\t{:016x}\t{}\t{}\t{:016x}",
+        meta.path.display(),
+        meta.hash,
+        mistake.place.line,
+        mistake.place.column,
+        content_hash(mistake.message.as_bytes())
+    );
+}
+
+/// What:
+/// Writes the file,
+/// and its folder when there is none yet.
+/// Why:
+/// When this fails,
+/// or when another shell writes at the same moment,
+/// a mistake is told once more and nothing else happens.
+fn remember(
+    path: &Path,
+    text: &str,
+) {
+    // What:
+    // `is_some_and` is true when there is a folder in the path and it could be made.
+    // `let _ =` says that the result is left unused on purpose.
+    // Why:
+    // A failure here is no reason to keep a command from running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); } catch { /* told again */ }
+    // ```
+    if path
+        .parent()
+        .is_some_and(|folder| return fs::create_dir_all(folder).is_ok())
+    {
+        let _ = fs::write(path, text);
+    }
 }

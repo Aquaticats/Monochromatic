@@ -43,7 +43,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Owns the `check` and `explain` command grammar and the `--shell` option.
-clap = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
 
 # Parses the rule files (`.jsonc`) and gives a line and column for each mistake.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }

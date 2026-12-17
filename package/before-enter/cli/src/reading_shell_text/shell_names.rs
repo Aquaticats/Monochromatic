@@ -8,16 +8,28 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Shell = 'bash' | 'zsh' | 'fish';
-//! function shellFromName(name: string): Shell | undefined;
 //! function shellName(shell: Shell): string;
 //! ```
+
+/// Import the option that takes one of a few words.
+/// What:
+/// `ValueEnum` is the part of `clap` that turns an enum into the words an option accepts.
+/// Any other word is turned down with the list of those that are possible.
+/// Why:
+/// The names of the shells are the words that `--shell` and `init` accept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { choice } from '@optique/core/valueparser';
+/// ```
+use clap::ValueEnum;
 
 /// What:
 /// The shell a line is checked for.
 /// Why:
 /// The grammar and the quoting rules differ per shell,
 /// so every entry point carries this choice.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum Shell {
     /// bash,
     /// which asks for more lines while a command is unfinished.
@@ -28,35 +40,6 @@ pub enum Shell {
     /// fish,
     /// which keeps an unfinished command open and hands it over whole.
     Fish,
-}
-
-/// What:
-/// Reads a shell name from the command line.
-/// Why:
-/// Only shells with a grammar are accepted.
-pub fn shell_from_name(name: &str) -> Option<Shell> {
-    // What:
-    // `match` gives the value of the first line whose left side fits,
-    // and `_` fits everything.
-    // `Some` holds a value and `None` says there is none.
-    // Why:
-    // Any other text is no shell this program knows,
-    // and the caller has to deal with that.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // switch (name) {
-    //   case 'bash': return Shell.Bash;
-    //   // ...
-    //   default: return undefined;
-    // }
-    // ```
-    return match name {
-        "bash" => Some(Shell::Bash),
-        "zsh" => Some(Shell::Zsh),
-        "fish" => Some(Shell::Fish),
-        _ => None,
-    };
 }
 
 /// What:

@@ -33,14 +33,19 @@ pub fn answer_text(
     line: &str,
 ) -> String {
     let mut body: String = String::new();
+    // The hook has to know how many lines are messages,
+    // because what follows them is run.
     let mut count: usize = 0;
     for message in messages {
+        // A message can hold line ends of its own,
+        // and each of its lines counts.
         for message_line in message.split('\n') {
             body.push_str(message_line);
             body.push('\n');
             count += 1;
         }
     }
+    // A hook runs the line as typed when it finds any other word here.
     let decision: &str = if hold { "hold" } else { "run" };
     return format!("{decision} {count}\n{body}{line}\n");
 }
@@ -62,8 +67,18 @@ pub fn typed_line_message(
     used: &str,
     floor: usize,
 ) -> Option<String> {
+    // Without a change there is nothing to compare.
     if typed == used {
         return None;
     }
+    // What:
+    // `&typed[floor..]` lends the text from that byte to the end.
+    // Why:
+    // The earlier lines of an unfinished command are still on the screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `before-enter: you typed: ${typed.slice(floor)}`;
+    // ```
     return Some(format!("before-enter: you typed: {}", &typed[floor..]));
 }

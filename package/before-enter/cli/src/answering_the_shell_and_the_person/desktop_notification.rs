@@ -64,7 +64,18 @@ pub fn send_notification(
     title: &str,
     body: &str,
 ) {
-    let child = Command::new(NOTIFICATION_COMMAND)
+    // What:
+    // `spawn` starts the program and comes back at once.
+    // `let _ =` says that the result is left unused on purpose.
+    // Why:
+    // Nobody waits for the notification,
+    // and without a desktop the printed warning is enough.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // spawn('notify-send', [title, body], { stdio: 'ignore' }).unref();
+    // ```
+    let _ = Command::new(NOTIFICATION_COMMAND)
         .arg("--app-name=before-enter")
         .arg(title)
         .arg(body)
@@ -72,5 +83,4 @@ pub fn send_notification(
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
-    let _ = child;
 }
