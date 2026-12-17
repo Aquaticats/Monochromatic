@@ -45,14 +45,17 @@ A run without `--name` derives its machine name from the canonical path of its
 worktree as a twelve-character hash under `wt-` or the two-letter `--prefix`:
 the same worktree finds its warm machine again and another worktree never does,
 and the name shows no account or folder path.
-A run with `--name` uses that name; either way a machine is created only when
+A run with `--name` uses that name;
+either way a machine is created only when
 its listing lacks it and is left standing.
-A failed, interrupted or unreadable create removes no machine because it cannot
+A failed,
+interrupted or unreadable create removes no machine because it cannot
 know whether a machine of that name is its own;
 its message names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
 A second local caller on one machine is refused before it writes the checkout,
 with a message saying to wait or use another `--name`;
-the guest script also holds `flock` on the checkout, and a caller killed in the
+the guest script also holds `flock` on the checkout,
+and a caller killed in the
 middle leaves only a lock the next caller clears when the old owner is gone.
 
 ## Which work runs there
@@ -232,42 +235,51 @@ anonymous checkout.
 
 ## Many callers at once
 
-A call without `--name` gets a stable worktree name: a hash of the canonical
+A call without `--name` gets a stable worktree name:
+a hash of the canonical
 worktree path under `wt-` or the two-letter prefix (`--prefix qd` gives
-`qd-` plus twelve hexadecimal characters, short enough for Beam's machine-name
+`qd-` plus twelve hexadecimal characters,
+short enough for Beam's machine-name
 limit and hiding the account and folder).
-Two real calls in one worktree used the same name, the first creating it in
+Two real calls in one worktree used the same name,
+the first creating it in
 47.007 s and the second reusing the standing machine in 6.028 s;
 a real call from another clean worktree used a different name and created its
 own machine in 37.524 s.
 The derived name is 12 hexadecimal characters rather than the first trial's 32:
-Beam refused a 40-character full name with its 24-character name limit, so the
-name length was shortened until real calls succeeded.
+Beam refused a 40-character full name with its 24-character name limit,
+so the name length was shortened until real calls succeeded.
 
 The name-conflict fault measured on 2026-12-16 is fixed:
 a real pair of simultaneous `mvm --backend beam create` calls for one name had
 one succeed in 2.729 s and the other refuse in 1.947 s with `name already
 exists` and the list/destroy commands;
-the listing taken before cleanup still held the successful machine, so the
-refused caller no longer removed another caller's machine.
+the listing taken before cleanup still held the successful machine,
+so the refused caller no longer removed another caller's machine.
 The stand-in control `leaves a standing machine alone when a same-name create
 is refused` failed without the fix (`expected undefined not to be undefined`
 for the standing machine) and passes with it.
 
 Two real callers on one standing machine no longer write its checkout at once:
-one caller running a command held the per-machine lock; the second was refused
+one caller running a command held the per-machine lock;
+the second was refused
 in 1.463 s with `already running another command` and the message naming wait
-and another `--name`; the first finished in 15.439 s and the next call then
+and another `--name`;
+the first finished in 15.439 s and the next call then
 succeeded in 6.415 s.
-After a caller was killed with SIGKILL while holding the lock, the next call
+After a caller was killed with SIGKILL while holding the lock,
+the next call
 cleared the dead owner's lock and succeeded in 42.334 s (the normal guest
-checkout/reset cost), so the lock did not stand in the way for good.
+checkout/reset cost),
+so the lock did not stand in the way for good.
 The guest script also holds `flock --nonblock 9` around the checkout and
-command, so a caller on another host is kept out by the kernel lock, which is
-released when the guest process ends.
+command,
+so a caller on another host is kept out by the kernel lock,
+which is released when the guest process ends.
 The stand-in controls for the local lock and the guest script failed without
 the change (`expected +0 to not equal +0` for the second caller and the script
-without `exec 9>`/`flock`), and pass with it.
+without `exec 9>`/`flock`),
+and pass with it.
 
 Beam's own account limit is a plan limit on concurrent vCPUs,
 the total CPU
@@ -349,7 +361,8 @@ rather than guessing one.
    while a 1 MB push
    cost 7.143 s and a 100 MB push 162.312 s.
 2. Decide how persistent worktree machines are pruned when their worktree
-   disappears, and make the second caller's message name the machine a person
+   disappears,
+   and make the second caller's message name the machine a person
    can inspect or remove.
 3. Build prepared machine images or volumes once per toolchain (Node/pnpm,
    Rust/nextest,

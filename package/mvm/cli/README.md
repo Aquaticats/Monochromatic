@@ -217,10 +217,13 @@ which this workstation's
 AppArmor profile refuses).
 
 A machine whose maker is killed or signaled while Beam took the create is not
-removed by name: a refusal, an interruption or an answer that never came does
-not prove the machine is the maker's own, so it stays and the message names
-`mvm --backend beam list` and `mvm --backend beam destroy <name>`; the TTL
-still pauses an idle machine.
+removed by name:
+a refusal,
+an interruption or an answer that never came does
+not prove the machine is the maker's own,
+so it stays and the message names
+`mvm --backend beam list` and `mvm --backend beam destroy <name>`;
+the TTL still pauses an idle machine.
 `mvm --backend beam destroy` removes a paused machine whole,
 and `mvm --backend beam list` reports its `paused` state.
 The backend reads only a machine's name,
@@ -268,11 +271,13 @@ A run without `--name` derives its machine name from the canonical path of the w
 the same worktree finds its warm machine again and another worktree never does,
 and the name is a hash under `wt-` (or the two lowercase letters given with `--prefix`),
 showing no account or folder path.
-A run that names a machine uses it when present and creates it when absent; a created machine is left standing.
+A run that names a machine uses it when present and creates it when absent;
+a created machine is left standing.
 A failed create removes no machine when it cannot know the machine is its own;
 the error names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
 Two callers on one machine are kept out of its checkout:
-a second local caller is refused with a message saying to wait for the first command to finish or use another `--name`, and the guest script also holds `flock` on the checkout for callers on other hosts.
+a second local caller is refused with a message saying to wait for the first command to finish or use another `--name`,
+and the guest script also holds `flock` on the checkout for callers on other hosts.
 A caller killed in the middle leaves a lock the next caller clears when the old owner is gone.
 The command prints the command's output while it runs,
 writes mvm's own progress to standard error,
