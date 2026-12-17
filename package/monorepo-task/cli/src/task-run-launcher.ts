@@ -3,7 +3,7 @@
  Runs the task CLI that belongs to the checkout whose folder this command is called in.
 
  `package/monorepo-task/cli/src/install-task-run.ts` strips the types from this file and writes the result as
- `.cache/toolchain-bin/task-run` of each checkout. That copy never loads code from its own folder: it walks up from
+ `.cache/chromapm-bin/task-run` of each checkout. That copy never loads code from its own folder: it walks up from
  the caller's folder to the checkout and imports that checkout's `src/run.ts`. Node runs that TypeScript source
  directly, so a checkout whose packages were never built needs no build and cannot run an old built file.
 
@@ -131,7 +131,7 @@ async function findCheckoutRoot(from: string,): Promise<string> {
  */
 const checkoutRoot = await findCheckoutRoot(process.cwd(),);
 /**
- The checkout this launcher was installed in, from the path `.cache/toolchain-bin/task-run`.
+ The checkout this launcher was installed in, from the path `.cache/chromapm-bin/task-run`.
  */
 const installedRoot = dirname(dirname(import.meta.dirname,),);
 /**

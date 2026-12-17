@@ -79,7 +79,7 @@ async function findRoot(directory: string,): Promise<string> {
 
  @example
  ```ts
- const status = await runInherited({ binary: '/repo/.cache/toolchain-bin/chromapm', args: ['list',], },);
+ const status = await runInherited({ binary: '/repo/.cache/chromapm-bin/chromapm', args: ['list',], },);
  ```
  */
 async function runInherited(

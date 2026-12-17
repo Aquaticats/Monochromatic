@@ -28,6 +28,8 @@ import {
   restoreFiles,
 } from './daily-update-restore-files.ts';
 import { runStep, } from './daily-update-run-one-step.ts';
+import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
+import { LEGACY_DEPENDENCY_HOLDS_FILE, } from './cache-folder-paths.ts';
 import {
   NO_HOLD_RECORD,
   NO_HOLDS,
@@ -37,6 +39,40 @@ import {
 } from './daily-update-hold-record.ts';
 
 //region The record of what was held back
+
+/**
+ Reads what this run held back from the new record, or from the older file name while the new file does not exist yet.
+
+ @param effects - the outside world
+
+ @param recordPath - the repository-relative path of the new record
+
+ @returns the record, empty when neither file exists or can be read
+
+ @example
+ ```ts
+ const record = await readTheHoldRecord({ effects, recordPath: '.cache/chromapm-daily-update-holds.json', },);
+ ```
+ */
+async function readTheHoldRecord({
+  effects,
+  recordPath,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly recordPath: string;
+},): Promise<ReturnType<typeof holdRecordOf>> {
+  const current = await effects.readText(absoluteOf({
+    repository: effects.repository,
+    repositoryPath: recordPath,
+  },),);
+  if (current !== FILE_NOT_THERE)
+    return holdRecordOf(current,);
+  const legacy = await effects.readText(absoluteOf({
+    repository: effects.repository,
+    repositoryPath: LEGACY_DEPENDENCY_HOLDS_FILE,
+  },),);
+  return holdRecordOf(legacy,);
+}
 
 /**
  Writes down what this run held back, or takes the record away when it held nothing.
@@ -232,13 +268,10 @@ export async function runSteps({
    */
   const record = (group.peerHold === undefined)
     ? NO_HOLDS
-    : holdRecordOf(
-      await effects.readText(absoluteOf({
-        repository: effects.repository,
-        repositoryPath: group.peerHold
-          .record,
-      },),),
-    );
+    : await readTheHoldRecord({
+      effects,
+      recordPath: group.peerHold.record,
+    },);
   /**
    Every family this run put back, in the order the commands met them.
    */

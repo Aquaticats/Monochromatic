@@ -11,7 +11,16 @@ import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { compareVersions, } from './chromapm-lock-version.ts';
 
+import {
+  LEGACY_TOOLCHAIN_BIN_LINK,
+  TOOLCHAIN_BIN_LINK,
+} from './cache-folder-paths.ts';
+
 export { compareVersions, } from './chromapm-lock-version.ts';
+export {
+  LEGACY_TOOLCHAIN_BIN_LINK,
+  TOOLCHAIN_BIN_LINK,
+} from './cache-folder-paths.ts';
 
 //region Names: the tool, its install folder and the failure
 
@@ -132,16 +141,6 @@ export function olderLockNote(
 ): string {
   return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; upgrade that lock with: ${UPGRADE_COMMAND}`;
 }
-
-/**
- The exposure link that `chromapm install` maintains, relative to the repository root.
-
- @example
- ```ts
- const link = join(root, TOOLCHAIN_BIN_LINK);
- ```
- */
-export const TOOLCHAIN_BIN_LINK = '.cache/toolchain-bin/chromapm';
 
 /**
  The lock's `chromapm` could not be found, fetched or trusted.

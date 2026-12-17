@@ -431,7 +431,7 @@ The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.
 It walks up to the nearest `chromapm.lock.json` and reads the `chromapm` row.
 The entry and its helpers use Node built-ins so they work before the workspace dependencies are installed.
 
-The bootstrap checks `.cache/toolchain-bin/chromapm` and the complete version folders
+The bootstrap checks `.cache/chromapm-bin/chromapm` and the complete version folders
 below the project and account install roots.
 A completed version has a regular `.chromapm-installed` marker.
 The newest version at or above the lock wins.
@@ -540,7 +540,7 @@ in the notification and in the commit body,
 with the packages,
 what each of them needs,
 and what would end the hold;
-`.cache/toolchain-daily-update-holds.json` keeps the night a hold started,
+`.cache/chromapm-daily-update-holds.json` keeps the night a hold started,
 and a night that held nothing deletes it.
 A conflict that names no package the lock records a catalog version for,
 or no catalog entry to put back,
@@ -765,7 +765,7 @@ the update tells the owner what the update broke:
   the measurement is in `doc/planning/toolchain-always-latest.md`,
   section "Linting every package when the linter moves".
 - A `gh` failure is logged with its reason and the issue is kept in
-  `.cache/toolchain-daily-update-pending-issues.json` for the next run;
+  `.cache/chromapm-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
 - The owner gets at most one desktop notification per run,
   with the issue addresses;

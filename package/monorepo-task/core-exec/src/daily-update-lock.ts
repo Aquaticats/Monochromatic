@@ -151,7 +151,7 @@ export function refusedLock(): RunLock {
 
  @example
  ```ts
- await using lock = await takeRunLock('/r/.cache/toolchain-daily-update.lock',);
+ await using lock = await takeRunLock('/r/.cache/chromapm-daily-update.lock',);
  if (!lock.acquired) { return; }
  ```
  */
