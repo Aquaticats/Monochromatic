@@ -3878,7 +3878,8 @@ fn a_written_path_outside_the_worktree_or_through_a_link_is_refused() {
         "the refused checkout-index wrote through the link over the file outside"
     );
     // And with nothing standing at the link's target, the same command runs.
-    std::fs::remove_file(outside.as_path()).expect("drop the person's file");
+    std::fs::remove_dir_all(outside_folder.as_path()).expect("clear the outside folder");
+    std::fs::create_dir_all(outside_folder.as_path()).expect("outside folder");
     let free_link: Observed = run_wrapped(
         &fixture,
         linked.as_path(),
