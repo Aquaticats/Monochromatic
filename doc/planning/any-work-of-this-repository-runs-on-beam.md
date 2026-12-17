@@ -297,7 +297,8 @@ rather than guessing one.
 ## What cannot run there today
 
 - Btrfs tests now run on a Beam machine.
-  The running kernel's `/proc/config.gz` has `CONFIG_MODULES=y`, `CONFIG_MODVERSIONS` and `CONFIG_MODULE_SIG` unset,
+  The running kernel's `/proc/config.gz` has `CONFIG_MODULES=y`,
+  `CONFIG_MODVERSIONS` and `CONFIG_MODULE_SIG` unset,
   and `CONFIG_BTRFS_FS` unset.
   The preparation builds btrfs and the modules its Kconfig selects from the kernel.org tarball of the running
   release with that release's configuration,
