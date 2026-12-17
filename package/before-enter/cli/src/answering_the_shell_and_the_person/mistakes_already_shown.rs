@@ -214,10 +214,7 @@ pub fn new_mistakes(
         // so it is told anew if it ever comes back.
         kept.push(line);
     }
-    let after: String = kept
-        .iter()
-        .map(|line| return format!("{line}\n"))
-        .collect();
+    let after: String = kept.iter().map(|line| return format!("{line}\n")).collect();
     // Most of the time nothing is new,
     // and then nothing is written while the person waits.
     if after != before {
