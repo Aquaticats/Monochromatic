@@ -8,7 +8,6 @@ import type { Platform, } from './music-player-release-platforms.ts';
 import {
   isDesktopLike,
   isFamily,
-  testsOnWindows,
 } from './music-player-release-job-matchers.ts';
 
 /**
@@ -32,27 +31,11 @@ export type ReleaseJob = {
  */
 export const RELEASE_JOBS: readonly ReleaseJob[] = [
   {
-    id: 'notices',
-    covers: isDesktopLike,
-  },
-  {
     id: 'build-desktop',
-    covers: isFamily('desktop',),
-  },
-  {
-    id: 'build-desktop-musl',
-    covers: isFamily('musl',),
+    covers: isDesktopLike,
   },
   {
     id: 'build-android',
     covers: isFamily('android',),
-  },
-  {
-    id: 'test-alpine',
-    covers: isFamily('musl',),
-  },
-  {
-    id: 'test-windows',
-    covers: testsOnWindows,
   },
 ];

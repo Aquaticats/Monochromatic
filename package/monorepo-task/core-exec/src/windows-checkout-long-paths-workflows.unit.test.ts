@@ -26,11 +26,8 @@ import {
 import { fileURLToPath, } from 'node:url';
 
 import {
-  alpineTestLegs,
-  desktopLegs,
-  muslLegs,
+  desktopHosts,
   PLATFORMS,
-  windowsTestLegs,
 } from '../dist/final/node/testing-music-player-release.mjs';
 
 //region The step every Windows checkout needs
@@ -347,7 +344,7 @@ type MatrixRow = Readonly<Record<string, unknown>>;
 
  @example
  ```ts
- toMatrixRows(desktopLegs(PLATFORMS,));
+ toMatrixRows(desktopHosts(PLATFORMS,));
  ```
  */
 function toMatrixRows(legs: readonly object[],): readonly MatrixRow[] {
@@ -359,25 +356,13 @@ function toMatrixRows(legs: readonly object[],): readonly MatrixRow[] {
 /**
  The matrix rows the release plan publishes, keyed by the expression a workflow's `fromJSON` names.
 
- `desktopLegs` and `windowsTestLegs` each carry Windows runners today; resolving them from the built table means a
+ Resolving the shared desktop matrix from the platform records means a
  platform added there is covered here too.
  */
 const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<string, readonly MatrixRow[]>([
   [
     'needs.detect.outputs.desktop_matrix',
-    toMatrixRows(desktopLegs(PLATFORMS,),),
-  ],
-  [
-    'needs.detect.outputs.musl_matrix',
-    toMatrixRows(muslLegs(PLATFORMS,),),
-  ],
-  [
-    'needs.detect.outputs.alpine_matrix',
-    toMatrixRows(alpineTestLegs(PLATFORMS,),),
-  ],
-  [
-    'needs.detect.outputs.windows_matrix',
-    toMatrixRows(windowsTestLegs(PLATFORMS,),),
+    toMatrixRows(desktopHosts(PLATFORMS,),),
   ],
 ]);
 
@@ -390,7 +375,7 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
 
  @example
  ```ts
- fromJsonExpressionsOf(['  include: ${{ fromJSON(needs.detect.outputs.windows_matrix) }}',]);
+ fromJsonExpressionsOf(['  include: ${{ fromJSON(needs.detect.outputs.desktop_matrix) }}',]);
  ```
  */
 function fromJsonExpressionsOf(matrixLines: readonly string[],): readonly string[] {
