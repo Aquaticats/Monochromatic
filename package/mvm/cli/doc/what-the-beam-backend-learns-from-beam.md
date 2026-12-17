@@ -7,6 +7,7 @@ and its report cites no owner acceptance.
 What is done:
 mvm writes no ceiling for Beam's shared tier,
 learns that refusal from Beam's own answer,
+reports Beam's account processor quota refusal without trying another tier,
 and prints the day the published rates were read.
 What is checked:
 `rg` over the installed `beam-client`,
@@ -89,7 +90,7 @@ shared:
 - at 30 running vCPUs a one-vCPU, 1 GiB shared create exited 1 and answered:
 
 ```text
-# package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- stderr of the real command while the account held 30 running spot vCPUs
+# package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- stderr of the real command
 Error: concurrency_limit_reached: cpu quota exceeded
 ```
 

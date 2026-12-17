@@ -367,14 +367,18 @@ export async function beamCreate({
       const running = machines.filter(function isRunning(machine,) {
         return machine.status === 'running';
       },);
+      /**
+       Running machines whose name begins the caller's prefix.
+       */
+      const underCallerPrefix = running.filter(function underPrefix(machine,) {
+        return machine.fullName
+          .slice(VM_PREFIX.length,)
+          .startsWith(prefix,);
+      },);
       detachSignals();
       throw new Error(
         accountQuotaRefusalMessage({
-          count: running.filter(function underPrefix(machine,) {
-            return machine.fullName
-              .slice(VM_PREFIX.length,)
-              .startsWith(prefix,);
-          },).length,
+          count: underCallerPrefix.length,
           name,
           prefix,
           reason: (listingFailure === '') ? reason : `${reason}; ${listingFailure}`,
