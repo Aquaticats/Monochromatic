@@ -613,7 +613,8 @@ await describe({
       name: 'the dry audit states how its seven-claimed client config section actually lists nine files',
       fn: async () => {
         const dry = await repositoryText('doc/audit/dry.md',);
-        expect(dry,).toContain('the heading says seven, while the text and list below name nine files');
+        expect(dry,).toContain('the heading says seven,');
+        expect(dry,).toContain('while the text and list below name nine files:');
         expect(dry,).toContain('two byte-identical and seven differing');
       },
     },),
@@ -672,7 +673,8 @@ await describe({
         expect(audit,).toContain('`mise.toml:619` no longer holds a `PATH` entry');
         expect(audit,).toContain('`.config/mise/conf.d/20-env.toml`');
         expect(audit,).toContain('`mise-bin-list`');
-        expect(audit,).toContain('`pnpm-workspace.yaml:243,309,313` are now at lines 323, 352 and 360');
+        expect(audit,).toContain('`pnpm-workspace.yaml:243,309,313` are now at lines 323,');
+        expect(audit,).toContain('352 and 360 when this note was written');
       },
     },),
   ],
