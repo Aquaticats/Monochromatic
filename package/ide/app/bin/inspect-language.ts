@@ -283,7 +283,7 @@ function plan({
         label: 'hover',
         do: 'request',
         kind: 'hover',
-        at: offsetOf({ text: text, needle: call, within: 1 }),
+        at: offsetOf({ text, needle: call, within: 1 }),
         until: 'hover',
         seconds: warm
       },
@@ -291,7 +291,7 @@ function plan({
         label: 'definition',
         do: 'request',
         kind: 'definition',
-        at: offsetOf({ text: text, needle: call, within: 1 }),
+        at: offsetOf({ text, needle: call, within: 1 }),
         until: 'locations',
         seconds: warm
       },
@@ -299,7 +299,7 @@ function plan({
         label: 'references',
         do: 'request',
         kind: 'references',
-        at: offsetOf({ text: text, needle: call, within: 1 }),
+        at: offsetOf({ text, needle: call, within: 1 }),
         until: 'locations',
         seconds: warm
       },
@@ -307,7 +307,7 @@ function plan({
         label: 'external',
         do: 'request',
         kind: 'definition',
-        at: offsetOf({ text: text, needle: external, within: 1 }),
+        at: offsetOf({ text, needle: external, within: 1 }),
         until: 'locations',
         seconds: warm
       },
@@ -315,7 +315,7 @@ function plan({
         label: 'blank',
         do: 'request',
         kind: 'hover',
-        at: offsetOf({ text: text, needle: '\n\n', within: 1 }),
+        at: offsetOf({ text, needle: '\n\n', within: 1 }),
         until: 'empty',
         seconds: warm
       },
