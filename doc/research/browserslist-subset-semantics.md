@@ -42,6 +42,12 @@ Citation paths are relative to a package directory.
 
 Two installs exist and they carry different data.
 
+Note (2026-12-17): the packed encoding of `caniuse-lite` changed in 1.0.30001827
+(`agents.js` array usage and gap counts, negative release-date deltas, compressed feature and region tables).
+The measurements below describe the 1.0.30001820 install this report was written against;
+the newer encoding and the crate's support for both shapes are recorded in
+[the caniuse-lite packed format troubleshooting doc](../troubleshooting/caniuse-lite-packed-agents-format.md).
+
 The repository install is the one the real call path loads.
 `node_modules/.pnpm/browserslist@4.29.5/node_modules/` links `caniuse-lite` to `caniuse-lite@1.0.30001820`
 and `node-releases` to `node-releases@2.0.61` (`ls -l` shows
