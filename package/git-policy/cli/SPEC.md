@@ -146,7 +146,8 @@ and the opt-out of each:
 - `worktree-place`:
   `--no-enforce-worktree-place`,
   written directly after `add` or `move`.
-- `forced-push`: `--no-enforce-forced-push`.
+- `forced-push`:
+  `--no-enforce-forced-push`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -315,7 +316,8 @@ The optional policies (`markdown/autofix`,
 `mono/dependent-version-bump`,
 `mono/catalog-specifiers`,
 `security/forbidden-strings`,
-`name-description`, `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+`name-description`,
+`worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -20428,30 +20430,55 @@ as for any unknown policy ID.
 
 ### The forced-push policy
 
-`forced-push` refuses, at `pre-forward`, a push through the wrapper that asks Git to force or delete `main` on a remote
+`forced-push` refuses,
+at `pre-forward`,
+a push through the wrapper that asks Git to force or delete `main` on a remote
 (`src/running_every_check_in_order/the_built_in_policies/policy_forced_push.rs`,
 `forced_push_region.rs`).
-It is off unless a repository lists it, and it accepts no options.
+It is off unless a repository lists it,
+and it accepts no options.
 The finding code is `forces-main` and its message names `refs/heads/main` and `--no-enforce-forced-push`.
 
-What counts as forcing is a force option (`-f`, `--force`, their prefixes and clusters),
+What counts as forcing is a force option (`-f`,
+`--force`,
+their prefixes and clusters),
 `--force-with-lease` with or without a value (also beside `--force-if-includes`),
-a refspec with a leading `+`, `--mirror` or a configured mirror on the destination remote, a deletion of the branch
-(`--delete main`, `:main`, a deleting refspec configured for that remote, or `--prune` when it deletes `main`),
+a refspec with a leading `+`,
+`--mirror` or a configured mirror on the destination remote,
+a deletion of the branch
+(`--delete main`,
+`:main`,
+a deleting refspec configured for that remote,
+or `--prune` when it deletes `main`),
 and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
-A bare push that names no remote resolves it from `branch.<name>.pushRemote`, `remote.pushDefault`,
-`branch.<name>.remote` and finally `origin`, in process.
-`--force-if-includes` alone, `--no-force` after force, and a dry run are not refused.
+A bare push that names no remote resolves it from `branch.<name>.pushRemote`,
+`remote.pushDefault`,
+`branch.<name>.remote` and finally `origin`,
+in process.
+`--force-if-includes` alone,
+`--no-force` after force,
+and a dry run are not refused.
 A push already up to date still counts when the command asks to force `main`.
 
-The destination refs come from the manual-push dry-run probe, so every `push.default` value,
-`remote.<name>.push`, `branch.main.merge`, a branch whose upstream is `main`, an alias and a linked worktree
+The destination refs come from the manual-push dry-run probe,
+so every `push.default` value,
+`remote.<name>.push`,
+`branch.main.merge`,
+a branch whose upstream is `main`,
+an alias and a linked worktree
 are judged by the refs Git itself resolves.
 A push with no force or deletion spelling returns before any Git start;
-a bare push reads configuration in process, so an unforced push starts no extra Git process.
-Only `refs/heads/main` is protected: another branch, a look-alike branch name, a tag, `--tags`,
-a forced push of another branch while `main` is checked out, and a plain push of `main` pass.
-Where the probe fails other than by Git's own refusal, or the location or configuration cannot be read,
+a bare push reads configuration in process,
+so an unforced push starts no extra Git process.
+Only `refs/heads/main` is protected:
+another branch,
+a look-alike branch name,
+a tag,
+`--tags`,
+a forced push of another branch while `main` is checked out,
+and a plain push of `main` pass.
+Where the probe fails other than by Git's own refusal,
+or the location or configuration cannot be read,
 rule `BKU` lets the push run unchanged with one notice naming the reason;
 a refusal by Git's own dry run adds nothing and Git's real refusal reaches the caller.
 The policy does not reach `/usr/bin/git` or the commit service's own push.

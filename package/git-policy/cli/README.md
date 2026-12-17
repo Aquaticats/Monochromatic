@@ -161,8 +161,11 @@ run the real Git unchanged.
   `git add sub/..`),
    and says how many paths it selected.
   A `git add` that names its paths starts no process for this.
-  `forced-push`, where listed, refuses a push that asks Git to force or delete `main` on a remote,
-   while a forced push to another branch, a tag deletion or a dry run passes.
+  `forced-push`,
+  where listed,
+  refuses a push that asks Git to force or delete `main` on a remote,
+   while a forced push to another branch,
+  a tag deletion or a dry run passes.
 - Commits landed by a service.
   A `git commit` is prepared in a private index,
    the content policies check the exact bytes,
@@ -7832,9 +7835,13 @@ and a configuration that does not name a policy behaves exactly as it did before
   The finding code is `forces-main`,
    and its one sentence names `refs/heads/main`,
    says nothing was pushed,
-   and names the ways forward: push without force, push another branch, pass the opt-out,
+   and names the ways forward:
+   push without force,
+   push another branch,
+   pass the opt-out,
    or run `/usr/bin/git` with the same arguments.
-  What counts as forcing: any option that enables force (`-f`,
+  What counts as forcing:
+   any option that enables force (`-f`,
    `--force`,
    their prefixes and clusters),
    `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
@@ -7842,7 +7849,8 @@ and a configuration that does not name a policy behaves exactly as it did before
    `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
    deletion of the branch (`--delete main`,
    `:main`,
-   a deleting refspec configured for that remote, or `--prune` when it would delete `main`),
+   a deleting refspec configured for that remote,
+   or `--prune` when it would delete `main`),
    and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
    For a bare push that names no remote,
    that remote is resolved from `branch.<name>.pushRemote`,
@@ -7863,9 +7871,11 @@ and a configuration that does not name a policy behaves exactly as it did before
   Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
    the repository location or configuration cannot be read),
    rule `BKU` lets the push run unchanged and prints one notice naming the reason;
-   when Git itself refuses the dry run, the wrapper adds nothing and the real push prints Git's refusal.
+   when Git itself refuses the dry run,
+   the wrapper adds nothing and the real push prints Git's refusal.
   Only `refs/heads/main` is protected:
-   `maintenance`, `fix/main` and `refs/tags/main` pass,
+   `maintenance`,
+   `fix/main` and `refs/tags/main` pass,
    a plain push of `main` passes,
    a forced push of another branch while `main` is checked out passes,
    and `--tags` passes with or without force.
