@@ -151,3 +151,38 @@ as `rg` showed for `codex(?!.*--no-daemon)`.
 A rule such as "codex without `--no-daemon`" therefore needs a second expression that must not match,
 or another engine.
 shellfirm solves the same need with a `NotMatches` filter.
+
+### Engines with look-around, measured
+
+Added 2026-12-16T20:10:28-05:00.
+
+- `fancy-regex` 0.21.0 has look-around,
+  capture groups and replacement.
+  On a pattern made to backtrack it stopped itself after 16 to 21 ms,
+  at its default limit.
+- `pcre2` 0.2.11 has look-around and capture groups but no replace function.
+  It stopped itself after 111 to 149 ms.
+- `regress` 0.12.0 has both too,
+  took about 375 ms on a 25-character line,
+  and no limit was found in its API.
+- `resharp` 0.8.2 has look-around,
+  intersection and complement without backtracking,
+  but no capture groups,
+  which a rewrite needs.
+- `forbidden-regex`,
+  from this repository,
+  has intersection and complement,
+  but no capture groups,
+  look-around,
+  `*` or `+`.
+
+## Splitting a line into commands
+
+The tree-sitter grammars for bash (0.25.1),
+zsh (0.64.3) and fish (3.6.0) each found every command in the few lines tried,
+including one nested in a command substitution and a quoted `;`,
+in under 1 ms.
+The fish grammar reports an error unless the line ends in a newline.
+zsh can also split a line itself with `${(z)BUFFER}`,
+and fish with `fish_indent --dump-parse-tree`;
+no equivalent was found for bash.
