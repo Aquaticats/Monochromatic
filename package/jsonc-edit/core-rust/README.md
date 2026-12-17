@@ -62,11 +62,55 @@ their equality and every caller that builds them by hand are unchanged.
 - `jsonc_position_at(source, offset)` gives the same line and column for a bare byte offset,
    such as a parse error's `offset`.
 
+## Reading into your own types
+
+With the crate feature `serde`,
+a document is read straight into types that derive `serde::Deserialize`:
+
+```toml
+# Cargo.toml
+[dependencies]
+monochromatic-jsonc-edit = { version = "0.1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+```
+
+```rust
+// src/main.rs
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Settings {
+    name: String,
+    #[serde(default)]
+    hold: bool,
+}
+
+let settings: Settings = monochromatic_jsonc_edit::parse_jsonc_as(source)?;
+```
+
+- `JsoncReadError::Shape` names the keys that lead to the value that does not fit,
+   such as `steps[0].copy.from`.
+   `JsoncReadError::Syntax` has the line and column where the text stops being JSONC.
+- Numbers fit by their value:
+   `1`,
+   `1.0` and `1e0` all fit a whole number.
+- `JsoncValue` can be a field of such a type and keeps its comments and the spelling of its numbers.
+   `jsonc_value_as` reads it later,
+   so one wrong entry of a list leaves the others alone.
+   It works with the readers of this crate only,
+   not with other formats and not inside `untagged` or `flatten` types.
+- `JsoncPairs<T>` is an object as a list of its keys and values in written order,
+   with both of two equal keys.
+- `JsoncTextOr<T>` is a value that is written as a text in the simple case and as an object otherwise.
+   Unlike an `untagged` type it keeps the error of the object.
+- The feature only reads.
+   Write with the editing functions,
+   which keep the comments.
+
 ## Dependencies
 
-None.
-The standard library is the only dependency,
-and the crate contains no `unsafe` block.
+None by default.
+`serde` is added by the feature of the same name.
+The crate contains no `unsafe` block.
 `doc/decision/jsonc-edit-rust-foundation.md` records why the parser,
 emitter and exact-number identity are owned here rather than delegated to a published crate,
 and `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md` plus
