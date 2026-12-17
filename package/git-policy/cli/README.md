@@ -5209,6 +5209,13 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
+- A written path outside the worktree or through a link is judged where it lies:
+  `git checkout-index --prefix=../outside/`,
+  a prefix through a link to a directory outside,
+  and a `git mv` destination through such a link are refused while a file or link stands there or on the way,
+  and `git read-tree -u --prefix=<directory>` is judged under that directory,
+  as are `git checkout-index --prefix=<directory>` paths.
+  The last component is kept as written because Git replaces the entry at that name.
 - A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
    `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
    so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
@@ -5784,8 +5791,6 @@ They are known limits and not faults to mend:
 - The executable bit of a file marked `assume-unchanged`:
   a forced checkout sets it back to what the index holds and says nothing.
   `chmod +x` brings it back (issue 6980).
-- A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
-  it is overwritten as you typed it (issue 6981).
 - A removal typed inside a container or a sandbox with a process namespace of its own:
   it sees the programs of that namespace alone,
   so it takes a worktree a program outside works in.

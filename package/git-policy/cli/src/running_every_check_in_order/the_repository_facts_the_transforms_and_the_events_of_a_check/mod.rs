@@ -43,6 +43,9 @@
 //!   the tree a forced form writes,
 //!   read from one real-Git `git ls-tree` answer,
 //!   or the refusal that names the word Git did not read as a tree.
+//! - `repository_facts_written_places.rs`:
+//!   the place one written path names inside or outside the worktree,
+//!   and the entries standing outside that a form would overwrite.
 //! - `repository_facts_entries_in_the_way.rs`:
 //!   the entries a forced form would write over and no repository holds,
 //!   read beside the provider so its interface file stays within its line bound.
@@ -92,6 +95,10 @@ pub mod repository_facts_ignored_files;
 /// The worktree's untracked files whose paths a revision's tree tracks,
 ///  read beside the provider so its interface file stays within its line bound.
 pub mod repository_facts_untracked_files;
+
+/// The place one written path names inside or outside the worktree,
+///  and the entries standing outside that a form would overwrite.
+pub mod repository_facts_written_places;
 
 /// The entries a forced form would write over and no repository holds,
 ///  read beside the provider so its interface file stays within its line bound.

@@ -5,7 +5,10 @@
 //! Why:
 //!   A forced tree write replaces an untracked file at a path that tree holds,
 //!  a forced `mv` replaces the entry at its destination,
-//!  and `checkout-index --all --prefix=out/` replaces whatever stands at `out/<path>`;
+//!  `checkout-index --all --prefix=out/` replaces whatever stands at `out/<path>`,
+//!  and `read-tree -u --prefix=out/` replaces what stands under its prefix;
+//!  a prefix that leaves through `..` or a link writes outside the worktree,
+//!  where no listing of the worktree can see the file;
 //!  none of that is a change the status the guard reads shows,
 //!  so nothing else the guard reads can see the loss.
 //!  An entry Git prints with a trailing slash is a directory it did not look inside,
@@ -27,6 +30,13 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     checkout_index_written_paths,
     move_written_paths,
 };
+/// The tree table,
+/// revision and prefix reading of a `git read-tree` region.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::{
+    READ_TREE_TABLE,
+    read_tree_prefix,
+    revision_before_paths,
+};
 /// The top level's own bytes that an absolute path word is compared with.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The two queries over a list of paths and the reading of one answer.
@@ -44,6 +54,14 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
 /// The tree reading the three questions share.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The places each written path names,
+/// inside or outside the worktree,
+/// and the entries outside it.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_written_places::{
+    WrittenPlace,
+    entries_outside_the_worktree,
+    places_of_written_paths,
+};
 /// The answer the location query gives,
 ///  which holds the worktree's identity beside its prefix.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
@@ -60,6 +78,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// `PathBuf` is an owned filesystem path.
+use std::path::PathBuf;
 
 /// What:
 ///  The worktree's untracked files at the paths a form's tree writes,
@@ -136,19 +156,71 @@ pub(crate) fn entries_those_forms_write_over(
     let prefix: Vec<u8> = location.prefix.clone();
     // An absolute word is judged against the top, and an answer with none refuses every absolute word.
     let top: Vec<u8> = worktree_top_bytes(worktree_root(&location.identity));
-    if command == GuardedCommand::Move {
-        return Ok(entries_at(
-            facts,
-            move_written_paths(region, prefix.as_slice(), top.as_slice())?.as_slice(),
-        )?);
+    let written: Vec<Vec<u8>> = if command == GuardedCommand::Move {
+        move_written_paths(region, prefix.as_slice(), top.as_slice())?
+    } else if command == GuardedCommand::CheckoutIndex {
+        checkout_index_written_paths(
+            region,
+            index_paths(facts)?.as_slice(),
+            prefix.as_slice(),
+            top.as_slice(),
+        )?
+    } else if command == GuardedCommand::ReadTree {
+        read_tree_written_paths(facts, region)?
+    } else {
+        return Ok(Vec::<String>::new());
+    };
+    let places: Vec<WrittenPlace> = places_of_written_paths(facts, written)?;
+    let mut inside: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    let mut outside: Vec<PathBuf> = Vec::<PathBuf>::new();
+    for place in places {
+        match place {
+            WrittenPlace::Inside(path) => inside.push(path),
+            WrittenPlace::Outside(path) => outside.push(path),
+        }
     }
-    let written: Vec<Vec<u8>> = checkout_index_written_paths(
-        region,
-        index_paths(facts)?.as_slice(),
-        prefix.as_slice(),
-        top.as_slice(),
-    )?;
-    return Ok(entries_at(facts, written.as_slice())?);
+    let mut found: Vec<String> = entries_at(facts, inside.as_slice())?;
+    found.extend(entries_outside_the_worktree(outside.as_slice())?);
+    found.sort();
+    found.dedup();
+    return Ok(found);
+}
+
+/// What:
+///  The paths a `git read-tree` region writes worktree files at,
+///  each below the folder its `--prefix` names when it has one.
+///  `&[OsString]` borrows the tokens after the subcommand.
+/// Why:
+///  `read-tree -u --prefix=out/ HEAD` writes `out/a.txt` while the tree holds `a.txt`,
+///  so asking about the tree's own names misses the file Git replaces.
+///  Git reads a `--prefix` as a folder whether or not the person ended it with a separator.
+///  A region with no prefix writes the tree's own paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readTreeWrittenPaths(facts, ['-u', '--prefix=out/', 'HEAD']) === ['out/a.txt'];
+/// ```
+fn read_tree_written_paths(
+    facts: &mut GitFacts,
+    region: &[OsString],
+) -> Result<Vec<Vec<u8>>, String> {
+    let tree: Vec<Vec<u8>> = match revision_before_paths(region, READ_TREE_TABLE) {
+        Some(revision) => tree_the_form_writes(facts, revision.as_os_str())?,
+        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
+    };
+    let Some(mut folder) = read_tree_prefix(region) else {
+        return Ok(tree);
+    };
+    if !folder.is_empty() && !folder.ends_with(b"/") {
+        folder.push(b'/');
+    }
+    let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(tree.len());
+    for path in tree {
+        let mut name: Vec<u8> = folder.clone();
+        name.extend_from_slice(path.as_slice());
+        written.push(name);
+    }
+    return Ok(written);
 }
 
 /// What:

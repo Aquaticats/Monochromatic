@@ -44,6 +44,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
     is_enabled,
     is_stated,
     positional_tokens,
+    value_bytes,
 };
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::{
     Arity,
@@ -70,6 +71,9 @@ pub(crate) const UPDATE: u16 = 3;
 /// The `--recurse-submodules` row of `git read-tree`:
 /// whether the read also moves each submodule's worktree.
 pub(crate) const RECURSE_SUBMODULES: u16 = 4;
+/// The `--prefix=<directory>` row of `git read-tree`:
+/// the directory each tree path is written below.
+const PREFIX: u16 = 5;
 
 /// What:
 ///  What a region can do to uncommitted state.
@@ -442,7 +446,7 @@ pub const READ_TREE_TABLE: &[OptionSpec] = &[
     row(UNREAD, None, Some("trivial"), Arity::None, true),
     row(UNREAD, None, Some("aggressive"), Arity::None, true),
     row(UNREAD, None, Some("reset"), Arity::None, true),
-    row(UNREAD, None, Some("prefix"), Arity::Required, false),
+    row(PREFIX, None, Some("prefix"), Arity::Required, false),
     row(UPDATE, Some(b'u'), None, Arity::None, true),
     row(
         UNREAD,
@@ -488,6 +492,52 @@ pub fn read_tree_discard(region: &[OsString]) -> Result<Discard, OptionError> {
         return Ok(Discard::Harmless);
     }
     return Ok(Discard::Overwrites);
+}
+
+/// What:
+///  The directory a `git read-tree --prefix` writes its tree paths below,
+///  as the person spelled it,
+///  or nothing when the form names no prefix.
+///  `Option<Vec<u8>>` is "the prefix bytes,
+///  or nothing".
+/// Why:
+///  `git read-tree -u --prefix=out/` writes `out/a.txt` while the tree holds `a.txt`,
+///  so the guard has to know the directory to ask about the path Git really writes.
+///  The last spelling wins,
+///  as Git reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readTreePrefix(['-u', '--prefix=out/', 'HEAD']) === Buffer.from('out/');
+/// ```
+pub fn read_tree_prefix(region: &[OsString]) -> Option<Vec<u8>> {
+    let parsed: ParsedOptions = parse_options(region, READ_TREE_TABLE, DEFAULT_MODE, &[]).ok()?;
+    let mut prefix: Option<Vec<u8>> = None;
+    for occurrence in &parsed.occurrences {
+        if occurrence.id == PREFIX
+            && let Some(value) = occurrence.value
+        {
+            prefix = Some(value_bytes(region, value).to_vec());
+        }
+    }
+    return prefix;
+}
+
+/// What:
+///  Whether a `git read-tree` region writes worktree files with `-u`/`--update`.
+/// Why:
+///  A read-tree without `-u` writes the index alone,
+///  and a prefix path is no file Git replaces then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readTreeUpdatesWorktree(['-u', '--prefix=out/', 'HEAD']) === true;
+/// ```
+pub fn read_tree_updates_worktree(region: &[OsString]) -> bool {
+    let Ok(parsed) = parse_options(region, READ_TREE_TABLE, DEFAULT_MODE, &[]) else {
+        return false;
+    };
+    return is_enabled(&parsed, UPDATE);
 }
 
 /// What:

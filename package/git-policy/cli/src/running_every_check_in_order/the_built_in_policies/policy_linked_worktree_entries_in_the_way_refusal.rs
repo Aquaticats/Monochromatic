@@ -28,6 +28,11 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_entry_messages::{entry_in_the_way_message, untracked_file_message};
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TargetTree;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
+/// The prefix and update reading of a `git read-tree` region.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::{
+    read_tree_prefix,
+    read_tree_updates_worktree,
+};
 /// The record of every decision,
 /// and the facts a record may carry.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
@@ -109,7 +114,14 @@ pub(crate) fn refuse_entries_a_form_would_write_over(
 /// function refuse(request): Result<PolicyOutcome | undefined, string>;
 /// ```
 fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String> {
-    if let Some(written) = request.tree {
+    // A read-tree under a prefix writes below that directory when `-u` updates the worktree,
+    //  and the tree question asks only about the tree's own top-level paths.
+    let prefixed_read: bool = request.command == GuardedCommand::ReadTree
+        && read_tree_updates_worktree(request.region)
+        && read_tree_prefix(request.region).is_some();
+    if let Some(written) = request.tree
+        && !prefixed_read
+    {
         let shared: Vec<String> = request
             .facts
             .ignored_files_the_tree_tracks(written.revision.as_deref())?;
@@ -150,7 +162,8 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
     if matches!(
         request.command,
         GuardedCommand::Move | GuardedCommand::CheckoutIndex
-    ) {
+    ) || prefixed_read
+    {
         let entries: Vec<String> = request
             .facts
             .entries_those_forms_write_over(request.command, request.region)?;
