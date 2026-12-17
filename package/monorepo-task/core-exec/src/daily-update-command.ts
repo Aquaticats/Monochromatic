@@ -129,10 +129,10 @@ export function stopGroupAfter({
     timeoutMs,
   );
   return {
-    fired: function wasFired() {
+    fired: function wasFired(): boolean {
       return state.fired;
     },
-    [Symbol.dispose]: function cancel() {
+    [Symbol.dispose]: function cancel(): void {
       clearTimeout(stop,);
       for (const timer of pending) {
         clearTimeout(timer,);

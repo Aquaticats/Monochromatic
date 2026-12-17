@@ -4,8 +4,12 @@ import type {
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import {
   BUN_TEST_BAN_REASON,
+  editAddsHereDocument,
   findLiteralRmPathsInCommand,
   hasNotUnderstoodShellSyntax,
+  HERE_DOCUMENT_BAN_REASON,
+  hereDocumentInScriptRefusal,
+  holdsHereDocument,
   invokesBunTest,
   invokesMutatingGitThroughRealGitPath,
   literalRmPathFindingsAnEditWouldAdd,
@@ -16,6 +20,7 @@ import {
   PROCESS_NAME_WAIT_BAN_REASON,
   REAL_GIT_MUTATION_BAN_REASON,
   waitsOnProcessName,
+  writeAddsHereDocument,
 } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
 
 import {
@@ -102,6 +107,17 @@ const REAL_GIT_MUTATION_DENY_OUTPUT: GuardrailOutput = {
 };
 
 /**
+ Deny response for commands that hold a here-document.
+ */
+const HERE_DOCUMENT_DENY_OUTPUT: GuardrailOutput = {
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'deny',
+    permissionDecisionReason: HERE_DOCUMENT_BAN_REASON,
+  },
+};
+
+/**
  Build deny response for command lines that delete a path they compute.
 
  @param findings - what the call was found to run
@@ -151,9 +167,30 @@ async function fileChangeDenyOutput(change: FileChangeRequest,): Promise<Guardra
       path: change.path,
       edits: change.edits,
     },);
-  return (findings.length === 0)
-    ? {}
-    : literalRmPathDenyOutput(findings,);
+  if (findings.length > 0)
+    return literalRmPathDenyOutput(findings,);
+
+  /**
+   Whether the call would give a shell script its first here-document.
+   */
+  const addsHereDocument = (change.kind === 'write')
+    ? await writeAddsHereDocument({
+      path: change.path,
+      content: change.content,
+    },)
+    : await editAddsHereDocument({
+      path: change.path,
+      edits: change.edits,
+    },);
+  return addsHereDocument
+    ? {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: hereDocumentInScriptRefusal({ path: change.path, },),
+      },
+    }
+    : {};
 }
 
 /**
@@ -237,6 +274,9 @@ async function guardrailHandler(
       },);
       if (literalRmPathFindings.length > 0)
         return literalRmPathDenyOutput(literalRmPathFindings,);
+
+      if (holdsHereDocument(command,))
+        return HERE_DOCUMENT_DENY_OUTPUT;
     }
 
     return {};

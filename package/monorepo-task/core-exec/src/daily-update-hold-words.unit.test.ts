@@ -61,10 +61,10 @@ await describe({
           fn: async () => {
             if (CONFLICT === NO_PEER_CONFLICT)
               throw new Error('the recorded block was not read',);
-            expect(sidesOf(CONFLICT,).map(function side(side,) {
+            expect(sidesOf(CONFLICT,).map(function side(group,) {
               return {
-                wanters: [...side.wanters,],
-                needs: [...side.needs,],
+                wanters: [...group.wanters,],
+                needs: [...group.needs,],
               };
             },),).toEqual([
               {

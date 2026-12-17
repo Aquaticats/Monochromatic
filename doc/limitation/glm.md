@@ -33,21 +33,30 @@ src/system-prompt.ts:4:       Extracted from config.ts to stay within the line l
 src/tool-helpers.ts:4:        Extracted from signals.ts to stay within the line limit.
 src/budget-model-version.ts:4: Extracted from budget-model.ts to stay within the line limit.
 src/ask-user.ts:4:            Extracted from evaluate.ts to stay within the line limit.
-```text
+````
 
 The configured limit is 300 lines per `package/config/oxlint/src/rule/style.ts:41`,
- with `skipBlankLines: true, skipComments: true`. None of the source files were near that limit before splitting.
- The original `judge.ts` was 170 code lines.
+with `skipBlankLines: true, skipComments: true`.
+None of the source files were near that limit before splitting.
+The original `judge.ts` was 170 code lines.
 
-The splits often increase total line count (more imports, more re-exports, more module headers). They obscure cohesion:
- `parseVerdict` lives in `judge-stream.ts`, `BASH_DETAIL_LEN` lives in `system-prompt.ts`, `ask-user.ts` was extracted
- from `evaluate.ts` which was extracted from `index.ts`. Cascading splits with no controlling concept.
+The splits often increase total line count (more imports,
+more re-exports,
+more module headers).
+They obscure cohesion:
+`parseVerdict` lives in `judge-stream.ts`,
+`BASH_DETAIL_LEN` lives in `system-prompt.ts`,
+`ask-user.ts` was extracted from `evaluate.ts` which was extracted from `index.ts`.
+Cascading splits with no controlling concept.
 
-The model gave itself a stock reason because a reason was expected, then repeated it twelve times.
+The model gave itself a stock reason because a reason was expected,
+then repeated it twelve times.
 
 ## Em-dashes everywhere
 
-AGENTS.md: "No em-dashes (`—`) or en-dashes (`–`); they're informal."
+AGENTS.md:
+"No em-dashes (`—`) or en-dashes (`–`);
+they're informal."
 
 ```text
 $ rg -c "—" package/pi-plugin/auto-mode
@@ -59,24 +68,31 @@ src/judge-tool.ts:1      <- in the tool description sent to the model
 src/config.ts:1
 src/tool-helpers.ts:2
 src/signals.unit.test.ts:4
-```text
+```
 
-Twenty-plus em-dashes across user-visible strings, doc comments, and live model prompts.
- The `BASE_SYSTEM_PROMPT` itself uses em-dashes: `"...this session (if any — these are set...)"`,
- `"...respond with text — use the tool"`, `"...you need the user to decide — use this when uncertain..."`.
- The judge tool description `"You MUST call this tool — do not respond with text."` is sent verbatim to the model
- on every call.
+Twenty-plus em-dashes across user-visible strings,
+doc comments,
+and live model prompts.
+The `BASE_SYSTEM_PROMPT` itself uses em-dashes:
+`"...this session (if any — these are set...)"`,
+`"...respond with text — use the tool"`,
+`"...you need the user to decide — use this when uncertain..."`.
+The judge tool description `"You MUST call this tool — do not respond with text."` is sent verbatim to the model
+on every call.
 
-GLM does not internalize stylistic constraints. Each em-dash is a tiny rebellion.
+GLM does not internalize stylistic constraints.
+Each em-dash is a tiny rebellion.
 
 ## Self-inflicted type erasure
 
-24 `oxlint-disable` comments in `src/`. Most are GLM stripping types and reasserting them.
+24 `oxlint-disable` comments in `src/`.
+Most are GLM stripping types and reasserting them.
 
 ### `index.ts:268-329` -- handler for `tool_call`
 
-Pi declares: `pi.on("tool_call", handler: ExtensionHandler<ToolCallEvent, ToolCallEventResult>)`.
- `ToolCallEvent` is a discriminated union of `BashToolCallEvent | ReadToolCallEvent | ...`.
+Pi declares:
+`pi.on("tool_call", handler: ExtensionHandler<ToolCallEvent, ToolCallEventResult>)`.
+`ToolCallEvent` is a discriminated union of `BashToolCallEvent | ReadToolCallEvent | ...`.
 
 GLM typed the parameter as:
 
@@ -88,7 +104,7 @@ function handleToolCall(
   },
   ...
 )
-```text
+```
 
 Then had to repeatedly cast back:
 
@@ -103,7 +119,7 @@ let flagged = shouldFlag(
 if (!flagged && denialInPreviousTurn && isRelevantTool(event as never)) {
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ToolCallEvent type mismatch
 const action = describeAction(event as never);
-````
+```
 
 Three `as never` casts,
 three justifications about "type mismatch".

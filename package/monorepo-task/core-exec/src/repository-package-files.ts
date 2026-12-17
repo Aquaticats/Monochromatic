@@ -327,31 +327,50 @@ export async function trackedPackageFileSets({
       directory,
       [],
     );
-  for (const path of trackedFiles) {
-    if (path.endsWith('/package.json',))
-      continue;
-    /**
-     Owner of the tracked path, absent when no ancestor holds a manifest.
-     */
-    const owner = ownerDirectoryOf({
-      path,
-      manifestDirectories,
-    },);
-    if ((owner.directory === undefined) || (owner.directory === 'package'))
-      continue;
-    /**
-     File information used to keep links and directories out of the read.
-     */
-    const info = await lstat(
-      `${repositoryRoot}/${path}`,
-      { throwIfNoEntry: false, },
-    );
-    if ((info === undefined) || (!info.isFile()))
+  /**
+   Each tracked path that is a regular file owned by a manifest folder, with that owner.
+   */
+  const ownedTracked = await Promise.all(trackedFiles
+    .filter(function isNotManifest(path,) {
+      return !path.endsWith('/package.json',);
+    },)
+    .map(async function ownerOf(path,): Promise<{
+      readonly path: string;
+      readonly directory?: string
+    }> {
+      /**
+       Owner of the tracked path, absent when no ancestor holds a manifest.
+       */
+      const owner = ownerDirectoryOf({
+        path,
+        manifestDirectories,
+      },);
+      if ((owner.directory === undefined) || (owner.directory === 'package'))
+        return { path, };
+      /**
+       File information used to keep links and directories out of the read.
+       */
+      const info = await lstat(
+        `${repositoryRoot}/${path}`,
+        { throwIfNoEntry: false, },
+      );
+      if ((info === undefined) || (!info.isFile()))
+        return { path, };
+      return {
+        path,
+        directory: owner.directory,
+      };
+    },),);
+  for (const {
+    path,
+    directory,
+  } of ownedTracked) {
+    if (directory === undefined)
       continue;
     /**
      Owned file list of the owner folder.
      */
-    const owned = filesByOwner.get(owner.directory,);
+    const owned = filesByOwner.get(directory,);
     if (owned === undefined)
       continue;
     owned.push(path,);
@@ -363,14 +382,13 @@ export async function trackedPackageFileSets({
   /**
    One entry per manifest folder.
    */
-  const sets: PackageFileSet[] = [];
-  for (const directory of directories) {
+  const perDirectory = await Promise.all(directories.map(async function setOf(directory,): Promise<readonly PackageFileSet[]> {
     /**
      Tracked path of this folder's manifest.
      */
     const manifestPath = manifestPaths.get(directory,);
     if (manifestPath === undefined)
-      continue;
+      return [];
     /**
      Manifest fields read from the tracked file.
      */
@@ -381,14 +399,14 @@ export async function trackedPackageFileSets({
         'utf8',
       ),
     },);
-    sets.push({
+    return [{
       directory,
       manifest,
       files: filesByOwner.get(directory,)
         ?? [],
-    },);
-  }
-  return sets;
+    },];
+  },),);
+  return perDirectory.flat();
 }
 
 //endregion

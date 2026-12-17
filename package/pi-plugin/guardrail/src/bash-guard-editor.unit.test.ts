@@ -89,7 +89,6 @@ const ALLOWED_COMMANDS: readonly CommandFixture[] = [
   { label: 'an editor name in a path', command: 'ls plugin/vim/', },
   { label: 'an editor name as a file operand', command: 'cat vimrc', },
   { label: 'an editor name inside quoted prose', command: 'printf %s "vim notes.txt"', },
-  { label: 'an editor name in a here-document body', command: "cat <<'EOF'\nvim notes.txt\nEOF", },
   { label: 'an editor that ends by itself', command: 'nano notes.txt', },
   { label: 'another editor that ends by itself', command: 'helix notes.txt', },
   { label: 'a scripted change a command makes', command: "sed --in-place='' 's/one/two/g' notes.txt", },

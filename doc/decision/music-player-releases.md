@@ -325,15 +325,16 @@ with `<version>` filled in:
   runner,
   Rust version,
   hash of the SDK component lines of `prepare:android`,
-  hash of its `Cargo.lock`) and restores `~/.gradle/caches` (dependencies,
-  transforms and the Gradle build cache) and `~/.gradle/wrapper/dists` under a key from the Gradle build files,
-  with the same kind of restore key.
+  hash of its `Cargo.lock`).
+  The Android job also restores the [Gradle downloads](ci-caching.md#gradle-downloads-for-the-player)
+  for the runner and architecture.
+  A new key can start from the previous downloads.
   Before saving,
   a step deletes this package's own artifacts,
   its path dependency's,
   the final binary and the incremental directories,
   because they are rebuilt on every run anyway.
-  Only runs on `main` and manual dispatches save caches (the detect job's `save_cache` output),
+  Only runs on `main` save caches (the detect job's `save_cache` output),
   and the workflow has no pull request trigger.
   The restore and save steps are `actions/cache/restore` and `actions/cache/save` at the commit `cargo-publish.yml`
   uses,
@@ -346,7 +347,7 @@ with `<version>` filled in:
   and cargo and Gradle rebuild whatever their own fingerprints say changed.
   A stale or poisoned cache entry is the new risk:
   the key names the toolchain and the lock file,
-  and a bad entry is cured by changing the `v1` in the keys.
+  and changing the affected key family version isolates a bad entry.
 - The Alpine job (`build-desktop-musl`) builds `Containerfile.alpine` (targets `build` and `runtime`),
   checks that the toolchain's host triple is `x86_64-alpine-linux-musl` or `aarch64-alpine-linux-musl`
   (there is no `--target`),

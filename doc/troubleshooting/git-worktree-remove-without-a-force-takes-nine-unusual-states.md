@@ -1,5 +1,20 @@
 # Git 2.56.1 removes a linked worktree without a force in nine unusual states, and deletes the unfinished operation's marks with it
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/troubleshooting/git-worktree-remove-deletes-an-unfinished-bisect-log.md` left the tree on 2026-11-29 in `1beea32388`.
+`package/git-policy/cli/src/native/worktree/worktree_clean.rs` is now `package/git-policy/cli/src/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from/worktree_clean.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree/worktree_clean_a_removals_proof_tests.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/worktree_clean_a_removals_proof_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree/worktree_landed_removal.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree_copying/a_worktrees_cleanliness_sentence.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_worktrees_cleanliness_sentence.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `9cc7df8f05`.
+
 Unapproved and non-final:
 the catalogue in "The nine states Git removes without a force,
 measured on 2026-11-29" is this record's own run of its harness,

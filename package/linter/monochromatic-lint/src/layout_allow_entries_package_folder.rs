@@ -96,9 +96,16 @@ impl<'base> PackageFolder<'base> {
     /// The length in bytes of the longest name the folder holds,
     /// or nothing when it cannot be read.
     pub(crate) fn longest_name(&self) -> Option<usize> {
-        return *self
-            .longest_name
-            .get_or_init(|| return longest_name_in(self.path));
+        // What: the answer this folder already gave, if any line asked before.
+        // Why: a folder named twice is one question, and its names do not change while a list is read.
+        if let Some(answer) = self.longest_name.get() {
+            return *answer;
+        }
+        // What: the longest name the folder holds, asked of the file system once.
+        // Why: the listing must not repeat for the second line that asks.
+        let answer: Option<usize> = longest_name_in(self.path);
+        let _ = self.longest_name.set(answer);
+        return answer;
     }
 
     /// Whether a folder holds a module file,
@@ -199,9 +206,9 @@ fn holds_a_module_file(folder: &Path) -> bool {
         // What: the name of one entry, which is a module file exactly when it ends in `.rs`.
         // Why: both places a module lives (`x.rs` and `x/mod.rs`) end in that extension.
         let name: std::ffi::OsString = entry.file_name();
-        if Path::new(&name)
-            .extension()
-            .is_some_and(|extension| return extension == "rs")
+        let extension: Option<&std::ffi::OsStr> = Path::new(&name).extension();
+        if let Some(found_extension) = extension
+            && found_extension == "rs"
         {
             return true;
         }

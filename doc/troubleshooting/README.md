@@ -53,6 +53,8 @@ Package management and dependency resolution problems:
    symlinked `node_modules` point outside the read-only repo mount,
    and the shadowed pnpm's extra version line is not a spec corepack accepts
 - [Pi update allowScripts warnings](pi-update-allow-scripts.md)
+- [Rootless Podman 6.2.1 reports `invalid internal status` when it cannot join or create its pause process](rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md),
+  and `podman system migrate` replaces the pause process
 
 ### [Performance Optimization](performance.md)
 
@@ -434,6 +436,8 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
 - [jiff 1.0 renamed `Zoned` to `ZonedDateTime`](jiff-1-0-renamed-zoned-and-an-offline-cargo-cache-lacked-the-new-lock-so-the-daily-update-left-the-wrapper-uncompilable.md),
   so a lock bump alone stopped the wrapper compiling,
   behind an offline cache's `failed to download` line that named the wrong cause
+- [Dylint 6.4.0's `dylint-link` fails linking build scripts when a non-proxy `cargo` is first on `PATH`](dylint-link-fails-linking-build-scripts-when-cargo-is-not-a-rustup-proxy.md),
+  with the `proc-macro2` build-script error and the rustup-proxy-first workaround
 
 ## Quick Links
 

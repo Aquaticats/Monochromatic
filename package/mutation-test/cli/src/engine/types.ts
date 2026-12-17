@@ -9,8 +9,9 @@
  */
 
 /**
- Mutation operator family names, mirroring the Stryker mutator families
- whose replacement tables serve as the parity spec.
+ Mutation operator family names, named after the Stryker mutator families
+ whose replacement tables are the reference; individual families may be
+ narrower and state what they leave out.
  */
 export type OperatorName =
   | 'arithmetic'

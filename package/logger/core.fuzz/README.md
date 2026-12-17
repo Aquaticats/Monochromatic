@@ -121,6 +121,17 @@ and the coordinating session has not reviewed it.
    still report exactly the counts it recorded,
    under Node 26.14.0 / V8 14.6.234,
    while that freeze ran the floating `node = "latest"` of 2026-09-06.
+- Third freeze,
+   2026-12-16T23:13:53-05:00:
+   `src/create-logger.ts` fell from 513 to 511 covered lines because
+   issue 2353 removed the call that retired a sink whose flush hook rejected.
+   The same refreeze absorbed increases merged on main after the second freeze
+   in `src/node.ts`,
+   `src/pending-writes.ts`,
+   `src/sink/file-retention-clean.ts`,
+   `src/sink/indexed-db.ts`,
+   `src/sink/record-buffer.ts`,
+   and `src/sink/session-storage-store.ts`.
 
 ## Running
 

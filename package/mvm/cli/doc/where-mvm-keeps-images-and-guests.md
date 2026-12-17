@@ -55,8 +55,8 @@ and it holds every file a wipe would cost more than a download:
 The move runs where `mvm` is about to find or bake a template:
 `ensureTemplate` in `src/template.ts`,
 which `create` reaches for a registry image and `update` reaches for every registry entry,
-and `update` also runs it before it deletes anything,
-so a template that arrives in the cache folder is deleted and baked again rather
+and `update` also runs it before it replaces anything,
+so a template that arrives in the cache folder is refreshed and baked again rather
 than found as if it were fresh.
 
 Every other command moves nothing and waits for nothing:

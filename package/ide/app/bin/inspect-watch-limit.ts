@@ -15,6 +15,9 @@ import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
 import { containerBounds } from './container-bounds.ts';
+import { listedDirectoryPath } from './directory-snapshot-path.ts';
+import { straceLineMilliseconds } from './strace-timestamp.ts';
+import { withoutColourSequences } from './language-log-records.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
@@ -82,7 +85,6 @@ for (const name of ['config', 'cache', 'data']) mkdirSync(join(artifact, name));
 // The measurement reads the IDE's debug lines; a build that logs warnings by default shows more when RUST_LOG asks.
 const environment: NodeJS.ProcessEnv = { ...process.env, RUST_LOG: 'ide_app=debug,monochromatic_ide=debug', SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(artifact, 'config'), XDG_CACHE_HOME: join(artifact, 'cache'), XDG_DATA_HOME: join(artifact, 'data') };
 
-const plain = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, '');
 const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
   const socket = createConnection(socketPath);
   await once(socket, 'connect');
@@ -100,7 +102,7 @@ const key = async ({ socketPath, name }: { socketPath: string; name: string }): 
 };
 const live = mkdtempSync(join(liveRoot, 'ide-watch-limit-'));
 const livePath = join(live, 'ide.log');
-const lines = (): string[] => plain(readFileSync(livePath, 'utf8')).split('\n').filter(Boolean);
+const lines = (): string[] => withoutColourSequences(readFileSync(livePath, 'utf8')).split('\n').filter(Boolean);
 const own = (): string[] => lines().filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
 const stampOf = (line: string): number => Date.parse(line.slice(0, 23) + 'Z');
 const socketPath = join(artifact, 'control.sock');
@@ -156,7 +158,7 @@ try {
   }
   await wait(1500);
   // Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
-  const listed = () => new Set(own().filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-')).map(line => line.match(/path=(\S+)/)?.[1])).size;
+  const listed = () => new Set(own().filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-')).map(line => listedDirectoryPath(line))).size;
   for (let attempt = 0; attempt < 6 && listed() < folders; attempt++) {
     for (const name of ['tab', 'home']) await key({ socketPath, name });
     for (let step = 0; step < 2 * (9 * folders + 2) && listed() < folders; step++) {
@@ -208,7 +210,7 @@ try {
   await wait(1500);
   scrollTracer.kill('SIGINT');
   await scrollTraced;
-  const scrollCalls = readFileSync(scrollTrace, 'utf8').split('\n').filter(line => line.includes('inotify_add_watch(')).map(line => Math.round(Number(line.match(/^(?:\d+\s+)?(\d+\.\d+)/)?.[1]) * 1000));
+  const scrollCalls = readFileSync(scrollTrace, 'utf8').split('\n').filter(line => line.includes('inotify_add_watch(')).map(line => straceLineMilliseconds(line));
   results.scroll_retry_lines = own().filter(line => line.includes('the tree scrolled while shown folders lack a watch') && stampOf(line) >= scrolledAt).length;
   results.watch_calls_before_scroll = scrollCalls.filter(at => at < scrolledAt).length;
   results.first_watch_call_after_scroll_ms = scrollCalls.filter(at => at >= scrolledAt).map(at => at - scrolledAt)[0] ?? null;
@@ -218,11 +220,13 @@ try {
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   const raisedAt = Date.now();
+  // What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
+  const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes('inotify watches are available again'))) await wait(500);
-  const back = own().find(line => line.includes('inotify watches are available again'));
+  while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes(limitEndedLine))) await wait(500);
+  const back = own().find(line => line.includes(limitEndedLine));
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
-  results.available_again_lines = own().filter(line => line.includes('inotify watches are available again')).length;
+  results.available_again_lines = own().filter(line => line.includes(limitEndedLine)).length;
   save();
 } finally {
   const leftovers = { compositorProcess: host.pid, application: binary, project };

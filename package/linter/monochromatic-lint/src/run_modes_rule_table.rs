@@ -189,6 +189,13 @@ pub const RULES: &[RuleInfo] = &[
         suppressible: true,
     },
     RuleInfo {
+        id: "markdown/non-closing-fence-delimiter",
+        fixable: false,
+        fix_class: None,
+        options: &[],
+        suppressible: true,
+    },
+    RuleInfo {
         id: "markdown/link-image-reference-definitions",
         fixable: true,
         fix_class: Some(FixClass::Content),

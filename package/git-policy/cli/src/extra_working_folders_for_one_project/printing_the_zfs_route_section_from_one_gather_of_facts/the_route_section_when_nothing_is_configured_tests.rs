@@ -134,7 +134,7 @@ const THE_SECTION: &str = concat!(
     "zfs: key: pass: every key is loaded (0 encrypted dataset(s) read)\n",
     "zfs: clone-properties: pass: 0 clone(s) carry `mountpoint=legacy`, `setuid=off` and `devices=off`\n",
     "zfs: checkout-mount: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout` is mounted at <the fixture>/checkout (mount id 40) and this caller's table holds it\n",
-    "zfs: checkout-propagation: pass: the checkout's mount (id 40) is private\n",
+    "zfs: checkout-propagation: finding: propagation: the checkout's mount is not shared (private), and the route needs its unmount to reach the copies other namespaces hold; make it shared with `mount --make-shared <the fixture>/checkout` after the mount is made\n",
     "zfs: nested-reachability: pass: 0 dataset(s) mounted under the checkout path are reachable through its mount\n",
     "zfs: parent-identity: pass: the live `.claude/worktrees` folder is the one the store recorded\n",
     "zfs: slot-identity: unknown: slot `one`'s record could not be read: the store folder at <the fixture>/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities is not under root control: its owner is user <fixture account> and not root, so the account that owns it could rewrite the identities this route compares against. Nothing is attached or adopted on an identity this account could rewrite. Ways forward: run the repository's setup as root, which makes the store folder and its records root's own with no group or other write bit; or restore the administrator's copy of the folder and of its permissions.\n",

@@ -19,7 +19,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { parseCliArgs, } from './cli-args.ts';
 import { loadConfig, } from './config.ts';
-import { runOpenSnitchRulesCommand, } from './opensnitch-rules-command.ts';
+import {
+  parseOpenSnitchRulesArgs,
+  runOpenSnitchRulesCommand,
+} from './opensnitch-rules-command.ts';
 import { restorePrivilegeContext, } from './privilege-context.ts';
 import { relaunchWithRootIfNeeded, } from './privilege.ts';
 import { runSubcommand, } from './run-subcommand.ts';
@@ -45,11 +48,25 @@ const OPENSNITCH_RULES_SUBCOMMAND = 'opensnitch-rules';
 const processArguments = await restorePrivilegeContext();
 if (processArguments[0] === OPENSNITCH_RULES_SUBCOMMAND) {
   /**
-   Whether non-root process handed the rule maintenance to a sudo child.
+   Arguments after the subcommand name.
    */
-  const rulesDelegated = await relaunchWithRootIfNeeded();
-  if (!rulesDelegated) {
-    await runOpenSnitchRulesCommand({ argv: processArguments.slice(1,), },);
+  const rulesArguments = processArguments.slice(1,);
+  /**
+   The action asked for,
+   which decides whether the work runs under root.
+   */
+  const { action: rulesAction, } = parseOpenSnitchRulesArgs({ argv: rulesArguments, },);
+  if (rulesAction === 'answer') {
+    await runOpenSnitchRulesCommand({ argv: rulesArguments, },);
+  }
+  else {
+    /**
+     Whether non-root process handed the rule maintenance to a sudo child.
+     */
+    const rulesDelegated = await relaunchWithRootIfNeeded();
+    if (!rulesDelegated) {
+      await runOpenSnitchRulesCommand({ argv: rulesArguments, },);
+    }
   }
 }
 else {

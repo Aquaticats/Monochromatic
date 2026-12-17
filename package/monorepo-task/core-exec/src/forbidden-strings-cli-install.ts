@@ -81,6 +81,23 @@ async function runCapturedSeam(request: ProgramRequest,): Promise<ProgramAnswer>
 }
 
 /**
+ Puts a folder on the runner's `PATH`.
+
+ @param directory - the folder to add
+
+ @example
+ ```ts
+ await appendPath(binDirectory);
+ ```
+ */
+async function appendPath(directory: string,): Promise<void> {
+  await appendToRunnerFile({
+    variable: 'GITHUB_PATH',
+    text: `${directory}\n`,
+  },);
+}
+
+/**
  Installs the scanner for this step.
 
  @throws {@link StepExitError} With status 1 when the archive cannot be fetched, verified or unpacked
@@ -98,12 +115,7 @@ async function runScannerInstall(): Promise<void> {
     download: fetchOf,
     run: runProgramSeam,
     runCaptured: runCapturedSeam,
-    appendPath: async function appendPath(directory,) {
-      await appendToRunnerFile({
-        variable: 'GITHUB_PATH',
-        text: `${directory}\n`,
-      },);
-    },
+    appendPath,
   },);
 }
 

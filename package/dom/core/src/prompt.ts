@@ -41,6 +41,25 @@ export const DEFAULT_PROMPT_CLASSES: Required<PromptClassNames> = {
   ok: 'prompt-polyfill-ok',
 };
 
+/**
+ Generator for unique element ids used by the prompt's accessible-name links.
+ 
+ Ids are unique per document so two open prompts cannot point their labels at
+ the same heading; an in-memory counter avoids secure-context-only APIs.
+ 
+ @returns Unique id string
+ */
+const nextPromptElementId = (function createPromptElementIdGenerator() {
+  /**
+   Monotonic counter advanced once per generated id.
+   */
+  let nextId = 0;
+  return function generateId(): string {
+    nextId += 1;
+    return `prompt-polyfill-title-${String(nextId,)}`;
+  };
+}());
+
 /* oxlint-disable require-await, no-restricted-syntax/no-nullish-union -- exposed as async so callers can `await` even though the work is event-driven; the `string | null` return mirrors the native `globalThis.prompt` DOM API this polyfill replaces, which returns the entered string (including `''`) on OK or `null` on every cancel path */
 /**
  Creates a modern prompt dialog using the HTML dialog element.
@@ -98,10 +117,19 @@ export async function prompt(
     const state = { cancelled: true, };
 
     /**
+     Shared id that links the heading as the accessible name of both dialog and input.
+     */
+    const titleId = nextPromptElementId();
+
+    /**
      Modal element that hosts the prompt form.
      */
     const dialog = document.createElement('dialog',);
     dialog.className = resolvedClasses.dialog;
+    dialog.setAttribute(
+      'aria-labelledby',
+      titleId,
+    );
 
     /**
      Inner form; uses method="dialog" so submit closes the dialog natively.
@@ -113,6 +141,7 @@ export async function prompt(
      Heading element carrying the prompt message.
      */
     const titleElement = document.createElement('h2',);
+    titleElement.id = titleId;
     titleElement.textContent = message;
 
     /**
@@ -122,6 +151,10 @@ export async function prompt(
     input.type = 'text';
     input.value = defaultValue;
     input.autofocus = true;
+    input.setAttribute(
+      'aria-labelledby',
+      titleId,
+    );
 
     /**
      Wrapper that lays out the Cancel and OK buttons side by side.

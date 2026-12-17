@@ -14,6 +14,7 @@ import {
   readRuleDirectory,
   RULE_FILE_SUFFIX,
 } from './opensnitch-toolchain-rule-directory.ts';
+
 import {
   rfc3339,
   toolchainRuleFile,
@@ -21,6 +22,14 @@ import {
   toolchainRuleSpecs,
 } from './opensnitch-toolchain-rule-patterns.ts';
 import { syncWrittenPath, } from './sync-written-path.ts';
+
+export {
+  isOwnedRule,
+  readRuleDirectory,
+  RULE_FILE_SUFFIX,
+  type RuleDirectoryEntry,
+  type RuleRecord,
+} from './opensnitch-toolchain-rule-directory.ts';
 
 export {
   homeAliasPairs,

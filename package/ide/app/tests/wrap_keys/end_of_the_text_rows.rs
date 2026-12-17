@@ -1,6 +1,6 @@
 //! The rows at the end of the text:
 //!  a blank that overflows the last row hangs on it,
-//!  the empty line the engine adds after it is no row,
+//!  no empty row follows,
 //!  and the caret at the end of the text is on the last real row at its right edge.
 
 use crate::fixtures::{
@@ -20,12 +20,11 @@ use ide_app::row_map::CODE_ROW;
 use ide_app::shaped_text::TextShaper;
 
 /// A blank that overflows the last row hangs on it,
-/// and the empty line the engine adds after it is no row:
+/// and no empty row follows:
 ///  the rows tile the text,
 /// the caret at the end of the text is on the last real row at its right edge.
 #[test]
 fn a_hanging_blank_at_the_end_of_the_text_leaves_no_empty_row() {
-    let mut tails = 0;
     for width in WIDTHS {
         for scale in SCALES {
             let label = format!("width {width} scale {scale}");
@@ -38,7 +37,6 @@ fn a_hanging_blank_at_the_end_of_the_text_leaves_no_empty_row() {
                 let document = Document::new(&text);
                 let mut shaper = TextShaper::new();
                 let shaped = shaper.wrapped_row(&document, 0, scale, width);
-                tails += usize::from(shaped.has_empty_tail());
                 let rows = shaped.source_rows();
                 assert_eq!(
                     rows.len(),
@@ -64,9 +62,9 @@ fn a_hanging_blank_at_the_end_of_the_text_leaves_no_empty_row() {
                         rows.len() - 1,
                         "{label}: the end of the text is on the last counted row ({affinity:?})"
                     );
-                    // With an empty tail the end of the text is the hanging blank at the right edge of the last row.
+                    // The end of the text is the hanging blank at the right edge of the last row.
                     assert!(
-                        !shaped.has_empty_tail() || caret.x > width / 2.0,
+                        caret.x > width / 2.0,
                         "{label}: and at the right of its text, found x {} ({affinity:?})",
                         caret.x
                     );
@@ -76,8 +74,4 @@ fn a_hanging_blank_at_the_end_of_the_text_leaves_no_empty_row() {
             }
         }
     }
-    assert!(
-        tails > 0,
-        "no fixture produced an empty tail, so the test proves nothing about it"
-    );
 }

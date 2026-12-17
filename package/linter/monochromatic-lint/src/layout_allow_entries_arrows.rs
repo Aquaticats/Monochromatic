@@ -149,16 +149,7 @@ pub(crate) fn spaced_file_use_folder(
     // Why: the text the line writes is the folder its reader meant whenever the tree holds it, and each name the gap left beside it answers one reading of that text.
     if let Some(before_file) = before_arrow.strip_suffix(file)
         && let Some(written) = before_file.strip_suffix(char::is_whitespace)
-        && let Some((offset, found)) =
-            first_reading_a_folder_holds(written, longest_name, &mut |name| {
-                // What: one name this read asks the file system about, which a control counts.
-                // Why: a read that asked about one name per character of the gap cost the square of the gap, and the count is what holds that.
-                #[cfg(test)]
-                counted_work::note_candidate_name();
-                // What: whether this name is one a folder of the package is called.
-                // Why: a name with no whitespace in it leaves the line readable as the shape has it, and a name no tree holds is no folder the message can send its reader to.
-                return name.chars().any(char::is_whitespace) && package.path().join(name).is_dir();
-            })
+        && let Some((offset, found)) = first_reading_a_folder_holds(written, longest_name, package)
     {
         return Some(SpacedFolder {
             name: String::from(found),
@@ -254,6 +245,31 @@ fn word_offsets(text: &str) -> Vec<usize> {
 ///  a name whose first folder is longer than the longest name the package folder holds is no folder of the package,
 ///  so the caller is asked about the few names near the end of the run and about nothing else.
 ///
+/// What:
+///  Whether this name is one a folder of the package is called.
+/// Why:
+///  A name with no whitespace in it leaves the line readable as the shape has it,
+///  and a name no tree holds is no folder the message can send its reader to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFolderOfThePackageIsCalled(package: PackageFolder, name: string): boolean {
+///   return [...name].some((one) => /\s/u.test(one)) && isDirectory(pathJoin(package.path(), name));
+/// }
+/// ```
+fn a_folder_of_the_package_is_called(
+    package: &PackageFolder<'_>,
+    name: &str,
+) -> bool {
+    // What: one name this read asks the file system about, which a control counts.
+    // Why: a read that asked about one name per character of the gap cost the square of the gap, and the count is what holds that.
+    #[cfg(test)]
+    counted_work::note_candidate_name();
+    // What: whether this name holds whitespace and is a folder the package holds.
+    // Why: a name with no whitespace in it leaves the line readable as the shape has it, and a name no tree holds is no folder the message can send its reader to.
+    return name.chars().any(char::is_whitespace) && package.path().join(name).is_dir();
+}
+
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const firstReading = (written, longestName, accepts) => {
@@ -273,14 +289,14 @@ fn word_offsets(text: &str) -> Vec<usize> {
 fn first_reading_a_folder_holds<'text>(
     written: &'text str,
     longest_name: Option<usize>,
-    accepts: &mut impl FnMut(&str) -> bool,
+    package: &PackageFolder<'_>,
 ) -> Option<(usize, &'text str)> {
     // What: the text with the whitespace run at its end taken off.
     // Why: no folder name a tree the rules accept holds ends in whitespace, so everything at that end came from the gap before the file.
     let without_trailing: &str = written.trim_end_matches(char::is_whitespace);
     // What: the text as the line writes it, offered first when the end it writes holds whitespace of its own.
     // Why: the name the line writes is the one its reader meant whenever the tree holds it.
-    if written != without_trailing && accepts(written) {
+    if written != without_trailing && a_folder_of_the_package_is_called(package, written) {
         return Some((0, written));
     }
     // What: where the text's leading whitespace run ends, which is where the name's own first character stands.
@@ -324,9 +340,15 @@ fn first_reading_a_folder_holds<'text>(
         };
         // What: whether a folder of the package could be called this name at all.
         // Why: a name beginning with no whitespace is one the line wrote whole, and its length says nothing about where it is.
-        let a_folder_could_be_called_this: bool =
-            !keeps_whitespace || longest_name.is_none_or(|longest| return first_folder <= longest);
-        if a_folder_could_be_called_this && accepts(name) {
+        let a_folder_could_be_called_this: bool = if !keeps_whitespace {
+            true
+        } else {
+            match longest_name {
+                Some(longest) => first_folder <= longest,
+                None => true,
+            }
+        };
+        if a_folder_could_be_called_this && a_folder_of_the_package_is_called(package, name) {
             return Some((offset, name));
         }
         if offset >= leading_end {

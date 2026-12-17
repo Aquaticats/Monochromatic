@@ -28,6 +28,9 @@
  
  // No redirect occurs if no element with class "redirectingTo" exists
  onLoadRedirectingTo(1000); // Safe to call even without target element
+ 
+ // No redirect occurs if the anchor's href attribute is missing or empty
+ onLoadRedirectingTo(1000); // Safe to call for an empty link
  ```
  */
 export function onLoadRedirectingTo(delayTime: number = 5_000,): void {
@@ -36,15 +39,21 @@ export function onLoadRedirectingTo(delayTime: number = 5_000,): void {
    */
   const potentialRedirectingToElement = document
     .querySelector<HTMLAnchorElement>('a.redirectingTo',);
-  if (potentialRedirectingToElement) {
-    setTimeout(
-      function redirect() {
-        globalThis.location
-          .replace(
-          potentialRedirectingToElement.href,
-          );
-      },
-      delayTime,
-    );
-  }
+  if (!potentialRedirectingToElement)
+    return;
+  /**
+   Raw href attribute, or null when the anchor lacks the attribute.
+   */
+  const hrefAttribute = potentialRedirectingToElement.getAttribute('href',);
+  if ((hrefAttribute === null) || (hrefAttribute.trim() === ''))
+    return;
+  setTimeout(
+    function redirect() {
+      globalThis.location
+        .replace(
+        potentialRedirectingToElement.href,
+        );
+    },
+    delayTime,
+  );
 }

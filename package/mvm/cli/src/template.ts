@@ -83,6 +83,53 @@ export async function ensureTemplate(spec: ImageSpec,): Promise<string> {
     return templatePath;
   }
 
+  return await bakeTemplate(spec,);
+}
+
+/**
+ Rebuilds a template beside any cached template and renames the replacement
+ over the cached name only when the bake is whole, so a failed or interrupted
+ bake leaves the cached template that was there working.
+ 
+ @param spec - Image specification from the registry
+ 
+ @returns Absolute path to the refreshed template qcow2 image
+ 
+ @throws Error when template creation fails, leaving any cached template whole
+ 
+ @example
+ ```ts
+ const linuxTemplate = await refreshTemplate(IMAGES['ubuntu']);
+ ```
+ */
+export async function refreshTemplate(spec: ImageSpec,): Promise<string> {
+  /**
+   Tagged logger so template-baking messages name the call site.
+   */
+  const rl = tagged({
+    tag: refreshTemplate.name,
+    l,
+  },);
+
+  await moveImagesIntoTheCacheFolder({
+    cacheImagesFolder: IMAGES_DIR,
+    dataImagesFolder: DATA_IMAGES_DIR,
+  },);
+
+  rl.info(`rebuilding template ${spec.templateFileName} beside any cached template`,);
+  return await bakeTemplate(spec,);
+}
+
+/**
+ Bakes one template from its image specification.
+ 
+ @param spec - Image specification from the registry
+ 
+ @returns Absolute path to the baked template qcow2 image
+ 
+ @throws Error when template creation fails
+ */
+async function bakeTemplate(spec: ImageSpec,): Promise<string> {
   if (spec.osFamily
     === 'windows')
     return await ensureWindowsTemplate(spec,);

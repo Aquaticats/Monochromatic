@@ -8,7 +8,10 @@ import type {
   NounPhrase,
   Possessor,
 } from '../../ast.ts';
-import { assertCountableNoun, } from '../../countability.ts';
+import {
+  assertCountableNoun,
+  assertValidCount,
+} from '../../countability.ts';
 import type {
   NounEntry,
   SubjectEntry,
@@ -103,6 +106,10 @@ export function makeChineseNounPhraseRenderer<S extends string, N extends string
       const entry = nouns[phrase.noun];
       assertCountableNoun({
         entry,
+        noun: phrase.noun,
+      },);
+      assertValidCount({
+        count: phrase.count,
         noun: phrase.noun,
       },);
       return countedNoun({

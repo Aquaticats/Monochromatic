@@ -35,6 +35,13 @@ const REPAIRABLE_SCRIPT = join(fixtureCwd, 'repairable.sh',);
 
 await writeFile(REPAIRABLE_SCRIPT, '#!/bin/sh\nrm -rf "$old"\n',);
 
+/**
+ Script that already holds a here-document, which a change may still edit.
+ */
+const HERE_DOCUMENT_SCRIPT = join(fixtureCwd, 'holds-one.sh',);
+
+await writeFile(HERE_DOCUMENT_SCRIPT, '#!/bin/sh\ncat <<EOF\ntext\nEOF\n',);
+
 //endregion Fixtures
 
 //region Expectations
@@ -68,6 +75,44 @@ function reasonOf(decision: unknown,): string {
 await describe({
   name: evaluateScriptFileGuard.name,
   children: [
+    describe({
+      name: 'a here-document in a script',
+      children: [
+        it({
+          name: 'refuses a new script that holds one',
+          fn: async function testNewScript() {
+            const decision = await evaluateScriptFileGuard({
+              toolName: 'write',
+              input: {
+                path: 'with-text.sh',
+                content: '#!/bin/sh\ncat <<EOF\ntext\nEOF\n',
+              },
+              cwd: fixtureCwd,
+            },);
+            expect(reasonOf(decision,),).toContain('would add a here-document',);
+          },
+        },),
+        it({
+          name: 'allows an edit of a script that already holds one',
+          fn: async function testOldScript() {
+            const decision = await evaluateScriptFileGuard({
+              toolName: 'edit',
+              input: {
+                path: HERE_DOCUMENT_SCRIPT,
+                edits: [
+                  {
+                    oldText: 'text',
+                    newText: 'other text',
+                  },
+                ],
+              },
+              cwd: fixtureCwd,
+            },);
+            expect(decision,).toBe(GUARDRAIL_NOT_BLOCKED,);
+          },
+        },),
+      ],
+    },),
     //region write
     describe({
       name: 'a write call',

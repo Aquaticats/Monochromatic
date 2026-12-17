@@ -2,4 +2,8 @@
 
 :root {
   --primary: rebeccapurple;
+
+  --text: black;
+
+  --border: gray;
 }

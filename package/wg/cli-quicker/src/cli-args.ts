@@ -33,7 +33,7 @@ export type CliArgs = {
 
  @returns Validated subcommand and target.
 
- @throws {@link CliUsageError} when arguments are missing or the subcommand is unknown.
+ @throws {@link CliUsageError} when arguments are missing, the subcommand is unknown, or more than two positional arguments are given.
 
  @throws {@link ConfigError} when the target stands for a name that cannot be an interface name.
 
@@ -53,6 +53,16 @@ export function parseCliArgs({ argv, }: { readonly argv: readonly string[]; },):
   }
   if (target === undefined) {
     l.error('missing interface or config path',);
+    throw new CliUsageError('Usage: wg-quicker <up|down> <interface|config-path>',);
+  }
+  if (argv.length > 2) {
+    /**
+     Extra positional arguments refused by the two-argument contract.
+     */
+    const extraArguments = argv
+      .slice(2,)
+      .join(' ',);
+    l.error(`unexpected positional arguments: ${extraArguments}`,);
     throw new CliUsageError('Usage: wg-quicker <up|down> <interface|config-path>',);
   }
   assertInterfaceName({ interfaceName: interfaceNameOfArgument({ arg: target, },), },);

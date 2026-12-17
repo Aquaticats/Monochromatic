@@ -82,6 +82,8 @@ function normalizeStaticAsset(
 
 /**
  Checks whether an unknown error is an `ENOENT` filesystem error.
+ Shared by staging and the Wayland state and path waits, so one predicate
+ decides what counts as a missing path everywhere in this package.
  
  @param error - Caught value from a filesystem operation.
  
@@ -92,7 +94,7 @@ function normalizeStaticAsset(
  isMissingPathError({ error: new Error('x') });
  ```
  */
-function isMissingPathError({ error, }: { readonly error: unknown; },): boolean {
+export function isMissingPathError({ error, }: { readonly error: unknown; },): boolean {
   return Error.isError(error,)
     && ('code' in error)
     && (error.code === 'ENOENT');

@@ -1,5 +1,13 @@
 # Wrapper controls that wait on a guessed wall clock or on flushes the service defers
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/landing/service_durable.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/service_durable.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+
 Two families of `package/git-policy/cli` controls passed alone and failed inside a larger run on 2026-11-09
 (load average about 48 on eight processors,
 twelve gigabytes of swap in use,

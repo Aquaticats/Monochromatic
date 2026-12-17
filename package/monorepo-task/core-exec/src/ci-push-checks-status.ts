@@ -61,8 +61,10 @@ async function runStatusStep(): Promise<void> {
    */
   const report = verdictOf({ input, },);
   for (const check of report.checks) {
-    say(`${check.verdict.padEnd(10,)} ${check.id}: ${check.detail}`,);
+    say(`${check.verdict
+      .padEnd(10,)} ${check.id}: ${check.detail}`,);
   }
+  if (report.replacedRun !== '') say(report.replacedRun,);
   for (const job of report.failedJobs) {
     sayOnStandardError(`::error::${job}`,);
   }
@@ -76,13 +78,16 @@ async function runStatusStep(): Promise<void> {
   /**
    The checks that did not pass, which the summary line names by count.
    */
-  const failedChecks = report.checks.filter(function isRed(check: CheckReport,): boolean {
-    return ((check.verdict === 'failed') || (check.verdict === 'unreadable'));
-  },);
+  const failedChecks = report.checks
+    .filter(function isRed(check: CheckReport,): boolean {
+      return ((check.verdict === 'failed') || (check.verdict === 'unreadable'));
+    },);
   /**
    How many parts of the run did not pass: the checks and the jobs that failed outside them.
    */
-  const failedParts = failedChecks.length + report.failedJobs.length;
+  const failedParts = failedChecks.length
+    + report.failedJobs
+      .length;
   if (failedParts !== NO_FAILURES) {
     sayOnStandardError(`::error::${String(failedParts,)} part(s) of this run did not pass; each one is named above, and this commit's status is red.`,);
     throw new StepExitError(1,);

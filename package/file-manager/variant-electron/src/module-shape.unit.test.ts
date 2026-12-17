@@ -22,7 +22,7 @@ import {
   readProductModules,
   SUBSTANTIAL_MODULE_LINE_COUNT,
   unmarkedSubstantialModules,
-} from '@monochromatic-dev/electron-infra-core/ts/region-markers';
+} from '@monochromatic-dev/electron-infra-core/ts/region-markers.ts';
 
 /**
  Folder holding this package's product modules, which is this test's own folder.

@@ -1,5 +1,9 @@
 # Charm Hyper 2026-08-31 Chat Completions accepts `response_format` but returns nonconforming Kimi content
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/shared-contract/src/hyper-catalog.ts` is now `package-paused/translation-repair/shared-contract/src/hyper-catalog.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 `POST https://hyper.charm.land/v1/chat/completions` returns HTTP 200 and terminal `stop` after receiving

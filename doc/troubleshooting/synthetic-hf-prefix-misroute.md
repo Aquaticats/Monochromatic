@@ -1,5 +1,11 @@
 # Synthetic refuses every Charm-Hyper-only model with an `hf:` prefix error
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/run/src/corpus-run/run-config.ts` is now `package-paused/translation-repair/run/src/corpus-run/run-config.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/stage/src/stage-quorum.ts` is now `package-paused/translation-repair/stage/src/stage-quorum.ts`,
+moved 2026-12-15 in `7626767621`.
+
 Status:
 FIXED on 2026-08-26 in `8b289c3ab`,
 with the guards committed first in `e0010019f`;

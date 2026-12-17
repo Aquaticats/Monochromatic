@@ -44,7 +44,7 @@ const WRITER_DECLARATION_TEXT = `export async function ${writeJsonFileAtomically
 /**
  The module path every state-writing main process must take the writer from.
  */
-const WRITER_MODULE_PATH = '@monochromatic-dev/electron-infra-core/ts/atomic-json';
+const WRITER_MODULE_PATH = '@monochromatic-dev/electron-infra-core/ts/atomic-json.ts';
 
 /**
  The call form of the rename a duplicate writes itself. The bare word does not

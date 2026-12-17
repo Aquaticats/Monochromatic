@@ -70,7 +70,7 @@ type StopRemindersDependencies = {
   readonly fetchImpl: typeof fetch;
 
   /**
-   Credential reader; the default asks the environment, then mise once.
+   Credential reader; the default reads the environment, then the encrypted env store once.
    */
   readonly readKey: typeof readGatewayKey;
 };

@@ -78,15 +78,16 @@ the displayed word reflects what Claude was most recently talking about.
     and user entries are ignored
 6. A single-pass scanner reports every word that ends in `-ing` between word boundaries,
     including hyphenated compounds such as `type-checking`
-7. A noise filter removes non-activity words:
-    the hand-typed list in `src/gerund.ts` (pronouns,
-    prepositions,
-    adjectives,
-    phase-implying verbs),
-    and the nouns WordNet supplies,
-    such as "evening".
-    A hyphenated compound is also removed when the part after its hyphen is one of WordNet's nouns,
-    such as `commit-ceiling`
+7. A noise filter removes the non-activity words of `src/non-activity-words.ts`,
+    which come in two kinds:
+    - Words that name a thing or a quality,
+      such as "evening" and "existing".
+      They also remove a hyphenated compound they end,
+      such as `commit-ceiling` and `pre-existing`
+    - Verbs too vague to show by themselves,
+      such as "running".
+      A compound they end still shows,
+      such as `re-running`
 8. The last surviving match of the newest entry that has one is capitalized and displayed
 9. When no gerund is found,
     the word from an earlier render of the same session is shown instead;
@@ -109,6 +110,9 @@ no memory is read or written at all:
 the render returns the word taken from the transcript and creates no state directory in the working directory.
 
 ### Noise filter categories
+
+Both kinds are typed by hand,
+and the things also take in the nouns of `src/wordnet-nouns.json`.
 
 - **Phase-implying**:
    "beginning",
@@ -169,7 +173,6 @@ and `src/generate-wordnet-nouns.ts` lists a word when its uses as a noun outnumb
    so it stays an activity
 
 Uses as an adjective count only when WordNet knows no verb behind the word ("upcoming").
-Nobody adds or removes words in that file.
 
 WordNet is neither a dependency nor imported by the status line,
 and the words take under 2 KB in the built file.
@@ -187,13 +190,26 @@ realpath package/dict/index.sense
 mise run //package/claude-code-plugin/statusline:generate:wordnet-nouns <path>
 ```
 
+### Exceptions to WordNet
+
 The rule looks at words without their sentence,
-so it makes two kinds of mistake.
-It hides some real activities,
-such as "grouping" and "tuning",
-and the status line then shows an earlier word.
-It also lets through words WordNet lacks or never counted,
-such as "Syncthing" and "substring".
+so some are corrected by hand.
+The generated list itself is never edited:
+
+- A word WordNet counts as a noun although it is an activity,
+  such as "hunting",
+  goes in `ACTIVITIES_COUNTED_AS_NOUNS` in `src/generate-wordnet-nouns.ts`;
+  then regenerate the list
+- A thing or quality that still shows,
+  such as "wording" or "Syncthing",
+  goes in `NEVER_ACTIVITY_WORDS` in `src/non-activity-words.ts`
+
+The first exceptions come from every session transcript on one machine.
+Each word was judged by the words around it:
+"hunting for the cause" is an activity,
+"the wording" is a thing.
+"Troubleshooting" stays although it is mostly "the troubleshooting doc" there,
+because it is also what a session is often doing.
 
 ### Required settings
 
