@@ -27,10 +27,8 @@ Buildah copies the build context into an overlay before `COPY` reads it.
 When the context directory is itself a
 filesystem root that has another mount below it,
 the overlay's `lowerdir` must cross that child mount.
-With kernel
-7.3.8-1-cachyos and podman 6.2.1,
-the mount fails with `EINVAL` and the kernel logs `overlayfs: failed to clone
-lowerpath`.
+With kernel 7.3.8-1-cachyos and podman 6.2.1,
+the mount fails with `EINVAL` and the kernel logs `overlayfs: failed to clone lowerpath`.
 
 Controlled probes in a throwaway folder show the boundary:
 
@@ -38,7 +36,7 @@ Controlled probes in a throwaway folder show the boundary:
 - The same build from a directory with a tmpfs mounted below it in the outer user namespace,
   while podman runs in a
   nested user namespace,
-  fails with status 125 and the buildah error above.
+  fails with status 125 and the buildah overlay error from the Symptom heading.
 - A mount created inside the same user namespace works;
   a child mount owned by the outer namespace fails with
   `EINVAL`.
@@ -85,7 +83,7 @@ podman build \
 
 The controlled with-and-without-mount probe was run in a throwaway folder under the agent scratch
 directory;
-the failing and succeeding invocations are the two patterns above.
+the failing and succeeding invocations are the Failing pattern and Working pattern entries.
 
 ## Verified workarounds
 
