@@ -39,7 +39,8 @@ use tracing::{
 /// What:
 ///      `pub struct Isolation { pub enabled: bool, pub cpu_quota_percent: Option<u32>, pub cpu_weight: Option<u32> }`.
 ///  `cpu_quota_percent` is a percent of ONE core
-///           (so `800` means eight cores' worth);
+///           (so `800` means eight cores' worth),
+///           positive and up to systemd's parser limit of 21474836;
 ///  `cpu_weight` is systemd's 1..=10000 relative share.
 /// Why:
 ///       One value describing how the app should be constrained.

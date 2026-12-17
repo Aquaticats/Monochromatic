@@ -142,7 +142,8 @@ pub struct Config {
     pub launcher_log: bool,
 
     /// Optional hard CPU cap for the app,
-    ///  in percent of one core (`--app-cpu-quota`).
+    ///  in percent of one core (`--app-cpu-quota`),
+    ///  within systemd's positive range (1..=21474836).
     ///
     /// What:
     ///      `pub app_cpu_quota: Option<u32>`.
