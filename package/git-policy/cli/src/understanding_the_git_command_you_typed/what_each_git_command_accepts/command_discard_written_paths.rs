@@ -58,6 +58,9 @@ const STDIN: u16 = 4;
 /// `git checkout-index --ignore-skip-worktree-bits`:
 /// the one spelling that also writes the entries the index marks skip-worktree.
 pub(crate) const IGNORE_SKIP_WORKTREE_BITS: u16 = 5;
+/// `git checkout-index -q`/`--quiet`:
+/// the person asked for no lines beyond Git's own answer.
+const QUIET: u16 = 6;
 
 /// What:
 ///  One argument's exact bytes,
@@ -103,7 +106,7 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
         true,
     ),
     row(UNREAD, Some(b'f'), Some("force"), Arity::None, true),
-    row(UNREAD, Some(b'q'), Some("quiet"), Arity::None, true),
+    row(QUIET, Some(b'q'), Some("quiet"), Arity::None, true),
     row(UNREAD, Some(b'n'), Some("no-create"), Arity::None, false),
     row(UNREAD, None, Some("create"), Arity::None, true),
     row(UNREAD, Some(b'u'), Some("index"), Arity::None, true),
@@ -113,6 +116,45 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
     row(PREFIX, None, Some("prefix"), Arity::Required, true),
     row(UNREAD, None, Some("stage"), Arity::Required, false),
 ];
+
+/// What:
+///  Whether a `git checkout-index` region names a `--prefix`.
+/// Why:
+///  Only a prefix can put a written path outside the worktree,
+///  and only then does the guard look at what stands there before Git runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// checkoutIndexHasPrefix(['-f', '--prefix=../outside/', '-a']) === true;
+/// ```
+pub(crate) fn checkout_index_has_prefix(region: &[OsString]) -> bool {
+    let Ok(parsed) = parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]) else {
+        return false;
+    };
+    for occurrence in &parsed.occurrences {
+        if occurrence.id == PREFIX && occurrence.value.is_some() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Whether a `git checkout-index` region asks for quiet.
+/// Why:
+///  The wrapper's other notices follow `--quiet`,
+///  so a quiet command prints no line of the wrapper's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// checkoutIndexIsQuiet(['-q', '-f', '-a']) === true;
+/// ```
+pub(crate) fn checkout_index_is_quiet(region: &[OsString]) -> bool {
+    let Ok(parsed) = parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]) else {
+        return false;
+    };
+    return is_enabled(&parsed, QUIET);
+}
 
 /// What:
 ///  Every path a forced `git checkout-index` region writes,

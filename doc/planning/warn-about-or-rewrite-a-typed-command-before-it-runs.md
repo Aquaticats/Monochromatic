@@ -111,7 +111,8 @@ and the hand-written `codex` warning becomes the first rule.
 
 ## The owner's answers of 2026-12-17
 
-Given after the first hours of use and recorded 2026-12-17T02:29:01-05:00.
+Given after the first hours of use and recorded 2026-12-17T02:29:01-05:00;
+the choices for clashing parallel rules and for reviews were recorded 2026-12-17T09:55:40-05:00.
 Where they differ from an answer of the day before,
 these count.
 
@@ -140,6 +141,15 @@ these count.
   "I'm reversing that parallel rule same command decision:
   In this case all shall be offered but hold need to be set to true for every,
   else we warn."
+  Asked whether the line then waits or runs,
+  the owner chose "Warn and ask (Recommended)":
+  the warning,
+  and a question about the line as it was typed.
+- Reviews while the program is in alpha:
+  "After larger changes (Recommended)",
+  and one before `0.1.0`.
+  They run beside the releases:
+  "Make alphas' reviews async this session from now on."
 - No waiting,
   after a version in which Enter counted only after 0.7 seconds and every other key after 0.2 seconds:
   "we shouldn't really add a delay here.
@@ -635,7 +645,9 @@ What a reviewer found in the first version of it is in
 - fish binds Enter and Ctrl+J in its modes for inserting,
   for commands and for replacing.
   With vi keys its own binding also goes back to inserting,
-  and the hook does the same when the line runs.
+  and the hook does the same when the line runs or is dropped.
+  It puts itself in front of Enter at the start and once more at the first prompt,
+  because fish runs `fish_user_key_bindings` only then.
   Messages about a line that runs are printed at its `fish_preexec` event,
   because a repaint at Enter would mix up lines that were typed ahead.
 - Other ways to submit a line,

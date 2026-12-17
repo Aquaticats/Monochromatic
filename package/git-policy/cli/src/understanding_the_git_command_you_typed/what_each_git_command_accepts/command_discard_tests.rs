@@ -18,6 +18,8 @@ use super::{
     force_discard,
     previous_branch_expression,
     read_tree_discard,
+    read_tree_prefix,
+    read_tree_updates_worktree,
     restore_discard,
     restore_source,
     restores_index_only,
@@ -227,6 +229,34 @@ fn read_tree_writes_in_every_form_git_accepts() {
             "{values:?}"
         );
     }
+    // The prefix a read-tree carries is read as the folder it names, and only `-u` writes worktree files.
+    assert_eq!(
+        read_tree_prefix(os_arguments(&["--prefix=sub/", "HEAD"]).as_slice()),
+        Some(b"sub/".to_vec())
+    );
+    assert_eq!(
+        read_tree_prefix(os_arguments(&["--prefix", "out", "-u", "HEAD"]).as_slice()),
+        Some(b"out".to_vec())
+    );
+    assert_eq!(
+        read_tree_prefix(
+            os_arguments(&["--prefix=first/", "--prefix=second/", "-u", "HEAD"]).as_slice()
+        ),
+        Some(b"second/".to_vec())
+    );
+    assert_eq!(
+        read_tree_prefix(os_arguments(&["-u", "HEAD"]).as_slice()),
+        None
+    );
+    assert!(read_tree_updates_worktree(
+        os_arguments(&["-u", "--prefix=out/", "HEAD"]).as_slice()
+    ));
+    assert!(read_tree_updates_worktree(
+        os_arguments(&["-u", "HEAD"]).as_slice()
+    ));
+    assert!(!read_tree_updates_worktree(
+        os_arguments(&["--prefix=out/", "HEAD"]).as_slice()
+    ));
     // A region Git refuses is the refusal, never a reading.
     for values in [
         vec!["--re", "HEAD"],

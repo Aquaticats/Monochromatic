@@ -97,8 +97,7 @@ This plugin provides individual rules for each banned syntax pattern instead.
 - **require-queryselector-generic**:
    requires explicit generic typing for querySelector-style calls
 
-`no-array-callback-reference` and `prefer-error-is-error` read member names with the shared
-`staticMemberName` helper:
+`no-array-callback-reference` and `prefer-error-is-error` read member names with the shared `staticMemberName` helper:
 only a non-computed `Identifier` property names a member statically,
 so computed accesses such as `values[key]` and `values['name']` do not count as static names.
 
@@ -466,8 +465,7 @@ compares this production classifier against threshold-only baselines
 distinct words,
 type-token ratio) over the labeled pass and fail rows.
 The classifier reaches zero misclassifications where the threshold baselines do not.
-`src/symbol-description-benchmark-page.unit.test.ts` compares the page's embedded
-entries with the two `.txt` corpora,
+`src/symbol-description-benchmark-page.unit.test.ts` compares the page's embedded entries with the two `.txt` corpora,
 recomputes every derived field,
 and checks that the page classifier takes the production classifier's branch on every row.
 

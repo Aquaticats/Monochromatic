@@ -6,7 +6,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function ask(question: Question, typed: CursorInText | undefined, shell: Shell): Decision; // throws when there is no terminal
+//! function openTerminal(): Terminal; // throws when there is none
+//! function ask(terminal: Terminal, question: Question, typed: CursorInText | undefined, shell: Shell): Decision;
 //! ```
 
 /// Import the open file.
@@ -36,6 +37,19 @@ use std::fs::File;
 /// const terminal = openSync('/dev/tty', 'r+');
 /// ```
 use std::fs::OpenOptions;
+
+/// Import the kinds of errors.
+/// What:
+/// `ErrorKind` says in words what went wrong,
+/// where an error of the system itself has only a number.
+/// Why:
+/// A signal that interrupts the waiting must not end the question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { constants } from 'node:os';
+/// ```
+use std::io::ErrorKind;
 
 /// Import the methods for reading.
 /// What:
@@ -124,6 +138,19 @@ use rustix::event::Timespec;
 /// await Promise.race([once(terminal, 'readable'), setTimeout(limit)]);
 /// ```
 use rustix::event::poll;
+
+/// Import the way to try a call again.
+/// What:
+/// `retry_on_intr` calls the small function it is given until no signal interrupts it.
+/// `rustix` is the library that reaches the functions of the system without unsafe code.
+/// Why:
+/// A signal that interrupts the waiting must not end the question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node.js does this by itself.
+/// ```
+use rustix::io::retry_on_intr;
 
 /// Import when new settings count.
 /// What:
@@ -290,6 +317,15 @@ const ANSWER_OF_TERMINAL: i64 = 200_000_000;
 const REST_OF_A_KEY: i64 = 50_000_000;
 
 /// What:
+/// How long the rest of a key may take after `ESC [` or `ESC O`,
+/// in billionths of a second.
+/// Why:
+/// Nothing but a longer key begins like that,
+/// so a slow connection gets all the time it needs.
+/// The numbers in the rest must never be taken for an answer.
+const REST_OF_A_LONG_KEY: i64 = 1_000_000_000;
+
+/// What:
 /// What a terminal sends before and after a pasted text when it was asked to mark it.
 /// Why:
 /// A pasted text can hold digits and line ends,
@@ -337,7 +373,7 @@ pub enum Decision {
 /// Whatever was changed has to be put back,
 /// also when the program ends in an unexpected way,
 /// because the shell goes on using the same terminal.
-struct Terminal {
+pub struct Terminal {
     /// The open terminal.
     file: File,
     /// The settings the shell had.
@@ -385,37 +421,39 @@ impl Drop for Terminal {
 /// Why:
 /// Every key counts as soon as the question stands,
 /// because a person who knows the answer should not have to wait.
-/// It fails only when there is no terminal to ask on,
-/// and then the caller has to do without an answer.
+/// It fails when the terminal can no longer be read or written,
+/// and then nobody has agreed to anything.
 pub fn ask(
+    terminal: &mut Terminal,
     question: &Question,
     typed: Option<&CursorInText>,
     shell: Shell,
 ) -> Result<Decision, String> {
-    let mut terminal: Terminal = open_terminal()?;
     // fish lets the terminal mark pasted texts only while it reads keys itself.
     // bash and zsh leave that on,
     // and they would miss it if it was off afterwards.
     if shell == Shell::Fish {
         terminal.marks_pastes = true;
-        write_to(&mut terminal, "\x1b[?2004h")?;
+        write_to(terminal, "\x1b[?2004h")?;
     }
     let mut early: Vec<u8> = Vec::new();
     if let Some(text) = typed {
-        let column: Option<usize> = column_of_cursor(&mut terminal, &mut early)?;
-        terminal.rows_below = rows_behind_cursor(text, column, screen_size(&terminal)?.columns);
+        let column: Option<usize> = column_of_cursor(terminal, &mut early)?;
+        terminal.rows_below = rows_behind_cursor(text, column, screen_size(terminal)?.columns);
     }
     // What was typed until now was meant for something else.
-    while has_input(&terminal, 0)? {
-        let more: Vec<u8> = read_up_to(&mut terminal, 4096)?;
-        if more.is_empty() {
-            return Ok(Decision::Drop);
-        }
-        early.extend(more);
-    }
+    // It is read key by key,
+    // so that a pasted text goes as a whole even when its end is still on its way.
     // 3 is Ctrl+C,
-    // which means the same before and after the question.
-    if early.contains(&3) {
+    // which means the same before and after the question,
+    // and nothing at all means that the connection to the terminal is gone.
+    let mut is_dropped: bool = early.contains(&3);
+    while !is_dropped && has_input(terminal, 0)? {
+        let key: Vec<u8> = read_key(terminal)?;
+        is_dropped = key.is_empty() || key == b"\x03";
+        early.extend(key);
+    }
+    if is_dropped {
         return Ok(Decision::Drop);
     }
     let mut shown: Question = question.clone();
@@ -428,8 +466,8 @@ pub fn ask(
     }
     let mut marked: usize = 0;
     loop {
-        draw(&mut terminal, &shown, marked)?;
-        match read_key(&mut terminal)?.as_slice() {
+        draw(terminal, &shown, marked)?;
+        match read_key(terminal)?.as_slice() {
             // The first one means that the connection to the terminal is gone,
             // and the others are Ctrl+C,
             // Ctrl+D and Escape.
@@ -470,7 +508,9 @@ pub fn ask(
 /// Standard input is the typed line and standard output the answer for the hook,
 /// so the question needs a way of its own.
 /// `/dev/tty` is always the terminal a program was started from.
-fn open_terminal() -> Result<Terminal, String> {
+/// It fails when there is none,
+/// and then nobody can be asked.
+pub fn open_terminal() -> Result<Terminal, String> {
     let file: File = OpenOptions::new()
         .read(true)
         .write(true)
@@ -572,7 +612,9 @@ fn column_of_cursor(
             return Ok(None);
         }
         early.extend(more);
-        if let Some((start, column)) = cursor_report(early) {
+        if early.ends_with(b"R")
+            && let Some((start, column)) = cursor_report(early)
+        {
             early.truncate(start);
             return Ok(Some(column));
         }
@@ -635,17 +677,31 @@ fn read_key(terminal: &mut Terminal) -> Result<Vec<u8>, String> {
         if byte.is_empty() {
             return Ok(byte);
         }
+        // Enter,
+        // Ctrl+C and their like are never inside a longer key,
+        // so whatever began before them is not one.
+        if key.len() > 1 && !key.starts_with(PASTE_BEGINS) && byte[0] < 0x20 {
+            key.clear();
+        }
         key.extend(byte);
         if key.starts_with(PASTE_BEGINS) {
-            // The end of a pasted text can take any time.
-            // Ctrl+C ends the waiting for one that never comes.
-            if key.ends_with(&[3]) {
-                return Ok(vec![3]);
-            }
             if key.ends_with(PASTE_ENDS) {
                 return Ok(key);
             }
-        } else if is_whole_key(&key) || !has_input(terminal, REST_OF_A_KEY)? {
+            // A pasted text can hold the character of Ctrl+C,
+            // and then more follows at once.
+            // Nothing follows when the person pressed it because the end never came.
+            if key.ends_with(&[3]) && !has_input(terminal, REST_OF_A_KEY)? {
+                return Ok(vec![3]);
+            }
+            continue;
+        }
+        let limit: i64 = if key == b"\x1b" {
+            REST_OF_A_KEY
+        } else {
+            REST_OF_A_LONG_KEY
+        };
+        if is_whole_key(&key) || !has_input(terminal, limit)? {
             return Ok(key);
         }
     }
@@ -676,12 +732,27 @@ fn read_up_to(
     limit: usize,
 ) -> Result<Vec<u8>, String> {
     let mut buffer: Vec<u8> = vec![0; limit];
-    let count: usize = terminal
-        .file
-        .read(&mut buffer)
-        .map_err(|error| return format!("cannot read from the terminal: {error}"))?;
-    buffer.truncate(count);
-    return Ok(buffer);
+    loop {
+        // What:
+        // `match` picks the first line that fits,
+        // and `if` adds a condition to one.
+        // Why:
+        // A signal can end the waiting although nothing was typed,
+        // and that is no reason to stop asking.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return readSync(fd, limit); } catch (error) { if (error.code !== 'EINTR') throw error; }
+        // ```
+        match terminal.file.read(&mut buffer) {
+            Ok(count) => {
+                buffer.truncate(count);
+                return Ok(buffer);
+            }
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(error) => return Err(format!("cannot read from the terminal: {error}")),
+        }
+    }
 }
 
 /// What:
@@ -695,10 +766,10 @@ fn has_input(
 ) -> Result<bool, String> {
     let mut waiting: [PollFd; 1] = [PollFd::new(&terminal.file, PollFlags::IN)];
     let limit: Timespec = Timespec {
-        tv_sec: 0,
-        tv_nsec: nanoseconds,
+        tv_sec: nanoseconds / 1_000_000_000,
+        tv_nsec: nanoseconds % 1_000_000_000,
     };
-    let ready: usize = poll(&mut waiting, Some(&limit))
+    let ready: usize = retry_on_intr(|| return poll(&mut waiting, Some(&limit)))
         .map_err(|error| return format!("cannot wait for the terminal: {error}"))?;
     return Ok(ready > 0);
 }

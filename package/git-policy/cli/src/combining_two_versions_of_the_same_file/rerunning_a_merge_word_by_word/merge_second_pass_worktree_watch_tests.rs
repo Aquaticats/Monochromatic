@@ -514,6 +514,7 @@ fn forward_naming_the_index(
         command,
         environment,
         copy: None,
+        outside_watch: None,
     };
 }
 

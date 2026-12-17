@@ -205,8 +205,7 @@ store instead of writing through the caller's object.
 Observable store state is unchanged;
 the copies satisfy the repository's readonly-parameter contract.
 The store copies,
-schema default maps and migration merges are built with `nullRecord` from
-`@monochromatic-dev/null-record-core`,
+schema default maps and migration merges are built with `nullRecord` from `@monochromatic-dev/null-record-core`,
 so keys such as `__proto__` stay ordinary own properties.
 
 ### Layout

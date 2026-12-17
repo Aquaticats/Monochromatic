@@ -67,6 +67,9 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_linked_wo
     EntriesInTheWay,
     refuse_entries_a_form_would_write_over,
 };
+/// What stood outside the worktree where a command writes,
+///  for the notice after Git runs.
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry;
 use crate::running_every_check_in_order::the_built_in_policies::policy_linked_worktree_nested_repositories::{
     AllowedForm,
     allow_a_discarding_form,
@@ -124,6 +127,7 @@ pub(crate) fn check_linked_worktree(
     allowed_worktree_dirs: &[ToolCacheDirectory],
     discarded_limits: Limits,
     notices: &mut Vec<String>,
+    outside_watch: &mut Option<Vec<StandingOutsideEntry>>,
     start: Option<&Path>,
 ) -> PolicyOutcome {
     // An alias reaches the command Git really runs, so the guard reads the expansion and every record names it.
@@ -380,6 +384,8 @@ pub(crate) fn check_linked_worktree(
                 region: decided_region,
                 location: &location,
                 seen,
+                notices: &mut *notices,
+                outside_watch: &mut *outside_watch,
             }) {
                 return outcome;
             }

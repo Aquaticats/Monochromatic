@@ -406,7 +406,6 @@ export { noMultiAsterisks, } from './asterisk-validation.ts';
 
 export {
   emptyTags,
-  escapeInlineTags,
   tagLines,
 } from './structural-tags.ts';
 

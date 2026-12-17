@@ -127,6 +127,13 @@ and the tests use one per wait inside a polling loop.
   record naming the worktree,
   and the read has to see every record before it can say which of them is the newest.
 
+- The guard's questions to podman (`src/the-containers-a-podman-command-reaches.ts`):
+  one listing is read before the next so podman's database is not asked by two listings at once
+  (`doc/troubleshooting/podman-database-locked-under-concurrent-use.md`),
+  and each `--cidfile` is read before the next so a failed read names its own path.
+  Both loops have at most a handful of steps,
+  bounded by the command's own selectors or its files.
+
 - The passes of the rebuild on a move of `main`
   (`src/refreshing-the-built-files-while-main-moves.ts`):
   one pass over the built files,

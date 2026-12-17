@@ -85,8 +85,7 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 without TypeScript-source commands they name,
 each with its command words and reason.
 A dropped command missing from that record refuses the publish,
-and a record entry that no longer fits its package
-fails the package's unit suite.
+and a record entry that no longer fits its package fails the package's unit suite.
 
 The list doubles as pnpr's OIDC trust list,
 because pnpr accepts only exact package names for workload publishing.
@@ -163,8 +162,7 @@ Locally,
 `PNPR_REGISTRY_ORIGIN`,
 `PNPR_PUBLISH_TOKEN`,
 and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
-`mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing or probing
-trust.
+`mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing or probing trust.
 
 The workflow's `rebuild_check` input runs that same build-and-pack path against an empty disposable registry.
 Its `verify_image` input tests a digest-pinned image with real GitHub workload credentials
@@ -185,8 +183,7 @@ If `pnpr-publish` answers a package name that `config.yaml` lists with HTTP 403 
 the running registry still holds an earlier `config.yaml` or its deployment failed:
 [the redeploy runbook](../../../doc/runbook/redeploy-pnpr-registry-after-config-change.md)
 checks the deployment and republishes the missing version,
-and [the diagnosis](../../../doc/troubleshooting/pnpr-config-change-not-redeployed.md)
-records why.
+and [the diagnosis](../../../doc/troubleshooting/pnpr-config-change-not-redeployed.md) records why.
 
 The alpha.17 upgrade keeps the existing `/npm/~monochromatic-dev/` consumer URL.
 It changes the generated registration field from `max_users` to `maxUsers`
@@ -220,6 +217,5 @@ because GitHub issues workload tokens only inside Actions;
 unauthenticated and malformed-token publishes return HTTP 401.
 The local registry container and its image build take their memory,
 CPU,
-process and disk-weight limits from
-`@monochromatic-dev/container-limit-core` through `src/container-arguments.ts`;
+process and disk-weight limits from `@monochromatic-dev/container-limit-core` through `src/container-arguments.ts`;
 the disk weight is left out with a note on standard error where the machine's control groups offer no `io.weight`.

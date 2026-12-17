@@ -14,8 +14,7 @@ that multiple shipped plugins need while linting source code.
 
 `staticMemberName` answers the static name of a member expression once:
 only a non-computed `Identifier` property names a member statically,
-while computed accesses (including string-literal keys) and private identifiers
-yield `NO_STATIC_MEMBER_NAME`.
+while computed accesses (including string-literal keys) and private identifiers yield `NO_STATIC_MEMBER_NAME`.
 
 `unwrapExpression` strips transparent wrappers
 (`ParenthesizedExpression`,

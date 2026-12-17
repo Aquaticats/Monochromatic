@@ -409,6 +409,20 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/containers-of-a-run-that-ended.ts',
     // This is the wrapper that hands a run's `podman` command to the account's manager; it passes the run's own words on.
     'package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts',
+    // This table holds the options podman accepts, so a command line can be read; it runs no command.
+    'package/pi-shared/subagent-driver/src/options-a-podman-command-accepts.data.ts',
+    // This reader finds the containers a run's `podman stop`, `kill` or `rm` names; it runs no command.
+    'package/pi-shared/subagent-driver/src/reading-the-options-of-a-podman-lifecycle-command.ts',
+    // This reader splits a run's `podman` command line into its words; it runs no command.
+    'package/pi-shared/subagent-driver/src/reading-the-words-of-a-podman-command.ts',
+    // This guard refuses a run's `podman` command that reaches the containers of others; it starts no container.
+    'package/pi-shared/subagent-driver/src/refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts',
+    // This module asks which containers a command would reach, with `podman ps`; it starts none.
+    'package/pi-shared/subagent-driver/src/the-containers-a-podman-command-reaches.ts',
+    // This module names the containers a command line reaches; it starts none.
+    'package/pi-shared/subagent-driver/src/the-containers-of-a-podman-command.ts',
+    // This is the linter's copy of the release workflow of the music player, read as text by its tests.
+    'package/linter/monochromatic-lint/fixtures/music-player-release.yml',
     // This module links the run's `podman` name and names the handler entry; it runs no command.
     'package/pi-shared/subagent-driver/src/podman-for-a-run.ts',
     // This launcher names the run's `podman` in a comment while putting it on the run's `PATH`.

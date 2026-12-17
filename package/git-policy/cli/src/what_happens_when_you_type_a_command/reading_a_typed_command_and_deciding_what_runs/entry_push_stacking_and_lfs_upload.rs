@@ -148,21 +148,22 @@ pub(crate) fn stack_if_push(
     push_destination: Option<DestinationHeads>,
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
-    let (real_git, arguments, overlay, copy, stderr) = match action {
+    let (real_git, arguments, overlay, copy, outside_watch, stderr) = match action {
         Action::Forward {
             real_git,
             arguments,
             overlay,
             stderr,
-        } => (real_git, arguments, overlay, None, stderr),
+        } => (real_git, arguments, overlay, None, None, stderr),
         Action::ForwardSettled {
             real_git,
             arguments,
             overlay,
             copy,
             origins: None,
+            outside_watch,
             stderr,
-        } => (real_git, arguments, overlay, copy, stderr),
+        } => (real_git, arguments, overlay, copy, outside_watch, stderr),
         other => return other,
     };
     let context: GitContext = GitContext {
@@ -223,6 +224,7 @@ pub(crate) fn stack_if_push(
             overlay,
             copy: Some(facts),
             origins: None,
+            outside_watch,
             stderr: stderr_with_locks,
         },
         None => Action::Forward {
