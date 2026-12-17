@@ -65,14 +65,8 @@ const CORRECTION_PHRASES: readonly string[] = [
   'you got that wrong',
   'you got this wrong',
   'you got it wrong',
-  // \byou['']?re not (?:feeling|paying) (?:well|attention)\b
-  "you're not feeling well",
-  "you're not feeling attention",
-  "you're not paying well",
+  // \byou['']?re not paying attention\b
   "you're not paying attention",
-  'youre not feeling well',
-  'youre not feeling attention',
-  'youre not paying well',
   'youre not paying attention',
   // \bplease be more careful\b
   'please be more careful',
@@ -80,9 +74,7 @@ const CORRECTION_PHRASES: readonly string[] = [
   'are you paying attention',
   'are you not paying attention',
   "aren't you paying attention",
-  "aren't you not paying attention",
   'arent you paying attention',
-  'arent you not paying attention',
 ];
 
 //endregion

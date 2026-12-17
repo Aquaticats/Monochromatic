@@ -414,3 +414,4 @@ export {
   virsh,
   VIRSH_DEADLINE_MS,
 } from './virsh.ts';
+export * from './scratch-parent.ts';

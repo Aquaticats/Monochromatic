@@ -123,7 +123,7 @@ export {
 } from './locked-rust-toolchain.ts';
 
 /**
- Build arguments that hand the lock row of Zig or `cargo-about` to a container build that installs the tool itself.
+ Build arguments that hand the lock row of Zig, `cargo-about` or `cargo-nextest` to a container build that installs the tool itself.
  */
 export {
   LOCKED_BUILD_ARGUMENT_TOOLS,

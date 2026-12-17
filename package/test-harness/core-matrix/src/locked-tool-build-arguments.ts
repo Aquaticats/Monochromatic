@@ -21,6 +21,7 @@ import {
 export const LOCKED_BUILD_ARGUMENT_TOOLS = [
   'zig',
   'cargo-about',
+  'cargo-nextest',
 ] as const;
 
 /**
@@ -61,6 +62,7 @@ export function isLockedBuildArgumentTool(value: unknown,): value is LockedBuild
 const LOCK_ROW_KEY_BY_TOOL = {
   'zig': 'zig',
   'cargo-about': 'cargo:cargo-about',
+  'cargo-nextest': 'cargo:cargo-nextest',
 } as const satisfies Readonly<Record<LockedBuildArgumentTool, string>>;
 
 /**
@@ -213,6 +215,38 @@ export function cargoAboutBuildArgumentsFromText(lockText: string,): readonly st
 }
 
 /**
+ Reads the `cargo-nextest` build argument out of the lock's text.
+
+ The `cargo-nextest` row has no archive (its route installs from crates.io), so it yields only `NEXTEST_VERSION`.
+
+ @param lockText - contents of `chromapm.lock.json`
+
+ @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
+
+ @throws LockedToolBuildArgumentsError when the text is not JSON or the row lacks a non-empty version
+
+ @example
+ ```ts
+ nextestBuildArgumentsFromText('{"tools":{"cargo:cargo-nextest":{"version":"0.9.154"}}}',);
+ // ['NEXTEST_VERSION=0.9.154']
+ ```
+ */
+export function nextestBuildArgumentsFromText(lockText: string,): readonly string[] {
+  return [
+    `NEXTEST_VERSION=${
+      nonEmptyStringOf({
+        value: rowOfTool({
+          lockText,
+          tool: 'cargo-nextest',
+        },),
+        key: 'version',
+        description: `tools.${LOCK_ROW_KEY_BY_TOOL['cargo-nextest']}.version`,
+      },)
+    }`,
+  ];
+}
+
+/**
  Finds the lock platform whose Zig archive a host needs.
 
  @param hostArchitecture - Node `process.arch` of the host the build runs on
@@ -341,6 +375,9 @@ export function lockedToolBuildArgumentsFromText({
 },): readonly string[] {
   if (tool === 'cargo-about') {
     return cargoAboutBuildArgumentsFromText(lockText,);
+  }
+  if (tool === 'cargo-nextest') {
+    return nextestBuildArgumentsFromText(lockText,);
   }
   return zigBuildArgumentsFromText({
     lockText,
