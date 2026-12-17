@@ -27,7 +27,8 @@ Scala,
 F#,
 or any other.
 
-The skill encodes its rules (idiomatic constructs, then the simplest;
+The skill encodes its rules (idiomatic constructs,
+then the simplest;
 comments on every concept-introducing line) and a comment template (What,
 Why,
 optional Gotcha) with a TypeScript pseudocode equivalent above every concept-introducing line.
