@@ -17,6 +17,7 @@ import {
   emitContentNode,
 } from './emit-value.ts';
 import { encodeKey, } from './keys.ts';
+import { assertValueDepth, } from './nesting-depth.ts';
 import type { CanonicalOptions, } from './types.ts';
 import { jsValueToTomlText, } from './values.ts';
 
@@ -61,6 +62,7 @@ export function renderValueNode(
   }
   if (value.kind
     === 'array') {
+    assertValueDepth({ depth, },);
     /**
      Per-element text so the assembler can choose inline or multi-line layout.
      */
@@ -78,6 +80,7 @@ export function renderValueNode(
       depth,
     },);
   }
+  assertValueDepth({ depth, },);
   /**
    Per-entry `key = value` fragments for the inline-table assembler.
    */

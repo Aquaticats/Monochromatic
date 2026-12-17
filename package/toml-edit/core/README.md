@@ -233,6 +233,16 @@ For paths created by `tomlSet` that did not exist at parse time,
 neither function can return a node or bytes;
 `tomlStringify` and reparse first.
 
+## Nesting depth limit
+
+TOML values nest at most `MAX_VALUE_DEPTH` (512) arrays and inline tables deep.
+A document or JavaScript value nested past that bound is rejected with
+`TomlEditError`: the package's value walkers name the maximum, and input deep
+enough to exhaust the parser still comes back as `TomlEditError` wrapping the
+parser's `RangeError`. The deepest value in this repository's tracked TOML
+files was three containers deep when measured over the tracked `.toml` files on
+2026-12-16.
+
 ## Key quoting normalization
 
 `normalizeTableHeaderKeyQuoting({ source, })` rewrites every literal-quoted

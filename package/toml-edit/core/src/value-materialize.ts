@@ -16,6 +16,7 @@
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
 import type { ValueNode, } from './document.ts';
+import { assertValueDepth, } from './nesting-depth.ts';
 
 /**
  Whether `value` is a plain (non-array) object record.
@@ -319,17 +320,28 @@ export function setDeep(
  materializeValue({ value: kv.value, },); // 42 | 'x' | [1,2] | { a: 1 }
  ```
  */
-export function materializeValue({ value, }: { readonly value: ValueNode; },): unknown {
+export function materializeValue({
+  value,
+  depth = 0,
+}: {
+  readonly value: ValueNode;
+  readonly depth?: number;
+},): unknown {
   if (value.kind
     === 'scalar')
     return value.jsValue;
   if (value.kind
     === 'array') {
+    assertValueDepth({ depth, },);
     return value.elements
       .map(function each(el,) {
-        return materializeValue({ value: el, },);
+        return materializeValue({
+          value: el,
+          depth: depth + 1,
+        },);
       },);
   }
+  assertValueDepth({ depth, },);
   return value.entries
     .reduce<Record<string, unknown>>(
     function step(
@@ -339,7 +351,10 @@ export function materializeValue({ value, }: { readonly value: ValueNode; },): u
       return setDeep({
         container: acc,
         path: entry.keySegments,
-        value: materializeValue({ value: entry.value, },),
+        value: materializeValue({
+          value: entry.value,
+          depth: depth + 1,
+        },),
       },);
     },
     {},
