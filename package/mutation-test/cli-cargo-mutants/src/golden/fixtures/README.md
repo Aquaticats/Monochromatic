@@ -1,18 +1,20 @@
-# Golden fixture adapters
+# Made-up golden adapters
 
-Frozen copies of the product adapter scripts and task text that `src/golden.unit.test.ts` runs.
-They were copied on 2026-12-16 from these product packages,
-keeping each file's relative path below the package's `bin` folder:
+Small made-up adapters that call this package's campaign, scope and option builders and run the shared campaign runner.
+They are not copies of any product package: each holds only made-up scopes, images and options needed to show one
+behavior of this package.
 
-- `git-policy/cli/bin/` from `package/git-policy/cli/bin/`
-- `linter/monochromatic-lint/bin/` from `package/linter/monochromatic-lint/bin/`
-- `forbidden-strings/core/` from `package/forbidden-strings/core/` (with a minimal snapshot crate and its `test.Containerfile`)
-- `forbidden-strings/cli/bin/` from `package/forbidden-strings/cli/bin/`
+The golden outcomes in `src/golden` are produced by running these adapters through the package's stand-in `podman`
+and `cargo` (`runScenario` in `src/golden-scenarios.ts`). A golden therefore fails only for a change of this package or
+of these made-up adapters, never for a change in another product package.
 
-The linter `mise.toml` here is frozen from the linter package's two processor task bodies,
-with the product's run-record sweep and mise variables left out,
-because they belong to the product package and not to the adapter calls the golden outcomes pin.
-The golden outcomes in `src/golden` therefore fail only for a change of this package,
-never for a change in another product package.
-Update a fixture only when this package's own behavior is meant to change,
-then recapture the golden files with the harness (`runScenario` and `normalizeRun`).
+The files are:
+
+- `bin/made-up-campaign-adapter.ts`: option parsing, campaign command, limits, baseline run and skip, proof, failures,
+  two-pass and one-pass campaigns, and the after-report check.
+- `bin/made-up-scope-adapter.ts`: scope table, `--shard`, `--re`, `--list` and `--coverage`.
+- `bin/made-up-image-build-adapter.ts` and `made-up-image.Containerfile`: image build bounds.
+- `made-up-tasks.toml`: a plain task run and an inline TypeScript task run.
+
+To recapture the golden files after an intended change of this package or of an adapter, run every scenario through
+`runScenario` and write `JSON.stringify(outcome, null, 2) + '\n'` into `src/golden/<scenario name>.json`.

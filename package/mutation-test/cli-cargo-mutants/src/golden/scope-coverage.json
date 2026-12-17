@@ -1,0 +1,62 @@
+{
+  "status": 1,
+  "errorMessage": "The scopes do not hold exactly the unscoped mutants: 2 outside every scope, 2 not in the unscoped listing; inspect <WORK>/target/verification/coverage-<ID>.",
+  "stdout": "{\n  \"unscoped\": 2,\n  \"unscopedDistinct\": 2,\n  \"union\": 2,\n  \"perScope\": {\n    \"--alpha\": 1,\n    \"--beta\": 1\n  },\n  \"outside\": [\n    \"zz:1:1: unscoped one\",\n    \"zz:2:1: unscoped two\"\n  ],\n  \"unknown\": [\n    \"made-up/alpha.rs:1:1: replace f in made-up/alpha.rs\",\n    \"made-up/beta*.rs:1:1: replace f in made-up/beta*.rs\"\n  ]\n}\nCoverage evidence: <WORK>/target/verification/coverage-<ID>\n",
+  "calls": [
+    [
+      "<cargo>",
+      "mutants",
+      "--list",
+      "--no-config",
+      "--exclude-re",
+      "replace \\+= with \\*=",
+      "--exclude-re",
+      "replace -= with /="
+    ],
+    [
+      "<cargo>",
+      "mutants",
+      "--list",
+      "--no-config",
+      "--exclude-re",
+      "replace \\+= with \\*=",
+      "--exclude-re",
+      "replace -= with /=",
+      "--file",
+      "made-up/alpha.rs",
+      "--re",
+      "Alpha::"
+    ],
+    [
+      "<cargo>",
+      "mutants",
+      "--list",
+      "--no-config",
+      "--exclude-re",
+      "replace \\+= with \\*=",
+      "--exclude-re",
+      "replace -= with /=",
+      "--file",
+      "made-up/beta*.rs"
+    ]
+  ],
+  "containerfiles": [],
+  "evidenceFiles": [
+    [
+      "verification/coverage-<ID>/alpha.txt",
+      "made-up/alpha.rs:1:1: replace f in made-up/alpha.rs\n"
+    ],
+    [
+      "verification/coverage-<ID>/beta.txt",
+      "made-up/beta*.rs:1:1: replace f in made-up/beta*.rs\n"
+    ],
+    [
+      "verification/coverage-<ID>/summary.json",
+      "{\n  \"unscoped\": 2,\n  \"unscopedDistinct\": 2,\n  \"union\": 2,\n  \"perScope\": {\n    \"--alpha\": 1,\n    \"--beta\": 1\n  },\n  \"outside\": [\n    \"zz:1:1: unscoped one\",\n    \"zz:2:1: unscoped two\"\n  ],\n  \"unknown\": [\n    \"made-up/alpha.rs:1:1: replace f in made-up/alpha.rs\",\n    \"made-up/beta*.rs:1:1: replace f in made-up/beta*.rs\"\n  ]\n}\n"
+    ],
+    [
+      "verification/coverage-<ID>/unscoped.txt",
+      "zz:1:1: unscoped one\nzz:2:1: unscoped two\n"
+    ]
+  ]
+}

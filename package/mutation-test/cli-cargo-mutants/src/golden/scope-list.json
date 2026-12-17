@@ -1,0 +1,23 @@
+{
+  "status": 0,
+  "errorMessage": "",
+  "stdout": "made-up/alpha.rs:1:1: replace f in made-up/alpha.rs\n",
+  "calls": [
+    [
+      "<cargo>",
+      "mutants",
+      "--list",
+      "--no-config",
+      "--exclude-re",
+      "replace \\+= with \\*=",
+      "--exclude-re",
+      "replace -= with /=",
+      "--file",
+      "made-up/alpha.rs",
+      "--re",
+      "Alpha::"
+    ]
+  ],
+  "containerfiles": [],
+  "evidenceFiles": []
+}

@@ -792,10 +792,12 @@ The adapters are `package/git-policy/cli/bin/mutate-native-container.ts`,
 and `package/forbidden-strings/core/bin/mutate-container.ts`.
 The scanner keeps its own snapshot flow and uses the exclusion constant.
 
-Tests pin the adapters' outcomes against a stand-in `podman` and `cargo` (`src/golden`);
-they run frozen copies of the adapter scripts and task text in `src/golden/fixtures` (see its `README.md`),
-so a change in a product package does not turn this package's suite red,
-only a change in this package or in a fixture does.
+Tests pin the shared flow's outcomes against a stand-in `podman` and `cargo` (`src/golden`);
+they run small made-up adapters in `src/golden/fixtures` (see its `README.md`) that call this package's builders and
+campaign runner, so a change in a product package does not turn this package's suite red,
+only a change in this package or in a made-up adapter does.
+The golden scenarios cover campaign options, limits, baseline run and skip, proof, failures, one-pass and two-pass
+runs, scope listing and coverage, image build bounds, and task command and inline-source runs.
 The campaigns themselves are run by a person,
 never by a test.
 

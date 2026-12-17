@@ -20,8 +20,7 @@ const packageRoot: string = resolve(
 );
 
 /**
- Root of this package's frozen copies of the product adapters, replaced by `<PACKAGE>` so goldens show the product's
- package-relative path rather than the copy's location.
+ Root of this package's made-up golden adapters, replaced by `<FIXTURE>` so goldens do not pin the fixture folder.
  */
 const goldenFixturesRoot: string = resolve(
   import.meta.dirname,
@@ -48,15 +47,8 @@ export type GoldenOutcome = {
  Directory names that end in six random characters, up to and including the last hyphen.
  */
 const randomSuffixMarkers: readonly string[] = [
-  'verification/native-mutation-',
-  'verification/mutation-',
+  'made-up-context-',
   'verification/coverage-',
-  'verification/processors-mutation-',
-  'monochromatic-git-policy-cli-mutation-',
-  'forbidden-regex-mutation-',
-  'forbidden-regex-test-',
-  'monochromatic-lint-mutation-',
-  'scanner-snapshot-',
 ];
 
 /**
@@ -64,10 +56,7 @@ const randomSuffixMarkers: readonly string[] = [
  `runCampaign` is named by a digest of the tested image and the command, not by a random suffix.
  */
 const campaignKeyMarkers: readonly string[] = [
-  'verification/native-mutation-',
-  'verification/mutation-',
-  'verification/processors-mutation-',
-  'verification/fixture-',
+  'verification/made-up-mutation-',
   'cargo-mutants-',
 ];
 
@@ -75,11 +64,6 @@ const campaignKeyMarkers: readonly string[] = [
  Length of the random suffix `mkdtemp` appends.
  */
 const randomSuffixLength = 6;
-
-/**
- Marker of the throwaway build-context directory of the inline processor task.
- */
-const contextMarker = 'processor-mutants-';
 
 /**
  Placeholder that stands for a random suffix.
@@ -148,44 +132,6 @@ function maskSuffix({
 }
 
 /**
- Marker of the product conditions in `campaign.json`, whose values (a digest of the checks, the identity of the code that
- runs them, the limits) change with the product's sources and are not what a golden outcome pins.
- */
-const keyPartsMarker = '"keyParts": [';
-
-/**
- Replace the product conditions of a campaign identity with a placeholder.
-
- @param text - text to rewrite
-
- @returns the text with each list of key parts replaced
-
- @example
- ```ts
- maskKeyParts('{ "keyParts": [ "a", "b" ] }');
- ```
- */
-function maskKeyParts(text: string): string {
-  /**
-   Position of the first marker.
-   */
-  const at = text.indexOf(keyPartsMarker);
-  /**
-   Position of the bracket that closes the list.
-   */
-  const close = at === (-1) ? (-1) : text.indexOf(
-    ']',
-    at,
-  );
-  return close === (-1)
-    ? text
-    : `${text.slice(
-      0,
-      at + keyPartsMarker.length,
-    )}"<KEY PARTS>"${maskKeyParts(text.slice(close))}`;
-}
-
-/**
  Paths a run reports in two spellings, to be replaced by placeholders.
  */
 export type PathReplacements = readonly (readonly [
@@ -225,11 +171,11 @@ export async function pathReplacements(fake: FakePodman): Promise<PathReplacemen
     ],
     [
       await realpath(goldenFixturesRoot),
-      '<PACKAGE>'
+      '<FIXTURE>'
     ],
     [
       goldenFixturesRoot,
-      '<PACKAGE>'
+      '<FIXTURE>'
     ],
     [
       packageRoot,
@@ -259,9 +205,7 @@ function normalizeText({
   readonly text: string;
   readonly replacements: PathReplacements;
 }): string {
-  if ((!text.includes(' ')) && text.includes(contextMarker))
-    return '<CONTEXT>';
-  return maskKeyParts(randomSuffixMarkers.reduce(
+  return randomSuffixMarkers.reduce(
     function mask(
       current,
       marker
@@ -296,7 +240,7 @@ function normalizeText({
         text,
       ),
     ),
-  ));
+  );
 }
 
 /**
