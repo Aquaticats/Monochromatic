@@ -44,22 +44,6 @@ class DeckLayoutRulesTest {
         }
     }
 
-    // What:     `titleGetsOneLineMoreAtLargeText` checks the title's line budget.
-    // Why:      The title shares the line with the folder and reserves one more line once headings wrap.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("title reserves an extra line from 1.5", () => { ... });
-    // ```
-    /** Confirms the title reserves one line below 150 percent text and three lines from it. */
-    @Test
-    fun titleGetsOneLineMoreAtLargeText() {
-        assertEquals(1, titleLineBudget(1.0f))
-        assertEquals(1, titleLineBudget(1.3f))
-        assertEquals(3, titleLineBudget(1.5f))
-        assertEquals(3, titleLineBudget(2.0f))
-    }
-
     // What:     `aNameWiderThanItsRoomIsCutToTheRoom` checks the width a name takes for every room.
     // Why:      D135 lets a stacked cell's name use the whole cell and D136 lets an own-row name use the row's
     //           leftover, so the room, never a fixed reference, decides where a name is cut.
@@ -115,7 +99,7 @@ class DeckLayoutRulesTest {
     }
 
     // What:     `headingsWrapOnlyAtLargeText` checks the line budget on the Android font scale ladder.
-    // Why:      One line at the ordinary steps keeps the deck height fixed, and two lines from 150 percent keep it
+    // Why:      One line at the ordinary steps keeps the deck height fixed, and two lines for both parts at 150 percent keep it
     //           fixed there while a long name wraps.
     //
     // In TS you'd write (pseudocode):
