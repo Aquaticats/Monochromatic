@@ -84,6 +84,12 @@ so a bare `Array.sort()`,
 `push`,
 and `clear` are each mutated and opaque rather than accepted.
 
+An observer that hands receiver state back through the member result withholds a readonly preference
+through retention provenance naming the collection member and call site,
+without becoming an unresolved-effect finding.
+A callback that also performs an unresolved operation keeps that named operation in its report.
+`flat` has no verified channel or result relation yet and remains unresolved with collection guidance.
+
 What remains to prove is which user code the member can run over receiver state.
 The member's instantiated signature answers effect propagation:
 it names the argument positions receiving the receiver or its type arguments,
@@ -209,7 +215,7 @@ When several split rules are enabled in one Oxlint worker,
 the first rule computes callable and parameter evidence,
 and sibling reporters reuse the completed immutable result.
 Failed or partial computations are never cached.
-Schema-10 persistent entries validate exact source,
+Schema-11 persistent entries validate exact source,
 module,
 semantic call,
 compiler-option,
@@ -223,6 +229,8 @@ one record per implementation source with its count and reason categories.
 Its cached summaries already carry the applied effect,
 so a restored source never opens the implementation again,
 and the record is what lets the restore report what the cold scan reported.
+Each element application also persists the collection member and call-site location,
+so restored observer-return retention provenance names the same call a fresh scan names.
 Each such source is reported once per process.
 Cold and restored omissions emit concise `warn` records,
 while caught stacks remain available only at debug level.

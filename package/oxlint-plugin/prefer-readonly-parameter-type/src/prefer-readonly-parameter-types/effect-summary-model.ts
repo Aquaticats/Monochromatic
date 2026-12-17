@@ -133,6 +133,14 @@ export type ElementApplication = {
   readonly receiverSlot: EffectSlot;
   readonly callbackKey: string;
   readonly observerParameterIndexes: readonly ParameterIndex[];
+  /**
+   Authored collection member whose result carries observer-returned receiver state.
+   */
+  readonly memberName: string;
+  /**
+   Repository-relative source path and one-based line of that collection call.
+   */
+  readonly callSiteLocation: string;
 };
 
 /**
