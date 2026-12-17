@@ -376,6 +376,9 @@ export component TransportDeck inherits Rectangle {
     property <length> sep-w: root.folder == "" ? 0px : m-sep.preferred-width;
     // The heading can use the seek row's width, including the space above the clock digits.
     property <length> title-w: min(m-title.preferred-width, max(0px, root.avail - root.folder-w - root.sep-w));
+    // Native elision happens after alignment. Fit first to keep the final ellipsis on the duration edge.
+    property <string> fitted-title: root.title-w < m-title.preferred-width
+        ? DeckLabels.fit-title(root.title, root.title-w, root.font-title, root.font-family) : root.title;
     // Width of the whole title line.
     property <length> title-line-w: root.folder-w + root.sep-w + root.title-w;
     // Left edge of the title line, which centers it in the deck and never sits closer than the inset to an edge.
@@ -444,7 +447,7 @@ export component TransportDeck inherits Rectangle {
         y: root.pad-y;
         width: root.title-w;
         height: max(self.preferred-height, root.font-title * 1.5);
-        text: root.title;
+        text: root.fitted-title == "" ? root.title : root.fitted-title;
         font-size: root.font-title;
         font-family: root.font-family;
         font-weight: 700;

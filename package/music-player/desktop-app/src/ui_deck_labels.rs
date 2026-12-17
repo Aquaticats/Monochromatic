@@ -1,4 +1,4 @@
-//! Measuring and splitting the Shuffle label with the font context Slint draws it in.
+//! Measuring the deck title and Shuffle label with the font context Slint draws them in.
 //!
 //! What:
 //! `wire_deck_labels` installs the pure `DeckLabels.split-shuffle-label` callback;
@@ -137,17 +137,20 @@ struct SlintFragmentMeasure<'a> {
 /// the split callback passes this measurer to `fit_shuffle_label_with` without any closure.
 impl FragmentMeasure for SlintFragmentMeasure<'_> {
     /// What:
-    /// `measure` forwards one fragment to `measure_text` with this measurer's font context and settings.
+    /// `measure` rounds the shaped width up to a whole pixel like Slint’s preferred width.
     /// Why:
     /// every width the split uses comes from the same context that draws the label.
     fn measure(&mut self, fragment: &str) -> f32 {
-        return measure_text(
+        return layout_text(
             self.font_context,
             self.layout_context,
             fragment,
             self.font_size,
             self.font_family,
-        );
+            parley::style::FontWeight::MEDIUM,
+        )
+        .full_width()
+        .ceil();
     }
 }
 
@@ -166,6 +169,7 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
 /// ```
 pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_split_shuffle_label(split_shuffle_label_callback);
+    labels.on_fit_title(fit_title);
 }
 
 /// What:
@@ -322,29 +326,62 @@ fn split_shuffle_label(
     };
 }
 
-/// What:
-/// `measure_text` shapes one fragment as a single unwrapped line and returns its drawn width rounded up to a whole logical pixel.
-/// Why:
-/// Slint's `Text.preferred-width` returns `ceil(full_width)` for a no-wrap label,
-/// and the mode segment places its boxes on whole pixels,
-/// so rounded-up widths make the callback's fit check agree with the boxes Slint lays out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function measureText(fontContext: FontContext, layoutContext: LayoutContext,
-///   text: string, fontSize: number, fontFamily: string): number {
-///   const layout = buildParleyLayout(layoutContext, fontContext, text, fontSize, fontFamily);
-///   layout.breakAllLines(null);
-///   return Math.ceil(layout.fullWidth());
-/// }
-/// ```
-fn measure_text(
+/// Fit the title before alignment.
+/// The renderer normally removes overflowing glyphs after alignment,
+/// leaving up to a glyph of unused width beyond the ellipsis.
+/// Shape once at the title weight and cut only between whole clusters.
+fn fit_title(
+    title: SharedString,
+    width: f32,
+    font_size: f32,
+    family: SharedString,
+) -> SharedString {
+    let Ok(context) = with_existing_context(existing_context_clone) else {
+        return title;
+    };
+    let mut fonts = context.font_context().borrow_mut();
+    let mut layout_context = parley::LayoutContext::new();
+    let mut shape = |text: &str| {
+        return layout_text(
+            &mut fonts,
+            &mut layout_context,
+            text,
+            font_size,
+            family.as_str(),
+            parley::style::FontWeight::BOLD,
+        );
+    };
+    let mut used = shape("…").full_width().ceil();
+    let layout = shape(title.as_str());
+    let mut end = 0;
+    for line in layout.lines() {
+        for run in line.runs() {
+            for cluster in run.clusters() {
+                let range = cluster.text_range();
+                // Keep the renderer's bidirectional elision when visual runs reorder the text.
+                if range.start != end || cluster.is_rtl() {
+                    return title;
+                }
+                used += cluster.advance();
+                if used.ceil() > width {
+                    return SharedString::from(format!("{}…", title[..end].trim_end()));
+                }
+                end = range.end;
+            }
+        }
+    }
+    return title;
+}
+
+/// Shape one unwrapped line in the same context for the medium mode label and the bold title.
+fn layout_text(
     font_context: &mut FontContext,
     layout_context: &mut parley::LayoutContext<()>,
     text: &str,
     font_size: f32,
     font_family: &str,
-) -> f32 {
+    weight: parley::style::FontWeight,
+) -> parley::Layout<()> {
     // What:
     // `builder` is parley's ranged builder for one line of `text` at scale 1 and without coordinate quantization.
     // Why:
@@ -388,16 +425,14 @@ fn measure_text(
     // In TS you'd write (pseudocode):
     // ```ts
     // builder.pushDefault(StyleProperty.fontFamily(families));
-    // builder.pushDefault(StyleProperty.fontWeight(500));
+    // builder.pushDefault(StyleProperty.fontWeight(weight));
     // builder.pushDefault(StyleProperty.fontStyle("normal"));
     // builder.pushDefault(StyleProperty.fontSize(fontSize));
     // ```
     builder.push_default(parley::style::FontFamily::List(Cow::Borrowed(
         families.as_slice(),
     )));
-    builder.push_default(parley::StyleProperty::FontWeight(
-        parley::style::FontWeight::new(500.0),
-    ));
+    builder.push_default(parley::StyleProperty::FontWeight(weight));
     builder.push_default(parley::StyleProperty::FontStyle(
         parley::style::FontStyle::Normal,
     ));
@@ -447,18 +482,7 @@ fn measure_text(
     // ```
     let mut layout = builder.build(text);
     layout.break_all_lines(None);
-    let width = layout.full_width();
-    // What:
-    // rounding the shaped width up matches the whole-pixel `preferred-width` Slint reports for a no-wrap Text.
-    // Why:
-    // the split's fit check compares against `shuffle-label-w`,
-    // which is built from similarly rounded-up text widths.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.ceil(width);
-    // ```
-    return width.ceil();
+    return layout;
 }
 
 /// What:
