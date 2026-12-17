@@ -236,6 +236,52 @@ await describe({
 
     //endregion Domain resolution
 
+    //region Address-like typos
+
+    it({
+      name: 'rejects address-like typos before any DNS lookup',
+      fn: async ({ sinon, }) => {
+        /**
+         Resolver spy that must not be reached by a mistyped address.
+         */
+        const lookupSpy = sinon.spy(fixtureLookup,);
+        for (const typo of ['192.0.2.256', '192.0.2.1 oops', '2001:db8:::1',]) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Each case reads its own error.
+          const error = await captureError({
+            operation: async function generateAddressLikeTypo(): Promise<string> {
+              return await generateAllowedIpsWithLookup({
+                allowedText: `192.0.2.1\n${typo}\n`,
+                disallowedText: '',
+                lookupAddresses: lookupSpy,
+                lookupAsnNetworks: fixtureAsnLookup,
+              },);
+            },
+          },);
+          expect(error,).toBeInstanceOf(InputValidationError,);
+          expect(String(error,),).toContain(typo,);
+        }
+        expect(lookupSpy,).not.toHaveBeenCalled();
+      },
+    },),
+
+    it({
+      name: 'still resolves a domain whose first label is all digits',
+      fn: async () => {
+        /**
+         Host route from a numeric-leading domain that is not an address typo.
+         */
+        const output = await generateAllowedIpsWithLookup({
+          allowedText: '123.example',
+          disallowedText: '127.0.0.0/8\n::1/128\n',
+          lookupAddresses: async () => [{ address: '198.51.100.7', },],
+          lookupAsnNetworks: fixtureAsnLookup,
+        },);
+        expect(output,).toBe('198.51.100.7/32\n',);
+      },
+    },),
+
+    //endregion Address-like typos
+
     //region ASN resolution
 
     it({
