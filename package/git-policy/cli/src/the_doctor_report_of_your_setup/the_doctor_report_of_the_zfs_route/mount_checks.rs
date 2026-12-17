@@ -31,6 +31,7 @@ use super::check_outcome::{
     unknown,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::old_root_copy_doctor_sentence;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use std::collections::BTreeMap;
 use std::path::{
@@ -71,6 +72,8 @@ pub struct MountCheckFacts {
     /// The rows of the caller's own mount table,
     /// in the order the kernel lists them.
     pub rows: Vec<MountFacts>,
+    /// The version line an installed root copy printed when it is older than the shared-checkout release.
+    pub root_copy_version_line: Option<String>,
 }
 
 /// What:
@@ -220,11 +223,26 @@ pub fn check_checkout_propagation(facts: &MountCheckFacts) -> CheckOutcome {
     } else {
         sharing.join(", ")
     };
+    if let Some(version_line) = &facts.root_copy_version_line {
+        return finding(
+            "propagation",
+            old_root_copy_doctor_sentence(
+                facts.checkout_path.as_path(),
+                state.as_str(),
+                version_line.as_str(),
+                None,
+            ),
+        );
+    }
     let path: String = row.mount_point.display().to_string();
+    let operand: String =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(
+            path.as_bytes(),
+        );
     return finding(
         "propagation",
         format!(
-            "the checkout's mount is not shared ({state}), and the route needs its unmount to reach the copies other namespaces hold; make it shared with `mount --make-shared {path}` after the mount is made",
+            "the checkout's mount is not shared ({state}), and the route needs its unmount to reach the copies other namespaces hold; make it shared with `mount --make-shared {operand}` after the mount is made",
         ),
     );
 }

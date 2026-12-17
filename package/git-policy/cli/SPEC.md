@@ -11202,6 +11202,9 @@ so it changes over at the next root run or boot:
   A refusal files no receipt and still writes the record,
   and the writer reads its own record back before it calls the write done.
 
+When root's copy of the program is older than `0.6.1-alpha.110`,
+a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
+because every root run and boot would make the checkout private again.
 Nothing in the folder opens `/dev/zfs`,
 writes a checkout or asks a service manager for anything,
 so its decisions are tested on fixture facts on this machine,
@@ -11301,9 +11304,12 @@ The immutable covered entry's verdict is read the same way,
 against a real folder carrying the kernel's flag on a real dataset,
 with the account's own refused rename and removal beside it.
 The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md) covers an idle and a busy clone.
-Both sweep modes call the propagation step.
-The [guest check](../../../doc/planning/cli-git-zfs-private-propagation-guest-measurements.md)
-records what happened when the checkout mount was replaced.
+Both sweep modes call the shared-propagation step.
+The [real-pool trial](../../../doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md)
+records what happened when the checkout mount was replaced and a clone was unmounted.
+The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
+the shared checkout and a removal under a following copy,
+the next boot and the way back.
 
 #### How `doctor` checks the saved Kopia job
 

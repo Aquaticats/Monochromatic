@@ -226,6 +226,31 @@ export const expectedHealthyBootMarkers: readonly string[] = [
 export const expectedFailedBootMarkers: readonly string[] = ['STEP19-BOOT failed-boot read'];
 
 /**
+ The lines the root-copy changeover arm prints before its reboot.
+ */
+export const expectedChangeoverBeforeMarkers: readonly string[] = [
+  'STEP19-CHANGEOVER old=0.6.1-alpha.106 new=0.6.1-alpha.110',
+  'STEP19-CHANGEOVER before=private',
+  'STEP19-CHANGEOVER step1=root-copy-replaced',
+  'STEP19-CHANGEOVER step2=nonroot-refused units=one-changed',
+  'STEP19-CHANGEOVER step3=manager-reloaded',
+  'STEP19-CHANGEOVER step4=shared',
+  'STEP19-CHANGEOVER step5=add-remove-done',
+  'STEP19-CHANGEOVER step6=root-run-already-shared',
+  'STEP19-CHANGEOVER before-done',
+];
+
+/**
+ The lines the root-copy changeover arm prints after its reboot.
+ */
+export const expectedChangeoverAfterMarkers: readonly string[] = [
+  'STEP19-CHANGEOVER step7=postboot-shared-dirty-intact',
+  'STEP19-CHANGEOVER step8=way-back-old-private',
+  'STEP19-CHANGEOVER restored=shared',
+  'STEP19-CHANGEOVER done',
+];
+
+/**
  Milliseconds the guest's build of the test target and the release binary may take.
 
  Value: 90 minutes, measured on 2026-11-28: this machine's memory pressure left the guest's own one-job build of the

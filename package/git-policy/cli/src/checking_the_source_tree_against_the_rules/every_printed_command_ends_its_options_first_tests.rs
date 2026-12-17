@@ -256,11 +256,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/mount_checks.rs",
-        1,
-        "a-folder-the-layout-rule-closes",
-    ),
-    (
         "the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/registration_checks.rs",
         1,
         "a-folder-the-layout-rule-closes",
