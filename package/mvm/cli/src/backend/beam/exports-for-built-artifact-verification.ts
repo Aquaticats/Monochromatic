@@ -95,3 +95,20 @@ export {
   type BeamDiscard,
 } from './machine-presence.ts';
 export { beamUpdate, } from './update.ts';
+/**
+ Commit checkout and run-commit helpers, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  anonymousRemoteUrlOf,
+  commitSourceOf,
+  fullBeamNameOf,
+  isFullCommitHashOf,
+  type CommitSource,
+} from './commit-source.ts';
+export {
+  RUN_COMMIT_REPOSITORY_DIR,
+  runCommitScriptOf,
+} from './commit-checkout.ts';
+export { beamRunCommit, } from './run-commit.ts';
