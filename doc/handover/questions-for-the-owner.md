@@ -9,6 +9,15 @@ the session re-reads this file before every update,
 so a saved answer is never overwritten.
 An answered question moves to the canonical doc it belongs to and leaves this file.
 
+Whether an old wish is still wanted is no question for this file.
+The owner,
+2026-12-17:
+"Do not ask me "what do you still want" on things that don't have adverse interactions.
+Assume I want everything.
+But don't start working on them now."
+So the issue of such a wish stays open,
+and nobody starts on it unasked.
+
 For this session the owner said:
 "Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for
 this session."
