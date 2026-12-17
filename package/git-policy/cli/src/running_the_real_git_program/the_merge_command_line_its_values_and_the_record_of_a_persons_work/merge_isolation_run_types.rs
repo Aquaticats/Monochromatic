@@ -105,7 +105,8 @@ pub enum Bail {
     /// or another program took the index lock in the instant before Git did).
     Again(String),
     /// The merge conflicts and is parked on a side ref:
-    /// the conflicted tree, the paths still in conflict,
+    /// the conflicted tree,
+    /// the paths still in conflict,
     /// and the lines about the parts the word pass settled.
     Conflict(String, Vec<Vec<u8>>, Vec<String>),
 }

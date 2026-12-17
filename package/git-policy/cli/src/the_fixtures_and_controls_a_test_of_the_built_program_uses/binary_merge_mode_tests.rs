@@ -562,7 +562,8 @@ fn a_merge_that_deletes_the_file_deletes_a_mode_the_person_set() {
 ///  Real Git writes a conflicted file as a fresh entry:
 ///  its markers land in a file created with `0666` less the umask,
 ///  and the mode the person set on the file that stood there goes.
-///  The main checkout parks a conflict, so the markers are written where the decision keeps Git's way:
+///  The main checkout parks a conflict,
+///  so the markers are written where the decision keeps Git's way:
 ///  in a linked worktree.
 ///  The index holds the path at three stages while it is conflicted,
 ///  so `checkout-index` cannot read an entry to compare with;

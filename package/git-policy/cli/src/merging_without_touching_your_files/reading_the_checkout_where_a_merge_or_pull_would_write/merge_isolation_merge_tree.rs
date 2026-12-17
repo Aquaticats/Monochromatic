@@ -76,7 +76,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function mergeTree({ session, shape, ends, places, repository, stagedWork, carrying, openMerge, mainCheckout }): Promise<{ tree: string; merged: Merged[] }>;
+/// async function mergeTree({ session, shape, ends, places, repository, cleanForNative, mainCheckout }): Promise<{ tree: string; merged: Merged[] }>;
 /// ```
 pub fn merge_tree(
     session: &Session,
@@ -84,9 +84,7 @@ pub fn merge_tree(
     ends: (&str, &str, &str),
     places: (&Path, &Path, &[(OsString, OsString)]),
     repository: &[OsString],
-    staged_work: bool,
-    carrying: bool,
-    open_merge: bool,
+    clean_for_native: bool,
     main_checkout: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
     return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(merge_tree_awaiting(
@@ -95,9 +93,7 @@ pub fn merge_tree(
         ends,
         places,
         repository,
-        staged_work,
-        carrying,
-        open_merge,
+        clean_for_native,
         main_checkout,
     )) {
         Ok(Err(Bail::Conflict(tree, conflicts, report))) => {
@@ -138,7 +134,7 @@ pub fn merge_tree(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, stagedWork, carrying, openMerge, mainCheckout });
+/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, cleanForNative, mainCheckout });
 /// ```
 pub async fn merge_tree_awaiting(
     session: &Session,
@@ -146,9 +142,7 @@ pub async fn merge_tree_awaiting(
     ends: (&str, &str, &str),
     places: (&Path, &Path, &[(OsString, OsString)]),
     repository: &[OsString],
-    staged_work: bool,
-    carrying: bool,
-    open_merge: bool,
+    clean_for_native: bool,
     main_checkout: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
     let (head, target, reference): (&str, &str, &str) = ends;
@@ -193,7 +187,6 @@ pub async fn merge_tree_awaiting(
         //  in the paths this merge changes cannot be handed to native Git, whose merge refuses such a path outright, so the pass
         //  runs here. In the main checkout a merge whose conflicts the pass leaves parks on a side ref, with the files it settled.
         Some(1) => {
-            let clean_for_native: bool = !staged_work && !carrying && !open_merge;
             let built = crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict::resolve_built_file_conflicts(
                 session,
                 root,

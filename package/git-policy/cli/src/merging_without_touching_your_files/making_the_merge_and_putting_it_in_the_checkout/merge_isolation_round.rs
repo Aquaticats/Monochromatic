@@ -384,9 +384,7 @@ pub(crate) fn attempt_round(
         (head, target, reference.as_str()),
         (common_dir, root, input.environment),
         repository.as_slice(),
-        staged_work,
-        carrying,
-        open_merge.is_some(),
+        !staged_work && !carrying && open_merge.is_none(),
         main_checkout,
     )?;
     let incoming: Vec<Vec<u8>> = diff_paths(

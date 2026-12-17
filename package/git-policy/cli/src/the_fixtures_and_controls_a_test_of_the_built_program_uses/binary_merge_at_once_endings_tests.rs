@@ -322,9 +322,11 @@ fn merge_abort_keeps_an_unstaged_edit_on_a_path_the_merge_never_changed() {
 
 /// What:
 ///  A staged edit on a path the merge never changed is still refused by `git merge --abort`
-///  before anything changes, naming the path.
+///  before anything changes,
+///  naming the path.
 /// Why:
-///  Git's reset discards content the index holds, so the guard must keep refusing it even though an unstaged edit
+///  Git's reset discards content the index holds,
+///  so the guard must keep refusing it even though an unstaged edit
 ///  on the same path survives.
 ///
 /// In TS you'd write (pseudocode):
@@ -375,7 +377,8 @@ fn merge_abort_still_refuses_a_staged_edit_on_a_path_the_merge_never_changed() {
 ///  A `git worktree add` started while a merge is open in a linked worktree succeeds,
 ///  and the open merge stays exactly as it was.
 /// Why:
-///  6993: the add must go through while an open merge waits in the checkout,
+///  6993:
+///  the add must go through while an open merge waits in the checkout,
 ///  and the new worktree must hold no merge state from it.
 ///
 /// In TS you'd write (pseudocode):
