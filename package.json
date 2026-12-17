@@ -48,6 +48,7 @@
     "oxlint-tsgolint": "catalog:",
     "rolldown": "catalog:",
     "showify": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "yaml": "catalog:"
   },

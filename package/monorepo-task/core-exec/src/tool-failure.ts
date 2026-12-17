@@ -83,7 +83,7 @@ export function isCapturedSubprocessFailure(error: unknown,): error is CapturedS
 
  @example
  ```ts
- throw new ToolNotStartedError({ task: 'task-tsc', tool: 'tsc', detail: 'spawn tsc ENOENT', });
+ throw new ToolNotStartedError({ task: 'task-tsrs', tool: 'tsrs', detail: 'spawn tsrs ENOENT', });
  ```
  */
 export class ToolNotStartedError extends Error {

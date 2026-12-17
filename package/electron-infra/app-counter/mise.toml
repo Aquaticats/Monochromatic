@@ -22,7 +22,7 @@ for (const path of ['dist/app', 'dist/tools', 'dist/distribution']) {
 
 [tasks."build:ts:app"]
 description = "Compile shared counter and renderer TypeScript to browser ESM"
-run = "tsc --project tsconfig.build.json"
+run = "tsrs --project tsconfig.build.json"
 
 [tasks."build:js:main"]
 description = "Bundle Electron main process to self-contained ESM"

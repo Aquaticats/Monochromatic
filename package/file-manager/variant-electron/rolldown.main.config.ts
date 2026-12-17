@@ -26,7 +26,7 @@ const mainProcessConfig: RolldownOptions = defineConfig({
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',
-    // dist/app is shared with tsc-emitted app files assembled by
+    // dist/app is shared with tsrs-emitted app files assembled by
     // build:stage, so this config never cleans it.
     cleanDir: false,
     minify: {

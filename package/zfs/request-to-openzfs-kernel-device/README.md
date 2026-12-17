@@ -479,7 +479,7 @@ they are `#[ignore]`d,
 and the guest recipe is the only thing that runs them.
 The package's `lint:types` task is two halves:
 `lint:types:crate` (`cargo check` and Clippy,
-which the image runs) and `lint:types:tooling` (`tsc --noEmit`,
+which the image runs) and `lint:types:tooling` (`tsrs --noEmit`,
 which needs the repository's `node_modules` and so cannot run in the `--network none` container;
 it runs on the host).
 The Dylint closure rule (`rust/avoidable-closure`) is **not checked**:
