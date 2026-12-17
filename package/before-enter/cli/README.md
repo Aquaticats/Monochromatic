@@ -2,77 +2,222 @@
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
-Checks a command line typed in a shell against rule files before it runs:
-it can warn,
-hold the line for a second Enter,
-or rewrite it.
-This round ships the program,
-the rule-file reader and the two commands `check` and `explain`;
-the shell hooks that call them are a later round.
+Checks a command line typed in bash,
+zsh or fish against your own rules when you press Enter.
+A rule can warn,
+hold the line until you press Enter again,
+rewrite the line,
+or set variables for the command.
 
-## Commands
+It is a nudge and not a guard:
+when the program is missing,
+fails,
+or finds a mistake in a rule,
+the line runs as you typed it.
 
-`before-enter check --shell=<shell>` reads one typed line and the hand-over
-state from standard input and prints a line to put back,
-or the warning.
-`before-enter explain --shell=<shell>` prints which rules matched and what they would do.
-See `--help` for the input shape and exit codes.
+## What it looks like
 
-## For the hook round
+With the rule file in the section "Write a rule",
+this is what you see after typing `claude --yolo`:
 
-### Input and output
+```text
+before-enter: you typed: claude --yolo
+$ claude --dangerously-skip-permissions
+```
 
-`check` and `explain` read the text to check from standard input.
-One trailing LF,
-and a CR before it,
-is treated as the pipe terminator and stripped;
-every other byte is part of the text.
-In bash and zsh an unfinished command is sent as all its lines so far,
-joined by LF,
-with the newest line last.
-The check looks only at commands whose syntax node reaches into that newest line,
-and keeps only edits at or after the start of the newest line,
-so earlier lines are never changed.
-A rule on such a command still sees the whole command text across those earlier lines.
-In fish the hook sends the finished command once,
-whole,
-and `check` evaluates the whole input as one line.
+A line that a rule holds stays at the prompt with the warning above it.
+Enter on the unchanged line runs it.
+A line you edit first is checked again.
 
-Output is a status line `run` or `hold`,
-then the line to use followed by LF.
-Warnings go to standard error,
-each naming its rule.
-Any non-zero exit means the hook must run the typed line unchanged.
+## Install
 
-### Remembered mistakes
+```sh
+cargo install monochromatic-before-enter
+```
 
-Each shell has a state file at `${XDG_STATE_HOME:-$HOME/.local/state}/monochromatic-dev/before-enter/<shell>.state`.
-Each line records the rule file path,
-the file content hash,
-the line,
-the column,
-and a hash of the message.
-The typed line is never stored.
-A mistake prints when its record is absent from that shell's state file,
-so an unchanged mistake stays silent and a changed file reports its mistakes again.
+Then load the hook at the end of the start file of your shell:
 
-## Choices where the design left room
+```sh
+# ~/.bashrc
+eval "$(before-enter init bash)"
+```
 
-- The top-level `rules` list is a sequence.
-- A warning prints once per rule for a line even when several commands match that rule,
-  while every match of a rewrite is changed.
-- When a rule has a `rewrite`,
-  it acts only if `replace` matches at least once,
-  so its warning,
-  hold and environment changes do not happen for an empty match.
-- A condition on `env` in a line rule sees only exported variables.
-  On a command rule it sees variables written in front of that command first,
-  then exported ones;
-  a typed value or a typed removal hides an exported variable.
-- A variable the person typed in front of a command stays as typed for both setting and removing.
-- An empty line has no commands and no rules run.
-- Fish here-document bodies and delimiter lines are masked before the fish grammar parses them,
-  because that grammar parses their body lines as commands.
-- The shell hooks,
-  `before-enter init`,
-  and the missing-program notice are not part of this round.
+```sh
+# ~/.zshrc
+eval "$(before-enter init zsh)"
+```
+
+```fish
+# ~/.config/fish/config.fish
+before-enter init fish | source
+```
+
+Load it after anything else that changes what Enter does.
+The hook keeps what Enter did before and calls it when the line may run.
+
+## Write a rule
+
+Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
+in the order of the file names.
+The files are read again at every Enter,
+so an edit counts at once.
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/claude.jsonc
+{
+  "rules": [
+    {
+      "name": "claude-yolo",
+      "when": "^claude(?:\\s|$)",
+      "rewrite": { "replace": "\\s--yolo(\\s|$)", "with": " --dangerously-skip-permissions$1" },
+    },
+  ],
+}
+```
+
+To see what your rules do with a line without running it:
+
+```sh
+echo 'claude --yolo' | before-enter explain --shell=fish
+```
+
+### The keys of a rule
+
+- `name`:
+  required,
+  and unique across all files.
+  Every warning starts with it.
+- `when`:
+  a condition.
+  A rule with a `rewrite` may leave it out and then acts wherever `replace` matches.
+- `on`:
+  `"command"` looks at each command in the line by itself and is the default.
+  `"line"` looks at the whole line.
+- `warn`:
+  text to print.
+- `hold`:
+  `true` waits for a second Enter.
+- `rewrite`:
+  `replace` is a pattern,
+  and `with` is the text to put there,
+  with `$1` or `${name}` for what a group caught and `$$` for a plain dollar sign.
+- `env`:
+  variables for this command only.
+  `{ "NAME": "value" }` sets one and `{ "NAME": null }` takes one away.
+  Behind `sudo` they are written after its options.
+  A variable you typed yourself stays as you typed it.
+- `notify`:
+  `true` also sends the warning through `notify-send`,
+  for commands that fill the screen.
+
+Patterns are those of the Rust `regex` library,
+which has no look-around and no backreferences.
+`not` and named rules cover most of what look-around is used for.
+End a pattern with `(?:\s|$)` and not with `\b`,
+because `^npm\b` also matches `npm-run-all`.
+
+### Conditions
+
+A condition is a pattern or one of these,
+nested as you like:
+
+- `{ "rule": "<name>" }`:
+  true when the condition of that rule is.
+- `{ "env": "<variable>" }`:
+  true when the command would see the variable.
+  `"matches"` beside it adds a pattern for the value.
+- `{ "all": [...] }`,
+  `{ "any": [...] }` and `{ "not": ... }`.
+
+### Strings with a name
+
+Parts of patterns and texts can be named once and used in every file:
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/names.jsonc
+{
+  "strings": {
+    "end-of-word": "(?:\\s|$)",
+  },
+  "rules": [
+    {
+      "name": "atop-without-sudo",
+      "when": { "concat": ["^atop", { "string": "end-of-word" }] },
+      "warn": "atop shows more when it runs with sudo.",
+      "hold": true,
+    },
+  ],
+}
+```
+
+`concat` joins its pieces exactly as written.
+A named pattern with a choice such as `npm|yarn` therefore needs its own `(?:...)`.
+
+### Groups
+
+Rules apply one after the other,
+each to the line that the one before it left.
+`{ "parallel": [...] }` lets its rules start from the same line and puts their changes together.
+When parallel rules change the same text in different ways,
+a warning names them and the line is held.
+`{ "sequence": [...] }` makes a sequence inside a parallel group.
+
+## Skip it
+
+`BEFORE_ENTER=off` in front of a command skips the rules for that command.
+Exporting it turns the program off for that shell.
+
+## What it does not do
+
+- Aliases,
+  variables and `!!` are seen as typed,
+  and `sudo codex` is a `sudo` command.
+- fish abbreviations and a search through the history such as Ctrl+R can pass by the rules.
+- Other keys that submit a line,
+  such as Ctrl+O in bash,
+  are not covered.
+- Taking a variable away does not work for aliases,
+  functions and commands that are part of the shell.
+- What you type at a `read` prompt is never checked.
+
+It stores which mistakes in your rule files it already told you about,
+and never what you typed.
+
+## Write a hook
+
+`before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.
+One line end at the very end is taken off.
+
+- bash and zsh send every line of an unfinished command so far,
+  with the newest line last.
+  Only the newest line can change.
+- fish sends a command once it is whole.
+
+The answer on standard output is:
+
+```text
+hold 2
+before-enter: you typed: claude --yolo
+before-enter: rule "claude-yolo": careful
+claude --dangerously-skip-permissions
+```
+
+- The first line is `run` or `hold` and how many lines of messages follow.
+- The messages are for the person.
+- Everything behind them is the text to use,
+  which can have several lines.
+
+With any exit code but 0 the hook runs the line as it was typed.
+`--session` is a name for the running shell that begins with its process number;
+each mistake in a rule file is told once to each session.
+The hooks this program prints are in `src/answering_the_shell_and_the_person/`.
+
+## The source
+
+Each folder in `src/` is one step from the typed line to the answer and uses only the folders before it.
+`src/lib.rs` lists them in that order,
+and the links in a folder named `uses` show what the folder beside them needs.
+
+## License
+
+LGPL-3.0-or-later.
