@@ -361,3 +361,57 @@ fn unplayable_history_survives_restart_and_releases_a_changed_file() {
     assert_eq!(seen.len(), 3);
     assert_eq!(seen[2].body, "first.mp4 can't be played.");
 }
+
+#[test]
+fn a_successful_peak_releases_notice_history_even_when_the_file_is_unchanged() {
+    let bus = PrivateBus::start("recover");
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let path = crate::identity::config_dir().expect("test profile").join("retry.mp4");
+    assert!(path.starts_with(crate::test_scratch::scratch_root()));
+    std::fs::write(&path, b"unchanged").expect("write the file");
+    let launch = || return UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    let before = launch();
+    before.report(std::slice::from_ref(&path));
+    before.shutdown();
+    let recovered = launch();
+    recovered.measured(&[(path.clone(), crate::track_measure::TrackMeasure::default())]);
+    recovered.report(std::slice::from_ref(&path));
+    let good = crate::track_measure::TrackMeasure {
+        peak_dbtp: Some(0.0),
+        ..crate::track_measure::TrackMeasure::default()
+    };
+    recovered.measured(&[(path.clone(), good)]);
+    recovered.shutdown();
+    assert_eq!(calls.lock().expect("calls").len(), 1);
+    let later = launch();
+    later.report(&[path]);
+    later.shutdown();
+    assert_eq!(calls.lock().expect("calls").len(), 2);
+}
+
+#[test]
+fn a_refused_bus_post_is_not_remembered_after_restart() {
+    let bus = PrivateBus::start("refused_restart");
+    let (_service, calls) = bus.serve_notifications_with(Behavior {
+        delay: Duration::ZERO,
+        refuse_first: 1,
+    });
+    let root = crate::identity::config_dir().expect("test profile");
+    assert!(root.starts_with(crate::test_scratch::scratch_root()));
+    let failed = root.join("failed.mp4");
+    let delivered = root.join("delivered.mp4");
+    std::fs::write(&failed, b"failed").expect("first");
+    std::fs::write(&delivered, b"delivered").expect("second");
+    let before = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    before.report(std::slice::from_ref(&failed));
+    before.report(std::slice::from_ref(&delivered));
+    before.shutdown();
+    let after = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    after.report(&[failed, delivered]);
+    after.shutdown();
+    let seen = calls.lock().expect("calls");
+    assert_eq!(seen.len(), 2);
+    assert_eq!(seen[1].body, "failed.mp4 can't be played.");
+    let saved = std::fs::read_to_string(root.join("unplayable-notices.json")).expect("saved notice versions");
+    assert!(!saved.contains(".mp4"), "never store the media names");
+}
