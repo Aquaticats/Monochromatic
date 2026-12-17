@@ -111,7 +111,8 @@ and the hand-written `codex` warning becomes the first rule.
 
 ## The owner's answers of 2026-12-17
 
-Given after the first hours of use and recorded 2026-12-17T02:29:01-05:00.
+Given after the first hours of use and recorded 2026-12-17T02:29:01-05:00;
+the choices for clashing parallel rules and for reviews were recorded 2026-12-17T09:55:40-05:00.
 Where they differ from an answer of the day before,
 these count.
 
@@ -140,6 +141,15 @@ these count.
   "I'm reversing that parallel rule same command decision:
   In this case all shall be offered but hold need to be set to true for every,
   else we warn."
+  Asked whether the line then waits or runs,
+  the owner chose "Warn and ask (Recommended)":
+  the warning,
+  and a question about the line as it was typed.
+- Reviews while the program is in alpha:
+  "After larger changes (Recommended)",
+  and one before `0.1.0`.
+  They run beside the releases:
+  "Make alphas' reviews async this session from now on."
 - No waiting,
   after a version in which Enter counted only after 0.7 seconds and every other key after 0.2 seconds:
   "we shouldn't really add a delay here.
@@ -161,21 +171,6 @@ Keys typed ahead were thrown away before the question.
 One of seven runs in bash ended with an empty screen,
 for a reason that was not found.
 It did not come back in forty runs of the real program.
-
-### Not answered yet
-
-Both were asked on 2026-12-17 and the question closed without an answer.
-Until there is one,
-the way named first is how it is done.
-
-- How often a reviewer checks the program:
-  after larger changes and before `0.1.0`,
-  or at every alpha,
-  or only before `0.1.0`.
-- What happens to the line when parallel rules clash and not all of them have `"hold": true`:
-  a warning and a question about the line as it was typed,
-  or a warning while the line runs.
-  The owner's words are "else we warn".
 
 ## Rule files
 
