@@ -1,5 +1,19 @@
 # A `push.default=matching` push was reported as failed, and retried every ten seconds, for a branch it had published
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/landing/service_work.rs` is now `package/git-policy/cli/src/the_background_commit_helper/after_commit_work_of_the_service/service_work.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/push/auto_push.rs` is now `package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/pushing_a_landed_commit.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `7aed534464`.
+`package/git-policy/cli/src/native/push/matching_push_delivered_the_recorded_branch.rs` is now `package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/matching_push_delivered_the_recorded_branch.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `7aed534464`.
+`package/git-policy/cli/src/native/push/push_retry.rs` is now `package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retrying_a_stopped_push.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `7aed534464`.
+
 ## Symptom
 
 A commit under `push.default=matching` lands,

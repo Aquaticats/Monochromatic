@@ -1,5 +1,11 @@
 # A procfs of its own is refused inside the git wrapper's gate container, on podman 6.2.1 and kernel 7.3.6-3-cachyos, when the container's /proc carries podman's overmounts
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/testing/a_task_of_a_number_the_control_asks_for.rs` left the tree on 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end_tests.rs` is now `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `f6244fb0e1`.
+
 ## Symptom
 
 The gate on `main` at `9d32bf07f7` (2026-11-29) failed one test of 12,983:

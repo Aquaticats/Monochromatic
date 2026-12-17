@@ -1,5 +1,24 @@
 # OpenZFS 2.4.4 with sanoid 2.3.0 keeps 25 hourlies of `/home`, and a worktree's ignored-state copy put a git-ignored 3.97 GB disk image into them: one evening's snapshots caught 101 image files, 95 of them at full size, and a copy cannot be a clone between these datasets because their master keys differ
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` is now `package/git-policy/cli/src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/decided_coverage.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `d34e934254`.
+`package/git-policy/cli/src/native/subvolume/fs_clone_exchange.rs` is now `package/git-policy/cli/src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/cloning_file_data_and_swapping_paths.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `d675b8ba5f`.
+`package/git-policy/cli/src/native/subvolume/fs_kind.rs` is now `package/git-policy/cli/src/linux_file_and_disk_calls/which_disk_a_folder_is_on/which_kind_of_disk_a_folder_is_on.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `d675b8ba5f`.
+the files under `package/git-policy/cli/src/native/worktree_copying` are now under `package/git-policy/cli/src/worktree_copying`,
+moved 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_other_file_systems.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_other_file_systems.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `9cc7df8f05`.
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_file_copying.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `9cc7df8f05`.
+
 Status:
 unapproved and non-final.
 The owner declares completion.

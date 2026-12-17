@@ -1,5 +1,10 @@
 # DeepSeek Harness run wrapper 0.2.2-rc.1: fork and thread starts fail with `EAGAIN` when the session's own `run-p*.scope` task and memory budgets fill, surfacing through git-policy-cli `startRetry` and `git`'s threaded lstat
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/push/start_retry.rs` is now `package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `ea433148a8`.
+
 ## Symptom
 
 During the qwen-token-plan-individual build of 2026-11-11

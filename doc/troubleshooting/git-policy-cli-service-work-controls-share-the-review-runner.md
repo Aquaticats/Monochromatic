@@ -1,5 +1,10 @@
 # The service work controls reviewed in the one runner of the process, so one of two reviews was refused
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/landing/service_work_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/after_commit_work_of_the_service/service_work_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+
 `package/git-policy/cli/src/native/landing/service_work_tests.rs` holds two controls that review through the
 service's real handlers
 (`GitHandlers::review` and `GitHandlers::review_awaiting`),

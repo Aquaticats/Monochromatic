@@ -1,5 +1,8 @@
 # Node 26.12.0 typed error fields bypass inherited name setters
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/src/native-policy-slot-error.unit.test.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+
 ## Symptom
 
 A proposed TypeScript port adds `override readonly name: string` to an existing error class.

@@ -1,5 +1,10 @@
 # Two heartbeat controls share one manager switch, so a threaded run fails one of them
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_service_heartbeat_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_heartbeat_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `c1a4756ef4`.
+
 `package/git-policy/cli/src/native/binary/binary_service_heartbeat_tests.rs` holds controls that run as
 threads of one process under `cargo test`,
 and two of them set and reset one process-wide atomic that the whole file's fake service manager reads.

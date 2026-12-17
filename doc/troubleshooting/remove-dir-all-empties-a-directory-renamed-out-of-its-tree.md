@@ -1,5 +1,19 @@
 # `std::fs::remove_dir_all` (Rust nightly 1.102.0, commit `ac8310ba6`) empties a directory another process renamed out of the tree it was handed, and still answers `Ok`
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/foundation/log_lines_appended_without_a_lock.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/log_lines_appended_without_a_lock.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `681e11f752`.
+`package/git-policy/cli/src/native/foundation/scratch_location.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `681e11f752`.
+`package/git-policy/cli/src/native/shadow/shadow_pool.rs` is now `package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_pool.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `690e266d37`.
+`package/git-policy/cli/src/native/worktree/worktree_removal_clears_the_pool.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_pool.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `3bfda14f60`.
+
 ## Symptom
 
 A recursive removal is given the path of a directory tree.

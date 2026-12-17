@@ -1,5 +1,10 @@
 # The commit index span control counts steps other parallel tests noted
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/commit/prepare_work_spans.rs` is now `package/git-policy/cli/src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/prepare_work_spans.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `c84ebee5c0`.
+
 `package/git-policy/cli/src/native/commit/prepare_work_spans.rs` keeps one `static` ledger for the whole process:
 every preparation notes its named steps into it,
 and every timing record empties it.

@@ -1,5 +1,16 @@
 # strace 7.3 detaches a tracee when its tracer dies, so a stop's kill ended the cut a control held it in
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/lock/git_stop_lock_tests.rs` is now `package/git-policy/cli/src/running_the_real_git_program/clearing_leftover_reference_locks/git_stop_lock_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `ee1be08262`.
+`package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watch_clock_marks_and_stopping.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/push/stop_of_a_push_and_sweep_of_its_locks.rs` is now `package/git-policy/cli/src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/stop_of_a_push_and_sweep_of_its_locks.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `7aed534464`.
+
 `a_watched_kill_between_the_pid_file_and_the_lock_leaves_the_lock_it_cannot_prove` in
 `package/git-policy/cli/src/native/lock/git_stop_lock_tests.rs` was red on `main` when run alone,
 and kept passing or failing at random on the branch that starts at `5686c7bb29`,

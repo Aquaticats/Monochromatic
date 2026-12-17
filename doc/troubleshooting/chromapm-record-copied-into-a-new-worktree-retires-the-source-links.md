@@ -1,5 +1,17 @@
 # mpm-shadow 0.2.6 `install` in a worktree made from a snapshot removes the source checkout's postinstall links and empties its `.cache/*-bin` folders
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/repair/package_repair_toolchain.rs` is now `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `a8440e85b7`.
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_prune.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `9cc7df8f05`.
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/postinstall_links.rs` is now `package/chromapm/cli/src/toolchain/postinstall_links.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Recorded 2026-11-07T09:30:00-05:00.
 
 Note 2026-12-15T18:54:01-05:00:

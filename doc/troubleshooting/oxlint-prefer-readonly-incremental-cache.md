@@ -1,5 +1,9 @@
 # Oxlint 1.74.0: prefer-readonly cache rebuild makes a 13-file lint take 62.9 seconds
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/translation-repair` are now under `package-paused/translation-repair`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 The package-scoped command:

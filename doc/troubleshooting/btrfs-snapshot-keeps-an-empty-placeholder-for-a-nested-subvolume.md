@@ -1,5 +1,19 @@
 # btrfs (Linux 7.2) snapshots show a nested subvolume as an empty inode-2 folder that a send never carries, so a copy compared with its snapshot differs
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree/worktree_ladder_run.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_run.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree/worktree_snapshot.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_snapshot.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree/worktree_snapshot_placeholders.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_snapshot_placeholders.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_claim.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `9cc7df8f05`.
+
 ## Symptom
 
 The first-pass verification of the move to the 860

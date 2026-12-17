@@ -1,5 +1,10 @@
 # A landing control measured a wall window instead of the ordering, and its failure hung the test until the watchdog
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/landing/service_land_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+
 `a_branch_switched_while_the_lock_is_awaited_stops_the_landing` in
 `package/git-policy/cli/src/native/landing/service_land_tests.rs` failed once in a whole-suite run of
 `mise run //package/git-policy/cli:native:test:host`,

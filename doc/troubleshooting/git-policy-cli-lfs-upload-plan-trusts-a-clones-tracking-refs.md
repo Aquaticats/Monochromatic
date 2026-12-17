@@ -1,5 +1,22 @@
 # monochromatic-git-policy-cli 0.6.1-alpha.44: a push after `git remote set-url`, or under `remote.<name>.mirror=2`, publishes Git LFS pointers without their objects and exits 0
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_lfs_server_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_server_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/lfs/lfs_object_plan.rs` is now `package/git-policy/cli/src/uploading_large_files/reading_what_a_push_would_upload/exact_large_files_a_push_introduces.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `b0740795c2`.
+`package/git-policy/cli/src/native/lfs/lfs_upload_plan.rs` is now `package/git-policy/cli/src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload_plan.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `b0740795c2`.
+`package/git-policy/cli/src/native/lfs/lfs_upload_plan_awaiting.rs` is now `package/git-policy/cli/src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload_plan_awaiting.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `b0740795c2`.
+`package/git-policy/cli/src/native/lfs/lfs_upload_settings.rs` is now `package/git-policy/cli/src/uploading_large_files/reading_what_a_push_would_upload/settings_the_upload_plan_reads.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `b0740795c2`.
+
 Read at `main` = `8b67b95709728c87391eb728f3ba33f8f514794e` (2026-11-20).
 The defect was recorded there as an open finding in `doc/handover/cli-git-rust-implementation.md`
 ("a push after `git remote set-url`,

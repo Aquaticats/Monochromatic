@@ -1,5 +1,10 @@
 # Git's stat check cannot see an edit made in the same second as its index entry
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree/worktree_dirty_restore.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `3bfda14f60`.
+
 ## Symptom
 
 A tracked file holds bytes nobody committed,

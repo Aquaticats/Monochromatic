@@ -1,5 +1,10 @@
 # A push that ended without writing a word left the retry line's cause empty
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_lfs_hang_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_hang_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `c1a4756ef4`.
+
 One gate of `monochromatic-git-policy-cli` 0.6.1-alpha.44 on a Linux host wrote a retry line with nothing after
 `cause:`,
 and the two-worktree push control whose push it was failed with the origin still naming the earlier commit.

@@ -1,5 +1,22 @@
 # A client read a signal as the service's close, and gave up a commit that was still landing
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/foundation/blocking_jobs_within_the_budget.rs` is now `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-08 in `0836a9c7b9`.
+`package/git-policy/cli/src/native/service/service_client_listen_and_ask_to_retire.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/service_client_listen_and_ask_to_retire.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_client_listen_and_ask_to_retire_tests.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/service_client_listen_and_ask_to_retire_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_step_instants.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_step_instants.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_step_instants_kept_while_the_process_runs.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_step_instants_kept_while_the_process_runs.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `da6e32300c`.
+
 Unapproved and non-final:
 the owner declares completion.
 

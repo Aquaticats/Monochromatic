@@ -1,5 +1,10 @@
 # Two stop-lock controls measured a wall window instead of the ordering, so the stop came before Git held its lock
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/lock/git_stop_lock_tests.rs` is now `package/git-policy/cli/src/running_the_real_git_program/clearing_leftover_reference_locks/git_stop_lock_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `ee1be08262`.
+
 `a_kill_between_the_pid_file_and_the_lock_still_leaves_no_lock` and
 `a_push_stop_of_a_holder_slow_to_finish_its_cleanup_leaves_no_lock`
 in `package/git-policy/cli/src/native/lock/git_stop_lock_tests.rs` failed together in one whole host run of

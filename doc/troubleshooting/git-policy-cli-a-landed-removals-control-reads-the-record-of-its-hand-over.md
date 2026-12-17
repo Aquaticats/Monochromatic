@@ -1,5 +1,16 @@
 # A landed removal's control reads the record its hand-over wrote
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_support_observation.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_observation.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/worktree/worktree_remove_hand_over_queue_and_wake.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `3bfda14f60`.
+
 UNAPPROVED AND NON-FINAL.
 This page records a measurement,
 the change and the control of issue 6345,

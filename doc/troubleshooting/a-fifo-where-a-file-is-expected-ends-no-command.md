@@ -1,5 +1,25 @@
 # A named pipe where a rules file or the index lock is expected holds a wrapped Git command for ever
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/foundation/plain_file.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `681e11f752`.
+`package/git-policy/cli/src/native/invocation/entry_rules_text_change_warm.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_rules_text_change_warm.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `783f43efcd`.
+`package/git-policy/cli/src/native/landing/service_index_claim.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/choosing_one_reclaimer_of_a_stale_lock.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_index_marker.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/service_index_marker.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_index_reclaim.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/removing_a_stale_index_lock.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_index_wait.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/waiting_for_the_services_hold.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+
 What:
 a `git add`,
 `git commit`,

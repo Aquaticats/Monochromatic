@@ -1,5 +1,13 @@
 # A control group's free memory counts the page cache its own build wrote, so a batch sized from it runs one item at a time
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/foundation/parallel_budget.rs` is now `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/how_many_jobs_may_run_together.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-08 in `0836a9c7b9`.
+`package/git-policy/cli/src/native/landing/service_work_items_side_by_side.rs` is now `package/git-policy/cli/src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+
 ## Symptom
 
 A test that asserts two items of a work directory run beside each other fails in a capped scope,

@@ -1,5 +1,10 @@
 # Podman 6.2's default seccomp profile answers `ENOSYS` for `statmount(2)` and `listmount(2)`, so a containerized test reads a kernel that is not there
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree_clone_mount_handler/sweep_standing_mount_source_tests.rs` is now `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_standing_mount_source_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `79d34c87b5`.
+
 ## Symptom
 
 The whole container gate on `main` at `8519c599d0`

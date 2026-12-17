@@ -1,5 +1,15 @@
 # Translation-repair schema 9 at 88049530a spent 80 minutes in grace before naturalness refusal
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/archive/src/absolute-naturalness-review-stage.ts` is now `package-paused/translation-repair/archive/src/absolute-naturalness-review-stage.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/corpus-pass/src/consolidate-driver.ts` is now `package-paused/translation-repair/corpus-pass/src/consolidate-driver.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/stage/src/stage-round.ts` is now `package-paused/translation-repair/stage/src/stage-round.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/translate-floor/src/slice-cost-log.ts` is now `package-paused/translation-repair/translate-floor/src/slice-cost-log.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 Fresh `Weideriche_` schema-9 validation started from commit `88049530a` on 2026-08-29.

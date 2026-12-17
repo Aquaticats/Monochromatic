@@ -1,5 +1,43 @@
 # A slow write of a side reference failed a commit the service had made
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_service_reference_lock_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_reference_lock_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/landing/held_commit_settle.rs` is now `package/git-policy/cli/src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_land_git_steps_and_import_stream.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_land_objects_of_batch.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_objects_of_batch.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_land_side_reference_write_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_side_reference_write_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_scratch_ref_of_a_dropped_batch.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_scratch_ref_of_a_dropped_batch.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/push/child_watch.rs` is now `package/starting-and-watching-programs/core-rust/src/the_watch_a_caller_starts_and_the_runs_that_use_it/child_watch.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `ea433148a8`.
+`package/git-policy/cli/src/native/push/child_watch_step_bounds_and_errors.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watch_step_limits_and_errors.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/push/wait_progress.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/wait_notice_clock.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/push/wait_progress_tests.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/wait_notice_clock_tests.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/transaction/transaction_git_step_bounds.rs` is now `package/git-policy/cli/src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/how_long_a_git_step_is_waited_for.rs`,
+moved 2026-12-08 in `0438c730a8` and moved again
+2026-12-10 in `072df924b7`.
+
 On 2026-11-11 the release gate of `0.6.1-alpha.11` read one commit as a failed commit when it had been made:
 `service_reference_lock::a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_prune`
 (`package/git-policy/cli/src/native/binary/binary_service_reference_lock_tests.rs`) FAILED after 177.143 s
