@@ -4,12 +4,14 @@ This page records the capture behind the `du` total shortcut in `src/du_total.rs
 the small-file-system measurement of the two ways to count a folder,
 and the GNU `du` size-text capture the unit tests hold.
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 The checks and measurements below were run on 2026-12-16 in the
 `localhost/monochromatic/search-shadow-test:latest` container image
 (GNU coreutils 9.12) with a small `tmpfs` mounted inside the container.
 The container was bounded with `--memory=2g --cpus=2 --pids-limit=256`,
-the lowest disk weight, and `--cap-add=SYS_ADMIN --security-opt=seccomp=unconfined` so the mount was possible
+the lowest disk weight,
+and `--cap-add=SYS_ADMIN --security-opt=seccomp=unconfined` so the mount was possible
 inside the container's own namespace.
 No workstation folder was walked.
 
@@ -19,9 +21,15 @@ The shortcut answers `du` only when all of these hold:
 
 - the arguments ask for a summarized total (`-s` or `--summarize`);
 - every option is one the shortcut reproduces:
-  `-h` / `--human-readable`, `--si`, `-k`, `-m`, `-B` / `--block-size`,
-  `-x` / `--one-file-system`, and `-P` / `--no-dereference`;
-- every operand is an existing directory (not a file or a symbolic link), and no operand is repeated;
+  `-h` / `--human-readable`,
+  `--si`,
+  `-k`,
+  `-m`,
+  `-B` / `--block-size`,
+  `-x` / `--one-file-system`,
+  and `-P` / `--no-dereference`;
+- every operand is an existing directory (not a file or a symbolic link),
+  and no operand is repeated;
 - at least one operand is the root of a file system of its own (its device differs from its parent's),
   or holds such a root below it unless `-x` was asked for.
 
@@ -54,7 +62,8 @@ $ /usr/bin/du -sx -B1 /small-parent
 1024	/small-parent
 ```
 
-`1024 + 1048576 = 1049600`, so the walked remainder plus the nested file system's used bytes is the answer.
+`1024 + 1048576 = 1049600`,
+so the walked remainder plus the nested file system's used bytes is the answer.
 
 A plain folder with no nested file-system root produced the real `du`'s own line byte for byte,
 and an option the shortcut does not reproduce (`--apparent-size`) started the stand-in real `du` instead.
@@ -76,7 +85,8 @@ The file system's used count includes the one-megabyte file that was unlinked wh
 which no walk can see.
 Compression and blocks shared between copies are other reasons the two counts can differ on a file system that has
 them.
-The shortcut reports the file system's used bytes from `statvfs`: `(f_blocks - f_bfree) * f_frsize`,
+The shortcut reports the file system's used bytes from `statvfs`:
+`(f_blocks - f_bfree) * f_frsize`,
 the same figure `df` shows in its Used column,
 not the sum a walk of the entries would produce.
 

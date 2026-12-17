@@ -1083,9 +1083,11 @@ so the shadow's own start (the PATH lookup and the disk priority) is the larger 
 
 ## A `du` total read from the file system
 
-Status of this section: unapproved and non-final.
+Status of this section:
+unapproved and non-final.
 A Pi run wrote and checked it on 2026-12-16 and cites no owner acceptance.
-Open: a bind-mount case has a unit test and no container check.
+Open:
+a bind-mount case has a unit test and no container check.
 
 Twice in three days an agent asked for the size of the shared build folder and stood still:
 `du -sh ~/.cargo/build` ran for twenty minutes on 2026-12-16 until it was ended,
@@ -1097,9 +1099,16 @@ and the shortcut makes such a question end at once with a useful answer.
 A summarized `du` total (`-s` or `--summarize`) is answered from the file system when
 
 - every option is one the shortcut reproduces:
-  `-h` / `--human-readable`, `--si`, `-k`, `-m`, `-B` / `--block-size`,
-  `-x` / `--one-file-system`, and `-P` / `--no-dereference`;
-- every operand is an existing directory, not a file or a symbolic link, and no operand is repeated;
+  `-h` / `--human-readable`,
+  `--si`,
+  `-k`,
+  `-m`,
+  `-B` / `--block-size`,
+  `-x` / `--one-file-system`,
+  and `-P` / `--no-dereference`;
+- every operand is an existing directory,
+  not a file or a symbolic link,
+  and no operand is repeated;
 - an operand is the root of a file system of its own (its device differs from its parent's),
   or holds such a root below it and `-x` was not asked for.
 
@@ -1120,20 +1129,31 @@ and each nested root contributes its file system's used bytes instead.
 No path of this workstation and no file-system type name is written into the code:
 it asks the system for device numbers,
 the process's mount list,
-and `statvfs` figures (`src/du_total.rs`, `src/du_total/mount_points.rs`, `src/du_total/mount_list.rs`,
-`src/du_total/filesystem_usage.rs`, `src/du_total/filesystem_walk.rs`,
-`src/du_total/filesystem_walk/directory_walk.rs`, `src/du_total/du_arguments.rs`,
-`src/du_total/block_size.rs`, `src/du_total/size_text.rs`).
-A folder that is no file system of its own, such as the build folder of a machine without ZFS, stays as it is and is walked.
+and `statvfs` figures (`src/du_total.rs`,
+`src/du_total/mount_points.rs`,
+`src/du_total/mount_list.rs`,
+`src/du_total/filesystem_usage.rs`,
+`src/du_total/filesystem_walk.rs`,
+`src/du_total/filesystem_walk/directory_walk.rs`,
+`src/du_total/du_arguments.rs`,
+`src/du_total/block_size.rs`,
+`src/du_total/size_text.rs`).
+A folder that is no file system of its own,
+such as the build folder of a machine without ZFS,
+stays as it is and is walked.
 A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
-a folder holding one walks its entries, and a root of a file system that holds one below it is left to the real `du`.
+a folder holding one walks its entries,
+and a root of a file system that holds one below it is left to the real `du`.
 
 Every other `du` command runs as it does today with the same output:
 one that is not summarized,
 names a file or a link,
 repeats an operand,
-asks for an option the shortcut does not reproduce such as `--max-depth`, `--exclude`,
-`--apparent-size`, `--files0-from`, `-L` or `--total`,
+asks for an option the shortcut does not reproduce such as `--max-depth`,
+`--exclude`,
+`--apparent-size`,
+`--files0-from`,
+`-L` or `--total`,
 or names no folder that is a file-system root or holds one,
 is left to the real tool's own walk.
 The shortcut is in `src/du_total.rs`;
@@ -1161,7 +1181,8 @@ Measured on 2026-12-16 in a container on a small `tmpfs`:
 
 Compression and blocks shared between copies are other reasons the two counts can differ on a file system that has
 them.
-The full measurement, the container check and the GNU `du` size-text capture behind the formatter are in
+The full measurement,
+the container check and the GNU `du` size-text capture behind the formatter are in
 [`doc/du-total-from-the-filesystem.md`](doc/du-total-from-the-filesystem.md).
 The container check mounts a small file system of its own,
 checks the root answer against `df`,
@@ -1171,7 +1192,8 @@ and checks the unlinked-open-file difference above.
 
 ## A walk that is only slow
 
-A slow walk that prints nothing until it ends (a `du -sh` of a folder that is neither a file system of its own nor holds one, or another tool's large walk) is not cut by this crate.
+A slow walk that prints nothing until it ends (a `du -sh` of a folder that is neither a file system of its own nor holds one,
+or another tool's large walk) is not cut by this crate.
 The owner decided on 2026-12-16 that a protection prefers to allow when it would keep something useful out.
 A bound on silence was weighed against the feeds of runs that did end and was not built:
 
