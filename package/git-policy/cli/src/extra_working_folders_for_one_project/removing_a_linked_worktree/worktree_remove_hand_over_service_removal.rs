@@ -24,12 +24,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
-    GitContext,
-    GitOutput,
-    GitRequest,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, UNVERIFIED_CREATION, creation_for_removal};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_finished_removal::finished_removing;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::{
@@ -55,11 +50,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // import { removeAroundWhatIsNotThisRemovals } from './worktree_remove_hand_over_around_a_foreign_volume';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::{
-    begun_identity,
-    forget_begun,
-    record_begun,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::forget_begun;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
 /// Import the reference that marks a leftover folder lookup and its handler.
@@ -76,7 +67,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder::delete_the_leftover_folder_with;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::{
     compared_with_of,
-    identity_standing_there,
     why_this_is_another_worktree,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_git_and_pool::{
@@ -92,7 +82,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 #[cfg(target_os = "linux")]
 #[path = "worktree_remove_hand_over_managed_clone.rs"]
 pub(crate) mod managed_clone;
-use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -367,98 +356,15 @@ pub(crate) fn remove_the_worktree_of(
             &registration,
         );
     }
-    // What Git is about to delete, and that the proofs held for it, is recorded first: a service killed in the middle of
-    // the deletion leaves a tree Git refuses, and the next attempt finishes this program's own half-done work from here.
-    let identity: String = identity_standing_there(target.as_path(), registration.admin.as_path());
-    let begun: Option<String> = begun_identity(item.git_dir.as_path(), item.id().as_str());
-    record_begun(
-        item.git_dir.as_path(),
-        item.id().as_str(),
-        identity.as_str(),
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_git_or_cut_off_add_removal::remove_the_worktree_with_git_or_as_a_cut_off_add(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_git_or_cut_off_add_removal::TheGitRemoval {
+            context: &context,
+            item,
+            target: target.as_path(),
+            registration: &registration,
+            pool,
+            branch: branch.as_str(),
+            kept_said: kept.said.as_slice(),
+        },
     );
-    let mut force: bool = false;
-    if let Some(before) = begun {
-        if before != identity {
-            return keep_the_worktree(
-                item,
-                target.as_path(),
-                Some(registration.admin.as_path()),
-                "a removal of another worktree at this path began and was cut short, so nothing here is this record's to finish",
-                kept.said.as_slice(),
-            );
-        }
-        if !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_only_deletions::only_deletions(
-            &context,
-            target.as_path(),
-            registration.admin.as_path(),
-        ) {
-            return keep_the_worktree(
-                item,
-                target.as_path(),
-                Some(registration.admin.as_path()),
-                "a removal of this worktree began and a kill cut it short, and this worktree now holds a file Git would keep, so the removal is not finished over it",
-                kept.said.as_slice(),
-            );
-        }
-        force = true;
-        debug(
-            TAG,
-            format!(
-                "the removal of {} began and was cut short; it is finished now",
-                target.display()
-            )
-            .as_str(),
-        );
-    }
-    // The proof was made before this hand-over, and Git's own removal starts here: a commit on a detached `HEAD`, or a
-    // file behind an `assume-unchanged` mark, made since that reading is Git work this destroy would delete, so the
-    // question is asked once more in the moment the destroy is decided.
-    if let Some(why) =
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-            &context,
-            item.git_dir.as_path(),
-            target.as_path(),
-            registration.admin.as_path(),
-        )
-    {
-        return keep_the_worktree(
-            item,
-            target.as_path(),
-            Some(registration.admin.as_path()),
-            why.as_str(),
-            kept.said.as_slice(),
-        );
-    }
-    let mut arguments: Vec<OsString> = vec![OsString::from("worktree"), OsString::from("remove")];
-    if force {
-        arguments.push(OsString::from("--force"));
-    }
-    arguments.push(target.clone().into_os_string());
-    let output: GitOutput = match run_git(
-        &context,
-        &GitRequest::new(item.repository.as_path(), arguments.as_slice()),
-    ) {
-        Ok(finished) => finished,
-        Err(error) => {
-            return Verdict::Retry(format!(
-                "Git could not be started to remove {} ({error})",
-                target.display()
-            ));
-        }
-    };
-    if output.code != Some(0) {
-        let words: String = String::from_utf8_lossy(output.stderr.as_slice())
-            .trim()
-            .to_owned();
-        // Git kept it, and the merge that asked for the removal is over: the person reads why on their next command, not
-        // only in this service's journal.
-        return keep_the_worktree(
-            item,
-            target.as_path(),
-            Some(registration.admin.as_path()),
-            format!("Git refused to remove it: {words}").as_str(),
-            kept.said.as_slice(),
-        );
-    }
-    return finished_removing(item, pool, branch.as_str());
 }

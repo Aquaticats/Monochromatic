@@ -285,7 +285,7 @@ if (files.length > 0) { await runTestFiles(files, []) }
   },
   'lint:types': {
     description: 'TypeScript',
-    run: { shell: 'node --input-type=module-typescript -e', run: 'runWorkspaceNode(\'package/monorepo-task/core-exec\', \'tsc-filter\', [\'--build\'])', },
+    run: { shell: 'node --input-type=module-typescript -e', run: 'runWorkspaceNode(\'package/monorepo-task/core-exec\', \'tsrs-filter\', [\'--build\'])', },
   },
   'watch:build': {
     description: 'Watch-build this package, fanout to watch:build:* tasks',
@@ -313,7 +313,7 @@ if (files.length > 0) { await runTestFiles(files, []) }
   },
   'watch:lint:types': {
     description: 'Type check in watch mode',
-    run: 'tsc --watch',
+    run: 'tsrs --watch',
   },
 };
 

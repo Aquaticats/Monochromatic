@@ -4143,18 +4143,37 @@ the mark and the two ways forward named.
 A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
 is the state an add cut off before its checkout leaves:
 no marked entry can hide an edit there,
-so the reading answers no hidden edit and the removal goes on,
+so the reading answers no hidden edit,
+and the removal serves that exact folder itself,
+file by file without `--force`,
+through the held descriptors a destroy uses,
+clearing its registration the same way,
 and the branch stays.
-One file of any kind in that folder keeps the worktree,
-and the refusal names that file.
-A worktree whose add is still at work is kept:
-the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
-and a live owner there leaves the worktree untouched.
+Real Git compares every tracked file of the branch with that missing index and refuses,
+which is why this state is not handed to Git.
+The removal serves it only while the folder holds nothing but its plain `.git` file,
+no add is still at work on it,
+no merge,
+rebase,
+cherry-pick,
+revert,
+sequence or held index lock is recorded in its own Git directory,
+and no commit is named only by this worktree's records.
+Each guard keeps the folder:
+one file of any kind in that folder keeps it and the refusal names that file,
+a live add claim keeps it and names the process holding its ZFS clone slot or its ordinary add claim,
+and a recorded operation keeps it and names its marker.
+The landed sweep and the commit service's own removal take the same route,
+so a cut-off worktree whose branch landed or whose removal was handed over goes the same way,
+while the leftover-folder pass keeps any folder still registered or holding a `.git` pointer and never meets this shape.
 Both questions are asked again in the moment the destroy is decided,
 after the proof of cleanliness and after the caller's own last look,
+and the cut-off folder's shape,
+add claims and recorded operation are asked again with them,
 because that proof starts Git and walks every tracked file:
 a commit made on a detached `HEAD`,
-or a file written behind a mark,
+a file written behind a mark,
+or a file written into that folder,
 in that window would otherwise go with the worktree.
 A forced removal asks neither question:
 `--force` is Git's own instruction to delete what Git would keep,
@@ -11183,6 +11202,9 @@ so it changes over at the next root run or boot:
   A refusal files no receipt and still writes the record,
   and the writer reads its own record back before it calls the write done.
 
+When root's copy of the program is older than `0.6.1-alpha.110`,
+a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
+because every root run and boot would make the checkout private again.
 Nothing in the folder opens `/dev/zfs`,
 writes a checkout or asks a service manager for anything,
 so its decisions are tested on fixture facts on this machine,
@@ -11282,9 +11304,12 @@ The immutable covered entry's verdict is read the same way,
 against a real folder carrying the kernel's flag on a real dataset,
 with the account's own refused rename and removal beside it.
 The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md) covers an idle and a busy clone.
-Both sweep modes call the propagation step.
-The [guest check](../../../doc/planning/cli-git-zfs-private-propagation-guest-measurements.md)
-records what happened when the checkout mount was replaced.
+Both sweep modes call the shared-propagation step.
+The [real-pool trial](../../../doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md)
+records what happened when the checkout mount was replaced and a clone was unmounted.
+The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
+the shared checkout and a removal under a following copy,
+the next boot and the way back.
 
 #### How `doctor` checks the saved Kopia job
 

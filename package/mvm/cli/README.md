@@ -257,19 +257,22 @@ reaches mvm's output.
 
 ### Running any command on Beam in a checkout of a pushed commit
 
-`mvm --backend beam run-commit` runs one command line in a checkout of the current worktree's commit and returns that command's output and exit code.
+`mvm --backend beam run-commit` runs one command line in a checkout of the current worktree's commit on a fresh Beam machine and returns that command's output and exit code.
 It knows nothing of tasks,
 so any shell command line works:
 
 ```sh
-# Run one command line on the worktree's own machine, creating it when absent
+# Run one command line on a fresh machine from the worktree's prepared template
 mvm --backend beam run-commit -- uname -a
 
-# Give the worktree machine a round's two-letter prefix
+# Give the worktree's template and fresh machine a round's two-letter prefix
 mvm --backend beam run-commit --prefix qd -- pnpm test
 
-# Reuse one explicitly named machine across runs for a prepared checkout and build folders
+# Name the worktree's template explicitly
 mvm --backend beam run-commit --name build-box -- pnpm test
+
+# Bring a named guest file back to the caller's working folder
+mvm --backend beam run-commit --pull logs/report.txt -- task-run //package/logger/core:test:unit
 ```
 
 Only a pushed commit can be checked out,
@@ -284,26 +287,35 @@ The check first asks the remote for the tips of its branches and tags,
 fetches those tips into the checkout's object store with no branch,
 remote-tracking or tag name written when the commit is none of them,
 and reads reachability from them.
-The guest resets tracked files to that exact commit and deletes untracked files,
+The guest resets tracked files to that exact commit and deletes untracked non-ignored files,
 but keeps ignored files,
-so ignored dependency and build folders survive between calls to one machine.
-A run without `--name` derives its machine name from the canonical path of the worktree:
-the same worktree finds its warm machine again and another worktree never does,
-and the name is a hash under `wt-` (or the two lowercase letters given with `--prefix`),
+so ignored dependency and build folders stay in the worktree's template.
+A run without `--name` derives the template name from the canonical path of the worktree:
+the same worktree finds its warm template again and another worktree never does,
+and the name is a twelve-character hash under `wt-` (or the two lowercase letters given with `--prefix`),
 showing no account or folder path.
-A run that names a machine uses it when present and creates it when absent;
-a created machine is left standing.
+Every run makes a fresh ephemeral machine named under the same prefix with a random suffix and destroys it when the run ends,
+on success,
+failure or a signal,
+so no machine stays alive between runs.
+The template holds the pinned toolchain,
+the checkout and its ignored build folders:
+a run boots from the template when it exists,
+then replaces it with the run's root before destroying its machine.
+A failure to update the template is logged and leaves the command's status and output alone.
 A failed create removes no machine when it cannot know the machine is its own;
 the error names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
-Two callers on one machine are kept out of its checkout:
-a second local caller is refused with a message saying to wait for the first command to finish or use another `--name`,
+Two local callers of one template are kept apart by a lock,
+with a message saying to wait for the first command to finish or use another `--name`,
 and the guest script also holds `flock` on the checkout for callers on other hosts.
 A caller killed in the middle leaves a lock the next caller clears when the old owner is gone.
 The command prints the command's output while it runs,
 writes mvm's own progress to standard error,
 and exits with the command's status.
-The command transfers no named files;
-output and exit code are what it brings back.
+Each `--pull PATH` names a guest file to copy to the caller's working folder under its file name before the machine is destroyed;
+a relative path starts at the checkout root.
+A named file that cannot be copied out is reported,
+and a run whose command succeeded exits 1 when a named file did not come back.
 
 ## Usage
 

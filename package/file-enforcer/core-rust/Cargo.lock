@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-file-enforcer"
-version = "0.1.3-alpha.5"
+version = "0.1.3-alpha.6"
 dependencies = [
  "directories",
  "globset",
@@ -1011,7 +1011,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-jsonc-edit"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "notify"

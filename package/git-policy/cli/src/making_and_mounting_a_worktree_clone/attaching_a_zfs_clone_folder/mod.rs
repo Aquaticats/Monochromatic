@@ -118,6 +118,10 @@ mod clone_folder_identity_acl;
 /// their compare and their store token.
 pub mod clone_folder_identity;
 
+/// The installed root copy's version and the sentences naming an old one.
+#[path = "the_checkout_dataset_of_a_held_folder_root_copy_version.rs"]
+pub(crate) mod installed_root_copy_version;
+
 /// Read the checkout dataset through a held mount before comparing saved folder identities.
 pub(crate) mod the_checkout_dataset_of_a_held_folder;
 
@@ -356,4 +360,8 @@ pub use slot_identity_store_records::{
 };
 /// Why the store refused.
 pub use slot_identity_store_refusals::StoreRefusal;
+pub(crate) use installed_root_copy_version::{
+    old_root_copy_doctor_sentence,
+    old_root_copy_line,
+};
 pub(crate) use slot_name::slot_name_refusal;

@@ -15,6 +15,7 @@ and other development tools:
 - TypeScript path warnings with dprint
 - [Learning Rust canonical HTML conflicts with dprint and Stylelint](dprint.md#bug-4-learning-rust-html-conflicts-with-repository-formatting-policy)
 - Type predicate assignment errors with complex conditional types
+- [`tsrs` 7.1.0-rc.5 Rust panics end compiler checks with exit status 5](tsrs-rust-panic-exits-as-not-implemented.md)
 
 ### [Testing](testing.md)
 

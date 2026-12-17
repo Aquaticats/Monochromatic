@@ -542,11 +542,15 @@ run the real Git unchanged.
    `markdown/autofix`,
    `mono/forbidden-root-context`,
    `mono/dependent-version-bump`,
+   `mono/changed-package-version-bump`,
    `mono/catalog-specifiers` and `security/forbidden-strings` check or rewrite what a commit contains.
-  One of them adds content:
+  Two of them add content:
    a hand-raised workspace manifest makes `mono/dependent-version-bump` bump every dependent it reaches
    and put those manifests in the same commit,
-   and the worktree copies follow the committed bytes while they still hold what the bump was computed on.
+   and an enabled `mono/changed-package-version-bump` raises a registry package whose shipped content changed
+   in a commit or merge landing on `main` when its version is not higher than the first parent's,
+   then the dependent rule raises the dependents in the same commit or merge.
+  The worktree copies follow the committed bytes while they still hold what the bump was computed on.
   A dependent whose copy holds anything else is left out of the commit and named on standard error,
    so the commit lands and nobody's work is overwritten.
   The same content policies scan what a manual `git push` newly publishes,
@@ -2083,17 +2087,33 @@ commit it,
 or remove the mark.
 A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
 is an add that was cut off before its checkout:
-no marked entry can hide an edit there,
-so the removal is not refused and runs as real Git runs it,
+real Git compares every tracked file of its branch with that missing index and refuses,
+so the wrapper removes this exact folder itself,
+entry by entry,
+without `--force`,
+clears its registration the same way a destroy does,
 and the branch stays.
-One file of any kind in that folder keeps the worktree,
-and the refusal names that file.
-A worktree whose add is still at work is kept:
-the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
-and a live owner there leaves the worktree untouched.
+That removal happens only while the folder holds nothing but its plain `.git` file,
+no add is still at work on it,
+no merge,
+rebase,
+cherry-pick,
+revert,
+sequence or held index lock is recorded in its own Git directory,
+and no commit is named only by this worktree's records.
+Each guard keeps the folder:
+one file of any kind in that folder keeps it and the refusal names that file,
+a live add claim keeps it and names the process holding its ZFS clone slot or its ordinary add claim,
+and a recorded operation keeps it and names its marker.
+The landed sweep and the commit service's own removal take the same route,
+so a cut-off worktree whose branch landed or whose removal was handed over goes the same way,
+while the leftover-folder pass keeps any folder still registered or holding a `.git` pointer and never meets this shape.
 Both questions are asked again in the moment before anything is destroyed,
+and the cut-off folder's shape,
+add claims and recorded operation are asked again with them,
 because the proof of cleanliness starts Git and walks every tracked file,
-and a commit or an edit made in that window would otherwise go with the worktree.
+and a commit,
+an edit or a file written into that folder in that window would otherwise go with the worktree.
 A forced removal asks neither question:
 `--force` is Git's own instruction to delete what Git would keep,
 and a person who types it gets exactly what real Git does.
@@ -4404,9 +4424,15 @@ so the step makes a private checkout shared:
 - and it files its answer in `/run/git-worktree-clone-mount-propagation/result`,
   which `doctor` will print beside the live tag once its line is wired.
 
+When root's copy of the program is older than `0.6.1-alpha.110`,
+a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
+because every root run and boot would make the checkout private again.
 No command opens `/dev/zfs` or writes a checkout for this,
 so nothing here runs on your machine,
-and the guest arm beside the folder is what proves the kernel half.
+and the guest arm beside the folder proves the kernel half.
+The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
+the shared checkout and a removal under a following copy,
+the next boot and the way back.
 Whether the provisional systemd trigger stays is the guest measurement the accepted design asks for,
 and this release ships neither the trigger nor its findings.
 

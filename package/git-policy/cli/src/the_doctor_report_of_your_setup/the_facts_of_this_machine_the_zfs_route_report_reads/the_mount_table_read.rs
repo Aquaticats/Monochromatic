@@ -46,6 +46,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     MountFacts,
     parse_mount_table,
 };
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::old_root_copy_line;
 /// The three names the route's layout holds.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 
@@ -107,10 +108,12 @@ pub(crate) fn the_mount_facts(
             Vec::new()
         }
     };
+    let root_copy_version_line: Option<String> = old_root_copy_line(places.executable.as_path());
     return MountCheckFacts {
         checkout_path: layout.checkout.clone(),
         checkout_dataset: String::from(layout.checkout_dataset.as_str()),
         rows,
+        root_copy_version_line,
     };
 }
 

@@ -3,9 +3,10 @@ name: pnpr-publish
 # Publishes every configured workspace package version that the private pnpr
 # registry lacks, decided in doc/decision/private-npm-registry.md.
 #
-# - Versions change only by manual bumps, so only a manifest change can create a
-#   missing version; the push filter lists manifests, the generated pnpr config
-#   (a newly trusted package), the publish script, and this workflow.
+# - Versions rise by an enabled wrapper policy on main or by manual bumps, so a
+#   manifest change creates a missing version; the push filter lists manifests,
+#   the generated pnpr config (a newly trusted package), the publish script, and
+#   this workflow.
 # - Authentication is pnpr's OIDC workload credential: the script requests a
 #   GitHub ID token per publish with audience https://pnpr.c.aquati.cat. No token
 #   is stored. pnpr trusts only this file on refs/heads/main

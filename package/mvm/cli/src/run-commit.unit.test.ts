@@ -14,6 +14,7 @@ import { execFileSync, spawn as startProcess, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   mkdir,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -32,7 +33,11 @@ import {
 import {
   anonymousRemoteUrlOf,
   isFullCommitHashOf,
+  readToolchainPins,
+  resultTargetsOf,
   RUN_COMMIT_REPOSITORY_DIR,
+  runCommitNeedsOf,
+  runCommitPreparationScriptOf,
   runCommitScriptOf,
 } from '../dist/final/node/index.mjs';
 import {
@@ -45,7 +50,6 @@ import {
   beamEnv,
   prepareBeamWorld,
   readBeamWorld,
-  standInMachine,
 } from './backend/beam/fixture.beam-world.ts';
 
 //region Helpers
@@ -305,20 +309,89 @@ function subcommandOf(call: readonly string[],): string[] {
 }
 
 /**
- Whether a machine name is the default worktree-derived shape.
+ Whether a machine name is the ephemeral shape under one prefix.
 
- @param name - unprefixed machine name
+ @param name - full machine name
 
- @returns whether it starts with `mvm-wt-` and has 12 lowercase hexadecimal digits
+ @param prefix - expected full prefix, defaulting to `mvm-wt-e`
+
+ @returns whether it has the prefix and 8 lowercase hexadecimal digits
  */
-function isWorktreeMachineName(name: string,): boolean {
-  if ((!name.startsWith('mvm-wt-',)) || (name.length !== ('mvm-wt-'.length + 12)))
+function isEphemeralMachineName(name: string, prefix = 'mvm-wt-e',): boolean {
+  if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 8)))
     return false;
-  for (const character of name.slice('mvm-wt-'.length,)) {
+  for (const character of name.slice(prefix.length,)) {
     if (!'0123456789abcdef'.includes(character,))
       return false;
   }
   return true;
+}
+
+/**
+ Whether a name is a worktree-derived template shape.
+
+ @param name - template name
+
+ @param prefix - expected prefix, defaulting to `wt-`
+
+ @returns whether it has the prefix and 12 lowercase hexadecimal digits
+ */
+function isWorktreeTemplateName(name: string, prefix = 'wt-',): boolean {
+  if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 12)))
+    return false;
+  for (const character of name.slice(prefix.length,)) {
+    if (!'0123456789abcdef'.includes(character,))
+      return false;
+  }
+  return true;
+}
+
+/**
+ One minimal lock file with every row the guest preparation reads.
+
+ @returns the lock's JSON text
+ */
+function toolchainLockTextOf(): string {
+  return JSON.stringify({
+    tools: {
+      'cargo:cargo-nextest': {
+        version: '9.9.9',
+      },
+      'cargo:monochromatic-lint': {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'b'.repeat(64,),
+            url: 'https://example.invalid/linter.tar.gz',
+          },
+        },
+        version: '1.2.3',
+      },
+      node: {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'a'.repeat(64,),
+            url: 'https://example.invalid/node.tar.gz',
+          },
+        },
+        version: '99.0.0',
+      },
+      pnpm: {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'c'.repeat(64,),
+            url: 'https://example.invalid/pnpm.tar.gz',
+          },
+        },
+        version: '12.0.0',
+      },
+      rust: {
+        options: {
+          rustComponents: ['clippy', 'rustfmt',],
+        },
+        version: 'nightly-2099-01-01',
+      },
+    },
+  },);
 }
 
 /**
@@ -546,6 +619,136 @@ await describe({
             }
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('needs a command line after --',);
+          },
+        },),
+        it({
+          name: 'prepares the toolchain before the command',
+          fn: async () => {
+            /**
+             The generated guest script.
+             */
+            const script = runCommitScriptOf({
+              preparation: ['echo prepared',],
+              source: {
+                commit: 'c'.repeat(40,),
+                remoteUrl: 'https://example.invalid/owner/repo.git',
+              },
+              words: ['true',],
+            },);
+            expect(script,).toContain('echo prepared',);
+            expect(script.indexOf('echo prepared',),).toBeLessThan(script.indexOf('\ntrue\n',),);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'run-commit toolchain pins and needs',
+      children: [
+        it({
+          name: 'reads pins from the lock and prepares only what the command needs',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const root = join(sandbox.home, 'lock-root',);
+            await mkdir(join(root, 'package', 'rust-crate'), { recursive: true, },);
+            await mkdir(join(root, 'package', 'js-package'), { recursive: true, },);
+            await writeFile(join(root, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            await writeFile(join(root, 'package', 'rust-crate', 'Cargo.toml',), '',);
+            await writeFile(join(root, 'package', 'js-package', 'package.json',), '{}',);
+            const rustNeeds = await runCommitNeedsOf({
+              root,
+              words: ['task-run', '//package/rust-crate:test',],
+            },);
+            expect(rustNeeds,).toEqual({
+              lockRoot: root,
+              needsCCompiler: true,
+              needsToolchain: true,
+              needsWorkspace: false,
+            },);
+            const jsNeeds = await runCommitNeedsOf({
+              root,
+              words: ['task-run', '//package/js-package:build',],
+            },);
+            expect(jsNeeds,).toEqual({
+              lockRoot: root,
+              needsCCompiler: false,
+              needsToolchain: true,
+              needsWorkspace: true,
+            },);
+            const plain = await runCommitNeedsOf({
+              root,
+              words: ['uname', '-a',],
+            },);
+            expect(plain,).toEqual({
+              lockRoot: root,
+              needsCCompiler: false,
+              needsToolchain: false,
+              needsWorkspace: false,
+            },);
+            const noLock = await runCommitNeedsOf({
+              root: sandbox.home,
+              words: ['cargo', 'test',],
+            },);
+            expect(noLock,).toEqual({
+              needsCCompiler: false,
+              needsToolchain: false,
+              needsWorkspace: false,
+            },);
+          },
+        },),
+        it({
+          name: 'reads the locked releases and builds the preparation script from them',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const root = join(sandbox.home, 'lock-root',);
+            await mkdir(root, { recursive: true, },);
+            await writeFile(join(root, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            const { digest, pins, } = await readToolchainPins({ root, },);
+            expect(pins.node.release,).toBe('99.0.0',);
+            expect(pins.pnpm.release,).toBe('12.0.0',);
+            expect(pins.rust.release,).toBe('nightly-2099-01-01',);
+            expect(pins.rust.components,).toEqual(['clippy', 'rustfmt',],);
+            expect(pins.nextest.url,).toBe('https://get.nexte.st/9.9.9/linux',);
+            expect(digest,).toHaveLength(32,);
+            const rustText = runCommitPreparationScriptOf({
+              digest,
+              needsCCompiler: true,
+              needsWorkspace: false,
+              pins,
+            },).join('\n',);
+            expect(rustText,).toContain('https://example.invalid/node.tar.gz',);
+            expect(rustText,).toContain('https://example.invalid/pnpm.tar.gz',);
+            expect(rustText,).toContain('--profile minimal --component \'clippy\' --component \'rustfmt\'',);
+            expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends',);
+            expect(rustText,).toContain('https://example.invalid/linter.tar.gz',);
+            expect(rustText,).not.toContain('pnpm install --frozen-lockfile',);
+            expect(rustText,).toContain('/usr/local/bin/task-run',);
+            const jsText = runCommitPreparationScriptOf({
+              digest,
+              needsCCompiler: false,
+              needsWorkspace: true,
+              pins,
+            },).join('\n',);
+            expect(jsText,).not.toContain('apt-get',);
+            expect(jsText,).toContain('pnpm install --frozen-lockfile',);
+            expect(jsText,).toContain('prepared-workspace',);
+          },
+        },),
+        it({
+          name: 'maps result paths to host file names and refuses a path that names no file',
+          fn: async () => {
+            expect(resultTargetsOf(['log.txt', '/root/report.json',],),).toEqual([
+              { guestPath: 'log.txt', hostPath: 'log.txt', },
+              { guestPath: '/root/report.json', hostPath: 'report.json', },
+            ],);
+            let caught: unknown;
+            try {
+              resultTargetsOf(['/root/out/',],);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('names no file',);
           },
         },),
       ],
@@ -813,7 +1016,7 @@ await describe({
           },
         },),
         it({
-          name: 'streams the command output, returns its exit code and keeps the worktree machine standing',
+          name: 'streams the command output, returns its exit code, keeps the worktree template and destroys each machine',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -853,24 +1056,34 @@ await describe({
             expect(result.stdout,).toBe('hello out',);
             expect(result.stderr,).toContain('hello err',);
             /**
-             World after the first run.
+             World after the first run: no machine stays and one template remains.
              */
             const firstWorld = await readBeamWorld({ state, },);
-            const names = Object.keys(firstWorld.machines,);
-            expect(names,).toHaveLength(1,);
-            expect(isWorktreeMachineName(names[0] ?? ''),).toBe(true,);
-            expect(names[0],).not.toContain('fixture',);
-            expect(names[0],).not.toContain(sandbox.home,);
+            expect(Object.keys(firstWorld.machines,),).toEqual([],);
+            const templateNames = Object.keys(firstWorld.templates ?? {},);
+            expect(templateNames,).toHaveLength(1,);
+            expect(isWorktreeTemplateName(templateNames[0] ?? ''),).toBe(true,);
             /**
              Every recorded stand-in call after the first run.
              */
             const firstCalls = await beamCalls({ state, },);
-            expect(firstCalls.some(function isNew(call,) {
-              return subcommandOf(call,)[0] === 'new';
+            expect(firstCalls.some(function isTemplateCreate(call,) {
+              return call.includes('vm',)
+                && call.includes('template',)
+                && (call[call.indexOf('template',) + 1] === 'create');
             },),).toBe(true,);
+            const newCalls = firstCalls.filter(function isNew(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },);
+            expect(newCalls,).toHaveLength(1,);
+            const machineName = newCalls[0]?.at(-1,) ?? '';
+            expect(isEphemeralMachineName(machineName,),).toBe(true,);
+            expect(machineName,).not.toContain('fixture',);
+            expect(machineName,).not.toContain(sandbox.home,);
+            expect(newCalls[0]?.join(' ',),).not.toContain('--template',);
             expect(firstCalls.some(function isRm(call,) {
               return subcommandOf(call,)[0] === 'rm';
-            },),).toBe(false,);
+            },),).toBe(true,);
             /**
              The exec call's guest words.
              */
@@ -881,7 +1094,7 @@ await describe({
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
             /**
-             Second run in the same worktree finds the warm machine again.
+             Second run in the same worktree boots from the template and destroys its machine.
              */
             const second = await runCli({
               args: ['run-commit', '--', 'true',],
@@ -897,15 +1110,21 @@ await describe({
             },);
             expect(second.exitCode,).toBe(7,);
             const secondCalls = await beamCalls({ state, },);
-            expect(secondCalls.filter(function isNew(call,) {
+            const allNewCalls = secondCalls.filter(function isNew(call,) {
               return subcommandOf(call,)[0] === 'new';
-            },),).toHaveLength(1,);
+            },);
+            expect(allNewCalls,).toHaveLength(2,);
+            expect(allNewCalls[1]?.join(' ',),).toContain(`--template ${templateNames[0] ?? ''}`,);
+            expect(secondCalls.filter(function isRm(call,) {
+              return subcommandOf(call,)[0] === 'rm';
+            },),).toHaveLength(2,);
             const secondWorld = await readBeamWorld({ state, },);
-            expect(Object.keys(secondWorld.machines,),).toEqual(names,);
+            expect(Object.keys(secondWorld.machines,),).toEqual([],);
+            expect(Object.keys(secondWorld.templates ?? {},),).toEqual(templateNames,);
           },
         },),
         it({
-          name: 'gives another worktree another machine name and honours a two-letter prefix',
+          name: 'gives another worktree another template name and honours a two-letter prefix on machines and templates',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -954,18 +1173,40 @@ await describe({
             },);
             expect(prefixedRun.exitCode,).toBe(0,);
             /**
-             Names the stand-in holds after the three runs.
+             World after the three runs: no machine stays and three templates exist.
              */
-            const names = Object.keys((await readBeamWorld({ state, },)).machines,);
-            expect(names,).toHaveLength(3,);
-            expect(names.filter(isWorktreeMachineName,),).toHaveLength(2,);
-            expect(names.some(function isPrefixed(name,) {
-              return name.startsWith('mvm-qk-',)
-                && (name.length === ('mvm-qk-'.length + 12));
+            const world = await readBeamWorld({ state, },);
+            expect(Object.keys(world.machines,),).toEqual([],);
+            const templates = Object.keys(world.templates ?? {},);
+            expect(templates,).toHaveLength(3,);
+            expect(templates.filter(function isDefaultTemplate(template: string,): boolean {
+              return isWorktreeTemplateName(template,);
+            },),).toHaveLength(2,);
+            expect(templates.some(function isPrefixed(template: string,): boolean {
+              return isWorktreeTemplateName(template, 'qk-',);
+            },),).toBe(true,);
+            /**
+             The machine names of the three runs.
+             */
+            const calls = await beamCalls({ state, },);
+            const machineNames = calls
+              .filter(function isNew(call,) {
+                return subcommandOf(call,)[0] === 'new';
+              },)
+              .map(function nameOf(call,) {
+                return call.at(-1,) ?? '';
+              },);
+            expect(machineNames,).toHaveLength(3,);
+            expect(machineNames.filter(function isDefaultMachine(name: string,): boolean {
+              return isEphemeralMachineName(name,);
+            },),).toHaveLength(2,);
+            expect(machineNames.some(function isPrefixed(name: string,): boolean {
+              return isEphemeralMachineName(name, 'mvm-qk-e',);
             },),).toBe(true,);
             /**
              Invalid prefix refuses before any Beam call.
              */
+            const callsBeforeInvalid = calls.length;
             const invalid = await runCli({
               args: ['run-commit', '--prefix', 'Q1', '--', 'true',],
               backendWords: ['--backend', 'beam',],
@@ -975,28 +1216,22 @@ await describe({
             },);
             expect(invalid.exitCode,).toBe(1,);
             expect(invalid.stderr,).toContain('exactly two lowercase letters',);
+            expect(await beamCalls({ state, },),).toHaveLength(callsBeforeInvalid,);
           },
         },),
         it({
-          name: 'refuses a second caller on one busy machine and lets the next call after it finishes run',
+          name: 'refuses a second caller on one busy template and lets the next call after it finishes run',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             Name of the one standing machine.
+             Name of the one template the callers share.
              */
             const name = 'qk-lock';
             /**
-             State directory with one machine and a slow exec.
+             State directory with a slow exec.
              */
             const state = await prepareBeamWorld({
-              machines: {
-                'mvm-qk-lock': standInMachine({
-                  memoryGiB: 8,
-                  name: 'mvm-qk-lock',
-                  tier: 'spot',
-                  vcpus: 4,
-                },),
-              },
+              machines: {},
               sandbox,
               scenario: { execDelayMs: 8_000, },
             },);
@@ -1048,21 +1283,14 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             Name of the standing machine.
+             Name of the one template the callers share.
              */
             const name = 'qk-killed';
             /**
-             State directory with one machine and a delayed exec.
+             State directory with a delayed exec.
              */
             const state = await prepareBeamWorld({
-              machines: {
-                'mvm-qk-killed': standInMachine({
-                  memoryGiB: 8,
-                  name: 'mvm-qk-killed',
-                  tier: 'spot',
-                  vcpus: 4,
-                },),
-              },
+              machines: {},
               sandbox,
               scenario: { execDelayMs: 800, },
             },);
@@ -1096,25 +1324,18 @@ await describe({
           },
         },),
         it({
-          name: 'reuses a named machine and leaves it standing',
+          name: 'reuses a named template and destroys each run machine',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             Name the run reuses.
+             Name the runs reuse for their template.
              */
             const name = 'qk-dev';
             /**
              State directory of the stand-in Beam command.
              */
             const state = await prepareBeamWorld({
-              machines: {
-                'mvm-qk-dev': standInMachine({
-                  memoryGiB: 8,
-                  name: 'mvm-qk-dev',
-                  tier: 'spot',
-                  vcpus: 4,
-                },),
-              },
+              machines: {},
               sandbox,
             },);
             /**
@@ -1122,36 +1343,106 @@ await describe({
              */
             const fixture = await gitFixture({ sandbox, },);
             /**
-             What the child command printed and returned.
+             Run the same command twice on the named template.
              */
-            const result = await runCli({
-              args: ['run-commit', '--name', name, '--', 'true',],
-              backendWords: ['--backend', 'beam',],
-              env: cliEnv({
-                sandbox,
-                state,
-              },),
-              sandbox: {
-                ...sandbox,
+            for (const expected of [0, 0,]) {
+              // oxlint-disable-next-line no-await-in-loop -- two sequential runs of one template
+              const result = await runCli({
+                args: ['run-commit', '--name', name, '--', 'true',],
+                backendWords: ['--backend', 'beam',],
+                env: cliEnv({
+                  sandbox,
+                  state,
+                },),
+                sandbox: {
+                  ...sandbox,
+                },
+                cwd: fixture.work,
+              },);
+              expect(result.exitCode,).toBe(expected,);
+            }
+            /**
+             Every recorded stand-in call: two machines made and destroyed, one template.
+             */
+            const calls = await beamCalls({ state, },);
+            expect(calls.filter(function isNew(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },),).toHaveLength(2,);
+            expect(calls.filter(function isRm(call,) {
+              return subcommandOf(call,)[0] === 'rm';
+            },),).toHaveLength(2,);
+            /**
+             World after the runs: no machine stays and the named template remains.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(Object.keys(world.machines,),).toEqual([],);
+            expect(Object.keys(world.templates ?? {},),).toEqual([name,],);
+          },
+        },),
+        it({
+          name: 'brings back named files through vm exec and keeps the command status',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             The guest path the named result file has in the checkout.
+             */
+            const guestResultPath = `${RUN_COMMIT_REPOSITORY_DIR}/report.txt`;
+            const stateWithFile = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: 'ok\n',
+                },
+                fileContents: {
+                  [guestResultPath]: 'the report\n',
+                },
               },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--pull', 'report.txt', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state: stateWithFile, },),
+              sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            /**
-             Every recorded stand-in call.
-             */
-            const calls = await beamCalls({ state, },);
-            expect(calls.some(function isNew(call,) {
-              return subcommandOf(call,)[0] === 'new';
-            },),).toBe(false,);
-            expect(calls.some(function isRm(call,) {
-              return (subcommandOf(call,)[0] === 'rm');
-            },),).toBe(false,);
-            /**
-             World after the run.
-             */
-            const world = await readBeamWorld({ state, },);
-            expect(Object.keys(world.machines,),).toEqual(['mvm-qk-dev',],);
+            expect(await readFile(join(fixture.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
+            const calls = await beamCalls({ state: stateWithFile, },);
+            expect(calls.some(function isStat(call,) {
+              return subcommandOf(call,).includes('stat',);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'keeps the command status and reports a destroy that could not confirm the machine gone',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: '',
+                },
+                rmFails: true,
+              },
+            },);
+            const fixture = await gitFixture({ sandbox, },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(3,);
+            expect(result.stderr,).toContain('did not confirm it gone',);
           },
         },),
         it({

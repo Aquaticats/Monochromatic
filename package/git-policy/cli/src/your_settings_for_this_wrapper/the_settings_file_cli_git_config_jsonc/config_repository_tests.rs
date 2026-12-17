@@ -101,6 +101,18 @@ fn the_repository_configuration_lists_the_optional_policies() {
             "{id:?} must be listed in the repository configuration at the incumbent's severity"
         );
     }
+    assert_eq!(
+        loaded
+            .config
+            .policies
+            .setting(PolicyId::ChangedPackageVersionBump),
+        PolicySetting {
+            id: PolicyId::ChangedPackageVersionBump,
+            severity: Severity::Off,
+            explicit: false
+        },
+        "the changed-package version policy stays off until the coordinating session enables it after a wrapper release"
+    );
 }
 
 /// The scanner reads the two repository appendixes directly,
@@ -183,6 +195,7 @@ fn a_configuration_that_does_not_name_the_catalog_policy_behaves_as_before() {
         (PolicyId::ForbiddenRootContext, Severity::Error, true),
         (PolicyId::DependentVersionBump, Severity::Error, true),
         (PolicyId::ForbiddenStrings, Severity::Error, true),
+        (PolicyId::ChangedPackageVersionBump, Severity::Off, false),
         (PolicyId::CatalogSpecifiers, Severity::Off, false),
         (PolicyId::WorktreePlace, Severity::Off, false),
     ] {

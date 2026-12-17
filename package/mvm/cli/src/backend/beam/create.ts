@@ -142,6 +142,8 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
 
  @param serverType - size named outright, which Beam refuses
 
+ @param template - saved VM root to boot from, or omitted for Beam's base image
+
  @param vcpus - fewest virtual CPUs requested, or omitted
 
  @returns the line naming the size and tier the machine was made with
@@ -164,6 +166,7 @@ export async function beamCreate({
   network,
   overrideFlag,
   serverType,
+  template,
   vcpus,
 }: {
   readonly name: string;
@@ -173,6 +176,7 @@ export async function beamCreate({
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly serverType?: string;
+  readonly template?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   refuseNetworkNoneOnRentedMachine({
@@ -301,6 +305,10 @@ export async function beamCreate({
         '--idle-action',
         'pause',
         '--auto-resume',
+        ...((template === undefined) ? [] : [
+          '--template',
+          template,
+        ]),
         ...((beamImage === undefined) ? [] : [
           '--image',
           beamImage,

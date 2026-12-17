@@ -13,25 +13,36 @@ the four libraries round 11 lifts are registered together by the round after the
 The crate reads a workspace through one seam,
 `WorkspaceContent`:
 the tracked paths of a candidate state,
-the bytes a path holds at that state,
+the tracked paths of the base state,
+the bytes a path holds at the candidate state,
 and the bytes the base state holds.
 Nothing here opens a file or starts a process.
 A caller hands it that seam and gets back a plan:
-which dependents need a bump,
+which packages need a bump,
 from which version to which,
 and the exact manifest bytes before and after each bump.
 
 `read_manifest_facts` reads one manifest's name,
 version and dependency names from its exact text.
+`read_package_content_facts` reads a manifest's name,
+version,
+`files` list and whether its entries name built output.
+`path_is_shipped` answers whether a tracked path is part of the shipped content of a package.
+`choose_version_rise` keeps a higher hand-written version,
+rises an equal or lower plain release by one patch above the first parent,
+and reports an unsupported version.
 `imports_package` answers whether a source file imports a package.
 `plan_dependent_bumps` walks the dependency graph of a listed workspace.
 `plan_workspace_bumps` reads every workspace manifest at both states and plans the bumps over them.
+`plan_changed_package_bumps` plans the patch rise of registry packages whose shipped content changed,
+comparing each against its base version.
 `read_publishable_names` reads the publish set out of the generated registry configuration.
 
 ## The seam
 
-`WorkspaceContent` has three calls:
+`WorkspaceContent` has four calls:
 `tracked_paths`,
+`base_tracked_paths`,
 `candidate_bytes` and `base_bytes`.
 A failed read is a `ContentUnavailable` naming the path it could not read and why,
 because the planner's answer depends on whether a manifest is new,

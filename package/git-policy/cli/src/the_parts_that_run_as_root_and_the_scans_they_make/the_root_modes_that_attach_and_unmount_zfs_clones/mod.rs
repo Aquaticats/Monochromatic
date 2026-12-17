@@ -169,7 +169,7 @@
 //!   the names the sweep takes from the configuration and the mount table.
 //!
 //! - `propagation_step_before_a_sweep.rs`:
-//!   the checkout's private-propagation step at the head of the two modes that decide about attaches,
+//!   the checkout's shared-propagation step at the head of the two modes that decide about attaches,
 //!   and the seam a control hands its own step in through.
 //!
 //! - `sweep_configuration_refusal_words.rs`:
@@ -652,7 +652,7 @@ pub mod sweep_intent_read_again;
 /// its walk and its Git pointer.
 pub mod sweep_slot_first_observation;
 
-/// The checkout's private-propagation step,
+/// The checkout's shared-propagation step,
 /// which both modes that decide about attaches run at their head,
 /// and the seam a control hands its own step in through.
 pub(crate) mod propagation_step_before_a_sweep;

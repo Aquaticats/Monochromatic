@@ -18,6 +18,11 @@ use super::attached_mount_identity::mount_facts_of;
 use super::clone_folder_identity::CloneFolderIdentity;
 use super::clone_slot_walk_names::WORKTREES_PARENT_NAMES;
 use super::clone_slot_walk_refusals::{WalkRefusal, WalkRefusalReason};
+use super::installed_root_copy_version::{
+    ROOT_COPY_PATH,
+    old_root_copy_line,
+    shared_checkout_sentence,
+};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
@@ -47,6 +52,7 @@ const UNBINDABLE: &str = "unbindable";
 fn source_of_checkout<'mount>(
     mount: &'mount MountFacts,
     canonical: &Path,
+    old_root_version_line: Option<&str>,
 ) -> Result<Option<&'mount str>> {
     if mount.filesystem_type != ZFS_FILE_SYSTEM_TYPE || mount.mount_point != canonical {
         return Ok(None);
@@ -55,14 +61,29 @@ fn source_of_checkout<'mount>(
         || mount.optional_field(SHARED).is_none()
         || mount.optional_field(UNBINDABLE).is_some()
     {
-        return Err(Error::other(format!(
-            "the checkout must be a whole shared ZFS mount. Mount {} has root {} and propagation fields {:?}. Have the administrator verify the mounted dataset and make its root shared at the checkout (`mount --make-shared`) before restarting the service. Keep the recorded folder identities.",
-            mount.mount_id,
-            mount.root.display(),
-            mount.optional_fields
+        return Err(Error::other(shared_checkout_sentence(
+            mount,
+            canonical,
+            old_root_version_line,
         )));
     }
     return Ok(Some(mount.source.as_str()));
+}
+
+/// What:
+///  The installed root copy's version line when this mount is the checkout an old copy leaves.
+/// Why:
+///  Only a root copy proved older earns the changeover sentence,
+///  and a shared or unbindable mount never reaches the refusal that names it.
+fn old_root_copy_of(mount: &MountFacts) -> Option<String> {
+    if mount.filesystem_type != ZFS_FILE_SYSTEM_TYPE
+        || mount.optional_field(SHARED).is_some()
+        || mount.optional_field(UNBINDABLE).is_some()
+        || mount.root != Path::new("/")
+    {
+        return None;
+    }
+    return old_root_copy_line(Path::new(ROOT_COPY_PATH));
 }
 
 /// What:
@@ -166,12 +187,14 @@ fn held_checkout_guid(
         )));
     }
     let mount = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
-    let Some(source) = source_of_checkout(&mount, canonical)? else {
+    let old_root_line: Option<String> = old_root_copy_of(&mount);
+    let Some(source) = source_of_checkout(&mount, canonical, old_root_line.as_deref())? else {
         return Ok(None);
     };
     let guid = checkout_guid(source)?;
     let fresh = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
-    if source_of_checkout(&fresh, canonical)? != Some(source)
+    let fresh_old_line: Option<String> = old_root_copy_of(&fresh);
+    if source_of_checkout(&fresh, canonical, fresh_old_line.as_deref())? != Some(source)
         || observed_path(checkout)? != canonical
     {
         return Err(Error::other(format!(

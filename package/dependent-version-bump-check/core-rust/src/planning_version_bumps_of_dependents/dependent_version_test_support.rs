@@ -100,6 +100,30 @@ impl WorkspaceContent for MemoryWorkspace {
             .collect());
     }
 
+    /// Every file the base has,
+    /// in listing order,
+    /// unless the listing is set to fail.
+    fn base_tracked_paths(&mut self) -> Result<Vec<TrackedPath>, ContentUnavailable> {
+        self.reads.push(Read::Listing);
+        if self.listing_unavailable {
+            return Err(ContentUnavailable {
+                path: None,
+                reason: String::from("listing refused"),
+            });
+        }
+        return Ok(self
+            .files
+            .iter()
+            .filter(|file: &&MemoryFile| return file.base.is_some())
+            .map(|file: &MemoryFile| {
+                return TrackedPath {
+                    path: file.path.clone(),
+                    mode: file.mode,
+                };
+            })
+            .collect());
+    }
+
     /// The candidate bytes,
     /// unless reads of the path fail.
     fn candidate_bytes(

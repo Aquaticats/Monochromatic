@@ -951,6 +951,7 @@ fn mount_facts() -> MountCheckFacts {
         checkout_path: PathBuf::from(CHECKOUT),
         checkout_dataset: checkout_dataset(),
         rows: parse_mount_table(bytes.as_slice()),
+        root_copy_version_line: None,
     };
 }
 

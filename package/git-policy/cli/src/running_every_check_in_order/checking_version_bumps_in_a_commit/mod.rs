@@ -27,6 +27,8 @@
 //!   findings and corrections.
 //! - `policy_dependent_version.rs`:
 //!   the `mono/dependent-version-bump` check over a lifecycle's candidate state.
+//! - `policy_changed_package_version.rs`:
+//!   the `mono/changed-package-version-bump` check over a lifecycle's candidate state.
 //!
 //! Its differential fixtures are test-only modules,
 //! so a top doc lists none of them:
@@ -70,6 +72,9 @@ pub mod policy_dependent_version_commit;
 
 /// The `mono/dependent-version-bump` check over a lifecycle's candidate state.
 pub mod policy_dependent_version;
+
+/// The `mono/changed-package-version-bump` check over a lifecycle's candidate state.
+pub(crate) mod policy_changed_package_version;
 
 /// The native planner against the incumbent's recorded results;
 /// never in the release build.

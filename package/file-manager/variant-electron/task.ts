@@ -34,11 +34,11 @@ export default {
   },
   'build:ts:app': {
     description: 'Compile renderer-side TypeScript to browser ESM',
-    run: 'tsc --project tsconfig.build.json',
+    run: 'tsrs --project tsconfig.build.json',
   },
   'build:ts:main': {
     description: 'Compile main-process modules to Node ESM the unit tests import',
-    run: 'tsc --project tsconfig.main.json',
+    run: 'tsrs --project tsconfig.main.json',
   },
   'build:ts:tools': {
     description: 'Bundle build and Wayland test tools',

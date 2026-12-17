@@ -1,9 +1,9 @@
 /**
- Pure tsc output classification and filtering for the `task-tsc` wrapper.
+ Pure tsrs output classification and filtering for the `task-tsrs` wrapper.
  
- Kept apart from the `tsc-filter.ts` command-line entry so importers such as
+ Kept apart from the `tsrs-filter.ts` command-line entry so importers such as
  `testing.ts` never pull the entry into a shared bundle chunk,
- where its `import.meta.main` guard would be false and `tsc` would never run.
+ where its `import.meta.main` guard would be false and `tsrs` would never run.
  
  @module
  */
@@ -11,7 +11,7 @@
 //region Diagnostic line detection
 
 /**
- Literal text that opens the error code on every tsc diagnostic line.
+ Literal text that opens the error code on every tsrs diagnostic line.
  */
 const ERROR_CODE_TOKEN = '): error TS';
 
@@ -56,13 +56,13 @@ function endOfDigitRun({
 }
 
 /**
- Returns the file path portion of a tsc diagnostic line.
+ Returns the file path portion of a tsrs diagnostic line.
  
  Scans for the `(<digits>,<digits>): error TS<digits>:` suffix in one linear
  pass and returns the path before it, or {@link NO_DIAGNOSTIC_PATH} when the
  line has no such suffix.
  
- @param line - single line of tsc output
+ @param line - single line of tsrs output
  
  @returns file path before the diagnostic location, or the sentinel for a non-diagnostic line
  */
@@ -154,14 +154,14 @@ function diagnosticFilePath(line: string,): string | typeof NO_DIAGNOSTIC_PATH {
 }
 
 /**
- Tests whether a line is a tsc diagnostic line.
+ Tests whether a line is a tsrs diagnostic line.
  
  Mirrors `/\(\d+,\d+\): error TS\d+:/` with a linear `indexOf` walk:
  locate `): error TS`, then require digit runs (via {@link endOfDigitRun}
  for the trailing run) flanking the surrounding `(<digits>,<digits>)`
  prefix and a trailing `<digits>:`.
  
- @param line - single line of tsc output
+ @param line - single line of tsrs output
  
  @returns true when the line matches the diagnostic format
  
@@ -182,7 +182,7 @@ export function isDiagnosticLine(line: string,): boolean {
 /**
  Tests whether a diagnostic line originates from a `node_modules` path.
  
- @param line - single diagnostic line of tsc output
+ @param line - single diagnostic line of tsrs output
  
  @returns true when the file path portion contains `/node_modules/`
  
@@ -215,7 +215,7 @@ export function isNodeModulesDiagnostic(line: string,): boolean {
  with patterns that violate `--isolatedDeclarations`. These files carry
  "Any manual changes will be overwritten" headers, so fixing them is futile.
  
- @param line - single diagnostic line of tsc output
+ @param line - single diagnostic line of tsrs output
  
  @returns true when the file path matches an auto-generated i18n file
  
@@ -253,7 +253,7 @@ export function isI18nGeneratedDiagnostic(line: string,): boolean {
  files (per {@link isI18nGeneratedDiagnostic}; these violate `--isolatedDeclarations`
  and cannot be manually fixed).
  
- @param line - single diagnostic line of tsc output
+ @param line - single diagnostic line of tsrs output
  
  @returns true when the diagnostic should be filtered out
  
@@ -278,7 +278,7 @@ export function isSuppressedDiagnostic(line: string,): boolean {
  Continuation lines start with whitespace and carry indented context
  for the preceding diagnostic (e.g. type mismatch details).
  
- @param line - single line of tsc output
+ @param line - single line of tsrs output
  
  @returns true when the line starts with whitespace
  
@@ -304,7 +304,7 @@ export function isContinuationLine(line: string,): boolean {
 //region Output filtering
 
 /**
- Filters tsc output to remove suppressed diagnostics.
+ Filters tsrs output to remove suppressed diagnostics.
  
  Suppressed sources: `node_modules` (JSR `.ts` leaking through `skipLibCheck`)
  and auto-generated typesafe-i18n files (`i18n-types.ts`, `i18n-util.ts`, etc.).
@@ -313,13 +313,13 @@ export function isContinuationLine(line: string,): boolean {
  continuation lines that follow it (indented lines providing additional type
  error context).
  
- @param output - raw tsc stdout or stderr content
+ @param output - raw tsrs stdout or stderr content
  
  @returns object with filtered output and whether any non-suppressed errors remain
  
  @example
  ```ts
- const result = filterTscOutput([
+ const result = filterTsrsOutput([
    'node_modules/.bun/zod/src/index.ts(1,1): error TS2532: Object is possibly undefined.',
    '  Type "string" is not assignable.',
    'src/i18n/i18n-util.ts(24,14): error TS9010: Variable must have an explicit type annotation.',
@@ -331,7 +331,7 @@ export function isContinuationLine(line: string,): boolean {
  
  @internal
  */
-export function filterTscOutput(output: string,): {
+export function filterTsrsOutput(output: string,): {
   readonly filtered: string;
   readonly hasRemainingErrors: boolean;
 } {

@@ -902,123 +902,57 @@ fn a_locked_worktree_needs_both_forces() {
 }
 
 /// What:
-///  A registered worktree whose add was cut off before its index was written,
-///  and whose folder holds nothing but its own `.git` file,
-///  is removed by an unforced typed `git worktree remove`,
-///  and its branch stays.
+///  A repository with one committed file and a linked worktree Git registered without a checkout,
+///  so its folder holds only its own `.git` file and its registration holds no index.
 /// Why:
-///  This is issue 7002:
-///  the index was never written,
-///  the folder held only `.git`,
-///  and the wrapper refused the plain removal until somebody used force.
-#[test]
-fn a_cut_off_adds_worktree_holding_only_its_git_file_is_removed_and_its_branch_stays() {
-    let fixture: Fixture = fixture("binary-removal-of-cut-off-add");
+///  Issue 7002 met this state in a repository whose branch holds a committed file,
+///  and real Git compares the missing index with that tree and refuses it as if every file were deleted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = aCutOffAddOfARepoWithACommittedFile('cut-off');
+/// ```
+struct ACutOffAddOfARepoWithACommittedFile {
+    /// The fixture folder that holds the repository and the worktree.
+    fixture: Fixture,
+    /// The repository the command is run in.
+    repo: PathBuf,
+    /// The linked worktree Git registered without a checkout.
+    slot: PathBuf,
+    /// The repository's common Git directory.
+    common: PathBuf,
+    /// The worktree's own Git directory.
+    admin: PathBuf,
+}
+
+/// What:
+///  The fixture every cut-off control here works on.
+/// Why:
+///  The repository holds a committed file so real Git's own removal would report the missing index,
+///  and the worktree's add never checked out or wrote an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCutOffAddOfARepoWithACommittedFile(name: string): ACutOffAddOfARepoWithACommittedFile;
+/// ```
+fn a_cut_off_add_of_a_repo_with_a_committed_file(
+    name: &str
+) -> ACutOffAddOfARepoWithACommittedFile {
+    let fixture: Fixture = fixture(name);
     let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(&fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
     git(
         &fixture,
         repo.as_path(),
         &[
-            "worktree",
-            "add",
+            "commit",
             "--quiet",
-            "--no-checkout",
-            "-b",
-            "side",
-            "../slot",
+            "--message=tracked",
+            "--",
+            "tracked.txt",
         ],
     );
-    let slot: PathBuf = fixture.root.join("slot");
-    assert!(
-        slot.join(".git").is_file(),
-        "Git wrote the worktree's pointer"
-    );
-    assert!(
-        !repo.join(".git/worktrees/slot/index").exists(),
-        "the checkout that writes the index never ran"
-    );
-    let removed: Observed =
-        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
-    assert_eq!(
-        removed.code,
-        Some(0),
-        "a folder holding only its own .git file is removed: {}",
-        stderr_of(&removed)
-    );
-    assert!(
-        !slot.exists(),
-        "the worktree folder is gone after the removal"
-    );
-    assert!(
-        !repo.join(".git/worktrees/slot").exists(),
-        "its registration is gone too"
-    );
-    let branches: Vec<u8> = git(&fixture, repo.as_path(), &["branch", "--list", "side"]).stdout;
-    assert!(
-        String::from_utf8_lossy(branches.as_slice()).contains("side"),
-        "the branch stays after the removal: {}",
-        String::from_utf8_lossy(branches.as_slice())
-    );
-    remove(&fixture);
-}
-
-/// What:
-///  One file of any kind beside the `.git` file keeps the worktree,
-///  and the refusal names that file.
-/// Why:
-///  A folder that holds a person's file is not the underlay an interrupted add leaves,
-///  so the removal still refuses and tells the person which file stands in the way.
-#[test]
-fn a_file_beside_a_cut_off_adds_git_file_keeps_the_worktree_and_is_named() {
-    let fixture: Fixture = fixture("binary-removal-of-file-beside-cut-off-add");
-    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
-    git(
-        &fixture,
-        repo.as_path(),
-        &[
-            "worktree",
-            "add",
-            "--quiet",
-            "--no-checkout",
-            "-b",
-            "side",
-            "../slot",
-        ],
-    );
-    let slot: PathBuf = fixture.root.join("slot");
-    std::fs::write(slot.join("notes.txt").as_path(), b"a person's note\n")
-        .expect("a file beside the pointer");
-    let refused: Observed =
-        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
-    let said: String = stderr_of(&refused);
-    assert_eq!(
-        refused.code,
-        Some(1),
-        "a file beside the pointer keeps the worktree: {said}"
-    );
-    assert!(
-        said.contains("notes.txt"),
-        "the refusal names the file in the folder: {said}"
-    );
-    assert!(
-        slot.join("notes.txt").is_file(),
-        "the person's file is still there"
-    );
-    remove(&fixture);
-}
-
-/// What:
-///  A worktree whose ZFS clone slot still has a live add claim is not touched,
-///  and the same worktree goes once the claim is released.
-/// Why:
-///  The wrapper tells an add that is still at work from one that was cut off by the claim's owner:
-///  the live claim keeps the worktree and its folder,
-///  and the released claim proves the add was cut off,
-///  so the folder may go.
-#[test]
-fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
-    let fixture: Fixture = fixture("binary-removal-of-live-zfs-slot-claim");
-    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
     git(
         &fixture,
         repo.as_path(),
@@ -1035,11 +969,123 @@ fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
     let slot: PathBuf = fixture.root.join("slot");
     let common: PathBuf =
         std::fs::canonicalize(repo.join(".git")).expect("the common Git directory");
+    let admin: PathBuf = common.join("worktrees").join("slot");
+    return ACutOffAddOfARepoWithACommittedFile {
+        fixture,
+        repo,
+        slot,
+        common,
+        admin,
+    };
+}
+
+/// What:
+///  A registered worktree whose add was cut off before its index was written,
+///  and whose folder holds nothing but its own `.git` file,
+///  is removed by an unforced typed `git worktree remove`,
+///  and its branch stays.
+/// Why:
+///  This is issue 7002:
+///  the index was never written,
+///  the folder held only `.git`,
+///  and the wrapper refused the plain removal until somebody used force.
+#[test]
+fn a_cut_off_adds_worktree_holding_only_its_git_file_is_removed_and_its_branch_stays() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-cut-off-add");
+    assert!(
+        made.slot.join(".git").is_file(),
+        "Git wrote the worktree's pointer"
+    );
+    assert!(
+        !made.admin.join("index").exists(),
+        "the checkout that writes the index never ran"
+    );
+    let removed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "a folder holding only its own .git file is removed: {}",
+        stderr_of(&removed)
+    );
+    assert!(
+        !made.slot.exists(),
+        "the worktree folder is gone after the removal"
+    );
+    assert!(!made.admin.exists(), "its registration is gone too");
+    let branches: Vec<u8> = git(
+        &made.fixture,
+        made.repo.as_path(),
+        &["branch", "--list", "side"],
+    )
+    .stdout;
+    assert!(
+        String::from_utf8_lossy(branches.as_slice()).contains("side"),
+        "the branch stays after the removal: {}",
+        String::from_utf8_lossy(branches.as_slice())
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  One file of any kind beside the `.git` file keeps the worktree,
+///  and the refusal names that file.
+/// Why:
+///  A folder that holds a person's file is not the underlay an interrupted add leaves,
+///  so the removal still refuses and tells the person which file stands in the way.
+#[test]
+fn a_file_beside_a_cut_off_adds_git_file_keeps_the_worktree_and_is_named() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-file-beside-cut-off-add");
+    std::fs::write(made.slot.join("notes.txt").as_path(), b"a person's note\n")
+        .expect("a file beside the pointer");
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a file beside the pointer keeps the worktree: {said}"
+    );
+    assert!(
+        said.contains("notes.txt"),
+        "the refusal names the file in the folder: {said}"
+    );
+    assert!(
+        made.slot.join("notes.txt").is_file(),
+        "the person's file is still there"
+    );
+    assert!(
+        made.admin.exists(),
+        "the registration still stands after the refusal"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A worktree whose ZFS clone slot still has a live add claim is not touched,
+///  and the same worktree goes once the claim is released.
+/// Why:
+///  The wrapper tells an add that is still at work from one that was cut off by the claim's owner:
+///  the live claim keeps the worktree and its folder,
+///  and the released claim proves the add was cut off,
+///  so the folder may go.
+#[test]
+fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-live-zfs-slot-claim");
     let home: PathBuf = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
-        common.as_path(),
+        made.common.as_path(),
     );
     let _home: std::fs::File = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
-        common.as_path(),
+        made.common.as_path(),
     )
     .expect("the record home opens");
     let mut claim = match git_policy_cli::converting_the_main_checkout::single_owner_claim::take_claim(
@@ -1056,8 +1102,11 @@ fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
             panic!("the fixture's slot is already claimed by process {}", owner.pid)
         }
     };
-    let refused: Observed =
-        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
     let said: String = stderr_of(&refused);
     assert_eq!(
         refused.code,
@@ -1069,20 +1118,211 @@ fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
         "the refusal says the add is still at work: {said}"
     );
     assert!(
-        slot.join(".git").is_file(),
+        made.slot.join(".git").is_file(),
         "the live add's folder is untouched"
     );
     claim
         .release()
         .expect("the control releases the slot's claim");
-    let removed: Observed =
-        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
+    let removed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
     assert_eq!(
         removed.code,
         Some(0),
         "a released claim proves the add was cut off and the folder may go: {}",
         stderr_of(&removed)
     );
-    assert!(!slot.exists(), "the worktree folder is gone");
-    remove(&fixture);
+    assert!(!made.slot.exists(), "the worktree folder is gone");
+    remove(&made.fixture);
+}
+
+/// What:
+///  A worktree whose ordinary add still holds a live stage claim is not touched,
+///  and its folder and registration stay exactly as they stand.
+/// Why:
+///  An ordinary add records its destination in a stage claim before Git starts,
+///  and a live owner there may still be writing the checkout,
+///  so the same rule keeps this worktree as keeps the ZFS clone slot's live claim.
+#[test]
+fn a_live_ordinary_add_claim_keeps_a_cut_off_adds_worktree_untouched() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-live-ordinary-claim");
+    let claim = git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_stage_for_add(
+        made.common.as_path(),
+        made.slot.as_path(),
+    )
+    .expect("the control takes an ordinary add's claim");
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a live ordinary add claim keeps the worktree untouched: {said}"
+    );
+    assert!(
+        said.contains("still at work"),
+        "the refusal says the add is still at work: {said}"
+    );
+    assert!(
+        made.slot.join(".git").is_file(),
+        "the live add's folder is untouched"
+    );
+    assert!(
+        made.admin.exists(),
+        "the live add's registration is untouched"
+    );
+    claim
+        .release()
+        .expect("the control releases the ordinary add's claim");
+    remove(&made.fixture);
+}
+
+/// What:
+///  A merge recorded in the registration of a worktree whose add was cut off keeps the worktree,
+///  and the refusal names the marker.
+/// Why:
+///  A recorded merge means work is unfinished there,
+///  and an unforced removal keeps the folder until that operation ends.
+#[test]
+fn a_merge_recorded_in_a_cut_off_adds_registration_keeps_the_worktree() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-cut-off-add-merge-marker");
+    let commit: Vec<u8> = git(&made.fixture, made.repo.as_path(), &["rev-parse", "HEAD"]).stdout;
+    std::fs::write(made.admin.join("MERGE_HEAD"), commit.as_slice()).expect("a merge record");
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a merge record keeps the worktree: {said}"
+    );
+    assert!(
+        said.contains("MERGE_HEAD"),
+        "the refusal names the merge marker: {said}"
+    );
+    assert!(
+        made.slot.join(".git").is_file(),
+        "the worktree folder is kept"
+    );
+    assert!(
+        made.admin.join("MERGE_HEAD").is_file(),
+        "the merge marker is kept"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A rebase recorded in the registration of a worktree whose add was cut off keeps the worktree,
+///  and the refusal names the marker.
+/// Why:
+///  A recorded rebase means work is unfinished there,
+///  and an unforced removal keeps the folder until that operation ends.
+#[test]
+fn a_rebase_recorded_in_a_cut_off_adds_registration_keeps_the_worktree() {
+    let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(
+        "binary-removal-of-cut-off-add-rebase-marker",
+    );
+    std::fs::create_dir(made.admin.join("rebase-merge")).expect("a rebase record");
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a rebase record keeps the worktree: {said}"
+    );
+    assert!(
+        said.contains("rebase-merge"),
+        "the refusal names the rebase marker: {said}"
+    );
+    assert!(
+        made.slot.join(".git").is_file(),
+        "the worktree folder is kept"
+    );
+    assert!(
+        made.admin.join("rebase-merge").is_dir(),
+        "the rebase marker is kept"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A commit that only this cut-off worktree's records name keeps the worktree,
+///  and the refusal names that commit.
+/// Why:
+///  Git work is a commit no name that outlives the worktree reaches,
+///  and an unforced removal may never destroy such a commit even when the folder holds only its `.git` pointer.
+#[test]
+fn a_commit_only_a_cut_off_adds_records_name_keeps_the_worktree() {
+    let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(
+        "binary-removal-of-cut-off-add-stranded-commit",
+    );
+    let tree: Vec<u8> = git(
+        &made.fixture,
+        made.repo.as_path(),
+        &["rev-parse", "HEAD^{tree}"],
+    )
+    .stdout;
+    let parent: Vec<u8> = git(&made.fixture, made.repo.as_path(), &["rev-parse", "HEAD"]).stdout;
+    let tree_text: String = String::from_utf8(tree)
+        .expect("a tree name")
+        .trim()
+        .to_owned();
+    let parent_text: String = String::from_utf8(parent)
+        .expect("a commit name")
+        .trim()
+        .to_owned();
+    let stranded: Vec<u8> = git(
+        &made.fixture,
+        made.repo.as_path(),
+        &[
+            "commit-tree",
+            tree_text.as_str(),
+            "-p",
+            parent_text.as_str(),
+            "-m",
+            "a commit only this worktree names",
+        ],
+    )
+    .stdout;
+    let commit: String = String::from_utf8(stranded)
+        .expect("a commit name")
+        .trim()
+        .to_owned();
+    std::fs::write(made.admin.join("HEAD"), format!("{commit}\n"))
+        .expect("a detached head naming only this worktree's commit");
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a commit only this worktree names keeps the worktree: {said}"
+    );
+    assert!(
+        said.contains(&commit[..12]),
+        "the refusal names the stranded commit: {said}"
+    );
+    assert!(
+        made.slot.join(".git").is_file(),
+        "the worktree folder is kept"
+    );
+    remove(&made.fixture);
 }

@@ -168,6 +168,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_the_conditions_before_the_destroy::{
     a_registration_that_is_served_and_unlocked,
     no_conversion_record_stands_beside_it,
+    no_cut_off_add_changed_before_the_destroy,
     no_git_work_is_left_named_by_nothing,
     no_git_work_was_stranded_after_the_proof,
     no_process_works_in_the_worktree,
@@ -303,6 +304,18 @@ pub fn remove_with(
     if let Some(outcome) = no_conversion_record_stands_beside_it(target, &registration) {
         return outcome;
     }
+    let cut_off: bool = if request.plan.force {
+        false
+    } else {
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
+            target,
+            registration.admin.as_path(),
+            request.common_dir,
+        ) {
+            Ok(found) => found,
+            Err(reason) => return RemoveOutcome::Refused(reason),
+        }
+    };
     let subvolume: bool = operations.is_subvolume_root(target);
     let destroy: bool = subvolume && operations.removal_allowed(target);
     if subvolume && !destroy {
@@ -319,7 +332,7 @@ pub fn remove_with(
     // deletes what is mounted at a mount point, and it unlinks the files of a nested worktree before the kernel can refuse
     // anything. The look is the one every route makes, and it changes nothing.
     let foreign: Vec<Boundary> = volumes_below(target);
-    if !destroy && foreign.is_empty() {
+    if !destroy && foreign.is_empty() && !cut_off {
         return RemoveOutcome::LeftToGit;
     }
     let held: Held = match hold(target, &registration) {
@@ -345,6 +358,7 @@ pub fn remove_with(
     // it was given whatever it holds, so the destroy answers for the same set of files.
     if !request.plan.force
         && !continuation.resuming
+        && !cut_off
         && let Err(reason) =
             operations.check_clean(request, registration.admin.as_path(), request.common_dir)
     {
@@ -393,7 +407,7 @@ pub fn remove_with(
     let goes_around: bool =
         match take_the_pending_deletions_below(request.common_dir, &held, target) {
             Ok(VolumesBelow::Clear) => {
-                if !destroy {
+                if !destroy && !cut_off {
                     return RemoveOutcome::LeftToGit;
                 }
                 false
@@ -406,7 +420,7 @@ pub fn remove_with(
                     TAG,
                     format!("{reason}; the destroy is the kernel's own decision").as_str(),
                 );
-                if !destroy {
+                if !destroy && !cut_off {
                     return RemoveOutcome::LeftToGit;
                 }
                 false
@@ -466,6 +480,15 @@ pub fn remove_with(
     if let Some(outcome) = no_worktree_was_added_inside_it_after_the_proof(request, target) {
         return outcome;
     }
+    if cut_off
+        && let Some(outcome) = no_cut_off_add_changed_before_the_destroy(
+            target,
+            registration.admin.as_path(),
+            request.common_dir,
+        )
+    {
+        return outcome;
+    }
     // The entries this removal is about to take from the worktree are named in the repository's own log before anything of
     // them goes: a person whose ignored directory went with a worktree is told what stood there, and no command after the
     // removal could say it. The list is Git's own, so what the record names is what this removal takes.
@@ -477,6 +500,13 @@ pub fn remove_with(
     );
     if goes_around {
         return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::go_around(request, &held, &registration);
+    }
+    if cut_off && !destroy {
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_folder::remove_the_folder_of_the_cut_off_add(
+            request,
+            &held,
+            &registration,
+        );
     }
     // What is about to be destroyed is recorded before the kernel call, so a command killed between the destroy and the
     // removal of the registration leaves a state the next command can finish instead of one only `git worktree prune`

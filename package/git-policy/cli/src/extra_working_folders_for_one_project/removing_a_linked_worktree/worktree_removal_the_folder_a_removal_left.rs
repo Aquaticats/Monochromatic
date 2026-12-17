@@ -628,6 +628,41 @@ pub(crate) fn the_folder_a_removal_left(
 }
 
 /// What:
+///  The ending a finished removal gets when a program of this wrapper put the folder back at the name it freed.
+/// Why:
+///  The promise of the command is checked in one place whoever performs the pass,
+///  so a removal that emptied or destroyed the worktree reports the same words for the folder a writer left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = aFolderARemovalLeftKeepsItUnfinished({ held, registration, request }); // Incomplete | undefined
+/// ```
+pub(crate) fn a_folder_a_removal_left_keeps_it_unfinished(
+    held: &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held,
+    registration: &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration,
+    request: &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest<'_>,
+) -> Option<crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome>{
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::forget_destroy(
+        request.common_dir,
+        registration.id.as_os_str(),
+    );
+    let records: TheRecordsPresent<'_> = TheRecordsPresent {
+        common_dir: request.common_dir,
+    };
+    let report: String = the_folder_a_look_finds(
+        &held.parent,
+        held.parent_path.as_path(),
+        held.name.as_os_str(),
+        &records,
+    )?;
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::TAG,
+        report.as_str(),
+    );
+    return Some(crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome::Incomplete(report));
+}
+
+/// What:
 ///  How a removal of a subvolume worktree ends once the registration is cleared:
 ///  the destroy's record forgotten,
 ///  the name it freed proved free of a folder a writer put back,
@@ -648,24 +683,9 @@ pub(crate) fn the_ending_of_a_finished_removal(
     request: &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest<'_>,
     marked: bool,
 ) -> crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome{
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::forget_destroy(
-        request.common_dir,
-        registration.id.as_os_str(),
-    );
-    let records: TheRecordsPresent<'_> = TheRecordsPresent {
-        common_dir: request.common_dir,
-    };
-    if let Some(report) = the_folder_a_look_finds(
-        &held.parent,
-        held.parent_path.as_path(),
-        held.name.as_os_str(),
-        &records,
-    ) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::TAG,
-            report.as_str(),
-        );
-        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome::Incomplete(report);
+    if let Some(outcome) = a_folder_a_removal_left_keeps_it_unfinished(held, registration, request)
+    {
+        return outcome;
     }
     // The files went in this command, not in a later round of the commit service, so the ending says
     // which of the two happened: the hand-over's line promises a delete on this path that nobody will

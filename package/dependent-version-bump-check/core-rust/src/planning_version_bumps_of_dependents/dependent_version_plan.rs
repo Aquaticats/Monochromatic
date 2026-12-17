@@ -146,7 +146,7 @@ pub enum PlanOutcome {
 /// ```ts
 /// const publishable = readPublishableNames(await reader.pnprConfigText());
 /// ```
-fn publishable_names(
+pub(crate) fn publishable_names(
     content: &mut dyn WorkspaceContent,
     tracked: &[TrackedPath],
 ) -> Result<Vec<String>, PlanError> {

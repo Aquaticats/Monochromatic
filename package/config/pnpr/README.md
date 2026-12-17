@@ -116,6 +116,11 @@ that change a manifest,
 `config.yaml`,
 the script,
 or the workflow.
+An enabled `mono/changed-package-version-bump` policy writes raised versions into registry package manifests on `main`,
+which triggers this same workflow,
+so no separate automatic-version path is needed.
+The concurrency group keeps one publish running and lets a newer push replace an older queued run;
+the latest run reads every manifest and publishes every missing version.
 `src/publish-missing-versions.ts` then:
 
 1.   reads the trusted names from `config.yaml`,
