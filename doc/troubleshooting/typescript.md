@@ -1452,7 +1452,8 @@ It replaced the 23 copies of `src/the-tasks-that-read-the-built-copy-build-it-fi
 which asked mise and failed wherever mise was missing.
 Building first in every other package waits for the task-tool move:
 the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)"
-(`doc/handover/questions-for-the-owner.md`, "Build guard on unit tests that read built output (issue 1658)"),
+(`doc/handover/questions-for-the-owner.md`,
+"Build guard on unit tests that read built output (issue 1658)"),
 so the test reports how many tasks outside the guarded packages read built files without building first
 in one line without failing.
 The guarded packages keep only the two declarations main lacked for this test to be green:

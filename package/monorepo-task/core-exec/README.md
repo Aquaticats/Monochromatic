@@ -196,7 +196,8 @@ It replaced the 23 per-package copies of
 and fails when a package named in that list is no longer an active package.
 The list carries the reason the other packages are not checked:
 the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)"
-(`doc/handover/questions-for-the-owner.md`, "Build guard on unit tests that read built output (issue 1658)"),
+(`doc/handover/questions-for-the-owner.md`,
+"Build guard on unit tests that read built output (issue 1658)"),
 so one output line reports how many tasks outside the list read built files without building first.
 A package with no build task,
 or no source file or task that reads its own built output,
