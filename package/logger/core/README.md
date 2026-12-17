@@ -343,9 +343,10 @@ and localStorage sinks write records as one JSON object per line (JSONL).
    startup stops waiting for that probe,
    records stay held for it,
    and its answer decides the sink whenever it arrives.
-   The report naming that wait says so,
+   The note naming that wait says so,
    names the sink,
-   and names the `verifyTimeoutMs` option that changes it
+   and names the `verifyTimeoutMs` option that changes it;
+   it is a condition note, never an internal error, because a slow probe is not a logger failure
 - Individual `write` failures are handled per sink and do not disable the backend
 - Records logged while any sink still has no verdict are held under `STARTUP_BUFFER_CAP`;
    on overflow the oldest is dropped and the count is reported as one `warn` record once every sink has a verdict,

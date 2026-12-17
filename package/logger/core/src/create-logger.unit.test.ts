@@ -1238,6 +1238,34 @@ await describe({
             },),
 
             it({
+              name: 'a verify deadline report is a note about a slow probe, not an internal error',
+              timeout: DEADLINE_TEST_TIMEOUT_MS,
+              fn: async ({ sinon, },) => {
+                const warn = sinon.stub(
+                  console,
+                  'warn',
+                );
+                const wedged = recordingSink({
+                  name: 'slow backend',
+                  verify: function verifyForever(): Promise<boolean> {
+                    return neverSettles();
+                  },
+                },);
+                const { initPromise, } = createLogger({
+                  sinks: [wedged.sink,],
+                  verifyTimeoutMs: SHORT_DEADLINE_MS,
+                },);
+                await initPromise;
+
+                const reported = verifyDeadlineBreadcrumbs({ warn, },);
+                expect(reported,)
+                  .toHaveLength(1,);
+                expect(reported[0],)
+                  .not.toContain('logger internal error',);
+              },
+            },),
+
+            it({
               name: 'a log call made while a verdict is outstanding is kept rather than throwing',
               timeout: DEADLINE_TEST_TIMEOUT_MS,
               fn: async ({ sinon, },) => {
