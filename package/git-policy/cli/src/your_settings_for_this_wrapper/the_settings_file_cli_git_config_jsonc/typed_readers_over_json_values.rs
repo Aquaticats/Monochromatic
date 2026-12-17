@@ -388,20 +388,18 @@ pub(crate) fn safe_integer(
     minimum: u64,
 ) -> Result<u64, ConfigError> {
     let expected: String = format!("a whole number from {minimum} to {MAX_SAFE_INTEGER}");
-    // `identity` is the parser's exact value; `..` skips the original spelling.
+    // `identity()` works out the exact value from the spelling.
     let JsoncKind::Number {
-        identity,
-        ..
+        number,
     } = &value.kind
     else {
         return Err(wrong_kind(value, path, expected.as_str()));
     };
+    let identity = number.identity();
     let failure: ConfigError = ConfigError::new(
         format!(
             "Configuration key {path} must be {expected}, found {}.",
-            value
-                .number()
-                .map_or("a number", |number| return number.spelling())
+            number.spelling()
         )
         .as_str(),
     );
