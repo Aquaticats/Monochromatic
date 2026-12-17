@@ -8,9 +8,11 @@ Date 2026-04-28.
 **Resolved in the installed `@earendil-works/pi-coding-agent` 1.10.0.**
 `prepareCompaction` returns `undefined` when both `messagesToSummarize` and
 `turnPrefixMessages` are empty (`dist/core/compaction/compaction.js:645-646`),
-and the caller treats `undefined` as "nothing to compact". Verified on
-2026-12-17: a two-message session with `keepRecentTokens: 20000` returns
-`undefined`. The Morph Compact guard in the paused package remains untouched
+and the caller treats `undefined` as "nothing to compact".
+Verified on 2026-12-17:
+a two-message session with `keepRecentTokens: 20000` returns
+`undefined`.
+The Morph Compact guard in the paused package remains untouched
 until that tree resumes.
 
 Note 2026-11-09T16:56:27-05:00:

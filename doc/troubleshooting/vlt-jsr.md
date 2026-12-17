@@ -309,6 +309,9 @@ Related but distinct: pnpm had a different issue (pnpm/pnpm#10915) about tarball
 ## Resolved upstream bug: build metadata in version spec
 
 vlt 1.10.0 removed the per-version manifest request that built a URL from the
-build-metadata-bearing registry spec. `#manifest` now fetches the packument by
-package name and selects the version with `pickManifest`, so a `+suffix` no
-longer reaches a registry URL. The repository carries no vlt workaround.
+build-metadata-bearing registry spec.
+`#manifest` now fetches the packument by
+package name and selects the version with `pickManifest`,
+so a `+suffix` no
+longer reaches a registry URL.
+The repository carries no vlt workaround.

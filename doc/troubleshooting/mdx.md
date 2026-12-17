@@ -1,6 +1,7 @@
 # `@mdx-js/mdx` 3.1.1 emits literal-string tag names for author-written lowercase JSX, bypassing `useMDXComponents()` and rendering custom-element tags as inert HTML
 
-**Rechecked 2026-12-17:** `@mdx-js/mdx` 3.1.1 is still the latest release and
+**Rechecked 2026-12-17:**
+`@mdx-js/mdx` 3.1.1 is still the latest release and
 `recma-jsx-rewrite` still emits explicit lowercase JSX as a literal string tag.
 The capitalised-component workaround remains required.
 
