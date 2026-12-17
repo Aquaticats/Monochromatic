@@ -2,7 +2,7 @@
 //! The "say that this is a shadow" feature:
 //! when a shadowed tool is started with exactly one argument that asks for its version or its help,
 //! the real tool runs as usual and the shadow then adds one line (version) or
-//! one short section (help) that names the shadow,
+//! one short section (help) on standard error that names the shadow,
 //! its version and the real binary's path.
 //! Why:
 //! A shadow is invisible by design,
@@ -21,7 +21,7 @@
 /// the shape of an argument that may not be valid UTF-8.
 use std::ffi::OsString;
 
-/// Imports `Write` (the trait that adds `write_all` and `flush` to standard output).
+/// Imports `Write` (the trait that adds `write_all` and `flush` to standard error).
 use std::io::{
     self,
     Write,
@@ -245,7 +245,7 @@ fn absolute(real: &Path) -> String {
 
 /// What:
 /// `pub fn version_line(name: &str, real: &Path) -> String` declares a public function returning the one line
-/// the shadow adds after the real tool's version output,
+/// the shadow adds on standard error after the real tool's version output,
 /// newline included.
 /// Why:
 /// The exact text is part of the contract (`search-shadow <version>, shadowing <tool> at <path>`),
@@ -352,7 +352,7 @@ fn behaviour_lines(name: &str) -> String {
 
 /// What:
 /// `pub fn help_section(name: &str, real: &Path) -> String` declares a public function returning the section
-/// the shadow adds after the real tool's help output:
+/// the shadow adds on standard error after the real tool's help output:
 /// a blank separator line,
 /// a header line in the same shape as the version line,
 /// and the bullet lines.
@@ -381,12 +381,13 @@ pub fn help_section(
 /// `pub fn run_announced(...) -> i32` declares a public function that runs the real tool as a child with the
 /// shadow's standard streams,
 /// waits for it,
-/// then appends the version line or the help section to standard output.
+/// then appends the version line or the help section to standard error.
 /// Why:
 /// Replacing the process (as the normal path does) leaves no code to run afterward,
 /// so these two rare requests pay for one extra process to get the last word.
 /// The child's output reaches the same descriptors untouched,
-/// so the standard output is byte for byte the real tool's plus the added text.
+/// so the standard output is byte for byte the real tool's and standard error carries the real tool's messages
+/// followed by the added text.
 /// The added text is written whatever the status,
 /// since some tools exit non-zero on a plain help request (`ugrep --help` exits 2).
 ///
@@ -394,7 +395,7 @@ pub fn help_section(
 /// ```ts
 /// export function runAnnounced(name, real, args, kind): number {
 ///   const result = spawnSync(real, args, { stdio: 'inherit' });
-///   process.stdout.write(kind === 'version' ? versionLine(name, real) : helpSection(name, real));
+///   process.stderr.write(kind === 'version' ? versionLine(name, real) : helpSection(name, real));
 ///   return result.status ?? 128 + signal;
 /// }
 /// ```
@@ -466,10 +467,10 @@ pub fn run_announced(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { process.stdout.write(added); } catch {}
+    // try { process.stderr.write(added); } catch {}
     // ```
-    let mut standard_output = io::stdout().lock();
-    let _ = standard_output.write_all(added.as_bytes());
-    let _ = standard_output.flush();
+    let mut standard_error = io::stderr().lock();
+    let _ = standard_error.write_all(added.as_bytes());
+    let _ = standard_error.flush();
     return shell_exit_code(status);
 }

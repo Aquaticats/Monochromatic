@@ -235,7 +235,7 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   `fd` is never refused.
   Scripts that relied on plain GNU or ripgrep behavior for a wide walk will stop.
   That is deliberate.
-- Adds one line after a lone `--version` and one section after a lone `--help` (see "Version and help").
+- Adds one line on standard error after a lone `--version` and one section on standard error after a lone `--help` (see "Version and help").
 - Never starts a shadow as the real tool
   (see "Never starts a shadow").
   That holds for every release from `0.2.3-alpha.1` on,
@@ -1342,30 +1342,31 @@ so `rg --version` would print only ripgrep's version.
 When the whole argument list is exactly one version flag or one help flag of the tool,
 the shadow runs the real tool as a child (not by replacing itself),
 waits,
-and then adds text after the real tool's own output.
+and then adds text on standard error after the real tool's own messages.
 A shadow that a script of the family reached adds nothing there:
 the text comes from the shadow of the name you typed,
 so one run adds one line or one section.
-The real tool's standard output,
-standard error and exit status are otherwise untouched:
+The real tool's standard output is untouched,
+byte for byte the tool's own,
+and its exit status is passed through:
 `ugrep --help` still exits 2,
 and a tool ended by a signal gives the shell's `128 + signal`.
 The text is added whatever the status,
 and the policies run first,
 so a refused run prints only the refusal.
 
-The version flag adds one standard-output line,
+The version flag adds one line on standard error,
 in the style of `hub` after git's own version line:
 
 ```text
-# search-shadow output, after the real ripgrep's version output
+# search-shadow standard error, after the real ripgrep's own messages
 search-shadow 0.2.0, shadowing rg at /usr/bin/rg
 ```
 
 The path is the real binary found on PATH (made absolute,
 symlinks not resolved),
 the one `command -v` would show without the shadow.
-The help flag adds a blank line,
+The help flag adds on standard error a blank line,
 the same header line,
 and a short section that says the help above is the real tool's own
 and what the shadow adds for that tool:
@@ -1606,8 +1607,9 @@ mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
 # disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
-# every shadowed name but fdfind is linked, a lone --version prints the real tool's output plus exactly one last line
-# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, at a
+# every shadowed name but fdfind is linked, a lone --version prints the real tool's output on standard output and
+# exactly one last line on standard error, and leaves its stdout and exit code alone, a shadowed grep and a shadowed
+# find run at best-effort level 7, at a
 # repository root each refusal exits 2 while the tools that are only throttled are not refused, and a small mounted file
 # system answers a summarized du total from statvfs while a folder holding it adds the walked remainder.
 mise run //package/search-shadow/cli:test:container

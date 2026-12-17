@@ -313,7 +313,10 @@ fn rg_help_is_the_real_help_then_the_full_section() {
             cap = MAX_OUTPUT_BYTES,
             capped = CAPPED_EXIT_CODE,
         );
-        assert_eq!(output.stdout, direct.stdout, "rg {flag}: standard output must be the real tool's");
+        assert_eq!(
+            output.stdout, direct.stdout,
+            "rg {flag}: standard output must be the real tool's"
+        );
         assert_eq!(
             String::from_utf8_lossy(&output.stderr),
             expected_stderr,
@@ -337,10 +340,7 @@ fn every_tool_prints_the_real_help_output_then_one_section_naming_the_shadow() {
                 "{name} {flag}: standard output must be the real tool's"
             );
             let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-            let prefix = format!(
-                "fixture stderr\n\n{}\n",
-                header(root.path(), name)
-            );
+            let prefix = format!("fixture stderr\n\n{}\n", header(root.path(), name));
             assert!(stderr.starts_with(&prefix), "{name} {flag}: {stderr}");
             let rest = &stderr[prefix.len()..];
             assert!(
