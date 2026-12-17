@@ -156,7 +156,21 @@ The fish runs ranged from below zero to 1.27 ms,
 so that figure is within noise.
 This is a floor:
 a real helper also reads its rules and compiles its expressions,
-which was not measured.
+which the next paragraphs estimate.
+
+On 2026-12-16T20:52:48-05:00 a stand-in program was timed against `/usr/bin/true`,
+in interleaved rounds started from Python.
+It loads one tree-sitter grammar,
+compiles the example patterns,
+and splits and matches one line of four commands.
+It took about twice as long as `true`
+(median ratio 1.92 for the bash grammar,
+1.90 for zsh and 1.98 for fish;
+rounds from 1.47 to 3.54),
+which added about 1 ms.
+It does not read rule files,
+and it leaves out the shell's own work in the hook,
+so the finished program still needs its own measurement.
 
 ## Regular expression engine
 

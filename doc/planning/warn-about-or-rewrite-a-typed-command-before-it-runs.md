@@ -6,6 +6,16 @@ then warns about it,
 rewrites it,
 or both.
 
+## Why it exists
+
+The owner has one hand-written warning,
+for `codex`,
+and wants many more rules.
+In the owner's words (2026-12-16T20:53:05-05:00):
+"I only have that one rule now because it's too hard to write and keep track of all the rules I really want."
+So the number of rules in use today says nothing about how many are wanted,
+and the tool succeeds when a new rule is easy to write and the whole set is easy to keep track of.
+
 ## Status
 
 Design written 2026-12-16T20:19:38-05:00.
@@ -13,8 +23,10 @@ Revised 2026-12-16T20:46:18-05:00 after a second-pass reading
 (Claude Sonnet,
 the same vendor as the author,
 so not an independent review).
-Nothing is built,
-and the owner has not yet confirmed a shared understanding.
+The owner confirmed it at 2026-12-16T20:48:12-05:00:
+"Yes,
+build it (Recommended)".
+Nothing is built yet.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
@@ -65,6 +77,12 @@ Prior art and measurements:
   "Consider using abbv or recall while also using our thingy another user error resulting in undefined behavior."
   And then:
   "Up arrow recall isn't covered in that user error exemption."
+- The codex warning prints and codex runs,
+  with no hold (2026-12-16T20:48:12-05:00):
+  "Print and run,
+  because I set codex to not fullscreen by default.
+  And as for things that fullscreen by default:
+  We warn both via stderr and via system notification."
 
 Put to the owner and not objected to:
 one small Rust program does the matching,
@@ -173,6 +191,12 @@ so name the groups a rewrite uses.
   `true` keeps the line for a second Enter.
   The default is `false`.
   A rule with only `hold` says which rule held the line.
+- `notify`:
+  `true` also shows the warning as a system notification,
+  for a command that takes over the screen and would hide the printed one.
+  The default is `false`.
+  The tool cannot know which programs do that,
+  so the rule says it.
 
 Ending a pattern with `(?:\s|$)` rather than `\b` keeps `^npm` from matching `npm-run-all`.
 
@@ -263,6 +287,11 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   each with the name of its rule.
 - A rewritten line replaces the typed one before it runs,
   and history keeps the rewritten one.
+- A rule with `notify` also starts `notify-send`,
+  as the sibling tools do,
+  and does not wait for it.
+  Without `notify-send` or a desktop,
+  the printed warning is all there is.
 - If any rule that acted holds,
   or two parallel rules changed the same text,
   the line stays.

@@ -40,9 +40,9 @@ giving users an unambiguous signal.
 
 The `package-deprecated/<category>/<name>/` directory mirrors `package/<category>/<name>/`.
 Both globs (`package-deprecated/*/*` and `package/*/*`) appear in
-`pnpm-workspace.yaml` (so workspace dep resolution still works) and in
-`mise.toml#monorepo.config_roots` (so the package's mise tasks are still discoverable
-for a one-time rebuild).
+`pnpm-workspace.yaml` (so workspace dep resolution still works).
+`mise` does not find the tasks of a deprecated package:
+`task.monorepo_exclude_dirs` in the root `mise.toml` names `package-deprecated`.
 The deprecation signal is the directory name plus the npm-registry deprecation marker.
 
 The published bundle is fully self-contained:
@@ -197,19 +197,11 @@ packages:
 - 'package-deprecated/*/*'
 ```
 
-`mise.toml#monorepo.config_roots`:
-
-```toml
-[monorepo]
-config_roots = [
-  "package/*/*",
-  "package-deprecated/*/*",
-]
-```
-
-`mise.toml` is hand-written and committed,
-so the edit above is the whole change;
-nothing regenerates it.
+`mise.toml` needs no edit:
+it searches three levels deep for packages and leaves out the folders `task.monorepo_exclude_dirs` names,
+`package-deprecated` among them.
+For a one-time rebuild,
+run the task with the package's own folder as the working directory.
 
 ### 4. Mark the package for publish
 
