@@ -400,7 +400,7 @@ fn a_new_row_gets_its_length_at_once_before_its_peak() {
         .iter()
         .find_map(|update| {
             return match update {
-                Update::Measures(list) => list
+                Update::CachedMeasures(list) | Update::Measures(list) => list
                     .iter()
                     .find(|(path, _)| return path.ends_with("b.flac"))
                     .map(|(_, measure)| return (measure.duration_secs, measure.peak_dbtp)),

@@ -23,6 +23,7 @@ fn recording_controller() -> (Controller, Arc<Mutex<Vec<String>>>) {
     let controller = Controller::new(
         Box::new(move |update| {
             let tag = match update {
+                Update::CachedMeasures(measures) => format!("metadata:{}", measures.len()),
                 Update::Measures(measures) => format!("measures:{}", measures.len()),
                 Update::Analysis {
                     done,
@@ -214,4 +215,26 @@ fn replacing_a_broken_track_allows_one_report_for_the_new_version() {
         controller.report_unplayable_once(vec![path.clone()]);
     }
     assert_eq!(tags(&log), ["other", "other"]);
+}
+
+/// A header or an exact peak from another run does not establish that today's decoder can read the file.
+#[test]
+fn metadata_is_published_only_for_the_current_library_and_cannot_clear_a_failure() {
+    let (mut controller, log) = recording_controller();
+    let path = PathBuf::from("/invented/unreadable.m4a");
+    controller.report_unplayable_once(vec![path.clone()]);
+    let current = controller.analysis_generation;
+    for generation in [current.wrapping_add(1), current] {
+        let cached = crate::track_measure::TrackMeasure {
+            peak_dbtp: Some(-3.0),
+            peak_exact: true,
+            ..crate::track_measure::TrackMeasure::default()
+        };
+        controller.handle_sweep_report(SweepReport::Peeked {
+            generation,
+            measures: vec![(path.clone(), cached)],
+        });
+    }
+    controller.report_unplayable_once(vec![path]);
+    assert_eq!(tags(&log), ["other", "metadata:1"]);
 }
