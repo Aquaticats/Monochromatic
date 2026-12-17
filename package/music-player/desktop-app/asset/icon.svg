@@ -1,41 +1,7 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!--
-  Placeholder app icon for music-player (macOS .icns + Windows .ico are generated
-  from this by the `gen:icons` mise task). Deliberately simple and monochromatic
-  (the org is "Monochromatic"): a dark rounded square with an off-white eighth
-  note. Replace with a designed icon when one exists; regenerate the raster icons
-  afterwards.
-
-  1024x1024 is the largest size macOS/Windows icon containers carry, so the
-  source is authored at that resolution and downscaled.
--->
-<svg
-  xmlns='http://www.w3.org/2000/svg'
-  width='1024'
-  height='1024'
-  viewBox='0 0 1024 1024'>
-  <rect
-    x='96'
-    y='96'
-    width='832'
-    height='832'
-    rx='184'
-    fill='#18181b'
-  />
-  <g fill='#fafafa'>
-    <ellipse
-      cx='468'
-      cy='704'
-      rx='132'
-      ry='102'
-      transform='rotate(-20 468 704)'
-    />
-    <rect
-      x='586'
-      y='296'
-      width='46'
-      height='414'
-    />
-    <path d='M632 296 C 744 320 768 432 700 500 C 742 432 716 356 632 360 Z' />
-  </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Concentric equilateral triangles, circumradii 11 and 7. Their common centroid is (12, 12).
+     The left vertices are half a radius back and sqrt(3)/2 radii up or down.
+     Opposite winding leaves the center transparent even with a nonzero fill rule. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 24 24">
+  <path fill="#ffffff" d="M23,12 L6.5,21.52628 L6.5,2.47372 Z M19,12 L8.5,5.93782 L8.5,18.06218 Z" />
 </svg>

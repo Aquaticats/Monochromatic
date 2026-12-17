@@ -15,7 +15,21 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { makeTempDir, } from './temp-dir.ts';
+
+import { makeTempDir, } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
+
+/**
+ Creates a directory under the tool's scratch parent, checks that it exists,
+ and releases the scope so the caller can inspect what remains.
+ 
+ @returns path the disposed scope held
+ */
+async function pathOfDisposedDirectory(): Promise<string> {
+  await using directory = await makeTempDir({ prefix: 'gcs-test-', },);
+  const { path, } = directory;
+  expect(existsSync(path,),).toBe(true,);
+  return path;
+}
 
 await describe({
   name: makeTempDir.name,
@@ -27,7 +41,9 @@ await describe({
         await using directory = await makeTempDir({ prefix: 'gcs-test-', },);
 
         expect(existsSync(directory.path,),).toBe(true,);
-        expect(realpathSync(directory.path,).startsWith(realpathSync(tmpdir(),),),).toBe(false,);
+        const directoryRealPath = realpathSync(directory.path,);
+        const systemTemporaryRealPath = realpathSync(tmpdir(),);
+        expect(directoryRealPath.startsWith(systemTemporaryRealPath,),).toBe(false,);
       },
     },),
 
@@ -44,12 +60,7 @@ await describe({
     it({
       name: 'REMOVES THE DIRECTORY WHEN THE SCOPE ENDS, success or throw alike',
       fn: async function removesTheDirectoryOnDispose() {
-        let path = '';
-        {
-          await using directory = await makeTempDir({ prefix: 'gcs-test-', },);
-          path = directory.path;
-          expect(existsSync(path,),).toBe(true,);
-        }
+        const path = await pathOfDisposedDirectory();
 
         expect(existsSync(path,),).toBe(false,);
       },

@@ -35,12 +35,6 @@ use crate::chars::is_xml_char;
 /// ```
 use crate::error::XmlEditError;
 
-/// Longest reference body (`#x10FFFF`,
-/// with leading zeros) the decoder looks for before giving up.
-/// A fixed bound keeps the search for `;` constant work per `&`,
-/// so decoding stays linear.
-const MAX_REFERENCE_BODY: usize = 32;
-
 /// What:
 ///  A decoding rejection with the byte offset inside the raw text where it happened.
 /// Why:
@@ -207,34 +201,23 @@ fn decode_content(
             });
         }
         if character == '&' {
-            // Look at most MAX_REFERENCE_BODY + 1 bytes ahead for the closing semicolon.
-            // What: `std::cmp::min` picks the smaller bound so the slice never runs past the input.
-            // Why: A fixed lookahead keeps decoding linear on runs of `&`.
-            let ahead_end: usize = std::cmp::min(raw.len(), index + 1 + MAX_REFERENCE_BODY + 1);
-            // What: `as_bytes()` views the text as bytes, and `index + 1..ahead_end` slices a range
-            // into them; `&` borrows that slice.
-            // Why: References contain only ASCII delimiters, so byte scanning is exact here.
-            let ahead: &[u8] = &raw.as_bytes()[index + 1..ahead_end];
-            // What: `Option<usize>` starts as `None` (TS `undefined`) until `;` is seen.
-            // Why: The offset of the semicolon is what lengths the reference body.
-            let mut semicolon: Option<usize> = None;
-            // What: `.iter().enumerate()` walks bytes by reference with their positions.
-            // Why: The first `;` closes the reference.
-            for (position, byte) in ahead.iter().enumerate() {
-                if *byte == b';' {
-                    // What: Wrap the position in `Some` and leave the loop.
-                    // Why: Only the first `;` matters.
-                    semicolon = Some(position);
-                    break;
-                }
-            }
+            // What: `as_bytes()` views the text as bytes, and `index + 1..` slices the range
+            // after the `&` up to the end of the input; `&` borrows that slice.
+            // Why: XML 1.0 section 4.1 defines CharRef as `'&#' [0-9]+ ';'` or
+            // `'&#x' [0-9a-fA-F]+ ';'` with no body length limit, so there is no fixed lookahead.
+            let ahead: &[u8] = &raw.as_bytes()[index + 1..];
+            // What: `.iter().position()` returns the offset of the first byte matching the test,
+            // wrapped in `Some`, or `None` when there is none.
+            // Why: The first `;` closes the reference. Decoding returns on the first malformed
+            // reference, so this scan visits each byte of one input at most once and costs
+            // O(1) extra memory and stack.
+            let semicolon: Option<usize> = ahead.iter().position(|byte| return *byte == b';');
             // What: Unwrap the `Option`; the `else` branch fails when no semicolon was found.
             // Why: An unterminated reference is malformed.
             let Some(length) = semicolon else {
                 // What: Borrow the fixed message, then `.to_string()` copies it into the error.
                 // Why: The error struct needs an owned message.
-                let message: &str =
-                    "a reference starting with & has no closing ; within a reasonable length";
+                let message: &str = "a reference starting with & has no closing ;";
                 return Err(CodingError {
                     offset: index,
                     message: message.to_string(),

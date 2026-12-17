@@ -133,6 +133,28 @@ fn adds_to_an_inline_catalog_table() {
     );
 }
 
+/// A new entry in an inline catalog table lands in name order,
+/// above the entry it sorts before.
+#[test]
+fn adds_to_an_inline_catalog_table_in_name_order() {
+    let output: SyncOutput = run_ok(
+        &["catalog = { a = \">=1\", c = \">=1\" }"],
+        &[krate(
+            "package/cli/a",
+            &[
+                "[dependencies]",
+                "a = { workspace = true }",
+                "c = { workspace = true }",
+                "b = \"2\"",
+            ],
+        )],
+    );
+    assert_eq!(
+        output.catalog.expected,
+        text(&["catalog = { a = \">=1\", b = \">=2\", c = \">=1\" }"])
+    );
+}
+
 /// Floors raise inside inline tables and dotted tables,
 /// keeping the rest of the line.
 #[test]

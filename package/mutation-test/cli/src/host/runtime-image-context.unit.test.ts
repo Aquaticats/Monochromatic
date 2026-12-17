@@ -27,11 +27,31 @@ const ignorefile = await readFile(
 );
 
 /**
- Patterns that keep a gitignored local or secret file out of the image layer: a plaintext environment file, a local
- environment variant, and the `*.local.*` family that covers the appended deny list, the resolved browser targets and
- the decrypted secret store.
+ Patterns that keep a gitignored local or secret file out of the image layer at any depth: plaintext environment
+ files, the `*.local.*` family that covers the appended deny list, the resolved browser targets and the decrypted
+ secret store, and the local key, cloud-variable and shell files `.gitignore` keeps out of git.
  */
-const localFilePatterns: readonly string[] = ['.env', '.env*.local', '*.local.*'];
+const localFilePatterns: readonly string[] = [
+  '**/.env',
+  '**/.env*.local',
+  '**/*.local.*',
+  '**/cosign.key',
+  '**/local.properties',
+  '**/*.auto.tfvars',
+  '**/*.auto.tfvars.json',
+  '**/*.tfstate',
+  '**/*.tfstate.*',
+  '**/.kopiaignore',
+  '**/.bash_profile',
+  '**/.bashrc',
+  '**/.gitconfig',
+  '**/.gitmodules',
+  '**/.nvimlog',
+  '**/.profile',
+  '**/.ripgreprc',
+  '**/.zprofile',
+  '**/.zshrc',
+];
 
 /**
  Patterns that keep the build output and cache trees out of the layer.

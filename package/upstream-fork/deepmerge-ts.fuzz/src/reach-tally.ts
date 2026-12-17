@@ -86,7 +86,7 @@ export function reachTally(events: readonly string[],): ReachTally {
    */
   const current = new Set<string>();
   return {
-    endRun() {
+    endRun(): void {
       for (const event of current) {
         counts.set(
           event,
@@ -95,11 +95,11 @@ export function reachTally(events: readonly string[],): ReachTally {
       }
       current.clear();
     },
-    hit(event,) {
+    hit(event: string,): void {
       if (counts.has(event,))
         current.add(event,);
     },
-    shortfalls(minimum,) {
+    shortfalls(minimum: number,): readonly string[] {
       return [...counts,]
         .filter(function below([, count,]: readonly [
           string,

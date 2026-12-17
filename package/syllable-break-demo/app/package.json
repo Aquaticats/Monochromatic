@@ -14,8 +14,9 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "@types/hyphen": "catalog:"
+    "@playwright/test": "catalog:",
+    "@types/hyphen": "catalog:",
+    "@types/node": "catalog:"
   },
   "repository": {
     "type": "git",

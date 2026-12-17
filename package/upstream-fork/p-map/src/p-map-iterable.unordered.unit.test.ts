@@ -297,7 +297,7 @@ await describe({
             preserveOrder: false,
           },
         },)) {
-          void yielded;
+          // One yielded value is enough; break exercises the early exit.
           break;
         }
 

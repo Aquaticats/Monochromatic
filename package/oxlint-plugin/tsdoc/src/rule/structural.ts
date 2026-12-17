@@ -332,10 +332,10 @@ export const multilineBlocks: CreateOnceRule = {
    */
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return {
-      before() {
+      before(): boolean {
         if (shouldSkipIgnoredFile({ context, }))
           return false;
-        return undefined;
+        return true;
       },
       Program(): void {
         context.sourceCode

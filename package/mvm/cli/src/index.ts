@@ -157,97 +157,20 @@ export {
   sshExecArgs,
 } from './backend/hetzner/ssh.ts';
 /**
- OVHcloud's signed request and its resource calls, exposed for built-artifact
- verification: the blocks live in the module named here, which this entry
- re-exports because the blocks' own doc and the names it holds belong together and
+ OVHcloud configuration, pricing, sizing, lifecycle and API exports, exposed for
+ built-artifact verification: the blocks live in the module named here, which this
+ entry re-exports because the blocks' own doc and the names they hold belong together and
  this file is at its `eslint/max-lines` budget.
 
  @internal
  */
-export * from './backend/ovh/request-and-resource-calls-for-built-artifact-verification.ts';
+export * from './backend/ovh/exports-for-built-artifact-verification.ts';
 /**
- OVHcloud configuration readers, exposed for built-artifact verification.
+ OVHcloud image selection, exposed for built-artifact verification.
 
  @internal
  */
-export {
-  DEFAULT_ENDPOINT,
-  envRegions,
-  flavorOverride,
-  isEndpointName,
-  ovhDataDir,
-  parseRegions,
-  requireCredentials,
-  resolveEndpointRoot,
-  scpCommand,
-  sshCommand,
-  validateOvhName,
-} from './backend/ovh/config.ts';
-/**
- The hourly price read from OVHcloud's public catalogue, exposed for
- built-artifact verification.
-
- @internal
- */
-export {
-  ADDRESS_PLAN_CODE,
-  addressPriceOf,
-  currencyOf,
-  hourlyPriceOf,
-  NO_PRICE,
-  planHourOf,
-  PRICE_CATALOG_PATH,
-  PRICE_UNITS_PER_CURRENCY_UNIT,
-  priceIndexOf,
-  readPriceIndex,
-  subsidiaryOf,
-  type OvhPlanHour,
-} from './backend/ovh/catalog-prices.ts';
-/**
- OVHcloud flavor selection, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  flavorsThatFit,
-  flexTwinOf,
-  hourlyPriceFor,
-  largestFlavor,
-  orderFlavors,
-  sizeTaken,
-  type PriceChoice,
-  type TakenSize,
-} from './backend/ovh/flavors-a-request-may-use.ts';
-/**
- What a region's list answers a create with, exposed for built-artifact
- verification.
-
- @internal
- */
-export {
-  nearestSizes,
-  NoFlavorInStockError,
-  resolveFlavor,
-  resolveFlavorsThatFit,
-  selectFlavor,
-} from './backend/ovh/flavors.ts';
-/**
- The words an OVHcloud size is described in, exposed for built-artifact
- verification.
-
- @internal
- */
-export {
-  describeFlavor,
-  describeHourlyPrice,
-  describeMachine,
-  describeMachineHolding,
-  describeSize,
-  describeTwinClause,
-  flexibleTwinName,
-  NO_FLAVOR,
-} from './backend/ovh/size-words.ts';
-export type { FlexTwin, } from './backend/ovh/flavors-a-request-may-use.ts';
+export { resolveImage, } from './backend/ovh/images.ts';
 /**
  The shape every size listing shares, exposed for built-artifact verification.
 
@@ -275,193 +198,6 @@ export {
  @internal
  */
 export { sizes, } from './sizes.ts';
-/**
- The families mvm may pick a machine size from, exposed for built-artifact
- verification.
-
- @internal
- */
-export {
-  flavorFamilyOf,
-  isKeptFlavor,
-  KEPT_FLAVOR_FAMILIES,
-} from './backend/ovh/flavor-families.ts';
-/**
- OVHcloud image selection, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  normalizeImageName,
-  resolveImage,
-  selectImage,
-} from './backend/ovh/images.ts';
-/**
- OVHcloud instance reading and waiting, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  assertNameIsFree,
-  assertNotDeleting,
-  findMvmInstance,
-  instanceImageUser,
-  instanceLoginUser,
-  listMvmInstances,
-  mvmInstances,
-  mvmNamedIn,
-  nameHeldMessage,
-  publicIpv4,
-  runningTimeoutMessage,
-  snapshotTimeoutMessage,
-  waitForSnapshotReady,
-  waitUntilRunning,
-} from './backend/ovh/instances.ts';
-/**
- The wait that ends an accepted delete, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  destructionTimeoutMessage,
-  waitUntilDeleted,
-  type DeletedInstance,
-  type StandingMachine,
-} from './backend/ovh/delete-wait.ts';
-/**
- OVHcloud lifecycle operations, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  ovhDestroy,
-  ovhDestroyAll,
-  ovhList,
-} from './backend/ovh/destroy-and-list.ts';
-/**
- Which machines an OVHcloud destroy ends, read from the one word it was given,
- exposed for built-artifact verification.
-
- @internal
- */
-export {
-  bothReadingsMessage,
-  noMachineWithIdentifierMessage,
-  ovhDestroyTarget,
-  type OvhDestroyTarget,
-} from './backend/ovh/destroy-target.ts';
-export { ovhLeftovers, } from './backend/ovh/leftover-folders.ts';
-export {
-  ovhClone,
-  ovhCreate,
-  ovhSizes,
-} from './backend/ovh/lifecycle.ts';
-/**
- The size a clone makes when it picks one, exposed for built-artifact
- verification.
-
- @internal
- */
-export { flavorMeetingFloors, } from './backend/ovh/clone-size.ts';
-/**
- The plan a create on OVHcloud reads before it makes anything, exposed for
- built-artifact verification.
-
- @internal
- */
-export {
-  describeCandidate,
-  describePlannedMachine,
-  noRegionCanGiveMessage,
-  planOfStep,
-  planOvhCreate,
-  refusedRegionLine,
-  walkCreateRegions,
-  type CreateKind,
-  type OvhCreateCandidate,
-  type OvhCreatePlan,
-  type OvhCreateResolution,
-  type OvhRegionStep,
-} from './backend/ovh/create-plan.ts';
-/**
- Whether a region's quota can hold a machine, and whether a create's refusal was
- the provider's quota, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  roomFor,
-  roomsByRegion,
-  type RoomNumber,
-  type RoomVerdict,
-} from './backend/ovh/room.ts';
-export { quotaRefusal, } from './backend/ovh/quota-refusal.ts';
-/**
- Removing what a failed create or clone made, exposed for built-artifact
- verification.
-
- @internal
- */
-export {
-  failedProvisionError,
-  safeDeleteSnapshot,
-  safeDeleteUploadedKey,
-} from './backend/ovh/discarding.ts';
-/**
- OVHcloud exec and file transfer, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  ovhExec,
-  ovhRun,
-} from './backend/ovh/exec.ts';
-/**
- OVHcloud region selection, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  listDefaultRegions,
-  orderRegions,
-  resolveRegions,
-  selectDefaultRegions,
-} from './backend/ovh/regions.ts';
-/**
- OVHcloud API models, copied from the provider's schema and exposed for
- built-artifact verification.
-
- @internal
- */
-export { INSTANCE_DELETING_STATUS, } from './backend/ovh/types.ts';
-export type {
-  OvhFailureBody,
-  OvhFlavor,
-  OvhImage,
-  OvhInstance,
-  OvhInstanceQuota,
-  OvhIpAddress,
-  OvhInstanceState,
-  OvhQuotas,
-  OvhRegion,
-  OvhRegionService,
-  OvhRegionServiceStatus,
-  OvhRegionStatus,
-  OvhSshKey,
-  OvhSshKeyDetail,
-} from './backend/ovh/types.ts';
-/**
- OVHcloud SSH and scp argument builders, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  ovhConnectionTarget,
-  ovhScpPullArgs,
-  ovhScpPushArgs,
-  ovhSshBaseOpts,
-  ovhSshExecArgs,
-} from './backend/ovh/ssh.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
@@ -678,3 +414,4 @@ export {
   virsh,
   VIRSH_DEADLINE_MS,
 } from './virsh.ts';
+export * from './scratch-parent.ts';

@@ -22,7 +22,7 @@ import { fileURLToPath, } from 'node:url';
  hardcoded path, so the harness runs from any clone.
  */
 const ROOT = fileURLToPath(new URL(
-  '../../../..',
+  '../../..',
   import.meta.url
 ))
   .replace(
@@ -38,7 +38,7 @@ const AUDIT = process.env
   .REGEX_AUDIT_WORK
   ?? `${homedir()}/temp/agent/regex-audit`;
 
-const MIRROR = '${AUDIT}/mirror';
+const MIRROR = `${AUDIT}/mirror`;
 
 const SKIP_DIRS = new Set([
   'node_modules',
@@ -169,7 +169,7 @@ for (const file of collected) {
 }
 
 writeFileSync(
-  '${AUDIT}/manifest.json',
+  `${AUDIT}/manifest.json`,
   JSON.stringify(
     {
       fileCount: collected.length,

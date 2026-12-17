@@ -39,7 +39,11 @@ const expansionSwitch = '--expand-environment=no';
 /**
  The three forms `systemd-run` reads as a grammar of its own, each one whole argument of the command it is given.
  */
-const GRAMMAR_FORMS = ['${NAME}', '$NAME', '$$',];
+const GRAMMAR_FORMS = [
+  ['$', '{NAME}',].join('',),
+  '$NAME',
+  '$$',
+];
 
 /**
  The mode the stand-in program is written with: readable and executable by its owner, and by no one else.
@@ -59,14 +63,22 @@ const STAND_IN_MODE = 0o755;
  searchPath.putBack();
  ```
  */
-function firstOnPath(bin: string,): { readonly putBack: () => void } {
+function firstOnPath(bin: string,): {
+  readonly putBack: () => void;
+  readonly [Symbol.dispose]: () => void;
+} {
   const previous = process.env.PATH;
   process.env.PATH = `${bin}:${previous ?? ''}`;
+  /**
+   Restores the previous search path.
+   */
+  function putBack(): void {
+    if (previous === undefined) delete process.env.PATH;
+    else process.env.PATH = previous;
+  }
   return {
-    putBack() {
-      if (previous === undefined) delete process.env.PATH;
-      else process.env.PATH = previous;
-    },
+    putBack,
+    [Symbol.dispose]: putBack,
   };
 }
 
@@ -139,16 +151,13 @@ await describe({
               options,
               clock: startDeadlineClock({ totalSeconds: options.totalDeadlineSeconds, },),
             },);
-            const searchPath = firstOnPath(bin,);
-            try {
+            {
+              using searchPath = firstOnPath(bin,);
               await runner.exec({
                 command: '/bin/printf',
                 args: GRAMMAR_FORMS,
                 transfer: true,
               },);
-            }
-            finally {
-              searchPath.putBack();
             }
             /**
              Every argument the stand-in was given, in the order it was given.

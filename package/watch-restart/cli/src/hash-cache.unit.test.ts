@@ -16,7 +16,7 @@ import {
   DEFAULT_MAX_HASH_SIZE_MIB,
   HashCache,
   OVERSIZED,
-} from './hash-cache.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  Known sha256 hex of the literal bytes "hello".

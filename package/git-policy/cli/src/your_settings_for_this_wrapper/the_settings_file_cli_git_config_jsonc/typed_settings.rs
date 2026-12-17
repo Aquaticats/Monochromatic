@@ -20,6 +20,7 @@
 /// import { POLICY_REGISTRY, type PolicyId, type Severity } from './policy-registry.ts';
 /// ```
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::built_files_settings::BuiltFileEntry;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyDescriptor,
@@ -339,6 +340,9 @@ pub struct CliGitConfig {
     /// settling one forgets which index entries its landing left,
     /// and nothing on disk owes them any more.
     pub keep_orphaned_owed_index_records: bool,
+    /// The configured built files and the task that builds each set (`builtFiles`),
+    /// empty by default so a merge that conflicts rebuilds nothing.
+    pub(crate) built_files: Vec<BuiltFileEntry>,
 }
 
 /// What:
@@ -499,6 +503,7 @@ impl CliGitConfig {
             concurrency: ConcurrencyConfig::defaults(),
             discarded: Limits::default(),
             keep_orphaned_owed_index_records: false,
+            built_files: Vec::<BuiltFileEntry>::new(),
         };
     }
 }

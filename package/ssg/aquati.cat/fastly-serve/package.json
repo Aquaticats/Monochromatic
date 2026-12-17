@@ -16,6 +16,7 @@
     "@fastly/js-compute": "catalog:"
   },
   "devDependencies": {
-    "@fastly/cli": "catalog:"
+    "@fastly/cli": "catalog:",
+    "@monochromatic-dev/test-harness-core": "workspace:*"
   }
 }

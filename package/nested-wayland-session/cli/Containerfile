@@ -59,12 +59,19 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # cargo-nextest is the test runner the `test` mise task invokes. Install the
 # prebuilt binary from get.nexte.st into /usr/local/bin (on PATH, persistent)
 # rather than `cargo install cargo-nextest`, which would add a multi-minute source
-# compile to every image rebuild. Arch-aware: get.nexte.st serves separate x86_64
-# and aarch64 builds.
+# compile to every image rebuild. NEXTEST_VERSION is the cargo-nextest version
+# chromapm.lock.json records (tools["cargo:cargo-nextest"].version), and the
+# build context is this package directory, so the caller reads that row and passes it as
+# `--build-arg NEXTEST_VERSION=` (package/test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts
+# cargo-nextest prints it); an empty value stops the build. Arch-aware: get.nexte.st
+# serves separate x86_64 and aarch64 builds at the versioned address.
+ARG NEXTEST_VERSION
+RUN test -n "${NEXTEST_VERSION}" \
+    || { echo "NEXTEST_VERSION is empty: pass --build-arg NEXTEST_VERSION=<version of tools[cargo:cargo-nextest] in chromapm.lock.json>" >&2; exit 1; }
 RUN arch="$(uname -m)" \
     && case "$arch" in \
-      x86_64) nextest_url="https://get.nexte.st/latest/linux" ;; \
-      aarch64) nextest_url="https://get.nexte.st/latest/linux-arm" ;; \
+      x86_64) nextest_url="https://get.nexte.st/${NEXTEST_VERSION}/linux" ;; \
+      aarch64) nextest_url="https://get.nexte.st/${NEXTEST_VERSION}/linux-arm" ;; \
       *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
     esac \
     && curl --proto '=https' --tlsv1.2 --location --silent --show-error --fail "$nextest_url" \

@@ -16,7 +16,7 @@ import {
   enNouns,
   enSubjects,
   enVerbs,
-} from './test-vocab/index.ts';
+} from './test-vocab/fixture.index.ts';
 
 /** English spec used by every test in this file. */
 const en = defineEnglishLocale({ labels: enLabels, subjects: enSubjects, nouns: enNouns,

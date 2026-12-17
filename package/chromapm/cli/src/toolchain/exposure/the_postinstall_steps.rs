@@ -95,6 +95,8 @@ pub struct MadeLinks {
     /// The links made,
     /// in plan order.
     pub made: Vec<MadeLink>,
+    /// One warning per declared link whose source program was not found.
+    pub warnings: Vec<String>,
     /// The error that ended the pass.
     pub error: Option<ToolchainError>,
 }
@@ -132,9 +134,13 @@ pub fn make_postinstall_links(
                 return outcome;
             }
         };
-        let Some(found) =
-            ctx.find_bin_of_in(tool, &link.source_bin, &extra_dirs(ctx), answer.as_deref())
-        else {
+        let found_bin: Option<PathBuf> =
+            ctx.find_bin_of_in(tool, &link.source_bin, &extra_dirs(ctx), answer.as_deref());
+        let Some(found) = found_bin else {
+            outcome.warnings.push(format!(
+                "the postinstall link `{}` for tool `{}` was not made: the program `{}` its sourceBin names was not found; check the row's `bins` and `sourceBin`, or whether its install finished",
+                link.link_name, tool.declaration.id, link.source_bin
+            ));
             continue;
         };
         let target: PathBuf = match exposed_target(ctx.scope, tool, &link.source_bin, &found) {
@@ -313,9 +319,16 @@ pub fn run_postinstall_commands(
                 continue;
             }
         };
-        let Some(target) =
-            ctx.find_bin_of_in(tool, &step.source_bin, &extra_dirs(ctx), answer.as_deref())
-        else {
+        let target_bin: Option<PathBuf> =
+            ctx.find_bin_of_in(tool, &step.source_bin, &extra_dirs(ctx), answer.as_deref());
+        let Some(target) = target_bin else {
+            report.failed.push((
+                tool.declaration.id.clone(),
+                format!(
+                    "the postinstall command was not run: the program `{}` its sourceBin names was not found; check the row's `bins` and `sourceBin`, or whether its install finished",
+                    step.source_bin
+                ),
+            ));
             continue;
         };
         let request: RunRequest = RunRequest {

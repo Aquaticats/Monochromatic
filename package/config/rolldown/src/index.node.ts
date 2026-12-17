@@ -240,7 +240,7 @@ export function nodeConfig(
    paths of one filesystem.
    */
   const finalDirectory = resolve(
-    output.dir === undefined ? outputDir : output.dir,
+    output.dir ?? outputDir,
   );
   return defineConfig({
     ...baseOptions,

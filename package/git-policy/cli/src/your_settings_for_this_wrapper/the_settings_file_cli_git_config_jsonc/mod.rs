@@ -25,6 +25,8 @@
 //!   key-naming typed readers over parsed JSONC values.
 //! - `discarded_copies_settings.rs`:
 //!   the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
+//! - `built_files_settings.rs`:
+//!   the `builtFiles` section of `monochromatic-git-policy-cli.config.jsonc`.
 //! - `typed_settings.rs`:
 //!   typed settings and their defaults.
 //! - `checking_the_worktree_place_policy_options.rs`:
@@ -99,6 +101,9 @@ pub mod settings_of_the_worktree_a_command_runs_in;
 
 /// The `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 pub mod discarded_copies_settings;
+
+/// The `builtFiles` section of `monochromatic-git-policy-cli.config.jsonc`.
+pub(crate) mod built_files_settings;
 
 /// A fixture's configuration file,
 /// written with the mode the root modes' reader requires rather than the mode a shell's umask gives it;

@@ -47,6 +47,18 @@ export type {
 } from './probe.ts';
 
 /**
+ Transitive walk and network fetch cap used by the transitive bound test.
+
+ @internal
+ */
+export {
+  probeTransitive,
+} from './probe-transitive.ts';
+export {
+  PROBE_FETCH_CONCURRENCY,
+} from './probe-fields.ts';
+
+/**
  Repository and licence parser helpers used by the parser tests.
 
  @internal

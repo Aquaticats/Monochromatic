@@ -24,10 +24,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
-  "dependencies": {
-    "string-dedent": "catalog:",
-    "tiny-readdir-glob": "catalog:"
-  },
+  "dependencies": {},
   "version": "0.0.1",
   "repository": {
     "type": "git",

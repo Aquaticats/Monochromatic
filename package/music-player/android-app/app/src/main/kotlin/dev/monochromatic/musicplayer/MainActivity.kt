@@ -749,6 +749,9 @@ class MainActivity : ComponentActivity() {
      */
     private var binder: PlaybackService.LocalBinder? = null
 
+    /** Whether `bindService` in `onCreate` accepted the connection, so `onDestroy` unbinds only a live binding. */
+    private var serviceBound: Boolean = false
+
     // What:     `private var pendingRoot: Uri? = null` declares a private, reassignable
     //           NULLABLE `Uri?` field, initialised `null`.
     // Why:      A folder picked while the service was unbound, waiting to be applied;
@@ -1153,11 +1156,14 @@ class MainActivity : ComponentActivity() {
         //   Context.BIND_AUTO_CREATE,
         // );
         // ```
-        bindService(
+        serviceBound = bindService(
             Intent(this, PlaybackService::class.java).setAction(PlaybackService.ACTION_LOCAL_BIND),
             connection,
             Context.BIND_AUTO_CREATE,
         )
+        if (!serviceBound) {
+            Log.w(LOG_TAG, "PlaybackService refused the binding")
+        }
         // What:     `setContent { ... }` mounts a Compose UI tree as this activity's
         //           content; the trailing lambda IS the root composable.
         // Why:      Render the app UI.
@@ -1389,7 +1395,10 @@ class MainActivity : ComponentActivity() {
         // ```ts
         // this.unbindService(this.connection); this.binder = null;
         // ```
-        unbindService(connection)
+        if (serviceBound) {
+            unbindService(connection)
+            serviceBound = false
+        }
         binder = null
     }
 

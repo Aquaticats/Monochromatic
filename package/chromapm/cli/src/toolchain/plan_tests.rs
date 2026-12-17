@@ -124,6 +124,16 @@ fn a_resolved_field_in_the_plan_is_rejected_because_update_owns_it() {
 }
 
 #[test]
+fn an_os_list_with_no_family_is_rejected() {
+    let source = "{ \"schemaVersion\": 1, \"tools\": { \"a\": { \"request\": \"node@latest\", \"route\": \"archive\", \"os\": [] } } }";
+    let error = parse_plan(ScopeKind::Repo, source, "plan.jsonc")
+        .expect_err("an empty os list is rejected");
+    assert_eq!(error.kind, ErrorKind::Config);
+    assert!(error.text().contains("tools.a.os"), "{error}");
+    assert!(error.text().contains("linux"), "{error}");
+}
+
+#[test]
 fn a_tool_id_written_twice_is_rejected() {
     let source = "{ \"schemaVersion\": 1, \"tools\": { \"a\": { \"request\": \"node@latest\", \"route\": \"archive\" }, \"a\": { \"request\": \"node@latest\", \"route\": \"archive\" } } }";
     let error =

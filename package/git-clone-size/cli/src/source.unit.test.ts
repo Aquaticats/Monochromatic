@@ -23,7 +23,7 @@ import {
   detectSource,
   isRemoteInput,
   parseRemoteUrl,
-} from './source.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 await describe({
   name: isRemoteInput.name,

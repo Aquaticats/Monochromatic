@@ -372,7 +372,8 @@ A malformed or unreadable lock stops the build.
 
 - `locked-rust-toolchain --build-argument` prints `RUST_TOOLCHAIN=<name>`.
 - `locked-tool-build-arguments zig` prints `ZIG_ARCHIVE_URL=<url>` and `ZIG_ARCHIVE_SHA256=<hash>` for the host's architecture;
-  `locked-tool-build-arguments cargo-about` prints `CARGO_ABOUT_VERSION=<version>`.
+  `locked-tool-build-arguments cargo-about` prints `CARGO_ABOUT_VERSION=<version>`;
+  `locked-tool-build-arguments cargo-nextest` prints `NEXTEST_VERSION=<version>`.
   A missing lock,
   an unknown tool,
   or a host architecture with no Zig archive exits 1 and says so.

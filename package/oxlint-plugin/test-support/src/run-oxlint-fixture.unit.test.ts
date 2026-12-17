@@ -47,6 +47,15 @@ const CREATE_ONCE_PROBE_PLUGIN = resolve(
 /** Text of the source every probe project holds, which no rule has any reason to report. */
 const UNFIXED_SOURCE = 'export const answer = 42;\n';
 
+/** Longest the stand-in oxlint that never finishes in time is allowed to run, in milliseconds. */
+const SLOW_STAND_IN_MS = 2_000;
+
+/** Timeout the slow stand-in must exceed so the runner kills it instead of waiting, in milliseconds. */
+const SHORT_TIMEOUT_MS = 500;
+
+/** Outer bound on the timeout case, far above both the threshold and host stalls, in milliseconds. */
+const TIMEOUT_CASE_DEADLINE_MS = 15_000;
+
 /** Disposable project holding one valid source and a config enabling the named probe rules. */
 type ProbeProject = {
   /** Absolute path of the config. */
@@ -365,6 +374,50 @@ await describe({
             expect(String(outcome.failure,),).toContain(project.sourcePath,);
             expect(String(outcome.failure,),).toContain(project.configPath,);
           },
+        },),
+        it({
+          name: 'kills an oxlint process that exceeds timeoutMs and fails naming the limit and target',
+          fn: async () => {
+            using project = probeProject(['reports-nothing',],);
+            const binDirectory = mkdtempSync(join(scratchRoot(), 'oxlint-slow-stand-in-',),);
+            using standInDirectory = {
+              [Symbol.dispose]: function removeStandInDirectory(): void {
+                rmSync(binDirectory, { recursive: true, force: true, },);
+              },
+            };
+            // A hand-written stand-in for a wedged oxlint: it prints nothing and exits 0 only after 2 s,
+            // so a runner that ignores timeoutMs waits and returns instead of killing it.
+            const standInOxlint = join(binDirectory, 'oxlint',);
+            writeFileSync(
+              standInOxlint,
+              `#!/usr/bin/env node\nsetTimeout(() => { process.exit(0); }, ${String(SLOW_STAND_IN_MS,)});\n`,
+              { mode: 0o755, },
+            );
+            const params = {
+              codePrefix: 'harness-probe(' as const,
+              configFlag: '--config' as const,
+              fixtureConfig: project.configPath,
+              target: project.sourcePath,
+              threads: 1,
+              timeoutMs: SHORT_TIMEOUT_MS,
+              environment: { PATH: `${binDirectory}:${process.env.PATH ?? ''}`, },
+            };
+            const started = Date.now();
+            let caught: unknown;
+            try {
+              await runOxlintFixture(params,);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            const elapsed = Date.now() - started;
+
+            expect(caught,).toBeInstanceOf(Error,);
+            expect(String(caught,),).toContain(`did not finish within ${String(SHORT_TIMEOUT_MS,)} ms`,);
+            expect(String(caught,),).toContain(project.sourcePath,);
+            expect(elapsed,).toBeLessThan(SLOW_STAND_IN_MS,);
+          },
+          timeout: TIMEOUT_CASE_DEADLINE_MS,
         },),
       ],
     },),

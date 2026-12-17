@@ -655,7 +655,8 @@ async function vmExec(args: readonly string[],): Promise<void> {
    */
   const target = world.machines[name];
   if ((target !== undefined) && ((target.status === 'paused') || (target.status === 'stopped'))) {
-    if (!target.spec.auto_resume) {
+    if (!target.spec
+      .auto_resume) {
       // Copied from the installed beam-client 0.2.245:
       // beta9/abstractions/vm/__init__.py:843, raised when auto_resume is off.
       process.stderr

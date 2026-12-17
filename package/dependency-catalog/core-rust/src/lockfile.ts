@@ -129,7 +129,8 @@ export function parseCargoLock(source: string,): readonly LockedPackage[] {
  ```
  */
 export function isRegistryPackage(locked: LockedPackage,): boolean {
-  return locked.source.startsWith(REGISTRY_SOURCE_PREFIX,);
+  return locked.source
+    .startsWith(REGISTRY_SOURCE_PREFIX,);
 }
 
 //endregion Parse

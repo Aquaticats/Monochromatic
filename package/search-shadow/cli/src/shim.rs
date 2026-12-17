@@ -118,6 +118,9 @@ use crate::follow_links::rewrite_following_walk_with_configuration;
 /// Imports the function that lowers the disk priority.
 use crate::priority::lower_disk_priority;
 
+/// Imports the shortcut that answers a summarized `du` total from the file system instead of a walk.
+use crate::du_total::answer_du_total;
+
 /// Imports the parts a refused start prints,
 /// and the reason they describe.
 use crate::refused_start::RefusedStart;
@@ -399,6 +402,21 @@ pub fn run_shim(
     // lowerDiskPriority(); // best effort, result ignored
     // ```
     lower_disk_priority();
+
+    // What:     `answer_du_total(name, &launch_arguments)` answers `Some(exit_code)` only for a summarized `du`
+    // total whose folder is a file system root or holds one below it;
+    // every other `du` command and every other tool answers `None` and falls through to the real tool.
+    // Why:      A `du` over the shared build folder held a run for twenty minutes while its file system already
+    // knows the size; all other commands must keep `du`'s own output and walk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = answerDuTotal(name, args);
+    // if (answer !== undefined) return answer;
+    // ```
+    if let Some(exit_code) = answer_du_total(name, &launch_arguments) {
+        return exit_code;
+    }
 
     // What:     `announcement_for(name, &launch_arguments)` answers with `Some(kind)` only when the whole argument list is
     // one version or help flag of this tool, and `!in_a_chain` keeps a shadow that a script of the family reached from

@@ -11,7 +11,7 @@ import type {
 import type { EffectClosureEdges, } from './effect-dependency-closure.ts';
 import type { ExternalOmissionRecord, } from './effect-external-omission.ts';
 import type { EffectProjectSurfaces, } from './effect-project-fingerprint.ts';
-import type { EffectSlot, } from './effect-slot-identity.ts';
+import { cloneSummaries, } from './effect-summary-clone.ts';
 import type { MutableEffectSummary, } from './effect-summary-model.ts';
 import { recordSharedStore, } from './shared-analysis-telemetry.ts';
 import {
@@ -146,87 +146,6 @@ function persistentAddress({
       ? {}
       : { cacheRootOverride: identity.cacheRootOverride, },
   };
-}
-
-/**
- Clones direct summary before fixed-point propagation mutates it.
- 
- @param summary - Cached or newly scanned direct summary.
- 
- @returns independent mutable fixed-point seed.
- */
-function cloneSummary(summary: MutableEffectSummary,): MutableEffectSummary {
-  return {
-    /* Shared rather than copied. Ownership is derived from the declaration and never
-     * mutated, so every clone can point at the same table. */
-    slots: summary.slots,
-    /* Deep, matching `opaqueProvenanceBySlot` below. A shallow copy would share
-     * each origin set with the cached summary, so any later write through one would
-     * be visible through the other, which is exactly what cloning exists to prevent. */
-    bindingOriginBySymbolId: new Map(
-      [...summary.bindingOriginBySymbolId
-        .entries(),]
-        .map(function cloneOrigins([symbolId, origins,],): [
-          number,
-          Set<EffectSlot>,
-        ] {
-          return [
-            symbolId,
-            new Set(origins,),
-          ];
-        },),
-    ),
-    directMutated: new Set(summary.directMutated,),
-    directInvoked: new Set(summary.directInvoked,),
-    directOpaque: new Set(summary.directOpaque,),
-    opaqueProvenanceBySlot: new Map(
-      [...summary.opaqueProvenanceBySlot
-        .entries(),]
-        .map(function cloneProvenance([slot, facts,],): [
-          EffectSlot,
-          Set<string>,
-        ] {
-          return [
-            slot,
-            new Set(facts,),
-          ];
-        },),
-    ),
-    mutated: new Set(summary.mutated,),
-    invoked: new Set(summary.invoked,),
-    opaque: new Set(summary.opaque,),
-    directForeignBorrowed: new Set(summary.directForeignBorrowed,),
-    directReturned: new Set(summary.directReturned,),
-    returned: new Set(summary.returned,),
-    relations: [...summary.relations,],
-    elementApplications: [...summary.elementApplications,],
-    resultApplications: [...summary.resultApplications,],
-    calls: [...summary.calls,],
-  };
-}
-
-/**
- Clones every summary in one map.
- 
- @param summaries - Cached or created summaries.
- 
- @returns independent mutable clones keyed identically.
- */
-function cloneSummaries(
-  summaries: ReadonlyMap<string, MutableEffectSummary>,
-): ReadonlyMap<string, MutableEffectSummary> {
-  return new Map(
-    [...summaries.entries(),]
-      .map(function cloneEntry([key, summary,],): [
-        string,
-        MutableEffectSummary,
-      ] {
-        return [
-          key,
-          cloneSummary(summary,),
-        ];
-      },),
-  );
 }
 
 //endregion Addressing and cloning

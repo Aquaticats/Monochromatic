@@ -102,6 +102,10 @@ const diagnostics = await runOxlintFixture({
   when true,
   a non-empty standard error fails the run with an `Error` naming the target and the captured text.
   Leave it out for fixtures whose fault injection writes to stderr on purpose.
+- `timeoutMs`:
+  longest the oxlint process may run before it is killed,
+  in milliseconds.
+  Defaults to one minute.
 
 ### Failures
 
@@ -131,6 +135,11 @@ the run throws an `Error` whose `cause` is that original failure.
 `outputFromSpawnError` builds that error,
 and it is exported so its tests can drive the failure values a real process never rejects with.
 
+When oxlint does not finish within `timeoutMs`,
+the run kills its process and throws an `Error` naming the target,
+the config and the limit,
+with the cancellation failure as `cause`.
+
 ## Probe plugins
 
 `src/harness-probe-plugin.test-fixture.ts` and `src/harness-probe-create-once-plugin.test-fixture.ts` are oxlint plugins
@@ -140,6 +149,7 @@ stays quiet,
 fails on a plugin that throws,
 fails when stderr is required empty and a rule writes there,
 applies fixes,
-and passes `environment` through.
+passes `environment` through,
+and kills an oxlint process that exceeds `timeoutMs`.
 Oxlint sets up every rule of a plugin when it loads the plugin,
 so a rule that throws in `createOnce` has a plugin of its own.
