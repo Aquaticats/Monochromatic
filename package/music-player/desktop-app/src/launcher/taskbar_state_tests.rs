@@ -344,6 +344,31 @@ fn a_seek_forward_is_sent_at_once_even_inside_the_gap() {
     );
 }
 
+/// The window receives the restored position just after Playing(false). No playback tick follows it.
+#[test]
+fn a_short_restored_position_while_paused_is_an_immediate_seek() {
+    let mut machine = TaskbarProgress::new();
+    let duration = 15.0;
+    let restored = 1.408;
+    for update in [now_playing(duration), Update::Position(0.0), Update::Playing(false)] {
+        machine.apply_update(&update, at(0));
+    }
+    assert_eq!(
+        machine.input_for(&Update::Position(restored)),
+        Some(TaskbarInput::Seek { secs: restored }),
+    );
+    machine.apply_update(&Update::Position(restored), at(0));
+    assert!(matches!(
+        machine.input_for(&Update::Position(restored)),
+        Some(TaskbarInput::Position { .. }),
+    ));
+    machine.apply_update(&Update::Playing(true), at(1));
+    assert!(matches!(
+        machine.input_for(&Update::Position(restored + 0.1)),
+        Some(TaskbarInput::Position { .. }),
+    ));
+}
+
 #[test]
 fn a_position_message_that_jumps_is_classified_as_a_seek_and_a_small_step_as_a_tick() {
     let mut machine = playing_track(100.0);
