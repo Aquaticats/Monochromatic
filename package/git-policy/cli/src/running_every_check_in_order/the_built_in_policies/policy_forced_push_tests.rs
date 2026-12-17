@@ -156,7 +156,7 @@ fn a_force_push_to_another_ref_passes() {
 fn a_deletion_of_main_is_refused_by_the_deleted_target() {
     let (outcome, notices, calls) = run(
         b"push",
-        &["push", "--delete", "origin", "main"],
+        &["--delete", "origin", "main"],
         scripted_facts(),
         Ok(deleting(&["refs/heads/main"])),
     );
@@ -169,7 +169,7 @@ fn a_deletion_of_main_is_refused_by_the_deleted_target() {
     assert_eq!(findings[0].code, FORCED_PUSH_CODE);
     let (outcome, notices, _) = run(
         b"push",
-        &["push", "--prune", "origin"],
+        &["--prune", "origin"],
         scripted_facts(),
         Ok(probed(&["refs/heads/other"])),
     );

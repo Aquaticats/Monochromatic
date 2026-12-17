@@ -226,6 +226,15 @@ fn every_force_spelling_is_refused_and_its_opt_out_passes() {
             world.bare.as_path(),
             &["update-ref", "refs/heads/main", remote_before.as_str()],
         );
+        git(
+            &fixture,
+            world.repo.as_path(),
+            &[
+                "update-ref",
+                "refs/remotes/origin/main",
+                remote_before.as_str(),
+            ],
+        );
     }
     remove(&fixture);
 }
@@ -438,13 +447,19 @@ fn other_refs_and_unforced_commands_still_pass() {
     git(
         &fixture,
         world.repo.as_path(),
-        &["branch", "other", "main"],
+        &["checkout", "--quiet", "-b", "other"],
+    );
+    git(
+        &fixture,
+        world.repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=other ahead"],
     );
     git(
         &fixture,
         world.repo.as_path(),
         &["push", "--quiet", "origin", "other"],
     );
+    git(&fixture, world.repo.as_path(), &["checkout", "--quiet", "main"]);
     let other_before: String = {
         let output: std::process::Output = git(
             &fixture,
