@@ -135,27 +135,38 @@ resolves `extends` chains,
 expands `{{vars.*}}` placeholders,
 renames task names from `:` to `.`,
 and writes one `adhoc_tool` target per expressible task,
-with an argv list, execution dependencies, and a timeout of its own.
+with an argv list,
+execution dependencies,
+and a timeout of its own.
 The timeout defaults to 900 seconds and a task `timeout` field overrides it.
-A task whose body needs shell syntax, an unsupported shell, an unresolved placeholder,
+A task whose body needs shell syntax,
+an unsupported shell,
+an unresolved placeholder,
 or a reference the graph cannot name is refused by name with its reason,
 both in the generated `BUILD` file and on standard error,
 and a task that depends on a refused task is refused with the refused task named.
-`--all --write`, repeated `--package <path> --write`,
+`--all --write`,
+repeated `--package <path> --write`,
 and `--report` select what is written or summarized;
 `task-pants-build` is the built command.
 
 The generator lives in this package because this package already reads tasks and owns
-the task graph's command, dependency and dispatch seams,
+the task graph's command,
+dependency and dispatch seams,
 including the daily update's task-chain reader,
 whereas `package/file-enforcer/core-rust` is a generic generated-file rule engine whose
-JSONC kinds express literal files, mirrors, key edits and line splits but no task body,
-`extends` chain, variable expansion or dependency graph,
+JSONC kinds express literal files,
+mirrors,
+key edits and line splits but no task body,
+`extends` chain,
+variable expansion or dependency graph,
 so putting the generator there would add a new rule kind and schema while the task
 semantics would still have to be written from scratch.
 
 `src/pants-build.unit.test.ts` controls the generator over made-up task files:
-words with spaces, quotes, newlines and dollar signs;
+words with spaces,
+quotes,
+newlines and dollar signs;
 a variable inside a variable;
 a chain through three tasks;
 a task name with several colons;
