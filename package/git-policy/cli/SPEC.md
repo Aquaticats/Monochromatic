@@ -24401,8 +24401,12 @@ so every question a claim asks is asked of the tree that is handed out.
   `git worktree prune` deletes the registration alone,
   and a registration deleted by hand leaves even less,
   so the members of that folder would otherwise keep the shape of a checkout that is gone for ever.
-  The question is asked of the repository's own `worktrees` folder and never of Git,
-  so a command whose repository has no pool pays one `read_dir` that finds nothing.
+  The question is asked of the repository's own `worktrees` folder and never of Git.
+  A command whose pool holds no `worktree-` folder pays one `read_dir` of the pool and opens no registration folder.
+  A pool whose key names its worktree's own registration folder directly is checked at that one path,
+  and the `worktrees` folder is listed only when a candidate is not found there,
+  so a name whose bytes do not decode still finds its live pool by the lossy key comparison
+  (issue 7028).
   A worktree Git is adding keeps its folder,
   because Git makes a registration before it makes the checkout,
   and a folder the wrapper did not name stays,

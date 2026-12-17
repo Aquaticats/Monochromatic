@@ -782,6 +782,36 @@ fn a_pool_of_a_worktree_git_no_longer_lists_is_removed() {
 }
 
 /// What:
+///  A worktree registration whose name does not decode keeps its pool,
+///  because the key comparison still finds its lossy name when its direct path is not there.
+/// Why:
+///   Pool folders are named by lossy text of the worktree's own Git directory,
+///  so a pool whose direct path lookup fails must ask the registration list before it removes anything;
+///  a stale or direct-only answer must never delete a live worktree's pool.
+#[test]
+fn a_lossy_worktree_name_keeps_its_pool() {
+    use std::os::unix::ffi::OsStringExt;
+    let root: PathBuf = fixture("shadow-pool-lossy-name");
+    let common: PathBuf = root.join("repo/.git");
+    let worktrees: PathBuf = common.join("worktrees");
+    std::fs::create_dir_all(worktrees.as_path()).expect("the registrations folder");
+    let mut bytes: Vec<u8> = b"bad".to_vec();
+    bytes.push(0xff);
+    let weird: OsString = OsString::from_vec(bytes);
+    std::fs::create_dir(worktrees.join(weird.as_os_str()).as_path())
+        .expect("a registration whose name does not decode");
+    let key: String = format!("worktree-{}", weird.to_string_lossy());
+    let kept: PathBuf = a_pool_folder(common.as_path(), key.as_str());
+    let removed: Vec<PathBuf> = sweep_gone_worktrees(common.as_path());
+    assert!(
+        removed.is_empty(),
+        "a lossy registration's pool must stay: {removed:?}"
+    );
+    assert!(kept.is_dir(), "the live worktree's pool stays");
+    remove(root.as_path());
+}
+
+/// What:
 ///  A member stays usable when a common directory gains an entry no commit reads.
 /// Why:
 ///  A repository with many agents collects these all the time

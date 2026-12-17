@@ -128,8 +128,11 @@ pub(crate) fn the_pool_path_is_the_wrappers_own(root: &Path) -> bool {
 ///  a registration deleted by hand and a worktree destroyed without Git all leave that folder,
 ///  and the sweep is what collects it,
 ///  so a pool left unused does not keep a copy of the repository's shape for ever.
-///  The question is asked of the repository's own `worktrees` folder and never of Git,
-///  so a command pays one `read_dir` that usually finds no pool folder at all.
+///  The question is asked of the repository's own `worktrees` folder and never of Git.
+///  A command whose pool holds no `worktree-` folder pays one `read_dir` of the pool and opens no worktree registration folder at all.
+///  A pool whose key names its worktree's own registration folder directly is checked at that one path,
+///  and the `worktrees` folder is listed only when a candidate is not found there,
+///  so a name with bytes that do not decode still reaches its live pool by the lossy key comparison.
 ///  A worktree Git is adding keeps its folder:
 ///  Git makes the registration before the checkout,
 ///  so a registration is the worktree's presence and not a leftover.
@@ -159,26 +162,48 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(root.as_path()) else {
         return Vec::new();
     };
-    // The keys of the worktrees Git lists, made with the same rule the folders were named by.
-    let mut listed: Vec<String> = Vec::new();
-    if let Ok(worktrees) = std::fs::read_dir(common_dir.join("worktrees")) {
-        for entry in worktrees.flatten() {
-            listed.push(pool_key(
-                common_dir,
-                &common_dir.join("worktrees").join(entry.file_name()),
-            ));
-        }
-    }
+    let worktrees: PathBuf = common_dir.join("worktrees");
+    // The keys of the worktrees Git lists, read only when a candidate has no registration folder at its own name.
+    // `None` before the read; `Some(None)` when the folder cannot be read for a reason other than being absent.
+    let mut listed: Option<Option<Vec<String>>> = None;
     let mut removed: Vec<PathBuf> = Vec::new();
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with(WORKTREE_KEY_PREFIX) || listed.contains(&name) {
+        let Some(key) = name.strip_prefix(WORKTREE_KEY_PREFIX) else {
             continue;
-        }
+        };
         // What the entry is, never what it is named: `file_type` answers for the entry itself and follows no link.
         match entry.file_type() {
             Ok(kind) if kind.is_dir() => {}
             _not_a_pool => continue,
+        }
+        // A name that is no entry of its own folder proves nothing; ask the lossy comparison before removing anything.
+        let named_here: bool = !key.is_empty()
+            && key != "."
+            && key != ".."
+            && std::fs::symlink_metadata(worktrees.join(key).as_path()).is_ok();
+        if !named_here {
+            let listed_now: &Option<Vec<String>> = listed.get_or_insert_with(|| {
+                return match std::fs::read_dir(worktrees.as_path()) {
+                    Ok(found) => Some(
+                        found
+                            .flatten()
+                            .map(|entry| {
+                                return pool_key(common_dir, &worktrees.join(entry.file_name()));
+                            })
+                            .collect(),
+                    ),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(Vec::new()),
+                    Err(_) => None,
+                };
+            });
+            let Some(names) = listed_now else {
+                // A folder that cannot be listed leaves its possible pool alone for the next command.
+                continue;
+            };
+            if names.iter().any(|listed_name| listed_name == &name) {
+                continue;
+            }
         }
         let folder: PathBuf = entry.path();
         match remove_tree(folder.as_path()) {
