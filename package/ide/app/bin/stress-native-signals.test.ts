@@ -18,7 +18,7 @@ void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    process.exitCode = previous;
+        process.exitCode = previous;
   
       }
     };
@@ -56,7 +56,7 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+        if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
   
       }
     };

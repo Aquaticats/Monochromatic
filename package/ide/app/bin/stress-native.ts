@@ -538,7 +538,7 @@ async function startContainer(
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
-  (await cleanUp());
+      (await cleanUp());
 
     }
   };

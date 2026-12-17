@@ -21,7 +21,7 @@ void test('an empty cache gets the runtime of the built profile and the licence 
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    rmSync(root, { recursive: true });
+        rmSync(root, { recursive: true });
   
       }
     };
@@ -47,7 +47,7 @@ void test('a missing runtime is named together with the tasks that make it', asy
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    rmSync(root, { recursive: true });
+        rmSync(root, { recursive: true });
   
       }
     };

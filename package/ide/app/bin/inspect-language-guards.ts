@@ -687,10 +687,10 @@ for (const item of selected) {
   {
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
- (await writeFile(
-    path,
-    original
-  )); 
+        (await writeFile(
+          path,
+          original
+        )); 
       }
     };
 

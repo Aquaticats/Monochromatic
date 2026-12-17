@@ -453,10 +453,10 @@ const former = replaceOne({
 {
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
- (await writeFile(
-  worker,
-  current
-)); 
+      (await writeFile(
+        worker,
+        current
+      )); 
     }
   };
 

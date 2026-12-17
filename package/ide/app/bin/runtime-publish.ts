@@ -367,7 +367,7 @@ export async function withExclusiveLock<Result>(
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    clearTimeout(waiting);
+        clearTimeout(waiting);
   
       }
     };
@@ -385,17 +385,17 @@ export async function withExclusiveLock<Result>(
 /**
      The holder may already be gone (it was killed); waiting for a close that has happened would never end.
      */
-    const alreadyGone = (holder.exitCode !== null) || (holder.signalCode !== null);
+        const alreadyGone = (holder.exitCode !== null) || (holder.signalCode !== null);
     /**
      The closed value.
      */
-    const closed = alreadyGone ? undefined : once(
-      holder,
-      'close'
-    );
-    holder.stdin
-      .end();
-    await closed;
+        const closed = alreadyGone ? undefined : once(
+          holder,
+          'close'
+        );
+        holder.stdin
+          .end();
+        await closed;
   
       }
     };

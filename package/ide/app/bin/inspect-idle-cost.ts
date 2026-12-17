@@ -930,30 +930,30 @@ async function session<Value>({
     /**
      The leftovers value.
      */
-    const leftovers = {
-      compositorProcess: host.pid,
-      application: variant.binary,
-      project
-    };
-    if (host.exitCode === null) {
-      await endSession({
-        ask: async function askValue() { return (await control({
-          socketPath,
-          line: 'quit'
-        })); },
-        exited,
-        kill: function killSignal(signal) { host.kill(signal); },
-        leftovers
-      });
-    } else {
-      await sweepSessionLeftovers(leftovers);
-    }
-    await log.close();
-    (await copyFile(
-      livePath,
-      logPath
-    ));
-    (await rm(livePath));
+        const leftovers = {
+          compositorProcess: host.pid,
+          application: variant.binary,
+          project
+        };
+        if (host.exitCode === null) {
+          await endSession({
+            ask: async function askValue() { return (await control({
+              socketPath,
+              line: 'quit'
+            })); },
+            exited,
+            kill: function killSignal(signal) { host.kill(signal); },
+            leftovers
+          });
+        } else {
+          await sweepSessionLeftovers(leftovers);
+        }
+        await log.close();
+        (await copyFile(
+          livePath,
+          logPath
+        ));
+        (await rm(livePath));
   
       }
     };
@@ -1255,13 +1255,13 @@ async function save() {
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
-  (await rm(
-    live,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+      (await rm(
+        live,
+        {
+          recursive: true,
+          force: true
+        }
+      ));
 
     }
   };

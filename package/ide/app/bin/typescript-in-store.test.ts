@@ -49,7 +49,7 @@ void test(
       using _finallyCleanup = {
         [Symbol.dispose]() {
 
-      rmSync(store, { recursive: true, force: true });
+          rmSync(store, { recursive: true, force: true });
     
         }
       };
@@ -75,7 +75,7 @@ void test(
       using _finallyCleanup = {
         [Symbol.dispose]() {
 
-      rmSync(store, { recursive: true, force: true });
+          rmSync(store, { recursive: true, force: true });
     
         }
       };
@@ -96,7 +96,7 @@ void test(
       using _finallyCleanup = {
         [Symbol.dispose]() {
 
-      rmSync(store, { recursive: true, force: true });
+          rmSync(store, { recursive: true, force: true });
     
         }
       };

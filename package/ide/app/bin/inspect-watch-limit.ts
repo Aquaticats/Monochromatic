@@ -643,39 +643,39 @@ async function save() {
   /**
    The leftovers value.
    */
-  const leftovers = {
-    compositorProcess: host.pid,
-    application: binary,
-    project
-  };
-  if (host.exitCode === null) {
-    await endSession({
-      ask: async function askValue() { return (await control({
-        socketPath,
-        line: 'quit'
-      })); },
-      exited,
-      kill: function killSignal(signal) { host.kill(signal); },
-      leftovers
-    });
-  } else {
-    await sweepSessionLeftovers(leftovers);
-  }
-  await log.close();
-  (await copyFile(
-    livePath,
-    join(
-      artifact,
-      'ide.log'
-    )
-  ));
-  (await rm(
-    live,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+      const leftovers = {
+        compositorProcess: host.pid,
+        application: binary,
+        project
+      };
+      if (host.exitCode === null) {
+        await endSession({
+          ask: async function askValue() { return (await control({
+            socketPath,
+            line: 'quit'
+          })); },
+          exited,
+          kill: function killSignal(signal) { host.kill(signal); },
+          leftovers
+        });
+      } else {
+        await sweepSessionLeftovers(leftovers);
+      }
+      await log.close();
+      (await copyFile(
+        livePath,
+        join(
+          artifact,
+          'ide.log'
+        )
+      ));
+      (await rm(
+        live,
+        {
+          recursive: true,
+          force: true
+        }
+      ));
 
     }
   };

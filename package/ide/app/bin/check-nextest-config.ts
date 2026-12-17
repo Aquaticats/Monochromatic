@@ -150,13 +150,13 @@ async function run({
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
-  (await rm(
-    scratch,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+      (await rm(
+        scratch,
+        {
+          recursive: true,
+          force: true
+        }
+      ));
 
     }
   };

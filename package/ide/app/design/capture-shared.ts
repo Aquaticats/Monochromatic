@@ -505,22 +505,22 @@ export async function captureSession(
 
     // A failed session is asked to quit first and stopped by a signal only when that does not end it; either way
     // what a signal-ended compositor leaves behind is swept before the script returns.
-    if (child.exitCode === null) {
-      await endSession({
-        ask: function askValue() { return control('quit'); },
-        exited,
-        kill: function killSignal(signal) { child.kill(signal); },
-        patienceMs: QUIT_PATIENCE_MS,
-        leftovers
-      });
-    } else {
-      await sweepSessionLeftovers(leftovers);
-    }
-    (await writeFile(
-      logPath,
-      Buffer.concat(chunks)
-        .toString()
-    ));
+        if (child.exitCode === null) {
+          await endSession({
+            ask: function askValue() { return control('quit'); },
+            exited,
+            kill: function killSignal(signal) { child.kill(signal); },
+            patienceMs: QUIT_PATIENCE_MS,
+            leftovers
+          });
+        } else {
+          await sweepSessionLeftovers(leftovers);
+        }
+        (await writeFile(
+          logPath,
+          Buffer.concat(chunks)
+            .toString()
+        ));
   
       }
     };

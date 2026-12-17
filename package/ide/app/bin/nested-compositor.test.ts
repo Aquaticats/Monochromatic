@@ -240,7 +240,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    clearTimeout(timer);
+        clearTimeout(timer);
   
       }
     };
@@ -259,8 +259,8 @@ void test('the session sweep removes the bus directory and stops the hosted appl
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
-    rmSync(session.root, { recursive: true, force: true });
+        for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+        rmSync(session.root, { recursive: true, force: true });
   
       }
     };
@@ -284,8 +284,8 @@ void test('ending a session sweeps the leftovers it leaves when a signal had to 
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
-    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
-    rmSync(session.root, { recursive: true, force: true });
+        for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+        rmSync(session.root, { recursive: true, force: true });
   
       }
     };

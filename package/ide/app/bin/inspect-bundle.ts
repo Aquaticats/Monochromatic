@@ -1239,37 +1239,37 @@ async function session({
       async [Symbol.asyncDispose]() {
 
     // A failed session is asked to quit first and stopped by a signal only when that does not end it.
-    if ((child.exitCode === null) && (child.signalCode === null)) {
+        if ((child.exitCode === null) && (child.signalCode === null)) {
 /**
        A compositor already going away may close its socket instead of replying, so the reply is bounded too.
        */
-      const asked = await Promise.race([
-        quietReply(function valueCallback() { return control('quit'); }),
-        silentFor(VALUE_2_000)
-      ]);
+          const asked = await Promise.race([
+            quietReply(function valueCallback() { return control('quit'); }),
+            silentFor(VALUE_2_000)
+          ]);
       /**
        The force value.
        */
-      const force = setTimeout(
-        function valueCallback() { child.kill('SIGKILL'); },
-        asked === 'ok' ? VALUE_5_000 : 0
-      );
-      await exited;
-      clearTimeout(force);
-    }
-    (await writeFile(
-      log,
-      output()
-    ));
+          const force = setTimeout(
+            function valueCallback() { child.kill('SIGKILL'); },
+            asked === 'ok' ? VALUE_5_000 : 0
+          );
+          await exited;
+          clearTimeout(force);
+        }
+        (await writeFile(
+          log,
+          output()
+        ));
     /**
      The left value.
      */
-    const left = await sweep({
-      compositorProcess: child.pid,
-      application,
-      project
-    });
-    if (left.length > 0) console.error(`Removed what the session left behind: ${  left.join('; ')}`);
+        const left = await sweep({
+          compositorProcess: child.pid,
+          application,
+          project
+        });
+        if (left.length > 0) console.error(`Removed what the session left behind: ${  left.join('; ')}`);
   
       }
     };

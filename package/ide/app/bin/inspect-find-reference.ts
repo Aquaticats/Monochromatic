@@ -301,7 +301,7 @@ const cases = [
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
-  (await call(['close']));
+      (await call(['close']));
 
     }
   };

@@ -118,7 +118,7 @@ void test(
       using _finallyCleanup = {
         [Symbol.dispose]() {
 
-      rmSync(directory, { recursive: true, force: true });
+          rmSync(directory, { recursive: true, force: true });
     
         }
       };
@@ -154,7 +154,7 @@ void test(
       using _finallyCleanup = {
         [Symbol.dispose]() {
 
-      rmSync(directory, { recursive: true, force: true });
+          rmSync(directory, { recursive: true, force: true });
     
         }
       };

@@ -2923,13 +2923,13 @@ for (const item of selected) {
   {
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
- for (const {
-    path,
-    original
-  } of edits) (await writeFile(
-    path,
-    original
-  )); 
+        for (const {
+          path,
+          original
+        } of edits) (await writeFile(
+          path,
+          original
+        )); 
       }
     };
 
