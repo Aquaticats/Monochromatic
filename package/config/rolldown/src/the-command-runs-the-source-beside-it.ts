@@ -170,7 +170,17 @@ function declaredCommandTargets({
         value,
       ),
     },];
-  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,))
+  if ((typeof value) !== 'object')
+    throw new Error(`${join(
+      packageDir,
+      PACKAGE_MANIFEST_FILE,
+    )} ${field} must be a string or an object`,);
+  if (value === null)
+    throw new Error(`${join(
+      packageDir,
+      PACKAGE_MANIFEST_FILE,
+    )} ${field} must be a string or an object`,);
+  if (Array.isArray(value,))
     throw new Error(`${join(
       packageDir,
       PACKAGE_MANIFEST_FILE,
@@ -190,33 +200,6 @@ function declaredCommandTargets({
         ),
       };
     },);
-}
-
-/**
- Finds the published built target paired with a source command.
-
- @param sourceCommand - command declaration from `bin`
-
- @param publishedCommands - command declarations from `publishConfig.bin`
-
- @returns absolute published target path, absent when no paired target exists
-
- @example
- ```ts
- const target = publishedTargetFor({ sourceCommand, publishedCommands });
- ```
- */
-function publishedTargetFor({
-  sourceCommand,
-  publishedCommands,
-}: {
-  readonly sourceCommand: DeclaredCommandTarget;
-  readonly publishedCommands: readonly DeclaredCommandTarget[];
-},): string | undefined {
-  return publishedCommands
-    .find(function matchesCommand(candidate,) {
-      return candidate.command === sourceCommand.command;
-    },)?.target;
 }
 
 /**
@@ -471,14 +454,18 @@ export function theCommandRunsTheSourceBesideItPlugin({
         },);
         for (const sourceCommand of commandsForChunk) {
           /**
-           Absolute built copy path `publishConfig.bin` names for this command, if any.
+           Published command declaration paired with this source command, when present.
            */
-          const publishedTarget = publishedTargetFor({
-            sourceCommand,
-            publishedCommands,
-          },);
-          if (publishedTarget === undefined)
+          const publishedCommand = publishedCommands
+            .find(function matchesCommand(candidate,) {
+              return candidate.command === sourceCommand.command;
+            },);
+          if (publishedCommand === undefined)
             continue;
+          /**
+           Absolute built copy path `publishConfig.bin` names for this command.
+           */
+          const publishedTarget = publishedCommand.target;
           /**
            Published target's path below the build output directory.
            */

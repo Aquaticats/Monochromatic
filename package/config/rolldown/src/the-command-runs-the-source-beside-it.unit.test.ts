@@ -41,15 +41,14 @@ import {
   type Plugin,
 } from 'rolldown';
 
-import { nodeConfig, perEntryNodeConfig, } from './index.node.ts';
 import {
   COMMAND_RUNS_THE_SOURCE_BESIDE_IT_MARKER,
-  theCommandRunsTheSourceBesideItPlugin,
-} from './the-command-runs-the-source-beside-it.ts';
-import {
+  nodeConfig,
+  perEntryNodeConfig,
   STALE_BUILT_COPY_MARKER,
   theCommandNamesAStaleBuiltCopyPlugin,
-} from './the-command-names-a-stale-built-copy.ts';
+  theCommandRunsTheSourceBesideItPlugin,
+} from '../dist/final/node/index.node.mjs';
 
 //region Fixtures
 

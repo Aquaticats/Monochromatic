@@ -39,8 +39,14 @@ export {
   CopiedAssetReadError,
   copiedAssetsPlugin,
 } from './copied-assets.ts';
-export { theCommandNamesAStaleBuiltCopyPlugin, } from './the-command-names-a-stale-built-copy.ts';
-export { theCommandRunsTheSourceBesideItPlugin, } from './the-command-runs-the-source-beside-it.ts';
+export {
+  STALE_BUILT_COPY_MARKER,
+  theCommandNamesAStaleBuiltCopyPlugin,
+} from './the-command-names-a-stale-built-copy.ts';
+export {
+  COMMAND_RUNS_THE_SOURCE_BESIDE_IT_MARKER,
+  theCommandRunsTheSourceBesideItPlugin,
+} from './the-command-runs-the-source-beside-it.ts';
 
 //region Internal helpers re-exported for built-artifact tests
 
