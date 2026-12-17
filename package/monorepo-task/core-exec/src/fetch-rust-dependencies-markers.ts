@@ -1,246 +1,175 @@
+/**
+ Reads the crates.io registry side of the Cargo home: its index summaries, cached tarballs and unpack markers.
+
+ A registry is only crates.io here, because Cargo names the folders it caches a registry in after that registry and a
+ lock file naming any other one cannot be checked against the one folder. The offline reader needs the registry's
+ `config.json`, one cached summary per crate whose first byte is Cargo's cache version, and the crate's `.crate`; the
+ unpacked source folder is not required, but when it exists its `.cargo-ok` marker must be present and known.
+ */
 
 import { join, } from 'node:path';
 
 import {
+  type CargoHome,
+  type RegistryIndex,
   CRATES_IO_FOLDER_PREFIXES,
   CRATES_IO_SOURCES,
-  type CargoHome,
-  type GitDatabase,
-  type RegistryIndex,
   entriesOf,
   firstByteOf,
   INDEX_CONFIG_FILE,
-  MAX_GIT_REVISION_LENGTH,
-  REGISTRY_UNPACK_MARKER,
-  REGISTRY_UNPACK_MARKER_CONTENT,
-  SPARSE_SUMMARY_FOLDER,
-  isGitRevision,
-  isHexText,
   NO_BYTE,
-  NO_INDEX,
   NO_REASON,
   NO_SOURCE,
   NO_STAT,
   NO_TEXT,
+  SPARSE_SUMMARY_FOLDER,
   statOf,
   SUMMARY_CACHE_VERSION,
   textOf,
-} from './fetch-rust-dependencies-marker-reads.ts';
+  REGISTRY_UNPACK_MARKER,
+  REGISTRY_UNPACK_MARKER_CONTENT,
+} from './fetch-rust-dependencies-lock-file.ts';
 
 /**
- What `THREE_CHAR_NAME_LENGTH` holds at this step.
+ Length at which a crate name moves to its own shard directory in the index.
  */
 const THREE_CHAR_NAME_LENGTH = 3;
 /**
- What `FOUR_CHAR_SHARD_END` holds at this step.
+ End offset of the second shard pair in a long crate name.
  */
 const FOUR_CHAR_SHARD_END = 4;
-/**
- What `TWO_CHAR_SHARD_END` holds at this step.
- */
-const TWO_CHAR_SHARD_END = 2;
-/**
- What `TWO_CHAR_NAME_LENGTH` holds at this step.
- */
-const TWO_CHAR_NAME_LENGTH = 2;
-
-export {
-  isGitPackage,
-  isRegistryPackage,
-  lockPackages,
-  NOT_A_LOCK,
-  sourceOf,
-} from './fetch-rust-dependencies-lock-file.ts';
-
-export {
-  type CargoHome,
-  type FetchDecision,
-  type GitDatabase,
-  type HoldsRevision,
-  entriesOf,
-  firstByteOf,
-  INDEX_CONFIG_FILE,
-  MAX_GIT_REVISION_LENGTH,
-  REGISTRY_UNPACK_MARKER,
-  REGISTRY_UNPACK_MARKER_CONTENT,
-  SPARSE_SUMMARY_FOLDER,
-  isGitRevision,
-  isHexText,
-  NO_INDEX,
-  NO_REASON,
-  NO_SOURCE,
-  NO_STAT,
-  NO_TEXT,
-  statOf,
-  SUMMARY_CACHE_VERSION,
-  textOf,
-} from './fetch-rust-dependencies-marker-reads.ts';
-
-//region Lock files and registry markers
 
 /**
- What `value` holds at this step.
+ Tells whether a lock source names a registry.
 
- @example
- ```ts
- const example = isRegistrySource;
- ```
+ @param source - lock-file source text
 
- @param source - The source input.
+ @returns true for a source starting `registry+`
 
- @returns The result of this step.
+ @internal
  */
 export function isRegistrySource(source: string,): boolean {
   return source.startsWith('registry+',);
 }
 
 /**
- What `value` holds at this step.
+ Tells whether a lock source names a git repository.
 
- @example
- ```ts
- const example = isGitSource;
- ```
+ @param source - lock-file source text
 
- @param source - The source input.
+ @returns true for a source starting `git+`
 
- @returns The result of this step.
+ @internal
  */
 export function isGitSource(source: string,): boolean {
   return source.startsWith('git+',);
 }
 
 /**
- What `value` holds at this step.
+ Tells whether a lock source is neither a registry nor a git repository.
 
- @example
- ```ts
- const example = isUnknownSource;
- ```
+ @param source - lock-file source text
 
- @param source - The source input.
+ @returns true when this reader has no rule for the source
 
- @returns The result of this step.
+ @internal
  */
 export function isUnknownSource(source: string,): boolean {
   return (!isRegistrySource(source,)) && (!isGitSource(source,));
 }
 
 /**
- What `value` holds at this step.
+ Tells whether a registry source is one of crates.io's two recorded spellings.
 
- @example
- ```ts
- const example = isCratesIoSource;
- ```
+ @param source - lock-file source text
 
- @param source - The source input.
+ @returns true for crates.io's git-protocol and sparse registries
 
- @returns The result of this step.
+ @internal
  */
 export function isCratesIoSource(source: string,): boolean {
   return CRATES_IO_SOURCES.has(source,);
 }
 
 /**
- What `value` holds at this step.
+ Builds a crate's path inside a registry index as Cargo shards it, lowercased.
 
- @example
- ```ts
- const example = summaryPathOf;
- ```
+ @param name - crate name
 
- @param name - The name input.
+ @returns index-relative summary path, such as `ab/cd/abcdef`
 
- @returns The result of this step.
+ @internal
  */
 export function summaryPathOf(name: string,): string {
   /**
-   What `lowercased` holds at this step.
+   Lowercased crate name, because Cargo matches index paths case-insensitively.
    */
   const lowercased = name.toLowerCase();
-  if (lowercased.length === 1)
-    return `1/${lowercased}`;
-  if (lowercased.length === TWO_CHAR_NAME_LENGTH)
-    return `2/${lowercased}`;
-  if (lowercased.length === THREE_CHAR_NAME_LENGTH)
-    return `3/${lowercased.slice(
-      0,
-      1,
-    )}/${lowercased}`;
+  if (lowercased.length === 1) return `1/${lowercased}`;
+  if (lowercased.length === 2) return `2/${lowercased}`;
+  if (lowercased.length === THREE_CHAR_NAME_LENGTH) return `3/${lowercased.slice(
+    0,
+    1,
+  )}/${lowercased}`;
   return `${lowercased.slice(
     0,
-    TWO_CHAR_SHARD_END,
+    2,
   )}/${lowercased.slice(
-    TWO_CHAR_SHARD_END,
+    2,
     FOUR_CHAR_SHARD_END,
   )}/${lowercased}`;
 }
 
 /**
- What `value` holds at this step.
+ Finds the one crates.io cache folder in the Cargo home, or reports that this reader cannot name exactly one.
 
- @example
- ```ts
- const example = onlyRegistryName;
- ```
+ @param cargoHome - absolute Cargo home
 
- @param cargoHome - The cargoHome input.
+ @returns the folder name, or the no-source marker when zero or several match
 
- @returns The result of this step.
+ @internal
  */
 export async function onlyRegistryName(cargoHome: string,): Promise<string | typeof NO_SOURCE> {
   /**
-   What `cacheRoot` holds at this step.
+   Cache folder directory entries to classify.
    */
-  const cacheRoot = join(
+  const entries = await entriesOf(join(
     cargoHome,
     'registry',
     'cache',
-  );
+  ),);
   /**
-   What `entries` holds at this step.
+   Directory names among those entries that start with a crates.io folder prefix.
    */
-  const entries = await entriesOf(cacheRoot,);
-  /**
-   What `names` holds at this step.
-   */
-  const names = await Promise.all(entries.map(async function directoryName(entry,) {
+  const cratesIoNames = (await Promise.all(entries.map(async function directoryName(entry,) {
     /**
-     What `folderStat` holds at this step.
+     Entry metadata, used to keep only directories.
      */
     const folderStat = await statOf(join(
-      cacheRoot,
+      cargoHome,
+      'registry',
+      'cache',
       entry.name,
     ),);
     return (folderStat !== NO_STAT) && folderStat.isDirectory() ? entry.name : '';
-  },),);
-  /**
-   What `cratesIoNames` holds at this step.
-   */
-  const cratesIoNames: string[] = [];
-  for (const name of names) {
-    if ((name !== '') && CRATES_IO_FOLDER_PREFIXES.some(function isCratesIo(prefix,) {
+  },),)).filter(function isCratesIo(name,) {
+    return (name !== '') && CRATES_IO_FOLDER_PREFIXES.some(function prefixMatches(prefix,) {
       return name.startsWith(prefix,);
-    },))
-      cratesIoNames.push(name,);
-  }
-  /**
-   What `anonymous` holds at this step.
-   */
-  const [only] = cratesIoNames;
-  return (cratesIoNames.length === 1) && (only !== undefined) ? only : NO_SOURCE;
+    },);
+  },);
+  return (cratesIoNames.length === 1) && (cratesIoNames[0] !== undefined) ? cratesIoNames[0] : NO_SOURCE;
 }
 
 /**
- What `value` holds at this step.
+ Reads the registry index's folder facts needed by the offline checks.
 
- @example
- ```ts
- const example = readRegistryIndex;
- ```
+ @param cargoHome - absolute Cargo home
 
- @returns The result of this step.
+ @param registryName - the one crates.io cache folder name
+
+ @returns the index paths and whether its config and sparse summary folder exist
+
+ @internal
  */
 export async function readRegistryIndex({
   cargoHome,
@@ -250,7 +179,7 @@ export async function readRegistryIndex({
   readonly registryName: string;
 },): Promise<RegistryIndex> {
   /**
-   What `indexFolder` holds at this step.
+   Folder Cargo writes for this registry's index.
    */
   const indexFolder = join(
     cargoHome,
@@ -259,37 +188,42 @@ export async function readRegistryIndex({
     registryName,
   );
   /**
-   What `summaryFolder` holds at this step.
+   Config and summary-folder stats, read together.
    */
-  const summaryFolder = join(
-    indexFolder,
-    SPARSE_SUMMARY_FOLDER,
-  );
-  /**
-   What `indexConfig` holds at this step.
-   */
-  const indexConfig = await statOf(join(
-    indexFolder,
-    INDEX_CONFIG_FILE,
-  ),);
-  /**
-   What `summaryStat` holds at this step.
-   */
-  const summaryStat = await statOf(summaryFolder,);
+  const [indexConfig, summaryStat] = await Promise.all([
+    statOf(join(
+      indexFolder,
+      INDEX_CONFIG_FILE,
+    ),),
+    statOf(join(
+      indexFolder,
+      SPARSE_SUMMARY_FOLDER,
+    ),),
+  ],);
   return {
     indexFolder,
-    summaryFolder,
+    summaryFolder: join(
+      indexFolder,
+      SPARSE_SUMMARY_FOLDER,
+    ),
     indexConfigPresent: (indexConfig !== NO_STAT) && (indexConfig.size > 0),
     sparseSummary: (summaryStat !== NO_STAT) && summaryStat.isDirectory(),
   };
 }
 
 /**
- What `value` holds at this step.
+ Tells why one crate's summary is missing from the index, or that it is present.
 
- @returns The result of this step.
+ @param index - registry index facts
+
+ @param name - crate name, for the reason text
+
+ @param summaryPath - crate's index-relative path
+
+ @returns the reason, or the present marker
+
  */
-async function sparseSummaryMissing({
+async function summaryEntryMissing({
   index,
   name,
   summaryPath,
@@ -298,53 +232,35 @@ async function sparseSummaryMissing({
   readonly name: string;
   readonly summaryPath: string;
 },): Promise<string | typeof NO_REASON> {
-  /**
-   What `cacheVersion` holds at this step.
-   */
-  const cacheVersion = await firstByteOf(join(
-    index.summaryFolder,
-    summaryPath,
-  ),);
-  if (cacheVersion === NO_BYTE)
-    return `no cached summary of ${name} in the cargo home's registry index`;
-  if (cacheVersion !== SUMMARY_CACHE_VERSION)
-    return `its cached summary of ${name} has cache version ${String(cacheVersion,)}, not ${String(SUMMARY_CACHE_VERSION,)}`;
-  return NO_REASON;
-}
-
-/**
- What `value` holds at this step.
-
- @returns The result of this step.
- */
-async function rawSummaryMissing({
-  index,
-  name,
-  summaryPath,
-}: {
-  readonly index: RegistryIndex;
-  readonly name: string;
-  readonly summaryPath: string;
-},): Promise<string | typeof NO_REASON> {
-  /**
-   What `raw` holds at this step.
-   */
-  const raw = await statOf(join(
+  if (index.sparseSummary) {
+    /**
+     Cache-format byte at the front of the sparse summary file.
+     */
+    const cacheVersion = await firstByteOf(join(
+      index.summaryFolder,
+      summaryPath,
+    ),);
+    if (cacheVersion === NO_BYTE) return `no cached summary of ${name} in the cargo home's registry index`;
+    if (cacheVersion !== SUMMARY_CACHE_VERSION)
+      return `its cached summary of ${name} has cache version ${String(cacheVersion,)}, not ${String(SUMMARY_CACHE_VERSION,)}`;
+    return NO_REASON;
+  }
+  return (await statOf(join(
     index.indexFolder,
     summaryPath,
-  ),);
-  return raw === NO_STAT ? `no cached summary of ${name} in the cargo home's registry index` : NO_REASON;
+  ),)) === NO_STAT ? `no cached summary of ${name} in the cargo home's registry index` : NO_REASON;
 }
 
 /**
- What `value` holds at this step.
+ Tells why the index cannot give the offline reader one crate's summaries, or that it can.
 
- @example
- ```ts
- const example = indexSummaryMissingFrom;
- ```
+ @param home - Cargo-home facts and this pass's memo
 
- @returns The result of this step.
+ @param name - crate name
+
+ @returns the reason, or the present marker when the index can answer
+
+ @internal
  */
 export async function indexSummaryMissingFrom({
   home,
@@ -354,38 +270,30 @@ export async function indexSummaryMissingFrom({
   readonly name: string;
 },): Promise<string | typeof NO_REASON> {
   /**
-   What `cached` holds at this step.
+   Answer already memoized for this crate in the pass.
    */
   const cached = home.summaryChecks
     .get(name,);
-  if (cached !== undefined)
-    return cached;
+  if (cached !== undefined) return cached;
   /**
-   What `anonymous` holds at this step.
+   Registry index facts, absent when the home had no single crates.io folder.
    */
-  const {index} = home;
-  if ((home.registryName === undefined) || (index === undefined))
-    return NO_REASON;
+  const { index, } = home;
+  if ((home.registryName === undefined) || (index === undefined)) return NO_REASON;
   /**
-   What `summaryPath` holds at this step.
+   Index-relative shard path of this crate's summary.
    */
   const summaryPath = summaryPathOf(name,);
   /**
-   What `missing` holds at this step.
+   Why the index cannot serve this crate, or the present marker.
    */
   const missing = !index.indexConfigPresent
     ? `no ${INDEX_CONFIG_FILE} in the cargo home's registry index`
-    : index.sparseSummary
-      ? await sparseSummaryMissing({
-        index,
-        name,
-        summaryPath,
-      },)
-      : await rawSummaryMissing({
-        index,
-        name,
-        summaryPath,
-      },);
+    : await summaryEntryMissing({
+      index,
+      name,
+      summaryPath,
+    },);
   home.summaryChecks
     .set(
     name,
@@ -395,9 +303,18 @@ export async function indexSummaryMissingFrom({
 }
 
 /**
- What `value` holds at this step.
+ Tells why one registry crate is not completely in the Cargo home, or that it is.
 
- @returns The result of this step.
+ @param cargoHome - absolute Cargo home
+
+ @param home - Cargo-home facts
+
+ @param name - crate name
+
+ @param version - locked version
+
+ @returns the reason, or the present marker
+
  */
 async function registryFilesMissing({
   cargoHome,
@@ -411,17 +328,16 @@ async function registryFilesMissing({
   readonly version: string;
 },): Promise<string | typeof NO_REASON> {
   /**
-   What `anonymous` holds at this step.
+   The one crates.io cache folder name; absent when no registry was found.
    */
-  const {registryName} = home;
-  if (registryName === undefined)
-    return NO_REASON;
+  const { registryName, } = home;
+  if (registryName === undefined) return NO_REASON;
   /**
-   What `packageName` holds at this step.
+   Crate-version stem shared by tarball and source folder names.
    */
   const packageName = `${name}-${version}`;
   /**
-   What `tarball` holds at this step.
+   Metadata of the cached `.crate` file, which offline resolution also needs even when unpacked.
    */
   const tarball = await statOf(join(
     cargoHome,
@@ -430,12 +346,10 @@ async function registryFilesMissing({
     registryName,
     `${packageName}.crate`,
   ),);
-  if (tarball === NO_STAT)
-    return `no ${packageName}.crate in the cargo home`;
-  if (tarball.size === 0)
-    return `an empty ${packageName}.crate in the cargo home`;
+  if (tarball === NO_STAT) return `no ${packageName}.crate in the cargo home`;
+  if (tarball.size === 0) return `an empty ${packageName}.crate in the cargo home`;
   /**
-   What `sourceFolder` holds at this step.
+   Unpacked source folder Cargo creates when it finishes unpacking.
    */
   const sourceFolder = join(
     cargoHome,
@@ -445,14 +359,14 @@ async function registryFilesMissing({
     packageName,
   );
   /**
-   What `marker` holds at this step.
+   Unpack completion marker text, absent when the folder is absent or unpacking.
    */
   const marker = await textOf(join(
     sourceFolder,
     REGISTRY_UNPACK_MARKER,
   ),);
   if (marker === NO_TEXT) {
-    return await statOf(sourceFolder,) === NO_STAT
+    return (await statOf(sourceFolder,)) === NO_STAT
       ? NO_REASON
       : `${packageName} is unpacking or half unpacked`;
   }
@@ -462,14 +376,19 @@ async function registryFilesMissing({
 }
 
 /**
- What `value` holds at this step.
+ Tells why one registry crate the lock file names is not in the Cargo home, or that it is present.
 
- @example
- ```ts
- const example = registryCrateMissingFrom;
- ```
+ @param cargoHome - absolute Cargo home
 
- @returns The result of this step.
+ @param home - Cargo-home facts and this pass's memo
+
+ @param name - crate name
+
+ @param version - locked version
+
+ @returns the reason, or the present marker
+
+ @internal
  */
 export async function registryCrateMissingFrom({
   cargoHome,
@@ -483,25 +402,24 @@ export async function registryCrateMissingFrom({
   readonly version: string;
 },): Promise<string | typeof NO_REASON> {
   /**
-   What `key` holds at this step.
+   Memo key distinguishing crate versions.
    */
   const key = `${name}@${version}`;
   /**
-   What `cached` holds at this step.
+   Answer already memoized for this crate version in the pass.
    */
   const cached = home.crateChecks
     .get(key,);
-  if (cached !== undefined)
-    return cached;
+  if (cached !== undefined) return cached;
   /**
-   What `summary` holds at this step.
+   Why the index summary is missing, or the present marker when it is there.
    */
   const summary = await indexSummaryMissingFrom({
     home,
     name,
   },);
   /**
-   What `missing` holds at this step.
+   Why the crate is missing, or the present marker.
    */
   const missing = summary === NO_REASON
     ? await registryFilesMissing({
@@ -518,9 +436,3 @@ export async function registryCrateMissingFrom({
     );
   return missing;
 }
-
-//endregion Lock files and registry markers
-
-//region Cargo home reads
-
-//endregion Cargo home reads

@@ -21,6 +21,7 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
+import { isLowercaseTestNamePart } from './test-name-part.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
@@ -63,7 +64,7 @@ if (other && ((!other.startsWith(realpathSync(privateRoot) + sep)) || (!existsSy
 const filter = process.env
   .usage_filter
   ?? 'refresh_latency';
-if (!/^[a-z_]+$/.test(filter)) throw new Error('filter must be a test name part of lowercase letters and underscores');
+if (!isLowercaseTestNamePart(filter)) throw new Error('filter must be a test name part of lowercase letters and underscores');
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-refresh-latency-'

@@ -16,6 +16,7 @@ import {
   listCmd,
   lsCmd,
   runCmd,
+  runCommitCmd,
   shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
@@ -94,6 +95,16 @@ export type MvmArgs =
       words: readonly string[];
     }
     | {
+      cmd: 'runCommit';
+      name?: string;
+      vcpus?: number;
+      memoryGiB?: number;
+      /**
+       Words the caller gave after `--`, read as `run` reads its own.
+       */
+      words: readonly string[];
+    }
+    | {
       cmd: 'sizes';
       image?: string;
       memoryGiB?: number;
@@ -151,6 +162,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   rmCmd,
   execCmd,
   runCmd,
+  runCommitCmd,
   sizesCmd,
   pushCmd,
   pullCmd,
