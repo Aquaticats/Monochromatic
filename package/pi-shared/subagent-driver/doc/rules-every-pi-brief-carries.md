@@ -354,7 +354,11 @@ owner quotes and incidents behind these rules:
   use `rg`,
   or take the files from `rg --files`.
   Run `oxlint --rules` in an empty folder,
-  where it prints its list at once.
+  where it prints its list at once,
+  and name one source file after `oxlint --print-config`,
+  which then prints the settings that hold here.
+  Started in a checkout without a file,
+  neither of the two ever ends.
 - Never search with `git grep` and a pattern holding `.*`;
   some tracked pages hold one twenty-million-character line.
   Use `rg`,
