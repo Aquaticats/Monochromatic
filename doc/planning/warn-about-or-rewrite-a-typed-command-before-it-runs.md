@@ -210,8 +210,13 @@ just leave this as a limitation."
 With `DownloadUser` set,
 as on the owner's machine,
 pacman downloads in a separate process that starts after the prompt,
-and whether `pv` sees that one is untested,
-because a container refused pacman's sandbox.
+which a container could not show,
+because it refused pacman's sandbox.
+With a stand-in that starts its writing process later,
+`pv` started first never showed the download,
+and `pv` started during it did.
+So a rule cannot start `pv` together with pacman,
+and a person can run `sudo pv --watchfd =pacman` in another tab once the download has begun.
 `pv` also draws lines for pacman's log and lock files.
 The owner chose,
 from runs against a copy of the package database,
