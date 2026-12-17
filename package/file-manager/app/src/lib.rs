@@ -50,6 +50,13 @@ mod layout;
 #[cfg(target_os = "macos")]
 mod mac_drag;
 /// What:
+///  owns the shell item-id lists (PIDLs) allocated for one outbound drag.
+/// Why:
+///  frees every PIDL on all return paths, including shell-call errors that
+///  leave the drag before its successful end.
+#[cfg(any(windows, test))]
+mod owned_pidl_list;
+/// What:
 ///  the directory-listing pane widget.
 /// Why:
 ///  renders a `DirectorySnapshot` as a virtualized icon+name list.
