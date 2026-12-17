@@ -75,7 +75,7 @@ use std::path::PathBuf;
 /// modeled on the `Temporal` standard of JavaScript.
 /// Its aim is that the easy way to write something is also the right one,
 /// above all with time zones.
-/// `Zoned` is a moment together with the time zone of the person.
+/// `ZonedDateTime` is a moment together with the time zone of the person.
 /// Why:
 /// The standard library gives the time of a change only as a distance from 1970,
 /// and knows neither calendar nor time zones.
@@ -85,7 +85,7 @@ use std::path::PathBuf;
 /// // Built in, so there is nothing to import:
 /// const changed: Temporal.ZonedDateTime = instant.toZonedDateTimeISO(Temporal.Now.timeZoneId());
 /// ```
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 
 /// What:
 /// A function that gives the path of the rule folder.
@@ -401,10 +401,12 @@ fn size_and_time_text(path: &Path) -> String {
     // ```ts
     // const changed = statSync(path, { bigint: true }).mtime.toTemporalInstant().toZonedDateTimeISO(zone);
     // ```
-    let changed: Result<Zoned, String> = metadata
+    let changed: Result<ZonedDateTime, String> = metadata
         .modified()
         .map_err(|error| return error.to_string())
-        .and_then(|time| return Zoned::try_from(time).map_err(|error| return error.to_string()));
+        .and_then(|time| {
+            return ZonedDateTime::try_from(time).map_err(|error| return error.to_string());
+        });
     let changed_text: String = match changed {
         Ok(time) => time.strftime("%Y-%m-%d %H:%M:%S %:z").to_string(),
         Err(error) => format!("unknown, {error}"),
