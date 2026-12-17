@@ -102,7 +102,7 @@ extends = "format:oxlint"
 
 [tasks."test:unit"]
 extends = "test:unit"
-depends = ["build:js:node"]
+depends = ["build:js:node", "build:js:client"]
 
 # The Fastly mirror's publish, in three steps that run one after another and never overlap.
 #

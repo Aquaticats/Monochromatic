@@ -43,6 +43,58 @@ function timePreposition(relation: 'at' | 'before' | 'after',): string {
 }
 
 /**
+ Joins a Catalan preposition with a rendered noun phrase, applying the mandatory
+ contractions `a + el = al`, `a + els = als`, `de + el = del` and
+ `de + els = dels`, including when the preposition is a multiword phrase ending
+ in `de` such as `abans de` or `després de`.
+ 
+ @param options - preposition and rendered noun phrase wrapped for named-parameter calls
+ 
+ @returns joined surface with any mandatory contraction applied
+ 
+ @example
+ ```ts
+ joinPrepositionAndNounPhrase({ preposition: 'a', nounPhrase: 'el gat' }); // 'al gat'
+ joinPrepositionAndNounPhrase({ preposition: 'abans de', nounPhrase: 'el gat' }); // 'abans del gat'
+ ```
+ */
+function joinPrepositionAndNounPhrase(
+  options: {
+    readonly preposition: string;
+    readonly nounPhrase: string;
+  },
+): string {
+  /**
+   Preposition and rendered noun phrase for contraction selection.
+   */
+  const {
+    preposition,
+    nounPhrase,
+  } = options;
+  /**
+   Definite article the noun phrase starts with, when it is a contractable one.
+   */
+  const article = nounPhrase.startsWith('els ',)
+    ? 'els'
+    : nounPhrase.startsWith('el ',)
+      ? 'el'
+      : undefined;
+  if (article === undefined)
+    return `${preposition} ${nounPhrase}`;
+  /**
+   Remaining noun phrase after its definite article.
+   */
+  const rest = nounPhrase.slice(`${article} `.length,);
+  if (preposition === 'a')
+    return `${article === 'el' ? 'al' : 'als'} ${rest}`;
+  if (preposition === 'de')
+    return `${article === 'el' ? 'del' : 'dels'} ${rest}`;
+  if (preposition.endsWith(' de',))
+    return `${preposition}${article === 'el' ? 'l' : 'ls'} ${rest}`;
+  return `${preposition} ${nounPhrase}`;
+}
+
+/**
  Builds a Catalan adverbial renderer that consumes already-built noun-phrase rendering.
  
  @param renderNounPhrase - noun-phrase render function
@@ -82,9 +134,16 @@ export function makeCatalanAdverbialRenderer<S extends string, N extends string,
    */
   function renderAdverbial(adv: Adverbial<S, N>,): string {
     if (adv.kind
-      === 'adverbial.location')
-      return `${locationPreposition(adv.relation,)} ${renderNounPhrase(adv.place,)}`;
-    return `${timePreposition(adv.relation,)} ${renderTimeOperand(adv.time,)}`;
+      === 'adverbial.location') {
+      return joinPrepositionAndNounPhrase({
+        preposition: locationPreposition(adv.relation,),
+        nounPhrase: renderNounPhrase(adv.place,),
+      },);
+    }
+    return joinPrepositionAndNounPhrase({
+      preposition: timePreposition(adv.relation,),
+      nounPhrase: renderTimeOperand(adv.time,),
+    },);
   }
 
   /**

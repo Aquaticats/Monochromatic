@@ -240,8 +240,7 @@ export async function createStore(config: StoreConfig = {},): Promise<Store> {
         backends.map(async function clearBackend(backend,) {
           // Map and similar backends support clear()
           if (('clear' in backend) && ((typeof backend.clear) === 'function')) {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- runtime check confirms clear is a function
-            await (backend.clear as () => unknown)();
+            await backend.clear();
           }
         },),
       );
