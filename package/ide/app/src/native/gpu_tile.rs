@@ -66,6 +66,8 @@ pub(super) use types::SLICE_LISTS_SET;
 ///  shared with the slice and the source tile:
 ///  the tile textures and what a frame is drawn into.
 use types::{
+    Outcome,
+    Placement,
     StackTexture,
     Target,
 };
