@@ -105,7 +105,7 @@ function offsetOf({
 // The worktree's own toolchain layout. This file lives at package/ide/app/bin, so the repository root is four
 // directories up.
 const repoRoot = resolve(
-  dirname(import.meta.filename),
+  import.meta.dirname,
   '../../../..'
 );
 const names = {
