@@ -283,7 +283,8 @@ async function inspect({
 
  @param entry - The entry argument.
  */
-async function note(entry: unknown): Promise< void > { results.push(entry); (await writeFile(
+async function note(entry: unknown): Promise< void > { results.push(entry);
+(await writeFile(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
 )); console.log(JSON.stringify(entry)); }

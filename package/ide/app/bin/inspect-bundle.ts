@@ -1008,7 +1008,9 @@ async function session({
     );
     connection.on(
       'data',
-      function chunkCallback(chunk) { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } }
+      function chunkCallback(chunk) { reply += chunk;
+      if (reply.includes('\n')) { connection.end();
+      resolveReply(reply.trim()); } }
     );
     connection.write(`${line  }\n`);
   }); };
