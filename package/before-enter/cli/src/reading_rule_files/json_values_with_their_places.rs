@@ -208,6 +208,8 @@ pub struct SourceMeta {
 pub struct JsonNode {
     /// Where the value starts.
     pub place: Place,
+    /// Where the first character behind the value is.
+    pub end: Place,
     /// The value.
     pub kind: NodeKind,
 }
@@ -370,7 +372,12 @@ pub fn load_source(
                         line: position.line,
                         column: position.column,
                     },
-                    message: format!("not valid .jsonc: {}", error.message),
+                    // Nothing in such a file has a name yet,
+                    // so the line is the only way to find the mistake.
+                    message: format!(
+                        "not valid .jsonc on line {}: {}",
+                        position.line, error.message
+                    ),
                 }],
             };
         }
@@ -452,6 +459,11 @@ fn convert_node(
         line: span.start.line,
         column: span.start.column,
     };
+    let end: Place = Place {
+        file: file_index,
+        line: span.end.line,
+        column: span.end.column,
+    };
     // Comments and the spelling of numbers end here,
     // because no rule depends on them.
     let kind: NodeKind = match &value.kind {
@@ -468,7 +480,10 @@ fn convert_node(
                 // The library only knows that the text is broken,
                 // and this place knows where it stands.
                 .map_err(|_| {
-                    return mistake_at(&place, String::from("string holds an unpaired surrogate"));
+                    return mistake_at(
+                        &place,
+                        format!("string on line {} holds an unpaired surrogate", place.line),
+                    );
                 })?;
             NodeKind::Text(text)
         }
@@ -518,6 +533,7 @@ fn convert_node(
     };
     return Ok(JsonNode {
         place,
+        end,
         kind,
     });
 }
@@ -555,7 +571,10 @@ fn convert_entry(
     // if (key === undefined) throw mistakeAt(keyPlace, '...');
     // ```
     let key: String = key_text(&entry.key).ok_or_else(|| {
-        return mistake_at(&key_place, String::from("key holds an unpaired surrogate"));
+        return mistake_at(
+            &key_place,
+            format!("key on line {} holds an unpaired surrogate", key_place.line),
+        );
     })?;
     let value: JsonNode = convert_node(
         &entry.value,

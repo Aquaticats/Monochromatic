@@ -554,6 +554,7 @@ fn parse_strings(
                 name_place: entry.key_place.clone(),
                 form,
                 place: entry.value.place.clone(),
+                end: entry.value.end.clone(),
                 disabled: false,
             }),
             Err(mistake) => {
@@ -568,6 +569,7 @@ fn parse_strings(
                         place: mistake.place.clone(),
                     },
                     place: entry.value.place.clone(),
+                    end: entry.value.end.clone(),
                     disabled: true,
                 });
             }
@@ -651,7 +653,12 @@ fn parse_group(
                 if group_value.is_some() {
                     mistakes.push(mistake_at(
                         &entry.key_place,
-                        String::from("group holds both \"sequence\" and \"parallel\""),
+                        // A group has no name,
+                        // so its mistakes say the line.
+                        format!(
+                            "group on line {} holds both \"sequence\" and \"parallel\"",
+                            node.place.line
+                        ),
                     ));
                     return None;
                 }
@@ -661,7 +668,10 @@ fn parse_group(
             other => {
                 mistakes.push(mistake_at(
                     &entry.key_place,
-                    format!("unknown key \"{other}\" in group"),
+                    format!(
+                        "unknown key \"{other}\" in group on line {}",
+                        node.place.line
+                    ),
                 ));
                 return None;
             }
@@ -673,7 +683,10 @@ fn parse_group(
     let NodeKind::Array(elements) = &value_node.kind else {
         mistakes.push(mistake_at(
             &value_node.place,
-            String::from("a group needs an array of rules and groups"),
+            format!(
+                "group on line {} needs an array of rules and groups",
+                node.place.line
+            ),
         ));
         return None;
     };

@@ -2,7 +2,7 @@
 //! Reads the rule files a person wrote,
 //! and keeps the line of everything in them.
 //! Why:
-//! A rule with a mistake has to be reported with its file and line while all other rules go on working.
+//! A mistake has to be reported with its file and the rule it is in while all other rules go on working.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
