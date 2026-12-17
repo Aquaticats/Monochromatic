@@ -504,11 +504,13 @@ fn fixture_holding_records_and_a_rerere_cache(
 /// What:
 ///  Plant `references` reference files under `.git/refs/heads/walked` and `worktrees` administrative folders
 ///  under `.git/worktrees`,
-///  all of which a full lock walk descends.
+///  all of which a full lock walk used to descend,
+///  each registration holding the `HEAD`, `refs/worktree`, `monochromatic-git-policy-cli/notices`,
+///  `-scratch` and `-merges` folders a real registration holds.
 /// Why:
-///  A status start must open no more of the Git directory when a repository holds many references and worktree
-///  registrations than when it holds few;
-///  planting them makes the old walk's growth countable and the new start's equal count visible.
+///  A start that needs no other worktree must open no more of the Git directory when a repository holds many
+///  references and worktree registrations than when it holds few;
+///  planting them makes the old walk's growth countable and the new start's equal count visible (issue 7028).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -529,13 +531,23 @@ fn plant_references_and_worktrees(
             .expect("a planted reference");
     }
     for number in 0..worktrees {
-        // One linked worktree's administrative folder, with the HEAD file a registration holds.
+        // One linked worktree's administrative folder, with the HEAD file and folders a registration holds.
         let admin: PathBuf = repo
             .join(".git/worktrees")
             .join(format!("worktree-{number}"));
         std::fs::create_dir_all(admin.as_path()).expect("a planted worktree folder");
         std::fs::write(admin.join("HEAD"), b"ref: refs/heads/main\n")
             .expect("a planted worktree HEAD");
+        for folder in [
+            "refs/worktree",
+            "monochromatic-git-policy-cli/notices",
+            "monochromatic-git-policy-cli/work",
+            "monochromatic-git-policy-cli-scratch",
+            "monochromatic-git-policy-cli-merges",
+        ] {
+            std::fs::create_dir_all(admin.join(folder))
+                .expect("a folder of a linked worktree registration");
+        }
     }
 }
 
@@ -932,6 +944,82 @@ fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
     assert_eq!(
         large.worktrees_opens, small.worktrees_opens,
         "a status start opens the same number of worktree registrations at both shapes"
+    );
+    // Both fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
+}
+
+/// What:
+///  `#[test] fn a_lock_taking_start_does_not_grow_with_linked_worktree_registrations` runs a command the wrapper
+///  sends through the full lock pass against a small and a large fixture,
+///  and requires the same opens of the Git directory and no open or listing of a registration.
+/// Why:
+///  Issue 7028 measured every command that runs the lock pass opening each folder under `.git/worktrees`,
+///  about 2,500 paths with 200 worktrees.
+///  A command that needs nothing of another worktree opens none of its files,
+///  so the count cannot grow with the number of registrations.
+///  The command is `git ls-files`, the read-only command the issue measured;
+///  the wrapper sends it through the full pass because it is not in the list of answers that take no lock,
+///  and the trace's own record write and record-folder listing show that the pass ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const small = tracedCounts(smallFixture, smallRepo, ['ls-files'], undefined);
+/// const large = tracedCounts(largeFixture, largeRepo, ['ls-files'], undefined);
+/// expect(large.gitOpens).toBe(small.gitOpens); expect(large.worktreesOpens).toBe(0);
+/// ```
+#[test]
+fn a_lock_taking_start_does_not_grow_with_linked_worktree_registrations() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str = "a_lock_taking_start_does_not_grow_with_linked_worktree_registrations";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The two fixtures: a small repository and one four times larger in worktree registrations.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache("worktrees-small-shape", NO_FILLER_RECORDS);
+    plant_references_and_worktrees(small_repo.as_path(), SMALL_REFERENCES, SMALL_WORKTREES);
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, NO_FILLER_RECORDS);
+    plant_references_and_worktrees(large_repo.as_path(), LARGE_REFERENCES, LARGE_WORKTREES);
+    // One read-only command the wrapper sends through the full pass, traced the way every arm of this file is.
+    let command: &[&str] = &["ls-files"];
+    let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), command, None);
+    let large: Counts = traced_counts(&large_fixture, large_repo.as_path(), command, None);
+    eprintln!(
+        "git ls-files: at {} worktrees the start opened {} paths inside the Git directory ({} under worktrees), \
+         listed worktrees {} times and listed the record folder {} times; at {} worktrees it opened {} paths inside \
+         the Git directory ({} under worktrees), listed worktrees {} times and listed the record folder {} times",
+        SMALL_WORKTREES,
+        small.git_opens,
+        small.worktrees_opens,
+        small.worktrees_listings,
+        small.record_folder_listings,
+        LARGE_WORKTREES,
+        large.git_opens,
+        large.worktrees_opens,
+        large.worktrees_listings,
+        large.record_folder_listings,
+    );
+    // Positive control: the trace saw the start's own record and its pass over the repository.
+    assert!(
+        small.record_writes > 0 && small.git_opens > 0,
+        "the traced start wrote its own record and read the Git directory"
+    );
+    for (name, counts) in [("small", &small), ("large", &large)] {
+        assert_eq!(
+            counts.worktrees_opens, 0,
+            "{name}: a command that needs no other worktree opens no registration"
+        );
+        assert_eq!(
+            counts.worktrees_listings, 0,
+            "{name}: a command that needs no other worktree lists no registration"
+        );
+    }
+    assert_eq!(
+        large.git_opens, small.git_opens,
+        "the start opens the same number of paths inside the Git directory at either count of worktrees"
     );
     // Both fixtures go, and their records with them.
     remove_settled(&small_fixture);
