@@ -19,19 +19,31 @@ Every directory still gets one `cargo fetch --locked`.
 An explicit directory list replaces discovery.
 With no list the task finds every tracked `Cargo.lock`.
 Only `--host-only` adds `--target host-tuple`.
-The lint task passes its selected directories without `--host-only`, because the closure check reads the dependencies of
-other targets too.
+The lint task passes its selected directories without `--host-only`,
+because the closure check reads the dependencies of other targets too.
 
-`mise run lint:monochromatic-lint` calls the same module from its body instead of depending on the fetch task, after
-selecting the lock directories its inputs need (`src/lint-monochromatic-lint-rust-locks.ts` and
-`src/lint-monochromatic-lint-path-walk.ts`). No path argument selects every tracked lock, because the linter walks the
-whole tree. A path selects only the `.rs` files the linter reads from it, and each file's nearest `Cargo.toml` and nearest
-`Cargo.lock` name the lock directory to ask for; paths without Rust select none, and modes that read no file (`--rules`,
-`--init`, `--print-config`, `--stdin`, help or version) or a refused command line select none.
-The selection mirrors the linter's own intake: explicit files by extension, directories under Git's ignore sources and
-the linter's `--ignore-pattern` and `--ignore-path` exclusions, and unmatched globs as globs. It does not read the
-linter's configuration ignores, so a directory whose only Rust files its configuration ignores can still ask for that
-package's lock; the closure check still skips those files and reports nothing for them.
+`mise run lint:monochromatic-lint` calls the same module from its body instead of depending on the fetch task.
+Its inputs pick the lock directories through `src/lint-monochromatic-lint-rust-locks.ts` and
+`src/lint-monochromatic-lint-path-walk.ts`.
+No path argument selects every tracked lock,
+because the linter walks the whole tree.
+A path selects only the `.rs` files the linter reads from it.
+Each file's nearest `Cargo.toml` and nearest `Cargo.lock` name the lock directory to ask for,
+so paths without Rust select none.
+Modes that read no file (`--rules`,
+`--init`,
+`--print-config`,
+`--stdin`,
+help or version),
+or a refused command line,
+also select none.
+The selection mirrors the linter's own intake:
+explicit files by extension,
+directories under Git's ignore sources and the linter's `--ignore-pattern` and `--ignore-path` exclusions,
+and unmatched globs as globs.
+It does not read the linter's configuration ignores,
+so a directory whose only Rust files its configuration ignores can still ask for that package's lock.
+The closure check still skips those files and reports nothing for them.
 Status:
 unapproved and non-final,
 written by the round of 2026-12-17,
@@ -69,6 +81,46 @@ With four fetches at once and a shared cache the median ratios across seven comp
 0.519 for all targets (0.425 to 0.551) and 0.437 for the host only (0.424 to 0.462).
 This was the widest overlap measured on those four packages.
 Neither measurement predicts a cold download or an update of the entire repository.
+
+### Lock selection measurements at 2026-12-16T23:02:47-05:00
+
+Three interleaved rounds compared `mise run lint:monochromatic-lint` on this branch with the same task at branch
+base `b5cbaa5b799`.
+Both used a disposable checkout with the same warm Cargo home and shared package target links.
+All runs used one systemd scope with `CPUQuota=300%`,
+`MemoryMax=8G` and `TasksMax=4096` while other sessions loaded the host.
+The spread below includes that host load.
+The baseline fetches all 44 tracked lock files because its dependency task runs before selection.
+The time is wall-clock seconds from `mise run`,
+with status 0 for the path cases and status 1 from pre-existing findings for the whole-repo case.
+
+- One Markdown file (`package/wg/cli-quicker-exempt/README.md`):
+  new asked for no lock file (fetch log:
+  no lock files selected;
+  nothing fetched);
+  base asked for all 44 tracked lock files (fetch log:
+  fetched 0 and left 44 of 44 alone).
+  Ratios new/base were 0.770,
+  0.663 and 0.563 (median 0.663,
+  range 0.563 to 0.770).
+- One Rust package (`package/wg/cli-quicker-exempt`):
+  new asked for 1 lock file (its own package lock),
+  base asked for all 44 tracked lock files.
+  Ratios new/base were 2.360,
+  1.758 and 0.864 (median 1.758,
+  range 0.864 to 2.360).
+  The host load reversed the expected direction in some pairs,
+  and the lock-count change is the reliable result at this cache temperature.
+- Whole repository (no path;
+  a scratch config with `rust/avoidable-closure` severity `off` so the run finished):
+  both arms asked for all 44 tracked lock files,
+  as expected because the linter walks the whole tree.
+  Ratios new/base were 0.452,
+  2.917 and 0.837 (median 0.837,
+  range 0.452 to 2.917).
+  A default-config whole-repo run reached package/ide/app's closure check and did not finish within 15 minutes under
+  the host load,
+  so no default-config whole-repo time is claimed.
 
 ## Orchestration regression tests
 
