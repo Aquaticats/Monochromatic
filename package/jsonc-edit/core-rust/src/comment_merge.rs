@@ -41,6 +41,24 @@ pub fn attach(
     if additions.is_empty() {
         return existing;
     }
+    return merge(existing, additions);
+}
+
+/// What:
+/// Joins comments to the one that is there already,
+/// in their order.
+/// Why:
+/// It stands apart from the question whether there is any comment,
+/// so that this question costs next to nothing where it is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function merge(existing: JsoncComment | undefined, additions: JsoncComment[]): JsoncComment | undefined;
+/// ```
+fn merge(
+    existing: Option<JsoncComment>,
+    additions: Vec<JsoncComment>,
+) -> Option<JsoncComment> {
     // What: `Option` is a present/absent wrapper; a mutable local receives each merge.
     // Why: We keep input order without requiring a recursive fold.
     //
