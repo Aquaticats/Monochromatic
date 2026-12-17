@@ -139,7 +139,7 @@ void test(
   }
 );
 
-test(
+void test(
   'a drawn window holds more sampled colors than a flat one',
   async () => {
     // The probe samples one pixel per row here, so each row carries its own color.

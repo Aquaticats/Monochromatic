@@ -87,13 +87,13 @@ const fourColors: readonly [number, number, number, number][] = [
 const fourColorPixel = (row: number, column: number): [number, number, number, number] =>
   fourColors[((column * 3) + (row * 5) + Math.floor(row / 2)) % fourColors.length] ?? [0, 0, 0, 255];
 
-test('a flat picture has one sampled color under every scanline filter', () => {
+void test('a flat picture has one sampled color under every scanline filter', () => {
   for (const filter of [0, 1, 2, 3, 4]) {
     assert.equal(sampledColors(png(62, 20, flatPixel, [filter])), 1, `filter ${  String(filter)}`);
   }
 });
 
-test('every scanline filter reconstructs the same sampled colors as no filter', () => {
+void test('every scanline filter reconstructs the same sampled colors as no filter', () => {
   const unfiltered = sampledColors(png(62, 20, fourColorPixel, [0]));
   assert.equal(unfiltered, fourColors.length);
   for (const filter of [1, 2, 3, 4]) {
@@ -101,13 +101,13 @@ test('every scanline filter reconstructs the same sampled colors as no filter', 
   }
 });
 
-test('an undrawn picture with mixed scanline filters stays below the drawn threshold', () => {
+void test('an undrawn picture with mixed scanline filters stays below the drawn threshold', () => {
   const picture = png(62, 20, fourColorPixel, [0, 1, 2, 3, 4]);
   assert.ok(sampledColors(picture) < MINIMUM_DRAWN_SAMPLED_COLORS);
   assert.equal(sampledColors(picture), fourColors.length);
 });
 
-test('a drawn picture exceeds the sampled-color threshold that leaves an undrawn one below it', () => {
+void test('a drawn picture exceeds the sampled-color threshold that leaves an undrawn one below it', () => {
   const drawn = png(62, 20, (row, column) => [
     ((row * 17) + (column * 3)) % 256,
     ((row * 5) + (column * 11)) % 256,
@@ -117,7 +117,7 @@ test('a drawn picture exceeds the sampled-color threshold that leaves an undrawn
   assert.ok(sampledColors(drawn) >= MINIMUM_DRAWN_SAMPLED_COLORS);
 });
 
-test('samples every spacing-th column from each row\'s own offset', () => {
+void test('samples every spacing-th column from each row\'s own offset', () => {
   const width = SAMPLE_COLUMN_SPACING + 1;
   const height = 2;
   const sampled = png(width, height, (row, column) => [(row * 100) + column, 0, 0, 255], [0]);
@@ -130,7 +130,7 @@ test('samples every spacing-th column from each row\'s own offset', () => {
   assert.equal(sampledColors(sampled), rowsWithOffset.size);
 });
 
-test('refuses bytes that are not an 8-bit RGBA PNG', () => {
+void test('refuses bytes that are not an 8-bit RGBA PNG', () => {
   assert.throws(() => sampledColors(Buffer.alloc(0)), /not a PNG/);
   assert.throws(() => sampledColors(Buffer.from('not a png at all, just bytes')), /not a PNG/);
   const notRgba = Buffer.from(png(2, 2, flatPixel, [0]));
@@ -139,7 +139,7 @@ test('refuses bytes that are not an 8-bit RGBA PNG', () => {
   assert.throws(() => sampledColors(notRgba), /not an 8-bit RGBA PNG/);
 });
 
-test('refuses unknown scanline filters and truncated pixel data', () => {
+void test('refuses unknown scanline filters and truncated pixel data', () => {
   const unknownFilterType = 5;
   const header = Buffer.alloc(13);
   header.writeUInt32BE(1, 0);
