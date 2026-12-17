@@ -12573,6 +12573,11 @@ with each word quoted for a shell when it needs quoting.
 A linked worktree keeps Git's way:
 a conflict there stays open with Git's `MERGE_HEAD`, conflict stages and markers.
 
+When the word-level second pass settles some conflicted files and leaves others in conflict,
+the parked merge commit keeps the settled files,
+standard error lists the parts the pass settled,
+and the parking line names only the files still in conflict.
+
 A second merge of the same branch into the same target while the first is parked replaces it:
 one record remains for that branch and target,
 the newer one and its side ref,

@@ -6513,6 +6513,12 @@ with the summary saying where the value is.
 A store that is there and cannot be read stops the run before Pi starts,
 with a `SecretEnvironmentUnreadableError` naming the cause and no value,
 because a run whose values this code does not know would show them to a model.
+When sops gives no answer inside `SOPS_TIMEOUT_MS`,
+the driver prints that timeout on its standard error and reads the store once more
+after the start pause,
+so a moment of disk pressure does not end the start;
+a failure that is no timeout stops at once,
+and a store still unread after the retry stops the run without starting Pi.
 A checkout with no store is not that case:
 it declares no secret environment,
 and the other sources are read as usual.
@@ -6923,7 +6929,8 @@ and the line says which of the two ended it instead.
 The ways a start can end this way,
 each with its own test:
 
-- the sops read of the checkout's store reaches `SOPS_TIMEOUT_MS`,
+- the sops read of the checkout's store reaches `SOPS_TIMEOUT_MS` on both its tries,
+  the retry following the start pause after the first timeout is printed on standard error,
   so no value of this machine's secret environment can be masked
   and Pi is never started;
 - the folder a run gives Pi for its temporary files cannot be made;

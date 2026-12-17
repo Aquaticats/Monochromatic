@@ -67,7 +67,9 @@ export { beamClone, } from './clone.ts';
 export { beamCreate, } from './create.ts';
 export { beamSizes, } from './sizes.ts';
 export {
+  accountQuotaRefusalMessage,
   beamFailureText,
+  isAccountQuotaRefusal,
   isCapacityRefusal,
   isSharedSizeRefusal,
   locationRefusal,

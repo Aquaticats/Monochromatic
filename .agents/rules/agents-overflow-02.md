@@ -82,10 +82,11 @@ necessary blocker questions to the recipient are fine.
 ### When to release
 
 RQB:
-Batch planned changes to conserve GitHub Actions compute.
+Batch planned changes before costly checks.
+Reuse valid results and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
-or when no further changes are planned for the component.
+or when the component has no planned changes.
 
 ## Architecture decisions
 

@@ -12,6 +12,10 @@
 import { join, } from 'node:path';
 import { openAnOrdinaryFile, } from './ordinary-file-opened-without-waiting.ts';
 import {
+  type StoreValuesRead,
+  readingTheStoreUntilItAnswers,
+} from './reading-a-store-until-sops-answers.ts';
+import {
   STORE_FILE_NAME,
   parseStore,
   textOfTheStore,
@@ -306,10 +310,23 @@ export async function valuesInTheCheckoutStore({
   checkoutFolder,
   environment,
   home,
+  readTheStoresValues,
+  waitForRetry,
 }: {
   readonly checkoutFolder: string;
   readonly environment: EnvironmentOfThisMachine;
   readonly home: string;
+
+  /**
+   How the store's values are read, which a test replaces to stage a reader that times out once without waiting out
+   `SOPS_TIMEOUT_MS`.
+   */
+  readonly readTheStoresValues?: () => Promise<StoreValuesRead>;
+
+  /**
+   How long to wait before a retry, which a test replaces to record the pause without waiting it out.
+   */
+  readonly waitForRetry?: (milliseconds: number) => Promise<void>;
 },): Promise<ValuesInTheCheckoutStore> {
   /**
    What the store's ciphertext names, and where it is.
@@ -329,14 +346,33 @@ export async function valuesInTheCheckoutStore({
     },);
   }
   /**
-   The store's values, read by the reader that owns the store rather than by a second copy of its rules.
+   The store's path and the names it declares, which the reader is asked for.
    */
-  const read = await valuesOfTheStore({
-    environment,
-    home,
-    storePath: found.storePath,
-    names: found.names,
-    checkoutFolder,
+  const {
+    storePath,
+    names,
+  } = found;
+  /**
+   Reads the store's values once through the reader that owns the store.
+
+   @returns the values, or why they could not be read
+   */
+  function readTheStoresValuesOnce(): Promise<StoreValuesRead> {
+    return valuesOfTheStore({
+      environment,
+      home,
+      storePath,
+      names,
+      checkoutFolder,
+    },);
+  }
+  /**
+   The store's values, or why the last attempt could not read them.
+   */
+  const read = await readingTheStoreUntilItAnswers({
+    where: `the ${STORE_FILE_NAME} of ${checkoutFolder}`,
+    readOnce: readTheStoresValues ?? readTheStoresValuesOnce,
+    ...(waitForRetry === undefined ? {} : { waitForRetry, }),
   },);
   if ('cause' in read) {
     throw new SecretEnvironmentUnreadableError({
@@ -345,8 +381,8 @@ export async function valuesInTheCheckoutStore({
     },);
   }
   return {
-    storePath: found.storePath,
-    names: found.names,
+    storePath,
+    names,
     values: read.values,
   };
 }
@@ -422,13 +458,7 @@ async function valuesOfTheStore({
   readonly storePath: string;
   readonly names: readonly string[];
   readonly checkoutFolder: string;
-},): Promise<
-  | { readonly values: readonly SecretValue[] }
-    | {
-      readonly cause: string;
-      readonly failure: unknown
-    }
-  > {
+},): Promise<StoreValuesRead> {
   try {
     /**
      What the reader answered for the names the store declares.

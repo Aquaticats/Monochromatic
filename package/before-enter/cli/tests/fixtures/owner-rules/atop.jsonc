@@ -1,0 +1,11 @@
+{
+  "rules": [
+    {
+      "name": "atop-without-sudo",
+      // "sudo atop" is the command sudo, so this matches only without it.
+      "when": "^atop(?:\\s|$)",
+      "warn": "atop cannot show disk use per process without sudo. Use: sudo atop",
+      "hold": true,
+    },
+  ],
+}

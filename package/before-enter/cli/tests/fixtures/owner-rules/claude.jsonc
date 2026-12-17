@@ -1,0 +1,19 @@
+// claude --yolo is short for --dangerously-skip-permissions.
+{
+  "strings": {
+    // One argument, quoted parts kept whole. A bare "--" is not one, so nothing after it changes.
+    "argument-with-quotes": "(?:(?:[^-\\s\"']|-[^-\\s\"']|--[^\\s\"'])(?:[^\\s\"']|\"[^\"]*\"|'[^']*')*|-|\"[^\"]*\"\\S*|'[^']*'\\S*)",
+    "claude-yolo": {
+      "concat": [
+        "^(?<before>claude(?:\\s+", { "string": "argument-with-quotes" }, ")*?\\s+)",
+        "--yolo(?<after>\\s|$)",
+      ],
+    },
+  },
+  "rules": [
+    {
+      "name": "claude-yolo",
+      "rewrite": { "replace": { "string": "claude-yolo" }, "with": "${before}--dangerously-skip-permissions${after}" },
+    },
+  ],
+}

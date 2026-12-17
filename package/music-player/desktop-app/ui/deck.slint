@@ -292,7 +292,7 @@ export component TransportDeck inherits Rectangle {
     property <length> seg-vpad: 10px;
     // Edge length of the drawn transport glyphs, on the 24 by 24 grid of the Android icons.
     property <length> icon-size: 24px;
-    // Outer horizontal inset of the seek row and the mode control, measured from the capture.
+    // Shared outside edge for the heading, clock digits and own-row mode control (D136).
     property <length> pad-x: 31px;
     // Outer vertical padding above the heading and below the mode control.
     property <length> pad-y: 16px;
@@ -374,14 +374,15 @@ export component TransportDeck inherits Rectangle {
     property <length> folder-w: root.folder == "" ? 0px : min(m-folder.preferred-width, root.width * 0.4);
     // Separator width, present only together with a folder part.
     property <length> sep-w: root.folder == "" ? 0px : m-sep.preferred-width;
-    // Horizontal inset of the title line from each deck edge, so the folder and title never touch the edges.
-    property <length> title-inset: 16px;
-    // Title part width: its full text, or the room left inside the insets after the folder part and the separator.
-    property <length> title-w: min(m-title.preferred-width, max(0px, root.width - 2 * root.title-inset - root.folder-w - root.sep-w));
+    // The heading can use the seek row's width, including the space above the clock digits.
+    property <length> title-w: min(m-title.preferred-width, max(0px, root.avail - root.folder-w - root.sep-w));
+    // Native elision happens after alignment. Fit first to keep the final ellipsis on the duration edge.
+    property <string> fitted-title: root.title-w < m-title.preferred-width
+        ? DeckLabels.fit-title(root.title, root.title-w, root.font-title, root.font-family) : root.title;
     // Width of the whole title line.
     property <length> title-line-w: root.folder-w + root.sep-w + root.title-w;
     // Left edge of the title line, which centers it in the deck and never sits closer than the inset to an edge.
-    property <length> title-line-x: max(root.title-inset, (root.width - root.title-line-w) / 2);
+    property <length> title-line-x: root.pad-x + max(0px, (root.avail - root.title-line-w) / 2);
     // Height of the title line click targets, from the deck's top edge and at least 48 px tall.
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
 
@@ -446,20 +447,21 @@ export component TransportDeck inherits Rectangle {
         y: root.pad-y;
         width: root.title-w;
         height: max(self.preferred-height, root.font-title * 1.5);
-        text: root.title;
+        text: root.fitted-title == "" ? root.title : root.fitted-title;
         font-size: root.font-title;
         font-family: root.font-family;
         font-weight: 700;
         color: Theme.on-surface;
-        horizontal-alignment: left;
+        // A cut can leave almost one glyph unused. Put it beside the slash, keeping the ellipsis on the right edge.
+        horizontal-alignment: root.folder != "" && root.title-w < m-title.preferred-width ? right : left;
         wrap: no-wrap;
         overflow: elide;
     }
     // Subtitle text under the title.
     subtitle-text := Text {
-        x: 0px;
+        x: root.pad-x;
         y: title-text.y + title-text.height;
-        width: root.width;
+        width: root.avail;
         height: max(self.preferred-height, root.font-sub * 1.33);
         text: root.subtitle;
         font-size: root.font-sub;
@@ -534,38 +536,30 @@ export component TransportDeck inherits Rectangle {
     property <length> mode-y: root.round-px(root.one-line ? root.row-y + (root.line-h - root.mode-h) / 2 : root.row-y + root.target + root.group-gap);
 
     // ---- Seek row: elapsed time, slider, total time. ----
-    // Probe for the widest clock text: three-digit minutes and two-digit seconds, measured at the current text scale.
+    // A duration fixes the number of minute places for this track. Tabular figures keep each place the same width.
+    property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
+    property <string> total-label: DeckLabels.clock(root.duration-seconds);
+    property <string> duration-face: DeckLabels.clock-face(root.total-label, root.font-family);
+    // Measure the duration as drawn, independent of the changing elapsed time.
     m-time := Text {
         opacity: 0;
         accessible-role: none;
-        text: "888:88";
+        text: root.duration-face;
         font-size: root.font-time;
         font-family: root.font-family;
         wrap: no-wrap;
     }
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
-    // Elapsed clock label in a fixed box at the inset, its text right-aligned against the slider.
+    // Keep the first visible digit at the deck inset even before a minute boundary.
     elapsed-text := Text {
         x: root.pad-x;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        text: DeckLabels.clock(root.position-seconds);
-        font-size: root.font-time;
-        font-family: root.font-family;
-        color: Theme.on-surface-variant;
-        vertical-alignment: center;
-        horizontal-alignment: right;
-        wrap: no-wrap;
-    }
-    // Total clock label in a fixed box ending at the inset, its text left-aligned against the slider.
-    total-text := Text {
-        x: root.slider-x + root.slider-w + root.control-gap;
-        y: root.seek-y;
-        width: root.time-w;
-        height: root.target;
-        text: DeckLabels.clock(root.duration-seconds);
+        accessible-role: text;
+        accessible-label: root.elapsed-label;
+        text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
         font-size: root.font-time;
         font-family: root.font-family;
         color: Theme.on-surface-variant;
@@ -573,10 +567,26 @@ export component TransportDeck inherits Rectangle {
         horizontal-alignment: left;
         wrap: no-wrap;
     }
+    // Anchor the duration to the same outside edge even if the slider has no space.
+    total-text := Text {
+        x: root.width - root.pad-x - self.width;
+        y: root.seek-y;
+        width: root.time-w;
+        height: root.target;
+        accessible-role: text;
+        accessible-label: root.total-label;
+        text: root.duration-face;
+        font-size: root.font-time;
+        font-family: root.font-family;
+        color: Theme.on-surface-variant;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+        wrap: no-wrap;
+    }
     // Left edge of the slider track, after the fixed-width elapsed label.
     property <length> slider-x: root.pad-x + root.time-w + root.control-gap;
     // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
-    property <length> slider-w: max(0px, root.width - 2 * root.pad-x - 2 * root.time-w - 2 * root.control-gap);
+    property <length> slider-w: max(0px, root.avail - 2 * root.time-w - 2 * root.control-gap);
     // Top of the slider bar, centered in the seek row.
     property <length> track-y: root.seek-y + (root.target - root.track-h) / 2;
     // Thumb center on the track. It moves between half a thumb width inside each end, so at position 0 the thumb's left edge
@@ -655,7 +665,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: slider;
         accessible-label: "Track position";
-        accessible-value: DeckLabels.clock(root.position-seconds);
+        accessible-value: root.elapsed-label;
         accessible-value-minimum: 0;
         accessible-value-maximum: root.duration-seconds;
         pointer-event(event) => {

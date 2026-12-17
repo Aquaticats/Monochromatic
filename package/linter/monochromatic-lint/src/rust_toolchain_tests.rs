@@ -16,7 +16,7 @@
 /// Import the discovery that names the compiler program.
 use super::discover_toolchain_with;
 /// Import the stand-in compiler and its call log.
-use crate::closure_stub_support::{
+use crate::closure::closure_stub_support::{
     Scenario,
     scenario,
 };
