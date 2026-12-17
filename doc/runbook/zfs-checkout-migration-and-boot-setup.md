@@ -2097,3 +2097,17 @@ sudo --non-interactive mount --make-rprivate /home/user/Monochromatic
 In the guest rehearsal the way back restored the old five unit files byte for byte,
 made the checkout and its clones private,
 and left every remaining worktree answering with its uncommitted work intact.
+
+The rehearsal ran on 2026-12-17 in a throwaway Ubuntu 24.04 guest with OpenZFS 2.4.4
+against the published `0.6.1-alpha.106` and `0.6.1-alpha.110` archives,
+and its verdict was `SAFE`.
+The four commands left the checkout and every mounted clone shared while the worktrees kept working.
+`write-boot-units --replace` as `ubuntu` exited 2 and wrote nothing,
+and as root it changed only `/etc/systemd/system/checkout-propagation.service`.
+The reboot kept the new root copy,
+the shared mounts,
+and the dirty worktree's uncommitted work,
+and a new worktree added afterwards mounted shared.
+The guest needed the source-built ZED's own zedlet folder and a user-cache pin;
+the workstation's packaged ZED reads `/etc/zfs/zed.d`
+and its cache pin is already recorded.
