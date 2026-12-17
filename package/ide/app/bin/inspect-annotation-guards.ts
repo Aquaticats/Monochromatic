@@ -149,10 +149,10 @@ function replaceOne({
 }): string {
   const start = text.indexOf(before);
   if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  before}`);
-  if (text.indexOf(
+  if (text.includes(
     before,
     start + before.length
-  ) >= 0) throw new Error(`Mutation source anchor is not unique: ${  before}`);
+  )) throw new Error(`Mutation source anchor is not unique: ${  before}`);
   return text.slice(
     0,
     start

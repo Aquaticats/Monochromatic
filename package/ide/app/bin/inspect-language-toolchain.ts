@@ -664,7 +664,7 @@ for (const item of cases) {
   if (item.name === 'toolchain-project-node-server') {
     checks.push([
       'the toolchain provides tool directories for the project',
-      /the toolchain provides tool directories for the project/.test(stderr)
+      stderr.includes('the toolchain provides tool directories for the project')
     ]);
     checks.push([
       'the Node server became ready through the toolchain',
@@ -717,7 +717,7 @@ for (const item of cases) {
     ]);
     checks.push([
       'the server falls back to PATH and its shim is not started',
-      /bash-language-server is not available: the program 'bash-language-server' for bash-language-server was not found on PATH/.test(notice)
+      notice.includes('bash-language-server is not available: the program \'bash-language-server\' for bash-language-server was not found on PATH')
     ]);
   }
   if (item.name === 'uninstalled-project') {
@@ -727,13 +727,13 @@ for (const item of cases) {
     ]);
     checks.push([
       'the server falls back to PATH',
-      /bash-language-server is not available/.test(notice)
+      notice.includes('bash-language-server is not available')
     ]);
   }
   if (item.name === 'folder-without-toolchain') {
     checks.push([
       'the notice keeps the PATH message',
-      /lua-language-server is not available: the program 'lua-language-server' for lua-language-server was not found on PATH\./.test(notice)
+      notice.includes('lua-language-server is not available: the program \'lua-language-server\' for lua-language-server was not found on PATH.')
     ]);
     checks.push([
       'the toolchain is not mentioned',
@@ -741,7 +741,7 @@ for (const item of cases) {
     ]);
     checks.push([
       'the lookup was not asked to provide anything',
-      !/the toolchain provides tool directories/.test(stderr)
+      !stderr.includes('the toolchain provides tool directories')
     ]);
   }
   if (item.name === 'hung-lookup-program') {
