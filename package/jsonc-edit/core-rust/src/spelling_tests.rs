@@ -75,3 +75,39 @@ fn a_number_has_a_value_and_a_spelling() {
     assert_eq!(long.identity(), short.identity());
     assert_ne!(long, short);
 }
+
+/// Strings are looked at several bytes at a time,
+/// and the end of a run can be anywhere in such a step.
+#[test]
+fn a_run_of_plain_characters_ends_at_the_right_byte_wherever_it_ends() {
+    for length in 0..40 {
+        for plain in ["a", "\u{e9}", "\u{7f}", "\u{1f363}"] {
+            let run: String = plain.repeat(length);
+            let says: String = format!("{run}\"{run}");
+            let escaped = JsoncText::from_token(&format!("\"{run}\\\"{run}\"")).expect("a text");
+            assert_eq!(escaped.decoded().expect("a Rust text"), says);
+            assert!(JsoncText::from_token(&format!("\"{run}\"{run}x\"")).is_err());
+            let control: String = format!("\"{run}\u{1f}{run}\"");
+            let error = JsoncText::from_token(&control).expect_err("a control character");
+            assert_eq!(error.offset, 1 + run.len(), "{plain} {length}");
+        }
+    }
+}
+
+/// A key is compared without decoding it where its length already tells,
+/// and that must never change the answer.
+#[test]
+fn a_text_is_equal_to_exactly_what_it_decodes_to() {
+    let spellings = [
+        r#""""#, r#""a""#, r#""ab""#, r#""\n""#, r#""\\n""#, r#""\\""#, r#""\u0061""#, r#""\u0061b""#,
+        r#""\u00e9""#, r#""\ud83c\udf63""#, r#""\ud800""#, "\"\u{e9}\"", "\"\u{1f363}\"",
+    ];
+    let texts = ["", "a", "ab", "\n", "\\n", "\\", "\\u0061", "\u{e9}", "\u{1f363}", "\u{fffd}"];
+    for spelling in spellings {
+        let text = JsoncText::from_token(spelling).expect("a text");
+        for other in texts {
+            let decoded_is_equal = text.decoded().is_ok_and(|decoded| return decoded == other);
+            assert_eq!(text.is(other), decoded_is_equal, "{spelling} {other:?}");
+        }
+    }
+}

@@ -71,20 +71,17 @@ pub(crate) fn find_entry_index(
     entries: &[JsoncEntry],
     key: &str,
 ) -> Option<usize> {
-    // What:     `enumerate` pairs each position with its member while iterating in source order.
-    // Why:      The last match wins, so the walk keeps the highest matching position.
+    // What: `rposition` starts at the end and gives the place of the first entry for which the small function says yes.
+    // Why: Of several entries with the same key the last one counts,
+    //      and nothing in front of it has to be looked at.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let found; entries.forEach((entry, index) => { if (entry.key.value === key) found = index; });
+    // return entries.findLastIndex((entry) => entry.key.name.is(key));
     // ```
-    let mut found: Option<usize> = None;
-    for (index, entry) in entries.iter().enumerate() {
-        if entry.key.name.is(key) {
-            found = Some(index);
-        }
-    }
-    return found;
+    return entries
+        .iter()
+        .rposition(|entry| return entry.key.name.is(key));
 }
 
 /// What:

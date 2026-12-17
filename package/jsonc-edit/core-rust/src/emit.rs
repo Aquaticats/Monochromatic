@@ -57,11 +57,24 @@ pub fn emit_jsonc_value(root: &JsoncValue) -> String {
     // ```
     let mut out = String::new();
     if let Some(comment) = &root.comment {
-        out.push_str(&leading(comment, 0));
+        leading(comment, "", &mut out);
     }
     emit_bare(root, 0, &mut out);
     return out;
 }
+
+/// What:
+/// The spaces of one level.
+/// `&str` is text that is part of the program;
+/// its sibling `String` would be made anew while the program runs.
+/// Why:
+/// Every line of a container starts with one of these for each level it is in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INDENT = '  ';
+/// ```
+const INDENT: &str = "  ";
 
 /// What:
 ///  Write only a value's syntax;
@@ -112,7 +125,7 @@ fn emit_bare(
             return;
         }
         out.push_str("[\n");
-        let pad = "  ".repeat(depth + 1);
+        let pad = INDENT.repeat(depth + 1);
         for element in elements {
             // What: A let-chain checks both comment presence and placement in one branch.
             // Why: Only multi-line comments can safely lead an array element.
@@ -124,7 +137,7 @@ fn emit_bare(
             if let Some(comment) = &element.comment
                 && !single_line(comment)
             {
-                out.push_str(&leading(comment, depth + 1));
+                leading(comment, &pad, out);
             }
             out.push_str(&pad);
             emit_bare(element, depth + 1, out);
@@ -134,11 +147,12 @@ fn emit_bare(
                 && single_line(comment)
             {
                 out.push(' ');
-                out.push_str(&trailing(comment));
+                trailing(comment, out);
             }
             out.push('\n');
         }
-        out.push_str(&"  ".repeat(depth));
+        // The closing bracket stands one level further out.
+        out.push_str(&pad[INDENT.len()..]);
         out.push(']');
         return;
     }
@@ -151,10 +165,10 @@ fn emit_bare(
             return;
         }
         out.push_str("{\n");
-        let pad = "  ".repeat(depth + 1);
+        let pad = INDENT.repeat(depth + 1);
         for entry in entries {
             if let Some(comment) = &entry.key.comment {
-                out.push_str(&leading(comment, depth + 1));
+                leading(comment, &pad, out);
             }
             out.push_str(&pad);
             out.push_str(entry.key.name.spelling());
@@ -164,7 +178,7 @@ fn emit_bare(
                 && !single_line(comment)
             {
                 out.push('\n');
-                out.push_str(&leading(comment, depth + 1));
+                leading(comment, &pad, out);
                 out.push_str(&pad);
             } else {
                 out.push(' ');
@@ -176,11 +190,12 @@ fn emit_bare(
                 && single_line(comment)
             {
                 out.push(' ');
-                out.push_str(&trailing(comment));
+                trailing(comment, out);
             }
             out.push('\n');
         }
-        out.push_str(&"  ".repeat(depth));
+        // The closing bracket stands one level further out.
+        out.push_str(&pad[INDENT.len()..]);
         out.push('}');
         return;
     }

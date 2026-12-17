@@ -251,19 +251,18 @@ impl<'a> Cursor<'a> {
         // ```ts
         // const bytes = new TextEncoder().encode(source);
         // ```
-        let bytes = self.source.as_bytes();
-        while self.offset < end {
-            let byte = bytes[self.offset];
-            if byte == b'\n' {
+        let passed = &self.source.as_bytes()[self.offset..end];
+        for byte in passed {
+            if *byte == b'\n' {
                 self.line += 1;
                 self.column = 1;
-            } else if (byte & 0b1100_0000) != 0b1000_0000 {
-                // A UTF-8 continuation byte (10xxxxxx) is the middle of a character, so only the first byte of
-                // each character adds a column.
+            } else if (*byte & 0b1100_0000) != 0b1000_0000 {
+                // A character beyond ASCII has one first byte and up to three that continue it,
+                // and only the first one counts.
                 self.column += 1;
             }
-            self.offset += 1;
         }
+        self.offset = end;
         return JsoncPosition {
             offset: self.offset,
             line: self.line,
