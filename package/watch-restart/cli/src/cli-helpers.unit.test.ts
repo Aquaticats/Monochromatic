@@ -9,7 +9,7 @@ import {
   parseKillSignal,
   parseTypeToken,
   resolveBoolPair,
-} from './cli-helpers.ts';
+} from '../dist/final/node/index.mjs';
 
 await describe({
   name: 'cli-helpers',

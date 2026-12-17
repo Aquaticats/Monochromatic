@@ -489,6 +489,22 @@ export async function startWatchRestart(
   } = { timer: NO_TIMER, };
 
   /**
+   Restarts the child once the debounce timer fires and logs a failure.
+   */
+  async function doRestart(): Promise<void> {
+    try {
+      await child.restart();
+    }
+    catch (error) {
+      /**
+       Human-readable error string used in the restart-failure log line.
+       */
+      const message = caughtValueText(error,);
+      startLogger.error(`restart failed: ${message}`,);
+    }
+  }
+
+  /**
    Resets the debounce window: a new event ties for "latest", so the
    restart fires `debounceMs` after THIS event, not the original first
    one. Timer handle is cleared before the async restart starts so a
@@ -501,18 +517,7 @@ export async function startWatchRestart(
     state.timer = setTimeout(
       function fireRestart(): void {
         state.timer = NO_TIMER;
-        void (async function doRestart(): Promise<void> {
-          try {
-            await child.restart();
-          }
-          catch (error) {
-            /**
-             Human-readable error string used in the restart-failure log line.
-             */
-            const message = caughtValueText(error,);
-            startLogger.error(`restart failed: ${message}`,);
-          }
-        })();
+        void doRestart();
       },
       debounceMs,
     );
