@@ -19,6 +19,11 @@
  stop. Every container this program starts carries a label naming the run's unit, and the launcher removes what a run left once that
  unit has ended (`containers-of-a-run-that-ended.ts`).
 
+ What keeps the cleanup alive: the service is given `KillMode=process`, because the manager's default `KillMode=control-group` kills
+ the processes `podman` leaves to finish a command (`conmon`, `fuse-overlayfs`, the network helper and the cleanup child) the moment
+ the client exits. That left a stopped container whose rootfs was gone while its record still named the merged folder, so `podman cp`
+ from it could not find a file that was there.
+
  @module
  */
 
@@ -79,6 +84,16 @@ export const CONTAINER_SERVICE_SECONDS: number = HOURS_PER_DAY * MINUTES_PER_HOU
  The label every container this program starts carries, whose value is the unit it was started for.
  */
 export const CONTAINER_LABEL_OF_A_RUN: string = 'pi-container-of';
+
+/**
+ The kill mode the manager gives a container service, so the processes `podman` leaves to finish a command are not killed as soon as
+ the client exits.
+
+ Why: the manager's default `KillMode=control-group` killed the cleanup child, `conmon`, `fuse-overlayfs` and the network helper when
+ `podman start` or `podman run` exited, leaving a stopped container with no working rootfs, and a later `podman cp` from it failed
+ with `could not be found on container`. With `process`, the cleanup finished and the container ended in the `exited` state.
+ */
+export const KILL_MODE_OF_A_CONTAINER_SERVICE: string = 'process';
 
 /**
  The names of the run's own variables a service is given.
@@ -254,6 +269,7 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
       `--unit=${request.unitName}`,
       `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
       '--property=Type=exec',
+      `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
       ...(detached ? [] : [
         '--wait',
         '--pipe',

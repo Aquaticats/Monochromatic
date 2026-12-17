@@ -2405,6 +2405,11 @@ so it outlives a stopped or a killed unit;
 the launcher removes what a run left,
 by the label its containers carry,
 once the unit has ended.
+The service carries `KillMode=process`,
+because the manager's default killed the cleanup child, `conmon`, `fuse-overlayfs` and the network helper as soon as the podman client
+exited;
+that left a stopped container whose rootfs was gone while its record still named the merged folder,
+and a later `podman cp` from it failed with `could not be found on container`.
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
 Any path property makes the unit run in a user namespace of its own that maps one uid,
