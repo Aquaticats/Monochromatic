@@ -63,6 +63,10 @@ pub fn is_of_source(
 ///  `shared:` or `master:`,
 ///  so such a copy is gone once the host unmounts the clone and is no holder that keeps it.
 ///  A private or detached copy carries neither and stays mounted in its own namespace.
+///  A copy made shared again in a group of its own carries `shared:` and does not follow:
+///  no run has met one,
+///  and nothing is lost by it,
+///  because ZFS refuses to destroy a clone that is still mounted anywhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
