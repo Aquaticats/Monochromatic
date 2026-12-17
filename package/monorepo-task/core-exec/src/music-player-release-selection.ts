@@ -16,23 +16,12 @@
  */
 
 import {
-  isDesktopLike,
-  isFamily,
-  testsOnWindows,
-} from './music-player-release-job-matchers.ts';
-import {
-  alpineTestLegs,
-  desktopLegs,
-  type DesktopLeg,
-  type MuslLeg,
-  muslLegs,
+  desktopHosts,
+  type DesktopHost,
   PLATFORMS,
   type Platform,
-  type PlatformFamily,
   platformsOf,
   releaseFilesOf,
-  type WindowsTestLeg,
-  windowsTestLegs,
 } from './music-player-release-platforms.ts';
 import {
   RELEASE_JOBS,
@@ -296,11 +285,7 @@ export const UNUSED_LEG_RUNNER = 'ubuntu-24.04';
 /**
  A leg of a job matrix, or the leg of a job whose platforms are all unselected.
  */
-export type MatrixLeg =
-  | DesktopLeg
-    | MuslLeg
-    | WindowsTestLeg
-    | { readonly runner: string };
+export type MatrixLeg = DesktopHost | { readonly runner: string };
 
 /**
  What a run builds, and why.
@@ -346,9 +331,6 @@ export type ReleasePlan = {
    */
   readonly matrices: {
     readonly desktop: readonly MatrixLeg[];
-    readonly musl: readonly MatrixLeg[];
-    readonly alpineTest: readonly MatrixLeg[];
-    readonly windowsTest: readonly MatrixLeg[];
   };
   /**
    Whether each job runs, which is the `if` condition of every job this selection decides.
@@ -582,10 +564,7 @@ export function decide(
       },),
     unclaimed: changedPaths.filter(unclaimedPath,),
     matrices: {
-      desktop: legsOrPlaceholder(desktopLegs(chosen,),),
-      musl: legsOrPlaceholder(muslLegs(chosen,),),
-      alpineTest: legsOrPlaceholder(alpineTestLegs(chosen,),),
-      windowsTest: legsOrPlaceholder(windowsTestLegs(chosen,),),
+      desktop: legsOrPlaceholder(desktopHosts(chosen,),),
     },
     jobs: Object.fromEntries(RELEASE_JOBS.map(function runsOf(job: ReleaseJob,) {
       return [

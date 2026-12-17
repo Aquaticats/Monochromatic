@@ -346,13 +346,16 @@ prefer external ones:
 work never waits for room.
 
 BG1:
-Spend tokens,
-runs,
-reviews and agents by what a change can break,
-never by habit or by its size:
-name what a step finds that a cheaper one cannot;
-none named:
-take the cheaper one.
+Conserve all resources,
+even when free to us.
+Count time,
+attention,
+energy,
+compute,
+storage,
+bandwidth and money.
+Use the cheapest step that covers the risk.
+Justify extra work by what it catches.
 
 BG2:
 Rerun,
@@ -2092,10 +2095,11 @@ necessary blocker questions to the recipient are fine.
 ### When to release
 
 RQB:
-Batch planned changes to conserve GitHub Actions compute.
+Batch planned changes before costly checks.
+Reuse valid results and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
-or when no further changes are planned for the component.
+or when the component has no planned changes.
 
 ## Architecture decisions
 

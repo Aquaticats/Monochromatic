@@ -1366,6 +1366,22 @@ await describe({
           },
         },),
         it({
+          name: 'asks nextest to show a passing test\'s output for a test action, so a control that did not run is named',
+          fn: async () => {
+            /**
+             Each action's script, keyed by the action.
+             */
+            const scripts = {
+              check: actionScriptOf({ words: cargoWordsOf({ action: 'check', },), archivePath: '/mnt/shared/subject.tar.gz', action: 'check', },),
+              test: actionScriptOf({ words: cargoWordsOf({ action: 'test', },), archivePath: '/mnt/shared/subject.tar.gz', action: 'test', },),
+              testBinary: actionScriptOf({ words: cargoWordsOf({ action: 'test-binary', },), archivePath: '/mnt/shared/subject.tar.gz', action: 'test-binary', },),
+            };
+            expect(scripts.test,).toContain('export NEXTEST_SUCCESS_OUTPUT=final',);
+            expect(scripts.testBinary,).toContain('export NEXTEST_SUCCESS_OUTPUT=final',);
+            expect(scripts.check,).not.toContain('NEXTEST_SUCCESS_OUTPUT',);
+          },
+        },),
+        it({
           name: 'samples the machine\'s own memory and stops the sampler however the action ends',
           fn: async () => {
             /**

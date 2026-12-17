@@ -444,6 +444,8 @@ export async function remoteRefsOf({
       'ls-remote',
       '--refs',
       remote,
+      'refs/heads/*',
+      'refs/tags/*',
     ],
     root,
   },);
@@ -463,66 +465,6 @@ export async function remoteRefsOf({
       shas.add(word,);
   }
   return shas;
-}
-
-/**
- Whether the remote's answered refs prove the commit is published.
-
- A remote ref at the commit proves it, and so does a remote-tracking ref or tag
- whose tip the remote still lists and which contains the commit.
-
- @param root - checkout whose remote-tracking refs are read
-
- @param remote - remote name
-
- @param commit - full commit hash
-
- @param shas - every sha the remote listed
-
- @returns whether the commit is pushed
-
- @example
- ```ts
- await isPublishedAtRemoteOf({ root: '/work', remote: 'origin', commit, shas });
- ```
- */
-export async function isPublishedAtRemoteOf({
-  root,
-  remote,
-  commit,
-  shas,
-}: {
-  readonly root: string;
-  readonly remote: string;
-  readonly commit: string;
-  readonly shas: ReadonlySet<string>;
-},): Promise<boolean> {
-  if (shas.has(commit,))
-    return true;
-  /**
-   Answer of the containing-ref query.
-   */
-  const answer = await gitQueryOf({
-    args: [
-      'for-each-ref',
-      '--contains',
-      commit,
-      '--format=%(objectname)',
-      `refs/remotes/${remote}`,
-      'refs/tags',
-    ],
-    root,
-  },);
-  if (answer.status !== 0)
-    return false;
-  return answer.stdout
-    .split('\n',)
-    .map(function trimmed(line: string,): string {
-      return line.trim();
-    },)
-    .some(function listed(sha: string,): boolean {
-      return shas.has(sha,);
-    },);
 }
 
 /**

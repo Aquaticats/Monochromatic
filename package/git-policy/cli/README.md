@@ -160,6 +160,13 @@ run the real Git unchanged.
   `git add sub/..`),
    and says how many paths it selected.
   A `git add` that names its paths starts no process for this.
+  `forced-push`,
+  where listed,
+  refuses a push that asks Git to force `main` on a remote,
+   while a forced push to another branch,
+  a deletion,
+  a tag or a dry run passes.
+  The rule does not look at deletions.
 - Commits landed by a service.
   A `git commit` is prepared in a private index,
    the content policies check the exact bytes,
@@ -5166,29 +5173,25 @@ The rule is:
   the message below where Git refuses the command or runs it itself;
   a `git checkout` and a `git switch` read theirs by the last spelling,
   as Git's own option table does.
-- A forced form reads its first positional word as the tree it writes,
-  so `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` are refused where Git itself
-  refuses them without writing anything
+- A forced form reads its first positional word the way its own Git command resolves it:
+  `checkout` and `switch` take a local branch of a name that is both a branch and a tag,
+  map a symmetric range `A...B` to the merge base Git writes,
+  and guess a local branch from a single remote-tracking ref unless `--no-guess` or
+  `checkout.guess=false` turns that off,
+  while `reset` and `read-tree` read the tag first and accept no range.
+  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form
+  writes a commit,
+  so Git refuses them before writing anything
   (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
-  measured with Git 2.56.1);
-  the words the guard must read are `HEAD`,
-  a branch name,
-  and a revision that names a commit.
-- A word that listing does not read as a tree is never read as `HEAD`'s either:
-  Git's own branch guess resolves a name only a remote-tracking ref holds,
-  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
-  writes that branch's tree while `git ls-tree topic` refuses the word
-  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
-  and `Switched to a new branch 'topic'` from the checkout).
-  The guarded form is refused there,
-  naming the word,
-  Git's own line about it,
-  and the opt-out;
-  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
+  measured with Git 2.56.1) and the guard leaves that refusal to Git.
+  A word Git resolves to no object writes no path and is left to Git's own refusal too.
   A tree whose object cannot be read,
   and a read a signal ended,
-  stop the form the same way,
+  are a failure that names the word,
   because a question Git cannot answer is never read as clean.
+  A forced `checkout` of a name only a remote-tracking ref holds is refused only while that
+  branch's tree holds an ignored or untracked entry at a path it writes,
+  and runs when nothing stands in the way.
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
@@ -6268,6 +6271,11 @@ where `<command>` is `git worktree add <path> <branch>` for a local branch
 and `git worktree add --detach <path> <ref>` for any other ref,
 quoted for a shell where needed.
 A linked worktree keeps Git's way: a conflict stays open with Git's `MERGE_HEAD` and markers.
+
+When the word-level second pass settles some conflicted files and leaves others in conflict,
+the parked merge commit keeps the settled files,
+standard error lists the parts the pass settled,
+and the parking line names only the files still in conflict.
 
 A second merge of the same branch into the same target replaces the parked one:
 one record and its side ref remain, the newer ones.
@@ -7658,6 +7666,7 @@ The keys `plugins` and `trust` are refused.
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
     "name-description": "error",
+    "forced-push": "error",
     "worktree-place": ["error", { "place": ".claude/worktrees" }],
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
@@ -7816,6 +7825,58 @@ and a configuration that does not name a policy behaves exactly as it did before
   Issue 6313;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
    "The shape of the worktree rule (issue 6313)".
+- `forced-push`:
+   default `error`,
+   no options.
+  Refuses at `pre-forward` a push that asks Git to force `main` on a remote,
+   in the repository that lists the policy,
+   and `--no-enforce-forced-push` skips the check for one command.
+  The rule does not look at deletions.
+  The finding code is `forces-main`,
+   and its one sentence names `refs/heads/main`,
+   says nothing was pushed,
+   and names the ways forward:
+   push without force,
+   push to another branch,
+   and pass the opt-out.
+  What counts as forcing:
+   any option that enables force (`-f`,
+   `--force`,
+   their prefixes and clusters),
+   `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
+   a refspec with a leading `+` and a non-empty source,
+   `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
+   and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
+   For a bare push that names no remote,
+   that remote is resolved from `branch.<name>.pushRemote`,
+   `remote.pushDefault`,
+   `branch.<name>.remote` and finally `origin`.
+  `--force-if-includes` alone is not a force spelling,
+   and `--no-force` after a force option cancels it.
+  A push already up to date still counts when the command asks to force `main`.
+  A push with no force spelling returns before any Git start,
+   and a bare push reads the configuration in process rather than starting Git;
+   a count of Git starts shows the same process count with the policy on as with it off.
+  The push's destination refs come from the manual-push dry-run probe
+   (`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send`),
+   so a bare push under every `push.default` value,
+   `remote.<name>.push`,
+   `branch.main.merge` and a branch whose upstream is `main` are judged by the refs Git itself resolves,
+   and a prefixed or aliased push is judged by the command Git will run.
+  Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
+   the repository location or configuration cannot be read),
+   rule `BKU` lets the push run unchanged and prints one notice naming the reason;
+   when Git itself refuses the dry run,
+   the wrapper adds nothing and the real push prints Git's refusal.
+  Only `refs/heads/main` is protected:
+   `maintenance`,
+   `fix/main` and `refs/tags/main` pass,
+   a plain push of `main` passes,
+   a forced push of another branch while `main` is checked out passes,
+   and `--tags` passes with or without force.
+  The policy does not reach `/usr/bin/git` or the commit service's own push;
+   it is off unless a repository lists it (issue 7009,
+   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,
@@ -9722,8 +9783,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   fetches that full commit from its anonymous public remote on the machine,
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's snapshot with one line when the remote does not answer,
-  runs the action's own cargo line
-  and ends with its exit status;
+  runs the action's own cargo line,
+  ends a test action with the names and count of the controls that reported they did not run,
+  and ends with the action's exit status;
   a `check` call also compiles the fuzz sidecar beside this package
   (`package/git-policy/cli.fuzz`) after that line,
   so a trait item or a record this crate moves leaves a round's own check red instead of a sidecar nobody can build:
@@ -9833,6 +9895,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and runs every target on that root with `--success-output=final`,
   so a control that cannot run fails the run with the filesystem it found instead of passing,
   a control that had nothing to check here names itself in the log,
+  its last lines name each control that did nothing and count them
+  (`bin/native-test-host-btrfs.ts` prints them through `notRunControlLinesFromLinesOf` in
+  `bin/native-rented-gate-summary.ts`),
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call
@@ -10606,8 +10671,14 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   one line each,
   and counts none of them as passed
   (`notRunControlLinesOf` in `bin/native-rented-gate-summary.ts`);
-  on Beam the guest kernel has no btrfs support,
-  so the preparation makes its btrfs fixture root a plain directory and the btrfs controls are among those named.
+  a machine whose kernel has no btrfs support gets btrfs from modules the preparation builds for that running release
+  from kernel.org's source with that release's configuration,
+  checked against kernel.org's `sha256sums.asc`,
+  kept under `/opt/btrfs-modules/<release>` and loaded with `insmod`,
+  so `native:rented:test` really runs the btrfs controls there;
+  when Beam changes its kernel the next preparation builds the new release's folder,
+  and a release with no source or digest stops the preparation nonzero with a sentence naming the release and the source,
+  never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,

@@ -1,0 +1,303 @@
+# before-enter
+
+EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
+
+Checks a command line typed in bash,
+zsh or fish against your own rules when you press Enter.
+A rule can warn,
+rewrite the line,
+set variables for the command,
+or ask you before the line runs.
+
+It is a nudge and not a guard:
+when the program is missing,
+fails,
+or finds a mistake in a rule,
+the line runs as you typed it.
+
+## What it looks like
+
+With the rule file in the section "Write a rule",
+this is what you see after typing `claude --yolo`:
+
+```text
+before-enter: you typed: claude --yolo
+$ claude --dangerously-skip-permissions
+```
+
+fish shows the new line first and the message below it.
+
+A rule can also ask first.
+With `"hold": true` in the same rule you see this:
+
+```text
+$ claude --yolo
+  before-enter: rule "claude-yolo" held the line
+> 1  claude --dangerously-skip-permissions   claude-yolo
+  0  claude --yolo   as you typed it
+  Enter or number run   Up/Down choose   Tab edit   Esc drop
+```
+
+- Enter runs the marked line,
+  and a number runs the line beside it.
+  0 is always what you typed.
+- The arrow keys move the mark.
+- Tab puts the marked line back at the prompt.
+  After a change it is checked again.
+- Esc and Ctrl+C drop the line.
+
+The question disappears afterwards.
+Keys that you pressed before you can have read it do not count.
+
+## Install
+
+Take the archive for your computer from the
+[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-before-enter)
+and put `before-enter` into a folder on your `PATH`.
+There are archives for Linux on x86-64 and ARM;
+those with `musl` in the name run on any distribution.
+It is not on crates.io yet.
+
+Then load the hook at the end of the start file of your shell:
+
+```sh
+# ~/.bashrc
+eval "$(before-enter init bash)"
+```
+
+```sh
+# ~/.zshrc
+eval "$(before-enter init zsh)"
+```
+
+```fish
+# ~/.config/fish/config.fish
+before-enter init fish | source
+```
+
+Load it after anything else that changes what Enter does.
+The hook keeps what Enter did before and calls it when the line may run.
+
+## Write a rule
+
+Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
+in the order of the file names.
+The files are read again at every Enter,
+so an edit counts at once.
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/claude.jsonc
+{
+  "rules": [
+    {
+      "name": "claude-yolo",
+      "when": "^claude(?:\\s|$)",
+      "rewrite": { "replace": "\\s--yolo(\\s|$)", "with": " --dangerously-skip-permissions$1" },
+    },
+  ],
+}
+```
+
+To see what your rules do with a line without running it:
+
+```sh
+echo 'claude --yolo' | before-enter explain --shell=fish
+```
+
+### The keys of a rule
+
+- `name`:
+  required,
+  and unique across all files.
+  Every warning starts with it.
+- `when`:
+  a condition.
+  A rule with a `rewrite` may leave it out and then acts wherever `replace` matches.
+- `on`:
+  `"command"` looks at each command in the line by itself and is the default.
+  `"line"` looks at the whole line.
+- `warn`:
+  text to print.
+- `hold`:
+  `true` asks before the line runs.
+- `rewrite`:
+  `replace` is a pattern,
+  and `with` is the text to put there,
+  with `$1` or `${name}` for what a group caught and `$$` for a plain dollar sign.
+- `env`:
+  variables for this command only.
+  `{ "NAME": "value" }` sets one and `{ "NAME": null }` takes one away.
+  Behind `sudo` they are written after its options.
+  Where no command is started,
+  as in `export A=1` or `sudo -e file`,
+  they are left out.
+  A variable you typed yourself stays as you typed it.
+- `notify`:
+  `true` also sends the warning through `notify-send`,
+  for commands that fill the screen.
+
+Patterns are those of the Rust `regex` library,
+which has no look-around and no backreferences.
+`not` and named rules cover most of what look-around is used for.
+End a pattern with `(?:\s|$)` and not with `\b`,
+because `^npm\b` also matches `npm-run-all`.
+
+### Conditions
+
+A condition is a pattern or one of these,
+nested as you like:
+
+- `{ "rule": "<name>" }`:
+  true when the condition of that rule is.
+- `{ "env": "<variable>" }`:
+  true when the command would see the variable.
+  `"matches"` beside it adds a pattern for the value.
+- `{ "all": [...] }`,
+  `{ "any": [...] }` and `{ "not": ... }`.
+
+### Strings with a name
+
+Parts of patterns and texts can be named once and used in every file:
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/names.jsonc
+{
+  "strings": {
+    "end-of-word": "(?:\\s|$)",
+  },
+  "rules": [
+    {
+      "name": "atop-without-sudo",
+      "when": { "concat": ["^atop", { "string": "end-of-word" }] },
+      "warn": "atop shows more when it runs with sudo.",
+      "hold": true,
+    },
+  ],
+}
+```
+
+`concat` joins its pieces exactly as written.
+A named pattern with a choice such as `npm|yarn` therefore needs its own `(?:...)`.
+
+### Groups
+
+Rules apply one after the other,
+each to the line that the one before it left.
+`{ "parallel": [...] }` lets its rules start from the same line and puts their changes together.
+When parallel rules change the same text in different ways and each of them has `"hold": true`,
+you choose between their results.
+When one of them does not hold,
+it is a mistake:
+a warning names them,
+none of the changes of their group is made,
+and you are asked about the line as you typed it.
+`{ "sequence": [...] }` makes a sequence inside a parallel group.
+
+A rule that takes a variable away puts `env` in front of the command,
+and one that sets a variable behind `sudo` writes between `sudo` and its command.
+Later rules see that,
+so `^git` no longer matches `env --unset=NAME git push`.
+Put such rules last.
+
+## Skip it
+
+`BEFORE_ENTER=off` in front of a command skips the rules for that command.
+Exporting it turns the program off for that shell.
+
+## What it does not do
+
+- Aliases,
+  variables and `!!` are seen as typed,
+  and `sudo codex` is a `sudo` command.
+- fish abbreviations and a search through the history such as Ctrl+R can pass by the rules.
+- Other keys that submit a line,
+  such as Ctrl+O in bash,
+  are not covered.
+- Taking a variable away does not work for aliases,
+  functions and commands that are part of the shell.
+- What you type at a `read` prompt is never checked.
+
+It stores which mistakes in your rule files it already told you about,
+and never what you typed.
+
+## What it costs
+
+At every Enter the shell starts this program once,
+and nothing stays running in between.
+Most of the time goes into the shell starting any program at all.
+Measured in alternation on a machine under heavy load,
+a check took this many times as long as the same hook with the smallest program there is.
+Each number is the middle of one measurement:
+
+- bash:
+  1.4 and 1.6.
+- zsh:
+  1.5 and 1.5.
+- fish:
+  1.3,
+  1.4 and 2.3.
+
+Single rounds lay mostly between 0.7 and 3.
+That was a few milliseconds for each Enter.
+
+## Write a hook
+
+`before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.
+One line end at the very end is taken off.
+
+- bash and zsh take an unfinished command line by line.
+  Their hooks send all of it so far and add `--earlier-lines=<count>`
+  for the lines at the start that the shell has taken already.
+  Commands that end in these lines are not looked at again,
+  and none of these lines changes.
+- A pasted or recalled command of several lines has no earlier lines,
+  and neither has anything in fish,
+  which hands over a command once it is whole.
+
+With `--ask` the program asks on `/dev/tty` when a rule holds the line,
+and answers when the person has decided.
+It draws below the cursor and cleans up afterwards,
+so the shell can go on as if nothing had happened.
+When part of the typed text is below the cursor,
+`--rows-below=<count>` says how many rows.
+Without `--ask` a held line runs as it was typed.
+
+The answer on standard output is:
+
+```text
+run 1
+before-enter: you typed: claude --yolo
+claude --dangerously-skip-permissions
+```
+
+- The first word is what to do with the text:
+  `run` it,
+  put it at the prompt to `edit`,
+  or `drop` the line.
+  The number is how many lines of messages follow.
+- The messages are for the person.
+- Everything behind them is the text to use,
+  which can have several lines.
+  After `drop` it is empty,
+  or only the earlier lines of an unfinished command.
+
+With any exit code but 0 the hook runs the line as it was typed.
+The exception is a program that was ended from outside
+(129,
+130,
+137 and 143):
+it may have been asking,
+so the line stays at the prompt.
+`--session` is a name for the running shell that begins with its process number;
+each mistake in a rule file is told once to each session.
+The hooks this program prints are in `src/answering_the_shell_and_the_person/`.
+
+## The source
+
+Each folder in `src/` is one step from the typed line to the answer and uses only the folders before it.
+`src/lib.rs` lists them in that order,
+and the links in a folder named `uses` show what the folder beside them needs.
+
+## License
+
+LGPL-3.0-or-later.

@@ -32,6 +32,7 @@ use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command:
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::IndexVsHead;
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
 /// Where the landing a run serves writes the step it is inside.
@@ -140,6 +141,7 @@ impl RepositoryFacts for ScriptedFacts {
     fn ignored_files_the_tree_tracks(
         &mut self,
         revision: Option<&OsStr>,
+        _form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
         self.asked.push(format!(
             "ignored-and-tracked:{}",
@@ -162,6 +164,7 @@ impl RepositoryFacts for ScriptedFacts {
     fn untracked_files_the_tree_writes(
         &mut self,
         revision: Option<&OsStr>,
+        _form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
         self.asked.push(format!(
             "untracked-at-the-tree:{}",

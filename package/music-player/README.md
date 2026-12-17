@@ -450,7 +450,7 @@ so a strip at the hinge stays empty.
 
 ## What works today
 
-Version `0.1.15` ships a Slint desktop application and a Jetpack Compose Android application.
+Version `0.1.16` ships a Slint desktop application and a Jetpack Compose Android application.
 They provide corresponding product behaviour through separate platform implementations and share true-peak metering.
 Their platform UIs,
 storage access and audio output remain native to each platform.
@@ -762,9 +762,8 @@ Windows targets `x86_64` and `aarch64` with Visual Studio's `link.exe`,
 plus a GNU `x86_64` build that needs no Microsoft toolchain,
 and uses WASAPI through cpal;
 `desktop-app/README.md` (section "Windows") has the toolchains and tasks.
-The `test-windows` job of `.github/workflows/music-player-release.yml` builds all three and runs the test suite on
-GitHub's Windows runners,
-on a release or a manual run of that workflow.
+The `music-player-windows-tests` action runs the suite on GitHub's Windows runners.
+The release workflow runs it for each selected Windows target.
 Apart from that,
 only the Linux `x86_64` build has been run by the project;
 the other desktop targets are built by CI and have not been tested by hand on their platform.
@@ -797,7 +796,7 @@ Pre-release builds are attached to the GitHub releases of
 [`Aquaticats/Monochromatic`](https://github.com/Aquaticats/Monochromatic/releases),
 because this package still lives in that repository.
 Look for a release titled `Music Player <version> (pre-release)` with a tag named `music-player-v<version>`;
-the latest one is `music-player-v0.1.15`.
+the latest one is [`music-player-v0.1.16`](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16).
 The same page lists releases of other packages.
 If it lists no Music Player release yet,
 [build from source](#build-from-source).
@@ -823,7 +822,7 @@ A release holds one file per platform and a `SHA256SUMS` file:
   Each runs on the Alpine release it was built on or newer (musl libc),
   on x86_64 or aarch64,
   and its `INSTALL.txt` and the release notes name that release
-  (3.24 for 0.1.15 and earlier);
+  (3.25 for 0.1.16 and 3.24 for 0.1.15 and earlier);
   the Linux archives above do not run on Alpine.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
@@ -845,7 +844,7 @@ No build has run on a real Android device other than that phone,
 on macOS or on Windows.
 The Alpine files have more checking than the other CI-built files,
 though not on real hardware:
-the `test-alpine` job of the release workflow runs the unit tests and a headless window and sound check
+the `music-player-alpine` action runs the unit tests and a headless window and sound check
 in Alpine containers on both architectures,
 on debug builds,
 and the release run starts each Alpine program with `--version` in an Alpine image.

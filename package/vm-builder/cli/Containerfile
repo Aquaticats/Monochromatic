@@ -104,6 +104,6 @@ RUN set -eux; \
 USER root
 
 # Bake dotfiles from package/config/dotfiles/ into the user's ~/.config/.
-# Build context is the monorepo root, so paths are relative to that.
+# The build context stages these paths in their package/config/dotfiles layout.
 COPY --chown=user:user package/config/dotfiles/odytty/ /home/user/.config/odytty/
 COPY --chown=user:user package/config/dotfiles/kdeglobals package/config/dotfiles/xdg-terminals.list /home/user/.config/
