@@ -55,7 +55,8 @@ Plan and grill record:
    page lifecycle,
    and hostile hosts;
    the V8 line-coverage projector and baseline gate live in
-   `@monochromatic-dev/fuzz-coverage-gate`, and `src/coverage-report.ts` calls
+   `@monochromatic-dev/fuzz-coverage-gate`,
+   and `src/coverage-report.ts` calls
    it with this sidecar's title and target exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;
