@@ -132,9 +132,9 @@ fn a_written_word_is_placed_inside_or_outside_the_worktree() {
         b"/".as_slice(),
         b"sub/..".as_slice(),
     ] {
-        let mut facts: GitFacts = facts_for(repo.as_path());
+        let mut directory_facts: GitFacts = facts_for(repo.as_path());
         assert!(
-            places_of_written_paths(&mut facts, vec![word.to_vec()]).is_err(),
+            places_of_written_paths(&mut directory_facts, vec![word.to_vec()]).is_err(),
             "{}",
             String::from_utf8_lossy(word)
         );
