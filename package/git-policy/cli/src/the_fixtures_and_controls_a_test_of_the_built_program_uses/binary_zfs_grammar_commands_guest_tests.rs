@@ -866,11 +866,17 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
         required(POOL_VARIABLE),
         required(SBIN_VARIABLE),
     );
+    let slot: &Path = fixture.place.slot.as_path();
+    std::fs::remove_dir_all(slot.join(".claude")).expect("the clone's untracked copy of the checkout's slots goes");
+    std::fs::remove_dir_all(slot.join("git-administered-copy")).expect("the clone's copy of the checkout's administration goes");
+    command_ok(
+        "git",
+        &["-C", shown(slot), "reset", "--hard", "--quiet"],
+    );
     let guid: DatasetGuid = fixture.guid();
     let snapshot: String = format!("{}@{OWN_SNAPSHOT}", fixture.clone);
     assert!(pool_answers(&fixture, snapshot.as_str()));
-    let stand_in: ASteamStandIn =
-        ASteamStandIn::started_while_mounted(fixture.place.slot.as_path());
+    let stand_in: ASteamStandIn = ASteamStandIn::started_while_mounted(slot);
     let before: String = the_request(&fixture);
     let (output, answered): (Output, bool) = std::thread::scope(|scope| {
         let sweeping: std::thread::ScopedJoinHandle<bool> = scope.spawn(|| {
