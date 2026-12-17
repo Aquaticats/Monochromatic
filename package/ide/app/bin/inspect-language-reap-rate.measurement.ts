@@ -84,26 +84,26 @@ const cargoHome = process.env
 /**
  The runs value.
  */
-export const runs = Number(process.env
+export const runs: number = Number(process.env
   .usage_runs
   ?? VALUE_600);
 /**
  The parallel value.
  */
-export const parallel = Number(process.env
+export const parallel: number = Number(process.env
   .usage_parallel
   ?? 16);
 /**
  The artifact value.
  */
-export const artifact = (await mkdtemp(join(
+export const artifact: string = (await mkdtemp(join(
   privateRoot,
   'ide-language-reap-rate-'
 )));
 /**
  The source value.
  */
-export const source = join(
+export const source: string = join(
   artifact,
   'package'
 );
@@ -149,7 +149,7 @@ export async function bounded({
 /**
  The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
  */
-export const tests = [
+export const tests: readonly string[] = [
   'lifecycle::shutdown::dropping_the_worker_leaves_no_child_process',
   'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'
 ];
