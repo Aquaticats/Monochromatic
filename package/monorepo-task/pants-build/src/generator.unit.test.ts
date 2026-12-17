@@ -102,7 +102,9 @@ run = ["mise run build:js:node", "node test.ts --filter 'a{b}'"]
 depends = ["build:js:node"]
 run = "node typecheck.ts"
 `,);
-  await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n',);
+  await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
+  await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
+  await writeFixtureFile(root, 'package/demo/crate-dep/mise.toml', '[tasks.build]\nrun = "cargo build"\n',);
   await writeFixtureFile(root, 'package/demo/crate/mise.toml', `
 [tasks.build]
 run = "cargo build --locked"
@@ -224,6 +226,7 @@ run = "echo a | cat"
             expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="success"/u.test(crateText,),).toBe(true,);
             expect(crateText,).toContain('HOME',);
             expect(crateText,).toContain('CARGO_HOME',);
+            expect(crateText,).toContain('../crate-dep/Cargo.toml',);
           },
         },),
         it({
