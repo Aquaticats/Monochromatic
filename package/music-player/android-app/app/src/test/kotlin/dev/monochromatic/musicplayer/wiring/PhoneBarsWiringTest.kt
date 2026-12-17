@@ -274,7 +274,8 @@ class DeckOwnRowWiringTest {
                 ) {
                     transportDeck(
                         model = TransportDeckModel(
-                            title = "",
+                            title = LONG_FOLDER,
+                            folderLabel = SHORT_FOLDER,
                             subtitle = "",
                             positionSec = 0.0,
                             durationSec = 0.0,
@@ -288,6 +289,8 @@ class DeckOwnRowWiringTest {
                             onTogglePlay = { },
                             onNext = { },
                             onSelectMode = { },
+                            onRevealFolder = { },
+                            onRevealPlaying = { },
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -302,6 +305,17 @@ class DeckOwnRowWiringTest {
         .fetchSemanticsNodes()
         .single { node -> node.layoutInfo.isPlaced }
         .boundsInRoot
+
+    @Test
+    fun theFullHeadingTextAlignsWithTheModeRowInsideTheClickTargets() {
+        renderDeck { PlaybackMode.IN_ORDER }
+        val folder = composeTestRule.onNode(hasText(SHORT_FOLDER), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val title = composeTestRule.onNode(hasText(LONG_FOLDER), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(placedBounds("Repeat track").left, folder.left.value, EDGE_SLACK_DP)
+        assertEquals(placedBounds("Shuffle all folders").right, title.right.value, EDGE_SLACK_DP)
+    }
 
     @Test
     fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
