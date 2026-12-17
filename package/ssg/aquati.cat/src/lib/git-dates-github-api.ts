@@ -59,6 +59,41 @@ type GhCommitResponse = {
 };
 
 /**
+ Sentinel for a parent entry whose shape carries no SHA.
+ */
+const NO_PARENT_SHA: unique symbol = Symbol('GitHub parent entry carries no sha',);
+
+/**
+ Minimal contents response shape this package consumes.
+ */
+type GhContentsResponse = {
+  readonly encoding?: unknown;
+  readonly content?: unknown;
+};
+
+/**
+ Sentinel for a GitHub API response that could not be read.
+ */
+const UNREADABLE_RESPONSE: unique symbol = Symbol('GitHub API response unreadable',);
+
+/**
+ Reads one parent entry's SHA from an untyped API value.
+ 
+ @param parent - one element of the API response's `parents` array
+
+ @returns the parent SHA, or {@link NO_PARENT_SHA}
+ */
+function parentShaOf(parent: unknown,): string | typeof NO_PARENT_SHA {
+  if (((typeof parent) !== 'object') || (parent === null))
+    return NO_PARENT_SHA;
+  if (!('sha' in parent))
+    return NO_PARENT_SHA;
+  if ((typeof parent.sha) !== 'string')
+    return NO_PARENT_SHA;
+  return parent.sha;
+}
+
+/**
  Resolves the repository-relative path for a file, as required by the
  GitHub REST API's `path` query parameter.
  
@@ -70,13 +105,18 @@ type GhCommitResponse = {
  
  @example
  ```ts
- const rel = await getRepoRelativePath('src/content/en/post.mdx');
+ const rel = await getRepoRelativePath({ filePath: 'src/content/en/post.mdx' });
  // → 'package/ssg/aquati.cat/src/content/en/post.mdx'
  ```
  */
 export async function getRepoRelativePath(
-  filePath: string,
-  repoDir?: string,
+  {
+    filePath,
+    repoDir,
+  }: {
+    readonly filePath: string;
+    readonly repoDir?: string;
+  },
 ): Promise<string> {
   /**
    Repository root the path is made relative to.
@@ -147,8 +187,7 @@ export async function ghApiCommitHistory(
    Trimmed JSON payload returned from `gh api --paginate --slurp`.
    */
   const raw = stdout.trim();
-  if (raw.length
-    === 0)
+  if (raw.length === 0)
     return [];
 
   /* oxlint-disable no-unsafe-type-assertion -- `gh api` JSON output is untyped; GhCommitResponse mirrors the documented GitHub REST commits response and is read structurally below. */
@@ -170,27 +209,37 @@ export async function ghApiCommitHistory(
       const authorDate = entry.commit
         ?.author
         ?.date;
-      if (typeof authorDate !== 'string')
+      if ((typeof authorDate) !== 'string')
         continue;
       /**
-       Parent hashes the API listed for this commit.
+       Untyped parent entries from the response, narrowed before reading.
        */
-      const parents = Array.isArray(entry.parents,)
+      const rawParents: readonly unknown[] = Array.isArray(entry.parents,)
         ? entry.parents
-          .map(function parentSha(parent,) {
-            return (typeof parent === 'object') && (parent !== null) && ('sha' in parent) && (typeof parent.sha === 'string')
-              ? parent.sha
-              : undefined;
-          },)
-          .filter(function hasSha(sha,): sha is string {
-            return sha !== undefined;
-          },)
         : [];
-      commits.push({
-        ...(typeof entry.sha === 'string' ? { sha: entry.sha, } : {}),
-        authorDate,
-        parents,
-      },);
+      /**
+       Parent SHAs the response listed.
+       */
+      const parents = rawParents
+        .map(function readParent(parent,) {
+          return parentShaOf(parent,);
+        },)
+        .filter(function hasParentSha(sha,): sha is string {
+          return sha !== NO_PARENT_SHA;
+        },);
+      if ((typeof entry.sha) === 'string') {
+        commits.push({
+          sha: entry.sha,
+          authorDate,
+          parents,
+        },);
+      }
+      else {
+        commits.push({
+          authorDate,
+          parents,
+        },);
+      }
     }
   }
   return commits;
@@ -240,6 +289,71 @@ export async function ghApiFirstCommitDate(
 }
 
 /**
+ Reads the stdout of one gh contents request, reporting absence instead of
+ throwing when GitHub has no file at that commit.
+ 
+ @param argument - API path argument including the encoded ref
+
+ @returns stdout text, or {@link ABSENT}
+ */
+async function ghContentsStdout(argument: string,): Promise<string | typeof ABSENT> {
+  try {
+    /**
+     Captured stdout of the contents request.
+     */
+    const { stdout, } = await runCapture({
+      cmd: 'gh',
+      args: [
+        'api',
+        argument,
+      ],
+    },);
+    return stdout;
+  }
+  catch (error) {
+    tagged({
+      tag: ghContentsStdout.name,
+      l: logger,
+    },)
+      .debug(`gh api contents could not read ${argument}; treating as absent (${String(error,)})`,);
+    return ABSENT;
+  }
+}
+
+/**
+ Parses a contents API JSON response into its encoding and content fields.
+ 
+ @param raw - trimmed JSON payload
+
+ @param context - request description used in the debug message
+
+ @returns parsed response, or {@link UNREADABLE_RESPONSE}
+ */
+function parseContentsResponse(
+  {
+    raw,
+    context,
+  }: {
+    readonly raw: string;
+    readonly context: string;
+  },
+): GhContentsResponse | typeof UNREADABLE_RESPONSE {
+  try {
+    /* oxlint-disable no-unsafe-type-assertion -- `gh api` JSON output is untyped; the contents response fields are checked structurally by the caller. */
+    return JSON.parse(raw,) as GhContentsResponse;
+    /* oxlint-enable no-unsafe-type-assertion */
+  }
+  catch (error) {
+    tagged({
+      tag: parseContentsResponse.name,
+      l: logger,
+    },)
+      .debug(`gh api contents returned unreadable JSON for ${context}; treating as absent (${String(error,)})`,);
+    return UNREADABLE_RESPONSE;
+  }
+}
+
+/**
  Fetches one file's text at a commit through the GitHub contents API, decoding
  the base64 JSON form the API answers with.
  
@@ -281,30 +395,16 @@ export async function ghApiFileTextAtCommit(
     },)
     .join('/',);
   /**
-   Captured JSON response from the contents API.
+   API path argument naming the file at the commit.
    */
+  const argument =
+    `repos/${slug}/contents/${encodedPath}?ref=${encodeURIComponent(commit,)}`;
   /**
-   Captured JSON response from the contents API, or absent when GitHub has no
-   such file at that commit.
+   Stdout of the contents request, or {@link ABSENT}.
    */
-  let stdout: string;
-  try {
-    ({ stdout, } = await runCapture({
-      cmd: 'gh',
-      args: [
-        'api',
-        `repos/${slug}/contents/${encodedPath}?ref=${encodeURIComponent(commit,)}`,
-      ],
-    },));
-  }
-  catch (error) {
-    tagged({
-      tag: ghApiFileTextAtCommit.name,
-      l: logger,
-    },)
-      .debug(`gh api contents could not read ${repoRelPath} at ${commit}; treating as absent (${String(error,)})`,);
+  const stdout = await ghContentsStdout(argument,);
+  if (stdout === ABSENT)
     return ABSENT;
-  }
   /**
    Trimmed JSON payload.
    */
@@ -312,29 +412,15 @@ export async function ghApiFileTextAtCommit(
   if (raw.length === 0)
     return ABSENT;
   /**
-   Parsed contents response object.
+   Parsed contents response, or {@link UNREADABLE_RESPONSE}.
    */
-  let response: {
-    readonly encoding?: unknown;
-    readonly content?: unknown;
-  };
-  try {
-    /* oxlint-disable no-unsafe-type-assertion -- `gh api` JSON output is untyped; the contents response fields are checked structurally below. */
-    response = JSON.parse(raw,) as {
-      readonly encoding?: unknown;
-      readonly content?: unknown;
-    };
-    /* oxlint-enable no-unsafe-type-assertion */
-  }
-  catch (error) {
-    tagged({
-      tag: ghApiFileTextAtCommit.name,
-      l: logger,
-    },)
-      .debug(`gh api contents returned unreadable JSON for ${repoRelPath} at ${commit}; treating as absent (${String(error,)})`,);
+  const response = parseContentsResponse({
+    raw,
+    context: `${repoRelPath} at ${commit}`,
+  },);
+  if (response === UNREADABLE_RESPONSE)
     return ABSENT;
-  }
-  if (typeof response.content !== 'string')
+  if ((typeof response.content) !== 'string')
     return ABSENT;
   return response.encoding === 'base64'
     ? Buffer.from(

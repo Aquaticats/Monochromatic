@@ -14,7 +14,7 @@ import { runGitBuffer, } from './git-dates-command.ts';
 /**
  Byte value of the newline that ends each batch header and object body.
  */
-const NEWLINE_BYTE = 0x0a;
+const NEWLINE_BYTE = 0x0A;
 
 /**
  Header line of one blob answer from `git cat-file --batch`.
@@ -67,7 +67,10 @@ export async function readGitBlobs(
    Raw bytes of the whole batch answer.
    */
   const answer = await runGitBuffer({
-    args: ['cat-file', '--batch',],
+    args: [
+      'cat-file',
+      '--batch',
+    ],
     input: `${unique.join('\n',)}\n`,
     ...(repoDir === undefined ? {} : { repoDir, }),
   },);
@@ -117,7 +120,7 @@ export async function readGitBlobs(
      Byte size of the blob content that follows its header.
      */
     const size = Number(fields[HEADER_SIZE_INDEX],);
-    if (!Number.isSafeInteger(size,)
+    if ((!Number.isSafeInteger(size,))
       || (size < 0)
       || ((at + size) > answer.length)) {
       throw new Error(

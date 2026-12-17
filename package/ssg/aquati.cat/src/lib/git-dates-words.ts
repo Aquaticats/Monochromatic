@@ -1,6 +1,6 @@
 /**
  Comparing a post's text for word changes while keeping code block whitespace.
-
+ 
  Outside fenced code blocks, runs of white space and line breaks collapse to a
  single space, so moving words between lines or margins changes nothing. Inside
  a fenced code block every character is kept, because indentation and spacing
@@ -9,61 +9,76 @@
  @module
  */
 
-/**
- Opening fence line of a fenced code block, with up to three leading spaces.
- */
-const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})(.*)$/;
+import {
+  isClosingFence,
+  NO_FENCE,
+  openingFenceOf,
+  type FenceOpening,
+} from './git-dates-code-fence.ts';
 
 /**
- Trailing carriage return kept out of fence checks, so a CRLF file closes its
- fences the same way an LF file does.
+ Carriage return stripped before fence recognition so CRLF files match LF ones.
  */
 const CARRIAGE_RETURN = '\r';
 
 /**
- Run of white space collapsed to one space outside code blocks.
+ Sentinel for being outside a fenced code block.
  */
-const WHITESPACE_RUN = /\s+/gu;
+const OUTSIDE_FENCE: unique symbol = Symbol('outside a fenced code block',);
 
 /**
- Closing fence line of the code block opened with the given marker.
+ Reports whether one character is white space.
+ 
+ @param character - single character to test
+
+ @returns `true` when the character is white space
  */
-function isClosingFence(
-  {
-    line,
-    fenceChar,
-    fenceLength,
-  }: {
-    readonly line: string;
-    readonly fenceChar: string;
-    readonly fenceLength: number;
-  },
-): boolean {
+function isWhitespaceCharacter(character: string,): boolean {
   /**
-   Leading spaces before the closing marker, at most three.
+   Character with surrounding white space removed.
    */
-  let at = 0;
-  while ((at < line.length) && (at < 3) && (line[at] === ' '))
-    at += 1;
-  if (line[at] !== fenceChar)
-    return false;
+  const trimmed = character.trim();
   /**
-   Count of consecutive fence characters at the marker's start.
+   Whether anything non-whitespace remained.
    */
-  let markerLength = 0;
-  while (line[at + markerLength] === fenceChar)
-    markerLength += 1;
-  if (markerLength < fenceLength)
-    return false;
+  const result = trimmed.length === 0;
+  return result;
+}
+
+/**
+ Collapses one piece of prose by turning every run of white space into a single
+ space and trimming its ends.
+ 
+ @param text - prose text to collapse
+
+ @returns collapsed text without leading or trailing white space
+ */
+function collapseProse(text: string,): string {
   /**
-   Remaining text after the marker, which may hold only spaces or tabs.
+   Pieces of non-whitespace text joined by single spaces.
    */
-  const rest = line.slice(at + markerLength,);
-  return rest
-    .split('',)
-    .every(function isTrailingWhitespace(character,) {
-      return (character === ' ') || (character === '\t');
-    },);
+  const words: string[] = [];
+  /**
+   Current word characters accumulated until the next white space.
+   */
+  let current = '';
+  for (const character of text) {
+    if (isWhitespaceCharacter(character,)) {
+      if (current.length > 0) {
+        words.push(current,);
+        current = '';
+      }
+      continue;
+    }
+    current += character;
+  }
+  if (current.length > 0)
+    words.push(current,);
+  /**
+   Collapsed prose joined by single spaces.
+   */
+  const result = words.join(' ',);
+  return result;
 }
 
 /**
@@ -85,35 +100,17 @@ export function wordsOutsideCodeBlocks(text: string,): string {
    */
   const lines = text.split('\n',);
   /**
-   Normalised output assembled in source order.
+   Normalised output pieces assembled in source order.
    */
   const output: string[] = [];
   /**
-   Consecutive prose lines waiting to be collapsed together.
+   Prose lines waiting to be collapsed together.
    */
   let prose = '';
   /**
-   Active fenced code block, absent outside one.
+   Active fenced code block, or {@link OUTSIDE_FENCE}.
    */
-  let fence: {
-    readonly char: string;
-    readonly length: number;
-  } | undefined;
-
-  /**
-   Appends the pending prose as one collapsed span, so line breaks between
-   prose lines collapse together with their other white space.
-   */
-  function flushProse(): void {
-    /**
-     Prose with every white-space run collapsed and its ends trimmed.
-     */
-    const collapsed = prose.replace(WHITESPACE_RUN, ' ',)
-      .trim();
-    if (collapsed.length > 0)
-      output.push(collapsed, '\n',);
-    prose = '';
-  }
+  let fence: FenceOpening | typeof OUTSIDE_FENCE = OUTSIDE_FENCE;
 
   for (const rawLine of lines) {
     /**
@@ -126,23 +123,24 @@ export function wordsOutsideCodeBlocks(text: string,): string {
       )
       : rawLine;
 
-    if (fence === undefined) {
+    if (fence === OUTSIDE_FENCE) {
       /**
-       Opening fence match on this prose line, if any.
+       Opening fence on this prose line, if any.
        */
-      const opening = FENCE_OPEN.exec(line,);
-      if ((opening !== null)
-        && !((opening[2]?.[0] === '`') && (opening[3]?.includes('`',) === true))) {
-        flushProse();
+      const opening = openingFenceOf(line,);
+      if (opening !== NO_FENCE) {
+        if (prose.length > 0) {
+          output.push(
+            collapseProse(prose,),
+            '\n',
+          );
+          prose = '';
+        }
         output.push(
-          line.replace(WHITESPACE_RUN, ' ',)
-            .trim(),
+          collapseProse(line,),
           '\n',
         );
-        fence = {
-          char: opening[2]?.[0] ?? '',
-          length: opening[2]?.length ?? 0,
-        };
+        fence = opening;
         continue;
       }
       prose += `${line}\n`;
@@ -155,19 +153,25 @@ export function wordsOutsideCodeBlocks(text: string,): string {
       fenceLength: fence.length,
     },)) {
       output.push(
-        line.replace(WHITESPACE_RUN, ' ',)
-          .trim(),
+        collapseProse(line,),
         '\n',
       );
-      fence = undefined;
+      fence = OUTSIDE_FENCE;
+      continue;
     }
-    else {
-      output.push(rawLine, '\n',);
-    }
+    output.push(
+      rawLine,
+      '\n',
+    );
   }
 
-  flushProse();
-  return output.join('',);
+  if (prose.length > 0)
+    output.push(collapseProse(prose,),);
+  /**
+   Normalised text joined from all output pieces.
+   */
+  const result = output.join('',);
+  return result;
 }
 
 /**

@@ -5,6 +5,7 @@
  */
 
 import { spawn as nodeSpawn, } from 'node:child_process';
+import { once, } from 'node:events';
 
 import spawn, { type Result, } from 'nano-spawn';
 
@@ -104,83 +105,110 @@ async function runCaptureBuffer(
     readonly cwd: string;
   },
 ): Promise<Buffer> {
-  return await new Promise<Buffer>(function bridge(resolvePromise, rejectPromise) {
-    /**
-     Spawned program whose standard streams are read as buffers.
-     */
-    const child = nodeSpawn(
-      cmd,
-      args,
-      {
-        cwd,
-        stdio: ['pipe', 'pipe', 'pipe',],
-      },
-    );
-    /**
-     Collected standard output chunks.
-     */
-    const stdout: Buffer[] = [];
-    /**
-     Collected standard error chunks.
-     */
-    const stderr: Buffer[] = [];
-    /**
-     Whether the promise has already settled.
-     */
-    let settled = false;
-    child.stdout.on(
-      'data',
-      function collectStdout(chunk: Buffer,) {
-        stdout.push(chunk,);
-      },
-    );
-    child.stderr.on(
-      'data',
-      function collectStderr(chunk: Buffer,) {
-        stderr.push(chunk,);
-      },
-    );
-    child.once(
-      'error',
-      function failedToStart(error: Error,) {
-        if (settled)
-          return;
-        settled = true;
-        rejectPromise(error,);
-      },
-    );
-    child.once(
-      'close',
-      function finished(code: number | null, signal: NodeJS.Signals | null,) {
-        if (settled)
-          return;
-        settled = true;
-        if (code === 0) {
-          resolvePromise(Buffer.concat(stdout,),);
-          return;
-        }
-        /**
-         Error output that names why the program refused.
-         */
-        const message = Buffer.concat(stderr,)
-          .toString('utf8',)
-          .trim();
-        rejectPromise(new Error(
-          `${cmd} exited with ${code === null ? signal ?? 'no status' : String(code,)}: ${message}`,
-        ),);
-      },
-    );
-    child.stdin.on(
-      'error',
-      function ignoreBrokenInputPipe() {
-        // The close event reports the program's own failure.
-      },
-    );
-    child.stdin.end(
-      input,
-      'utf8',
-    );
-  },);
+  /**
+   Spawned program whose standard streams are read as buffers.
+   */
+  const child = nodeSpawn(
+    cmd,
+    args,
+    {
+      cwd,
+      stdio: 'pipe',
+    },
+  );
+  /**
+   Destructured streams, non-null because stdio is piped.
+   */
+  const {
+    stdout: stdoutStream,
+    stderr: stderrStream,
+    stdin: stdinStream,
+  } = child;
+  /**
+   Whether any required standard stream is missing.
+   */
+  const missingStdout = stdoutStream === null;
+  /**
+   Whether standard error is missing.
+   */
+  const missingStderr = stderrStream === null;
+  /**
+   Whether standard input is missing.
+   */
+  const missingStdin = stdinStream === null;
+  if (missingStdout || missingStderr || missingStdin) {
+    throw new Error(`${cmd} could not open piped standard streams`,);
+  }
+  /**
+   Collected standard output chunks.
+   */
+  const stdout: Buffer[] = [];
+  /**
+   Collected standard error chunks.
+   */
+  const stderr: Buffer[] = [];
+  stdoutStream.on(
+    'data',
+    function collectStdout(chunk: Buffer,) {
+      stdout.push(chunk,);
+    },
+  );
+  stderrStream.on(
+    'data',
+    function collectStderr(chunk: Buffer,) {
+      stderr.push(chunk,);
+    },
+  );
+  stdinStream.on(
+    'error',
+    function ignoreBrokenInputPipe() {
+      // The close event reports the program's own failure.
+    },
+  );
+  stdinStream.end(
+    input,
+    'utf8',
+  );
+  /**
+   Close event arguments carrying exit code and signal.
+   */
+  const closed: unknown = await once(
+    child,
+    'close',
+  );
+  /**
+   Close event arguments as a narrow unknown list.
+   */
+  const closedValues: readonly unknown[] = Array.isArray(closed,)
+    ? closed
+    : [];
+  /**
+   Exit code taken from the close event.
+   */
+  const code: unknown = closedValues[0];
+  /**
+   Signal taken from the close event.
+   */
+  const signal: unknown = closedValues[1];
+  if (code === 0)
+    return Buffer.concat(stdout,);
+  /**
+   Error output that names why the program refused.
+   */
+  const message = Buffer.concat(stderr,)
+    .toString('utf8',)
+    .trim();
+  /**
+   Human-readable exit status for the error message.
+   */
+  const status = (typeof code) === 'number'
+    ? String(code,)
+    : (typeof signal) === 'string'
+      ? signal
+      : 'no status';
+  throw new Error(
+    `${cmd} exited with ${status}: ${message}`,
+  );
 }
 
 /**
@@ -193,6 +221,11 @@ async function runCaptureBuffer(
  @param repoDir - directory to run git in, absent for the repository root
  
  @returns standard output bytes
+ 
+ @example
+ ```ts
+ const bytes = await runGitBuffer({ args: ['cat-file', '--batch'], input: `${sha}\n` });
+ ```
  */
 export async function runGitBuffer(
   {

@@ -26,6 +26,41 @@ const TAB = '\t';
 const SPACE = ' ';
 
 /**
+ Shortest raw diff metadata field list: modes, both blobs and status.
+ */
+const RAW_FIELD_COUNT = 5;
+
+/**
+ Index of the old blob SHA inside raw diff metadata fields.
+ */
+const OLD_BLOB_FIELD = 2;
+
+/**
+ Index of the new blob SHA inside raw diff metadata fields.
+ */
+const NEW_BLOB_FIELD = 3;
+
+/**
+ Index of the status field inside raw diff metadata fields.
+ */
+const STATUS_FIELD = 4;
+
+/**
+ Status letter for an added path.
+ */
+const ADDED_STATUS = 'A';
+
+/**
+ Status letter for a modified path.
+ */
+const MODIFIED_STATUS = 'M';
+
+/**
+ Sentinel for a raw diff line read before its commit header.
+ */
+const NO_PENDING: unique symbol = Symbol('git log raw change arrived without commit header',);
+
+/**
  One commit that changed a file's content: its full hash and its author date.
  
  The hash is what the skip list names, and the author date is what a post shows,
@@ -143,8 +178,12 @@ function parseRawChange(
     tabIndex,
   )
     .split(SPACE,);
-  if ((fields.length < 5)
-    || ((fields[4] !== 'A') && (fields[4] !== 'M'))) {
+  /**
+   Status word at the end of the metadata.
+   */
+  const status = fields[STATUS_FIELD];
+  if ((fields.length < RAW_FIELD_COUNT)
+    || ((status !== ADDED_STATUS) && (status !== MODIFIED_STATUS))) {
     throw new Error(
       `git log --raw printed an unexpected change record: ${
         JSON.stringify(line,)
@@ -153,9 +192,9 @@ function parseRawChange(
   }
   return {
     ...commit,
-    oldBlob: fields[2] ?? '',
-    newBlob: fields[3] ?? '',
-    added: fields[4] === 'A',
+    oldBlob: fields[OLD_BLOB_FIELD] ?? '',
+    newBlob: fields[NEW_BLOB_FIELD] ?? '',
+    added: status === ADDED_STATUS,
   };
 }
 
@@ -170,32 +209,44 @@ function parseRawChange(
  */
 function parseRawLog(stdout: string,): GitFileChange[] {
   /**
-   Commits parsed from the output, in Git's newest-first order.
+   Change records parsed from the output, newest first.
    */
   const changes: GitFileChange[] = [];
   /**
-   Commit header whose raw line has not been read yet.
+   Parser state holding the commit header before its raw change line.
    */
-  let pending: CommitAuthorDate | undefined;
+  const state: {
+    pending: CommitAuthorDate | typeof NO_PENDING;
+  } = {
+    pending: NO_PENDING,
+  };
   for (const line of stdout.split('\n',)) {
     if (line.length === 0)
       continue;
     if (line.startsWith(':',)) {
-      if (pending === undefined) {
+      /**
+       Commit header waiting for this raw change line.
+       */
+      const { pending, } = state;
+      if (pending === NO_PENDING) {
         throw new Error(
           `git log --raw printed a change without a commit header: ${
             JSON.stringify(line,)
           }`,
         );
       }
-      changes.push(parseRawChange({
+      /**
+       Change parsed from this raw line and its awaiting commit header.
+       */
+      const parsed = parseRawChange({
         line,
         commit: pending,
-      },),);
-      pending = undefined;
+      },);
+      changes.push(parsed,);
+      state.pending = NO_PENDING;
       continue;
     }
-    pending = splitCommitAuthorDate(line,);
+    state.pending = splitCommitAuthorDate(line,);
   }
   return changes;
 }
@@ -209,10 +260,6 @@ function parseRawLog(stdout: string,): GitFileChange[] {
  the commits that added or modified a path, so the commit that only moved the
  file is not a date of its own. A commit that both moved the file and changed it
  scores as a rename (`R0xx`) and is dropped too; see `./updated-date-skips.ts`.
- 
- Intentionally fetches the full history rather than combining `--reverse`
- with `-n 1`: git applies `-n` during traversal before `--reverse` reverses
- the already-limited set, so `--reverse -n 1` silently returns no lines.
  
  @param filePath - path to the file whose history to query
  

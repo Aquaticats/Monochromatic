@@ -295,15 +295,32 @@ await describe({
         /**
          Hashes of the four fixture commits, oldest first.
          */
-        const hashes: string[] = [];
-        for (const [index, text,] of FIXTURE_TEXTS.entries()) {
-          hashes.push(await commitPost({
+        const hashes: string[] = [
+          await commitPost({
             directory: full,
-            text,
-            authorDate: FIXTURE_DATES[index] ?? FIXTURE_DATES[0],
-            message: `fixture commit ${String(index + 1,)}`,
-          },),);
-        }
+            text: FIXTURE_TEXTS[0],
+            authorDate: FIXTURE_DATES[0],
+            message: 'fixture commit 1',
+          },),
+          await commitPost({
+            directory: full,
+            text: FIXTURE_TEXTS[1],
+            authorDate: FIXTURE_DATES[1],
+            message: 'fixture commit 2',
+          },),
+          await commitPost({
+            directory: full,
+            text: FIXTURE_TEXTS[2],
+            authorDate: FIXTURE_DATES[2],
+            message: 'fixture commit 3',
+          },),
+          await commitPost({
+            directory: full,
+            text: FIXTURE_TEXTS[3],
+            authorDate: FIXTURE_DATES[3],
+            message: 'fixture commit 4',
+          },),
+        ];
         await spawn(
           standingGitProgram,
           ['-c', 'protocol.file.allow=always', 'clone', '--quiet', '--depth', '1', `file://${full}`, shallow,],
@@ -329,7 +346,7 @@ await describe({
          Stand-in program found as `gh` on the process's search path.
          */
         const program = join(bin, 'gh',);
-        await writeFile(program, ghStandIn([...hashes,].reverse(),),);
+        await writeFile(program, ghStandIn([...hashes,].toReversed(),),);
         await chmod(program, 0o700,);
         /**
          Earlier search path, restored when the case ends.
