@@ -2265,8 +2265,7 @@ fn a_forced_form_of_a_symmetric_range_reads_the_merge_base_tree() {
 ///  so the person's ignored file is not the guard's to keep.
 /// Why:
 ///  `git checkout -f tracks^{tree}`,
-///  `git switch -f --detach tracks:` and `git reset --hard tracks^{tree}`
-///  name a tree object,
+///  `git switch -f --detach tracks:` and `git reset --hard tracks^{tree}` name a tree object,
 ///  not a commit,
 ///  and Git refuses each before writing;
 ///  a guard that listed the tree refused a command Git would not have run.
@@ -2313,8 +2312,7 @@ fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
 ///  A forced `checkout` of a branch only a remote-tracking ref holds runs where nothing stands in its way.
 /// Why:
 ///  Git's branch guess writes that branch's tree,
-///  and a guard that refuses every word `git ls-tree` does not
-///  list refuses a command Git runs with nothing to lose;
+///  and a guard that refuses every word `git ls-tree` does not list refuses a command Git runs with nothing to lose;
 ///  the tree the guess writes still holds the ignored file,
 ///  so a person's file there is refused by entries.
 #[test]

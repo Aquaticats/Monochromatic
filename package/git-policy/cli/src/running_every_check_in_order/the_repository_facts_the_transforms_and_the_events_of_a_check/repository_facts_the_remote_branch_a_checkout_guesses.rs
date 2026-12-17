@@ -34,8 +34,7 @@ use std::ffi::{
 ///  `checkout.guess=false` makes Git refuse the short name itself,
 ///  so the guard must not resolve a branch Git never creates.
 ///  An unset key leaves the guess on,
-///  and a value Git does not read as a boolean is a
-///  configuration error Git refuses itself,
+///  and a value Git does not read as a boolean is a configuration error Git refuses itself,
 ///  so the guard resolves nothing there either.
 ///
 /// In TS you'd write (pseudocode):

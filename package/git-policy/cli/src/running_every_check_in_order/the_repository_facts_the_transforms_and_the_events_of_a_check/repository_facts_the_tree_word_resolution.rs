@@ -1,6 +1,5 @@
 //! What:
-//!  The tree paths a forced form writes when its revision word is resolved the way its own Git
-//!  command resolves it:
+//!  The tree paths a forced form writes when its revision word is resolved the way its own Git command resolves it:
 //!  `refs/heads/<name>` first where the form prefers the local branch,
 //!  `rev-parse --verify` without a peel,
 //!  the merge base for a symmetric range those forms accept,
@@ -77,8 +76,7 @@ enum ObjectKind {
 /// Why:
 ///  A symmetric range and a branch/tag name reach a tree that `git ls-tree <word>` does not name,
 ///  while a tree object in front of a whole-tree form,
-///  an unknown word and a blob are forms Git refuses
-///  itself before writing anything,
+///  an unknown word and a blob are forms Git refuses itself before writing anything,
 ///  so no entry in the way can be lost there.
 ///
 /// In TS you'd write (pseudocode):
@@ -163,8 +161,7 @@ fn object_of_the_word(
 ///  `rev-parse --verify --quiet` answers an unknown name with exit 1 and no output,
 ///  while exit 1 with only object ids is Git's answer for a range;
 ///  every other failure is a question Git did not answer,
-///  and reading that as "nothing to write"
-///  would let a command run unlooked.
+///  and reading that as "nothing to write" would let a command run unlooked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,8 +245,7 @@ fn mentions_only_object_ids(answer: &[u8]) -> bool {
 ///  `Option<OsString>` is the merge base's object id or nothing.
 /// Why:
 ///  `git checkout -f A...B`,
-///  `git switch -f --detach A...B` and `git restore --source=A...B`
-///  write the merge base while `rev-parse --verify`,
+///  `git switch -f --detach A...B` and `git restore --source=A...B` write the merge base while `rev-parse --verify`,
 ///  `ls-tree` and `cat-file -t` refuse that spelling;
 ///  every other multi-object shape (`A..B`,
 ///  `A^!`,
