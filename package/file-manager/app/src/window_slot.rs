@@ -75,6 +75,26 @@ impl<T> WindowSlot<T> {
     }
 }
 
+/// What:
+///  default-construct an empty activation slot.
+/// Why:
+///  clippy asks for `Default` beside `new`,
+///  and callers may default-construct the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new WindowSlot();
+/// ```
+impl<T> Default for WindowSlot<T> {
+    /// What:
+    ///  return an empty slot through `new`.
+    /// Why:
+    ///  both constructors share the same empty initial state.
+    fn default() -> Self {
+        return Self::new();
+    }
+}
+
 /// Unit tests for the single-window activation slot.
 #[cfg(test)]
 #[path = "window_slot_tests.rs"]

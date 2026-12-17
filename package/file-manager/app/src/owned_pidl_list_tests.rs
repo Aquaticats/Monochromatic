@@ -54,7 +54,7 @@ fn frees_every_pidl_when_a_fallible_step_returns_early() {
         // Why: the guard must still release both owned pointers when this
         // closure returns through `?`.
         Err(())?;
-        Ok(())
+        return Ok(());
     })();
     assert!(result.is_err());
     assert_eq!(freed_count(), 2);
