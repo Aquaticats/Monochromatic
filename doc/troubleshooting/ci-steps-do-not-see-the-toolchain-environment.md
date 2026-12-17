@@ -1,5 +1,11 @@
 # A CI step that calls `task-run` sees neither the toolchain's `PATH` nor its environment
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/toolchain/sync.rs` is now `package/chromapm/cli/src/toolchain/sync.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/sync/the_sync_itself.rs` is now `package/chromapm/cli/src/toolchain/sync/the_sync_itself.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Note 2026-12-15T18:56:48-05:00:
 where this record names `toolchain.lock.json` as the file a throwaway scope or workflow step held,
 the file is now `chromapm.lock.json`,

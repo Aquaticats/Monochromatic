@@ -1,5 +1,15 @@
 # cli-git 0.0.1: linked-worktree copy stalls, blocks other worktrees, and leaves an unrecoverable journal
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/worktree-copy/entry-compare.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/install.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/journal-lock.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/journal-validation.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/journal.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/pending-recovery.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/transaction-journal.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/transaction.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,

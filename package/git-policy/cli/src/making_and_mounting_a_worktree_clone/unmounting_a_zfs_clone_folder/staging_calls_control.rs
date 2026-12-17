@@ -48,7 +48,8 @@ pub(crate) struct RecordingCalls {
     pub mount_ids: RefCell<VecDeque<u64>>,
     /// The mount table the path test and the report read.
     pub table: RefCell<Vec<MountFacts>>,
-    /// Tables the next `mount_table` reads answer, in order,
+    /// Tables the next `mount_table` reads answer,
+    /// in order,
     /// before `table` stands in for them.
     pub tables: RefCell<VecDeque<Vec<MountFacts>>>,
     /// A failed full-table read leaves descriptor-specific reads available.

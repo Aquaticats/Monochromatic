@@ -29,7 +29,8 @@ the walk listed `.git/rr-cache` and every directory below `.git/worktrees`,
 and the whole pass cost about 1.2 s of every Git command (issue 6923).
 
 `wrapper_invocation::locks_an_answer_may_take` is the one question that decides which pass runs.
-It answers `None`, `OptionalIndexOnly` or `Required`.
+It answers `None`,
+`OptionalIndexOnly` or `Required`.
 `None` skips both passes for two kinds of invocation:
 
 - the namespace's own help question,
@@ -45,7 +46,8 @@ It answers `None`, `OptionalIndexOnly` or `Required`.
 `OptionalIndexOnly` is ordinary `status` with optional locks enabled:
 it writes the process's own record and judges only its worktree's `index.lock` when it stands,
 through the same proof and bounded record window as the full pass,
-without walking references, worktrees or the record folder and without sweeping records,
+without walking references,
+worktrees or the record folder and without sweeping records,
 because it has not seen every standing lock of the Git directories.
 `Required` keeps the full pass exactly as it was,
 so an abandoned lock is still found by the command it would stop.
@@ -65,7 +67,8 @@ writes its own record in the holder folder
 checks `<git-dir>/index.lock`,
 and runs only the one-lock proof when that lock stands.
 With no index lock standing it reads no record window and lists no directory.
-It sweeps no record, because it has not seen every standing lock of the Git directories,
+It sweeps no record,
+because it has not seen every standing lock of the Git directories,
 and a record that can explain another standing lock stays until a full pass.
 A lock of another name waits for the command that must take it,
 whose full pass still finds and clears it.
@@ -243,8 +246,7 @@ see [Checking status in the background](../README.md#checking-status-in-the-back
 
 The division measured on 2026-12-15 for the bounded-window pass,
 before the optional-index-lock change,
-is in
-[what the abandoned-lock pass spends its time on][pass-division]:
+is in [what the abandoned-lock pass spends its time on][pass-division]:
 7.5 percent of the pass's syscall time in the walk and 92.3 percent in the record window read.
 
 The issue's trace of one wrapped `git --version` in this repository's main checkout shows two long silences,

@@ -53,6 +53,8 @@ export { parseTomlEdit, } from './parse-toml-edit.ts';
 
 export { emptyTomlEdit, } from './empty-toml-edit.ts';
 
+export { MAX_VALUE_DEPTH, } from './nesting-depth.ts';
+
 export { tomlHas, } from './toml-has.ts';
 
 export { tomlGet, } from './toml-get.ts';
@@ -160,5 +162,9 @@ export { emitStringValue as _emitStringValue, } from './emit-value-string.ts';
  {@inheritDoc _encodeKey}
  */
 export { emitDocument as _emitDocument, } from './emit-document.ts';
+
+export {
+  materializeDocument as _materializeDocument,
+} from './document-materialize.ts';
 
 //endregion Unstable fuzzing seams

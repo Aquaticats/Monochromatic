@@ -17,6 +17,7 @@ import {
 } from './emit-value.ts';
 import { TomlTypeError, } from './errors.ts';
 import { encodeKey, } from './keys.ts';
+import { assertValueDepth, } from './nesting-depth.ts';
 import type { CanonicalOptions, } from './types.ts';
 import {
   encodeStringWithStyle,
@@ -144,6 +145,7 @@ function encodeValue(
     return input.toISOString();
 
   if (Array.isArray(input,)) {
+    assertValueDepth({ depth, },);
     return encodeArray({
       input,
       options,
@@ -153,6 +155,7 @@ function encodeValue(
   }
 
   if (isPlainObject(input,)) {
+    assertValueDepth({ depth, },);
     return encodeInlineTable({
       input,
       options,

@@ -687,6 +687,12 @@ The migration to `'error'` completed 2026-06-01.
 The phase history below is retained for the record;
 the status table records the final state.
 
+Note added 2026-12-16T23:37:24-05:00:
+`denyWarnings: true` entered the shared Oxlint config on 2026-06-04 (`05cbf8fd1bf`),
+so `'warn'` now fails lint as well;
+under today's shared config,
+`warn` changes presentation only.
+
 ### Phase 1: Capture the post-warn baseline
 
 Run a full lint pass and count per-rule reports:

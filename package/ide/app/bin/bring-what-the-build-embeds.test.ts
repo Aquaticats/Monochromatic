@@ -1,0 +1,45 @@
+import { deepEqual, throws } from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
+
+const places = (): { readonly root: string; readonly origin: string; readonly cache: string } => {
+  const root = mkdtempSync(join(tmpdir(), 'what-the-build-embeds-'));
+  const origin = join(root, 'package');
+  const cache = join(root, 'cache');
+  mkdirSync(join(origin, 'target'), { recursive: true });
+  mkdirSync(cache);
+  return { root, origin, cache };
+};
+
+test('an empty cache gets the runtime of the built profile and the licence list, and an old copy is replaced', () => {
+  const { root, origin, cache } = places();
+  try {
+    mkdirSync(join(origin, 'target/release/runtime/queries'), { recursive: true });
+    writeFileSync(join(origin, 'target/release/runtime/manifest.json'), 'first');
+    writeFileSync(join(origin, 'target/release/runtime/queries/rust.scm'), 'query');
+    writeFileSync(join(origin, 'target/crate-licenses.json'), 'licences');
+    bringWhatTheBuildEmbeds({ origin, cache, profile: 'release' });
+    writeFileSync(join(origin, 'target/release/runtime/manifest.json'), 'second');
+    bringWhatTheBuildEmbeds({ origin, cache, profile: 'release' });
+    deepEqual(
+      ['release/runtime/manifest.json', 'release/runtime/queries/rust.scm', 'crate-licenses.json'].map(path => readFileSync(join(cache, path), 'utf8')),
+      ['second', 'query', 'licences'],
+    );
+  }
+  finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test('a missing runtime is named together with the tasks that make it', () => {
+  const { root, origin, cache } = places();
+  try {
+    throws(() => bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }), /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);
+  }
+  finally {
+    rmSync(root, { recursive: true });
+  }
+});

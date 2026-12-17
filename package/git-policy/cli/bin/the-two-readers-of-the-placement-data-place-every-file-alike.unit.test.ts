@@ -273,24 +273,39 @@ type TargetFolderRow = {
  const suggestion = decidedRowSuggestionOf({ under: 'lock/unknown.rs', folder: 'lock', targetRows, level: 'native' });
  ```
  */
+const NO_DECIDED_ROW: unique symbol = Symbol('index or sidecar belongs to no target directory');
+
+/**
+ The row a writer adds for a file the readers place differently.
+
+ @param under - the file's path under `src/`
+
+ @param folder - the folder the mover placed the file in
+
+ @param targetRows - the target folder rows by their path
+
+ @param level - the data's level
+
+ @returns the row, or the sentinel when the file needs none
+ */
 function decidedRowSuggestionOf({ under, folder, targetRows, level }: {
   readonly under: string;
   readonly folder: string;
   readonly targetRows: ReadonlyMap<string, TargetFolderRow>;
   readonly level: string;
-},): string | undefined {
+},): string | typeof NO_DECIDED_ROW {
   /**
    The file's own name, which says whether it is an index or a sidecar no decided row holds.
    */
   const name = under.split('/',)
     .at(-1,)
     ?? '';
-  if ((name === 'mod.rs') || name.endsWith('_tests.rs',)) return undefined;
+  if ((name === 'mod.rs') || name.endsWith('_tests.rs',)) return NO_DECIDED_ROW;
   /**
    The target folder row the mover's folder names, and nothing when the folder is no target folder of the group file.
    */
   const target = targetRows.get(folder,);
-  if (target === undefined) return undefined;
+  if (target === undefined) return NO_DECIDED_ROW;
   /**
    The key the decided row is written under, which spells the data's level before the file's path.
    */
@@ -714,7 +729,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     if (moverFolder !== NOWHERE) moverFolders.push(moverFolder,);
     if (
       (noTreeAnswer.folder === treeAnswer.folder)
-      && (treeAnswer.folder === moverFolder)
+        && (treeAnswer.folder === moverFolder)
     ) continue;
     /**
      The sentence that prints the row a writer adds to place the file where the mover placed it, when the mover's
@@ -727,7 +742,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
       level,
     },);
     const line = `\`${under}\`: no tree ${noTreeAnswer.folder}; tree ${treeAnswer.folder}; mover ${armAnswer.folder}${
-      suggestion === undefined ? '' : `; ${suggestion}`
+      suggestion === NO_DECIDED_ROW ? '' : `; ${suggestion}`
     }`;
     if (noTreeAnswer.folder !== treeAnswer.folder) betweenTheReadings.push(line,);
     if (treeAnswer.folder !== moverFolder) theTreeAndTheMover.push(line,);
@@ -906,19 +921,19 @@ await describe({
           folder: 'lock',
           targetRows,
           level: 'native',
-        },),).toBeUndefined();
+        },),).toBe(NO_DECIDED_ROW);
         expect(decidedRowSuggestionOf({
           under: 'lock/mod.rs',
           folder: 'lock',
           targetRows,
           level: 'native',
-        },),).toBeUndefined();
+        },),).toBe(NO_DECIDED_ROW);
         expect(decidedRowSuggestionOf({
           under: 'lock/unknown.rs',
           folder: 'elsewhere',
           targetRows,
           level: 'native',
-        },),).toBeUndefined();
+        },),).toBe(NO_DECIDED_ROW);
       },
     },),
 

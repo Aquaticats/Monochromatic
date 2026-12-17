@@ -1,5 +1,9 @@
 # Pi auto-mode 0.0.1 `/home` alias sends private scratch inspection to an unavailable reviewer
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/src/read-only-bash-proof.ts` left the tree on 2026-10-17 in `a3955898f1`.
+`package/pi-plugin/auto-mode/src/read-only-bash-word-proof.ts` left the tree on 2026-10-17 in `a3955898f1`.
+
 > Scratch-path note:
 > `/tmp/agent` remains a compatibility path.
 > Use `~/temp/agent` for current work.

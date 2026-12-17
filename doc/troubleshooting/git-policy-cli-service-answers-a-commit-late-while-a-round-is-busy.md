@@ -1,5 +1,11 @@
 # The commit service answers a commit late while one round is busy, and the wrapper calls it silent
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
+`package/git-policy/cli/src/native/landing/service_messages_of_a_wait_for_the_service.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/service_messages_of_a_wait_for_the_service.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+
 Date:
 2026-11-10.
 Subject:

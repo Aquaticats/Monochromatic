@@ -1,5 +1,8 @@
 # cli-git 0.0.1 declared Node 22.18 support but its built artifact needed Node 24 language and APIs
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/runtime-contract.host-evidence.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+
 Note 2026-11-09T16:47:44-05:00:
 these citations in this record name paths that no longer exist.
 `package/git-policy/cli/src/worktree-copy/entry-compare.ts` left the tree on 2026-10-13 in `642b6d72cb`.

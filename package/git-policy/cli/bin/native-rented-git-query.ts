@@ -18,7 +18,7 @@ import { runGateCommand, } from './native-gate-run.ts';
 /**
  The sentinel a lookup returns where a repository has no such value.
  */
-export const NOT_FOUND: unique symbol = Symbol('the requested Git setting or remote is absent from the repository configuration',);
+export const NOT_FOUND: unique symbol = Symbol('remote configuration lacks the queried key',);
 
 /**
  What one host Git query answered.
@@ -114,6 +114,7 @@ export async function gitSettingOf({
   /**
    The setting's value without its newline.
    */
-  const value = outcome.stdout.trim();
+  const value = outcome.stdout
+    .trim();
   return (value.length === 0) ? NOT_FOUND : value;
 }

@@ -1,5 +1,8 @@
 # Git 2.56.0 URL rewrite cleanup leaves a credential-bearing key active
 
+Note 2026-12-16T23:25:58-05:00:
+`package/file-enforcer/core/generator/Containerfile` left the tree on 2026-10-31 in `e7b5130459`.
+
 ## Symptom
 
 The frozen file-enforcer generator writes a Git URL rewrite containing a build-secret value,

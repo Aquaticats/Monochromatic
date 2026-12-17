@@ -1,5 +1,6 @@
 import {
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -320,19 +321,19 @@ function banRuleLines(
 }
 
 /**
- Reads the one-based lines of a fixture whose text begins with a `//`
- oxlint-disable directive, so an expectation follows the fixture when it moves.
+ Reads the one-based lines of a fixture comment that begins a disable
+ directive, so an expectation follows the fixture when it moves.
 
  @param fixturePath - fixture path relative to the fixture `src/` root
 
- @returns one-based lines holding a line-comment directive
+ @returns one-based lines holding a line or block comment directive
 
  @example
  ```ts
- lineCommentDirectiveLines({ fixturePath: 'invalid/no-disable-no-switch.ts' }); // [4]
+ disableDirectiveLines({ fixturePath: 'invalid/no-disable-no-switch.ts' }); // [4]
  ```
  */
-function lineCommentDirectiveLines(
+function disableDirectiveLines(
   { fixturePath, }: { readonly fixturePath: string; },
 ): readonly number[] {
   const lines: number[] = [];
@@ -345,9 +346,100 @@ function lineCommentDirectiveLines(
   );
   text.split('\n',)
     .forEach(function collectDirective(line, index,): void {
-      if (line.startsWith('// oxlint-disable',)) lines.push(index + 1,);
+      const trimmed = line.trimStart();
+      const isLineComment = trimmed.startsWith('//',);
+      const isBlockComment = trimmed.startsWith('/*',);
+      if (!(isLineComment || isBlockComment))
+        return;
+      const body = trimmed.slice(2,)
+        .trimStart();
+      if (body.startsWith('oxlint-disable',) || body.startsWith('eslint-disable',))
+        lines.push(index + 1,);
     },);
   return lines;
+}
+
+/**
+ Lists the TypeScript fixture files in one directory under the fixture `src/`
+ root.
+
+ @param directory - fixture directory relative to the fixture `src/` root
+
+ @returns sorted file basenames
+
+ @example
+ ```ts
+ fixtureFileNames({ directory: 'valid' });
+ ```
+ */
+function fixtureFileNames(
+  { directory, }: { readonly directory: string; },
+): readonly string[] {
+  return readdirSync(
+    resolve(FIXTURES, directory,),
+    { withFileTypes: true, },
+  )
+    .filter(function isTypeScriptFile(entry,): boolean {
+      return entry.isFile() && entry.name.endsWith('.ts',);
+    },)
+    .map(function fileNameOf(entry,): string {
+      return entry.name;
+    },)
+    .toSorted();
+}
+
+/**
+ Groups diagnostics by the basename of the fixture file they report on.
+
+ @param diagnostics - diagnostics from one directory-wide oxlint run
+
+ @returns diagnostics per fixture file basename
+
+ @example
+ ```ts
+ diagnosticsByFile({ diagnostics });
+ ```
+ */
+function diagnosticsByFile(
+  { diagnostics, }: { readonly diagnostics: readonly OxlintDiagnostic[]; },
+): ReadonlyMap<string, readonly OxlintDiagnostic[]> {
+  const grouped = new Map<string, OxlintDiagnostic[]>();
+  for (const diagnostic of diagnostics) {
+    const fileName = diagnostic.filename
+      .split('/',)
+      .at(-1,)
+      ?? diagnostic.filename;
+    const entries = grouped.get(fileName,)
+      ?? [];
+    entries.push(diagnostic,);
+    grouped.set(fileName, entries,);
+  }
+  return grouped;
+}
+
+/**
+ Cached diagnostics for every invalid fixture, so the all-sample checks share
+ one oxlint run.
+ */
+const invalidFixtureDiagnostics = new Map<string, Promise<readonly OxlintDiagnostic[]>>();
+
+/**
+ Runs oxlint once over the invalid fixture directory.
+
+ @returns diagnostics reported for the invalid fixture files
+
+ @example
+ ```ts
+ await allInvalidFixtureDiagnostics();
+ ```
+ */
+async function allInvalidFixtureDiagnostics(): Promise<readonly OxlintDiagnostic[]> {
+  const cached = invalidFixtureDiagnostics.get('invalid',);
+  if (cached !== undefined)
+    return await cached;
+  const diagnostics = lint(resolve(FIXTURES, 'invalid',),);
+  invalidFixtureDiagnostics.set('invalid', diagnostics,);
+  return await diagnostics;
 }
 
 //endregion Helpers
@@ -389,7 +481,7 @@ await describe({
           fn: async () => {
             const diagnostics = await lint('invalid/no-disable-no-switch.ts',);
             expect(banRuleLines({ diagnostics, code: NO_SWITCH_BAN_CODE, },),)
-              .toEqual(lineCommentDirectiveLines({ fixturePath: 'invalid/no-disable-no-switch.ts', },),);
+              .toEqual(disableDirectiveLines({ fixturePath: 'invalid/no-disable-no-switch.ts', },),);
           },
         },),
         it({
@@ -667,6 +759,81 @@ await describe({
               'valid/no-main-wrapper-referenced-main.ts',
             );
             expect(diagnostics,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'every valid fixture file produces no no-restricted-syntax diagnostics',
+          fn: async () => {
+            const diagnostics = await lint(
+              resolve(FIXTURES, 'valid',),
+            );
+            expect(diagnostics.map(function describeDiagnostic(diagnostic,) {
+              return {
+                file: diagnostic.filename,
+                code: diagnostic.code,
+              };
+            },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'every invalid fixture file reports only the rule its file names',
+          fn: async () => {
+            const grouped = diagnosticsByFile({
+              diagnostics: await allInvalidFixtureDiagnostics(),
+            },);
+            const failing: {
+              readonly file: string;
+              readonly expectedCode: string;
+              readonly codes: readonly string[];
+            }[] = [];
+            for (const fileName of fixtureFileNames({ directory: 'invalid', },)) {
+              const base = fileName.slice(0, -3,);
+              const namedRule = base === 'no-system-tmpdir-dynamic'
+                ? 'no-system-tmpdir'
+                : base;
+              const expectedCode = `no-restricted-syntax(${namedRule})`;
+              const fileDiagnostics = grouped.get(fileName,)
+                ?? [];
+              const codes = uniqueRules(fileDiagnostics,);
+              if ((fileDiagnostics.length === 0) || (codes.length !== 1)
+                || (codes[0] !== expectedCode))
+                failing.push({
+                  file: fileName,
+                  expectedCode,
+                  codes,
+                },);
+            }
+            expect(failing,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'every ban-disable fixture reports only its directive lines',
+          fn: async () => {
+            const grouped = diagnosticsByFile({
+              diagnostics: await allInvalidFixtureDiagnostics(),
+            },);
+            const failing: {
+              readonly file: string;
+              readonly expectedLines: readonly number[];
+              readonly lines: readonly number[];
+            }[] = [];
+            for (const rule of BAN_DISABLE_RULES) {
+              const fixturePath = `invalid/${rule}.ts`;
+              const fileDiagnostics = grouped.get(`${rule}.ts`,)
+                ?? [];
+              const lines = banRuleLines({
+                diagnostics: fileDiagnostics,
+                code: `no-restricted-syntax(${rule})`,
+              },);
+              const expectedLines = disableDirectiveLines({ fixturePath, },);
+              if (JSON.stringify(lines,) !== JSON.stringify(expectedLines,))
+                failing.push({
+                  file: fixturePath,
+                  expectedLines,
+                  lines,
+                },);
+            }
+            expect(failing,).toEqual([],);
           },
         },),
       ],

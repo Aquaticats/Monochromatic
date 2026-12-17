@@ -159,6 +159,19 @@ Confirmed by reading the repository:
 - No symlinks exist in `.claude/skills` or `.factory/skills` today;
   the symlink-containment finding is about what the mirror rule must specify.
 
+Note 2026-12-16T23:25:58-05:00:
+the citations in the bullets above are historical.
+`package/file-enforcer/core/src/toolchain/plan.tools.data.ts` left the tree on 2026-10-31 in `e7b5130459`;
+the plan data now stands in `chromapm.plan.jsonc`
+and the postinstall command runner in `package/chromapm/cli/src/toolchain/exposure/the_postinstall_steps.rs`.
+`package/file-enforcer/core/src/watch/notify.ts` left the tree on 2026-10-31 in `e7b5130459`;
+the watch now notifies through `package/file-enforcer/core-rust/src/watch_notification.rs`.
+`package/test-fixture/file-enforcer-perf/package.json` left the tree on 2026-10-31 in `60ff5e26d5`,
+and the `prefer-readonly-parameter-type` test reads
+`package/test-fixture/effect-subject-toml-edit/src/cargo/apply-plan.ts` since that commit;
+`package/file-enforcer/core` left the tree on 2026-10-31 in `e7b5130459`,
+so no consumer outside the deletion plan depends on the old package today.
+
 Weakened:
 
 - Scanner cache staleness:

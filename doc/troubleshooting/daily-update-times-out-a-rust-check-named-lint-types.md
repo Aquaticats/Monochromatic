@@ -1,5 +1,9 @@
 # The daily update gives a Rust crate's `lint:types` the ten-minute TypeScript bound, and records a timeout without the error it saw
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 The daily update's check of `package/git-policy/cli.fuzz` reported a timeout where a compile error was expected at once:

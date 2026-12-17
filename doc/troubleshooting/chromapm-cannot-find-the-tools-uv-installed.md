@@ -1,5 +1,11 @@
 # `mpm-shadow` 0.2.7-alpha.44 loses uv commands with a custom `XDG_DATA_HOME`
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/layout/manager_homes.rs` is now `package/chromapm/cli/src/toolchain/layout/manager_homes.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 In a clean Linux container,

@@ -68,6 +68,9 @@
 //!   how old an entry must be before a preparation removes it,
 //!   the sweep that removes the stale entries of one folder,
 //!   and which commit scratch trees a later command removes and what one is named.
+//! - `private_scratch_places_repository.rs`:
+//!   the repository scratch directory,
+//!   its sweep and the paths a later attempt may use.
 //! - `private_scratch_places.rs`:
 //!   where short-lived private files live:
 //!   the per-user scratch directory and the repository scratch directory,
@@ -130,6 +133,10 @@ pub mod tree_held_by_a_live_process;
 /// how old an entry must be before a preparation removes it,
 /// and the sweep that removes the stale entries of one folder.
 pub mod a_private_scratch_folder_and_the_stale_entries_a_sweep_removes;
+
+/// The repository scratch directory,
+/// its sweep and the paths a later attempt may use.
+pub mod private_scratch_places_repository;
 
 /// Where short-lived private files live:
 ///  the per-user scratch directory and the repository scratch directory,
