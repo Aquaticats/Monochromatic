@@ -293,7 +293,7 @@ never make unexplained internal labels the user's task.
 
 PX1:
 Take authorized steps unasked,
-including recovery and missing reproductions/checks.
+including recovery and missing repros/checks.
 While a command verifies,
 advance independent work without changing its inputs.
 Stop at completion or an external blocker.
