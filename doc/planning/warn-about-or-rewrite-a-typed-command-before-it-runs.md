@@ -109,6 +109,51 @@ it works in interactive shells only,
 each shell gets a thin hook printed by the program (an exception to the rule against shell scripts),
 and the hand-written `codex` warning becomes the first rule.
 
+## The owner's answers of 2026-12-17
+
+Given after the first hours of use and recorded 2026-12-17T02:29:01-05:00.
+Where they differ from an answer of the day before,
+these count.
+
+- A choice between the lines:
+  "We probably need branching.
+  User should be able to run the rewritten command or run the original command on (r/o) or something."
+  And:
+  "Don't be dead set on r/o or that interaction for the best UX."
+- Who asks:
+  "We seem to be returning control to the shell for what happens after Enter.
+  That looks like bad design to me."
+  Until then a held line went back to the line editor of the shell,
+  and a second Enter there meant yes.
+- The form,
+  out of three that were shown:
+  "Both lines,
+  both arrows and a letter for each line."
+  The letters became numbers:
+  "0 stands for original." and "Lets just do numbers.
+  No letters."
+- When:
+  "Only where the rule says so (Recommended)",
+  which is a rule with `"hold": true`.
+- Parallel rules that change the same text in different ways:
+  "I'm reversing that parallel rule same command decision:
+  In this case all shall be offered but hold need to be set to true for every,
+  else we warn."
+- Prior art the owner named:
+  [thefuck](https://github.com/nvbn/thefuck),
+  which shows one suggestion with `[enter/↑/↓/ctrl+c]` and hands one line to the shell,
+  and the link hints of [Vimium C](https://github.com/gdh1995/vimium-c),
+  where a key stands beside each choice and acts at once.
+
+Before this was put to the owner a small stand-in asked on the terminal from inside Enter in real bash,
+zsh and fish.
+Running either line,
+editing and dropping worked in all three,
+and the shells did not notice that something had been drawn below their line.
+Keys typed ahead were thrown away before the question.
+One of seven runs in bash ended with an empty screen,
+for a reason that was not found then.
+
 ## Rule files
 
 Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
@@ -300,7 +345,8 @@ so name the groups a rewrite uses.
   and `$$` is a plain dollar sign.
   Naming a group that does not exist is an error in the rule.
 - `hold`:
-  `true` keeps the line for a second Enter.
+  `true` asks before the line runs,
+  as described under "The question".
   The default is `false`.
   A rule with only `hold` says which rule held the line.
 - `env`:
@@ -371,14 +417,15 @@ in which it looks at every command,
 so rules cannot undo each other forever.
 Where one command contains another,
 the same piece of text is changed once.
-When two members of a parallel group make different changes to overlapping text,
-a warning names both,
+When members of a parallel group make different changes to overlapping text,
+they clash.
+If every one of them holds,
+each way to put changes together without a clash becomes a line of the question.
+Rules that come later in a sequence are applied to each of these lines.
+If one of them does not hold,
+a warning names the rules,
 none of the changes of the group is made,
-the line is held whatever the rules say about `hold`,
-and the result is undefined:
-the program must not crash,
-and promises nothing else about the text.
-The hold shows the person that text before a second Enter runs it.
+and the line is held.
 
 ## What a rule sees
 
@@ -448,15 +495,34 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   Without `notify-send` or a desktop,
   the printed warning is all there is.
 - If any rule that acted holds,
-  or two parallel rules changed the same text,
-  the line stays,
-  with every rewrite already in it.
-  Enter on the unchanged line,
-  at that same prompt,
-  runs it without checking again.
-  An edited line,
-  and the same line at any later prompt,
-  is checked.
+  or parallel rules clash,
+  the person is asked.
+
+### The question
+
+The program asks on the terminal itself and keeps it until the person has decided.
+The shell then gets one answer and has nothing to remember.
+
+```text
+$ claude --yolo
+  before-enter: rule "claude-yolo": this skips every permission check
+> 1  claude --dangerously-skip-permissions
+  0  claude --yolo                             as you typed it
+  Enter or number run   Up/Down choose   Tab edit   Esc drop
+```
+
+- The changed lines count from 1 and stand first,
+  and the first of them is marked.
+  The line as it was typed is always 0 and stands last.
+  When no rule changed anything it is the only one.
+- Enter runs the marked line and a number runs its line.
+- Tab puts the marked line back at the prompt.
+  What is typed there is checked again.
+- Esc and Ctrl+C drop the line.
+- Keys pressed before the question can have been read are thrown away,
+  so neither keys typed ahead nor an Enter that bounced can answer it.
+- The question disappears afterwards,
+  and the chosen line stands at the prompt as if it had been typed.
 
 ## When something is wrong
 
@@ -495,9 +561,13 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 - `before-enter init bash|zsh|fish` prints the hook for the shell's start file.
 - `before-enter check --shell=<shell>` is what the hook runs:
   the text on standard input,
-  and on standard output one line with `run` or `hold` and how many lines of messages follow,
+  and on standard output one line with `run`,
+  `edit` or `drop` and how many lines of messages follow,
   then the messages,
   then the text to use.
+  With `--ask` it asks on the terminal when a line is held.
+  Without it nobody can be asked,
+  and the line runs with its messages.
   The messages are part of the answer because zsh and fish draw over anything
   that is printed while their line editor is active,
   so only the hook can show them in the right place.
@@ -544,8 +614,10 @@ zsh and fish through a pseudo-terminal with a disposable home,
 and count files a command created rather than reading the screen.
 They cover:
 a line runs exactly once,
-a held line does not run,
-a clash between parallel rules holds the line,
+a held line does not run before it is confirmed,
+each answer to the question does what it says,
+keys typed ahead answer nothing,
+parallel rules that clash offer each result or hold the line,
 a rewritten line replaces the typed one,
 history holds one copy,
 Up arrow in each shell,
