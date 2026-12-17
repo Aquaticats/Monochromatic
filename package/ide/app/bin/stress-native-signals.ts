@@ -16,7 +16,7 @@ export type StopSignal = 'SIGINT' | 'SIGTERM';
  @throws always, naming the signal after cleanup ran
  
  @param signal - the signal and the cleanup that removes the containers
- *
+ 
  @param cleanUp - The cleanUp field of the options.
  
  @internal

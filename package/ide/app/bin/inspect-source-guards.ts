@@ -139,11 +139,11 @@ type RunResult = {
  @throws when `before` occurs fewer than `occurrence` + 1 times
  
  @param text - source of the file to mutate
- *
+ 
  @param before - anchor that the guard exists to protect; absence means the guard moved with its code
- *
+ 
  @param after - replacement that removes the guard
- *
+ 
  @param occurrence - zero-based match to replace, for anchors that repeat
  */
 function replaceOne({
@@ -2736,7 +2736,7 @@ const baselined = new Set<string>();
  @throws when the guard names no test kind or the run is not the expected result
  
  @param item - guard whose test runs
- *
+ 
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
 async function run({

@@ -50,7 +50,7 @@ export async function typescriptInStore({ store }: { store: string }): Promise<{
  ```
  
  @param store - the store directory and the package name as a manifest spells it
- *
+ 
  @param name - The name field of the options.
  */
 async function packageInStore({
@@ -112,11 +112,11 @@ async function packageInStore({
  @throws when the directory holds no entry or more than one
  
  @param directory - the directory to read, the store and package it belongs to, and the step's name
- *
+ 
  @param store - The store field of the options.
- *
+ 
  @param name - The name field of the options.
- *
+ 
  @param step - The step field of the options.
  */
 async function entriesOf({

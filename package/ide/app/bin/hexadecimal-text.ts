@@ -21,7 +21,7 @@ import { isLowercaseHexadecimalDigit } from './scan-characters.ts';
  ```
  
  @param text - `text` is the candidate, `length` the count every accepted text holds.
- *
+ 
  @param length - The length field of the options.
  */
 export function isHexadecimalText({

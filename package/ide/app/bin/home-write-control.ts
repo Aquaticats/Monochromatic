@@ -46,9 +46,9 @@ export function isEmptyDirectoryDifference(difference: DirectoryDifference): boo
  ```
  
  @param buildDirInHome - whether cargo writes its build directory into the home, cargo's difference, and the probe file's difference
- *
+ 
  @param homeDifference - The homeDifference field of the options.
- *
+ 
  @param probeDifference - The probeDifference field of the options.
  */
 export function homeWriteControl({

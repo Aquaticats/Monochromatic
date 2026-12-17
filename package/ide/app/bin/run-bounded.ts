@@ -47,17 +47,17 @@ export type BoundedRun = {
  @returns podman arguments, ready for `execFileSync('podman', arguments)`
  
  @param image - image, bound, clippy config, work directory, switches, and command
- *
+ 
  @param containerLimits - The containerLimits field of the options.
- *
+ 
  @param rootClippyConfig - The rootClippyConfig field of the options.
- *
+ 
  @param workDirectory - The workDirectory field of the options.
- *
+ 
  @param network - The network field of the options.
- *
+ 
  @param gpu - The gpu field of the options.
- *
+ 
  @param command - The command field of the options.
  
  @internal
@@ -118,13 +118,13 @@ export type BoundedExecutor = (
  @returns `runBounded`, which runs one podman argv, and `runCargo`, which runs cargo inside it
  
  @param image - image, bound, clippy config, work directory, and an optional executor for tests
- *
+ 
  @param containerLimits - The containerLimits field of the options.
- *
+ 
  @param rootClippyConfig - The rootClippyConfig field of the options.
- *
+ 
  @param workDirectory - The workDirectory field of the options.
- *
+ 
  @param execute - The execute field of the options.
  
  @internal
@@ -171,9 +171,9 @@ export function createRunBounded({
    Run one command inside a bounded container.
    
    @param args - command and arguments inside the container
-   *
+   
    @param network - network and gpu switches plus the executor options the caller passes through
-   *
+   
    @param gpu - The gpu field of the options.
    
    @returns The runBounded result.
@@ -211,7 +211,7 @@ export function createRunBounded({
    Run cargo inside a bounded container.
    
    @param args - cargo arguments
-   *
+   
    @param switches - network and gpu switches plus the executor options the caller passes through
    
    @returns The runCargo result.

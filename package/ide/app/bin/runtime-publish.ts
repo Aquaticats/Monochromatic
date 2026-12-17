@@ -63,9 +63,9 @@ async function isSameFile({
  for a rewrite that changed nothing.
  
  @param output - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
- *
+ 
  @param bytes - The bytes field of the options.
- *
+ 
  @param mode - The mode field of the options.
  
  @internal
@@ -112,7 +112,7 @@ export async function publishBytes({
  Copy `source` to `output` atomically with the permission bits of `source`; skip it when `output` is already equal.
  
  @param source - `source` is the file to read; `output` the final path.
- *
+ 
  @param output - The output field of the options.
  
  @internal
@@ -163,7 +163,7 @@ export async function publishFile({
  @throws When an entry of the tree is neither a regular file, a link, nor a directory.
  
  @param source - `source` is a regular file or a directory; `destination` the path it takes.
- *
+ 
  @param destination - The destination field of the options.
  
  @internal
@@ -269,7 +269,7 @@ export async function removeStaging({ root }: { root: string }): Promise<void> {
  @throws When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
  
  @param lockFile - `lockFile` is created when missing; `work` runs once the lock is held.
- *
+ 
  @param work - The work field of the options.
  
  @internal

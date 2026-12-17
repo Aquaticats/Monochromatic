@@ -219,7 +219,7 @@ export async function silentFor(ms: number): Promise<undefined> {
  @returns true when the session ended first
  
  @param exited - the session's own exit promise
- *
+ 
  @param ms - how long the session gets to end
  
  @internal
@@ -313,11 +313,11 @@ export type SessionLeftovers = {
  @throws when no runtime directory is set, because the bus directory lives there
  
  @param compositorProcess - the session to sweep
- *
+ 
  @param application - The application field of the options.
- *
+ 
  @param project - The project field of the options.
- *
+ 
  @param runtimeDirectory - The runtimeDirectory field of the options.
  
  @internal
@@ -423,13 +423,13 @@ export async function sweepSessionLeftovers({
       the leftover sweep in one place.
  
  @param ask - sends the quit request
- *
+ 
  @param exited - the session's own exit promise
- *
+ 
  @param kill - sends a signal to the session's own process
- *
+ 
  @param patienceMs - how long the session gets to end after the quit request
- *
+ 
  @param leftovers - the session's processes and bus directory to sweep after it ends, when known
  
  @internal

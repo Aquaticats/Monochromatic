@@ -388,9 +388,9 @@ async function sample(): Promise<void> {
  Run one command in a container and wait for it; output goes to `logFile`.
  
 @param container - The container argument.
- *
+ 
 @param command - The command argument.
- *
+ 
 @param logFile - The logFile argument.
  
  @returns The execute result.
@@ -443,7 +443,7 @@ function execute(
  Start a detached container that sleeps until the deadline; builds and tests run in it through `podman exec`.
  
 @param container - The container argument.
- *
+ 
 @param bound - The bound argument.
  */
 async function startContainer(

@@ -147,9 +147,9 @@ type RunResult = {
  @throws when `before` is absent or occurs more than once, since either way the guard may be aimed at the wrong code
  
  @param text - source of the file to mutate
- *
+ 
  @param before - anchor that the guard exists to protect; absence means the guard moved with its code
- *
+ 
  @param after - replacement that removes the guard
  */
 function replaceOne({
@@ -813,7 +813,7 @@ const baselined = new Set();
  @throws when the run is not the expected result
  
  @param item - guard whose test runs
- *
+ 
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
 async function run({

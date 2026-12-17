@@ -15,9 +15,9 @@ import { join } from 'node:path';
  @throws Error when the tasks that make the files have not run
  
  @param origin - package folder whose tasks prepared the files
- *
+ 
  @param cache - folder the check's container sees as `target`
- *
+ 
  @param profile - Cargo profile the check builds
  
  @internal

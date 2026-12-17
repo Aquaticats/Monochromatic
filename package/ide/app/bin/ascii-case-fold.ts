@@ -36,7 +36,7 @@ function asciiLowerCase(codeUnit: number): number {
  @returns whether the text holds the phrase in some case
  
  @param text - the text to read
- *
+ 
  @param phrase - the phrase to look for, in lower-case ASCII, one character or longer
  
  @internal

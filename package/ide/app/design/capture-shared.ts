@@ -185,7 +185,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
  @throws when the compositor has not answered `ok` by `deadline`, naming the last transport failure
  
  @param control - the control-socket request of this session
- *
+ 
  @param deadline - the instant after which the session is declared unstarted
  
  @internal
@@ -224,11 +224,11 @@ export async function waitForCompositor(
  @throws when no two screenshots agree within `attempts`
  
  @param control - the control-socket request of this session
- *
+ 
  @param path - where the compositor writes each screenshot
- *
+ 
  @param attempts - how many screenshots may be taken
- *
+ 
  @param intervalMs - milliseconds between two screenshots
  
  @internal
@@ -271,7 +271,7 @@ export async function settleScreenshot({
  @returns the project directory
  
  @param directory - the session's own directory
- *
+ 
  @param sample - the source text written as `sample.rs`
  
  @internal
@@ -321,7 +321,7 @@ export async function disposableProject({
  @returns the environment for the spawned compositor
  
  @param directory - the session's own directory
- *
+ 
  @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
  
  @internal

@@ -86,7 +86,7 @@ export type InputWindow = {
  @returns the slot of the first and of the last moment, at the recorder rate
  
  @param offsetMs - milliseconds from the recording start to the moment the input command was sent
- *
+ 
  @param inputMs - milliseconds the input command took to answer
  
  @internal
@@ -149,7 +149,7 @@ export type Cadence = {
  @returns the counts, the runs of identical frames, and the pattern of the whole recording
  
  @param hashes - one hash per recorded frame in recording order
- *
+ 
  @param window - the slots to judge; frames outside it (the quiet time around the input) are not counted
  
  @internal
@@ -298,9 +298,9 @@ export type CadenceReportRun = {
  @throws when the recording holds no frame; the message names the log to read
  
  @param hashes - the frame hashes, the analyzed cadence, and the run's facts
- *
+ 
  @param cadence - The cadence field of the options.
- *
+ 
  @param run - The run field of the options.
  
  @internal

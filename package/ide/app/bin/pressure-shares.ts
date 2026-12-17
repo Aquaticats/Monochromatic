@@ -36,7 +36,7 @@ export class PressureLineError extends Error {
  ```
  
  @param resource - `resource` is the file's name, such as `cpu` or `io`; `text` is the whole file.
- *
+ 
  @param text - The text field of the options.
  */
 export function pressureShares({

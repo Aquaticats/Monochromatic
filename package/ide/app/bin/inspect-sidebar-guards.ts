@@ -326,7 +326,7 @@ const baselined = new Set();
  @throws when the run is not the expected result
  
  @param item - guard whose test runs
- *
+ 
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
 async function run({

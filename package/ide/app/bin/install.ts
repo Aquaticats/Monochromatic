@@ -58,11 +58,11 @@ if ((!(await pathExists(executable))) || (!(await stat(executable))
  @throws when the copy or the rename fails
  
  @param from - file to install
- *
+ 
  @param directory - folder to install into, created when absent
- *
+ 
  @param name - file name inside `directory`
- *
+ 
  @param mode - permission bits of the installed file
  */
 async function place({
