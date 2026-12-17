@@ -445,9 +445,7 @@ pub(crate) struct Controller {
     /// Fingerprints taken by the sweeps of the newest queue load,
     /// shared with every refresh sweep of that load.
     pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
-    /// Files already reported as unplayable,
-    /// so a failure is told once until the file decodes again (D113,
-    /// D83).
+    /// The last failed version of each file. A replacement or a successful decode allows a new report.
     pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
@@ -632,17 +630,11 @@ impl Controller {
         // switch (prepareTrackGain(path, this.peaks, generation, currentWorker).kind) { /* ready or pending */ }
         // ```
         match prepare_track_gain(path, &self.peaks, generation, thread::current()) {
-            // What:     `TrackGainResolution::Ready(gain) => { ... }`. Cache hit.
-            // Why:      Apply the measured gain immediately and clear any old pending handle.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.trackGain = gain;
-            // this.pendingPeak = null;
-            // ```
-            TrackGainResolution::Ready(gain) => {
-                self.track_gain = gain;
+            TrackGainResolution::Ready(decision) => {
+                self.track_gain = decision.gain;
                 self.pending_peak = None;
+                // Unlike a background cache lookup, this source has just opened successfully.
+                self.publish_decision_measure(path, &decision);
             }
             // What:     `TrackGainResolution::Pending(pending) => { ... }`. Cache miss.
             // Why:      Use the safe ceiling fallback now, and keep the receiver for the

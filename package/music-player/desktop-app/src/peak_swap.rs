@@ -347,47 +347,11 @@ impl PendingPeakMeasurement {
     }
 }
 
-/// What:
-///      `pub(crate) enum TrackGainResolution { ... }`.
-///  Result of preparing a loaded track's gain:
-///  either immediately ready from cache,
-///  or pending on an async measurement.
-/// Why:
-///       `install_source` can set `track_gain` without blocking on a cache miss.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TrackGainResolution =
-///   | { kind: "ready"; gain: number }
-///   | { kind: "pending"; pending: PendingPeakMeasurement };
-/// ```
+/// A track that opened can use the cached decision immediately or play at the safe fallback gain
+/// while its measurement worker runs.
 pub(crate) enum TrackGainResolution {
-    /// What:
-    ///      `Ready(f32)` carries an already-known gain.
-    /// Why:
-    ///       Cache hit path keeps exact normalization from the first sample.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "ready", gain }
-    /// ```
-    Ready(
-        /// What:
-        ///      Unnamed field `.0` of the `Ready` variant:
-        ///  an already-known linear playback `gain` as an `f32` (32-bit float).
-        ///  Sibling the reader might expect:
-        ///  `f64` (64-bit double).
-        /// Why:
-        ///       `f32` (not `f64`) matches the PCM path's sample width,
-        ///  which never uses double precision;
-        ///  this is the cache-hit gain the controller can apply from the first sample.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `gain: number` payload of { kind: "ready" }
-        /// ```
-        f32,
-    ),
+    /// The active source has decoded audio with a known gain and peak.
+    Ready(Decision),
     /// What:
     ///      `Pending(PendingPeakMeasurement)` carries a measurement handle.
     /// Why:
@@ -439,48 +403,12 @@ pub(crate) fn fallback_track_gain() -> f32 {
     return normalization_gain(1.0);
 }
 
-/// What:
-///      `pub(crate) fn cached_track_gain(path: &Path, cache: &CacheHandle) -> Option<f32>`.
-///           Try to read a measured peak from the cache and convert it to gain.
-/// Why:
-///       Cache hits must avoid spawning a redundant current-track worker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cachedTrackGain(path: string, cache: CacheHandle): number | null { ... }
-/// ```
-pub(crate) fn cached_track_gain(
+/// Resolve both the peak and the gain without a second lookup.
+pub(crate) fn cached_track_decision(
     path: &Path,
     cache: &CacheHandle,
-) -> Option<f32> {
-    // What:     `let key = peakcache::fingerprint(path)?;`. Compute the opaque `u64` cache
-    //           key; `?` returns `None` if the file cannot be stat'd.
-    // Why:      No key means there can be no cache hit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const key = fingerprint(path); if (!key) return null;
-    // ```
-    let key = peakcache::fingerprint(path)?;
-    // What:     `let decision = cache.get(key)?;`. Ask the cache actor for the decision and
-    //           use `?` to return `None` on a miss. `key` is a `Copy` `u64`.
-    // Why:      Use only real cache hits.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const decision = cache.get(key); if (decision == null) return null;
-    // ```
-    let decision = cache.get(key)?;
-    // What:     `Some(decision.gain)`. The cached decision already carries the gain (the
-    //           shared resolver computed it), so no re-conversion is needed. Tail expression
-    //           returns the cache-hit gain.
-    // Why:      Callers need gain; the shared cache stores decisions, not raw peaks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return decision.gain;
-    // ```
-    return Some(decision.gain);
+) -> Option<Decision> {
+    return cache.get(peakcache::fingerprint(path)?);
 }
 
 /// What:
@@ -500,24 +428,8 @@ pub(crate) fn prepare_track_gain(
     generation: u64,
     worker: thread::Thread,
 ) -> TrackGainResolution {
-    // What:     `if let Some(gain) = cached_track_gain(path, cache) { ... }`. Check
-    //           the cache before spawning a worker.
-    // Why:      Keep known tracks instant and exact.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const gain = cachedTrackGain(path, cache); if (gain != null) return { kind: "ready", gain };
-    // ```
-    if let Some(gain) = cached_track_gain(path, cache) {
-        // What:     `return TrackGainResolution::Ready(gain);`. Early-return the
-        //           ready enum variant.
-        // Why:      No async work needed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: "ready", gain };
-        // ```
-        return TrackGainResolution::Ready(gain);
+    if let Some(decision) = cached_track_decision(path, cache) {
+        return TrackGainResolution::Ready(decision);
     }
 
     // What:     `let fingerprint = peakcache::fingerprint(path);`. Compute the key

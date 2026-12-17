@@ -300,6 +300,9 @@ fn a_file_marked_unplayable_loses_its_mark_when_a_measured_peak_arrives_for_it()
         peak_dbtp: Some(-3.0),
         peak_exact: true,
     };
+    crate::ui_screen::apply_update(&app, &Update::CachedMeasures(vec![(path.clone(), measure)]));
+    settle();
+    assert_eq!(marked(&app), 1, "last run's peak cannot clear the current decoder failure");
     crate::ui_screen::apply_update(&app, &Update::Measures(vec![(path, measure)]));
     settle();
     assert_eq!(

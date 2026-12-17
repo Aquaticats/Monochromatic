@@ -85,6 +85,16 @@ impl Controller {
         report: SweepReport,
     ) {
         match report {
+            SweepReport::Peeked {
+                generation,
+                measures,
+            } => {
+                if generation == self.analysis_generation {
+                    self.emit(Update::CachedMeasures(measures));
+                } else {
+                    tracing::debug!(generation, "dropped metadata from a replaced queue");
+                }
+            }
             SweepReport::Measures {
                 generation,
                 measures,
