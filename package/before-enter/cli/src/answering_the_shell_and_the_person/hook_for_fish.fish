@@ -66,7 +66,7 @@ function __before_enter_check
   # and the answer comes when the person has decided.
   # It draws below the text and has to know how much of it is below the cursor.
   set -l below (math (commandline | count) - (commandline --line))
-  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session --ask --rows-below=$below)
+  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --hook=HOOK_MARK --session=$__before_enter_session --ask --rows-below=$below)
   # `pipestatus` has the exit code of every part of the pipe;
   # the second part is the program.
   set -l code $pipestatus[2]

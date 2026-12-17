@@ -82,7 +82,7 @@ __before_enter_check() {
   # and the answer comes when the person has decided.
   # Command substitution drops line ends at the end of what it catches,
   # so the exit code behind `|` keeps them in.
-  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session" --earlier-lines="${#earlier}" --ask; printf '|%s' "${PIPESTATUS[1]}")
+  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --hook=HOOK_MARK --session="$__before_enter_session" --earlier-lines="${#earlier}" --ask; printf '|%s' "${PIPESTATUS[1]}")
   mapfile -t lines <<< "$out"
   # Something from outside has ended the program:
   # Ctrl+C,

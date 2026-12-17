@@ -43,7 +43,7 @@ __before_enter_ask() {
   zle -R
   # Command substitution drops line ends at the end of what it catches,
   # so the exit code behind `|` keeps them in.
-  out=$(print -r -- "$text" | command before-enter check --shell=zsh --session="$__before_enter_session" --earlier-lines=${#earlier} --ask; print -rn -- "|${pipestatus[2]}")
+  out=$(print -r -- "$text" | command before-enter check --shell=zsh --hook=HOOK_MARK --session="$__before_enter_session" --earlier-lines=${#earlier} --ask; print -rn -- "|${pipestatus[2]}")
   # `(f)` splits at line ends,
   # and `(@)` keeps empty lines.
   lines=("${(@f)out}")
