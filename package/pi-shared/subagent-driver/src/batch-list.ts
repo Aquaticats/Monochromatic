@@ -450,6 +450,10 @@ export type StartedBatch = {
 /**
  Starts every entry of a batch, one after another, and answers with the line each one ended with.
 
+ Each attempt reports its own failure as soon as it ends, so a batch of an entry that fails and one whose unit runs for hours leaves the
+ failed entry's file beside the runs while the other entry is still working. That is how the session's watcher finds a start that was
+ given up without waiting for the whole batch (issue 6785).
+
  @param entries - the runs to start
 
  @param runsFolder - folder the runs live in
@@ -491,19 +495,79 @@ export async function startBatch({
   }) => Promise<{ readonly keptAt?: string }>;
 },): Promise<StartedBatch> {
   /**
-   What each entry ended with, in the list's order.
+   One entry's attempt, which keeps the entry's output while it runs and keeps its failure before it answers its line.
+
+   @param entry - the entry to start
+
+   @param name - the name its line carries
+
+   @returns the line this entry ended with, its name, and whether it failed to start
+
+   @example
+   ```ts
+   const attempt = await attemptOf({ entry, name: entry.name, });
+   ```
    */
-  const started: Promise<StartedEntry>[] = [];
-  /* oxlint-disable eslint/no-await-in-loop -- one entry after another, because the stagger is what keeps the batch's slots in the
-     order its list gives them. See doc/lint/sequential-awaits.md. */
-  for (const entry of entries) {
-    started.push(start({
-      name: entry.name,
+  async function attemptOf({
+    entry,
+    name,
+  }: {
+    readonly entry: BatchEntry;
+    readonly name: string;
+  },): Promise<{
+    readonly name: string;
+    readonly line: string;
+    readonly failed: boolean;
+  }> {
+    /**
+     What the entry's start answered.
+     */
+    const answered = await start({
+      name,
       words: retryWordsOf({
         entry,
         runsFolder,
         deadlineSeconds,
       },),
+    },);
+    /**
+     Whether the entry started.
+     */
+    const failed = answered.status !== 0;
+    /**
+     Where the whole of a failed start's output was kept, which only a failure that printed something has.
+     */
+    const keptAt = (((answered.status === 0) || (answered.status === undefined)) || (keepFailure === undefined))
+      ? undefined
+      : (await keepFailure({
+        name,
+        output: answered.output,
+      },)).keptAt;
+    return {
+      name,
+      line: entryLineOf({
+        name,
+        started: answered,
+        ...(keptAt === undefined ? {} : { keptAt, }),
+      },),
+      failed,
+    };
+  }
+  /**
+   Every entry's attempt, as soon as it was started: the attempt keeps its own output while it runs, and reports its failure and its
+   line as soon as the entry ends.
+   */
+  const started: Promise<{
+    readonly name: string;
+    readonly line: string;
+    readonly failed: boolean;
+  }>[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- one entry after another, because the stagger is what keeps the batch's slots in the
+     order its list gives them. See doc/lint/sequential-awaits.md. */
+  for (const entry of entries) {
+    started.push(attemptOf({
+      entry,
+      name: entry.name,
     },),);
     await wait(BATCH_STAGGER_MILLISECONDS,);
   }
@@ -512,51 +576,16 @@ export async function startBatch({
    What each entry answered, in the list's order.
    */
   const answered = await Promise.all(started,);
-  /**
-   The lines it ended with, in the same order.
-   */
-  const lines = await Promise.all(answered.map(async function lineFor(
-    startedEntry,
-    index,
-  ) {
-    /**
-     The run this line is about.
-     */
-    const name = entries[index]
-      ?.name
-      ?? '';
-    /**
-     Where the whole of a failed start's output was kept, which only a failure that printed something has.
-     */
-    const keptAt = (((startedEntry.status === 0) || (startedEntry.status === undefined)) || (keepFailure === undefined))
-      ? undefined
-      : (await keepFailure({
-        name,
-        output: startedEntry.output,
-      },)).keptAt;
-    return entryLineOf({
-      name,
-      started: startedEntry,
-      ...(keptAt === undefined ? {} : { keptAt, }),
-    },);
-  },),);
-  /**
-   The runs that did not start, which are why the batch answers with a failing status.
-   */
-  const failed = answered.flatMap(function nameOfFailed(
-    startedEntry,
-    index,
-  ) {
-    /**
-     The name the list gave this entry, which the line printed beside it already carries.
-     */
-    const name = entries[index]
-      ?.name
-      ?? '';
-    return (startedEntry.status === 0) ? [] : [name,];
-  },);
   return {
-    lines,
-    failed,
+    lines: answered.map(function lineOf(one,) {
+      return one.line;
+    },),
+    failed: answered
+      .filter(function failedOne(one,) {
+        return one.failed;
+      },)
+      .map(function nameOfFailed(one,) {
+        return one.name;
+      },),
   };
 }

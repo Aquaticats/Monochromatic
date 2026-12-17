@@ -16,27 +16,23 @@ import { STAND_IN_PI_BEHAVIOUR_VARIABLE, } from './what-the-stand-in-pi-of-a-che
 //region The programs the launcher and the driver find
 
 /**
- Writes `mise`, which answers the `PATH` the session's own processes get and the node a unit runs.
+ Writes `mise`, which answers the `PATH` the session's own processes get.
 
  @param folder - the folder the program is written in
 
  @param sessionPath - the `PATH` the session's own processes get
 
- @param node - the path of the node a unit runs
-
  @example
  ```ts
- await writeMise({ folder: bin, sessionPath: '/usr/bin', node: '/bin/node', },);
+ await writeMise({ folder: bin, sessionPath: '/usr/bin', },);
  ```
  */
 export async function writeMise({
   folder,
   sessionPath,
-  node,
 }: {
   readonly folder: string;
   readonly sessionPath: string;
-  readonly node: string;
 },): Promise<void> {
   await writeProgram({
     folder,
@@ -44,10 +40,6 @@ export async function writeMise({
     body: `case "$*" in
   'exec -- printenv PATH')
     printf '%s\\n' '${sessionPath}'
-    exit 0
-    ;;
-  *'command -v node'*)
-    printf '%s\\n' '${node}'
     exit 0
     ;;
 esac
