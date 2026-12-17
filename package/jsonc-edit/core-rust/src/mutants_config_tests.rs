@@ -1,9 +1,9 @@
 //! What:
 //!      Check the crate's cargo-mutants exclusions against the source they describe.
 //! Why:
-//!       Each exclusion is anchored on a line and column so a moved source makes the
-//!  exclusion stop matching, but nothing checked that the anchors point at the quoted
-//!  operator, and all six had gone stale together.
+//!       Each exclusion is anchored on a line and column so a moved source makes the exclusion stop matching,
+//!      but nothing checked that the anchors point at the quoted operator,
+//!      and all six had gone stale together.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,8 +24,9 @@ const CONFIG: &str = include_str!("../.cargo/mutants.toml");
 /// What:
 ///      One parsed exclusion anchor.
 /// Why:
-///       Keeping the file, line, column and operator together lets the assertion name
-///  the exact stale anchor it rejects.
+///       Keeping the file,
+///      line,
+///      column and operator together lets the assertion name the exact stale anchor it rejects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,7 +34,8 @@ const CONFIG: &str = include_str!("../.cargo/mutants.toml");
 /// ```
 struct Anchor {
     /// What:
-    ///      Source path relative to the crate root, with regex escapes removed.
+    ///      Source path relative to the crate root,
+    ///      with regex escapes removed.
     /// Why:
     ///      The file is opened to read the line the anchor names.
     file: String,
@@ -57,8 +59,8 @@ struct Anchor {
 /// What:
 ///      Parse every `exclude_re` entry in the embedded configuration.
 /// Why:
-///       The guard walks every exclusion rather than a named sample, so a newly added
-///  stale entry is caught too.
+///       The guard walks every exclusion rather than a named sample,
+///      so a newly added stale entry is caught too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

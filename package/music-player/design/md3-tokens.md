@@ -2,7 +2,7 @@
 
 **Why this file exists.**
 Three spec numbers were built from memory in phase one and all three were wrong.
-Everything below was read from a source.
+Everything in this file was read from a source.
 If you need a value
 that is not here,
 read it,
@@ -254,7 +254,7 @@ interaction             none — visual only
 shown only if           content > viewport
 ```
 
-Everything above is verbatim from the source.
+Everything in the Scrollbar block is verbatim from the source.
 **Desktop needs an interactive bar and Material has none**,
 this project's extension (candidate scroll-a B):
 same geometry and colour,
@@ -356,7 +356,7 @@ Measured from the local archive after the user caught an improvised dropdown fie
 - ~~Colour role hexes~~:
   now read,
    see "Colour roles (dark),
-   verified" above.
+   verified".
 - **State-layer opacities** (hover / focus / pressed),
   in `md-sys-state`.
 - **Elevation levels**:
@@ -365,7 +365,7 @@ Measured from the local archive after the user caught an improvised dropdown fie
    a true-black theme leans on outlines rather than shadows.
 - ~~Menu dimensions~~:
   baseline menu now read,
-  see "Outlined text field and baseline menu" below;
+  see "Outlined text field and baseline menu";
   snackbar,
   FAB,
   icon-button and top-app-bar dimensions remain unread.

@@ -2,6 +2,7 @@
 
 import {
   expect,
+  probeOpfsAvailability,
   test,
 } from './opfs-browser-fixture.ts';
 
@@ -34,11 +35,33 @@ test.describe('OPFS sink', () => {
   });
 
   test('verify detects OPFS availability', async ({ page, },) => {
+    const availability = await probeOpfsAvailability({ page, },);
+    test.skip(!availability.available, `this browser has no origin private file system: ${availability.diagnostic}`,);
     const result = await page.evaluate(async () => {
       const { createOpfsSink, } = globalThis.moduleLoggerBrowser;
       return createOpfsSink().verify();
     },);
     expect(result,).toBe(true,);
+  });
+
+  test('reports a refused origin private file system as unavailable, not as a logger fault', async ({ page, },) => {
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.storage, 'getDirectory', {
+        configurable: true,
+        value: async () => {
+          throw new DOMException('planted OPFS refusal', 'UnknownError');
+        },
+      },);
+    },);
+    const availability = await probeOpfsAvailability({ page, },);
+    expect(availability.available,).toBe(false,);
+    expect(availability.diagnostic,).toContain('UnknownError',);
+    expect(availability.diagnostic,).toContain('planted OPFS refusal',);
+    const verificationResult = await page.evaluate(async () => {
+      const { createOpfsSink, } = globalThis.moduleLoggerBrowser;
+      return await createOpfsSink().verify();
+    },);
+    expect(verificationResult,).toBe(false,);
   });
 
   test('sink write method exists', async ({ page, },) => {
@@ -50,10 +73,14 @@ test.describe('OPFS sink', () => {
   });
 
   test('a verified sink writes records across levels and message shapes', async ({ page, },) => {
-    const allSucceeded = await page.evaluate(async () => {
+    const availability = await probeOpfsAvailability({ page, },);
+    test.skip(!availability.available, `this browser has no origin private file system: ${availability.diagnostic}`,);
+    const result = await page.evaluate(async () => {
       const { createOpfsSink, } = globalThis.moduleLoggerBrowser;
       const sink = createOpfsSink();
-      await sink.verify();
+      const verified = await sink.verify();
+      if (!verified)
+        return { verified, allSucceeded: false, };
       const levels = ['trace', 'debug', 'info', 'warn', 'error', 'fatal',] as const;
       const messages = [
         'test message',
@@ -73,12 +100,14 @@ test.describe('OPFS sink', () => {
           }
           catch (error: unknown) {
             console.warn('OPFS sink browser test write failed', error,);
-            return false;
+            return { verified, allSucceeded: false, };
           }
         }
       }
-      return true;
+      await sink.flush?.();
+      return { verified, allSucceeded: true, };
     },);
-    expect(allSucceeded,).toBe(true,);
+    expect(result.verified,).toBe(true,);
+    expect(result.allSucceeded,).toBe(true,);
   });
 });

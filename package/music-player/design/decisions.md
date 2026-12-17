@@ -8,7 +8,7 @@ The user:
 "this isn't a one-person project.
 If it was just for me,
 I wouldn't have needed to support 3 desktop platforms."
-Read every decision below in that light,
+Read every decision in this file in that light,
 the library,
 hardware and habits behind them are a design target,
 not one person's setup.
@@ -46,7 +46,7 @@ Practical consequences that now apply to all future work:
    Screen-reader labels,
    focus order and reduced motion have never been designed and are not covered by "MD3 gives it for free."
 
-Every entry below was decided by the user,
+Every entry in this file was decided by the user,
 in most cases by choosing between built candidates.
 Each has the decision,
 why it was chosen,
@@ -287,7 +287,7 @@ and `Shuffle all folders`.
 The user explicitly replaced the fixed one-row-to-four-row transition with one-to-two-to-four adaptive wrapping,
 required the current subdirectory in the Shuffle label,
 and accepted the final strict-12dp scale review on 2026-09-08.
-The connected-group note below is history.
+The D1 connected-group note is history.
 The archive source is `components/segmented-buttons/` under the user-supplied `m3.material.io` archive;
 this multi-row arrangement is an explicit product decision rather than baseline Material wrapping behavior.
 **Verified.**
@@ -3664,7 +3664,7 @@ played it at once.
 - D129 adds the Auto-play on select setting:
   with it on,
   selecting a track that is not current also starts it.
-  The rule above is the default.
+  The D124 row-click rule is the default.
 ### D125. The folder names list shows no scrollbar (2026-10-14)
 
 The human asked that the scrollbar on the folders panel go,
@@ -3743,7 +3743,7 @@ and ruled on its conflicts.
 - Desktop parity is wanted.
   The Slint port is a separate follow-up task;
   this change touches no desktop file.
-  The specification below is what the port copies.
+  The `#### Specification for the desktop port` section is what the port copies.
 - Not diagnosed items of the proposal,
   read from the code and not changed (D66 covers a new visit,
   not a posture change):
@@ -3918,7 +3918,8 @@ Tab focus,
 
 #### Desktop port (addendum, 2026-10-14)
 
-The Slint Search page (`package/music-player/desktop-app/ui/search.slint`) now copies the specification above,
+The Slint Search page (`package/music-player/desktop-app/ui/search.slint`) now copies
+the `#### Specification for the desktop port` section,
 on the branch `feat/desktop-search-restyle`.
 The addendum records what was ported and the choices the specification left to the desktop,
 so no new decision number is used.
@@ -4328,7 +4329,7 @@ every failed load,
 however it started,
 set the one in-app "Could not play" message and stopped.
 The human's rulings are applied here;
-the readings below are the implementer's,
+D131's readings are the implementer's,
 open to a veto.
 
 - The origin of a load decides.
@@ -4410,7 +4411,7 @@ It adds a row to a page whose rows D87,
 D97,
 D99 and D129 name,
 so it is recorded here as the next row of the page.
-The readings below are the implementer's,
+D132's readings are the implementer's,
 open to a veto.
 
 - The Settings page ends with a third group,

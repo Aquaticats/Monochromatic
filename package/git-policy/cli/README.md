@@ -11535,6 +11535,10 @@ Every container also starts at the lowest disk weight,
 `--blkio-weight=10` and `--cgroup-conf=io.weight=10`
 (`lowestDiskWeight` and `diskWeightArguments` in `bin/container-limits.ts`);
 no option raises it.
+Where the control groups offer no `io.weight`,
+the shared helper leaves the weight out with one note on standard error
+and keeps the other limits,
+as `@monochromatic-dev/container-limit-core` documents.
 Podman writes the first to `io.bfq.weight`,
 which the BFQ I/O scheduler reads,
 and the second to `io.weight`,

@@ -6,11 +6,14 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T00:18:32-05:00)
+## Current player work (2026-12-17T00:39:28-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
-This revision cites no acceptance of the release or the new fixes.
+The owner chose "Include it in 0.1.16 after its checks pass" for the wheel fix and
+"1,
+and /troubleshooting-doc slint."
+for duration-sized desktop clocks using Inter's tabular digits.
 
 ### Reproduce and fix the selection jump
 
@@ -28,7 +31,9 @@ The wheel took the right pane to offset 720.
 Clicking row 12 selected it while a focus reveal returned the view to offset 0.
 The same click then selected row 2.
 The control with focus already in the list kept its offset.
-Protect keyboard reveal while making each pointer click target its own row.
+The new window test failed with a scroll offset of 0 instead of 720.
+Codex changed pointer focus and the hidden keyboard target.
+Check repeated clicks and keyboard reveal on the built player.
 Worktree `music-player-preserve-scrolled-selection` holds the separate fix.
 Keep this distinct from the deck layout issue.
 
@@ -38,7 +43,10 @@ The owner asked whether flexbox would prevent the misalignment,
 how to prevent the review mistake and how to improve the fixed clock slots.
 "Inter has tabular number mode."
 Codex measured Inter's proportional digits and tabular advances in the bundled font.
-Check digit transitions and the renderer's support.
+The font maps U+E071 through U+E07A to the tabular digits with 1328 units per advance.
+Keep normal accessible clock text.
+Slint 1.19.1 rejected both property names.
+Verify digit transitions and slider width across tracks and document the Slint limitation with upstream draft 11960.
 The owner approved the tighter screenshot rule,
 which landed in `80d62de22fb` and passed the generated-file and rendered checks.
 
@@ -48,7 +56,8 @@ The owner chose "Publish 0.1.16 after the checks pass".
 Codex is watching all-platform run 49981931999 on `chore/music-player-release-0-1-16`.
 The deck,
 animation and icon changes passed local checks.
-The next checks are the rehearsal files,
+Run a new rehearsal with both approved changes together before publication.
+The next checks are the combined rehearsal files,
 the production run on `main`,
 the public downloads,
 provenance and the installed Linux launcher.
@@ -61,8 +70,8 @@ A new Gradle process,
 a dependency refresh and an empty Gradle home all failed there.
 Another runner got HTTP 200.
 The fresh-runner handoff passed in fixture run 49981820746.
-Complete the source-backed troubleshooting note,
-review the real Android job and verify the first Gradle download cache saved by `main`.
+The signed Android job passed without invoking the fallback in run 49981931999.
+Complete the troubleshooting note and verify the first Gradle download cache saved by `main`.
 
 ## State
 
