@@ -12,8 +12,8 @@
 # extends = "lint:types"
 
 [tasks."lint-fixture"]
-description = "Lint fixture files with all no-restricted-syntax rules enabled (for plugin validation)"
-run = "oxlint -c .oxlintrc.fixture.json src/"
+description = "Lint this plugin's invalid and valid fixture files with all no-restricted-syntax rules enabled"
+run = "oxlint -c .oxlintrc.fixture.json src/invalid src/valid"
 
 [tasks."lint-fixture-readonly"]
 description = "Lint valid readonly-effect fixture with semantic replacement rule"

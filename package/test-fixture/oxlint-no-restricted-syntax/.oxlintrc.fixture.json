@@ -3,12 +3,29 @@
   // Dedicated config for fixture linting: all no-restricted-syntax rules enabled,
   // no ignorePatterns that would skip invalid/ or test-fixture/ paths.
   // Used by the lint-fixture mise task and the oxlint-no-restricted-syntax unit tests.
+  // Every native category is off so a run reports only this plugin's rules, as
+  // the isolated spread configs already do.
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
   "jsPlugins": [
     "../../oxlint-plugin/no-restricted-syntax/dist/final/node/index.mjs"
   ],
+  // The readonly-* fixtures, and the valid/ files prefer-readonly-parameter-type
+  // owns, are linted by their own plugin's config and are not this config's samples.
   "ignorePatterns": [
     "**/dist",
-    "**/node_modules"
+    "**/node_modules",
+    "**/readonly-*",
+    "**/valid/plain-data-classifier.ts",
+    "**/valid/semantic-effects-helper.ts",
+    "**/valid/typescript-sync-adapter.ts"
   ],
   "rules": {
     "no-restricted-syntax/no-arrow-function": "error",
