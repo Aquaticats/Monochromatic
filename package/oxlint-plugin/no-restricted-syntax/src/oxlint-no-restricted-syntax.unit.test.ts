@@ -346,7 +346,14 @@ function disableDirectiveLines(
   );
   text.split('\n',)
     .forEach(function collectDirective(line, index,): void {
-      if (/^(?:\/\/|\/\*)\s*(?:oxlint|eslint)-disable/.test(line.trimStart(),))
+      const trimmed = line.trimStart();
+      const isLineComment = trimmed.startsWith('//',);
+      const isBlockComment = trimmed.startsWith('/*',);
+      if (!(isLineComment || isBlockComment))
+        return;
+      const body = trimmed.slice(2,)
+        .trimStart();
+      if (body.startsWith('oxlint-disable',) || body.startsWith('eslint-disable',))
         lines.push(index + 1,);
     },);
   return lines;
@@ -414,7 +421,7 @@ function diagnosticsByFile(
  Cached diagnostics for every invalid fixture, so the all-sample checks share
  one oxlint run.
  */
-let invalidFixtureDiagnostics: Promise<readonly OxlintDiagnostic[]> | undefined;
+const invalidFixtureDiagnostics = new Map<string, Promise<readonly OxlintDiagnostic[]>>();
 
 /**
  Runs oxlint once over the invalid fixture directory.
@@ -427,8 +434,69 @@ let invalidFixtureDiagnostics: Promise<readonly OxlintDiagnostic[]> | undefined;
  ```
  */
 async function allInvalidFixtureDiagnostics(): Promise<readonly OxlintDiagnostic[]> {
-  invalidFixtureDiagnostics ??= lint(resolve(FIXTURES, 'invalid',),);
-  return await invalidFixtureDiagnostics;
+  const cached = invalidFixtureDiagnostics.get('invalid',);
+  if (cached !== undefined)
+    return await cached;
+  const diagnostics = lint(resolve(FIXTURES, 'invalid',),);
+  invalidFixtureDiagnostics.set('invalid', diagnostics,);
+  return await diagnostics;
+}
+
+/**
+ Finds exported functions whose name appears on an earlier code line.
+
+ @param source - fixture source text
+
+ @returns functions used before their declaration line
+
+ @example
+ ```ts
+ declarationsAfterFirstUse({ source });
+ ```
+ */
+function declarationsAfterFirstUse(
+  { source, }: { readonly source: string; },
+): readonly {
+  readonly name: string;
+  readonly declarationLine: number;
+  readonly firstUseLine: number;
+}[] {
+  const failing: {
+    readonly name: string;
+    readonly declarationLine: number;
+    readonly firstUseLine: number;
+  }[] = [];
+  const codeLines = source.split('\n',)
+    .map(function indexedLine(line, index,): { readonly line: string; readonly number: number; } {
+      return {
+        line,
+        number: index + 1,
+      };
+    },)
+    .filter(function isCodeLine({ line, },): boolean {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith('*',) || trimmed.startsWith('/*',) || trimmed.startsWith('//',))
+        return false;
+      return true;
+    },);
+  for (const { line, number } of codeLines) {
+    if (!line.startsWith('export function ',))
+      continue;
+    const name = line.slice(
+      'export function '.length,
+      line.indexOf('(',),
+    );
+    const firstUse = codeLines.find(function mentionsEarlier(candidate,): boolean {
+      return (candidate.number < number) && candidate.line.includes(name,);
+    },);
+    if (firstUse !== undefined)
+      failing.push({
+        name,
+        declarationLine: number,
+        firstUseLine: firstUse.number,
+      },);
+  }
+  return failing;
 }
 
 //endregion Helpers
@@ -436,6 +504,21 @@ async function allInvalidFixtureDiagnostics(): Promise<readonly OxlintDiagnostic
 await describe({
   name: 'oxlint-no-restricted-syntax',
   children: [
+    describe({
+      name: 'fixture source order',
+      children: [
+        it({
+          name: 'readonly structural store declares helpers before their first use',
+          fn: async () => {
+            const source = readFileSync(
+              resolve(FIXTURES, 'readonly-structural-store-invalid.ts',),
+              'utf8',
+            );
+            expect(declarationsAfterFirstUse({ source, },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: 'substantive rules',
       children: SUBSTANTIVE_RULES.map(function mapRule(rule,) {
