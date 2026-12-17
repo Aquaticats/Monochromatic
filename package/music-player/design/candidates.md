@@ -26,7 +26,7 @@ the keyboard-map design is settled by D102.
 
 **candidates/** holds the standalone Design Component (`.dc.html`) mockups,
 which each open in a browser at their declared preview size,
-plus the support scripts listed below and the copied `_ds` token sheets.
+plus the support scripts under `## Support files (not designs)` and the copied `_ds` token sheets.
 Each mockup demonstrates exactly one question.
 Verdicts come from the user unless marked otherwise.
 
