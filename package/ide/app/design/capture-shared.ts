@@ -169,7 +169,7 @@ export async function waitForCompositor(
     } catch (error) {
       // A compositor killed while it starts closes its socket instead of answering, and that is not a slow compositor:
       // keep the transport failure so the deadline report names what went wrong.
-      failure = error instanceof Error ? error.message : String(error);
+      failure = Error.isError(error,) ? error.message : String(error);
     }
     if (Date.now() > deadline) throw new Error('the compositor did not answer: ' + failure);
     await wait(READY_INTERVAL_MS);

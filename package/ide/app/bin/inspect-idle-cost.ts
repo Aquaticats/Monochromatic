@@ -603,7 +603,7 @@ async function session<Value>({
             ).split('\0')[0] === variant.binary;
           } catch (error) {
             // A helper can exit between the listing and this read; anything else is a real failure.
-            if (!((error instanceof Error) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
+            if (!((Error.isError(error,)) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
             return false;
           }
         });

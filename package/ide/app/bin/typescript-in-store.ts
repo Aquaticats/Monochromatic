@@ -118,7 +118,7 @@ function entriesOf({
       .toSorted();
   } catch (error) {
     // A missing step is the store not holding the package; anything else is a real failure.
-    if (!((error instanceof Error) && ('code' in error)
+    if (!((Error.isError(error,)) && ('code' in error)
       && (error.code === 'ENOENT'))) throw error;
     held = [];
   }

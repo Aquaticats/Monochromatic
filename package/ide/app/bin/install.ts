@@ -96,7 +96,7 @@ function place({
       { force: true }
     );
     throw new Error(
-      `Cannot install ${  destination  }: ${  error instanceof Error ? error.message : String(error)}`,
+      `Cannot install ${  destination  }: ${  Error.isError(error,) ? error.message : String(error)}`,
       { cause: error }
     );
   }

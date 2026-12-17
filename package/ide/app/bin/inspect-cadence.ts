@@ -304,7 +304,7 @@ try {
         failure = 'the compositor answered its ping without ok';
       } catch (error) {
         // A compositor killed while it starts closes its socket instead of answering, which is not a slow compositor.
-        failure = error instanceof Error ? error.message : String(error);
+        failure = Error.isError(error,) ? error.message : String(error);
       }
     }
     if (Date.now() > deadline) throw new Error('The compositor never answered ping: ' + failure);

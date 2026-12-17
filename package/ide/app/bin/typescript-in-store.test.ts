@@ -14,7 +14,7 @@ const saidBy = (read: () => void): string => {
   try {
     read();
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return Error.isError(error,) ? error.message : String(error);
   }
   return '';
 };

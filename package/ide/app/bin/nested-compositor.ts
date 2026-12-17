@@ -214,7 +214,7 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
   try {
     return await ask();
   } catch (error) {
-    console.error('the compositor did not reply: ' + (error instanceof Error ? error.message : String(error)));
+    console.error('the compositor did not reply: ' + (Error.isError(error,) ? error.message : String(error)));
     return undefined;
   }
 }
@@ -350,7 +350,7 @@ export async function endSession({
     await ask();
   } catch (error) {
     // The session cannot be asked to quit; a signal is the only way to end it.
-    console.error('the session did not accept its quit request: ' + (error instanceof Error ? error.message : String(error)));
+    console.error('the session did not accept its quit request: ' + (Error.isError(error,) ? error.message : String(error)));
     kill('SIGTERM');
   }
   if (!(await endedWithin(

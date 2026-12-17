@@ -541,7 +541,7 @@ async function session(variant: Variant): Promise<Variant> {
         }
       } catch (error) {
         // The control socket does not exist yet, or the compositor is not answering; the loop's own deadline decides.
-        variant.lastStartupError = (error instanceof Error ? error.message : String(error)).slice(
+        variant.lastStartupError = (Error.isError(error,) ? error.message : String(error)).slice(
           0,
           120
         );
@@ -616,7 +616,7 @@ async function session(variant: Variant): Promise<Variant> {
           0,
           buffer.length,
           null
-        ); } catch (error) { if ((error instanceof Error) && ('code' in error)
+        ); } catch (error) { if ((Error.isError(error,)) && ('code' in error)
           && (error.code === 'EAGAIN')) return; throw error; }
         if (count === 0) return;
         drained.push(Buffer.from(buffer.subarray(
@@ -638,7 +638,7 @@ async function session(variant: Variant): Promise<Variant> {
       });
     } catch (error) {
       // The session cannot be asked to quit; a signal is the only way to end it.
-      console.error('the session did not accept its quit request: ' + (error instanceof Error ? error.message : String(error)));
+      console.error('the session did not accept its quit request: ' + (Error.isError(error,) ? error.message : String(error)));
       host.kill('SIGTERM');
     }
     // The compositor gets time to stop its private bus; a forced kill leaves that bus behind.

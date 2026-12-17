@@ -768,7 +768,7 @@ async function session({
         failure = 'the compositor answered its ping without ok';
       } catch (error) {
         // A compositor killed while it starts closes its socket instead of answering; the deadline names the wait.
-        failure = error instanceof Error ? error.message : String(error);
+        failure = Error.isError(error,) ? error.message : String(error);
       }
       demand({
         condition: (child.exitCode === null) && (child.signalCode === null),
@@ -1754,7 +1754,7 @@ for (const name of names) {
     results.push({
       name,
       passed: false,
-      detail: error instanceof Error ? error.message : String(error)
+      detail: Error.isError(error,) ? error.message : String(error)
     });
   }
   writeFileSync(

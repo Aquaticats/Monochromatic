@@ -430,7 +430,7 @@ try {
       )
         .split('\0')[0]
         === binary; } catch (error) {
-        if (!((error instanceof Error) && ('code' in error)
+        if (!((Error.isError(error,)) && ('code' in error)
           && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
         return false;
       }

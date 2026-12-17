@@ -22,7 +22,7 @@ test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure', ()
       }
       assert.equal(cleaned, signal === 'SIGINT' ? 1 : 2, `${signal} runs the cleanup`);
       assert.equal(process.exitCode, code, `${signal} sets the signal exit code`);
-      assert.ok((caught instanceof Error) && caught.message.includes(signal), `${signal} throws an error naming it`);
+      assert.ok((Error.isError(caught,)) && caught.message.includes(signal), `${signal} throws an error naming it`);
     }
   } finally {
     process.exitCode = previous;
