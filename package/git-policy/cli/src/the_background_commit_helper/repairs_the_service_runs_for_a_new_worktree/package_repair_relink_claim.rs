@@ -63,7 +63,8 @@ const RENEWALS_PER_LEASE: u32 = 3;
 
 /// How often a held claim is renewed,
 /// a third of the lease the service uses.
-const RENEW_EVERY: Duration = Duration::from_secs(CLAIM_LEASE.as_secs() / RENEWALS_PER_LEASE as u64);
+const RENEW_EVERY: Duration =
+    Duration::from_secs(CLAIM_LEASE.as_secs() / RENEWALS_PER_LEASE as u64);
 
 /// What:
 ///  One relink record this command claimed,
@@ -139,8 +140,8 @@ impl HeldRelinkClaim {
     /// const running = claim.keptFresh(); // a renewal every third of the lease, until given back
     /// ```
     pub fn kept_fresh(self) -> RelinkClaimRunning {
-        let name: Arc<Mutex<String>> = Arc::new(Mutex::new(self.claimed.name.clone()));
-        let current: Arc<Mutex<String>> = Arc::clone(&name);
+        let claim_name: Arc<Mutex<String>> = Arc::new(Mutex::new(self.claimed.name.clone()));
+        let current: Arc<Mutex<String>> = Arc::clone(&claim_name);
         let work_dir: PathBuf = self.work_dir.clone();
         let (stop, stopped): (mpsc::Sender<()>, mpsc::Receiver<()>) = mpsc::channel::<()>();
         let renewal: JoinHandle<()> = std::thread::spawn(move || {
@@ -149,18 +150,16 @@ impl HeldRelinkClaim {
                     Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
                     Err(mpsc::RecvTimeoutError::Timeout) => {
                         let held: String = match current.lock() {
-                            Ok(name) => name.clone(),
+                            Ok(locked_name) => locked_name.clone(),
                             Err(_poisoned) => return,
                         };
-                        let Some(renewed) = renew_claim(
-                            work_dir.as_path(),
-                            held.as_str(),
-                            &ClaimTime::read(),
-                        ) else {
+                        let Some(renewed) =
+                            renew_claim(work_dir.as_path(), held.as_str(), &ClaimTime::read())
+                        else {
                             return;
                         };
-                        if let Ok(mut name) = current.lock() {
-                            *name = renewed;
+                        if let Ok(mut locked_name) = current.lock() {
+                            *locked_name = renewed;
                         }
                     }
                 }
@@ -169,7 +168,7 @@ impl HeldRelinkClaim {
         return RelinkClaimRunning {
             work_dir: self.work_dir,
             id: self.id,
-            name,
+            name: claim_name,
             stop: Mutex::new(Some(stop)),
             renewal: Mutex::new(Some(renewal)),
         };
@@ -238,17 +237,14 @@ impl RelinkClaimRunning {
             Ok(name) => name.clone(),
             Err(_poisoned) => String::new(),
         };
-        let moved: Result<(), String> = match settle_named(
-            self.work_dir.as_path(),
-            name.as_str(),
-            DONE,
-        ) {
-            Ok(()) => Ok(()),
-            Err(first) => match settle_by_id(self.work_dir.as_path(), self.id.as_str()) {
+        let moved: Result<(), String> =
+            match settle_named(self.work_dir.as_path(), name.as_str(), DONE) {
                 Ok(()) => Ok(()),
-                Err(_) => Err(first),
-            },
-        };
+                Err(first) => match settle_by_id(self.work_dir.as_path(), self.id.as_str()) {
+                    Ok(()) => Ok(()),
+                    Err(_) => Err(first),
+                },
+            };
         if let Err(reason) = moved {
             debug(
                 TAG,
