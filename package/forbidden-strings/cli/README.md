@@ -90,6 +90,54 @@ a pre-disclosure partner ID) can live as an appendix or CI secret without exposu
 If you need any of those,
 betterleaks or gitleaks is the right tool.
 
+## Install
+
+What changed between versions is in
+[the changelog](https://github.com/Aquaticats/Monochromatic/blob/main/package/forbidden-strings/cli/CHANGELOG.md).
+
+### With Cargo
+
+Install the latest crates.io release:
+
+```sh
+# package/forbidden-strings/cli/README.md
+cargo install forbidden-strings --locked
+```
+
+This puts `forbidden-strings` in `$CARGO_HOME/bin` (`~/.cargo/bin` by default).
+
+### From a release archive
+
+Each [GitHub release](https://github.com/Aquaticats/Monochromatic/releases?q=forbidden-strings) publishes:
+
+- prebuilt archives named `forbidden-strings-<version>-<target>.tar.gz`,
+  or `.zip` on Windows,
+- a checksums file named `forbidden-strings-<version>-sha256sums.txt`.
+
+Pick the target for your platform from the release assets,
+for example `x86_64-unknown-linux-gnu` or `aarch64-apple-darwin`.
+The example below installs 0.7.0 on x86_64 Linux:
+
+```sh
+# package/forbidden-strings/cli/README.md
+version=0.7.0
+target=x86_64-unknown-linux-gnu
+base="https://github.com/Aquaticats/Monochromatic/releases/download/forbidden-strings-v${version}"
+curl --fail --location --remote-name "${base}/forbidden-strings-${version}-${target}.tar.gz"
+curl --fail --location --remote-name "${base}/forbidden-strings-${version}-sha256sums.txt"
+sha256sum --check --ignore-missing "forbidden-strings-${version}-sha256sums.txt"
+gh attestation verify "forbidden-strings-${version}-${target}.tar.gz" \
+  --repo Aquaticats/Monochromatic
+tar --extract --gzip --file "forbidden-strings-${version}-${target}.tar.gz"
+install --directory --mode=0755 "${HOME}/.local/bin"
+install --mode=0755 "forbidden-strings-${version}-${target}/forbidden-strings" \
+  "${HOME}/.local/bin/"
+"${HOME}/.local/bin/forbidden-strings" --version
+```
+
+`sha256sum --check --ignore-missing` checks the downloaded archive against the release's checksums file,
+and `gh attestation verify` checks its SLSA build provenance from this repository's release workflow.
+
 ## Prerequisites
 
 - **Rust toolchain**.
@@ -717,7 +765,7 @@ The Rust library now exposes `Scanner`,
 `ScanFinding`,
 and fixed-token `CacheWarning` accessors for the native cli-git rewrite.
 Linux verification and retained platform limitations are recorded in
-[the native scanner evidence](../../../doc/handover/scanner-native-verification.md).
+[the native scanner evidence][native-scanner-evidence].
 These package tasks do not perform a cli-git production cutover.
 
 `Scanner::load` reuses the current runtime-rule cache,
@@ -892,7 +940,7 @@ The same precedence applies locally and in CI:
 
 Note 2026-12-06T09:20:00-05:00:
 the five steps are one tested Node program now,
-[`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`](../../monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts).
+[`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`][scan-program].
 It composes the deny-list,
 lists the changed entries and scans them,
 writes each link's stored target text,
@@ -1079,7 +1127,7 @@ and crash-reproduction guidance.
   Cargo compiles build scripts' dependencies unoptimized by default,
   so `Cargo.toml` sets `build-override` `opt-level = 3` for the release and dev profiles,
   and the engine builds the baseline's rules on one worker thread per core
-  (see [the Cargo build-override write-up](../../../doc/troubleshooting/cargo-build-override-opt-level.md)).
+  (see [the Cargo build-override write-up][cargo-build-override-opt-level]).
 - **Concurrent load and walk.**
   Rule loading and `--all` file walking run concurrently via `rayon::join` (they share no state);
    files then fan out across the rayon thread pool for the parallel scan.
@@ -1109,3 +1157,7 @@ then `lint:scripts:oxlint` over `src` and `bin`.
 `mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows a one-off run to the path it is given.
 The Oxlint task keeps explicit roots `src` and `bin`;
 `task.ts` is covered by the package's type check through its `tsconfig.json` include.
+
+[native-scanner-evidence]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/handover/scanner-native-verification.md
+[scan-program]: https://github.com/Aquaticats/Monochromatic/blob/main/package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts
+[cargo-build-override-opt-level]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/cargo-build-override-opt-level.md
