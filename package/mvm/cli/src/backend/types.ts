@@ -327,6 +327,7 @@ export type Backend = {
     readonly prefix?: string;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
+    readonly pull?: readonly string[];
     readonly words: readonly string[];
   },) => Promise<{
     readonly exitCode: number;
