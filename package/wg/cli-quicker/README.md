@@ -443,9 +443,12 @@ and either is resolved to its real file with `realpath`.
 A file that starts with `#!` runs under its interpreter,
 so its process path is the interpreter's real path and its command line starts with the interpreter and the script path,
 as Linux replaces them before the interpreter starts.
-A script whose interpreter is `env`, or is itself a script, is answered `not known`,
+A script whose interpreter is `env`,
+or is itself a script,
+is answered `not known`,
 because its final process cannot be known without running it.
-`--command-line` takes a whole command line, split on whitespace as the daemon splits `/proc/<pid>/cmdline`,
+`--command-line` takes a whole command line,
+split on whitespace as the daemon splits `/proc/<pid>/cmdline`,
 and may be repeated.
 
 Each target prints one tab-separated line:
@@ -455,25 +458,33 @@ rule name or `-`,
 and the operator that decided or the reason it could not.
 A home directory in what it prints is shown as `~`.
 The command exits 0 only when every target is `allow`;
-`deny`, `reject`, `ask`, `not known` and an unresolvable word all exit non-zero.
+`deny`,
+`reject`,
+`ask`,
+`not known` and an unresolvable word all exit non-zero.
 
 The walk follows OpenSnitch 1.8.0 `daemon/rule/loader.go` and `daemon/rule/operator.go`:
 rule files load in file-name order into a map keyed by each rule's JSON `name`,
 only enabled rules take part,
 `sortRules` orders those names bytewise,
-and `FindFirstMatch` returns at once on a matching `reject`, `deny` or `precedence` rule,
+and `FindFirstMatch` returns at once on a matching `reject`,
+`deny` or `precedence` rule,
 remembering the last matching rule otherwise.
-`simple`, `regexp` and `list` operators on `process.path` and `process.command`, and the `true` operand,
+`simple`,
+`regexp` and `list` operators on `process.path` and `process.command`,
+and the `true` operand,
 are evaluated;
 any other operand or operator type answers `not known` when the walk reaches it,
 never `allow`.
 A rule file that cannot be read (the daemon's rules are mode `0600` and root-owned,
 so a user run reports `not known` and names the file)
 also makes every answer `not known`.
-A rule file the daemon would fail to parse, or whose operator it would fail to compile in the forms modelled here,
+A rule file the daemon would fail to parse,
+or whose operator it would fail to compile in the forms modelled here,
 is skipped as the daemon skips it;
 a regular expression or operator kind this command cannot model answers `not known`.
-The rules are a model written from the daemon's source, not the daemon itself;
+The rules are a model written from the daemon's source,
+not the daemon itself;
 read [the auto-reject record](../../../doc/troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)
 for the source lines and their limits.
 
