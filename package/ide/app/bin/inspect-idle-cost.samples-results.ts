@@ -132,7 +132,7 @@ function sample(sweep: number) {
    */
     const stamps = [
       before.wall,
-      ...own.map(stampOf)
+      ...own.map(function mapStamp(line) { return stampOf(line); })
         .filter(function checkFinite(value) { return Number.isFinite(value); }),
       after.wall
     ];
@@ -146,7 +146,7 @@ function sample(sweep: number) {
     const sweeps = own.filter(function filterLine(line) {
       return line.includes('started the safety reread'); 
     })
-      .map(stampOf);
+      .map(function mapStamp(line) { return stampOf(line); });
   /**
    The gaps value.
    */
