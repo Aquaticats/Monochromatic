@@ -110,18 +110,11 @@ class PlayerHostRoutesTest {
         assertEquals(PlayerRoute.Settings, PlayerRouteRules.backFrom(PlayerRoute.Licenses))
     }
 
-    // What:     `fun hostBackFromLicensesReturnsToSettingsOnEveryWidth()` checks the Back rule of the drawn screen.
-    // Why:      The wide Settings page sends Back straight to the player, and Licenses must not take that shortcut.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("host back from licenses", () => [false, true].forEach((w) => expect(backFromHost("licenses", w)).toBe("settings")));
-    // ```
-    /** On the cover and on the unfolded screen, Back on the Licenses page returns to Settings. */
+    /** Back leaves Settings when the list and the notices already appear side by side. */
     @Test
-    fun hostBackFromLicensesReturnsToSettingsOnEveryWidth() {
+    fun backFromLicensesFollowsTheSettingsLayout() {
         assertEquals(PlayerRoute.Settings, PlayerRouteRules.backFromHost(PlayerRoute.Licenses, settingsIsWide = false))
-        assertEquals(PlayerRoute.Settings, PlayerRouteRules.backFromHost(PlayerRoute.Licenses, settingsIsWide = true))
+        assertEquals(PlayerRoute.Player, PlayerRouteRules.backFromHost(PlayerRoute.Licenses, settingsIsWide = true))
     }
 
     // What:     `fun hostBackKeepsTheOlderRulesOnEveryWidth()` checks the Back rule for the other routes.

@@ -321,7 +321,7 @@ internal suspend fun loadLicenses(readNotices: suspend () -> String): LicensesLo
  * @param onBack leaves the page for Settings.
  */
 @Composable
-fun licensesPage(readNotices: suspend () -> String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun licensesPage(readNotices: suspend () -> String, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
     /** Clock reading when the page entered the composition, which the first frame is measured from. */
     val opened: Long = remember { SystemClock.elapsedRealtime() }
     /** Latest reader, so a new lambda on recomposition does not restart the load. */
@@ -349,7 +349,17 @@ fun licensesPage(readNotices: suspend () -> String, onBack: () -> Unit, modifier
             .semantics { paneTitle = LICENSES_TITLE },
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-        settingsHeader(title = LICENSES_TITLE, backDescription = LICENSES_BACK_DESCRIPTION, onBack = onBack)
+        if (onBack == null) {
+            destinationHeader(
+                title = LICENSES_TITLE,
+                backDescription = LICENSES_BACK_DESCRIPTION,
+                onBack = null,
+                height = SETTINGS_HEADER_HEIGHT,
+                startInset = 0.dp,
+            )
+        } else {
+            settingsHeader(title = LICENSES_TITLE, backDescription = LICENSES_BACK_DESCRIPTION, onBack = onBack)
+        }
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
         ) {

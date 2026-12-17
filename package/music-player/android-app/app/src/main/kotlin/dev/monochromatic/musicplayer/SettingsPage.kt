@@ -356,14 +356,14 @@ fun settingsPageContent(
 @Composable
 fun settingsWidePage(
     templateLines: Map<TemplateKind, String>,
-    selected: TemplateKind,
+    selected: TemplateKind?,
     onSelect: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
     creaseWidthPx: Float?,
-    editor: @Composable (kind: TemplateKind, startInset: Dp) -> Unit,
+    editor: @Composable (kind: TemplateKind?, startInset: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     /** Canvas color shared by both panes and the list. */
@@ -400,6 +400,7 @@ fun settingsWidePage(
                 settingsListPane(
                     templateLines = templateLines,
                     selected = selected,
+                    licensesSelected = selected == null,
                     onChoose = onSelect,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = onToggleAutoPlay,
@@ -481,6 +482,7 @@ private fun settingsPaneRow(listWidthPx: Int, list: @Composable () -> Unit, edit
 private fun settingsListPane(
     templateLines: Map<TemplateKind, String>,
     selected: TemplateKind?,
+    licensesSelected: Boolean? = null,
     onChoose: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
@@ -590,7 +592,7 @@ private fun settingsListPane(
                                     count = TemplateKind.entries.size,
                                     selected = selected == template,
                                 ),
-                                selected = selected?.let { chosen -> chosen == template },
+                                selected = licensesSelected?.let { selected == template },
                                 textEndExtra = textEndExtra,
                                 textBounds = Modifier.tabletopChildBounds(
                                     child = child,
@@ -688,7 +690,8 @@ private fun settingsListPane(
                             icon = SETTINGS_LICENSES_ICON,
                             title = LICENSES_TITLE,
                             supportingText = LICENSES_ROW_SUPPORTING_TEXT,
-                            radii = settingsRowRadii(index = 0, count = 1),
+                            selected = licensesSelected,
+                            radii = settingsRowRadii(index = 0, count = 1, selected = licensesSelected == true),
                             textEndExtra = textEndExtra,
                             textBounds = Modifier.tabletopChildBounds(
                                 child = aboutRowChild,
@@ -724,6 +727,7 @@ private fun settingsLinkRow(
     title: String,
     supportingText: String,
     radii: SettingsRowRadii,
+    selected: Boolean?,
     textEndExtra: Dp,
     textBounds: Modifier = Modifier,
     onClick: () -> Unit,
@@ -735,11 +739,14 @@ private fun settingsLinkRow(
         bottomStart = radii.bottomDp.dp,
         bottomEnd = radii.bottomDp.dp,
     )
+    val chosen = selected == true
     Row(
         modifier = Modifier.fillMaxWidth()
             .defaultMinSize(minHeight = SETTINGS_ROW_HEIGHT_DP.dp)
             .focusRing(shape)
             .clip(shape)
+            .background(if (chosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .semantics { if (selected != null) this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = SETTINGS_ROW_INNER_PADDING_DP.dp,
@@ -757,14 +764,15 @@ private fun settingsLinkRow(
         ) {
             Text(
                 text = title,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (chosen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = SETTINGS_SWITCH_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = supportingText,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (chosen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = SETTINGS_SWITCH_SUPPORTING_LINES,
                 overflow = TextOverflow.Ellipsis,
