@@ -268,9 +268,9 @@ optionally a configurable nonzero exit) and not only findable by reading the doc
      not yet done.
 9.  Run the test suite cross-platform,
      not just on the dev machine.
-     `cargo-publish.yml` builds eight target triples (linux gnu/musl,
+     `cargo-publish.yml` builds these target triples (linux gnu/musl,
      arm gnu/musl,
-     macOS x86/arm,
+     macOS arm,
      windows-msvc x86/arm) but never runs `cargo test` on any of them.
      Path canonicalization,
      symlink handling,

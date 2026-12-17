@@ -254,6 +254,7 @@ fn a_forward(
         command,
         environment,
         copy: None,
+        outside_watch: None,
     };
 }
 

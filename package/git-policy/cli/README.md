@@ -329,8 +329,14 @@ run the real Git unchanged.
    and the toolchain install for toolchain launchers that still name another checkout's lock
    (`chromapm install --frozen-lockfile`) run there after the add returns.
   Where no commit service can be reached,
+   or a service answers the wake without claiming the record,
    the add runs those two tools itself,
    because a worktree whose copied links were never relinked holds the source's links for your next command there.
+  Before it starts them,
+  one line on standard error says the add is relinking the worktree itself,
+  and the add returns only when they finish.
+  A service that answers the wake must claim the record within the hand-over's wait to have taken it;
+  a record the add claims instead is settled as `done` when its own run finishes.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
@@ -4916,7 +4922,10 @@ In `failed` it gave up.
 The notice for a failed record has the same ID.
 When no service can answer,
 for instance in a container without a user service manager,
-the add relinks the worktree itself.
+or a service reads the wake and does not claim the record,
+the add relinks the worktree itself,
+prints one line saying so while it runs unless `--quiet` is given,
+and settles the record it claimed as `done` when the relink finishes.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.
@@ -4955,7 +4964,7 @@ so you may read it twice;
 you never read a different one.
 
 Nothing runs for `--no-worktree-copy` or `--no-checkout`.
-`--quiet` silences the one line that reports success;
+`--quiet` silences the line that says the add relinks the worktree itself and the one line that reports success;
 a failure is always printed.
 When a tool is missing,
 its offline data is incomplete,
@@ -5173,29 +5182,25 @@ The rule is:
   the message below where Git refuses the command or runs it itself;
   a `git checkout` and a `git switch` read theirs by the last spelling,
   as Git's own option table does.
-- A forced form reads its first positional word as the tree it writes,
-  so `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` are refused where Git itself
-  refuses them without writing anything
+- A forced form reads its first positional word the way its own Git command resolves it:
+  `checkout` and `switch` take a local branch of a name that is both a branch and a tag,
+  map a symmetric range `A...B` to the merge base Git writes,
+  and guess a local branch from a single remote-tracking ref unless `--no-guess` or
+  `checkout.guess=false` turns that off,
+  while `reset` and `read-tree` read the tag first and accept no range.
+  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form
+  writes a commit,
+  so Git refuses them before writing anything
   (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
-  measured with Git 2.56.1);
-  the words the guard must read are `HEAD`,
-  a branch name,
-  and a revision that names a commit.
-- A word that listing does not read as a tree is never read as `HEAD`'s either:
-  Git's own branch guess resolves a name only a remote-tracking ref holds,
-  so `git checkout -f topic` in a clone whose `topic` is `origin/topic` alone
-  writes that branch's tree while `git ls-tree topic` refuses the word
-  (Git 2.56.1 printed `fatal: Not a valid object name topic` from that listing
-  and `Switched to a new branch 'topic'` from the checkout).
-  The guarded form is refused there,
-  naming the word,
-  Git's own line about it,
-  and the opt-out;
-  typing the ref Git would resolve (`git checkout -f origin/topic`) is what reads the tree it writes.
+  measured with Git 2.56.1) and the guard leaves that refusal to Git.
+  A word Git resolves to no object writes no path and is left to Git's own refusal too.
   A tree whose object cannot be read,
   and a read a signal ended,
-  stop the form the same way,
+  are a failure that names the word,
   because a question Git cannot answer is never read as clean.
+  A forced `checkout` of a name only a remote-tracking ref holds is refused only while that
+  branch's tree holds an ignored or untracked entry at a path it writes,
+  and runs when nothing stands in the way.
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
@@ -5216,6 +5221,21 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
+- A written path outside the worktree,
+  or one reached through a link,
+  never stops a `git checkout-index --prefix` or a `git read-tree -u --prefix`:
+  the command runs,
+  and the wrapper names the overwritten files and links afterwards in one short notice that says it kept no copy
+  (the owner's answer of 2026-12-17,
+  "Only warn").
+  What stood at those places or on the way to them is read before Git runs and again after it;
+  the notice lists at most five paths and the number of the rest,
+  names none Git left alone and nothing when the command failed before it wrote,
+  and `--quiet` or `-q` silences it as it does the wrapper's other notices.
+  A look before the run that fails still runs the command and writes one line saying the wrapper could not tell what stood there.
+  A `git mv` destination outside the worktree is still refused while an entry stands there,
+  and a place inside the worktree is still refused while an ignored or untracked entry stands there,
+  with the opt-out as for the other commands that discard.
 - A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
    `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
    so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
@@ -5223,6 +5243,11 @@ The rule is:
    hashing each worktree file the way Git hashes it when it fills the index,
    so the repository's own filters and line-ending rules decide,
    and so a modification time that was put back proves nothing.
+  A regular file's executable bit is compared too,
+   while the repository's `core.filemode` records it,
+   because a forced form sets that bit back to the index's mode and keeps no copy of the person's mode;
+  A group or other execute bit alone is no change,
+   since Git records only the owner execute bit.
   A link is compared by its own object,
    because `git hash-object` follows a link instead of reading the text Git stored.
   A path whose file is not in the worktree holds nothing to lose,
@@ -5788,11 +5813,6 @@ is rare,
 and costs less than a guard for it would.
 They are known limits and not faults to mend:
 
-- The executable bit of a file marked `assume-unchanged`:
-  a forced checkout sets it back to what the index holds and says nothing.
-  `chmod +x` brings it back (issue 6980).
-- A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
-  it is overwritten as you typed it (issue 6981).
 - A removal typed inside a container or a sandbox with a process namespace of its own:
   it sees the programs of that namespace alone,
   so it takes a worktree a program outside works in.
@@ -6265,14 +6285,15 @@ word for word:
 
 ```text
 monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
-```text
+```
 
 `<where>` is the worktree of the typed branch at `<path>` when one has it checked out,
 or `a worktree of <typed>: run` followed by the command in backticks,
 where `<command>` is `git worktree add <path> <branch>` for a local branch
 and `git worktree add --detach <path> <ref>` for any other ref,
 quoted for a shell where needed.
-A linked worktree keeps Git's way: a conflict stays open with Git's `MERGE_HEAD` and markers.
+A linked worktree keeps Git's way:
+a conflict stays open with Git's `MERGE_HEAD` and markers.
 
 When the word-level second pass settles some conflicted files and leaves others in conflict,
 the parked merge commit keeps the settled files,
@@ -6280,57 +6301,65 @@ standard error lists the parts the pass settled,
 and the parking line names only the files still in conflict.
 
 A second merge of the same branch into the same target replaces the parked one:
-one record and its side ref remain, the newer ones.
+one record and its side ref remain,
+the newer ones.
 A parked merge whose branch is gone or that the target already contains is dropped,
-and the command says, word for word,
+and the command says,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 or
 
 ```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 The next git command in the worktree lands the parked merge once the typed branch merges cleanly into the target,
 with the message the merge would have carried,
-and says, word for word,
+and says,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
-```text
+```
 
 A branch and a target that have not moved since the last conflict answer ask nothing again.
 When a later command tries a parked merge again and only built files are left in conflict,
 the configured task builds them again in the separate folder before the merge lands,
-and the command prints the same line naming the built files, the task and why it runs.
-The kept reference record says why it was kept: `it conflicts`.
+and the command prints the same line naming the built files,
+the task and why it runs.
+The kept reference record says why it was kept:
+`it conflicts`.
 
 One command lists what is parked and takes one back:
 `git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]`.
-The listing starts with `No merge is parked.`, `1 parked merge.` or `<N> parked merges.`,
+The listing starts with `No merge is parked.`,
+`1 parked merge.` or `<N> parked merges.`,
 gives each as
 
 ```text
 <side_ref> keeps the merge of <typed> into <target>
   conflicts: <paths>
   merge commit <commit>
-```text
+```
 
 and ends with
 
 ```text
 Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
-```text
+```
 
-Taking one back removes its record and side ref, leaves the branch, files and index as they were,
+Taking one back removes its record and side ref,
+leaves the branch,
+files and index as they were,
 and prints
 
 ```text
 monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 A selector matching no parked merge or more than one fails with status `2` and changes nothing.
 
@@ -6846,9 +6875,12 @@ Unset it for the merge if you want the pass.
 Each with its cause:
 
 - A conflict that no resolution settles in the main checkout:
-  parked on a side ref, exit 1, with the conflicting paths and where to resolve them named
+  parked on a side ref,
+  exit 1,
+  with the conflicting paths and where to resolve them named
   (see "A merge in conflict is parked").
-  In a linked worktree it stays open as Git leaves it, with exit 1 and the markers.
+  In a linked worktree it stays open as Git leaves it,
+  with exit 1 and the markers.
 - A path the merge changes that stands as a directory,
   or an index that holds unmerged entries:
   the command is native Git's whole,
@@ -9785,8 +9817,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   fetches that full commit from its anonymous public remote on the machine,
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's snapshot with one line when the remote does not answer,
-  runs the action's own cargo line
-  and ends with its exit status;
+  runs the action's own cargo line,
+  ends a test action with the names and count of the controls that reported they did not run,
+  and ends with the action's exit status;
   a `check` call also compiles the fuzz sidecar beside this package
   (`package/git-policy/cli.fuzz`) after that line,
   so a trait item or a record this crate moves leaves a round's own check red instead of a sidecar nobody can build:
@@ -9896,6 +9929,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and runs every target on that root with `--success-output=final`,
   so a control that cannot run fails the run with the filesystem it found instead of passing,
   a control that had nothing to check here names itself in the log,
+  its last lines name each control that did nothing and count them
+  (`bin/native-test-host-btrfs.ts` prints them through `notRunControlLinesFromLinesOf` in
+  `bin/native-rented-gate-summary.ts`),
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call
@@ -10808,7 +10844,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   a spread wider than the arms' difference sizes nothing,
   so that reading left the value as it was.
   The disk weight is 1 rather than the scratch script's 30,
-  because a per-command control group never carries more than 10 (rule `RXS`).
+  because a per-command control group never carries more than 10 (rule `RXI`).
   `--unit-cpu-quota`,
   `--unit-memory-max`,
   `--unit-tasks-max`

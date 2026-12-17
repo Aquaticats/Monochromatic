@@ -843,8 +843,12 @@ D132) lists the two templates,
 Track rows and Playing track,
 under a Templates heading,
 the Auto-play on select switch row under a Playback heading,
-and the Licenses row under an About heading (D132;
-the row opens the Licenses page of `ui/licenses.slint`).
+Invert theme and Text size under Appearance,
+and Licenses under About (D132).
+Invert theme starts off and flips the light or dark scheme whenever the system changes.
+It takes effect immediately and the session stores it as `invert_theme`.
+Licenses shows the Slint attribution and notices on the right in a wide window.
+In a narrow window the notices fill the window and Back returns to the list.
 The whole page is drawn on the one canvas colour (pure white in light,
 pure black in dark):
 no page tint,
@@ -855,7 +859,9 @@ so the header,
 the heading and the rows are separated by spacing alone.
 Only state carries a fill:
 the hover and pressed layers,
-the 40 px icon circle (the secondary container role) and the selected row's pill.
+the 40 px icon circle and the selected row's pill.
+The circle and symbol use fixed colors by category,
+shared with Android.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
 
@@ -960,10 +966,10 @@ and the same file sits at the repository root.
 
 ## Text size
 
-Settings has a Text size group,
-between Playback and About,
-that sets the pixel size of four texts of the desktop window,
-one size for each:
+Expand Text size under Appearance with a click,
+Enter or Space.
+Collapse it the same way to remove the steppers and Reset from the list and keyboard order.
+Each stepper sets the pixel size of one part of the desktop window.
 
 - the pane titles,
   the title of the left pane and of the right pane (default 20 px);

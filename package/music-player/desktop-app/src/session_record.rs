@@ -70,6 +70,8 @@ pub struct Session {
     /// whether selecting a track also starts it.
     /// On when the file has no such field.
     pub auto_play_on_select: bool,
+    /// Use the light or dark scheme opposite the system setting.
+    pub invert_theme: bool,
     /// Text size setting:
     /// one pixel size for each of four texts,
     /// written as four flat keys beginning `text_size_`.
@@ -107,6 +109,7 @@ pub(super) struct StoredSession {
     /// Auto-play on select,
     /// when a newer build saved it.
     pub(super) auto_play_on_select: bool,
+    pub(super) invert_theme: bool,
     /// Stored text size of each element in the order of `TextElement::ALL`,
     /// `None` where the key is absent.
     /// Kept as raw JSON and filled by `parse_stored`,
@@ -132,6 +135,7 @@ impl Default for StoredSession {
             track_rows_template: None,
             playing_template: None,
             auto_play_on_select: true,
+            invert_theme: false,
             text_sizes: [None, None, None, None],
         };
     }
@@ -150,6 +154,7 @@ impl Default for Session {
             track_rows_template: None,
             playing_template: None,
             auto_play_on_select: true,
+            invert_theme: false,
             text_sizes: TextSizes::default(),
         };
     }

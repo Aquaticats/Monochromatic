@@ -291,7 +291,7 @@ await describe({
           name: 'starts the batch unit in the slice where this machine counts agent work, beside the word that asks for the user manager',
           fn: async () => {
             /**
-             The word that puts the unit in the slice, as `AGENTS.md` rule `RXS` and
+             The word that puts the unit in the slice, as `AGENTS.md` rule `RXI` and
              `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` write its name.
 
              It is written here rather than taken from the constant the command builds it from: a test that imported a name `main`

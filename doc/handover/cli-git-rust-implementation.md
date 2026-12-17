@@ -11257,34 +11257,24 @@ The installed service tries again and again to remove worktrees another program 
 it took 28 % of one processor over five hours that evening,
 and 6996 ends that.
 
-1.  The whole gate ran on a machine at Beam on 2026-12-16 and is red:
-    the lint of the package,
-    and 24 tests.
-    Twenty of them are tests of merges that meet a parked merge (issue 7000),
-    and they fail in the main checkout too.
-    Three start a build and find no `mise` on the rented machine.
-    One test of `doctor` was out of date and is mended.
-    The lint of the package and the faster built files are on `main` since 2026-12-17.
-    The branch that ends in `a-merge-in-conflict-is-parked-and-lands-later` is still at work and mends the twenty.
-    Every landing in the wrapper now runs `native:test:binary:host` as well,
-    which would have shown the twenty.
-    When it has landed,
-    run the gate again.
-    The whole test run on `main` of 2026-12-17 showed nothing else:
-    beside the twenty,
-    every failure said that its fixtures were not on btrfs,
-    or that it needs a ZFS guest,
-    or is one of four tests that read this computer and have a task
-    (`four-tests-of-the-wrapper-read-nothing-of-this-machine`).
-    Those that need btrfs are not excused:
-    this workstation has a btrfs disk,
-    and they run there with `native:test:host:btrfs`
-    ([the command](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)).
-    Two more wrapper mends are at work and go into the same alpha if they are ready:
-    a forced push to `main` is refused
-    (issue 7009,
-    [decision](../decision/the-git-wrapper-refuses-a-forced-push-to-main.md)),
-    and a new worktree is handed over with package links that work (issue 7010).
+1.  Wait for the warning about a file written outside the worktree
+    ([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)),
+    then run the gate on a machine at Beam.
+    All tests of the built program passed there on 2026-12-17,
+    also those that need btrfs or ZFS.
+    Two more branches follow in the alpha after this one,
+    so that the mends that are ready do not wait for them
+    (changed 2026-12-17T04:05:39-05:00).
+    Both went back to their agents because the rules about the source found faults:
+    the removal that goes on when a program only holds a copy of the worktree's mount
+    (branch that ends in `a-worktree-goes-though-a-program-holds-a-copy-of-its-mount`,
+    issue 6992),
+    and the merge that returns before finished worktrees are examined (issue 7013).
+    A rented machine prepared before commit `7d210390335` fails every test that pushes through the service,
+    because root owned the state folder there.
+    The refusal of a forced push to `main` (issue 7009,
+    [decision](../decision/the-git-wrapper-refuses-a-forced-push-to-main.md))
+    and the package links of a new worktree (issue 7010) are on `main`.
     Until 7010 is released,
     a fresh worktree's links can lead nowhere for minutes or for good,
     and `mise exec -- pnpm install --offline --frozen-lockfile` from its root repairs them in seconds.
@@ -11304,14 +11294,14 @@ and 6996 ends that.
     which needs the owner's word because it changes the host.
 6.  Measure the commit shapes (issue 6358).
 
-Four states can still destroy a person's files.
-The branches held for the ZFS switch had mends for them that never reached `main`
-([what they still hold](../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md)):
-a package repair deletes a file it did not make (issue 6426),
-and a discard can write outside the worktree,
-lose a changed executable bit behind an index mark,
-or be judged by another tree than Git writes (issue 6383).
-Each has a task of its own.
+One state can still destroy a person's files unseen:
+a discard can write outside the worktree (issue 6383).
+The wrapper will name each file overwritten there after the command has run,
+and refuse nothing
+([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)).
+The branch that ends in `a-discard-that-writes-outside-the-worktree-is-seen` builds it.
+Issues 6383 and 6426 name further states and stay open
+([what the branches held for the ZFS switch still hold](../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md)).
 
 The wrapper's check,
 Clippy and tests belong on a machine at Beam,
@@ -11414,12 +11404,10 @@ so each release is followed by a use of the installed program and then by closin
   and another session works there.
   Its release is not part of this list.
 
-- The linter has a rule for code blocks nobody closed (`markdown/non-closing-fence-delimiter`,
-  issue 289),
-  which its settings do not name yet.
-  The installed linter ends every lint on a rule it does not know,
-  so first release and install it,
-  then add the rule.
+- The next linter release has to read workflows with YAML anchors
+  (task `the-linter-reads-a-workflow-with-yaml-anchors`).
+  An installed linter ends every lint on a rule it does not know,
+  so a new rule goes into the settings only after the release that has it is installed.
 
 `@monochromatic-dev/type-guard-core` is on `main` and not on npm.
 Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
@@ -11456,34 +11444,32 @@ overtaken runs are green and take no runner,
 and replaced heavy checks are named as moved.
 A heavy check that ends was not seen yet.
 
-What still makes each finished run red is the lint of the whole tree.
-Nearly all it found was in the wrapper's package and is corrected on `main` since 2026-12-17.
-Two files outside it are still too long:
-`package/linter/monochromatic-lint/src/lib.rs` and
-`package/music-player/android-app/rust/src/engine_worker.rs`.
 The job `quick checks` ends green even when a check inside it failed.
 The last job,
 `one status for this commit`,
 names the red ones,
 so read that one.
-In the run of 2026-12-17T05:31Z it named three:
+Of what the run for `cbed1528019` named on 2026-12-17 this is left:
 
-- the lint,
-  whose line breaks are corrected since,
-  so the two long files are what is left of it;
-- the list of files that start containers,
-  which missed four files and is corrected;
-- the host check of `env-local-json`,
-  whose tests ask for `mise`,
-  which that runner does not have.
-  The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` has it.
+- the lint of `.github/actions/music-player-*/action.yml`
+  (task `the-music-players-workflow-steps-hold-one-command-each`);
+  a Codex session works on the music player in the main checkout;
+- the lint of one workflow whose YAML anchors the linter cannot read
+  (task `the-linter-reads-a-workflow-with-yaml-anchors`);
+- the fuzzing of the logger,
+  which covers a line more or less from run to run
+  (task `the-loggers-fuzzing-covers-the-same-lines-each-time`).
+
+Lint a file there without `--config`.
+`.github/actions` and `.github/workflows` have settings of their own with the rules for shell steps,
+and `--config` with the file of the root replaces them,
+so the linter then finds nothing.
 
 The rule `rust/avoidable-closure` still warns at 2,283 places of the wrapper.
 GitHub's check leaves that rule out,
 but the package's own lint on this machine stays red through it.
 The places lie in 655 files,
 so they come after the release of the next alpha.
-The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` looks for anything else.
 Until a finished run is green,
 `main` is checked by what each landing runs here,
 so every landing runs the lint of the packages it touches.

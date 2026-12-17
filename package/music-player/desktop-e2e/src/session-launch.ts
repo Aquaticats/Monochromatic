@@ -54,7 +54,7 @@ export const SESSION_CPU_QUOTA = '400%';
 export const SESSION_TASKS_MAX = '512';
 
 /**
- Disk weight, as a systemd `IOWeight` value, of one session unit. The owner's rule (`CLAUDE.md`, rule RXS) is never
+ Disk weight, as a systemd `IOWeight` value, of one session unit. The owner's rule (`CLAUDE.md`, rule RXI) is never
  above 10; a unit without the property gets systemd's default of 100. No option raises it.
  */
 export const SESSION_IO_WEIGHT = 10;

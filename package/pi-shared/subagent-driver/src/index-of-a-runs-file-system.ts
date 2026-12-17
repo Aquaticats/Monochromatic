@@ -45,7 +45,32 @@ export {
   type ContainerServiceRequest,
   KILL_MODE_OF_A_CONTAINER_SERVICE,
   handOverOf,
+  handTheCommandToTheManager,
 } from './hand-a-podman-command-to-the-manager.ts';
+export {
+  type ListedContainer,
+  containersOfPodmanList,
+} from './podman-lists-its-containers.ts';
+export {
+  type PodmanListQuery,
+  type PodmanListQueryKey,
+} from './the-containers-of-a-podman-command.ts';
+export {
+  type PodmanGuardDecision,
+  refusalOfAPodmanCommandThatReachesOthers,
+} from './the-containers-a-podman-command-reaches.ts';
+export {
+  type ProtectedContainer,
+  PODMAN_GUARD_REFUSAL_EXIT_STATUS,
+  refusalOfACommandPodmanCouldNotAnswer,
+  refusalOfACommandThatReachesOthers,
+} from './refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts';
+export {
+  type PodmanEveryContainerCommand,
+  type PodmanLifecycleCommand,
+  type ReadingOfAPodmanCommand,
+  readTheWordsOfAPodmanCommand,
+} from './reading-the-words-of-a-podman-command.ts';
 export {
   REFUSED_START_RECORD_NAME,
   recordARefusedStart,

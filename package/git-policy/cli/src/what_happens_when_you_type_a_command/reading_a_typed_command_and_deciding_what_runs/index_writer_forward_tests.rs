@@ -57,6 +57,7 @@ fn add_forward(repo: &Path) -> CoordinatedForward {
         command,
         environment: Vec::new(),
         copy: None,
+        outside_watch: None,
     };
 }
 
@@ -498,6 +499,7 @@ fn merge_forward(
         command,
         environment: Vec::new(),
         copy: None,
+        outside_watch: None,
     };
 }
 

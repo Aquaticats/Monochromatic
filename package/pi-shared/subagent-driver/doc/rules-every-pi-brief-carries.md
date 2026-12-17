@@ -47,8 +47,7 @@ owner quotes and incidents behind these rules:
   find a run shape that makes it common (trace,
   narrower union,
   planted delay).
-- Run every non-trivial command in its own cgroup (`RXI`,
-  `RXS`);
+- Run every non-trivial command in its own cgroup (`RXI`);
   pass `--slice=agent-work.slice` to every `systemd-run --user` scope or service,
   or it lands in `app.slice` outside the count.
 - A `systemd-run` command loses every `${NAME}` before the shell reads it and `$$` arrives as `$`:
@@ -498,6 +497,13 @@ Say in the report that it happened and in which tree.
   reads the manager's environment not the run's,
   outlives the stopped or killed unit,
   and the launcher removes left containers by their label once the run's unit has ended;
+  `podman system migrate`,
+  `podman system reset`,
+  `podman system prune` and the stop or removal of a container a run did not start are not the run's to use,
+  because the list of containers belongs to the whole account and other runs work in theirs,
+  and where `podman` does not see the worktree that check did not run,
+  which the report says in these words
+  (`doc/troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md`);
   `link()` and `rename()` between two writable folders or between one and anywhere else end `EXDEV`;
   copy instead (`cp`,
   `mv`).

@@ -4,15 +4,15 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import {
+  NO_STATIC_MEMBER_NAME,
+  staticMemberName,
+} from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 /**
  Sentinel for call-expression shapes that do not expose one ordinary argument.
  */
 export const NO_SINGLE_ARGUMENT: unique symbol = Symbol('call expression does not have one ordinary argument');
-
-/**
- Sentinel for member expressions without a readable static property name.
- */
-export const NO_STATIC_MEMBER_NAME: unique symbol = Symbol('member expression has no static property name');
 
 /**
  Sentinel for import-definition lookups that do not resolve to a declaration.
@@ -50,43 +50,8 @@ export function getSingleNonSpreadArgument(
 }
 
 /**
- Extracts a static property name from a member expression.
- 
- @param member - member expression to inspect
- 
- @returns property name, or sentinel when property is private or dynamic
- 
- @example
- ```ts
- const name = getStaticMemberName({ member: node.callee });
- ```
- */
-export function getStaticMemberName(
-  { member, }: ForeignBorrowed<{ readonly member: ESTree.MemberExpression; }>,
-): string | typeof NO_STATIC_MEMBER_NAME {
-  if (member.property
-    .type
-    === 'PrivateIdentifier')
-    return NO_STATIC_MEMBER_NAME;
-  if (member.property
-    .type
-    === 'Identifier')
-    return member.property
-      .name;
-  if (member.property
-    .type
-    !== 'Literal')
-    return NO_STATIC_MEMBER_NAME;
-  if ((typeof member.property
-    .value) !== 'string')
-    return NO_STATIC_MEMBER_NAME;
-  return member.property
-    .value;
-}
-
-/**
  Returns static member name for calls shaped like `receiver.method()`, via
- {@link getStaticMemberName}.
+ {@link staticMemberName}.
  
  @param call - call expression to inspect
  
@@ -106,9 +71,7 @@ export function getStaticCallMemberName(
   const { callee, } = call;
   if (callee.type !== 'MemberExpression')
     return NO_STATIC_MEMBER_NAME;
-  if (callee.computed)
-    return NO_STATIC_MEMBER_NAME;
-  return getStaticMemberName({ member: callee, },);
+  return staticMemberName({ member: callee, },);
 }
 
 /**

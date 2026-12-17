@@ -14,13 +14,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 
 import {
   applyMigrations,
   type BeforeEachMigrationContext,
   type Conf,
   createConf,
-  createPlainObject,
   isVersionInRangeFormat,
   MigrationFailedError,
   type MigrationHost,
@@ -453,7 +453,7 @@ await describe({
          built as a null-prototype store like the merge target.
          */
         const stub = createMigrationHostStub({
-          rawStore: Object.assign(createPlainObject(), {
+          rawStore: Object.assign(nullRecord(), {
             theme: 'dark',
           },),
           configFileExists: true,

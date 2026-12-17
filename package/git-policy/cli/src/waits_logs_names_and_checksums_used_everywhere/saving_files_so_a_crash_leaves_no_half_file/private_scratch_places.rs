@@ -13,7 +13,7 @@
 //!  (`service_repository_scratch_sweep.rs`).
 //! Why:
 //!  The system temporary directory is never used (issue 1809,
-//! repo rule XTD):
+//! repo rule ATH):
 //!  which device backs it is unknowable (a small tmpfs,
 //! a per-user quota,
 //! a slow disk),

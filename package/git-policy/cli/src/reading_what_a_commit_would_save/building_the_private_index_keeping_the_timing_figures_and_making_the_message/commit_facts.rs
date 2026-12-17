@@ -26,6 +26,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 };
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// Which index marks one form writes over.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The discarding-command forms.
@@ -55,6 +56,10 @@ use std::rc::Rc;
 
 /// The two child variables that select a private index and its object store.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_facts_private_entries::private_entries;
+
+/// The one question both providers below answer by handing it to the facts they wrap.
+#[rustfmt::skip]
+macro_rules! delegate_outside_entries { (inner) => { fn outside_entries_a_form_would_write_over(&mut self, command: GuardedCommand, region: &[OsString]) -> Result<Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>, String> { return self.inner.outside_entries_a_form_would_write_over(command, region); } }; (deref) => { fn outside_entries_a_form_would_write_over(&mut self, command: GuardedCommand, region: &[OsString]) -> Result<Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>, String> { return (**self).outside_entries_a_form_would_write_over(command, region); } }; }
 
 /// What:
 ///  Rule facts from the wrapped real repository and candidate reads from a private index.
@@ -165,8 +170,9 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
     fn ignored_files_the_tree_tracks(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return self.inner.ignored_files_the_tree_tracks(revision);
+        return self.inner.ignored_files_the_tree_tracks(revision, form);
     }
 
     fn untracked_files_the_tree_tracks(
@@ -179,8 +185,9 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
     fn untracked_files_the_tree_writes(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return self.inner.untracked_files_the_tree_writes(revision);
+        return self.inner.untracked_files_the_tree_writes(revision, form);
     }
 
     fn entries_those_forms_write_over(
@@ -190,6 +197,8 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
     ) -> Result<Vec<String>, String> {
         return self.inner.entries_those_forms_write_over(command, region);
     }
+
+    delegate_outside_entries!(inner);
 
     fn index_work_no_status_names(
         &mut self,
@@ -312,8 +321,9 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
     fn ignored_files_the_tree_tracks(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return (**self).ignored_files_the_tree_tracks(revision);
+        return (**self).ignored_files_the_tree_tracks(revision, form);
     }
 
     fn untracked_files_the_tree_tracks(
@@ -326,8 +336,9 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
     fn untracked_files_the_tree_writes(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return (**self).untracked_files_the_tree_writes(revision);
+        return (**self).untracked_files_the_tree_writes(revision, form);
     }
 
     fn entries_those_forms_write_over(
@@ -337,6 +348,8 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
     ) -> Result<Vec<String>, String> {
         return (**self).entries_those_forms_write_over(command, region);
     }
+
+    delegate_outside_entries!(deref);
 
     fn index_work_no_status_names(
         &mut self,

@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function newMistakes(program: CompiledProgram, shell: Shell, session?: string): Mistake[];
+//! function newsFor(program: CompiledProgram, shell: Shell, session?: string): Mistake[];
 //! ```
 
 /// Import the set.
@@ -162,19 +162,36 @@ use crate::reading_rule_files::json_values_with_their_places::content_hash;
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
+/// What a session has not been told yet.
+/// Why:
+/// Both kinds of news are remembered in the same file,
+/// so they are looked up together.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct News {
+    /// The mistakes in the rule files.
+    pub mistakes: Vec<Mistake>,
+    /// Whether the hook of the shell is older than the program.
+    pub old_hook: bool,
+}
+
+/// What:
 /// Picks the mistakes this shell session was not told yet,
 /// and remembers them as told.
 /// Why:
 /// Each line of the file is one mistake told to one session.
 /// What a person typed is never part of it.
-pub fn new_mistakes(
+pub fn news_for(
     program: &CompiledProgram,
     shell: Shell,
     session: Option<&str>,
-) -> Vec<Mistake> {
+    has_old_hook: bool,
+) -> News {
     // Without a place to remember anything it is better to repeat a mistake than to hide it.
     let Some(path) = state_file(shell) else {
-        return program.mistakes.clone();
+        return News {
+            mistakes: program.mistakes.clone(),
+            old_hook: has_old_hook,
+        };
     };
     let token: String = session_token(session);
     // What:
@@ -214,13 +231,21 @@ pub fn new_mistakes(
         // so it is told anew if it ever comes back.
         kept.push(line);
     }
+    let old_hook_line: String = format!("{token}\told hook");
+    let old_hook: bool = has_old_hook && !told.contains(old_hook_line.as_str());
+    if has_old_hook {
+        kept.push(old_hook_line.clone());
+    }
     let after: String = kept.iter().map(|line| return format!("{line}\n")).collect();
     // Most of the time nothing is new,
     // and then nothing is written while the person waits.
     if after != before {
         remember(&path, &after);
     }
-    return fresh;
+    return News {
+        mistakes: fresh,
+        old_hook,
+    };
 }
 
 /// What:

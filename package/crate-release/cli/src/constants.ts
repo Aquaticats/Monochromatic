@@ -43,13 +43,13 @@ export const defaultTasksMax = '2048';
 
 /**
  Disk weight, as a systemd `IOWeight` value, of the unit that runs the publish dry run. The owner's rule (`CLAUDE.md`,
- rule RXS) is never above 10; a unit without the property gets systemd's default of 100. 10 is the value every other
+ rule RXI) is never above 10; a unit without the property gets systemd's default of 100. 10 is the value every other
  capped unit of the repository uses, and the compile writes a large build directory.
  */
 export const unitIoWeight = 10;
 
 /**
- Highest `IOWeight` a unit this package starts may carry: the owner's rule (`CLAUDE.md`, rule RXS) is never above 10.
+ Highest `IOWeight` a unit this package starts may carry: the owner's rule (`CLAUDE.md`, rule RXI) is never above 10.
  */
 export const maximumUnitIoWeight = 10;
 

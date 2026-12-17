@@ -130,6 +130,7 @@ impl Session {
                 track_rows_template: stored.track_rows_template,
                 playing_template: stored.playing_template,
                 auto_play_on_select: stored.auto_play_on_select,
+                invert_theme: stored.invert_theme,
                 text_sizes: Session::text_sizes_from(&stored.text_sizes),
             },
             should_rewrite,

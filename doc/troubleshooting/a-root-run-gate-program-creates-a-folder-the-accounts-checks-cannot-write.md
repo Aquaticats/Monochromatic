@@ -96,7 +96,7 @@ The round's report records that log beside this doc's commit.
   The checks write into the folder while the gate runs,
   so a repair at the end is too late for the record the run needed.
 - **Putting the scratch under `/tmp`.**
-  Forbidden here (`AGENTS.md` rule `XTD`),
+  Forbidden here (`AGENTS.md` rule `ATH`),
   and the machine root is the machine's own folder for work of this kind.
 
 ## Upstream filing decision

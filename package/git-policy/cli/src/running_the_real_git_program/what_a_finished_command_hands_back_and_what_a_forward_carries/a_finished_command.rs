@@ -28,6 +28,8 @@
 /// The command after alias expansion,
 /// which decides what runs around Git.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
+/// A filesystem metadata record of one entry.
+use std::fs::Metadata;
 /// The facts a settled forward carries.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
@@ -229,6 +231,156 @@ pub struct CoordinatedForward {
     /// when it applies to this invocation.
     ///  `Option<T>` is TS's `T | undefined`.
     pub copy: Option<CopyFacts>,
+    /// What stood outside the worktree where this command writes,
+    ///  recorded before Git runs so the notice after it names only what Git overwrote.
+    pub(crate) outside_watch: Option<
+        Vec<StandingOutsideEntry>,
+    >,
+}
+
+/// What kind of entry stood at the path.
+/// An `enum` is a closed set of named alternatives.
+/// Why:
+///  A file Git writes over with a directory,
+/// and a link it replaces with a file,
+///  are both overwritten even when the path exists afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EntryKind = 'directory' | 'file' | 'link' | 'other';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum EntryKind {
+    /// A directory.
+    Directory,
+    /// A regular file.
+    File,
+    /// A symbolic link.
+    Link,
+    /// Anything else.
+    Other,
+}
+
+/// The identity of one entry standing at a path,
+///  from `symlink_metadata` with a link read as itself.
+/// Why:
+///  A file Git overwrote changes inode,
+///  size,
+///  kind or time;
+///  a file Git left alone keeps all of them,
+///  so comparing the record before and after the run names only what Git replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EntryIdentity = { kind: EntryKind; device: number; inode: number; size: number; modified: [number, number] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct EntryIdentity {
+    /// What kind of entry stood there.
+    pub(crate) kind: EntryKind,
+    /// The device number,
+    /// or zero where the platform has none.
+    pub(crate) device: u64,
+    /// The inode number,
+    /// or zero where the platform has none.
+    pub(crate) inode: u64,
+    /// The size in bytes.
+    pub(crate) size: u64,
+    /// Seconds since the Unix epoch of the last change to the entry.
+    pub(crate) modified_seconds: u64,
+    /// Nanoseconds of that time.
+    pub(crate) modified_nanoseconds: u32,
+}
+
+/// The identity an operating system gives one entry's metadata.
+/// `&Metadata` borrows the metadata a `symlink_metadata` call answered.
+/// Why:
+///  The comparison of the entry before and after Git needs one record built the same way both times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIdentityOf(metadata): EntryIdentity;
+/// ```
+pub(crate) fn entry_identity_of(metadata: &Metadata) -> EntryIdentity {
+    let kind: EntryKind = if metadata.file_type().is_dir() {
+        EntryKind::Directory
+    } else if metadata.file_type().is_file() {
+        EntryKind::File
+    } else if metadata.file_type().is_symlink() {
+        EntryKind::Link
+    } else {
+        EntryKind::Other
+    };
+    let (device, inode): (u64, u64) = platform_inode(metadata);
+    let modified: std::time::Duration = metadata
+        .modified()
+        .ok()
+        .and_then(duration_since_epoch)
+        .unwrap_or_default();
+    return EntryIdentity {
+        kind,
+        device,
+        inode,
+        size: metadata.len(),
+        modified_seconds: modified.as_secs(),
+        modified_nanoseconds: modified.subsec_nanos(),
+    };
+}
+
+/// The time a metadata record reports since the Unix epoch,
+/// or nothing where it cannot be read.
+fn duration_since_epoch(time: std::time::SystemTime) -> Option<std::time::Duration> {
+    return time.duration_since(std::time::UNIX_EPOCH).ok();
+}
+
+/// The device and inode numbers on a Unix platform,
+/// and zeros elsewhere.
+/// Why:
+///  The crate is built for Linux only,
+///  and the portable call keeps the library compiling where `MetadataExt` is absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inode = (metadata) => [metadata.dev, metadata.ino]; // [0, 0] elsewhere
+/// ```
+#[cfg(unix)]
+fn platform_inode(metadata: &Metadata) -> (u64, u64) {
+    use std::os::unix::fs::MetadataExt as _;
+    return (metadata.dev(), metadata.ino());
+}
+
+/// The device and inode numbers on a platform without them,
+/// which are zeros.
+#[cfg(not(unix))]
+fn platform_inode(_metadata: &Metadata) -> (u64, u64) {
+    return (0, 0);
+}
+
+impl EntryIdentity {
+    /// Whether two records describe the same entry.
+    pub(crate) fn same(&self, other: &EntryIdentity) -> bool {
+        return self == other;
+    }
+}
+
+/// One entry that stood outside the worktree before Git ran,
+///  with the path as the notice names it and the identity it had.
+/// Why:
+///  The notice names it where it lies,
+///  and the record tells an entry Git overwrote from one it left alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StandingOutsideEntry = { shown: string; path: PathBuf; identity: EntryIdentity };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StandingOutsideEntry {
+    /// The path as the person reads it in the notice.
+    pub(crate) shown: String,
+    /// The path looked at before and after the run.
+    pub(crate) path: PathBuf,
+    /// The identity the entry had before the run.
+    pub(crate) identity: EntryIdentity,
 }
 
 /// What:

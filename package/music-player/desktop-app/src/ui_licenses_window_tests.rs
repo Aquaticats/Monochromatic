@@ -160,10 +160,10 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             Some("Third-party notices"),
             "width {width}"
         );
-        // The row sits one 44 px heading below the Reset text sizes row that ends the group before About, 16 px in from the
+        // The row sits one 44 px heading below the collapsed Text size row that ends Appearance, 16 px in from the
         // pane edges, and is as tall as every row.
-        let switch = only(&app, "SettingsPage::switch-touch");
-        let reset = only(&app, "SettingsPage::reset-touch");
+        let switch = only(&app, "SettingsPage::switch-row");
+        let reset = only(&app, "SettingsPage::size-toggle");
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
         let (_reset_x, reset_y, _reset_width, reset_height) = box_of(&reset);
         let (x, y, row_wide, row_high) = box_of(&touch);
@@ -212,8 +212,8 @@ fn the_accessibility_action_of_the_licenses_row_opens_the_page_and_keeps_the_edi
         assert_eq!(count_of(&app, "LicensesPage"), 1, "width {width}");
         assert_eq!(
             count_of(&app, "SettingsPage"),
-            0,
-            "the Settings page is replaced at width {width}"
+            usize::from(app.get_unfolded()),
+            "wide windows keep the list at width {width}"
         );
         assert_eq!(
             count_of(&app, "TemplateEditor"),
@@ -388,7 +388,7 @@ fn the_arrow_and_page_keys_scroll_the_notices_and_home_returns_to_the_top() {
 //region Closing
 
 #[test]
-fn escape_returns_from_licenses_to_settings_and_a_second_escape_closes_settings() {
+fn escape_leaves_the_detail_on_narrow_windows_and_closes_wide_settings() {
     for width in [443.0, 850.0] {
         let app = open_settings_at(width);
         open_licenses_by_keyboard(&app);
@@ -397,6 +397,11 @@ fn escape_returns_from_licenses_to_settings_and_a_second_escape_closes_settings(
             escape(&app),
             "the key scope uses Escape on the Licenses page at width {width}"
         );
+        if app.get_unfolded() {
+            assert_eq!(app.get_route(), Route::Player.to_int());
+            assert_eq!(app.get_licenses_lines().row_count(), 0);
+            continue;
+        }
         assert_eq!(
             app.get_route(),
             Route::Settings.to_int(),
@@ -433,17 +438,22 @@ fn the_back_arrow_returns_to_settings_and_the_keyboard_is_on_the_licenses_row() 
 }
 
 #[test]
-fn opening_licenses_from_the_wide_settings_leaves_the_template_selection_alone() {
+fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_licenses() {
     let app = open_settings_at(850.0);
-    let selected = app.get_settings_selected();
     open_licenses_by_keyboard(&app);
-    assert!(escape(&app));
-    assert_eq!(
-        app.get_settings_selected(),
-        selected,
-        "the selected template row is unchanged"
-    );
+    let row = only(&app, "SettingsPage::licenses-touch");
+    assert_eq!(row.accessible_checked(), Some(true));
+    let (left, _, width, _) = box_of(&row);
+    let list = only(&app, "LicensesPage::notice-list");
+    assert!(box_of(&list).0 >= left + width);
+    assert!(elements(&app, "LicensesPage::back-touch").is_empty());
+    let templates = elements(&app, "SettingsPage::row-touch");
+    assert!(templates.iter().all(|target| return target.accessible_checked() != Some(true)));
+    templates[0].invoke_accessible_default_action();
+    settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(count_of(&app, "TemplateEditor"), 1);
+    assert_eq!(app.get_licenses_lines().row_count(), 0);
 }
 
 #[test]

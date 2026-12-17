@@ -253,6 +253,7 @@ pub(crate) fn forward_action(
                 overlay,
                 copy: copy.map(Box::new),
                 origins,
+                outside_watch: None,
                 stderr,
             };
         }
@@ -370,7 +371,7 @@ pub(crate) fn forward_action(
         None
     };
     if !writes_index {
-        if copy.is_none() && origins.is_none() {
+        if copy.is_none() && origins.is_none() && checks.outside_overwritten_watch.is_none() {
             return Action::Forward {
                 real_git,
                 arguments: forwarded_arguments,
@@ -384,6 +385,7 @@ pub(crate) fn forward_action(
             overlay,
             copy: copy.map(Box::new),
             origins,
+            outside_watch: checks.outside_overwritten_watch.take(),
             stderr,
         };
     }
@@ -396,6 +398,7 @@ pub(crate) fn forward_action(
             command,
             environment: checks.environment.clone(),
             copy,
+            outside_watch: checks.outside_overwritten_watch.take(),
         }),
         stderr,
     };

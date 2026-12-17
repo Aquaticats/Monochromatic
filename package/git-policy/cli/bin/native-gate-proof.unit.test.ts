@@ -471,7 +471,8 @@ await describe({
             const beforeWeight = gateLimits.filter(function isNotWeight(argument) {
               return !diskWeightArguments().includes(argument);
             });
-            expect(beforeWeight.length).toBeLessThan(gateLimits.length);
+            // A machine whose kernel has no disk weight, such as a hosted runner, writes none: there both lists are one.
+            expect(gateLimits.length - beforeWeight.length).toBe(diskWeightArguments().length);
             /**
              Arguments with a disk weight above the lowest, which the runners never write.
              */

@@ -146,7 +146,10 @@ fn layout_rule(
     allow: Option<String>,
 ) -> Option<LayoutRule> {
     let severity: Severity = selected?;
-    return Some(LayoutRule { severity, allow });
+    return Some(LayoutRule {
+        severity,
+        allow,
+    });
 }
 
 /// Convert merged rules without enabling unselected Rust checks or ignoring misspelled settings.
@@ -173,7 +176,9 @@ pub fn rust_rule_settings(rules: &JsoncValue) -> Result<RustRuleSettings, Config
             "rust/require-explicit-types" => result.explicit_types = severity,
             "rust/tests-in-sidecars" => result.tests_in_sidecars = severity,
             "rust/folder-uses-links" => result.folder_uses_links = layout_rule(severity, allow),
-            "rust/file-order-in-folder" => result.file_order_in_folder = layout_rule(severity, allow),
+            "rust/file-order-in-folder" => {
+                result.file_order_in_folder = layout_rule(severity, allow)
+            }
             "rust/avoidable-closure" => {
                 if let Some(value) = severity {
                     let Some(path) = library else {

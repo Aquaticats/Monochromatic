@@ -113,8 +113,17 @@ pub(crate) fn replace_auto_play_saver(saver: SaveAutoPlay) {
 /// the switch shows its state,
 /// and the first click on a track already follows the saved setting.
 pub(crate) fn wire(app: &AppWindow) {
-    let (track_rows, playing) = Session::load_templates();
-    let auto_play_on_select = Session::load_auto_play_on_select();
+    let stored = Session::load();
+    let (track_rows, playing) = (stored.track_rows_template, stored.playing_template);
+    let auto_play_on_select = stored.auto_play_on_select;
+    app.global::<crate::Theme>().set_invert_theme(stored.invert_theme);
+    app.on_settings_invert_changed(|invert_theme| {
+        tracing::info!(invert_theme, "changed Invert theme");
+        let session = Session { invert_theme, ..Session::load() };
+        if let Err(error) = session.save() {
+            tracing::warn!(?error, "failed to save Invert theme");
+        }
+    });
     tracing::info!(
         auto_play_on_select,
         "loaded the Auto-play on select setting"

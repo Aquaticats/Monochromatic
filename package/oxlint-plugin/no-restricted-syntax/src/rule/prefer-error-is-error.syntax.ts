@@ -10,13 +10,13 @@ import {
   NOT_ERROR_DETECTION,
   type ErrorDetectionArgumentText,
 } from './prefer-error-is-error.constants.ts';
+import { staticMemberName, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 import {
   getImportDeclarationForDefinition,
   getSingleNonSpreadArgument,
-  getStaticMemberName as getSharedStaticMemberName,
   NO_IMPORT_DECLARATION,
   NO_SINGLE_ARGUMENT,
-  NO_STATIC_MEMBER_NAME,
 } from './ast-shared.ts';
 import { findVariable, } from './no-sync.syntax.ts';
 
@@ -79,35 +79,8 @@ export function getIdentifierNamed(
 }
 
 /**
- Extracts a static property name from a member expression via the shared
- {@link getSharedStaticMemberName} helper, mapping its
- {@link NO_STATIC_MEMBER_NAME} sentinel to this rule's own.
- 
- @param member - Member expression to inspect.
- 
- @returns Property name, or {@link NOT_ERROR_DETECTION} when property is
- private or dynamic.
- 
- @example
- ```ts
- getStaticMemberName({ member: node.callee });
- ```
- */
-export function getStaticMemberName(
-  { member, }: ForeignBorrowed<{ readonly member: ESTree.MemberExpression; }>,
-): string | typeof NOT_ERROR_DETECTION {
-  /**
-   Shared static member name result; mapped to this rule's sentinel below.
-   */
-  const memberName = getSharedStaticMemberName({ member, },);
-  if (memberName === NO_STATIC_MEMBER_NAME)
-    return NOT_ERROR_DETECTION;
-  return memberName;
-}
-
-/**
  Returns whether member expression reads a named property, via
- {@link getStaticMemberName}.
+ {@link staticMemberName}.
  
  @param member - Member expression to inspect.
  
@@ -131,7 +104,7 @@ export function isStaticMemberNamed(
 ): boolean {
   if (member.optional)
     return false;
-  return getStaticMemberName({ member, }) === name;
+  return staticMemberName({ member, }) === name;
 }
 
 //endregion Expression helpers

@@ -107,7 +107,7 @@ async function executableFilesBelow({ folder, }: { readonly folder: string; },):
  Unpacks one release archive and answers the executable it holds.
 
  The archive is unpacked into a folder of its own inside a parent the caller names, never into the system temporary
- directory, whose backing device is unknowable (`AGENTS.md`, rule `XTD`): a runner names its own temporary folder, and a
+ directory, whose backing device is unknowable (`AGENTS.md`, rule `ATH`): a runner names its own temporary folder, and a
  run on this machine names `${HOME}/temp/agent`.
 
  @param archivePath - the archive to unpack

@@ -13,7 +13,7 @@
    installs the release `chromapm.lock.json` names rather than the distribution's, which is what the checks were written
    against.
  - **a `mise`.** `native:ts-checks` starts each check through `mise run`, so the runner is what a gate needs in place of
-   three copies of three tasks' lines. It is the release this workstation runs, pinned by its tarball's digest.
+   three copies of three tasks' lines. It is the release the shared preparation pins for a rented machine.
  - **a pnpm for the workspace, not only for a control.** The tree a gate unpacks holds no `node_modules`, and the checks
    need one: the script runs `pnpm install --frozen-lockfile` from the tree's own lockfile. The same release's tarball is
    what both uses take, and the lock names it.
@@ -259,6 +259,7 @@ function miseLinesOf(): readonly string[] {
     '  rm --force /root/mise.tar.gz',
     'fi',
     `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,
+    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,
     'mise --version',
   ];
 }

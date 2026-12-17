@@ -81,6 +81,13 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 - and is not in `PNPR_EXCLUDED_PACKAGES` (`src/generated-config-settings.ts`),
    the reviewed exclusion list with one reason per package.
 
+`PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS` in the same file records the reviewed packages that still publish
+without TypeScript-source commands they name,
+each with its command words and reason.
+A dropped command missing from that record refuses the publish,
+and a record entry that no longer fits its package
+fails the package's unit suite.
+
 The list doubles as pnpr's OIDC trust list,
 because pnpr accepts only exact package names for workload publishing.
 The reviewed exclusions include `@monochromatic-dev/intellij-plugin-islands-black`,
@@ -115,7 +122,14 @@ or the workflow.
       as does a package whose `mise.toml` does not parse
       and a package whose manifest points at built files while neither file declares a build task),
       packs with pnpm,
-      rewrites the packed manifest for every missing version in dependency order,
+      rewrites the packed manifest for every missing version in dependency order
+      (refusing before upload when every command in `bin` names TypeScript source and none would remain,
+      unless the package and every dropped command are in `PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS`,
+      naming the package,
+      its commands,
+      the built file the manifest should name,
+      and that record as the second way out;
+      and printing each command dropped when another command remains or that record accepts going without it),
       and inspects the rewritten archive:
       a tarball whose packed manifest names an absent `exports`,
       `main`,

@@ -293,7 +293,7 @@ walked on 2026-11-11:
 1. **Is it really upstream's fault?**
    No.
    The sized run wrapper is the harness working as designed
-   (AGENTS.md RXH/RXS describe per-command cgroups "sized to it");
+   (AGENTS.md RXI describes per-command cgroups "sized to it");
    the task count grew because this session ran three concurrent build pipelines.
    The nearest "upstream" surfaces are the harness
    (budget sizing is intentional),

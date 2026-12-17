@@ -13,6 +13,8 @@
  @module
  */
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
+
 import { InvalidKeyedInputError, } from './errors.ts';
 import type {
   MapOptions,
@@ -622,10 +624,15 @@ async function mapKeyed(
 
   // A null prototype, like `Promise.allKeyed`, so a key like `__proto__` or
   // `toString` is an own property like any other.
-  return Object.setPrototypeOf(
-    Object.fromEntries(mappedEntries,),
-    null,
-  );
+  /**
+   Null-prototype result record built from the mapped entries.
+   */
+  const result = nullRecord<PropertyKey>();
+  for (const [key, value,] of mappedEntries) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an object input yields Reflect.ownKeys property keys; a Map input returned above, so every key here is a valid property key
+    result[key as PropertyKey] = value;
+  }
+  return result;
 }
 
 /**

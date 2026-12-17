@@ -449,12 +449,10 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
     );
     press(&app, Key::UpArrow);
     assert_eq!(selected_flags(&app), vec![true, false]);
-    // End jumps to the Licenses row, the last stop, and leaves the selection where it was; six Ups pass the Reset text
-    // sizes row and the four Text size steppers and reach the switch row, which select nothing either, and one more Up
-    // returns to a template row.
+    // With Text size collapsed, Up crosses the disclosure and both switches before the templates.
     press(&app, Key::End);
     assert_eq!(selected_flags(&app), vec![true, false]);
-    for _ in 0..6 {
+    for _ in ["Text size", "Invert theme", "Auto-play on select"] {
         press(&app, Key::UpArrow);
         assert_eq!(selected_flags(&app), vec![true, false]);
     }
@@ -860,22 +858,7 @@ fn the_selection_pill_radius_is_the_layout_rule() {
 }
 
 #[test]
-fn the_icon_circle_uses_the_secondary_pair_and_the_editor_header_is_the_canvas_color() {
-    let settings = include_str!("../ui/settings.slint");
-    let from_circle = &settings[settings
-        .find("row-icon := Rectangle")
-        .expect("the icon circle exists")..];
-    let circle = &from_circle[..from_circle
-        .find("title-measure")
-        .expect("the title follows the circle")];
-    assert!(
-        circle.contains("background: Theme.secondary;"),
-        "the circle fill is the secondary role"
-    );
-    assert!(
-        circle.contains("fill: Theme.on-secondary;"),
-        "the glyph is the on-secondary role"
-    );
+fn the_editor_header_is_the_canvas_color() {
     let editor = include_str!("../ui/template_editor.slint");
     // D109: the page header has no band of its own, so the page's canvas color shows through, and no divider under it.
     let from_band = &editor[editor

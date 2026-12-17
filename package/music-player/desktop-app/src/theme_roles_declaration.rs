@@ -261,11 +261,9 @@ pub(super) struct SchemeSpec {
 ///       secondary container #353B4D and #DDE2F9,
 /// and so on.
 pub(super) const DARK_SPEC: SchemeSpec = SchemeSpec {
-    // D41, D118: the canvas is pure black under every accent (black is not a gray and, at lightness 0, no chroma can
-    // show). The deck is a gray: the baseline reproduces the old literal #0A0A0D exactly, and every other root gives
-    // it its own hue at the same tint.
+    // D41 keeps the canvas black. D118 lifts the dark deck by 0.05 in OKLCH lightness, keeping its tint.
     canvas: fixed(0x00, 0x00, 0x00),
-    deck: neutral(0.1463, 0.0064, 17.0),
+    deck: neutral(0.1963, 0.0064, 17.0),
     current_row: neutral(0.1879, 0.0103, 7.9),
     surface_high: neutral(0.2408, 0.0115, 9.4),
     on_surface: neutral(0.9244, 0.0149, 13.4),

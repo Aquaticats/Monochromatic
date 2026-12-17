@@ -4,6 +4,8 @@
  @module
  */
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
+
 import {
   MILLISECONDS_PER_SECOND,
   PERCENT_BASE,
@@ -60,7 +62,7 @@ export function normalizeHeaders(
   /**
    Mutable accumulator filled with lowercase header names.
    */
-  const normalizedHeaders: Record<string, string> = {};
+  const normalizedHeaders = nullRecord<string, string>();
 
   for (const entry of Object.entries(headers,)) {
     /**

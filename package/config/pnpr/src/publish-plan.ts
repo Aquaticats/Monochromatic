@@ -5,6 +5,17 @@ import {
   firstItem,
   isStringArray,
 } from './json-shape.ts';
+import {
+  isTypeScriptSourcePath,
+  loadableBinFieldForPnpr,
+} from './publish-bin-commands.ts';
+
+export {
+  isTypeScriptSourcePath,
+  loadableBinFieldForPnpr,
+  PnprTypeScriptBinError,
+  type DroppedBinCommand,
+} from './publish-bin-commands.ts';
 
 //region Registry target from the generated config
 
@@ -152,82 +163,13 @@ function stripTsSubpaths(exportsField: unknown,): unknown {
 }
 
 /**
- File name endings of TypeScript source that Node refuses to strip under `node_modules`.
- */
-const TYPESCRIPT_SOURCE_ENDINGS = [
-  '.ts',
-  '.mts',
-  '.cts',
-  '.tsx',
-] as const;
-
-/**
- File name endings of declaration files, which are type metadata rather than source and stay publishable.
- */
-const DECLARATION_ENDINGS = [
-  '.d.ts',
-  '.d.mts',
-  '.d.cts',
-] as const;
-
-/**
- Reports whether a manifest path points at TypeScript source rather than loadable JavaScript or declarations.
- Issue #537: packages whose only entries were such paths published tarballs no consumer could load.
-
- @param path - Path from `main`, `module`, or `bin`.
-
- @returns Whether Node would refuse to load the path from `node_modules`.
-
- @example
- ```ts
- isTypeScriptSourcePath('src/index.ts');
- // => true
- ```
- */
-export function isTypeScriptSourcePath(path: string,): boolean {
-  return TYPESCRIPT_SOURCE_ENDINGS.some(function hasSourceEnding(ending,) {
-    return path.endsWith(ending,);
-  },)
-    && (!DECLARATION_ENDINGS.some(function hasDeclarationEnding(ending,) {
-      return path.endsWith(ending,);
-    },));
-}
-
-/**
- Keeps only bin entries npm can link to loadable files; TypeScript-source bins cannot run from `node_modules` (#540).
-
- @param bin - Value of the manifest `bin` field.
-
- @returns Object spreading `bin` into the tarball manifest, empty when no loadable entry remains.
-
- @example
- ```ts
- loadableBinField({ built: 'dist/cli.mjs', source: 'src/cli.ts' });
- // => { bin: { built: 'dist/cli.mjs' } }
- ```
- */
-function loadableBinField(bin: unknown,): Readonly<Record<string, unknown>> {
-  if ((typeof bin) === 'string')
-    return isTypeScriptSourcePath(bin,) ? {} : { bin, };
-  if (((typeof bin) !== 'object') || (bin === null)
-    || Array.isArray(bin,))
-    return bin === undefined ? {} : { bin, };
-  /**
-   Bin entries whose targets are not TypeScript source.
-   */
-  const kept = Object.entries(bin,)
-    .filter(function isLoadableBin([, target,],) {
-      return ((typeof target) !== 'string') || (!isTypeScriptSourcePath(target,));
-    },);
-  return kept.length === 0 ? {} : { bin: Object.fromEntries(kept,), };
-}
-
-/**
  Rewrites a packed manifest for pnpr: drops `private`, `./ts` subpaths, `main`, `module`, and `bin` entries naming TypeScript source, and npmjs-only publish settings.
 
  @param manifest - Manifest read from the packed tarball.
 
  @returns New manifest object; the input is not modified.
+
+ @throws {@link PnprTypeScriptBinError} when the manifest names commands and every one pointed at TypeScript source.
 
  @example
  ```ts
@@ -279,10 +221,19 @@ export function prepareManifestForPnpr(
         ];
       },),)
     : undefined;
+  /**
+   Package name for diagnostics about dropped commands.
+   */
+  const packageName = ((typeof manifest.name) === 'string') && (manifest.name !== '')
+    ? manifest.name
+    : '<unnamed package>';
   return {
     ...rest,
     ...loadableRootEntries,
-    ...loadableBinField(bin,),
+    ...loadableBinFieldForPnpr({
+      bin,
+      packageName,
+    },),
     ...(exportsField === undefined ? {} : { exports: stripTsSubpaths(exportsField,), }),
     ...(keptPublishConfig === undefined ? {} : { publishConfig: keptPublishConfig, }),
   };

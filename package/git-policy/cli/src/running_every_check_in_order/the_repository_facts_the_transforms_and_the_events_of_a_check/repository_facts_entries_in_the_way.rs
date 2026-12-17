@@ -5,7 +5,10 @@
 //! Why:
 //!   A forced tree write replaces an untracked file at a path that tree holds,
 //!  a forced `mv` replaces the entry at its destination,
-//!  and `checkout-index --all --prefix=out/` replaces whatever stands at `out/<path>`;
+//!  `checkout-index --all --prefix=out/` replaces whatever stands at `out/<path>`,
+//!  and `read-tree -u --prefix=out/` replaces what stands under its prefix;
+//!  a prefix that leaves through `..` or a link writes outside the worktree,
+//!  where no listing of the worktree can see the file;
 //!  none of that is a change the status the guard reads shows,
 //!  so nothing else the guard reads can see the loss.
 //!  An entry Git prints with a trailing slash is a directory it did not look inside,
@@ -27,6 +30,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     checkout_index_written_paths,
     move_written_paths,
 };
+/// The prefix reading of a `git read-tree` region.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::read_tree_prefix;
 /// The top level's own bytes that an absolute path word is compared with.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The two queries over a list of paths and the reading of one answer.
@@ -42,8 +47,25 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
-/// The tree reading the three questions share.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The tree resolution the three questions share.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_word_resolution::paths_the_word_writes;
+/// The tree a form names,
+/// and how the form resolves the revision word it carries.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::{
+    TargetTree,
+    TreeWordForm,
+    target_tree,
+};
+/// The places each written path names,
+/// inside or outside the worktree.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_written_places::{
+    WrittenPlace,
+    places_of_written_paths,
+};
+/// The look that records what stood outside the worktree before Git runs.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::standing_outside_entries;
+/// One entry that stood outside the worktree at a written place.
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry;
 /// The answer the location query gives,
 ///  which holds the worktree's identity beside its prefix.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
@@ -60,6 +82,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// `PathBuf` is an owned filesystem path.
+use std::path::PathBuf;
 
 /// What:
 ///  The worktree's untracked files at the paths a form's tree writes,
@@ -83,11 +107,12 @@ use std::ffi::{
 pub(crate) fn untracked_files_the_tree_writes(
     facts: &mut GitFacts,
     revision: Option<&OsStr>,
+    form: TreeWordForm,
 ) -> Result<Vec<String>, String> {
-    // The revision the form names, or `HEAD`'s when it names none: `match` unpacks the two answers.
-    let tracked: Vec<Vec<u8>> = match revision {
-        Some(name) => tree_the_form_writes(facts, name)?,
-        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
+    // The revision the form names, or `HEAD` when it names none; a word Git writes no path for reads no tree.
+    let named: &OsStr = revision.unwrap_or(OsStr::new("HEAD"));
+    let Some(tracked): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, form)? else {
+        return Ok(Vec::<String>::new());
     };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
@@ -128,27 +153,157 @@ pub(crate) fn entries_those_forms_write_over(
     command: GuardedCommand,
     region: &[OsString],
 ) -> Result<Vec<String>, String> {
-    // What: the location answer, which names the directory the command runs in and the worktree's top.
-    // Why:  Git reads the words of these two forms from that directory, and judges an absolute word against
-    //       that top, so every question below asks about a path the top holds.
-    let location: RepositoryLocation = facts.location()?;
-    // Git reads these two forms' words from the directory the command runs in.
-    let prefix: Vec<u8> = location.prefix.clone();
-    // An absolute word is judged against the top, and an answer with none refuses every absolute word.
-    let top: Vec<u8> = worktree_top_bytes(worktree_root(&location.identity));
+    let written: Vec<Vec<u8>> = match written_paths_of_form(facts, command, region)? {
+        Some(paths) => paths,
+        None => return Ok(Vec::<String>::new()),
+    };
+    let (inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) = inside_and_outside_places(facts, written)?;
+    let mut found: Vec<String> = entries_at(facts, inside.as_slice())?;
     if command == GuardedCommand::Move {
-        return Ok(entries_at(
-            facts,
-            move_written_paths(region, prefix.as_slice(), top.as_slice())?.as_slice(),
-        )?);
+        // A move's destination outside the worktree is refused as it was; only the two forms that write
+        //  a prefix let an outside place through with a notice after Git runs.
+        let standing: Vec<StandingOutsideEntry> = standing_outside_entries(outside.as_slice())?;
+        for entry in standing {
+            found.push(entry.shown);
+        }
     }
-    let written: Vec<Vec<u8>> = checkout_index_written_paths(
-        region,
-        index_paths(facts)?.as_slice(),
-        prefix.as_slice(),
-        top.as_slice(),
-    )?;
-    return Ok(entries_at(facts, written.as_slice())?);
+    found.sort();
+    found.dedup();
+    return Ok(found);
+}
+
+/// What:
+///  What stood outside the worktree at the places a `git checkout-index` or `git read-tree` region would write,
+///  each with its identity before Git runs.
+/// Why:
+///  A place outside the worktree never stops these commands:
+///  the command runs and the wrapper names the files and links Git overwrote afterwards.
+///  Reading what stands there before Git runs is what makes that notice name only real losses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// outsideEntriesAFormWouldWriteOver(facts, 'CheckoutIndex', ['-f', '--prefix=../outside/', '-a']).length === 1;
+/// ```
+pub(crate) fn outside_entries_a_form_would_write_over(
+    facts: &mut GitFacts,
+    command: GuardedCommand,
+    region: &[OsString],
+) -> Result<Vec<StandingOutsideEntry>, String> {
+    let Some(written) = written_paths_of_form(facts, command, region)? else {
+        return Ok(Vec::<StandingOutsideEntry>::new());
+    };
+    let (_inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) = inside_and_outside_places(facts, written)?;
+    return standing_outside_entries(outside.as_slice());
+}
+
+/// What:
+///  The paths one of the three forms writes,
+///  as their own words and tree name them,
+///  or nothing for every other form.
+///  `&[OsString]` borrows the tokens after the subcommand.
+/// Why:
+///  The entries-in-the-way question and the outside look ask the same paths of the same form,
+///  so one reading of them serves both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writtenPathsOfForm(facts, 'Move', ['-f', 'a.txt', 'b.txt']) === ['b.txt'];
+/// ```
+fn written_paths_of_form(
+    facts: &mut GitFacts,
+    command: GuardedCommand,
+    region: &[OsString],
+) -> Result<Option<Vec<Vec<u8>>>, String> {
+    let location: RepositoryLocation = facts.location()?;
+    let prefix: Vec<u8> = location.prefix.clone();
+    let top: Vec<u8> = worktree_top_bytes(worktree_root(&location.identity));
+    let written: Vec<Vec<u8>> = if command == GuardedCommand::Move {
+        move_written_paths(region, prefix.as_slice(), top.as_slice())?
+    } else if command == GuardedCommand::CheckoutIndex {
+        checkout_index_written_paths(
+            region,
+            index_paths(facts)?.as_slice(),
+            prefix.as_slice(),
+            top.as_slice(),
+        )?
+    } else if command == GuardedCommand::ReadTree {
+        read_tree_written_paths(facts, region)?
+    } else {
+        return Ok(None);
+    };
+    return Ok(Some(written));
+}
+
+/// What:
+///  The written paths split into those inside the worktree and the places outside it,
+///  each as the place reading gives them.
+/// Why:
+///  A written path that resolves outside the worktree is judged and named where it lies,
+///  while one inside it is asked of Git's own listings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// insideAndOutsidePlaces(facts, ['out/a.txt', '../outside/a.txt']) === [['out/a.txt'], ['/abs/outside/a.txt']];
+/// ```
+fn inside_and_outside_places(
+    facts: &mut GitFacts,
+    written: Vec<Vec<u8>>,
+) -> Result<(Vec<Vec<u8>>, Vec<PathBuf>), String> {
+    let places: Vec<WrittenPlace> = places_of_written_paths(facts, written)?;
+    let mut inside: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    let mut outside: Vec<PathBuf> = Vec::<PathBuf>::new();
+    for place in places {
+        match place {
+            WrittenPlace::Inside(path) => inside.push(path),
+            WrittenPlace::Outside(path) => outside.push(path),
+        }
+    }
+    return Ok((inside, outside));
+}
+
+/// What:
+///  The paths a `git read-tree` region writes worktree files at,
+///  each below the folder its `--prefix` names when it has one.
+///  `&[OsString]` borrows the tokens after the subcommand.
+/// Why:
+///  `read-tree -u --prefix=out/ HEAD` writes `out/a.txt` while the tree holds `a.txt`,
+///  so asking about the tree's own names misses the file Git replaces.
+///  Git reads a `--prefix` as a folder whether or not the person ended it with a separator.
+///  A region with no prefix writes the tree's own paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readTreeWrittenPaths(facts, ['-u', '--prefix=out/', 'HEAD']) === ['out/a.txt'];
+/// ```
+fn read_tree_written_paths(
+    facts: &mut GitFacts,
+    region: &[OsString],
+) -> Result<Vec<Vec<u8>>, String> {
+    // The one reading of a form's tree word, so this question asks for the tree the other questions ask for.
+    let Some(target): Option<TargetTree> = target_tree(GuardedCommand::ReadTree, region) else {
+        return Ok(Vec::<Vec<u8>>::new());
+    };
+    let named: &OsStr = target
+        .revision
+        .as_deref()
+        .unwrap_or(OsStr::new("HEAD"));
+    // A word Git writes no path for writes nothing below the prefix either.
+    let Some(tree): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, target.form)? else {
+        return Ok(Vec::<Vec<u8>>::new());
+    };
+    let Some(mut folder) = read_tree_prefix(region) else {
+        return Ok(tree);
+    };
+    if !folder.is_empty() && !folder.ends_with(b"/") {
+        folder.push(b'/');
+    }
+    let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(tree.len());
+    for path in tree {
+        let mut name: Vec<u8> = folder.clone();
+        name.extend_from_slice(path.as_slice());
+        written.push(name);
+    }
+    return Ok(written);
 }
 
 /// What:

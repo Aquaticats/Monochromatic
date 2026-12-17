@@ -18,9 +18,10 @@ The packages that are here are the ones the crate's build and its controls use: 
  code `aws-lc-sys` compiles and for the linker, Git and its manual page that the hook-event guard reads
  (`/usr/share/man/man5/githooks.5.gz`, which Ubuntu ships in `git-man` rather than in `git`), Git LFS so the upload
  controls run instead of reporting a build without it, `strace` for the controls that trace a command, `lsof` for the
- control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, the four shells and
- `dash` the quoting control pastes a printed word into, and the SSH programs, because four controls ask a real SSH
- question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases below.
+ control that lists the holders of a file, `man-db` for the `man --where` the same guard runs and for `man` itself, the
+ four shells and `dash` the quoting control pastes a printed word into, and the SSH programs, because four controls ask
+ a real SSH question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases
+ below.
  `bc`, `bison`, `flex`, `kmod`, `libelf-dev` and `python3` are there for the kernel build below when a machine's kernel
  has no btrfs support: the preparation builds btrfs and the modules it selects from kernel.org's source of the running
  release with that release's own configuration, checks the tarball against kernel.org's `sha256sums.asc`, keeps the
@@ -36,17 +37,28 @@ The packages that are here are the ones the crate's build and its controls use: 
  the substitution has been in fish since 3.4.0 (`fish-shell/CHANGELOG.rst`, `fish 3.4.0`). A machine whose `apt` has
  none of them still runs the control, which names each shell it skipped.
 
- Three programs and one release do not come from the image's packages, because its own are older than what the
- controls compare against: a **current Git**, a **current git-lfs**, a **pnpm** the repair control starts, and an
- **OpenSSH** whose `sshd` reads the keyword the terminal controls write. Each is checked against a digest before it is
- used, and each is installed only when the machine does not already have it.
+ The programs and releases below do not come from the image's packages, because its own are older than what the
+ controls compare against or are absent: a **current Git**, a **current git-lfs**, a **pnpm** the repair control
+ starts, a **mise** the merge's built-file task starts, and an **OpenSSH** whose `sshd` reads the keyword the terminal
+ controls write. Each is checked against a digest before it is used, and each is installed only when the machine does
+ not already have it.
 
  A **current Git** is built from its own release tarball, installed under `/opt/git`, and given to `/usr/bin/git` as
  one file, because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init
  --ref-format=reftable` arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's
  fixtures start that absolute path (`src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`, `REAL_GIT`), so a search path is not enough;
  the container gate runs the tests against pacman's current Git for the same reason, and a machine that kept the
- distribution's Git would fail controls that have nothing to do with the work a round brought.
+ distribution's Git would fail controls that have nothing to do with the work a round brought. The release tarball
+ carries no manual pages of its own, so the release's own `git-manpages-<release>.tar.xz` from the same kernel.org
+ directory, checked against the digest `www.kernel.org` publishes in its signed `sha256sums.asc`, is unpacked into
+ `/usr/local/share/man`, which man-db searches before `/usr/share/man`. Ubuntu's minimised image diverts `/usr/bin/man`
+ to a script that prints a notice instead of a page; the preparation removes that local diversion so man-db's own `man`
+ shows the pages, which both `man --where githooks` and `git merge --help` read.
+
+ A **mise** is installed from the pinned release archive, into the machine's own prefix and linked where the action's
+ search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because a merge that rebuilds conflicted
+ built files starts `mise run <task>` and a package task without a `task.ts` is handed to it. It is pinned here rather
+ than in the toolchain lock so this computer's own `mise` stays the only one on its path.
 
  Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target
  starts Node or the package manager's own runner.
@@ -62,14 +74,19 @@ The packages that are here are the ones the crate's build and its controls use: 
  Unapproved and non-final: the owner declares completion.
  */
 import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
+import {
+  gitLfsLinesOf,
+  gitManualPagesLinesOf,
+  miseLinesOf,
+  opensshLinesOf,
+  pnpmLinesOf,
+  RENTED_GIT_RELEASE,
+  RENTED_GIT_TARBALL_SHA256,
+  RENTED_GIT_TARBALL_URL,
+  RENTED_MACHINE_ROOT,
+} from './native-rented-machine-preparation-downloaded-releases.ts';
 
-/**
- The folder a rented machine keeps this crate's build in, its build folder and its memory samples beside the tree.
-
- The whole path is written here once, so the action's script names it literally where the rule for a deletion
- (`AGENTS.md` rule `RLW`) asks for a literal path rather than a shell variable.
- */
-export const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
+export * from './native-rented-machine-preparation-downloaded-releases.ts';
 
 /**
  The btrfs filesystem the crate's controls write their fixtures on, which a stock image's root is not.
@@ -138,29 +155,6 @@ export const RENTED_ACCOUNT_HOME: string = `/home/${RENTED_MACHINE_ACCOUNT}`;
 export const RENTED_GIT_PREFIX = '/opt/git';
 
 /**
- The Git release a rented machine builds, which is the release the container gate's own image carries.
-
- Pinned: the tarball's digest is checked against {@link RENTED_GIT_TARBALL_SHA256} before anything is built, so the
- bytes a machine compiles are the bytes `www.kernel.org` published.
- */
-export const RENTED_GIT_RELEASE = '2.56.1';
-
-/**
- The address the release tarball is downloaded from.
- */
-export const RENTED_GIT_TARBALL_URL: string =
-  `https://www.kernel.org/pub/software/scm/git/git-${RENTED_GIT_RELEASE}.tar.xz`;
-
-/**
- sha256 of that tarball, as `www.kernel.org` publishes it in its signed `sha256sums.asc`.
-
- Measured here on 2026-11-30: the file that address answered hashed to this digest
- (`curl --fail --location --output git.tar.xz <url>` then `sha256sum git.tar.xz`), and the digest is the line
- `sha256sums.asc` holds for it.
- */
-export const RENTED_GIT_TARBALL_SHA256 = 'f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f';
-
-/**
  The release of the rustup install program the guest recipe downloads and checks, and where it comes from.
 
  The guest pins live in
@@ -194,42 +188,6 @@ export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df81
 export const NEXTEST_DOWNLOAD_URL: string = 'https://get.nexte.st';
 
 /**
- The `git-lfs` release a rented machine installs, which is the one a control's expected hook bytes come from.
-
- Ubuntu 24.04 ships 3.4.1, whose `git lfs install` writes the older `echo` hook, and the crate's `lfs_shim_text` holds
- the text 3.8.0 writes (`lfs/hook.go`, `hookBaseContent`, which `printf`s the same sentence). Three controls compare the
- real program's bytes or its own refusal text with that, so the machine installs the release they were written against.
- */
-export const RENTED_GIT_LFS_RELEASE = '3.8.1';
-
-/**
- Where the `git-lfs` release a rented machine installs is kept, whose path `/usr/bin/git-lfs` answers with.
- */
-export const RENTED_GIT_LFS_PREFIX = '/opt/git-lfs';
-
-/**
- The address that release's Linux tarball is downloaded from.
- */
-export const RENTED_GIT_LFS_TARBALL_URL: string =
-  `https://github.com/git-lfs/git-lfs/releases/download/v${RENTED_GIT_LFS_RELEASE}/git-lfs-linux-amd64-v${RENTED_GIT_LFS_RELEASE}.tar.gz`;
-
-/**
- sha256 of that tarball, as the release's own `hashes.asc` publishes it.
-
- Measured here on 2026-11-30: the file that address answered hashed to this digest, and `hashes.asc` is the line the
- release publishes for it (`SHA256 (git-lfs-linux-amd64-v3.8.1.tar.gz) = ...`).
- */
-export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75';
-
-/**
- Where the `pnpm` release this repository pins is installed, which `/usr/local/bin` links.
-
- The repair controls search this process's own `PATH` for a real `pnpm` and reject a shadow, so the machine carries the
- release `chromapm.lock.json` names rather than one a distribution ships.
- */
-export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
-
-/**
  Where the Node release this repository pins is unpacked, which `/usr/local/bin/node` links.
 
  A gate runs the package's own programs and the workspace's tasks under this Node: the TypeScript checks beside the gate
@@ -237,14 +195,6 @@ export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
  */
 export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
 
-/**
- Where the `mise` release a gate's checks are started by is unpacked, which `/usr/local/bin/mise` links.
-
- The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), so the machine carries the
- task runner rather than a copy of what each task's line says. The release is pinned by the digest of its own tarball,
- measured from the release GitHub publishes for it.
- */
-export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
 /**
  Where the repository linter a gate's checks start by name is unpacked, which `/usr/local/bin/monochromatic-lint` links.
 
@@ -255,28 +205,6 @@ export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
  holds `/usr/local/bin`.
  */
 export const RENTED_LINTER_PREFIX: string = `${RENTED_MACHINE_ROOT}/monochromatic-lint`;
-
-/**
- The `mise` release a rented machine installs.
-
- It is the release this workstation ran on 2026-12-01 (`mise --version` answered `2026.11.14 linux-x64`), so a gate's
- tasks are read by the same runner here and there.
- */
-export const RENTED_MISE_RELEASE = '2026.11.14';
-
-/**
- The address that release's Linux tarball is downloaded from.
- */
-export const RENTED_MISE_TARBALL_URL: string =
-  `https://github.com/jdx/mise/releases/download/v${RENTED_MISE_RELEASE}/mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`;
-
-/**
- sha256 of that tarball, as the release's own asset listing publishes it.
-
- Read on 2026-12-01 with `gh api /repos/jdx/mise/releases/tags/v2026.11.14 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
- whose row for this file held this digest and a size of 61,412,167 bytes.
- */
-export const RENTED_MISE_TARBALL_SHA256 = '42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831';
 
 /**
  Where the container engine a gate's own image builds and runs are started by is unpacked, which `/usr/local/bin` links.
@@ -304,51 +232,6 @@ export const RENTED_PODMAN_TARBALL_URL: string =
  */
 export const RENTED_PODMAN_TARBALL_SHA256 = 'e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f';
 
-/**
- Where the OpenSSH release a rented machine builds for the terminal controls is installed, which is a prefix of its own.
-
- The four terminal controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s
- configuration, and Ubuntu 24.04's own 9.6p1 refuses it as a bad option, so that server never listened on a machine. The
- release is built and installed here, and the action names this folder in `CLI_GIT_OPENSSH_DIRECTORY`, so those controls
- start this `sshd` and never the machine's own.
-
- It stands in a prefix of its own for a measured reason: the withdrawn preparation linked its build over
- `/usr/sbin/sshd`, and every connection the machine's own `ssh.socket` handed to that path then failed, because the
- socket reads that path for every connection rather than keeping a listener of its own
- (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
- */
-export const RENTED_OPENSSH_PREFIX = '/opt/openssh';
-
-/**
- The privilege separation directory of that build, kept inside its own prefix.
-
- OpenSSH's `make install` makes the privilege separation directory its configure compiled in, which is `/var/empty`
- unless configure is told otherwise, so naming one inside the prefix keeps the whole install there and the machine's own
- folders untouched. The controls start their server as an account that is not root, which separates no privilege.
- */
-export const RENTED_OPENSSH_PRIVSEP_PATH: string = `${RENTED_OPENSSH_PREFIX}/var/empty`;
-
-/**
- The OpenSSH release a rented machine builds, whose `sshd` reads the configuration a terminal control writes.
-
- Ubuntu 24.04 ships 9.6p1, whose `sshd` refuses a configuration holding `PerSourcePenalties`, a keyword that arrived in
- 9.8; the four terminal controls write it, so their throwaway server never listened on this image.
- */
-export const RENTED_OPENSSH_RELEASE = '10.6p2';
-
-/**
- The address that release's portable tarball is downloaded from.
- */
-export const RENTED_OPENSSH_TARBALL_URL: string =
-  `https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-${RENTED_OPENSSH_RELEASE}.tar.gz`;
-
-/**
- sha256 of that tarball, as the release publishes it and as a rented machine's own `sha256sum` answered it.
-
- Measured on 2026-11-30 by the round that first built this release there: the preparation's digest check printed
- `/root/openssh.tar.gz: OK`, and the release signs the file with `openssh-10.6p2.tar.gz.asc`.
- */
-export const RENTED_OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b';
 /**
  The Debian packages this crate's build, its library controls and the Git build below need, in one list.
 
@@ -610,66 +493,11 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `export PATH=${RENTED_GIT_PREFIX}/bin:$PATH`,
     'git --version',
     '/usr/bin/git --version',
-    // The crate's `lfs_shim_text` holds the hook bytes `git-lfs` 3.8 writes, and two upload controls compare a server
-    // error's own words, so the machine carries that release rather than Ubuntu's 3.4.1, which writes the older
-    // `echo` hook and words a 503 differently. Measured on 2026-11-30: three controls failed with the distribution's.
-    `if test ! -x ${RENTED_GIT_LFS_PREFIX}/git-lfs; then`,
-    `  echo "RENTED-MACHINE: installing git-lfs ${RENTED_GIT_LFS_RELEASE}"`,
-    `  mkdir --parents ${RENTED_GIT_LFS_PREFIX}`,
-    `  curl --fail --location --retry 2 --max-time 300 --output /root/git-lfs.tar.gz ${RENTED_GIT_LFS_TARBALL_URL}`,
-    `  printf '%s  %s\\n' ${RENTED_GIT_LFS_TARBALL_SHA256} /root/git-lfs.tar.gz | sha256sum --check --strict -`,
-    '  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root',
-    `  install --mode=0755 /root/git-lfs-${RENTED_GIT_LFS_RELEASE}/git-lfs ${RENTED_GIT_LFS_PREFIX}/git-lfs`,
-    '  rm --force /root/git-lfs.tar.gz',
-    `  rm --recursive --force /root/git-lfs-${RENTED_GIT_LFS_RELEASE}`,
-    'fi',
-    // The program is found by name, so the path a distribution puts it at answers with the release rather than with its
-    // own package's copy.
-    `if ! test /usr/bin/git-lfs -ef ${RENTED_GIT_LFS_PREFIX}/git-lfs; then`,
-    `  ln --force --symbolic ${RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs`,
-    'fi',
-    'git-lfs --version',
-    // One repair control starts a real `pnpm` and needs the release this repository pins, and pnpm's own tarball carries
-    // the runtime it needs, so no Node is installed for it. Measured on 2026-11-30: without it, that control failed
-    // naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`.
-    `if test ! -x ${RENTED_PNPM_PREFIX}/pnpm; then`,
-    `  echo "RENTED-MACHINE: installing pnpm ${pnpm.release}"`,
-    `  mkdir --parents ${RENTED_PNPM_PREFIX}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz ${pnpm.tarballUrl}`,
-    `  printf '%s  %s\\n' ${pnpm.tarballSha256} /root/pnpm.tar.gz | sha256sum --check --strict -`,
-    `  tar --extract --gzip --file /root/pnpm.tar.gz --directory ${RENTED_PNPM_PREFIX}`,
-    '  rm --force /root/pnpm.tar.gz',
-    'fi',
-    `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
-    `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
-    'pnpm --version',
-    // The four terminal controls write `PerSourcePenalties` into a throwaway `sshd`'s configuration, which this image's
-    // own 9.6p1 refuses as a bad option, so their server never listened here. The release is built into a prefix of its
-    // own, and the action names that prefix, so those controls start this `sshd` and the machine's own is never touched.
-    // Measured on 2026-12-01: the withdrawn preparation's `ln --force --symbolic` over `/usr/sbin/sshd` left a machine
-    // whose `ssh.socket` started the built release for every connection, and every connection failed. Nothing of this
-    // block writes `/usr/sbin/sshd`, `/etc/ssh`, a host key or a unit
-    // (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
-    `if test ! -x ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,
-    `  echo "RENTED-MACHINE: building OpenSSH ${RENTED_OPENSSH_RELEASE} into ${RENTED_OPENSSH_PREFIX}"`,
-    `  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz ${RENTED_OPENSSH_TARBALL_URL}`,
-    `  printf '%s  %s\\n' ${RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -`,
-    '  tar --extract --gzip --file /root/openssh.tar.gz --directory /root',
-    `  cd /root/openssh-${RENTED_OPENSSH_RELEASE}`,
-    `  ./configure --prefix=${RENTED_OPENSSH_PREFIX} --with-privsep-path=${RENTED_OPENSSH_PRIVSEP_PATH} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth`,
-    '  make --jobs="$(nproc)"',
-    // `install-nokeys` is the release's own install target without the two steps this machine may not have: `host-key`
-    // would generate host keys, and `check-config` would run an `sshd -t` against the installed configuration. The
-    // controls make their own throwaway host key.
-    '  make install-nokeys',
-    '  cd /',
-    '  rm --force /root/openssh.tar.gz',
-    `  rm --recursive --force /root/openssh-${RENTED_OPENSSH_RELEASE}`,
-    'fi',
-    `${RENTED_OPENSSH_PREFIX}/sbin/sshd -V`,
-    // Printed and never changed: this is the release the machine's own connection is served by, and the one a reader
-    // compares the built release against.
-    '/usr/sbin/sshd -V',
+    ...gitManualPagesLinesOf(),
+    ...gitLfsLinesOf(),
+    ...pnpmLinesOf(pnpm,),
+    ...miseLinesOf(),
+    ...opensshLinesOf(),
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,
     `  curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init ${RUSTUP_INIT_URL}`,
@@ -693,9 +521,12 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory ${RENTED_ACCOUNT_HOME}/.cargo/bin`,
     '  rm --force /root/cargo-nextest.tar.gz',
     'fi',
-    // The toolchain was installed by root into the account's home, so the account is what must own it: `cargo fetch`
-    // writes its registry cache there.
-    `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}/.cargo ${RENTED_ACCOUNT_HOME}/.rustup ${RENTED_MACHINE_ROOT}`,
+    // Root ran everything before this line with the account's home as its own, so whatever those programs made there is
+    // root's until it is handed over: the toolchain, whose registry cache `cargo fetch` writes, and the folders a program
+    // makes by merely starting. The whole home is handed over rather than the folders known today. Measured on
+    // 2026-12-17: `mise --version` had made `.local/state` as root, the wrapper could make no scratch folder there, and
+    // every test whose commit service asks Git a question failed with `named no commit in this repository`.
+    `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}`,
     'cargo --version',
     'cargo nextest --version',
     'echo "RENTED-MACHINE: prepared"',

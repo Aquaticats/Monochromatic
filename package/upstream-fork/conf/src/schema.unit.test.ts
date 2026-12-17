@@ -120,6 +120,33 @@ await describe({
     },),
 
     it({
+      name: 'keeps a __proto__ schema default as an own property without changing Object.prototype',
+      fn: async () => {
+        /**
+         Schema parsed from JSON so `__proto__` is an own property.
+         */
+        const schema = JSON.parse(
+          '{"__proto__":{"type":"string","default":"stored"}}',
+        ) as Record<string, ValueSchema>;
+        /**
+         Defaults captured from that schema.
+         */
+        const defaults = captureSchemaDefaults(schema,);
+
+        expect(Object.getPrototypeOf(defaults,),).toBeNull();
+        expect(Object.hasOwn(defaults, '__proto__',),).toBe(true,);
+        expect(Reflect.get(
+          defaults,
+          '__proto__',
+        ),).toBe('stored',);
+        expect(Reflect.get(
+          {},
+          'stored',
+        ),).toBeUndefined();
+      },
+    },),
+
+    it({
       name: 'skips default entries whose value is undefined and non-object property schemas',
       fn: async () => {
         /**

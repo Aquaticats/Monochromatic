@@ -145,8 +145,12 @@ so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
    and `bin` entries naming TypeScript source are removed
    (#537,
     #540),
-   because Node refuses to load TypeScript from `node_modules`;
-   `bin` disappears when no loadable entry remains.
+   because Node refuses to load TypeScript from `node_modules`.
+   A command is never removed silently (since 2026-12-17,
+   #4793):
+   the publisher refuses a package whose command it would have to remove,
+   unless the package stands with its reason in the record of packages published without their commands
+   (`PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS` in `package/config/pnpr/src/generated-config-settings.ts`).
 
 ### Versions change only by manual bumps
 

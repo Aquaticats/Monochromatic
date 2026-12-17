@@ -73,6 +73,28 @@ so it waits until none runs.
 Two stopped containers were still there after it.
 The next worktree needs the same step again.
 
+**An agent never runs `podman system migrate`.**
+Other agents' containers run at almost any time.
+On 2026-12-17T03:41:44-05:00 one agent ran it for a browser test
+and it sent the stop signals to the container in which another agent was measuring.
+That one lived on by luck:
+its first process did not react to the signal.
+A runtime folder of its own (`XDG_RUNTIME_DIR`) does not help,
+because the list of containers is the account's.
+
+Where a check needs a container and Podman does not see the worktree,
+do one of these:
+
+- run it on a machine at Beam,
+  which has a Podman of its own
+  (`package/mvm/cli/README.md`,
+  `run-commit`);
+- leave it to whoever lands the branch,
+  who runs it in the main checkout,
+  which Podman sees;
+- say in the report that the check did not run,
+  and not that it failed.
+
 The new process then holds every worktree that is mounted at that moment,
 for as long as it stands.
 `git worktree remove` of each of them cancels itself:

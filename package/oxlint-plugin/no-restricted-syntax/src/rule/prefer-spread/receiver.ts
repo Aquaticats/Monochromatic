@@ -8,10 +8,9 @@
 import type { ESTree, } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import {
-  getStaticCallMemberName,
-  NO_STATIC_MEMBER_NAME,
-} from '../ast-shared.ts';
+import { NO_STATIC_MEMBER_NAME, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
+import { getStaticCallMemberName, } from '../ast-shared.ts';
 import { unwrapExpression, } from '../no-immediate-mutation.syntax.ts';
 import { TYPED_ARRAY_NAMES, } from '../spread-evidence/typed-array-names.ts';
 

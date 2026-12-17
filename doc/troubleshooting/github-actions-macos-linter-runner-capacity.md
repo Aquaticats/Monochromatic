@@ -1,5 +1,8 @@
 # GitHub Actions canceled the Intel Mac linter build while waiting for a macOS ARM64 runner
 
+The Intel target and its runner were removed on 2026-12-17 ([No Intel Macs](../decision/no-intel-mac.md)).
+The capacity failure itself can still hit the remaining `macos-latest` jobs.
+
 ## Symptom on 2026-12-14T16:31:54+00:00
 
 The [first Intel job][first] and [its retry][second] for `monochromatic-lint` 0.5.2-alpha.32

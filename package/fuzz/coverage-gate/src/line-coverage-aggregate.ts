@@ -1,10 +1,10 @@
 /**
- Aggregates raw V8 coverage JSON into per-file module-logger line coverage.
- 
- Kept separate from `coverage-v8.ts` so the V8 range projection primitives and
- the asynchronous file aggregation pipeline each stay below the line-count
+ Aggregates raw V8 coverage JSON into per-file line coverage (generation B).
+
+ Kept separate from `line-coverage.ts` so the V8 range projection primitives
+ and the asynchronous file aggregation pipeline each stay below the line-count
  budget.
- 
+
  @module
  */
 
@@ -21,7 +21,7 @@ import {
   fileCoverageFrom,
   isCoverageFile,
   projectCovered,
-} from './coverage-v8.ts';
+} from './line-coverage.ts';
 
 //region Aggregation shapes
 
@@ -81,26 +81,28 @@ type ProjectedTarget = {
 
 /**
  Reads one V8 coverage JSON file and returns its package target scripts.
- 
- @param coverageDir - directory holding V8 coverage JSON files
- 
- @param file - coverage JSON filename inside `coverageDir`
- 
- @param packageRoot - absolute package root used for target classification
- 
- @returns coverage targets extracted from the file
+
+ @param coverageDir - Directory holding V8 coverage JSON files.
+
+ @param file - Coverage JSON filename inside `coverageDir`.
+
+ @param packageRoot - Absolute package root used for target classification.
+
+ @param nonTargetFragments - Path fragments excluded from the target set.
+
+ @returns Coverage targets extracted from the file.
  */
-async function readCoverageTargets(
-  {
-    coverageDir,
-    file,
-    packageRoot,
-  }: {
-    readonly coverageDir: string;
-    readonly file: string;
-    readonly packageRoot: string;
-  },
-): Promise<readonly CoverageTarget[]> {
+async function readCoverageTargets({
+  coverageDir,
+  file,
+  packageRoot,
+  nonTargetFragments,
+}: {
+  readonly coverageDir: string;
+  readonly file: string;
+  readonly packageRoot: string;
+  readonly nonTargetFragments: readonly string[];
+},): Promise<readonly CoverageTarget[]> {
   /**
    Parsed coverage file, narrowed by assertion from `unknown`.
    */
@@ -121,6 +123,7 @@ async function readCoverageTargets(
       const cls = classifyUrl({
         url: script.url,
         packageRoot,
+        nonTargetFragments,
       },);
       if (cls.kind !== 'target') return [];
       return [{
@@ -137,9 +140,9 @@ async function readCoverageTargets(
 
 /**
  Builds a cached source reader for one aggregation run.
- 
- @returns function that reads each absolute source path at most once
- 
+
+ @returns Function that reads each absolute source path at most once.
+
  @example
  ```ts
  const readSource = createSourceReader();
@@ -177,24 +180,22 @@ function createSourceReader(): (absPath: string,) => Promise<string> {
 
 /**
  Projects one target's V8 ranges onto covered line numbers.
- 
- @param target - coverage target to project
- 
- @param readSource - cached source reader for this aggregation run
- 
- @returns projected target with source and covered lines
- 
- @mutates readSource - Invoking cached source reader can change its caller-owned cache and asynchronous state.
+
+ @param target - Coverage target to project.
+
+ @param readSource - Cached source reader for this aggregation run.
+
+ @returns Projected target with source and covered lines.
+
+ @mutates readSource - Invoking the cached source reader can change its caller-owned cache and asynchronous state.
  */
-async function projectTarget(
-  {
-    target,
-    readSource,
-  }: {
-    readonly target: CoverageTarget;
-    readonly readSource: (absPath: string,) => Promise<string>;
-  },
-): Promise<ProjectedTarget> {
+async function projectTarget({
+  target,
+  readSource,
+}: {
+  readonly target: CoverageTarget;
+  readonly readSource: (absPath: string,) => Promise<string>;
+},): Promise<ProjectedTarget> {
   /**
    Source text loaded through the shared cache.
    */
@@ -215,10 +216,10 @@ async function projectTarget(
 
 /**
  Unions projected target coverage by package-relative path.
- 
- @param targets - projected target occurrences across all coverage files
- 
- @returns accumulator map keyed by package-relative target path
+
+ @param targets - Projected target occurrences across all coverage files.
+
+ @returns Accumulator map keyed by package-relative target path.
  */
 function mergeProjectedTargets(targets: readonly ProjectedTarget[],): Map<string, TargetAccumulator> {
   /**
@@ -253,10 +254,10 @@ function mergeProjectedTargets(targets: readonly ProjectedTarget[],): Map<string
 
 /**
  Converts per-file accumulators to the public coverage map shape.
- 
- @param perFile - accumulation keyed by package-relative target path
- 
- @returns coverage map keyed by package-relative target path
+
+ @param perFile - Accumulation keyed by package-relative target path.
+
+ @returns Coverage map keyed by package-relative target path.
  */
 function coverageMapFrom(perFile: ReadonlyMap<string, TargetAccumulator>,): CoverageMap {
   return Object.fromEntries(
@@ -279,27 +280,29 @@ function coverageMapFrom(perFile: ReadonlyMap<string, TargetAccumulator>,): Cove
 /**
  Read every `NODE_V8_COVERAGE` JSON file in `coverageDir` and project the
  target files' ranges onto per-file line coverage.
- 
- @param coverageDir - V8 coverage output directory
- 
- @param packageRoot - absolute package root used for target classification
- 
+
+ @param coverageDir - V8 coverage output directory.
+
+ @param packageRoot - Absolute package root used for target classification.
+
+ @param nonTargetFragments - Path fragments excluded from the target set.
+
  @returns Coverage keyed by package-relative path; only target files appear.
- 
+
  @example
  ```ts
- const map = await aggregateCoverage({ coverageDir, packageRoot, },);
+ const map = await aggregateLineCoverage({ coverageDir, packageRoot, nonTargetFragments: ['.test.'] });
  ```
  */
-export async function aggregateCoverage(
-  {
-    coverageDir,
-    packageRoot,
-  }: {
-    readonly coverageDir: string;
-    readonly packageRoot: string;
-  },
-): Promise<CoverageMap> {
+export async function aggregateLineCoverage({
+  coverageDir,
+  packageRoot,
+  nonTargetFragments,
+}: {
+  readonly coverageDir: string;
+  readonly packageRoot: string;
+  readonly nonTargetFragments: readonly string[];
+},): Promise<CoverageMap> {
   /**
    Coverage JSON filenames, filtered before parallel reading.
    */
@@ -315,6 +318,7 @@ export async function aggregateCoverage(
       coverageDir,
       file,
       packageRoot,
+      nonTargetFragments,
     },);
   },)))
     .flat();

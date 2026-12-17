@@ -422,6 +422,10 @@ pub struct Session {
     scan: Vec<u8>,
     /// How many terminal questions the driver answered.
     pub answered_queries: usize,
+    /// Where the output begins that came after the last answer to a question.
+    answered_until: usize,
+    /// The column this terminal gives when it is asked where the cursor stands.
+    cursor_column: usize,
 }
 
 /// Methods for the disposable shell session.
@@ -519,6 +523,8 @@ impl Session {
             raw: Vec::new(),
             scan: Vec::new(),
             answered_queries: 0,
+            answered_until: 0,
+            cursor_column: 1,
         };
         // From here on the shell runs.
         session.spawn_process();
@@ -685,6 +691,7 @@ impl Session {
         self.stop_child();
         // What the earlier shell said must not be taken for an answer of the new one.
         self.raw.clear();
+        self.answered_until = 0;
         self.scan.clear();
         self.spawn_process();
     }
@@ -871,7 +878,12 @@ impl Session {
                         .as_ref()
                         .is_none_or(|(start, _, _)| return position < *start)
                 {
-                    best = Some((position, position + query.len(), response.to_vec()));
+                    let answer: Vec<u8> = if *query == *b"\x1b[6n" {
+                        format!("\x1b[1;{}R", self.cursor_column).into_bytes()
+                    } else {
+                        response.to_vec()
+                    };
+                    best = Some((position, position + query.len(), answer));
                 }
             }
             // fish also asks for features by name.
@@ -914,6 +926,43 @@ impl Session {
             let keep: usize = self.scan.len() - 64;
             self.scan.drain(..keep);
         }
+    }
+
+    /// What:
+    /// Sends a signal to the program of this session that is asking.
+    /// Why:
+    /// Other sessions on the same machine can be asking as well,
+    /// and only this one has its home as the working folder.
+    pub fn signal_asking_program(
+        &self,
+        signal: &str,
+    ) {
+        for entry in fs::read_dir("/proc").expect("read /proc").flatten() {
+            let folder: PathBuf = entry.path();
+            let is_ours: bool = fs::read_link(folder.join("cwd"))
+                .is_ok_and(|place| return place == self.home)
+                && fs::read_to_string(folder.join("comm"))
+                    .is_ok_and(|name| return name.trim() == "before-enter");
+            if is_ours {
+                let _ = std::process::Command::new("kill")
+                    .arg(format!("-{signal}"))
+                    .arg(entry.file_name())
+                    .status();
+            }
+        }
+    }
+
+    /// What:
+    /// Sets where the cursor stands,
+    /// counted from 1 as terminals do.
+    /// Why:
+    /// This terminal keeps no screen,
+    /// so only the test knows where the shell has put the cursor.
+    pub fn put_cursor_in_column(
+        &mut self,
+        column: usize,
+    ) {
+        self.cursor_column = column;
     }
 
     /// What:
@@ -983,6 +1032,27 @@ impl Session {
             }
             self.poll_once(Duration::from_millis(20));
         }
+    }
+
+    /// What:
+    /// Waits for the question about a held line and presses a key.
+    /// Why:
+    /// A key that comes before the question was meant for something else and is thrown away.
+    pub fn answer(
+        &mut self,
+        key: &str,
+    ) {
+        let asked: bool =
+            self.wait_for_output_after(self.answered_until, "Esc drop", Duration::from_secs(5));
+        assert!(
+            asked,
+            "shell {:?} did not ask: {}",
+            self.shell,
+            self.output()
+        );
+        self.answered_until = self.raw.len();
+        self.write_text(key);
+        self.wait_quiet(Duration::from_millis(250));
     }
 
     /// What:

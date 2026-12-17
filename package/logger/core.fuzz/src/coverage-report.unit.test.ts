@@ -340,6 +340,18 @@ await describe({
         expect(run.status,).not.toBe(0,);
         expect(run.stderr,).toContain('Coverage regressed',);
         expect(run.stderr,).toContain(`${RELATIVE_PATH}: ${String(REGRESSED_BASELINE_COUNT,)} -> ${String(COVERED_LINES,)} covered lines`,);
+        /**
+         First code line after the covered first line, so it stays uncovered
+         whatever the source file holds there.
+         */
+        const firstUncoveredLine = (await readFile(
+          SOURCE_PATH,
+          'utf8',
+        )).split('\n',)
+          .findIndex(function isUncoveredCodeLine(line, index,) {
+            return (index > 0) && (line.trim() !== '');
+          },) + 1;
+        expect(run.stderr,).toContain(`uncovered lines now: ${String(firstUncoveredLine,)}`,);
       },
     },),
 
@@ -368,5 +380,26 @@ await describe({
     },),
 
     //endregion Accepted modes
+
+    //region Missing baseline
+
+    it({
+      name: 'check fails when the committed baseline is missing',
+      fn: async () => {
+        await using fixtureDir = await mkdtempDisposable(join(scratchRoot(), 'logger-coverage-missing-baseline-',),);
+        /**
+         Coverage fixture whose baseline path does not exist.
+         */
+        const fixture = await writeCoverageFixture(fixtureDir.path,);
+        /**
+         Gate run in check mode with no baseline on disk.
+         */
+        const run = await runGate(['check', fixture.coverageDir, join(fixtureDir.path, 'absent-baseline.json',),],);
+        expect(run.status,).not.toBe(0,);
+        expect(run.stderr,).toContain('ENOENT',);
+      },
+    },),
+
+    //endregion Missing baseline
   ],
 },);

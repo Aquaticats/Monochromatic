@@ -9,12 +9,63 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function answerText(hold: boolean, messages: string[], line: string): string;
+//! function answerText(word: AnswerWord, messages: string[], line: string): string;
+//! function printAnswer(text: string): void;
 //! ```
+
+/// Import the kinds of failure.
+/// What:
+/// `ErrorKind` names why reading or writing failed,
+/// the same on every system.
+/// Without it there is only the number of the system itself,
+/// which differs between them.
+/// Why:
+/// A reader that stops early is told apart from an answer that could not be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No import: TS puts the name into the error itself.
+/// if (error.code === 'EPIPE') return;
+/// ```
+use std::io::ErrorKind;
+
+/// Import the methods for writing.
+/// What:
+/// `Write` is a trait,
+/// which is close to a TS interface:
+/// files,
+/// terminals and standard output all offer its methods.
+/// Rust lets you call the methods of a trait only where the trait is imported.
+/// Why:
+/// What was printed has to be out before the program ends,
+/// and `flush` comes from this trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// process.stdout.write(text);
+/// ```
+use std::io::Write;
+
+/// What:
+/// What the shell should do with the line behind the messages.
+/// Why:
+/// There is nothing in between:
+/// whatever the person was asked has been answered by now.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AnswerWord {
+    /// Run it.
+    Run,
+    /// Put it at the prompt and wait.
+    Edit,
+    /// Forget what was typed.
+    Drop,
+}
 
 /// What:
 /// Builds the whole answer:
-/// `run 1` or `hold 1`,
+/// a word such as `run`,
+/// the number 1,
 /// one message line here,
 /// then the line to use,
 /// each ended by a newline.
@@ -25,10 +76,10 @@
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const lines = messages.flatMap((message) => message.split('\n'));
-/// return [`${hold ? 'hold' : 'run'} ${lines.length}`, ...lines, line, ''].join('\n');
+/// return [`${word} ${lines.length}`, ...lines, line, ''].join('\n');
 /// ```
 pub fn answer_text(
-    hold: bool,
+    word: AnswerWord,
     messages: &[String],
     line: &str,
 ) -> String {
@@ -46,8 +97,12 @@ pub fn answer_text(
         }
     }
     // A hook runs the line as typed when it finds any other word here.
-    let decision: &str = if hold { "hold" } else { "run" };
-    return format!("{decision} {count}\n{body}{line}\n");
+    let word_to_print: &str = match word {
+        AnswerWord::Run => "run",
+        AnswerWord::Edit => "edit",
+        AnswerWord::Drop => "drop",
+    };
+    return format!("{word_to_print} {count}\n{body}{line}\n");
 }
 
 /// What:
@@ -81,4 +136,32 @@ pub fn typed_line_message(
     // return `before-enter: you typed: ${typed.slice(floor)}`;
     // ```
     return Some(format!("before-enter: you typed: {}", &typed[floor..]));
+}
+
+/// What:
+/// Writes the answer to standard output.
+/// Why:
+/// `before-enter explain | head` stops reading when it has enough,
+/// which is no failure.
+/// A full disk is one.
+pub fn print_answer(text: &str) -> Result<(), String> {
+    let mut output = std::io::stdout();
+    // What:
+    // `write_all` hands over the text and `flush` sends off what is still waiting.
+    // Why:
+    // Only then is it known whether everything could be written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeSync(1, text);
+    // ```
+    let written = output
+        .write_all(text.as_bytes())
+        .and_then(|()| return output.flush());
+    return match written {
+        Err(error) if error.kind() != ErrorKind::BrokenPipe => {
+            Err(format!("cannot write the answer: {error}"))
+        }
+        _ => Ok(()),
+    };
 }

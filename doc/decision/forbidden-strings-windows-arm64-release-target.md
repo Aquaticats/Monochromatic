@@ -4,6 +4,7 @@
 
 Accepted,
 2026-09-16.
+The macOS x86_64 archive described here was dropped on 2026-12-17 ([No Intel Macs](no-intel-mac.md)).
 
 ## Context
 

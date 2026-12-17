@@ -112,7 +112,7 @@ const DEFAULT_APP_TASKS_MAX: u32 = 512;
 ///  The disk weight (`IOWeight`) of the app scope.
 /// Why:
 ///       The owner's rule (`CLAUDE.md`,
-///  rule RXS) is never above 10,
+///  rule RXI) is never above 10,
 ///           and a scope without the property gets systemd's default of 100.
 ///  No option raises it.
 ///

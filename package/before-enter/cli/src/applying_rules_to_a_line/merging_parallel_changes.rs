@@ -8,6 +8,7 @@
 //! ```ts
 //! function changeFromTo(base: string, changed: string): TextEdit;
 //! function findConflicts(changes: MemberChange[]): [number, number][];
+//! function setsThatFit(changes: MemberChange[]): number[][];
 //! function mergeChanges(shell: Shell, changes: MemberChange[]): TextEdit[];
 //! ```
 
@@ -181,28 +182,114 @@ pub(crate) fn find_conflicts(changes: &[MemberChange]) -> Vec<(usize, usize)> {
     for left in 0..changes.len() {
         // Starting behind `left` looks at each pair once.
         for right in (left + 1)..changes.len() {
-            // What:
-            // `any` is true when the small function says yes to at least one entry.
-            // Why:
-            // One text in dispute is enough,
-            // because a rule does all of its work or none.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const inDispute = changes[left].edits.some((one) => changes[right].edits.some((other) => clash(one, other)));
-            // ```
-            let in_dispute: bool = changes[left].edits.iter().any(|one| {
-                return changes[right]
-                    .edits
-                    .iter()
-                    .any(|other| return clash(one, other));
-            });
-            if in_dispute {
+            // Two results of the same member are a choice and no clash.
+            if changes[left].member != changes[right].member
+                && clash_anywhere(&changes[left], &changes[right])
+            {
                 conflicts.push((left, right));
             }
         }
     }
     return conflicts;
+}
+
+/// What:
+/// Whether two members want some text to be different things.
+/// Why:
+/// One text in dispute is enough,
+/// because a rule does all of its work or none.
+fn clash_anywhere(
+    left: &MemberChange,
+    right: &MemberChange,
+) -> bool {
+    // What:
+    // `any` is true when the small function says yes to at least one entry.
+    // Why:
+    // Every change of one member is compared with every change of the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return left.edits.some((one) => right.edits.some((other) => clash(one, other)));
+    // ```
+    return left
+        .edits
+        .iter()
+        .any(|one| return right.edits.iter().any(|other| return clash(one, other)));
+}
+
+/// What:
+/// Finds every way to make as many of the changes as fit together,
+/// as lists of their places.
+/// Without a clash that is one list with all of them.
+/// Why:
+/// When two rules clash the person chooses between them,
+/// and a third rule that gets on with both belongs to either choice.
+pub(crate) fn sets_that_fit(changes: &[MemberChange]) -> Vec<Vec<usize>> {
+    let mut sets: Vec<Vec<usize>> = vec![Vec::new()];
+    for candidate in 0..changes.len() {
+        // What:
+        // A small function that is kept under a name,
+        // because it is needed twice.
+        // Why:
+        // Two results of the same member cannot be made together either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fits = (other: number): boolean => ...;
+        // ```
+        let fits = |other: &usize| -> bool {
+            return changes[*other].member != changes[candidate].member
+                && !clash_anywhere(&changes[*other], &changes[candidate]);
+        };
+        let mut grown: Vec<Vec<usize>> = Vec::new();
+        for set in sets {
+            // What:
+            // `copied` turns the lent numbers into numbers,
+            // and `chain` goes on with the new one behind them.
+            // Why:
+            // This is the old set without everything the new change clashes with.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const withCandidate = [...set.filter(fits), candidate];
+            // ```
+            let with_candidate: Vec<usize> = set
+                .iter()
+                .filter(|other| return fits(other))
+                .copied()
+                .chain([candidate])
+                .collect();
+            // When something had to go,
+            // the old set stays a choice of its own.
+            if with_candidate.len() <= set.len() {
+                grown.push(set);
+            }
+            grown.push(with_candidate);
+        }
+        sets = without_smaller_ones(grown);
+    }
+    return sets;
+}
+
+/// What:
+/// Leaves out every set whose entries all stand in another one too.
+/// Why:
+/// Such a set would offer a line in which a rule is missing for no reason.
+fn without_smaller_ones(sets: Vec<Vec<usize>>) -> Vec<Vec<usize>> {
+    let mut kept: Vec<Vec<usize>> = Vec::new();
+    for (place, set) in sets.iter().enumerate() {
+        let is_covered: bool = sets.iter().enumerate().any(|(other_place, other)| {
+            let is_inside: bool = set.iter().all(|entry| return other.contains(entry));
+            // Of two equal sets the first one stays.
+            return other_place != place
+                && is_inside
+                && (other.len() > set.len() || other_place < place);
+        });
+        if !is_covered {
+            kept.push(set.clone());
+        }
+    }
+    return kept;
 }
 
 /// What:
@@ -301,7 +388,7 @@ fn touch(
 /// because only one text can stand at one place.
 pub(crate) fn merge_changes(
     shell: Shell,
-    changes: &[MemberChange],
+    changes: &[&MemberChange],
 ) -> Vec<TextEdit> {
     let mut merged: Vec<TextEdit> = Vec::new();
     let mut variables_at: BTreeMap<usize, Vec<CompiledEnvOp>> = BTreeMap::new();

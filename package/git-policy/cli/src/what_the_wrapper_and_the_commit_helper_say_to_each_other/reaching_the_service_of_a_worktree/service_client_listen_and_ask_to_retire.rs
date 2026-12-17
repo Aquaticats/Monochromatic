@@ -51,8 +51,15 @@ pub(crate) enum Heard {
     /// A message.
     Message(ServiceMessage),
     /// The service closed the connection,
-    /// or sent something that is not a message.
+    /// or sent something that is not a message:
+    /// the end of the file reads as no bytes.
     Closed,
+    /// The read that ended the connection failed,
+    /// which the end of the file does not do:
+    /// a peer that closed its end with what this end sent still unread makes the kernel answer `ECONNRESET`,
+    /// and one that read everything first ends the read with no bytes and no error.
+    ///  A caller that needs to know whether its line was read tells the two apart with this.
+    Broken,
     /// Nothing came within the silence bound.
     Silent,
 }
@@ -193,7 +200,7 @@ pub(crate) fn connection_is_this_account(_stream: &UnixStream) -> bool {
 pub(crate) fn read_message(reader: &mut BufReader<UnixStream>) -> Option<ServiceMessage> {
     return match listen(reader) {
         Heard::Message(message) => Some(message),
-        Heard::Closed | Heard::Silent => None,
+        Heard::Closed | Heard::Broken | Heard::Silent => None,
     };
 }
 
@@ -307,17 +314,18 @@ fn listen_within(
                 continue;
             }
             // What: The read failed for a reason that is neither a close by the other end, the silence bound nor a signal.
-            // Why:  A connection that answered an error nothing can read again is the service having closed its end.
+            // Why:  A read that failed is not a read that found the end of the file: a peer that closed its end with the line still
+            //       unread answers a reset, and nothing here witnessed it read the line.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // noteAClose(`error/${error.code}`); return 'closed';
+            // noteAClose(`error/${error.code}`); return 'broken';
             // ```
             Err(error) => {
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::note_a_close(
                     format!("error/{:?} {error}", error.kind()).as_str(),
                 );
-                return Heard::Closed;
+                return Heard::Broken;
             }
         };
         let taken: usize = match reader
@@ -443,16 +451,40 @@ fn listen_one_line(reader: &mut BufReader<UnixStream>) -> Heard {
                 );
                 continue;
             }
-            // What: Any other failure of the read is the connection having closed.
-            // Why:  Nothing here can read such an error again.
+            // What: Any other failure of the read is not the end of the file.
+            // Why:  A failed read is no close, and a caller that needs to know whether its line was read tells the two apart.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return 'closed';
+            // return 'broken';
             // ```
-            Err(_) => return Heard::Closed,
+            Err(_) => return Heard::Broken,
         }
     }
+}
+
+/// What:
+///  How much of what this end sent the other end has not taken out of the connection,
+/// or nothing where the system cannot be asked.
+/// Why:
+///   A service that read a line has taken its bytes out of the connection,
+/// and one that read nothing of it leaves them queued:
+/// the kernel charges the sender for what the peer has not consumed,
+/// so an empty queue is the evidence that the whole line reached the service's process.
+///  That is what tells a service that read the line and closed nothing from a service that stopped reading,
+///  which the close alone cannot do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const notTaken = (stream) => ioctl(stream.fd, TIOCOUTQ) // { queued } | undefined
+/// ```
+pub(crate) fn bytes_not_taken(stream: &UnixStream) -> Option<libc::c_int> {
+    let mut queued: libc::c_int = 0;
+    // SAFETY: `TIOCOUTQ` reads the number of bytes the peer has not consumed and writes that one `int` through the pointer
+    //  it is given, which is `queued`.
+    let asked: libc::c_int =
+        unsafe { libc::ioctl(stream.as_raw_fd(), libc::TIOCOUTQ, &raw mut queued) };
+    return if asked == 0 { Some(queued) } else { None };
 }
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire_write_within::write_within;
 

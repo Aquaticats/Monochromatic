@@ -13,6 +13,10 @@
 //! - `answer_for_the_hook.rs`
 //! - `desktop_notification.rs`
 //! - `mistakes_already_shown.rs`
+//! - `fitting_text_into_rows.rs`
+//! - `laying_out_the_question.rs`
+//! - `asking_on_the_terminal.rs`
+//! - `asking_about_a_held_line.rs`
 //! - `hook_text_for_each_shell.rs`
 //! - `running_the_command_line.rs`
 //!
@@ -22,6 +26,10 @@
 //! export * from './answer_for_the_hook';
 //! export * from './desktop_notification';
 //! export * from './mistakes_already_shown';
+//! export * from './fitting_text_into_rows';
+//! export * from './laying_out_the_question';
+//! export * from './asking_on_the_terminal';
+//! export * from './asking_about_a_held_line';
 //! export * from './hook_text_for_each_shell';
 //! export * from './running_the_command_line';
 //! ```
@@ -34,6 +42,18 @@ pub mod desktop_notification;
 
 /// Remembers which mistakes a shell session was told.
 pub mod mistakes_already_shown;
+
+/// Cuts texts into rows that a terminal can show.
+pub mod fitting_text_into_rows;
+
+/// Writes the question about a held line as rows of text.
+pub mod laying_out_the_question;
+
+/// Shows the question and waits for the answer.
+pub mod asking_on_the_terminal;
+
+/// Asks about a held line and words the decision for the hook.
+pub mod asking_about_a_held_line;
 
 /// Holds the code that each shell runs at startup.
 pub mod hook_text_for_each_shell;

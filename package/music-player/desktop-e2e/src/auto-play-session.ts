@@ -63,7 +63,7 @@ const SECOND_ROW_OFFSET_PX = 90;
 /**
  How many Up presses lead from the Licenses row, the last stop of Settings, to the Auto-play on select switch row.
  */
-const ROWS_FROM_LICENSES_TO_SWITCH = 6;
+const ROWS_FROM_LICENSES_TO_SWITCH = 3;
 
 /**
  How long the app is given to move the keyboard position after a navigation key of the Settings list, in milliseconds.
@@ -490,8 +490,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
       // A move between rows writes no state line, so each key is waited out for a moment instead of waited for: waiting for
       // a newer line only passed when a late hint-badge line of the chord happened to arrive.
       await MOVE_TO_LAST_ROW(session,);
-      // The Licenses row is the last stop; the switch row is six rows above it, past the Reset text sizes row and the four
-      // Text size stepper rows.
+      // From Licenses, walk past the collapsed Text size row and Invert theme to Auto-play on select.
       await repeatAction({
         action: MOVE_UP_ONE_ROW,
         times: ROWS_FROM_LICENSES_TO_SWITCH,

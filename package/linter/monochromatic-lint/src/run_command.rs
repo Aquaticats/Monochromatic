@@ -140,12 +140,11 @@ fn run_paths(
         // Ignore files resolve against the invocation directory, not the process's own.
         ignore_paths.push(cwd.join(path));
     }
-    let excluded_directories = match store.walk_exclusions(
-        walk_roots(options.paths.as_slice(), cwd).as_slice(),
-    ) {
-        Ok(value) => value,
-        Err(error) => return Err(SetupError::from_display(&error)),
-    };
+    let excluded_directories =
+        match store.walk_exclusions(walk_roots(options.paths.as_slice(), cwd).as_slice()) {
+            Ok(value) => value,
+            Err(error) => return Err(SetupError::from_display(&error)),
+        };
     let discovery: DiscoveryOptions = DiscoveryOptions {
         cwd: cwd.to_path_buf(),
         no_ignore: options.no_ignore,

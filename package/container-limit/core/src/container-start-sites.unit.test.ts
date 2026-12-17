@@ -203,6 +203,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ].map((path,) => ({ path, role: 'hosted-runner' as const, }),),
   // The docker run of pnpr-publish.yml, which the runner's root docker daemon accepts with `--blkio-weight`.
   { path: '.github/workflows/pnpr-publish.yml', role: 'starts' as const, },
+  // The shared step of the music player's Alpine jobs, which spells its build and run bounds from the job's variables.
+  { path: '.github/actions/music-player-alpine/action.yml', role: 'starts' as const, },
   // Task files and scripts that start containers with the limits spelled in the file or taken from a helper.
   ...[
     'mise.toml',
@@ -309,6 +311,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',
+    'package/vm-builder/cli/src/dev-vm-image.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
   // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login, pull, copy, exec
   // and push calls, image names, stand-ins for tests, the generic runner whose callers build the arguments, and the gate's
@@ -328,6 +331,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // snapshot module says that `podman build` compares a source's time with the time it recorded; the site publishing
   // workflow's comment says the Playwright image carries no `podman`; and the vm builder says `podman run` maps container
   // root to host root (`podman-run(1)`), which is why a rootful step's files belong to root.
+  //
+  // Two modules stage a small build context and say in prose why `podman build` gets no larger one.
   ...[
     '.github/workflows/site-publish.yml',
     'package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs',
@@ -368,6 +373,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
+    'package/monorepo-task/core-exec/src/playwright-build-context.ts',
     'package/monorepo-task/core-exec/src/playwright-image-logic.ts',
     'package/monorepo-task/core-exec/src/playwright-image-push.ts',
     'package/monorepo-task/core-exec/src/playwright-image.ts',
@@ -376,6 +382,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mutation-test/cli-cargo-mutants/src/fake-programs.ts',
     'package/mutation-test/cli-cargo-mutants/src/podman.ts',
     'package/mutation-test/cli-cargo-mutants/src/unit-images.ts',
+    'package/mutation-test/cli/src/host/image-context.ts',
     'package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts',
     'package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts',
     'package/test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts',
