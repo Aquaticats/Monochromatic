@@ -217,6 +217,8 @@ function isElementApplication({
       upperBound: slotCount,
     },)
     && isCacheString(value.callbackKey,)
+    && isCacheString(value.memberName,)
+    && isCacheString(value.callSiteLocation,)
     && isBoundedIndexes({
       value: value.observerParameterIndexes,
       upperBound: MAX_CALLABLE_ARITY,

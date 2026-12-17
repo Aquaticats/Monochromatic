@@ -428,6 +428,10 @@ export const COLLECTION_MEMBER_NAMES: ReadonlySet<string> = new Set([
       return Object.keys(members,);
     },),
   ...OBSERVER_BEARING_MEMBER_NAMES,
+  /* `flat` has no verified channel or result relation yet, and recognition here grants no
+   * discharge; naming it only routes its diagnostic to collection guidance instead of the
+   * generic method message. */
+  'flat',
 ],);
 
 /**

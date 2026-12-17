@@ -20,6 +20,11 @@ import { callableDeclaration, } from './effect-call-resolution.ts';
 import { expressionOrigins, } from './effect-binding-origins.ts';
 import { expressionElementOrigins, } from './effect-element-origin.ts';
 import { typeDefinitelyCallable, } from './effect-definitely-callable.ts';
+import {
+  defaultLibraryMember,
+  NOT_DEFAULT_LIBRARY_MEMBER,
+} from './effect-member-result-relation.ts';
+import { effectOriginLocation, } from './effect-origin-location.ts';
 import { viewResultUnaccounted, } from './effect-view-result-gate.ts';
 import {
   expressionCanCarryMutableState,
@@ -412,6 +417,20 @@ export function readonlyViewElementApplications({
       return positions === OBSERVED_POSITIONS_UNAVAILABLE;
     },))
     return READONLY_VIEW_UNDISCHARGED;
+  /**
+   Default-library member this call selected, absent when it cannot be named.
+   */
+  const member = defaultLibraryMember({
+    project,
+    checker,
+    call,
+  },);
+  if (member === NOT_DEFAULT_LIBRARY_MEMBER)
+    return READONLY_VIEW_UNDISCHARGED;
+  /**
+   Repository-relative path and one-based line locating this call.
+   */
+  const callSiteLocation = effectOriginLocation({ node: call, },);
   return ownedObservers
     .map(function application(
       { declaration, },
@@ -428,6 +447,8 @@ export function readonlyViewElementApplications({
           || (positions === OBSERVED_POSITIONS_UNAVAILABLE)
           ? []
           : positions,
+        memberName: member.memberName,
+        callSiteLocation,
       };
     },);
 }

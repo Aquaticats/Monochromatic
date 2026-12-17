@@ -209,7 +209,7 @@ When several split rules are enabled in one Oxlint worker,
 the first rule computes callable and parameter evidence,
 and sibling reporters reuse the completed immutable result.
 Failed or partial computations are never cached.
-Schema-10 persistent entries validate exact source,
+Schema-11 persistent entries validate exact source,
 module,
 semantic call,
 compiler-option,
@@ -223,6 +223,8 @@ one record per implementation source with its count and reason categories.
 Its cached summaries already carry the applied effect,
 so a restored source never opens the implementation again,
 and the record is what lets the restore report what the cold scan reported.
+Each element application also persists the collection member and call-site location,
+so restored observer-return retention provenance names the same call a fresh scan names.
 Each such source is reported once per process.
 Cold and restored omissions emit concise `warn` records,
 while caught stacks remain available only at debug level.
