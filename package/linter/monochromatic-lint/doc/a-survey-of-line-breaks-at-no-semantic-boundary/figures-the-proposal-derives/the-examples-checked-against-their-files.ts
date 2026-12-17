@@ -9,216 +9,336 @@
 // This is the TypeScript the round of 2026-11-28 rewrote from
 // `the-examples-checked-against-their-files.py`; both print the same bytes on the same copies.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
 
-const root: string = process.argv[2]!;
-const CLOSERS: string = '"\')\]}”’»›';
-const BREAK_POINTS: string = ',.;:?!';
-const CONJUNCTIONS: ReadonlySet<string> = new Set(
-  (
-    'and but or nor yet so for because although though while when where which who whom whose that if unless' +
-    ' until since as before after whether than then plus versus via'
-  ).split(' '),
-);
+import {
+  type Example,
+  EXAMPLES,
+} from './the-examples-checked-against-their-files.data.ts';
+import {
+  classify,
+  clauseEnd,
+  clauseStart,
+  lineAt,
+  prose,
+  wordCount,
+} from './the-examples-file-reading.ts';
+
+/**
+ Width in characters at or above which a joined clause is forced.
+ */
 const LIMIT: number = 120;
 
-/** Whether a line's last visible character is one the rule counts as a semantic boundary. */
-function endsAtBreakPoint(text: string): boolean {
-  let stripped: string = text.trimEnd();
-  while (stripped.length > 0 && CLOSERS.includes(stripped.at(-1)!)) {
-    stripped = stripped.slice(0, -1);
-  }
-  return stripped.length > 0 && BREAK_POINTS.includes(stripped.at(-1)!);
-}
+/**
+ Argument slot holding the copies root.
+ */
+const ROOT_ARGUMENT = 2;
 
-/** The prose of a line: a Rust doc comment's markers are taken off, and any other line stands as it is. */
-function prose(
-  line: string,
-  isRust: boolean,
-): string {
-  if (!isRust) {
-    return line;
-  }
-  return line.replace(/^\s*\/\/\/\s?/u, '');
-}
+/**
+ Root holding the copies of files at the survey commit, taken from the script's first argument.
+ */
+const root: string = process.argv[ROOT_ARGUMENT] ?? '';
 
-/** The class of a break, read from the first token of the next line's prose and the end of the previous one's. */
-function classify(
-  nextProse: string,
-  previousProse: string,
-): string {
-  const text: string = nextProse.trim();
-  if ('>#|'.includes(text.slice(0, 1))) {
-    return 'block-marker';
-  }
-  if (/^(?:```|~~~|[-*+] |\d+[.)] )/u.test(text)) {
-    return 'block-marker';
-  }
-  if (text.startsWith('(')) {
-    return 'parenthesis';
-  }
-  if ('`*_~[!'.includes(text.slice(0, 1))) {
-    return 'inline-span';
-  }
-  const first: RegExpExecArray | null = /^[A-Za-z]+/u.exec(text);
-  if (first !== null && CONJUNCTIONS.has(first[0].toLowerCase())) {
-    return 'conjunction';
-  }
-  const previous: string = previousProse.trimEnd();
-  if (previous.endsWith('--') || previous.endsWith('—') || previous.endsWith('–')) {
-    return 'dash';
-  }
-  return 'ordinary';
-}
+/**
+ Sentinel standing for a figure the proposal printed none of.
+ */
+const NO_PRINTED_FIGURE: unique symbol = Symbol('proposal printed no figure for this measurement');
 
-/** How many words a text holds, as Python's `str.split` counts them. */
-function wordCount(text: string): number {
-  const trimmed: string = text.trim();
-  if (trimmed.length === 0) {
-    return 0;
-  }
-  return trimmed.split(/\s+/u).length;
-}
-
-/** How Python's `repr` writes a value this script compares. */
-function pythonRepr(value: number | boolean | string | null): string {
-  if (value === null) {
-    return 'None';
-  }
-  if (typeof value === 'boolean') {
-    return value ? 'True' : 'False';
-  }
-  if (typeof value === 'number') {
-    return value.toString();
-  }
-  return "'" + value + "'";
-}
-
-/** One break the proposal quotes, with the figures it prints beside it, `null` where it prints none. */
-type Example = {
-  label: string;
-  path: string;
-  number: number;
-  first: number;
-  last: number;
-  wantClass: string | null;
-  wantWidth: number | null;
-  wantForced: boolean | null;
-  wantOwn: number | null;
-  wantNext: number | null;
+/**
+ One line of output for one example, plus whether any measurement differed from the proposal.
+ */
+type ExampleResult = {
+  readonly lines: readonly string[];
+  readonly problems: number;
 };
 
-// label, path, the line the break ends at, the first and last line quoted, then the figures the
-// proposal prints (null where it prints none).
-const EXAMPLES: readonly Example[] = [
-  { label: 'A, doc', path: 'doc/philosophy/agents.md', number: 313, first: 312, last: 314, wantClass: 'ordinary', wantWidth: 107, wantForced: false, wantOwn: 11, wantNext: 2 },
-  { label: 'A, Rust doc', path: 'package/git-policy/cli/src/native/service/wait_ceilings.rs', number: 71, first: 70, last: 72, wantClass: 'ordinary', wantWidth: 48, wantForced: false, wantOwn: 8, wantNext: 1 },
-  { label: 'B, doc', path: 'doc/philosophy/agents.md', number: 606, first: 605, last: 607, wantClass: 'ordinary', wantWidth: 41, wantForced: false, wantOwn: 2, wantNext: 5 },
-  { label: 'B, Rust doc', path: 'package/git-policy/cli/src/native/service/wait_ceilings.rs', number: 192, first: 191, last: 193, wantClass: 'ordinary', wantWidth: 54, wantForced: false, wantOwn: 2, wantNext: 7 },
-  { label: 'D leaves (forced)', path: 'doc/philosophy/agents.md', number: 180, first: 180, last: 181, wantClass: null, wantWidth: 129, wantForced: true, wantOwn: null, wantNext: null },
-  { label: 'F1', path: '.agents/skills/android-emulator/SKILL.md', number: 22, first: 22, last: 23, wantClass: 'inline-span', wantWidth: 162, wantForced: true, wantOwn: null, wantNext: 1 },
-  { label: 'F2', path: '.agents/skills/css/SKILL.md', number: 170, first: 170, last: 171, wantClass: 'conjunction', wantWidth: 83, wantForced: false, wantOwn: 2, wantNext: 8 },
-  { label: 'kind block-marker', path: 'doc/audit/tech-mold-linker-vet-2026-10-05.md', number: 786, first: 786, last: 787, wantClass: 'block-marker', wantWidth: null, wantForced: null, wantOwn: null, wantNext: null },
-  { label: 'kind parenthesis', path: '.agents/skills/choosing-technology/SKILL.md', number: 151, first: 151, last: 152, wantClass: 'parenthesis', wantWidth: 128, wantForced: true, wantOwn: null, wantNext: 3 },
-  { label: 'kind inline-span', path: '.agents/skills/android-emulator/SKILL.md', number: 22, first: 22, last: 23, wantClass: 'inline-span', wantWidth: 162, wantForced: true, wantOwn: null, wantNext: null },
-  { label: 'kind conjunction', path: '.agents/skills/css/SKILL.md', number: 170, first: 170, last: 171, wantClass: 'conjunction', wantWidth: 83, wantForced: false, wantOwn: null, wantNext: null },
-  { label: 'kind dash', path: '.agents/skills/project-code-review/PHILOSOPHY.md', number: 24, first: 24, last: 25, wantClass: 'dash', wantWidth: null, wantForced: null, wantOwn: null, wantNext: null },
-  { label: 'kind ordinary', path: '.agents/skills/css/SKILL.md', number: 54, first: 54, last: 55, wantClass: 'ordinary', wantWidth: 94, wantForced: false, wantOwn: null, wantNext: null },
-  { label: 'calibration ordinary', path: '.agents/skills/choosing-technology/SKILL.md', number: 688, first: 688, last: 689, wantClass: 'ordinary', wantWidth: 122, wantForced: true, wantOwn: null, wantNext: null },
-];
+/**
+ How Python's `repr` writes a value this script compares.
 
-let problems: number = 0;
-for (const example of EXAMPLES) {
-  const isRust: boolean = example.path.endsWith('.rs');
-  const lines: string[] = readFileSync(join(root, example.path), 'utf8').split('\n');
-  const ownRaw: string = lines[example.number - 1]!;
-  const nextRaw: string = lines[example.number]!;
-  const own: string = prose(ownRaw, isRust);
-  const next: string = prose(nextRaw, isRust);
+ @param value - value to print, or the no-figure sentinel
 
-  // the clause: from the previous line ending at a break point through the next one
-  let start: number = example.number - 1;
-  while (
-    start > 0 &&
-    prose(lines[start - 1]!, isRust).trim().length > 0 &&
-    !endsAtBreakPoint(prose(lines[start - 1]!, isRust))
-  ) {
-    start -= 1;
+ @returns the Python literal
+ */
+function pythonRepr({
+  value,
+}: {
+  readonly value: number | boolean | string | typeof NO_PRINTED_FIGURE;
+},): string {
+  if (value === NO_PRINTED_FIGURE) {
+    return 'None';
   }
-  let end: number = example.number;
-  while (
-    end < lines.length &&
-    prose(lines[end]!, isRust).trim().length > 0 &&
-    !endsAtBreakPoint(prose(lines[end]!, isRust))
-  ) {
-    end += 1;
+  if ((typeof value) === 'boolean') {
+    return value ? 'True' : 'False';
   }
-  const clause: string[] = [];
-  for (const line of lines.slice(start, end + 1)) {
-    clause.push(prose(line, isRust).trim());
+  if ((typeof value) === 'number') {
+    return value.toString();
   }
-  let clauseCharacters: number = 0;
-  for (const item of clause) {
-    clauseCharacters += item.length;
-  }
-  const width: number = clauseCharacters + (clause.length - 1) + (isRust ? 1 : 0);
-  const kind: string = classify(next, own);
-  const ownStartsClause: boolean = start === example.number - 1;
-
-  console.log('== ' + example.label + '  ' + example.path + ':' + example.number);
-  console.log('   the quoted text, read from the file:');
-  for (let index = example.first - 1; index < example.last; index += 1) {
-    console.log('   |' + lines[index]!);
-  }
-  console.log(
-    '   the break ends at line ' +
-      example.number +
-      " (the quotation's line " +
-      (example.number - example.first + 1) +
-      ' of ' +
-      (example.last - example.first + 1) +
-      ')',
-  );
-  console.log(
-    '   class ' +
-      kind +
-      '; clause ' +
-      width +
-      ' characters (lines ' +
-      (start + 1) +
-      '..' +
-      (end + 1) +
-      '); forced ' +
-      (width >= LIMIT ? 'True' : 'False'),
-  );
-  console.log(
-    '   own line ' +
-      wordCount(own) +
-      ' words; next line ' +
-      wordCount(next) +
-      ' words; the clause opens on the break line: ' +
-      (ownStartsClause ? 'True' : 'False'),
-  );
-  const measured: readonly (readonly [string, number | boolean | string, number | boolean | string | null])[] = [
-    ['class', kind, example.wantClass],
-    ['clause width', width, example.wantWidth],
-    ['forced', width >= LIMIT, example.wantForced],
-    ['own-line words', wordCount(own), example.wantOwn],
-    ['next-line words', wordCount(next), example.wantNext],
-  ];
-  for (const [what, value, printed] of measured) {
-    if (printed !== null && value !== printed) {
-      problems += 1;
-      console.log(
-        '   DIFFERS: ' + what + ' measured ' + pythonRepr(value) + ', the proposal printed ' + pythonRepr(printed),
-      );
-    }
-  }
-  console.log();
+  return `'${value}'`;
 }
 
-console.log('measurements that differ from the proposal: ' + problems);
+/**
+ Which line a clause opens on and the trimmed prose of all its lines.
+
+ @param fileLines - quoted file's lines
+
+ @param example - quoted break
+
+ @param isRust - whether the quoted file is a Rust source file
+
+ @returns clause start, clause end, trimmed lines, and the break's class
+ */
+function readClause({
+  fileLines,
+  example,
+  isRust,
+  own,
+  next,
+}: {
+  readonly fileLines: readonly string[];
+  readonly example: Example;
+  readonly isRust: boolean;
+  readonly own: string;
+  readonly next: string;
+},): {
+  readonly start: number;
+  readonly end: number;
+  readonly clause: readonly string[];
+  readonly kind: string;
+} {
+  /**
+   First line of the clause holding the break.
+   */
+  const start: number = clauseStart({
+    fileLines,
+    number: example.number,
+    isRust,
+  },);
+  /**
+   Last line of the clause holding the break.
+   */
+  const end: number = clauseEnd({
+    fileLines,
+    number: example.number,
+    isRust,
+  },);
+  /**
+   Trimmed prose lines of the clause.
+   */
+  const clauseWindow: readonly string[] = fileLines.slice(
+    start,
+    end + 1,
+  );
+  /**
+   Trimmed prose lines of the clause.
+   */
+  const clause: readonly string[] = clauseWindow.map(function trimmedProse(line: string,): string {
+    /**
+     Prose of one clause line before trimming.
+     */
+    const lineProse: string = prose({
+      line,
+      isRust,
+    },);
+    return lineProse.trim();
+  },);
+  /**
+   Class of the quoted break.
+   */
+  const kind: string = classify({
+    nextProse: next,
+    previousProse: own,
+  },);
+  return {
+    start,
+    end,
+    clause,
+    kind,
+  };
+}
+
+/**
+ Checks one example and builds its output lines.
+
+ @param example - the quoted break and the figures the proposal printed
+
+ @returns the lines to print and the count of differing measurements
+ */
+async function checkExample({ example, }: { readonly example: Example; },): Promise<ExampleResult> {
+  /**
+   Whether the quoted file is a Rust source file.
+   */
+  const isRust: boolean = example.path
+    .endsWith('.rs',);
+  /**
+   Lines of the quoted file, as read from the copies root.
+   */
+  const fileLines: readonly string[] = (await readFile(
+    join(
+      root,
+      example.path,
+    ),
+    'utf8',
+  )).split('\n',);
+  /**
+   Prose of the cited line.
+   */
+  const own: string = prose({
+    line: lineAt({
+      lines: fileLines,
+      index: example.number - 1,
+    },),
+    isRust,
+  },);
+  /**
+   Prose of the next line.
+   */
+  const next: string = prose({
+    line: lineAt({
+      lines: fileLines,
+      index: example.number,
+    },),
+    isRust,
+  },);
+  /**
+   Clause bounds, trimmed lines and break class.
+   */
+  const {
+    start,
+    end,
+    clause,
+    kind,
+  } = readClause({
+    fileLines,
+    example,
+    isRust,
+    own,
+    next,
+  },);
+  /**
+   Sum of the clause lines' prose character counts.
+   */
+  const clauseCharacters: number = clause.reduce(
+    function addLength(
+      total: number,
+      item: string,
+    ): number {
+      return total + item.length;
+    },
+    0,
+  );
+  /**
+   Clause width in characters.
+   */
+  const width: number = (clauseCharacters + (clause.length - 1)) + (isRust ? 1 : 0);
+  /**
+   Whether the clause opens on the line the break ends at.
+   */
+  const ownStartsClause: boolean = start === (example.number - 1);
+  /**
+   The five measurements compared with the figures the proposal printed.
+   */
+  const measured: readonly (readonly [
+    string,
+    number | boolean | string,
+    number | boolean | string | typeof NO_PRINTED_FIGURE
+  ])[] = [
+    [
+      'class',
+      kind,
+      example.wantClass ?? NO_PRINTED_FIGURE,
+    ],
+    [
+      'clause width',
+      width,
+      example.wantWidth ?? NO_PRINTED_FIGURE,
+    ],
+    [
+      'forced',
+      width >= LIMIT,
+      example.wantForced ?? NO_PRINTED_FIGURE,
+    ],
+    [
+      'own-line words',
+      wordCount({ text: own, },),
+      example.wantOwn ?? NO_PRINTED_FIGURE,
+    ],
+    [
+      'next-line words',
+      wordCount({ text: next, },),
+      example.wantNext ?? NO_PRINTED_FIGURE,
+    ],
+  ];
+  /**
+   Lines naming each measurement that differs from the proposal.
+   */
+  const differences: readonly string[] = measured
+    .filter(function differs([, value, printed,]: readonly [
+      string,
+      number | boolean | string,
+      number | boolean | string | typeof NO_PRINTED_FIGURE,
+    ],): boolean {
+      return (printed !== NO_PRINTED_FIGURE) && (value !== printed);
+    },)
+    .map(function describeDifference([what, value, printed,]: readonly [
+      string,
+      number | boolean | string,
+      number | boolean | string | typeof NO_PRINTED_FIGURE,
+    ],): string {
+      return `   DIFFERS: ${what} measured ${pythonRepr({ value, },)}, the proposal printed ${pythonRepr({ value: printed, },)}`;
+    },);
+  /**
+   Lines printed for this example.
+   */
+  const lines: readonly string[] = [
+    `== ${example.label}  ${example.path}:${example.number}`,
+    '   the quoted text, read from the file:',
+    ...fileLines
+      .slice(
+      example.first - 1,
+      example.last,
+      )
+      .map(function quotedLine(line: string,): string {
+        return `   |${line}`;
+      },),
+    `   the break ends at line ${example.number} (the quotation's line ${(example.number - example.first) + 1} of ${(example.last - example.first) + 1})`,
+    `   class ${kind}; clause ${width} characters (lines ${start + 1}..${end + 1}); forced ${width >= LIMIT ? 'True' : 'False'}`,
+    `   own line ${wordCount({ text: own, },)} words; next line ${wordCount({ text: next, },)} words; the clause opens on the break line: ${ownStartsClause ? 'True' : 'False'}`,
+    ...differences,
+    '',
+  ];
+  return {
+    lines,
+    problems: differences.length,
+  };
+}
+
+/**
+ Every example's result, kept in the proposal's order.
+ */
+const results: readonly ExampleResult[] = await Promise.all(
+  EXAMPLES.map(function checkOne(example: Example,): Promise<ExampleResult> {
+    return checkExample({ example, },);
+  },),
+);
+for (const result of results) {
+  for (const line of result.lines) {
+    console.log(line,);
+  }
+}
+/**
+ Total measurements that differ from the proposal.
+ */
+const problems: number = results.reduce(
+  function addProblems(
+    total: number,
+    result: ExampleResult,
+  ): number {
+    return total + result.problems;
+  },
+  0,
+);
+console.log(`measurements that differ from the proposal: ${problems}`,);
 console.log(
   "the parenthesis class's clause width is the one figure the review did not check; it is measured here",
 );

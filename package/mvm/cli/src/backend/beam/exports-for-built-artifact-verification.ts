@@ -137,7 +137,30 @@ export {
 } from './run-commit-lock.ts';
 export {
   DEFAULT_RUN_COMMIT_PREFIX,
+  ephemeralRunCommitMachineNameOf,
   normaliseRunCommitPrefix,
   worktreeMachineNameOf,
 } from './run-commit-machine-name.ts';
+export {
+  bringBackRunCommitResults,
+  resultTargetsOf,
+} from './run-commit-results.ts';
+export {
+  createBeamTemplate,
+  listBeamTemplates,
+  removeBeamTemplate,
+} from './run-commit-template.ts';
+export {
+  runCommitPreparationScriptOf,
+  RUN_COMMIT_TOOLCHAIN_ROOT,
+} from './run-commit-toolchain.ts';
+export { lockRootOf, } from './run-commit-work-needs.ts';
+export { runCommitNeedsOf, } from './run-commit-work-needs.ts';
+export {
+  MISE_RELEASE,
+  PODMAN_RELEASE,
+  readToolchainPins,
+  TOOLCHAIN_LOCK_FILE_NAME,
+  type ToolchainPins,
+} from './toolchain-pins.ts';
 export { createMayStandSentence, } from './create.ts';

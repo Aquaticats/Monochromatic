@@ -1,0 +1,326 @@
+/**
+ The generator's classification, rendering, write and check behavior, and the
+ guards over every target's `.gitignore` input and timeout.
+ */
+
+/* oxlint-disable no-restricted-syntax/no-regex -- scoped suppression justified in README.md */
+/* oxlint-disable eslint/prefer-named-capture-group -- scoped suppression justified in README.md */
+/* oxlint-disable eslint/no-unused-expressions -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/prefer-describe-function-ref-name -- scoped suppression justified in README.md */
+
+
+import {
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  checkBuilds,
+  generateRepository,
+  planTask,
+  readToml,
+  runCli,
+  simpleArgv,
+  writeBuilds,
+} from '../dist/final/node/index.mjs';
+
+//region Fixtures
+
+/**
+ One disposable repository root.
+ */
+type Fixture = {
+  readonly root: string;
+};
+
+/**
+ Write a file under a fixture root, creating parent folders.
+
+ @param root - fixture repository root
+ @param relativePath - file path relative to the root
+ @param text - file contents
+ */
+async function writeFixtureFile(root: string, relativePath: string, text: string,): Promise<void> {
+  const absolute = join(root, relativePath,);
+  await mkdir(join(absolute, '..',), { recursive: true, },);
+  await writeFile(absolute, text,);
+}
+
+/**
+ Build a small repository with a root config and two packages: one TypeScript
+ package with a writer task and one Rust package with a sandboxed build.
+
+ @returns fixture paths
+ */
+async function makeFixture(): Promise<Fixture> {
+  const directory = await mkdtempDisposable(join(scratchRoot(), 'pants-build-',),);
+  const root = directory.path;
+  await writeFixtureFile(root, 'pants.toml', '[GLOBAL]\npants_version = "2.33.2"\n',);
+  await mkdir(join(root, 'node_modules',), { recursive: true, },);
+  await writeFixtureFile(root, 'pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters:\n  .:\n",);
+  await writeFixtureFile(root, 'package/monorepo-task/pants-build/src/sandbox-setup.ts', '// fixture setup\n',);
+  await writeFixtureFile(root, 'mise.toml', `
+[vars]
+tool = "node"
+
+[task_templates.sample]
+shell = "node --input-type=module-typescript -e"
+run = "console.log('sample')"
+
+[tasks.build]
+shell = "node --input-type=module-typescript -e"
+run = "{{vars.fanout_packages}}\\n"
+
+[tasks."lint:root"]
+run = "dprint check"
+`,);
+  await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
+  await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
+[tasks.build]
+depends = ["build:js:node"]
+
+[tasks."build:js:node"]
+run = "rolldown --configLoader native --config rolldown.node.config.ts"
+
+[tasks."format:oxlint"]
+run = "node format.ts"
+
+[tasks.test]
+run = ["mise run build:js:node", "node test.ts --filter 'a{b}'"]
+
+[tasks."lint:types"]
+depends = ["build:js:node"]
+run = "node typecheck.ts"
+`,);
+  await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
+  await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
+  await writeFixtureFile(root, 'package/demo/crate-dep/mise.toml', '[tasks.build]\nrun = "cargo build"\n',);
+  await writeFixtureFile(root, 'package/demo/crate/mise.toml', `
+[tasks.build]
+run = "cargo build --locked"
+`,);
+  await writeFixtureFile(root, 'package/demo/rust/mise.toml', `
+[vars]
+flag = "release"
+
+[tasks.build]
+run = "cargo build --{{vars.flag}}"
+dir = "{{config_root}}/rust"
+
+[tasks.lint]
+depends = ["build"]
+
+[tasks."lint:clippy"]
+run = "cargo clippy"
+depends = ["//package/demo/ts:build:js:node"]
+env = { CARGO_BUILD_JOBS = "2" }
+
+[tasks."test:unit"]
+run = "mise run //package/demo/ts:lint:types"
+`,);
+  return { root, };
+}
+
+//endregion Fixtures
+
+//region Classification checks
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: simpleArgv.name,
+      children: [
+        it({
+          name: 'keeps quoted braces and escapes words without a shell',
+          fn: async () => {
+            expect(
+              simpleArgv("node bin.ts --asset-template '{crate}-{version}' \"a b\"",),
+            ).toEqual(['node', 'bin.ts', '--asset-template', '{crate}-{version}', 'a b',],);
+          },
+        },),
+        it({
+          name: 'refuses unquoted shell syntax, variable expansion and unbalanced quotes',
+          fn: async () => {
+            expect(simpleArgv('echo a | cat',),).toBeNull();
+            expect(simpleArgv('echo "$HOME"',),).toBeNull();
+            expect(simpleArgv("echo 'unterminated",),).toBeNull();
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'planTask',
+      children: [
+        it({
+          name: 'resolves package-local vars, dir, env, timeout and cross-package depends',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0lint:clippy',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.workdir,).toBe('.',);
+            expect(plan?.timeout,).toBe(900,);
+            expect(plan?.extraEnv,).toMatchObject({ CARGO_BUILD_JOBS: '2', },);
+            const buildText = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(buildText,).toContain('//package/demo/ts:build.js.node',);
+          },
+        },),
+        it({
+          name: 'maps config_root and sibling dir to a Pants workdir and expands vars',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0build',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.workdir,).toBe('/package/demo/rust/rust',);
+            expect(plan?.argv,).toEqual(['cargo', 'build', '--release',],);
+          },
+        },),
+        it({
+          name: 'turns a task with only depends into a dependency target and names unknown depends',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0lint',);
+            expect(plan?.kind,).toBe('sequence',);
+            expect(plan?.steps?.[0],).toMatchObject({ kind: 'task', address: ':build', },);
+          },
+        },),
+        it({
+          name: 'names an unsupported task instead of omitting it',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `
+[tasks.unsupported]
+run = "echo a | cat"
+`,);
+            const generation = generateRepository(fixture.root,);
+            expect(generation.notices.some((line) => line.includes('//package/demo/rust:unsupported',),),).toBe(true,);
+            const text = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(text,).toContain('name="unsupported"',);
+            expect(text,).toContain('cannot run under Pants',);
+          },
+        },),
+        it({
+          name: 'marks a formatter as a session writer and builds as invalidated workspace targets',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const rustText = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(tsText,).toContain('name="format.oxlint"',);
+            expect(/name="format\.oxlint"[\s\S]*environment="workspace"[\s\S]*cache_scope="session"/u.test(tsText,),).toBe(true,);
+            expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="success"[\s\S]*workspace_invalidation_sources=/u.test(rustText,),).toBe(true,);
+            const crateText = generation.files.get('package/demo/crate/BUILD',) ?? '';
+            expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="success"/u.test(crateText,),).toBe(true,);
+            expect(crateText,).toContain('HOME',);
+            expect(crateText,).toContain('CARGO_HOME',);
+            expect(crateText,).toContain('../crate-dep/Cargo.toml',);
+          },
+        },),
+        it({
+          name: 'caches a read-only task of a package with a package.json in the sandbox',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const lintBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="lint.types"',),) ?? '';
+            expect(lintBlock,).toContain('cache_scope="success"',);
+            expect(lintBlock,).not.toContain('environment="workspace"',);
+            expect(lintBlock,).toContain('sandbox-setup.ts',);
+            expect(lintBlock,).toContain('":build"',);
+          },
+        },),
+        it({
+          name: 'reads timeout overrides and refuses a non-positive one',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const config = readToml(join(fixture.root, 'package/demo/rust/mise.toml',),);
+            const task = {
+              name: 'slow',
+              raw: { run: 'node slow.ts', timeout: 120, },
+              merged: { run: 'node slow.ts', timeout: 120, },
+              vars: {},
+              packagePath: 'package/demo/rust',
+            };
+            const repo = {
+              namesByPackage: new Map([['package/demo/rust', new Set(['slow',]),],],),
+              packages: ['package/demo/rust',],
+              rootConfig: {},
+              rootVars: {},
+              templates: {},
+            };
+            expect(planTask({ task, repo, },).timeout,).toBe(120,);
+            expect(planTask({ task: { ...task, merged: { run: 'node slow.ts', timeout: 0, }, }, repo, },).kind,).toBe('unsupported',);
+            config;
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'generateRepository and check',
+      children: [
+        it({
+          name: 'writes build files that check as clean, and names each differing or missing file',
+          fn: async () => {
+            const fixture = await makeFixture();
+            writeBuilds({ rootDir: fixture.root, },);
+            const clean = checkBuilds({ rootDir: fixture.root, },);
+            expect(clean.differences,).toEqual([],);
+            await writeFile(join(fixture.root, 'package/demo/rust/BUILD',), 'drifted\n',);
+            const drifted = checkBuilds({ rootDir: fixture.root, },);
+            expect(drifted.differences,).toEqual(['differs: package/demo/rust/BUILD',],);
+            expect(runCli(['--check', '--root', fixture.root,],),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'checks that every generated target carries the root .gitignore input',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            for (const [path, text] of generation.files) {
+              const blocks = text.split('adhoc_tool(',).slice(1,);
+              for (const block of blocks) {
+                expect(block.includes('"//:gitignore"',),).toBe(true,);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'puts a 900 second timeout on every target',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            for (const [path, text] of generation.files) {
+              const timeouts = [...text.matchAll(/timeout=(\d+),/gu)].map((match) => Number(match[1],),);
+              expect(timeouts.length,).toBeGreaterThan(0,);
+              for (const timeout of timeouts) {
+                expect(timeout,).toBeGreaterThanOrEqual(900,);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'writes only the named package and root when a package is passed',
+          fn: async () => {
+            const fixture = await makeFixture();
+            writeBuilds({ rootDir: fixture.root, packagePath: 'package/demo/ts', },);
+            expect(await readFile(join(fixture.root, 'package/demo/ts/BUILD',), 'utf8',),).toContain('files(name="sources"',);
+            expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

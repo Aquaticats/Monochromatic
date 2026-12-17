@@ -99,6 +99,7 @@ auth:
             - '@monochromatic-dev/mcp-stdio'
             - '@monochromatic-dev/monorepo-task-cli'
             - '@monochromatic-dev/monorepo-task-core-exec'
+            - '@monochromatic-dev/monorepo-task-pants-build'
             - '@monochromatic-dev/mutation-test-cli'
             - '@monochromatic-dev/mutation-test-cli-unused-export'
             - '@monochromatic-dev/mvm-cli'

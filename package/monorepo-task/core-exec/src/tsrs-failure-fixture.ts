@@ -94,7 +94,7 @@ export async function runCompilerFailureCase(input: CompilerFailureCase): Promis
    */
   const directory = await mkdtemp(join(
     scratch,
-    'tsc-filter-failure-'
+    'tsrs-filter-failure-'
   ));
   /**
    Lexical cleanup also runs when process startup or an assertion fails.
@@ -128,7 +128,7 @@ export async function runCompilerFailureCase(input: CompilerFailureCase): Promis
     await writeFile(
       join(
         directory,
-        'tsc'
+        'tsrs'
       ),
       source,
       { mode: PRIVATE_MODE }
@@ -142,7 +142,7 @@ export async function runCompilerFailureCase(input: CompilerFailureCase): Promis
     'dist',
     'final',
     'node',
-    'tsc-filter.mjs'
+    'tsrs-filter.mjs'
   );
   /**
    Output files retain exact wrapper bytes independently of subprocess-library normalization.

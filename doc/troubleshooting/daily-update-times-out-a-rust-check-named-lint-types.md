@@ -127,14 +127,14 @@ and asks what a check runs before it asks what the check is called:
   `clippy`,
   `nextest`,
   `rustc` or `rustup`) is a Rust check.
-- A command that names only `tsc` is a TypeScript check.
-  `package/git-policy/cli`'s `lint:types` is the repository's `tsc-filter` wrapper,
+- A command that names only `tsc` or `tsrs` is a TypeScript check.
+  `package/git-policy/cli`'s `lint:types` is the repository's `tsrs-filter` wrapper,
   so it keeps the ten-minute bound although its directory holds a `Cargo.toml`.
-- A command that compiles Rust anywhere is a Rust check even when `tsc` runs in the same task,
+- A command that compiles Rust anywhere is a Rust check even when `tsc` or `tsrs` runs in the same task,
   because the compile is what the bound has to cover.
 - A task a command runs through `mise run` is read too:
   `package/zfs/request-to-openzfs-kernel-device`'s `lint:types` names `lint:types:crate`
-  (cargo check and clippy) and `lint:types:tooling` (`tsc`),
+  (cargo check and clippy) and `lint:types:tooling` (`tsrs`),
   and it is a Rust check.
 - A command that names neither tool takes the kind its task name gives it,
   as every check did before.

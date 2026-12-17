@@ -14,9 +14,9 @@ export default {
   "build:js:node": {
     "extends": "build:js:node"
   },
-  "test:tsc-filter": {
-    "description": "Run the real-tsc CLI integration tests (spawns real tsc; flaky under parallel load, hence .expensive.)",
+  "test:tsrs-filter": {
+    "description": "Run the real-tsrs CLI integration tests (spawns real tsrs; flaky under parallel load, hence .expensive.)",
     "depends": ["build"],
-    "run": "node src/tsc-filter.expensive.unit.test.ts"
+    "run": "node src/tsrs-filter.expensive.unit.test.ts"
   }
 } as const;

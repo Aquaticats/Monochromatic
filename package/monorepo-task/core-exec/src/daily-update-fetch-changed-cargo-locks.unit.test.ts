@@ -85,7 +85,7 @@ async function exercise({
     },
     commands: {
       [`//${fuzz}:lint:types`]: 'cargo check --all-targets --locked --offline',
-      [`//${typesOnly}:lint:types`]: 'tsc --noEmit',
+      [`//${typesOnly}:lint:types`]: 'tsrs --noEmit',
     },
     edits: {
       'mise exec -- cargo-shadow update': {

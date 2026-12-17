@@ -51,6 +51,8 @@ export type WorldMachine = {
  */
 export type BeamWorld = {
   readonly machines: Readonly<Record<string, WorldMachine>>;
+  readonly templates?: Readonly<Record<string, boolean>>;
+  readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
   readonly newHangs?: boolean;

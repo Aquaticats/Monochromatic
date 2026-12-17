@@ -1,12 +1,12 @@
 /**
- Argument construction helpers for the `task-tsc` wrapper.
+ Argument construction helpers for the `task-tsrs` wrapper.
  
  Keeps TypeScript 7 parallelism controls isolated from diagnostic filtering so
  the CLI wrapper stays under the repo's per-file line budget.
  
  @example
  ```ts
- buildTscArgs({
+ buildTsrsArgs({
    cliArgs: ['--build'],
    singleThreadedEnv: '1',
  });
@@ -17,7 +17,7 @@
 //region Constants
 
 /**
- Environment variable that asks `task-tsc` to pass TypeScript's `--singleThreaded` flag.
+ Environment variable that asks `task-tsrs` to pass TypeScript's `--singleThreaded` flag.
  
  Root mise fanout tasks set this at the outer orchestration boundary so package-local
  `lint:types` tasks do not multiply TypeScript 7 worker pools under mise's own
@@ -26,17 +26,17 @@
  @example
  ```toml
  [tasks.lint.env]
- TSC_SINGLE_THREADED = "1"
+ TSRS_SINGLE_THREADED = "1"
  ```
  */
-export const SINGLE_THREADED_ENV = 'TSC_SINGLE_THREADED';
+export const SINGLE_THREADED_ENV = 'TSRS_SINGLE_THREADED';
 
 /**
  TypeScript 7 flag that disables compiler-internal parallelism.
  
  @example
  ```bash
- tsc --singleThreaded --build
+ tsrs --singleThreaded --build
  ```
  */
 const SINGLE_THREADED_FLAG = '--singleThreaded';
@@ -46,7 +46,7 @@ const SINGLE_THREADED_FLAG = '--singleThreaded';
  
  @example
  ```bash
- tsc --build --singleThreaded
+ tsrs --build --singleThreaded
  ```
  */
 const BUILD_MODE_FLAGS = new Set([
@@ -59,7 +59,7 @@ const BUILD_MODE_FLAGS = new Set([
  
  @example
  ```bash
- TSC_SINGLE_THREADED=false task-tsc --build
+ TSRS_SINGLE_THREADED=false task-tsrs --build
  ```
  */
 const DISABLED_SINGLE_THREADED_VALUES = new Set([
@@ -70,15 +70,15 @@ const DISABLED_SINGLE_THREADED_VALUES = new Set([
 ],);
 
 /**
- Default TypeScript arguments used when `task-tsc` receives no CLI arguments.
+ Default TypeScript arguments used when `task-tsrs` receives no CLI arguments.
  
  @example
  ```bash
- task-tsc
- # forwards: tsc --build
+ task-tsrs
+ # forwards: tsrs --build
  ```
  */
-const DEFAULT_TSC_ARGS = ['--build',] as const;
+const DEFAULT_TSRS_ARGS = ['--build',] as const;
 
 //endregion Constants
 
@@ -87,7 +87,7 @@ const DEFAULT_TSC_ARGS = ['--build',] as const;
 /**
  Tests whether caller arguments already decide TypeScript's single-threaded mode.
  
- @param args - arguments that will be forwarded to `tsc`
+ @param args - arguments that will be forwarded to `tsrs`
  
  @returns whether `--singleThreaded` already appears in flag or assignment form
  
@@ -107,7 +107,7 @@ function hasExplicitSingleThreadedFlag(args: readonly string[],): boolean {
 /**
  Tests whether the environment requests TypeScript single-threaded mode.
  
- @param envValue - raw `TSC_SINGLE_THREADED` value
+ @param envValue - raw `TSRS_SINGLE_THREADED` value
  
  @returns whether the value should cause flag injection
  
@@ -139,9 +139,9 @@ function isSingleThreadedEnvEnabled(envValue: string,): boolean {
  TypeScript requires `--build` to be the first command-line argument, so build-mode
  runs receive `--singleThreaded` immediately after the build flag.
  
- @param args - arguments that will be forwarded to `tsc`
+ @param args - arguments that will be forwarded to `tsrs`
  
- @returns arguments with `--singleThreaded` inserted at a tsc-valid position
+ @returns arguments with `--singleThreaded` inserted at a tsrs-valid position
  
  @example
  ```ts
@@ -178,18 +178,18 @@ function injectSingleThreadedFlag(args: readonly string[],): readonly string[] {
  Builds arguments forwarded to TypeScript.
  
  Defaults to `--build` when no CLI arguments are present, and injects
- `--singleThreaded` when `TSC_SINGLE_THREADED` is enabled unless the caller
+ `--singleThreaded` when `TSRS_SINGLE_THREADED` is enabled unless the caller
  already supplied the flag explicitly.
  
  @param cliArgs - wrapper CLI arguments after the executable path
  
- @param singleThreadedEnv - raw `TSC_SINGLE_THREADED` value, omitted when unset
+ @param singleThreadedEnv - raw `TSRS_SINGLE_THREADED` value, omitted when unset
  
- @returns final arguments to pass to `tsc`
+ @returns final arguments to pass to `tsrs`
  
  @example
  ```ts
- buildTscArgs({
+ buildTsrsArgs({
    cliArgs: ['--build'],
    singleThreadedEnv: '1',
  });
@@ -198,7 +198,7 @@ function injectSingleThreadedFlag(args: readonly string[],): readonly string[] {
  
  @internal
  */
-export function buildTscArgs({
+export function buildTsrsArgs({
   cliArgs,
   singleThreadedEnv,
 }: {
@@ -211,7 +211,7 @@ export function buildTscArgs({
   const baseArgs = cliArgs.length
     > 0
     ? [...cliArgs,]
-    : [...DEFAULT_TSC_ARGS,];
+    : [...DEFAULT_TSRS_ARGS,];
 
   if ((singleThreadedEnv === undefined)
     || (!isSingleThreadedEnvEnabled(singleThreadedEnv,))

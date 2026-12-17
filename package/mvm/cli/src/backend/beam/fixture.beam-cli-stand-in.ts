@@ -89,6 +89,8 @@ type StandInMachine = {
  */
 type StandInWorld = {
   readonly machines: Readonly<Record<string, StandInMachine>>;
+  readonly templates?: Readonly<Record<string, boolean>>;
+  readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
   readonly newHangs?: boolean;
@@ -438,7 +440,7 @@ function newWordsOf(args: readonly string[],): NewWords {
         index += 2;
         continue;
       }
-      if (word === '--image') {
+      if ((word === '--image') || (word === '--template')) {
         index += 2;
         continue;
       }
@@ -535,6 +537,122 @@ async function vmNew(args: readonly string[],): Promise<void> {
     return;
   }
   answerJson({ value: machine, },);
+}
+
+/**
+ Sentinel saying a guest file is absent from both the pushed map and the
+ scenario's file contents.
+ */
+const NO_SAVED_FILE = Symbol('NO_SAVED_FILE: guest file absent from the stand-in',);
+
+/**
+ Runs the stand-in's `vm template` command.
+
+ @param args - words after `template`
+
+ @param world - the world to update
+ */
+async function vmTemplate({
+  args,
+  world,
+}: {
+  readonly args: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   The template subcommand word.
+   */
+  const subcommand = args[0] ?? '';
+  if (subcommand === 'list') {
+    answerJson({
+      value: Object.keys(world.templates ?? {},)
+        .map(function templateRecord(name: string,) {
+          return { name, };
+        },),
+    },);
+    return;
+  }
+  if (subcommand === 'rm') {
+    /**
+     Template name to remove.
+     */
+    const name = args[1] ?? '';
+    /**
+     Templates left after removal.
+     */
+    const templates: Record<string, boolean> = { ...world.templates, };
+    Reflect.deleteProperty(
+      templates,
+      name,
+    );
+    await writeWorld({
+      ...world,
+      templates,
+    },);
+    answerJson({ value: { name, }, },);
+    return;
+  }
+  if (subcommand === 'create') {
+    /**
+     Template name to save.
+     */
+    const name = args[2] ?? '';
+    await writeWorld({
+      ...world,
+      templates: {
+        ...world.templates,
+        [name]: true,
+      },
+    },);
+    answerJson({ value: { name, }, },);
+    return;
+  }
+  process.stderr
+    .write(`Error: the stand-in does not answer vm template ${subcommand}\n`,);
+  process.exitCode = 1;
+}
+
+/**
+ Reads one guest file's base64 content from a pushed map or a scenario.
+
+ @param files - pushed guest files, keyed by machine then path
+
+ @param guestPath - path in the guest
+
+ @param name - full machine name
+
+ @param world - stand-in world holding scenario file contents
+
+ @returns base64 content, or {@link NO_SAVED_FILE}
+ */
+function savedFileOf({
+  files,
+  guestPath,
+  name,
+  world,
+}: {
+  readonly files: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly guestPath: string;
+  readonly name: string;
+  readonly world: StandInWorld;
+},): string | typeof NO_SAVED_FILE {
+  /**
+   Content an earlier push stored.
+   */
+  const pushed = files[name]?.[guestPath];
+  if (pushed !== undefined)
+    return pushed;
+  /**
+   Scenario file content, when the case wrote one.
+   */
+  const scenario = world.fileContents?.[guestPath];
+  if (scenario === undefined)
+    return NO_SAVED_FILE;
+  return Buffer.from(
+    scenario,
+    'utf8',
+  )
+    .toString('base64',);
 }
 
 /**
@@ -742,8 +860,13 @@ async function vmExec({
     /**
      Content saved by an earlier push.
      */
-    const saved = files[name]?.[guestPath];
-    if (saved === undefined) {
+    const saved = savedFileOf({
+      files,
+      guestPath,
+      name,
+      world,
+    },);
+    if (saved === NO_SAVED_FILE) {
       answerJson({
         status: 1,
         value: {
@@ -789,8 +912,13 @@ async function vmExec({
     /**
      Content saved by an earlier push.
      */
-    const saved = files[name]?.[guestPath];
-    if (saved === undefined) {
+    const saved = savedFileOf({
+      files,
+      guestPath,
+      name,
+      world,
+    },);
+    if (saved === NO_SAVED_FILE) {
       answerJson({
         status: 1,
         value: {
@@ -960,6 +1088,12 @@ else {
   }
   else if (subcommand === 'fork') {
     await vmFork(rest,);
+  }
+  else if (subcommand === 'template') {
+    await vmTemplate({
+      args: rest,
+      world,
+    },);
   }
   else {
     process.stderr

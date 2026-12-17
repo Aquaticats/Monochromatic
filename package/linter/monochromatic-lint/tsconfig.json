@@ -5,9 +5,14 @@
     // packages.
     "rootDir": "../..",
   },
-  // The Rust crate has no TypeScript under src; the verification scripts in bin are the package's TypeScript.
+  // The Rust crate has no TypeScript under src; the verification scripts in bin, the package task file and the
+  // evidence scripts in doc are the package's TypeScript.
   "include": [
     "bin/**/*.ts",
+    "doc/**/*.ts",
+    "task.ts",
+    // The task file's shared type is imported from the task CLI package.
+    "../../monorepo-task/cli/src/types.ts",
     "../../git-policy/cli/bin/native-nextest-snapshot.ts",
     "../../git-policy/cli/bin/native-verification-process.ts",
     // The base image rule, and the module that holds it: every file of the program has to be listed, or `tsc --build`
