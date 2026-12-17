@@ -556,7 +556,7 @@ flag "--retries <n>" default="0" help="Nextest retries per test"
 flag "--threads <n>" default="2" help="Test processes each copy runs at once; the copies share 2 CPUs"
 flag "--deadline-minutes <n>" default="60" help="The container is removed after this long"
 `,
-    run: `node bin/stress-native.ts --filter \"\${usage_filter}\" --count \"\${usage_count}\" --copies \"\${usage_copies}\" --retries \"\${usage_retries}\" --threads \"\${usage_threads}\" --deadline-minutes \"\${usage_deadline_minutes}\"`,
+    run: `node bin/stress-native.ts --filter "\${usage_filter}" --count "\${usage_count}" --copies "\${usage_copies}" --retries "\${usage_retries}" --threads "\${usage_threads}" --deadline-minutes "\${usage_deadline_minutes}"`,
   },
   "test:fonts": {
     description: "Exercise embedded font features and ligature selection through production geometry",

@@ -7,7 +7,7 @@ export type Guard = {
   readonly file: string;
   readonly before: string;
   readonly after: string;
-  readonly occurrence?: number | undefined;
+  readonly occurrence?: number;
   readonly integration?: string;
   readonly native?: boolean;
   readonly test: string;

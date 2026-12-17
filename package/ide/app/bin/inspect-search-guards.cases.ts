@@ -15,7 +15,7 @@ export type ReplaceGuard = {
   readonly file: string;
   readonly before: string;
   readonly after: string;
-  readonly occurrence?: number | undefined;
+  readonly occurrence?: number;
   readonly alter?: undefined;
   readonly control?: undefined;
   readonly failure: string;

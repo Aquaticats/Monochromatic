@@ -9,13 +9,13 @@ import { once } from 'node:events';
  Options of one awaited child process.
  */
 export type ProcessOptions = {
-  readonly cwd?: string | URL | undefined;
-  readonly env?: NodeJS.ProcessEnv | undefined;
-  readonly encoding?: BufferEncoding | 'buffer' | null | undefined;
-  readonly input?: string | ArrayBufferView | undefined;
-  readonly maxBuffer?: number | undefined;
-  readonly timeout?: number | undefined;
-  readonly stdio?: SpawnOptions['stdio'] | undefined;
+  readonly cwd?: string | URL;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly encoding?: BufferEncoding | 'buffer' | null;
+  readonly input?: string | ArrayBufferView;
+  readonly maxBuffer?: number;
+  readonly timeout?: number;
+  readonly stdio?: SpawnOptions['stdio'];
 };
 
 /**

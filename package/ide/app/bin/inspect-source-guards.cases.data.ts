@@ -6,7 +6,7 @@ export type Edit = {
   readonly file: string;
   readonly before: string;
   readonly after: string;
-  readonly occurrence?: number | undefined;
+  readonly occurrence?: number;
 };
 
 /**

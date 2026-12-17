@@ -29,7 +29,7 @@ export function replaceOne({
   readonly text: string;
   readonly before: string;
   readonly after: string;
-  readonly occurrence?: number | undefined;
+  readonly occurrence?: number;
 }): string {
   /**
    The offset value.

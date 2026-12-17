@@ -369,7 +369,7 @@ for (const item of selected) {
         text: current,
         before: edit.before,
         after: edit.after,
-        occurrence: edit.occurrence
+        ...(edit.occurrence === undefined ? {} : { occurrence: edit.occurrence })
       });
       if (changed === current) throw new Error(`Mutation did not change ${  edit.file}`);
       (await writeFile(
