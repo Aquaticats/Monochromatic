@@ -54,9 +54,13 @@ const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),)
 
 /**
  A stand-in `changeset` and only a stand-in: it records the plan path, writes an empty publish plan there and exits 0.
+ Node reads a file without an extension below `"type":"module"` as an ES module,
+ and as CommonJS under `--permission-audit`,
+ which this checkout sets and a runner does not.
+ So the stand-in reaches `node:fs` in a way that works in both.
  */
 const STAND_IN_CHANGESET = `#!/usr/bin/env node
-const { writeFileSync, } = require('node:fs');
+const { writeFileSync, } = process.getBuiltinModule('node:fs');
 const args = process.argv.slice(2,);
 const flag = args.indexOf('--output',);
 const output = flag === (-1) ? '' : args[flag + 1];
