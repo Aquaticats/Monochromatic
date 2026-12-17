@@ -1475,18 +1475,16 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'fetch-rust-dependencies-tha
 ])
 {{vars.forwarded_arguments_marker}}
 """
-# `depends` runs the fetch first (owner decision of 2026-11-07, "Fetch then warn"): the closure check reads the Cargo
-# cache offline, and a package whose crates are missing is reported as a warning finding naming the fix, so the fetch
-# keeps that warning from appearing on a cold cache. Unlike a `run` array entry, `depends` takes none of the post-`--`
-# paths, so the fetch always covers every locked package.
-# The body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`, which runs the linter with the rustup
-# proxies first in PATH and `RUSTUP_TOOLCHAIN` naming the lock's toolchain, and warms the Dylint driver the closure rule
-# `rust/avoidable-closure` loads before the offline run: `cargo dylint` builds neither without the network, and the rule
-# is skipped on every package until it has. No usage spec: mise appends post-`--` args to the body as a real argv vector
+# The body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`: it selects the lock files whose Rust
+# packages the linter is about to read (`package/monorepo-task/core-exec/src/lint-monochromatic-lint-rust-locks.ts`),
+# fetches those (all tracked locks when no path is given, none for paths without Rust) through the same module
+# `fetch:rust-dependencies` runs (owner decision of 2026-11-07, "Fetch then warn"), then warms the Dylint driver the
+# closure rule `rust/avoidable-closure` loads and runs the linter with the rustup proxies first in PATH and
+# `RUSTUP_TOOLCHAIN` naming the lock's toolchain. `cargo dylint` builds neither without the network, and the rule is
+# skipped on every package until it has. No usage spec: mise appends post-`--` args to the body as a real argv vector
 # (preserving spaces), which the body forwards to the linter; the linter walks `.` when no paths are given.
 [tasks."lint:monochromatic-lint"]
 description = "Lint Rust, Markdown and MDX with monochromatic-lint, optionally restricted to specific paths"
-depends = ["fetch:rust-dependencies"]
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}

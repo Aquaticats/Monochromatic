@@ -193,26 +193,38 @@ async function trackedLockDirectories(): Promise<readonly string[]> {
  const example = runFetchTask;
  ```
  */
-export async function runFetchTask(): Promise<void> {
+export async function runFetchTask(
+  request?: {
+    readonly directories?: readonly string[];
+    readonly hostOnly?: boolean;
+  },
+): Promise<void> {
+  const fromCli = request === undefined;
   /**
    What `words` holds at this step.
    */
-  const words = process.argv
-    .slice(2,);
+  const words = fromCli ? process.argv
+    .slice(2,) : [];
   /**
    What `hostOnly` holds at this step.
    */
-  const hostOnly = words.includes(HOST_ONLY_FLAG,);
+  const hostOnly = request?.hostOnly ?? words.includes(HOST_ONLY_FLAG,);
   /**
    What `requested` holds at this step.
    */
-  const requested = words.filter(function isDirectoryWord(word,) {
+  const requested = fromCli ? words.filter(function isDirectoryWord(word,) {
     return word !== HOST_ONLY_FLAG;
-  },);
+  },) : request.directories;
   /**
    What `directories` holds at this step.
    */
-  const directories = requested.length > 0 ? requested : await trackedLockDirectories();
+  const directories = (requested === undefined) || (fromCli && (requested.length === 0))
+    ? await trackedLockDirectories()
+    : requested;
+  if (directories.length === 0) {
+    console.log('fetch:rust-dependencies: no lock files selected; nothing fetched',);
+    return;
+  }
   /**
    What `targetFlags` holds at this step.
    */

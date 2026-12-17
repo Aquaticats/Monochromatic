@@ -14,6 +14,7 @@ export {
   SUMMARY_CACHE_VERSION,
   summaryPathOf,
 } from './fetch-rust-dependencies-judgment.ts';
+export { runFetchTask, } from './fetch-rust-dependencies-fetching.ts';
 
 if (import.meta.main)
   await runFetchTask();
