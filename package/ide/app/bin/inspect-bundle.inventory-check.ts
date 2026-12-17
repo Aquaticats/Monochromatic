@@ -25,6 +25,8 @@ import {
 } from './inspect-bundle.setup.ts';
 /**
  The inventory check callback.
+
+ @internal
  */
 export async function inventoryCheck(): Promise<Record<string, unknown>> {
   demand({

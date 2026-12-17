@@ -29,6 +29,8 @@ import {
 } from './inspect-bundle.setup.ts';
 /**
  The license text check callback.
+
+ @internal
  */
 export async function licenseTextsCheck(): Promise<Record<string, unknown>> {
   // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
