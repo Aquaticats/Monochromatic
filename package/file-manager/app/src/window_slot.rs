@@ -15,7 +15,7 @@ use std::cell::RefCell;
 /// Why:
 ///  the GApplication activate signal can fire repeatedly;
 ///  reusing the open window avoids unreachable controllers and repeated window state.
-pub(crate) struct WindowSlot<T> {
+pub struct WindowSlot<T> {
     /// The open window and its controller when present.
     current: RefCell<Option<T>>,
 }
@@ -31,7 +31,7 @@ impl<T> WindowSlot<T> {
     ///  start with no open window.
     /// Why:
     ///  the first activation builds the first window.
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         return Self {
             current: RefCell::new(None),
         };
@@ -43,7 +43,7 @@ impl<T> WindowSlot<T> {
     /// Why:
     ///  a repeated activation must raise the existing window instead of minting a
     ///  second controller that is never removed.
-    pub(crate) fn present_open(
+    pub fn present_open(
         &self,
         present: fn(&T),
     ) -> bool {
@@ -59,7 +59,7 @@ impl<T> WindowSlot<T> {
     ///  store the newly built window and its controller.
     /// Why:
     ///  the window must own the controller so closing it drops the strip state.
-    pub(crate) fn store(
+    pub fn store(
         &self,
         value: T,
     ) {
@@ -70,8 +70,28 @@ impl<T> WindowSlot<T> {
     ///  forget the closed window so its controller drops.
     /// Why:
     ///  a closed window's strip widgets and thumbnail thread must not live for the process lifetime.
-    pub(crate) fn close(&self) {
+    pub fn close(&self) {
         let _ = self.current.borrow_mut().take();
+    }
+}
+
+/// What:
+///  default-construct an empty activation slot.
+/// Why:
+///  clippy asks for `Default` beside `new`,
+///  and callers may default-construct the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new WindowSlot();
+/// ```
+impl<T> Default for WindowSlot<T> {
+    /// What:
+    ///  return an empty slot through `new`.
+    /// Why:
+    ///  both constructors share the same empty initial state.
+    fn default() -> Self {
+        return Self::new();
     }
 }
 
