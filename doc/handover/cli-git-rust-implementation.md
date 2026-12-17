@@ -11328,9 +11328,18 @@ Two parts have ended:
 - A program writes the Pants files of 2,930 of 3,253 package tasks,
   and of none of the 71 root tasks yet.
 - The process Pants leaves behind holds 143 to 161 MiB for each checkout and never ends by itself.
-- For a build of half a second Pants loses:
-  a reused result took 3.6 s without that process and 1.9 s with it,
+- A build of half a second looks slower with Pants:
+  a reused result took 3.6 s without the process Pants leaves behind,
   against 0.45 s for `task-run` building afresh.
+  The two sides did not run in the same place:
+  Pants in a container with 4 processors and 12 GiB,
+  `task-run` on the machine itself with 3 processors and 4 GiB,
+  in turns and timed by the same script.
+  So the third part measures both in one place.
+  With that process running,
+  a build took 1.9 s,
+  but there the task ran again,
+  so nobody has measured a reused result with it yet.
 - On GitHub it starts on Linux.
   There is no Pants for Windows,
   on macOS the task finds no `node`,
