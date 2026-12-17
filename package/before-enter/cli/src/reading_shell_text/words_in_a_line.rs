@@ -18,7 +18,7 @@
 /// Why:
 /// In fish,
 /// text between `{` and `}` is one word even with spaces in it,
-/// and in the other two it is not.
+/// and in bash and zsh it is not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +90,7 @@ pub fn tokenize_words(
     // ```
     let mut index: usize = 0;
     while index < bytes.len() {
-        // A blank between two words belongs to neither.
+        // A blank between words belongs to none of them.
         if is_blank(bytes[index]) {
             index += 1;
             continue;
@@ -196,7 +196,7 @@ fn after_one_piece(
 /// Gives the position after the closing quote,
 /// or the end of the text when there is none.
 /// Why:
-/// All three kinds of quotes differ only in the closing byte
+/// The kinds of quotes differ only in the closing byte
 /// and in whether a backslash protects it.
 fn after_quotes(
     bytes: &[u8],

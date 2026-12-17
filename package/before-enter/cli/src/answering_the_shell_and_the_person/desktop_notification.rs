@@ -29,7 +29,7 @@ use std::process::Command;
 
 /// Import the choice of where a started program reads and writes.
 /// What:
-/// `Stdio` says for each of the three standard streams whether a started program shares ours,
+/// `Stdio` says for each of the standard streams whether a started program shares ours,
 /// talks to us through a pipe,
 /// or gets none.
 /// Why:

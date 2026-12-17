@@ -93,7 +93,7 @@ use clap::Arg;
 /// errors and suggestions for a mistyped word all come from one description of the options.
 /// `Command` is that description for a program or for one of its subcommands.
 /// Why:
-/// Three shell hooks and a person call this program,
+/// Shell hooks and a person call this program,
 /// and a mistyped option needs an answer that says what to type.
 /// The description is built with plain function calls;
 /// the other way `clap` offers,
@@ -114,7 +114,7 @@ use clap::Command;
 /// bash,
 /// zsh or fish.
 /// Why:
-/// All three commands need to know which shell they are for.
+/// Every command needs to know which shell it is for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,7 +221,7 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleRepor
 /// What:
 /// What came out of applying all rules to a line.
 /// Why:
-/// `check` and `explain` show the same result in two ways.
+/// `check` and `explain` show the same result in different ways.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

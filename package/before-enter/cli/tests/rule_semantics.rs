@@ -25,7 +25,7 @@ use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Ev
 /// ready to run,
 /// with the files they came from.
 /// Why:
-/// Two tests look at the rules themselves,
+/// Some tests look at the rules themselves,
 /// before any line is checked.
 ///
 /// In TS you'd write (pseudocode):

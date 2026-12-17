@@ -80,7 +80,7 @@ use crate::preparing_rules::listing_mistakes_once::push_unique;
 /// The finished text of every named string,
 /// found by name.
 /// Why:
-/// Rules only read these two tables,
+/// Rules only read these tables,
 /// so they are lent to each rule (which is what `'a` keeps track of) instead of copied.
 pub(crate) struct StringTables<'a> {
     /// The position of each string,

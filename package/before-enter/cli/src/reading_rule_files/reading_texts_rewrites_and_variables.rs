@@ -3,7 +3,7 @@
 //! `rewrite` and `env` from the JSON of a rule.
 //! Why:
 //! Strings are written the same way everywhere in a rule,
-//! so the two parts that consist of them are read next to them.
+//! so the parts that consist of them are read next to them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -123,13 +123,13 @@ use crate::reading_rule_files::rules_as_written::RewriteAst;
 use crate::reading_rule_files::rules_as_written::EnvOpAst;
 
 /// What:
-/// Reads a string in any of the three ways a rule may write it:
+/// Reads a string in any of the ways a rule may write it:
 /// plain text,
 /// `{ "string": name }` or `{ "concat": [...] }`.
 /// Why:
 /// Patterns,
 /// warnings,
-/// rewrites and variables all take the same three ways,
+/// rewrites and variables all take the same ways,
 /// so they are read in one place.
 pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
     // What:
@@ -138,7 +138,7 @@ pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
     // The `&` only lends it.
     // Why:
     // Plain text,
-    // an object and everything else need three different answers.
+    // an object and everything else need different answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -163,10 +163,10 @@ pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
                 place: node.place.clone(),
             });
         }
-        // The two other ways to write a string are objects.
+        // The other ways to write a string are objects.
         NodeKind::Record(entries) => return parse_form_record(node, entries),
         _ => {
-            // The message shows all three ways,
+            // The message shows every way,
             // because a wrong value does not tell which one was meant.
             return Err(mistake_at(
                 &node.place,
@@ -177,7 +177,7 @@ pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
 }
 
 /// What:
-/// Parses the two object string forms.
+/// Parses the string forms that are objects.
 /// Why:
 /// Unknown keys inside the object are mistakes,
 /// not ignored fields.

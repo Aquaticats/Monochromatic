@@ -10,19 +10,6 @@
 //! ```
 
 /// What:
-/// A file,
-/// a line and a column.
-/// Why:
-/// The name is kept with where it was written,
-/// for when another rule already has it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Place } from './json_values_with_their_places.ts';
-/// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
-
-/// What:
 /// Something wrong in a rule file,
 /// and where.
 /// Why:
@@ -34,6 +21,17 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// import { Mistake } from './json_values_with_their_places.ts';
 /// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
+
+/// What:
+/// A function that makes a mistake out of a place and a text.
+/// Why:
+/// A missing name and keys that do not go together are noticed here and not by a smaller reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mistakeAt } from './json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 
 /// What:
 /// One JSON value and where it was written.
@@ -61,55 +59,18 @@ use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 
 /// What:
-/// A string as a rule may write it:
-/// plain,
-/// by name,
-/// or joined from pieces.
+/// One key of a JSON object,
+/// its value,
+/// and where the key was written.
 /// Why:
-/// Holds `warn`,
-/// whose named strings are joined later.
+/// Each key of a rule is read by itself,
+/// and an unknown one is reported at its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FormAst } from './rules_as_written.ts';
+/// import { EntryNode } from './json_values_with_their_places.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::FormAst;
-
-/// What:
-/// A condition as it was written.
-/// Why:
-/// Holds `when`,
-/// whose named rules are looked up later.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ConditionAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::ConditionAst;
-
-/// What:
-/// A `rewrite` as it was written.
-/// Why:
-/// Holds `rewrite`,
-/// whose pattern is compiled later.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RewriteAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::RewriteAst;
-
-/// What:
-/// One change of `env` as it was written.
-/// Why:
-/// Holds what `env` asks for,
-/// in the order it was written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { EnvOpAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::EnvOpAst;
+use crate::reading_rule_files::json_values_with_their_places::EntryNode;
 
 /// What:
 /// Whether a rule looks at each command or at the whole line.
@@ -137,7 +98,7 @@ use crate::reading_rule_files::rules_as_written::On;
 use crate::reading_rule_files::rules_as_written::RuleAst;
 
 /// What:
-/// A function that reads a string in any of its three forms.
+/// A function that reads a string in any of its forms.
 /// Why:
 /// `warn` is a string like any other in a rule.
 ///
@@ -183,192 +144,239 @@ use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_env;
 /// ```
 use crate::reading_rule_files::reading_a_condition::parse_condition;
 
-/// Parses one rule object into a `RuleAst` without adding it to a list.
+/// What:
+/// Reads one rule with all its keys.
 /// Why:
-/// The list and its indices belong to the file parser,
-/// which also handles groups.
+/// The rule is given back also when something in it is wrong,
+/// because groups and other rules refer to it by its position.
 pub fn parse_rule(
     node: &JsonNode,
     index: usize,
 ) -> RuleAst {
-    if !matches!(node.kind, NodeKind::Record { .. }) {
-        let mistake: Mistake = Mistake {
-            place: node.place.clone(),
-            message: String::from("rule must be an object"),
-        };
-        return RuleAst {
-            index,
-            place: node.place.clone(),
-            name: None,
-            when: None,
-            on: On::Command,
-            warn: None,
-            rewrite: None,
-            hold: false,
-            notify: false,
-            env: Vec::new(),
-            disabled: true,
-            mistakes: vec![mistake],
-        };
-    }
-    let NodeKind::Record(entries) = &node.kind else {
-        unreachable!("checked record above");
-    };
-    let mut mistakes: Vec<Mistake> = Vec::new();
-    let mut name_node: Option<&JsonNode> = None;
-    let mut when_node: Option<&JsonNode> = None;
-    let mut on_node: Option<&JsonNode> = None;
-    let mut warn_node: Option<&JsonNode> = None;
-    let mut rewrite_node: Option<&JsonNode> = None;
-    let mut hold_node: Option<&JsonNode> = None;
-    let mut notify_node: Option<&JsonNode> = None;
-    let mut env_node: Option<&JsonNode> = None;
-    for entry in entries {
-        match entry.key.as_str() {
-            "name" => name_node = Some(&entry.value),
-            "when" => when_node = Some(&entry.value),
-            "on" => on_node = Some(&entry.value),
-            "warn" => warn_node = Some(&entry.value),
-            "rewrite" => rewrite_node = Some(&entry.value),
-            "hold" => hold_node = Some(&entry.value),
-            "notify" => notify_node = Some(&entry.value),
-            "env" => env_node = Some(&entry.value),
-            other => mistakes.push(Mistake {
-                place: entry.key_place.clone(),
-                message: format!("unknown key \"{other}\" in rule"),
-            }),
-        }
-    }
-    let mut disabled: bool = !mistakes.is_empty();
-    let mut name: Option<(String, Place)> = None;
-    match name_node {
-        None => {
-            mistakes.push(Mistake {
-                place: node.place.clone(),
-                message: String::from("rule has no \"name\""),
-            });
-            disabled = true;
-        }
-        Some(value_node) => match &value_node.kind {
-            NodeKind::Text(text) => name = Some((text.clone(), value_node.place.clone())),
-            _ => {
-                mistakes.push(Mistake {
-                    place: value_node.place.clone(),
-                    message: String::from("\"name\" must be a string"),
-                });
-                disabled = true;
-            }
-        },
-    }
-    let mut when: Option<ConditionAst> = None;
-    if let Some(value_node) = when_node {
-        match parse_condition(value_node) {
-            Ok(condition) => when = Some(condition),
-            Err(mistake) => {
-                mistakes.push(mistake);
-                disabled = true;
-            }
-        }
-    }
-    let mut on: On = On::Command;
-    if let Some(value_node) = on_node {
-        match &value_node.kind {
-            NodeKind::Text(text) if text == "command" => on = On::Command,
-            NodeKind::Text(text) if text == "line" => on = On::Line,
-            _ => {
-                mistakes.push(Mistake {
-                    place: value_node.place.clone(),
-                    message: String::from("\"on\" must be \"command\" or \"line\""),
-                });
-                disabled = true;
-            }
-        }
-    }
-    let mut warn: Option<FormAst> = None;
-    if let Some(value_node) = warn_node {
-        match parse_form(value_node) {
-            Ok(form) => warn = Some(form),
-            Err(mistake) => {
-                mistakes.push(mistake);
-                disabled = true;
-            }
-        }
-    }
-    let mut rewrite: Option<RewriteAst> = None;
-    if let Some(value_node) = rewrite_node {
-        match parse_rewrite(value_node) {
-            Ok(parsed) => rewrite = Some(parsed),
-            Err(mistake) => {
-                mistakes.push(mistake);
-                disabled = true;
-            }
-        }
-    }
-    let mut hold: bool = false;
-    if let Some(value_node) = hold_node {
-        match &value_node.kind {
-            NodeKind::Boolean(flag) => hold = *flag,
-            _ => {
-                mistakes.push(Mistake {
-                    place: value_node.place.clone(),
-                    message: String::from("\"hold\" must be true or false"),
-                });
-                disabled = true;
-            }
-        }
-    }
-    let mut notify: bool = false;
-    if let Some(value_node) = notify_node {
-        match &value_node.kind {
-            NodeKind::Boolean(flag) => notify = *flag,
-            _ => {
-                mistakes.push(Mistake {
-                    place: value_node.place.clone(),
-                    message: String::from("\"notify\" must be true or false"),
-                });
-                disabled = true;
-            }
-        }
-    }
-    let mut env: Vec<EnvOpAst> = Vec::new();
-    if let Some(value_node) = env_node {
-        match parse_env(value_node) {
-            Ok(operations) => env = operations,
-            Err(mistake) => {
-                mistakes.push(mistake);
-                disabled = true;
-            }
-        }
-    }
-    if when_node.is_none() && rewrite_node.is_none() {
-        mistakes.push(Mistake {
-            place: node.place.clone(),
-            message: String::from("rule needs \"when\" unless it has a \"rewrite\""),
-        });
-        disabled = true;
-    }
-    if on == On::Line && !env.is_empty() {
-        let place: Place = env_node
-            .map(|value_node| return value_node.place.clone())
-            .unwrap_or_else(|| return node.place.clone());
-        mistakes.push(Mistake {
-            place,
-            message: String::from("\"env\" cannot be used with \"on\": \"line\""),
-        });
-        disabled = true;
-    }
-    return RuleAst {
+    // What:
+    // A rule in which nothing was written yet;
+    // `mut` says that it will change.
+    // Why:
+    // Every key that is read fills in its own field,
+    // and a key that was left out keeps what stands here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rule: RuleAst = { index, place: node.place, on: 'command', hold: false, env: [], mistakes: [] };
+    // ```
+    let mut rule: RuleAst = RuleAst {
         index,
         place: node.place.clone(),
-        name,
-        when,
-        on,
-        warn,
-        rewrite,
-        hold,
-        notify,
-        env,
-        disabled,
-        mistakes,
+        name: None,
+        when: None,
+        on: On::Command,
+        warn: None,
+        rewrite: None,
+        hold: false,
+        notify: false,
+        env: Vec::new(),
+        disabled: false,
+        mistakes: Vec::new(),
     };
+    // What:
+    // `let ... else` takes the entries out when the value is an object,
+    // and runs the block when it is not.
+    // Why:
+    // A rule of any other kind has no keys to read,
+    // so this is the only thing to say about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (node.kind.type !== 'record') return { ...rule, disabled: true, mistakes: [/* ... */] };
+    // ```
+    let NodeKind::Record(entries) = &node.kind else {
+        rule.mistakes.push(mistake_at(
+            &node.place,
+            String::from("rule must be an object"),
+        ));
+        rule.disabled = true;
+        return rule;
+    };
+    for entry in entries {
+        // What:
+        // `if let Err(mistake)` runs the block only for a failure.
+        // `&mut rule` lends the rule so that the function can change it.
+        // Why:
+        // Reading goes on after a mistake,
+        // so the person sees everything that is wrong at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { readKey(entry, rule); } catch (mistake) { rule.mistakes.push(mistake); }
+        // ```
+        if let Err(mistake) = read_key(entry, &mut rule) {
+            rule.mistakes.push(mistake);
+        }
+    }
+    check_keys_together(node, entries, &mut rule);
+    // A rule that is only half right could do something nobody asked for.
+    rule.disabled = !rule.mistakes.is_empty();
+    return rule;
+}
+
+/// What:
+/// Reads one key of a rule into its field.
+/// Why:
+/// Each key has its own kind of value,
+/// and whatever is wrong with one is a failure of that key alone.
+fn read_key(
+    entry: &EntryNode,
+    rule: &mut RuleAst,
+) -> Result<(), Mistake> {
+    let value: &JsonNode = &entry.value;
+    // What:
+    // `match` picks the case with the same text.
+    // The `?` behind a call takes the value out of a success,
+    // and ends this function with the failure otherwise.
+    // Why:
+    // A key that fails leaves its field as it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (entry.key) { case 'when': rule.when = parseCondition(value); break; /* ... */ }
+    // ```
+    match entry.key.as_str() {
+        "name" => rule.name = Some((parse_name(value)?, value.place.clone())),
+        "when" => rule.when = Some(parse_condition(value)?),
+        "on" => rule.on = parse_on(value)?,
+        "warn" => rule.warn = Some(parse_form(value)?),
+        "rewrite" => rule.rewrite = Some(parse_rewrite(value)?),
+        "hold" => rule.hold = parse_flag(value, "hold")?,
+        "notify" => rule.notify = parse_flag(value, "notify")?,
+        "env" => rule.env = parse_env(value)?,
+        // A mistyped key would otherwise leave a rule that quietly does less than it says.
+        other => {
+            return Err(mistake_at(
+                &entry.key_place,
+                format!("unknown key \"{other}\" in rule"),
+            ));
+        }
+    }
+    return Ok(());
+}
+
+/// What:
+/// Checks what no single key can show:
+/// what is missing and what does not go together.
+/// Why:
+/// It looks at which keys were written and not at which were read,
+/// so a `when` with a mistake in it is not also reported as missing.
+fn check_keys_together(
+    node: &JsonNode,
+    entries: &[EntryNode],
+    rule: &mut RuleAst,
+) {
+    // Warnings name the rule,
+    // and other rules can ask for it by name.
+    if !has_key(entries, "name") {
+        rule.mistakes.push(mistake_at(
+            &node.place,
+            String::from("rule has no \"name\""),
+        ));
+    }
+    // A rewrite says by its own pattern where it acts;
+    // anything else would act on every command.
+    if !has_key(entries, "when") && !has_key(entries, "rewrite") {
+        rule.mistakes.push(mistake_at(
+            &node.place,
+            String::from("rule needs \"when\" unless it has a \"rewrite\""),
+        ));
+    }
+    // What:
+    // `find` gives the first entry the small function says yes to,
+    // and `if let` runs the block when there is one.
+    // Why:
+    // Variables are written in front of one command,
+    // and a whole line can have several.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = entries.find((entry) => entry.key === 'env');
+    // if (rule.on === 'line' && rule.env.length > 0 && env !== undefined) {
+    // ```
+    if rule.on == On::Line
+        && !rule.env.is_empty()
+        && let Some(env) = entries.iter().find(|entry| return entry.key == "env")
+    {
+        rule.mistakes.push(mistake_at(
+            &env.value.place,
+            String::from("\"env\" cannot be used with \"on\": \"line\""),
+        ));
+    }
+}
+
+/// What:
+/// Whether a key was written,
+/// whatever stands behind it.
+/// Why:
+/// A key with a mistake in its value is there all the same.
+fn has_key(
+    entries: &[EntryNode],
+    key: &str,
+) -> bool {
+    return entries.iter().any(|entry| return entry.key == key);
+}
+
+/// What:
+/// Reads the value of `name`.
+/// Why:
+/// Names are compared letter by letter,
+/// so a number or a list cannot be one.
+fn parse_name(node: &JsonNode) -> Result<String, Mistake> {
+    if let NodeKind::Text(name) = &node.kind {
+        return Ok(name.clone());
+    }
+    return Err(mistake_at(
+        &node.place,
+        String::from("\"name\" must be a string"),
+    ));
+}
+
+/// What:
+/// Reads the value of `on`.
+/// Why:
+/// Only `command` and `line` mean something here.
+fn parse_on(node: &JsonNode) -> Result<On, Mistake> {
+    // What:
+    // `if text == "line"` adds a condition to a case,
+    // which then fits only when that is true as well.
+    // Why:
+    // Any other text ends up in the last case,
+    // together with values that are no text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (node.kind.type === 'text' && node.kind.text === 'line') return 'line';
+    // ```
+    return match &node.kind {
+        NodeKind::Text(text) if text == "command" => Ok(On::Command),
+        NodeKind::Text(text) if text == "line" => Ok(On::Line),
+        _ => Err(mistake_at(
+            &node.place,
+            String::from("\"on\" must be \"command\" or \"line\""),
+        )),
+    };
+}
+
+/// What:
+/// Reads the value of `hold` or `notify`.
+/// Why:
+/// A text such as `"yes"` looks clear to a person,
+/// but `"no"` would then have to mean something as well.
+fn parse_flag(
+    node: &JsonNode,
+    key: &str,
+) -> Result<bool, Mistake> {
+    if let NodeKind::Boolean(flag) = &node.kind {
+        return Ok(*flag);
+    }
+    return Err(mistake_at(
+        &node.place,
+        format!("\"{key}\" must be true or false"),
+    ));
 }

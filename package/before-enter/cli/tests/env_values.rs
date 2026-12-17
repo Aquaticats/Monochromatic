@@ -92,7 +92,7 @@ use before_enter::reading_shell_text::reading_a_quoted_word::decode_shell_word;
 /// bash,
 /// zsh or fish.
 /// Why:
-/// Each test goes through all three,
+/// Each test goes through every shell,
 /// because each quotes in its own way.
 ///
 /// In TS you'd write (pseudocode):

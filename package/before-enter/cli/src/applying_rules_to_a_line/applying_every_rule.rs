@@ -168,7 +168,7 @@ use crate::applying_rules_to_a_line::merging_parallel_changes::find_conflicts;
 /// What:
 /// A function that writes several changes into one line.
 /// Why:
-/// Writes them into one line when no two of them clash.
+/// Writes them into one line when none of them clash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

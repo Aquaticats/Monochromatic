@@ -152,7 +152,7 @@ use crate::preparing_rules::joining_named_strings::ResolveStatus;
 /// What:
 /// A function that gives each string name to one string.
 /// Why:
-/// Two strings with one name would make every use of it unclear,
+/// Strings that share a name would make every use of it unclear,
 /// so this is settled first.
 ///
 /// In TS you'd write (pseudocode):

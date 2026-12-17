@@ -46,7 +46,7 @@ pub fn decode_shell_word(
 /// also mixed in one word.
 /// Why:
 /// This program writes values as `$'...'`,
-/// and a person may type any of the four.
+/// and a person may type any of these.
 fn decode_posix_word(
     shell: Shell,
     raw: &str,
@@ -56,7 +56,7 @@ fn decode_posix_word(
     // and `&[u8]` is a lent list of them.
     // Why:
     // Every quote and backslash is a single byte,
-    // so the next step can be chosen by looking at one or two bytes.
+    // so the next step can be chosen by looking at a byte and the one behind it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -106,7 +106,7 @@ fn decode_posix_word(
         }
         if bytes[index] == b'"' {
             index += 1;
-            // In double quotes a backslash protects only these five;
+            // In double quotes a backslash protects only these;
             // before anything else it is an ordinary character.
             copy_quoted(raw, &mut index, b'"', b"\"$`\\\n", &mut out);
             continue;
@@ -135,7 +135,7 @@ fn decode_posix_word(
 /// Copies a quoted part up to its closing quote and steps over that.
 /// `protectable` lists the bytes that lose a backslash in front of them.
 /// Why:
-/// The quotes of all three shells work this way and differ only in that list.
+/// The quotes of every shell work this way and differ only in that list.
 fn copy_quoted(
     raw: &str,
     index: &mut usize,
@@ -171,7 +171,7 @@ fn copy_quoted(
             && protectable.contains(escaped)
         {
             *index += 2;
-            // An escaped line end joins two lines and leaves nothing behind.
+            // An escaped line end joins the lines and leaves nothing behind.
             if *escaped != b'\n' {
                 out.push(char::from(*escaped));
             }
@@ -245,7 +245,7 @@ fn decode_ansi_c_body(
             b'f' => out.push('\x0c'),
             b'v' => out.push('\x0b'),
             b'\\' | b'\'' | b'"' | b'?' => out.push(char::from(*escape)),
-            // The three differ only in how many digits may follow.
+            // These differ only in how many digits may follow.
             b'x' => push_hex_escape(shell, raw, index, 2, out),
             b'u' => push_hex_escape(shell, raw, index, 4, out),
             b'U' => push_hex_escape(shell, raw, index, 8, out),
@@ -291,7 +291,7 @@ fn push_hex_escape(
     // `and_then` goes on only when there is a number,
     // and `char::from_u32` gives `None` for a number that is no character.
     // Why:
-    // Both ways to fail end in the same place.
+    // Every way to fail ends in the same place.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -377,7 +377,7 @@ fn next_char(
 /// double quotes and backslashes,
 /// also mixed in one word.
 /// Why:
-/// fish reads `\n` as a line end outside quotes and as two characters inside them,
+/// fish reads `\n` as a line end outside quotes and as a backslash with an `n` inside them,
 /// which bash and zsh do not.
 fn decode_fish_word(raw: &str) -> String {
     let bytes: &[u8] = raw.as_bytes();

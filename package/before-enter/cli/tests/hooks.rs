@@ -75,7 +75,7 @@ use std::time::Duration;
 /// zsh or fish.
 /// Why:
 /// Each hook is different code,
-/// so every test runs in all three.
+/// so every test runs in each of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

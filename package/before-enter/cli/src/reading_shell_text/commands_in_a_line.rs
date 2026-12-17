@@ -127,7 +127,7 @@ pub fn command_occurrences(
     // The fish grammar is published in that form already,
     // as a function.
     // Why:
-    // The three grammars come from three projects,
+    // Each grammar comes from a project of its own,
     // and this is where they become the same thing.
     //
     // In TS you'd write (pseudocode):
@@ -263,7 +263,7 @@ fn visit(
     text: &str,
     found: &mut Vec<CommandOccurrence>,
 ) {
-    // All three grammars use this name for a command.
+    // Every grammar uses this name for a command.
     if node.kind() == "command" {
         // fish needs the text as well,
         // because only the words themselves show which of them are variables.
@@ -345,7 +345,7 @@ fn extract_posix_command(node: Node) -> Option<CommandOccurrence> {
         // `matches!` is true when the value is one of those listed;
         // `|` means "or".
         // Why:
-        // The grammars of bash and zsh mark a redirection in two ways,
+        // The grammars of bash and zsh mark a redirection in different ways,
         // by its role or by its kind.
         //
         // In TS you'd write (pseudocode):

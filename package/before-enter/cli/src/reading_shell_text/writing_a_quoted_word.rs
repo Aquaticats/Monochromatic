@@ -85,7 +85,7 @@ fn is_posix_safe(character: char) -> bool {
 /// Why:
 /// `$` is literal inside it,
 /// backslashes are escaped,
-/// and a newline stays two characters in the history.
+/// and a newline stays `\n` in the history.
 fn quote_ansi_c_word(value: &str) -> String {
     // What:
     // `String::from` makes a text that can grow out of fixed text.
@@ -99,7 +99,7 @@ fn quote_ansi_c_word(value: &str) -> String {
     // ```
     let mut out: String = String::from("$'");
     for character in value.chars() {
-        // These five have a short code,
+        // These have a short code,
         // or would end the quotes.
         match character {
             '\n' => out.push_str("\\n"),
@@ -117,7 +117,7 @@ fn quote_ansi_c_word(value: &str) -> String {
                 // What:
                 // `as u32` gives the number of the character.
                 // Why:
-                // Both codes below are written with that number.
+                // The codes that follow are written with that number.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -167,7 +167,7 @@ fn quote_fish_word(value: &str) -> String {
     let mut out: String = String::new();
     for character in value.chars() {
         match character {
-            // fish reads these three back outside quotes.
+            // fish reads these back outside quotes.
             '\n' => out.push_str("\\n"),
             '\t' => out.push_str("\\t"),
             '\r' => out.push_str("\\r"),

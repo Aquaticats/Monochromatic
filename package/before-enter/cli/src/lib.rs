@@ -1,6 +1,6 @@
 //! What:
 //! The library behind the `before-enter` program:
-//! five folders,
+//! a folder for each step,
 //! from a typed line to an answer.
 //! Why:
 //! Kept apart from `main.rs`,

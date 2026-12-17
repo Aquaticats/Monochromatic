@@ -150,7 +150,7 @@ pub struct CommandEnvironment {
     pub ignore_exported: bool,
 }
 
-/// The two questions the rest of the program has about the variables of a command.
+/// The questions the rest of the program has about the variables of a command.
 impl CommandEnvironment {
     /// What:
     /// Looks up one variable in this command's order.

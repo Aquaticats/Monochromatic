@@ -50,7 +50,7 @@ use monochromatic_jsonc_edit::JsoncKind;
 /// Import the places of everything in a `.jsonc` file.
 /// What:
 /// `JsoncSpans` is the part of the library that lists where each value and each key was written.
-/// They are two plain lists,
+/// They are plain lists,
 /// in the order in which the file is read from top to bottom.
 /// Why:
 /// The parser lists all places in one table,
@@ -121,7 +121,7 @@ use monochromatic_jsonc_edit::value::JsoncEntry;
 /// Import the key of such a pair.
 /// What:
 /// `JsoncKey` holds the key as the numbers JSON defines text by,
-/// two bytes each.
+/// which are also what a TS string consists of.
 /// JSON allows half of a pair there,
 /// which is no character and which a Rust text cannot hold.
 /// Why:
@@ -376,7 +376,7 @@ pub fn load_source(
         }
     };
     // How many places were used so far;
-    // the two lists of places are read along with the tree.
+    // the lists of places are read along with the tree.
     let mut value_cursor: usize = 0;
     let mut key_cursor: usize = 0;
     let root_result = convert_node(
@@ -483,7 +483,7 @@ fn convert_node(
             elements,
         } => {
             // The entries are read from first to last,
-            // because each one moves the two positions on.
+            // because each one moves the positions on.
             let mut children: Vec<JsonNode> = Vec::with_capacity(elements.len());
             for element in elements {
                 children.push(convert_node(

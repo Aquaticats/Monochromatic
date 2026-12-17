@@ -88,10 +88,10 @@ impl FormAst {
     /// A joined pattern is reported where the form was written.
     pub fn place(&self) -> &Place {
         // What:
-        // `|` joins the three forms into one case,
+        // `|` joins the forms into one case,
         // and `..` stands for the fields that are not needed.
         // Why:
-        // All three have a place,
+        // Every form has a place,
         // but Rust wants to see that for each of them.
         //
         // In TS you'd write (pseudocode):
@@ -178,7 +178,7 @@ pub enum ConditionAst {
 }
 
 /// What:
-/// A rewrite's two string forms.
+/// The pattern and the text of a rewrite.
 /// Why:
 /// `replace` is a pattern and `with` is a template with captures.
 #[derive(Clone, Debug, Eq, PartialEq)]

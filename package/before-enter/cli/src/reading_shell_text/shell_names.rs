@@ -1,5 +1,5 @@
 //! What:
-//! The three shells this program works for,
+//! The shells this program works for,
 //! and their names.
 //! Why:
 //! Every other file has to know which shell a line runs in,
@@ -33,7 +33,7 @@ pub enum Shell {
 /// What:
 /// Reads a shell name from the command line.
 /// Why:
-/// Only the three shells with a grammar are accepted.
+/// Only shells with a grammar are accepted.
 pub fn shell_from_name(name: &str) -> Option<Shell> {
     // What:
     // `match` gives the value of the first line whose left side fits,
@@ -66,7 +66,7 @@ pub fn shell_from_name(name: &str) -> Option<Shell> {
 pub fn shell_name(shell: Shell) -> &'static str {
     // What:
     // This `match` has no `_` line,
-    // because it names all three shells.
+    // because it names every shell.
     // `&'static str` is text that is part of the program itself.
     // Why:
     // When a fourth shell is added,

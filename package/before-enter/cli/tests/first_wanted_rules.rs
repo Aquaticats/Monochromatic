@@ -67,7 +67,7 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// bash,
 /// zsh or fish.
 /// Why:
-/// The owner uses these rules in all three.
+/// The owner uses these rules in every one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

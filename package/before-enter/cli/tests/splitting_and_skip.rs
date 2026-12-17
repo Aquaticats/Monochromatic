@@ -15,7 +15,7 @@ mod common;
 /// zsh or fish.
 /// Why:
 /// Finding commands in a line is different for each shell,
-/// so the tests go through all three.
+/// so the tests go through each of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

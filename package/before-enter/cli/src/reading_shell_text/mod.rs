@@ -29,7 +29,7 @@
 //! export * from './commands_in_a_line';
 //! ```
 
-/// The three shells,
+/// The shells,
 /// and how their names are read and written.
 pub mod shell_names;
 

@@ -75,7 +75,7 @@ pub fn parse_assignment(
     }
     let value: String = decode_shell_word(shell, &raw[equals + 1..]);
     // What:
-    // Two values in round brackets are a pair,
+    // Values in round brackets are given back together,
     // and `to_string` copies the lent name.
     // Why:
     // The pair is kept after the typed line is gone,

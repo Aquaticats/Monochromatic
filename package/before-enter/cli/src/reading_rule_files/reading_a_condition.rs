@@ -115,7 +115,7 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 use crate::reading_rule_files::rules_as_written::ConditionAst;
 
 /// What:
-/// A function that reads a string in any of its three forms.
+/// A function that reads a string in any of its forms.
 /// Why:
 /// A pattern may be written like any other string of a rule.
 ///
@@ -178,7 +178,7 @@ fn is_form_record(entries: &[EntryNode]) -> bool {
         // `any` is true when the small function says yes to one of the entries;
         // `|entry| ...` is like an arrow function.
         // Why:
-        // One of these two keys is enough to know that a string was meant,
+        // Either key is enough to know that a string was meant,
         // also when something else in it is wrong.
         //
         // In TS you'd write (pseudocode):
@@ -228,7 +228,7 @@ fn parse_condition_record(
         .iter()
         .filter(|entry| return matches!(entry.key.as_str(), "rule" | "env" | "all" | "any" | "not"))
         .count();
-    // Two conditions in one object would leave open whether both or only one has to be true.
+    // Several conditions in one object would leave open whether all of them have to be true.
     if primary_count != 1 {
         return Err(mistake_at(
             &node.place,
@@ -241,7 +241,7 @@ fn parse_condition_record(
     // `find` gives the first entry the small function says yes to,
     // or `None`.
     // Why:
-    // Exactly one of the five keys is there,
+    // Exactly one of these keys is there,
     // so these blocks exclude each other.
     //
     // In TS you'd write (pseudocode):
@@ -361,7 +361,7 @@ fn parse_condition_record(
             place: node.place.clone(),
         });
     }
-    // The count of the five keys makes this impossible,
+    // The count of the keys makes this impossible,
     // but Rust wants an answer for it.
     return Err(mistake_at(
         &node.place,
