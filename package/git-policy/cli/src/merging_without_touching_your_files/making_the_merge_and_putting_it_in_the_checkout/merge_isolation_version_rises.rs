@@ -49,7 +49,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ContentUnavailable, PlanError, TrackedMode, TrackedPath, WorkspaceContent } from 'monochromatic_dependent_version_bump_check/planning_version_bumps_of_dependents/dependent_version_content';
+/// import { ContentUnavailable, TrackedMode, TrackedPath, WorkspaceContent } from 'monochromatic_dependent_version_bump_check/planning_version_bumps_of_dependents/dependent_version_content';
 /// ```
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
@@ -125,6 +125,8 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateChange,
     CandidateRecord,
 };
+/// The tree listing record a version is built from.
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_tree_listings::TreeRecord;
 /// What:
 ///  The immutable candidate version.
 /// Why:
@@ -132,75 +134,9 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Candidate, CandidateVersion } from '../reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/one_candidate_version';
+/// import { CandidateVersion } from '../reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/one_candidate_version';
 /// ```
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
-/// What:
-///  The corrections a private index receives.
-/// Why:
-///  Each manifest bump is one whole-content correction.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Correction } from '../running_every_check_in_order/running_the_policies_at_one_point_and_deciding_the_outcome/content_offered_to_policies';
-/// ```
-use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
-/// What:
-///  The private-index writer shared with the commit path.
-/// Why:
-///  The correction staging writes blobs and entries without touching the real index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PrivateStage, stage_corrections } from '../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/private_index_stage';
-/// ```
-use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::private_index_stage::{
-    PrivateStage,
-    stage_corrections,
-};
-/// What:
-///  The scratch tree preparation and cleanup.
-/// Why:
-///  The temporary index lives under the repository's scratch folder and is removed after use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { prepare_commit_scratch } from '../waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_commit_scratch;
-/// What:
-///  The scratch cleanup bound and removal.
-/// Why:
-///  A failed or finished merge removes its own temporary index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SCRATCH_REMOVAL_CEILING, remove_within } from '../waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/scratch_entry_removal';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
-    SCRATCH_REMOVAL_CEILING,
-    remove_within,
-};
-/// What:
-///  The program's names for repository scratch.
-/// Why:
-///  The scratch tree is named with the program's commit-tree prefix.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SCRATCH_PLACES } from '../waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
-/// What:
-///  Random names.
-/// Why:
-///  A merge's scratch tree has a name no other command makes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { random_uuid } from '../waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/random_names';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// What:
 ///  The configuration loader and policy types.
 /// Why:
@@ -214,7 +150,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 /// What:
 ///  The typed policy identity and severity.
 /// Why:
-///  The merge reads whether the new policy runs.
+///  The merge reads whether the new policy and the dependent policy run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,26 +171,16 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// ```
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// What:
-///  Real Git types.
+///  The scratch tree and private index of one merge tree rewrite.
 /// Why:
-///  The reads and writes use the shared Git runner.
+///  Each rewrite stage writes corrections through the same private-index helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GitRequest } from '../waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/transaction_git_request_and_reply_types';
+/// import { TreeRewrite } from './merge_isolation_version_rises_tree';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
-/// What:
-///  The shared Git runner.
-/// Why:
-///  The private index starts from the merge tree and yields the rewritten tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { run_git } from '../running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git';
-/// ```
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-/// Borrowed paths and owned path buffers.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises_tree::TreeRewrite;
+/// Borrowed and owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
@@ -390,9 +316,7 @@ fn tracked_mode(mode: CandidateMode) -> TrackedMode {
 /// ```ts
 /// const versionRecords = (treeRecords) => treeRecords.map((entry) => ({ path: entry.path, mode: entry.mode, change: 'modified', object: entry.object }));
 /// ```
-fn version_records(
-    entries: &[crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_tree_listings::TreeRecord]
-) -> Vec<CandidateRecord> {
+fn version_records(entries: &[TreeRecord]) -> Vec<CandidateRecord> {
     let mut records: Vec<CandidateRecord> = Vec::with_capacity(entries.len());
     for entry in entries {
         records.push(CandidateRecord {
@@ -444,7 +368,7 @@ fn changed_paths(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function workspaceFor({ session, tree, baseCommit }) { const store = CandidateStore.new(...); ... }
+/// function workspaceFor(store, tree, baseCommit) { ... }
 /// ```
 fn workspace_for(
     store: &mut CandidateStore,
@@ -456,107 +380,13 @@ fn workspace_for(
         Err(error) => return Err(error.message.clone()),
     };
     let candidate: Rc<CandidateVersion> = store.derived_version(candidate_records);
-    let base_records: Vec<crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_tree_listings::TreeRecord> = match store.commit_tree_records(base_commit) {
+    let base_records: Vec<TreeRecord> = match store.commit_tree_records(base_commit) {
         Ok(found) => found,
         Err(error) => return Err(error.message.clone()),
     };
     let base: Rc<CandidateVersion> =
         store.derived_version(version_records(base_records.as_slice()));
     return Ok((candidate, base));
-}
-
-/// What:
-///  The correction a manifest bump writes into the merge tree.
-/// Why:
-///  The merge tree is rewritten through the private index with whole manifest bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const correctionOf = (bump) => ({ path: bump.path, mode: bump.mode, before: bump.original, after: bump.replacement });
-/// ```
-fn correction_of(bump: &ManifestBump) -> Option<Correction> {
-    let mode: CandidateMode = match bump.mode {
-        TrackedMode::Regular => CandidateMode::Regular,
-        TrackedMode::Executable => CandidateMode::Executable,
-        TrackedMode::Symlink | TrackedMode::Submodule => return None,
-    };
-    return Some(Correction {
-        path: bump.path.clone(),
-        mode,
-        before: Rc::from(bump.original.as_slice()),
-        after: Rc::from(bump.replacement.as_slice()),
-    });
-}
-
-/// What:
-///  Run one private-index Git command and return its stdout.
-/// Why:
-///  The temporary index is read and written with Git's own plumbing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function privateGit(session, index, args, input): Promise<Buffer>;
-/// ```
-fn private_git(
-    session: &Session,
-    index: &Path,
-    arguments: &[&str],
-    input: Option<Vec<u8>>,
-) -> Result<Vec<u8>, String> {
-    let mut request: GitRequest = GitRequest::new(Path::new("."), arguments);
-    request.index = Some(index.to_path_buf());
-    request.input = input;
-    let output = match run_git(&session.context, &request) {
-        Ok(found) => found,
-        Err(error) => return Err(format!("starting git {}: {error}", arguments.join(" "))),
-    };
-    if !output.succeeded() {
-        return Err(format!(
-            "git {} failed: {}",
-            arguments.join(" "),
-            output.error_text()
-        ));
-    }
-    return Ok(output.stdout);
-}
-
-/// What:
-///  Apply one stage's corrections to the private index and answer its tree.
-/// Why:
-///  The merge's merge-tree tree is replaced only in the manifests a plan raised.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function writeTreeWith(session, index, bumps): Promise<string>;
-/// ```
-fn write_tree_with(
-    session: &Session,
-    index: &Path,
-    bumps: &[ManifestBump],
-) -> Result<String, String> {
-    let mut corrections: Vec<Correction> = Vec::new();
-    for bump in bumps {
-        if let Some(correction) = correction_of(bump) {
-            corrections.push(correction);
-        }
-    }
-    if !corrections.is_empty() {
-        let stage: PrivateStage<'_> = PrivateStage {
-            context: &session.context,
-            cwd: Path::new("."),
-            index,
-            object_directory: None,
-        };
-        if let Err(message) = stage_corrections(&stage, corrections.as_slice()) {
-            return Err(message);
-        }
-    }
-    let output: Vec<u8> = private_git(session, index, &["write-tree"], None)?;
-    let tree: String = String::from_utf8_lossy(output.as_slice()).trim().to_owned();
-    if tree.is_empty() {
-        return Err(String::from("git write-tree printed no tree"));
-    }
-    return Ok(tree);
 }
 
 /// What:
@@ -606,7 +436,7 @@ fn checkout_is_main(git_dir: &Path) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function raise_changed_versions_on_merge({ session, root, gitDir, commonDir, head, tree }): Promise<string>;
+/// async function raise_changed_versions_on_merge({ session, root, gitDir, commonDir, head, tree, touched }): Promise<string>;
 /// ```
 pub(crate) fn raise_changed_versions_on_merge(
     session: &Session,
@@ -649,96 +479,78 @@ pub(crate) fn raise_changed_versions_on_merge(
     let Some(tree_oid) = parse_object_id(tree.as_bytes()) else {
         return Err(format!("the merge tree {tree} is not an object name"));
     };
-    let unique: String = random_uuid().unwrap_or_default();
-    let scratch_name: String = format!(
-        "{}-version-rise-{unique}",
-        SCRATCH_PLACES.commit_tree_prefix
-    );
-    let scratch: PathBuf = match prepare_commit_scratch(
-        common_dir,
-        git_dir,
-        scratch_name.as_str(),
-        SCRATCH_REMOVAL_CEILING,
-        SCRATCH_PLACES,
-    ) {
+    let rewrite: TreeRewrite = match TreeRewrite::begin(session, common_dir, git_dir) {
         Ok(found) => found,
-        Err(error) => return Err(format!("preparing a merge scratch tree failed: {error}")),
+        Err(message) => return Err(message),
     };
-    let index: PathBuf = scratch.join("version-rise.index");
-    let result: Result<String, String> = (|| {
-        private_git(session, index.as_path(), &["read-tree", tree], None)?;
-        let mut store: CandidateStore = CandidateStore::new(
-            session.context.real_git.as_path(),
-            session.context.global_prefix.as_slice(),
-            session.context.overlay.as_slice(),
-        );
-        let (candidate, base): (Rc<CandidateVersion>, Rc<CandidateVersion>) =
-            workspace_for(&mut store, &tree_oid, &base_commit)?;
-        let mut paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
-        for path in touched {
-            if !paths.iter().any(|known: &Vec<u8>| return known == path) {
-                paths.push(path.clone());
+    rewrite.start(tree)?;
+    let mut store: CandidateStore = CandidateStore::new(
+        session.context.real_git.as_path(),
+        session.context.global_prefix.as_slice(),
+        session.context.overlay.as_slice(),
+    );
+    let (candidate, base): (Rc<CandidateVersion>, Rc<CandidateVersion>) =
+        workspace_for(&mut store, &tree_oid, &base_commit)?;
+    let mut paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
+    for path in touched {
+        if !paths.iter().any(|known: &Vec<u8>| return known == path) {
+            paths.push(path.clone());
+        }
+    }
+    if !touches_package(paths.as_slice()) {
+        return Ok(String::from(tree));
+    }
+    let mut workspace: MergeWorkspace<'_> = MergeWorkspace {
+        store: &mut store,
+        candidate: Rc::clone(&candidate),
+        base: Rc::clone(&base),
+    };
+    let direct: ChangedPackagePlanOutcome =
+        match plan_changed_package_bumps(&mut workspace, paths.as_slice()) {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(plan_error_message_for(
+                    CHANGED_PACKAGE_VERSION_POLICY_NAME,
+                    &error,
+                ));
             }
+        };
+    let direct_bumps: Vec<ManifestBump> = match direct {
+        ChangedPackagePlanOutcome::Unsupported(unsupported) => {
+            return Err(unsupported_message(&unsupported));
         }
-        if !touches_package(paths.as_slice()) {
-            return Ok(String::from(tree));
+        ChangedPackagePlanOutcome::Planned(plan) => plan.bumps,
+    };
+    let tree_after_direct: String = rewrite.write_tree_with(direct_bumps.as_slice())?;
+    if !dependent_enabled {
+        return Ok(tree_after_direct);
+    }
+    let Some(tree_after_direct_oid) = parse_object_id(tree_after_direct.as_bytes()) else {
+        return Err(String::from("git write-tree printed a malformed tree name"));
+    };
+    let mut dependent_store: CandidateStore = CandidateStore::new(
+        session.context.real_git.as_path(),
+        session.context.global_prefix.as_slice(),
+        session.context.overlay.as_slice(),
+    );
+    let (dependent_candidate, dependent_base): (Rc<CandidateVersion>, Rc<CandidateVersion>) =
+        workspace_for(&mut dependent_store, &tree_after_direct_oid, &base_commit)?;
+    let mut dependent_workspace: MergeWorkspace<'_> = MergeWorkspace {
+        store: &mut dependent_store,
+        candidate: Rc::clone(&dependent_candidate),
+        base: Rc::clone(&dependent_base),
+    };
+    let dependent_bumps: Vec<ManifestBump> = match plan_workspace_bumps(&mut dependent_workspace) {
+        Ok(PlanOutcome::Planned(plan)) => plan.bumps,
+        Ok(PlanOutcome::Unsupported(unsupported)) => {
+            return Err(unsupported_message(&unsupported));
         }
-        let mut workspace: MergeWorkspace<'_> = MergeWorkspace {
-            store: &mut store,
-            candidate: Rc::clone(&candidate),
-            base: Rc::clone(&base),
-        };
-        let direct: ChangedPackagePlanOutcome =
-            match plan_changed_package_bumps(&mut workspace, paths.as_slice()) {
-                Ok(found) => found,
-                Err(error) => {
-                    return Err(plan_error_message_for(
-                        CHANGED_PACKAGE_VERSION_POLICY_NAME,
-                        &error,
-                    ));
-                }
-            };
-        let direct_bumps: Vec<ManifestBump> = match direct {
-            ChangedPackagePlanOutcome::Unsupported(unsupported) => {
-                return Err(unsupported_message(&unsupported));
-            }
-            ChangedPackagePlanOutcome::Planned(plan) => plan.bumps,
-        };
-        let tree_after_direct: String =
-            write_tree_with(session, index.as_path(), direct_bumps.as_slice())?;
-        if !dependent_enabled {
-            return Ok(tree_after_direct);
+        Err(error) => {
+            return Err(plan_error_message_for(
+                CHANGED_PACKAGE_VERSION_POLICY_NAME,
+                &error,
+            ));
         }
-        let Some(tree_after_direct_oid) = parse_object_id(tree_after_direct.as_bytes()) else {
-            return Err(String::from("git write-tree printed a malformed tree name"));
-        };
-        let mut dependent_store: CandidateStore = CandidateStore::new(
-            session.context.real_git.as_path(),
-            session.context.global_prefix.as_slice(),
-            session.context.overlay.as_slice(),
-        );
-        let (dependent_candidate, dependent_base): (Rc<CandidateVersion>, Rc<CandidateVersion>) =
-            workspace_for(&mut dependent_store, &tree_after_direct_oid, &base_commit)?;
-        let mut dependent_workspace: MergeWorkspace<'_> = MergeWorkspace {
-            store: &mut dependent_store,
-            candidate: Rc::clone(&dependent_candidate),
-            base: Rc::clone(&dependent_base),
-        };
-        let dependent_bumps: Vec<ManifestBump> =
-            match plan_workspace_bumps(&mut dependent_workspace) {
-                Ok(PlanOutcome::Planned(plan)) => plan.bumps,
-                Ok(PlanOutcome::Unsupported(unsupported)) => {
-                    return Err(unsupported_message(&unsupported));
-                }
-                Err(error) => {
-                    return Err(plan_error_message_for(
-                        CHANGED_PACKAGE_VERSION_POLICY_NAME,
-                        &error,
-                    ));
-                }
-            };
-        return write_tree_with(session, index.as_path(), dependent_bumps.as_slice());
-    })();
-    let _ = remove_within(scratch.as_path(), SCRATCH_REMOVAL_CEILING);
-    return result;
+    };
+    return rewrite.write_tree_with(dependent_bumps.as_slice());
 }
