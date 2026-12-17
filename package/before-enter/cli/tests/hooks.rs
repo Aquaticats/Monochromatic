@@ -1,0 +1,717 @@
+//! What:
+//! The shell hooks proven in real bash, zsh and fish through a pseudo-terminal.
+//! Why:
+//! The design lists every behavior a hook author and a person depend on;
+//! each case drives a real shell with a disposable home and counts files a command created.
+
+mod common;
+
+use std::fs;
+use std::path::Path;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use before_enter::shell::Shell;
+
+use crate::common::hooks::Session;
+use crate::common::hooks::before_enter_binary;
+use crate::common::hooks::function_line;
+use crate::common::hooks::shell_path;
+use crate::common::hooks::skip_message;
+
+/// The three shells the hooks cover.
+fn all_shells() -> [Shell; 3] {
+    return [Shell::Bash, Shell::Zsh, Shell::Fish];
+}
+
+/// Returns true and prints the skip reason when a shell is missing.
+fn shell_ready(
+    shell: Shell,
+    case: &str,
+) -> bool {
+    if shell_path(shell).is_some() {
+        return true;
+    }
+    println!("{}", skip_message(shell, case));
+    return false;
+}
+
+/// A function definition that appends one line to a file under the home.
+fn append_function(
+    shell: Shell,
+    name: &str,
+    file: &str,
+) -> String {
+    return function_line(
+        shell,
+        name,
+        &format!("printf 'ran\\n' >> \"$HOME/{file}\""),
+    );
+}
+
+/// Counts the lines of a file, treating a missing file as empty.
+fn line_count(path: &Path) -> usize {
+    return fs::read_to_string(path)
+        .map(|text| return text.lines().count())
+        .unwrap_or(0);
+}
+
+/// Reads a file as text, treating a missing file as empty.
+fn file_text(path: &Path) -> String {
+    return fs::read_to_string(path).unwrap_or_default();
+}
+
+/// Waits until a start command completes and a file holds the expected line count.
+fn wait_for_lines(
+    session: &mut Session,
+    path: &Path,
+    expected: usize,
+) {
+    let mut waited: usize = 0;
+    while line_count(path) < expected && waited < 150 {
+        session.wait_quiet(Duration::from_millis(20));
+        waited += 1;
+    }
+}
+
+#[test]
+fn a_line_runs_exactly_once() {
+    for shell in all_shells() {
+        if !shell_ready(shell, "a_line_runs_exactly_once") {
+            continue;
+        }
+        let extra: Vec<String> = vec![append_function(shell, "counted", "counted.log")];
+        let mut session = Session::start(shell, &[], &extra);
+        let log_path: PathBuf = session.home().join("counted.log");
+        session.type_line("counted");
+        assert!(
+            session.wait_for_file(&log_path, Duration::from_secs(3)),
+            "shell {shell:?} did not run the line: {}",
+            session.output()
+        );
+        wait_for_lines(&mut session, &log_path, 1);
+        assert_eq!(line_count(&log_path), 1, "shell {shell:?}");
+    }
+}
+
+#[test]
+fn a_held_line_does_not_run_until_second_enter() {
+    let rules = r#"{"rules":[{"name":"hold-counted","when":"^counted(?:\\s|$)","warn":"held line","hold":true}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "a_held_line_does_not_run_until_second_enter") {
+            continue;
+        }
+        let extra: Vec<String> = vec![append_function(shell, "counted", "counted.log")];
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let log: PathBuf = session.home().join("counted.log");
+        session.type_line("counted");
+        assert!(
+            !log.exists(),
+            "shell {shell:?} ran a held line: {}",
+            session.output()
+        );
+        assert!(
+            session.output().contains("hold-counted"),
+            "shell {shell:?} did not warn: {}",
+            session.output()
+        );
+        session.write_text("\r");
+        assert!(
+            session.wait_for_file(&log, Duration::from_secs(3)),
+            "shell {shell:?} second Enter did not run: {}",
+            session.output()
+        );
+        assert_eq!(line_count(&log), 1, "shell {shell:?}");
+        session.type_line("counted");
+        assert_eq!(
+            line_count(&log),
+            1,
+            "shell {shell:?} later prompt did not check again: {}",
+            session.output()
+        );
+        session.write_text("\r");
+        wait_for_lines(&mut session, &log, 2);
+        assert_eq!(line_count(&log), 2, "shell {shell:?}");
+    }
+}
+
+#[test]
+fn a_clash_between_parallel_rules_holds_the_line() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"clash-one","when":"^counted(?:\\s|$)","rewrite":{"replace":"^counted","with":"counted-one"}},{"name":"clash-two","when":"^counted(?:\\s|$)","rewrite":{"replace":"^counted","with":"counted-two"}}]}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "a_clash_between_parallel_rules_holds_the_line") {
+            continue;
+        }
+        let extra: Vec<String> = vec![
+            append_function(shell, "counted", "counted.log"),
+            append_function(shell, "counted-one", "one.log"),
+            append_function(shell, "counted-two", "two.log"),
+        ];
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let log: PathBuf = session.home().join("counted.log");
+        session.type_line("counted");
+        assert!(
+            !log.exists(),
+            "shell {shell:?} ran a clashing line: {}",
+            session.output()
+        );
+        assert!(
+            session.output().contains("clash-one") && session.output().contains("clash-two"),
+            "shell {shell:?} did not name both rules: {}",
+            session.output()
+        );
+        session.write_text("\r");
+        assert!(
+            session.wait_for_file(&log, Duration::from_secs(3)),
+            "shell {shell:?} second Enter did not run: {}",
+            session.output()
+        );
+        assert_eq!(line_count(&log), 1, "shell {shell:?}");
+        assert!(!session.home().join("one.log").exists());
+        assert!(!session.home().join("two.log").exists());
+    }
+}
+
+#[test]
+fn a_rewritten_line_replaces_the_typed_one() {
+    let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "a_rewritten_line_replaces_the_typed_one") {
+            continue;
+        }
+        let extra: Vec<String> = vec![
+            append_function(shell, "typed", "typed.log"),
+            append_function(shell, "rewritten", "rewritten.log"),
+        ];
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let rewritten_log: PathBuf = session.home().join("rewritten.log");
+        let typed_log: PathBuf = session.home().join("typed.log");
+        session.type_line("typed");
+        assert!(
+            session.wait_for_file(&rewritten_log, Duration::from_secs(3)),
+            "shell {shell:?} did not rewrite: {}",
+            session.output()
+        );
+        assert!(!typed_log.exists(), "shell {shell:?} ran the typed line");
+    }
+}
+
+#[test]
+fn history_holds_one_copy_of_the_rewritten_line() {
+    let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "history_holds_one_copy_of_the_rewritten_line") {
+            continue;
+        }
+        let extra: Vec<String> = vec![
+            append_function(shell, "typed", "typed.log"),
+            append_function(shell, "rewritten", "rewritten.log"),
+        ];
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let rewritten_log: PathBuf = session.home().join("rewritten.log");
+        session.type_line("typed");
+        assert!(session.wait_for_file(&rewritten_log, Duration::from_secs(3)));
+        match shell {
+            Shell::Bash => session.type_line("history -w"),
+            Shell::Zsh => session.type_line("fc -W"),
+            Shell::Fish => session.type_line("history save"),
+        }
+        let history: PathBuf = session.history_file();
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while !history.exists() && std::time::Instant::now() < deadline {
+            session.wait_quiet(Duration::from_millis(20));
+        }
+        let text: String = file_text(&history);
+        let (rewritten_count, typed_count): (usize, usize) = match shell {
+            Shell::Fish => (
+                text.lines()
+                    .filter(|line| return line.trim() == "- cmd: rewritten")
+                    .count(),
+                text.lines()
+                    .filter(|line| return line.trim() == "- cmd: typed")
+                    .count(),
+            ),
+            Shell::Bash | Shell::Zsh => (
+                text.lines()
+                    .filter(|line| return line.trim_end() == "rewritten")
+                    .count(),
+                text.lines()
+                    .filter(|line| return line.trim_end() == "typed")
+                    .count(),
+            ),
+        };
+        assert_eq!(
+            rewritten_count, 1,
+            "shell {shell:?} history {text:?}"
+        );
+        assert_eq!(typed_count, 0, "shell {shell:?} history {text:?}");
+    }
+}
+
+#[test]
+fn up_arrow_line_is_checked_in_each_shell() {
+    let rules = r#"{"rules":[{"name":"origin-to-recalled","when":"^origin(?:\\s|$)","rewrite":{"replace":"^origin","with":"recalled"}}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "up_arrow_line_is_checked_in_each_shell") {
+            continue;
+        }
+        let extra: Vec<String> = vec![
+            append_function(shell, "origin", "origin.log"),
+            append_function(shell, "recalled", "recalled.log"),
+        ];
+        let mut session = Session::start_prepared(
+            shell,
+            &[("rules.jsonc", rules)],
+            &extra,
+            |home| {
+                if shell == Shell::Fish {
+                    let folder: PathBuf = home.join("data").join("fish");
+                    fs::create_dir_all(&folder).expect("make fish history folder");
+                    fs::write(
+                        folder.join("fish_history"),
+                        "- cmd: origin\n  when: 1700000000\n",
+                    )
+                    .expect("seed fish history");
+                }
+            },
+        );
+        match shell {
+            Shell::Bash => session.type_line("history -s origin"),
+            Shell::Zsh => session.type_line("print -s origin"),
+            Shell::Fish => {}
+        }
+        session.write_text("\x1b[A");
+        session.wait_quiet(Duration::from_millis(100));
+        session.write_text("\r");
+        let recalled_log: PathBuf = session.home().join("recalled.log");
+        assert!(
+            session.wait_for_file(&recalled_log, Duration::from_secs(3)),
+            "shell {shell:?} up-arrow line was not checked: {}",
+            session.output()
+        );
+        assert!(
+            !session.home().join("origin.log").exists(),
+            "shell {shell:?} ran the recalled line unchecked"
+        );
+    }
+}
+
+#[test]
+fn an_unfinished_command_is_checked_and_runs() {
+    let rules = r#"{"rules":[{"name":"marker-to-touch","when":"^marker(?:\\s|$)","rewrite":{"replace":"^marker","with":"touch touched"}}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "an_unfinished_command_is_checked_and_runs") {
+            continue;
+        }
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &[]);
+        let touched: PathBuf = session.home().join("touched");
+        match shell {
+            Shell::Bash | Shell::Zsh => {
+                session.type_line("if true; then");
+                session.type_line("marker");
+                session.type_line("fi");
+            }
+            Shell::Fish => {
+                session.type_line("if true");
+                session.type_line("marker");
+                session.type_line("end");
+            }
+        }
+        assert!(
+            session.wait_for_file(&touched, Duration::from_secs(3)),
+            "shell {shell:?} unfinished command was not checked: {}",
+            session.output()
+        );
+    }
+}
+
+#[test]
+fn a_here_document_body_is_not_checked_and_runs() {
+    let rules = r#"{"rules":[{"name":"body-to-touch","when":"^body(?:\\s|$)","rewrite":{"replace":"^body","with":"touch body-touched"}}]}"#;
+    for shell in [Shell::Bash, Shell::Zsh] {
+        if !shell_ready(shell, "a_here_document_body_is_not_checked_and_runs") {
+            continue;
+        }
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &[]);
+        let heredoc: PathBuf = session.home().join("heredoc-file");
+        session.type_line("cat > heredoc-file <<EOF");
+        session.type_line("body");
+        session.type_line("EOF");
+        assert!(
+            session.wait_for_file(&heredoc, Duration::from_secs(3)),
+            "shell {shell:?} here-document did not run: {}",
+            session.output()
+        );
+        assert_eq!(file_text(&heredoc), "body\n", "shell {shell:?}");
+        assert!(!session.home().join("body-touched").exists());
+    }
+    println!("skipping fish here-document case: fish has no here-document syntax");
+}
+
+#[test]
+fn an_answer_at_a_prompt_is_never_checked() {
+    let rules = r#"{"rules":[{"name":"answer-marker","when":"^marker(?:\\s|$)","rewrite":{"replace":"^marker","with":"rewritten-answer"}}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "an_answer_at_a_prompt_is_never_checked") {
+            continue;
+        }
+        let extra: Vec<String> = match shell {
+            Shell::Fish => vec![String::from("set -g ASK_PROMPT 'ASK> '")],
+            Shell::Bash | Shell::Zsh => vec![String::from("ASK_PROMPT='ASK> '")],
+        };
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let answer_file: PathBuf = session.home().join("answer-file");
+        let offset: usize = session.output_len();
+        let command: &str = match shell {
+            Shell::Bash => {
+                "read -e -p \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
+            }
+            Shell::Zsh => {
+                "answer=; vared -p \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
+            }
+            Shell::Fish => {
+                "read -P \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
+            }
+        };
+        session.write_text(&format!("{command}\r"));
+        assert!(
+            session.wait_for_output_after(offset, "ASK> ", Duration::from_secs(3)),
+            "shell {shell:?} did not ask for an answer: {}",
+            session.output()
+        );
+        session.write_text("marker\r");
+        assert!(
+            session.wait_for_file(&answer_file, Duration::from_secs(3)),
+            "shell {shell:?} did not write the answer: {}",
+            session.output()
+        );
+        assert_eq!(file_text(&answer_file), "marker", "shell {shell:?}");
+    }
+}
+
+#[test]
+fn ctrl_c_while_a_check_runs_never_runs_the_line() {
+    for shell in all_shells() {
+        if !shell_ready(shell, "ctrl_c_while_a_check_runs_never_runs_the_line") {
+            continue;
+        }
+        let mut session = Session::start(shell, &[], &[]);
+        let started: PathBuf = session.home().join("check-started");
+        let script: String = format!(
+            "#!/bin/sh\nprintf started > \"$HOME/check-started\"\nsleep 5\nexec '{}' \"$@\"\n",
+            before_enter_binary().display()
+        );
+        session.replace_program(&script);
+        session.write_text("touch ctrl-c-file\r");
+        assert!(
+            session.wait_for_file(&started, Duration::from_secs(2)),
+            "shell {shell:?} check did not start: {}",
+            session.output()
+        );
+        session.write_text("\x03");
+        session.wait_quiet(Duration::from_millis(500));
+        assert!(
+            !session.home().join("ctrl-c-file").exists(),
+            "shell {shell:?} Ctrl+C ran the line: {}",
+            session.output()
+        );
+        session.restore_program();
+        session.write_text("\x15");
+        session.write_text("\x03");
+        session.wait_quiet(Duration::from_millis(200));
+        let alive: PathBuf = session.home().join("alive-file");
+        session.write_text("touch alive-file\r");
+        assert!(
+            session.wait_for_file(&alive, Duration::from_secs(3)),
+            "shell {shell:?} was not usable after Ctrl+C: {}",
+            session.output()
+        );
+    }
+}
+
+#[test]
+fn a_broken_rule_file_lets_the_line_run() {
+    for shell in all_shells() {
+        if !shell_ready(shell, "a_broken_rule_file_lets_the_line_run") {
+            continue;
+        }
+        let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
+        let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
+        let log: PathBuf = session.home().join("ran.log");
+        session.type_line("ran");
+        assert!(
+            session.wait_for_file(&log, Duration::from_secs(3)),
+            "shell {shell:?} line did not run with a broken rule file: {}",
+            session.output()
+        );
+        assert_eq!(line_count(&log), 1, "shell {shell:?}");
+        assert!(
+            session.output().contains("not valid .jsonc"),
+            "shell {shell:?} did not report the broken file: {}",
+            session.output()
+        );
+    }
+}
+
+#[test]
+fn a_missing_program_is_reported_once_per_session_and_the_line_runs() {
+    for shell in all_shells() {
+        if !shell_ready(
+            shell,
+            "a_missing_program_is_reported_once_per_session_and_the_line_runs",
+        ) {
+            continue;
+        }
+        let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
+        let mut session = Session::start(shell, &[], &extra);
+        let log: PathBuf = session.home().join("ran.log");
+        session.remove_program();
+        session.type_line("ran");
+        assert!(session.wait_for_file(&log, Duration::from_secs(3)));
+        session.type_line("ran");
+        assert_eq!(line_count(&log), 2, "shell {shell:?}");
+        assert_eq!(
+            session.count_output("before-enter: command not found"),
+            1,
+            "shell {shell:?} reported a missing program more than once: {}",
+            session.output()
+        );
+        session.restore_program();
+        session.restart();
+        session.remove_program();
+        session.type_line("ran");
+        assert_eq!(line_count(&log), 3, "shell {shell:?}");
+        assert_eq!(
+            session.count_output("before-enter: command not found"),
+            1,
+            "shell {shell:?} new session did not report a missing program once: {}",
+            session.output()
+        );
+    }
+}
+
+#[test]
+fn a_failing_program_lets_the_line_run() {
+    for shell in all_shells() {
+        if !shell_ready(shell, "a_failing_program_lets_the_line_run") {
+            continue;
+        }
+        let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
+        let mut session = Session::start(shell, &[], &extra);
+        let log: PathBuf = session.home().join("ran.log");
+        session.replace_program("#!/bin/sh\nprintf 'fail-test' >&2\nexit 1\n");
+        session.type_line("ran");
+        assert!(
+            session.wait_for_file(&log, Duration::from_secs(3)),
+            "shell {shell:?} line did not run when the program failed: {}",
+            session.output()
+        );
+        assert_eq!(line_count(&log), 1, "shell {shell:?}");
+        session.replace_program("#!/bin/sh\nprintf 'garbage\\n'\nexit 0\n");
+        session.type_line("ran");
+        wait_for_lines(&mut session, &log, 2);
+        assert_eq!(
+            line_count(&log),
+            2,
+            "shell {shell:?} line did not run on malformed output: {}",
+            session.output()
+        );
+    }
+}
+
+#[test]
+fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
+    for shell in all_shells() {
+        if !shell_ready(
+            shell,
+            "a_mistake_is_reported_once_per_session_and_again_when_a_file_changes",
+        ) {
+            continue;
+        }
+        let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
+        let mut session =
+            Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
+        session.type_line("ran SECRET-TOKEN");
+        assert!(session.wait_for_file(&session.home().join("ran.log"), Duration::from_secs(3)));
+        assert_eq!(session.count_output("not valid .jsonc"), 1, "shell {shell:?}");
+        session.type_line("ran SECRET-TOKEN");
+        assert_eq!(
+            session.count_output("not valid .jsonc"),
+            1,
+            "shell {shell:?} repeated a mistake in one session: {}",
+            session.output()
+        );
+        let state: PathBuf = session.state_file();
+        let state_text: String = file_text(&state);
+        assert!(
+            !state_text.contains("SECRET-TOKEN"),
+            "shell {shell:?} stored the typed line"
+        );
+        session.restart();
+        session.type_line("ran SECRET-TOKEN");
+        assert_eq!(
+            session.count_output("not valid .jsonc"),
+            1,
+            "shell {shell:?} new session did not report the mistake: {}",
+            session.output()
+        );
+        session.write_rule("broken.jsonc", "{different bad");
+        session.type_line("ran SECRET-TOKEN");
+        assert_eq!(
+            session.count_output("not valid .jsonc"),
+            2,
+            "shell {shell:?} changed file did not report again: {}",
+            session.output()
+        );
+        let state_dir: PathBuf = session
+            .home()
+            .join("state")
+            .join("monochromatic-dev")
+            .join("before-enter");
+        let entries: usize = fs::read_dir(&state_dir)
+            .expect("read state dir")
+            .filter_map(|entry| return entry.ok())
+            .count();
+        assert_eq!(entries, 1, "shell {shell:?} state grew with sessions");
+        let state_after: String = file_text(&state);
+        assert!(!state_after.contains("SECRET-TOKEN"));
+    }
+}
+
+#[test]
+fn the_skip_variable_skips_rules() {
+    let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(shell, "the_skip_variable_skips_rules") {
+            continue;
+        }
+        let extra: Vec<String> = vec![
+            append_function(shell, "typed", "skip.log"),
+            function_line(
+                shell,
+                "rewritten",
+                "printf 'rewritten\\n' >> \"$HOME/skip.log\"",
+            ),
+        ];
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let log: PathBuf = session.home().join("skip.log");
+        session.type_line("BEFORE_ENTER=off typed");
+        assert!(session.wait_for_file(&log, Duration::from_secs(3)));
+        assert_eq!(file_text(&log), "ran\n", "shell {shell:?}");
+        match shell {
+            Shell::Bash | Shell::Zsh => session.type_line("export BEFORE_ENTER=off"),
+            Shell::Fish => session.type_line("set -gx BEFORE_ENTER off"),
+        }
+        session.type_line("typed");
+        assert_eq!(
+            file_text(&log),
+            "ran\nran\n",
+            "shell {shell:?} exported skip did not skip: {}",
+            session.output()
+        );
+        match shell {
+            Shell::Bash | Shell::Zsh => session.type_line("unset BEFORE_ENTER"),
+            Shell::Fish => session.type_line("set -e BEFORE_ENTER"),
+        }
+        session.type_line("typed");
+        assert_eq!(
+            file_text(&log),
+            "ran\nran\nrewritten\n",
+            "shell {shell:?} rewrite after unset did not act: {}",
+            session.output()
+        );
+    }
+}
+
+#[test]
+fn existing_prompt_hooks_widgets_and_bindings_still_work() {
+    for shell in all_shells() {
+        if !shell_ready(shell, "existing_prompt_hooks_widgets_and_bindings_still_work") {
+            continue;
+        }
+        let extra: Vec<String> = match shell {
+            Shell::Bash => vec![
+                String::from(
+                    "__test_prompt_hook() { printf 'prompt\\n' >> \"$HOME/prompt-log\"; }",
+                ),
+                String::from("PROMPT_COMMAND='__test_prompt_hook'"),
+                String::from("PS0='$(printf \"ps0\\n\" >> \"$HOME/ps0-log\")'"),
+                String::from("bind '\"\\C-x\": accept-line'"),
+                String::from("bind '\"\\C-m\": \"\\C-x\"'"),
+                append_function(shell, "counted", "counted.log"),
+            ],
+            Shell::Zsh => vec![
+                String::from(
+                    "__test_old_accept() { printf 'old\\n' >> \"$HOME/old-accept-log\"; zle .accept-line; }",
+                ),
+                String::from("zle -N accept-line __test_old_accept"),
+                String::from(
+                    "__test_precmd() { printf 'precmd\\n' >> \"$HOME/precmd-log\"; }",
+                ),
+                String::from("precmd_functions+=(__test_precmd)"),
+                append_function(shell, "counted", "counted.log"),
+            ],
+            Shell::Fish => vec![
+                String::from(
+                    "function __test_old_enter\n  printf 'old\\n' >> \"$HOME/old-enter-log\"\n  commandline -f execute\nend",
+                ),
+                String::from("bind enter __test_old_enter"),
+                append_function(shell, "counted", "counted.log"),
+            ],
+        };
+        let mut session = Session::start(shell, &[], &extra);
+        let counted_log: PathBuf = session.home().join("counted.log");
+        session.type_line("counted");
+        assert!(
+            session.wait_for_file(&counted_log, Duration::from_secs(3)),
+            "shell {shell:?} did not run with existing hooks: {}",
+            session.output()
+        );
+        match shell {
+            Shell::Bash => {
+                assert!(
+                    session.home().join("prompt-log").exists(),
+                    "PROMPT_COMMAND was lost: {}",
+                    session.output()
+                );
+                assert!(
+                    session.home().join("ps0-log").exists(),
+                    "PS0 was lost: {}",
+                    session.output()
+                );
+            }
+            Shell::Zsh => {
+                assert!(
+                    session.home().join("old-accept-log").exists(),
+                    "earlier accept-line widget was lost: {}",
+                    session.output()
+                );
+                assert!(
+                    session.home().join("precmd-log").exists(),
+                    "earlier precmd hook was lost: {}",
+                    session.output()
+                );
+            }
+            Shell::Fish => {
+                assert!(
+                    session.home().join("old-enter-log").exists(),
+                    "earlier Enter binding was lost: {}",
+                    session.output()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn fish_startup_terminal_questions_are_answered() {
+    if !shell_ready(Shell::Fish, "fish_startup_terminal_questions_are_answered") {
+        return;
+    }
+    let session = Session::start(Shell::Fish, &[], &[]);
+    assert!(
+        session.answered_queries > 0,
+        "fish asked no terminal questions or none were answered; output: {}",
+        session.output()
+    );
+}

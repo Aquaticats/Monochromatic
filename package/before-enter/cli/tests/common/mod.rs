@@ -7,6 +7,9 @@
 //! No test may write under `/tmp`;
 //! every rule fixture and CLI run gets a disposable home.
 
+/// The real-shell pseudo-terminal test driver.
+pub mod hooks;
+
 use std::fs;
 use std::io::Write;
 use std::path::Path;
