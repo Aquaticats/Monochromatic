@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -211,6 +212,14 @@ class DeckHeadingWiringTest {
         }
     }
 
+    /** Compare both edges so the test covers a top-anchored host as well as a bottom-anchored deck. */
+    private fun verticalSpan(): Pair<Float, Float> {
+        val first = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot
+        val last = compose.onAllNodes(hasContentDescription("Shuffle all folders"), useUnmergedTree = true)
+            .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }.boundsInRoot
+        return first.top to last.bottom
+    }
+
     /** Browsing names with different scripts must not move the library's lower edge or the deck. */
     @Test
     fun browsingBetweenLatinAndJapaneseKeepsTheDeckStill() {
@@ -221,10 +230,10 @@ class DeckHeadingWiringTest {
                 mode.value = selected
                 browsing.value = FOLDER
                 compose.waitForIdle()
-                val latin = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot
+                val latin = verticalSpan()
                 browsing.value = CJK
                 compose.waitForIdle()
-                val japanese = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot
+                val japanese = verticalSpan()
                 assertEquals("deck moved at $fontScale in $selected", latin, japanese)
             }
         }
