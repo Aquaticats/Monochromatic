@@ -129,7 +129,7 @@ function whole({
   if ((!Number.isInteger(value)) || (value < minimum)) throw new Error(`${name  } must be a whole number of at least ${
      String(minimum)
      }, not ${
-     String(text)}`);
+     text}`);
   return value;
 }
 /**

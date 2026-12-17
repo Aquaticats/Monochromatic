@@ -967,7 +967,7 @@ async function save() {
     'nsenter',
     [
       '--target',
-      String(pid),
+      pid,
       '--user',
       '--preserve-credentials',
       'sh',
