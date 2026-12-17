@@ -134,9 +134,9 @@ pub fn make_postinstall_links(
                 return outcome;
             }
         };
-        let found: Option<PathBuf> =
+        let found_bin: Option<PathBuf> =
             ctx.find_bin_of_in(tool, &link.source_bin, &extra_dirs(ctx), answer.as_deref());
-        let Some(found) = found else {
+        let Some(found) = found_bin else {
             outcome.warnings.push(format!(
                 "the postinstall link `{}` for tool `{}` was not made: the program `{}` its sourceBin names was not found; check the row's `bins` and `sourceBin`, or whether its install finished",
                 link.link_name, tool.declaration.id, link.source_bin
@@ -319,9 +319,9 @@ pub fn run_postinstall_commands(
                 continue;
             }
         };
-        let target: Option<PathBuf> =
+        let target_bin: Option<PathBuf> =
             ctx.find_bin_of_in(tool, &step.source_bin, &extra_dirs(ctx), answer.as_deref());
-        let Some(target) = target else {
+        let Some(target) = target_bin else {
             report.failed.push((
                 tool.declaration.id.clone(),
                 format!(
