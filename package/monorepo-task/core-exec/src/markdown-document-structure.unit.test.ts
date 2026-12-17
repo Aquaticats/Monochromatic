@@ -45,36 +45,117 @@ const expectedHeadings: readonly { readonly document: string; readonly headings:
   },
 ];
 
+type Fence = {
+  readonly marker: string;
+  readonly length: number;
+  readonly info: string;
+};
+
+const noFence: Fence = {
+  marker: '',
+  length: 0,
+  info: '',
+};
+
+/**
+ Count the leading spaces a fence delimiter may have, capped at three.
+ */
+function leadingSpaceCount(line: string,): number {
+  if (!line.startsWith(' ',)) {
+    return 0;
+  }
+  if (!line.startsWith('  ',)) {
+    return 1;
+  }
+  if (!line.startsWith('   ',)) {
+    return 2;
+  }
+  return 3;
+}
+
+/**
+ Read a line as a fence delimiter when it has up to three leading spaces and a marker run of at least three.
+ */
+function readFence(line: string,): Fence {
+  const index = leadingSpaceCount(line,);
+  const marker = line[index] ?? '';
+  if ((marker !== '`') && (marker !== '~')) {
+    return noFence;
+  }
+  const remainder = line.slice(index,);
+  const firstOther = Array.from(remainder,).findIndex(function different(character,): boolean {
+    return character !== marker;
+  },);
+  const length = firstOther === (-1) ? remainder.length : firstOther;
+  if (length < 3) {
+    return noFence;
+  }
+  return {
+    marker,
+    length,
+    info: line.slice(index + length,),
+  };
+}
+
+/**
+ Whether a fence delimiter's trailing text is only spaces and tabs, as a closing fence requires.
+ */
+function blankInfo(info: string,): boolean {
+  for (const character of info) {
+    if ((character !== ' ') && (character !== '\t')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Whether a fence closes the given open fence.
+ */
+function closesFence(fence: Fence, open: { readonly marker: string; readonly length: number; },): boolean {
+  return (fence.marker === open.marker)
+    && (fence.length >= open.length)
+    && blankInfo(fence.info,);
+}
+
+type OpenFence = {
+  readonly marker: string;
+  readonly length: number;
+};
+
+const noOpenFence: OpenFence = {
+  marker: '',
+  length: 0,
+};
+
 /**
  Headings hidden inside a fenced block, according to CommonMark fence matching.
  */
 function hiddenHeadings(markdown: string, headings: readonly string[],): readonly string[] {
   const wanted = new Set(headings,);
   const hidden: string[] = [];
-  let open: { marker: string; length: number; } | null = null;
+  let open: OpenFence = noOpenFence;
   for (const line of markdown.split('\n',)) {
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/u.exec(line,);
-    if (open === null) {
-      if (fence === null) {
+    const fence = readFence(line,);
+    if (open.marker.length === 0) {
+      if (fence.marker.length === 0) {
         continue;
       }
-      const marker = (fence[1] as string)[0] as string;
-      const info = fence[2] ?? '';
-      if (marker === '~' || !info.includes('`',)) {
+      if ((fence.marker === '~') || (!fence.info.includes('`',))) {
         open = {
-          marker,
-          length: (fence[1] as string).length,
+          marker: fence.marker,
+          length: fence.length,
         };
       }
       continue;
     }
-    const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/u.exec(line,);
-    if (close !== null && (close[1] as string)[0] === open.marker && (close[1] as string).length >= open.length) {
-      open = null;
+    if (closesFence(fence, open,)) {
+      open = noOpenFence;
       continue;
     }
-    if (wanted.has(line.trim(),)) {
-      hidden.push(line.trim(),);
+    const trimmed = line.trim();
+    if (wanted.has(trimmed,)) {
+      hidden.push(trimmed,);
     }
   }
   return hidden;
@@ -97,9 +178,12 @@ await describe({
             expect(probe,).toStrictEqual(['## Hidden',],);
             const unlabelledProbe = hiddenHeadings('````text\nbody\n```\n## Hidden\n````\n', ['## Hidden',],);
             expect(unlabelledProbe,).toStrictEqual(['## Hidden',],);
+            const documents = await Promise.all(expectedHeadings.map(async function read(entry,) {
+              const markdown = await readFile(join(repositoryRoot, entry.document,), 'utf8',);
+              return { ...entry, markdown, };
+            },),);
             const failures: string[] = [];
-            for (const { document, headings, } of expectedHeadings) {
-              const markdown = await readFile(join(repositoryRoot, document,), 'utf8',);
+            for (const { document, headings, markdown, } of documents) {
               for (const heading of headings) {
                 if (!markdown.split('\n',).some(function has(line,): boolean {
                   return line.trim() === heading;
