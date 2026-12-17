@@ -41,7 +41,11 @@ const manifest: {
 } = JSON.parse(await readFile(
   manifestPath,
   'utf8',
-),);
+),) as {
+  readonly bin?: Readonly<Record<string, string>>;
+  readonly engines?: Readonly<Record<string, string>>;
+  readonly private?: boolean;
+};
 
 await describe({
   name: 'package manifest',
@@ -50,7 +54,7 @@ await describe({
       name: 'declares the Node runtime floor for the published TypeScript bin',
       fn: async () => {
         expect(manifest.private,).toBe(false,);
-        expect(manifest.bin?.['watch-restart'],).toMatch(/\.ts$/u,);
+        expect(manifest.bin?.['watch-restart']?.endsWith('.ts',),).toBe(true,);
         expect(manifest.engines?.node,).toBe(NODE_RUNTIME_FLOOR,);
       },
     },),
