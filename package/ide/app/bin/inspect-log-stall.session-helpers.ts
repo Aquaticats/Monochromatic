@@ -208,7 +208,12 @@ export function longestGap(edges: number[]): number | null {
 /**
  Record the session measurements on the variant.
  
- @param input - The variant and measured counters.
+ @param variant - The variant being finished.
+ @param keys - The key counts.
+ @param probes - The probe timings.
+ @param changes - The file changes.
+ @param measuredFrom - The first measured point.
+ @param measuredTo - The last measured point.
  
  @returns The same variant, now carrying the measurements.
 

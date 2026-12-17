@@ -36,7 +36,7 @@ export type SessionPreparation = {
 /**
  Create the session directory, live FIFO, compositor log and launcher.
  
- @param input - The variant and fixture paths.
+ @param variant - The variant whose session directory is prepared.
  
  @returns The prepared session resources.
 
