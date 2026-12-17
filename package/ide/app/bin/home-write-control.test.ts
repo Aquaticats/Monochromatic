@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The guard-control check that proves the home snapshot comparator sees a write.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -27,3 +28,4 @@ void test('a host with a cargo build-dir requires cargo to show its home differe
     true,
   );
 });
+/* oxlint-enable test-import/require-eventual-artifact */

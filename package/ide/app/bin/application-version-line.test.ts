@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the version line the bundle check reads from a lone copy of the executable.
 // What: whether a program's whole output opens with the application's name and a three-part release number.
 // Why: a copy alone in its own folder reporting its version is how a bundle check proves it starts and knows what it
@@ -44,3 +45,4 @@ void test('reads no version line from digits of another script', () => {
   assert.equal(namesApplicationVersion('monochromatic-ide \u0661.\u0662.\u0663\n'), false);
   assert.equal(namesApplicationVersion('monochromatic-ide 1.\uFF12.3\n'), false);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

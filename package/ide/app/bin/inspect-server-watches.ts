@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Count the inotify watches the language servers take, confined as in production, on large disposable
 // projects: a dependency-free Rust workspace of many crates with a filled `target` and `.git`, whose first
 // crate also holds a `node_modules` as a package with both manifests does, and a TypeScript 7 project with a
@@ -1216,3 +1217,4 @@ console.log(`Server watch results: ${  join(
   results,
   'results.json'
 )}`);
+/* oxlint-enable eslint/no-await-in-loop */

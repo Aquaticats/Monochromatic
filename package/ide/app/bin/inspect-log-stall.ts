@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Check at the user boundary that a reader that stops reading the IDE's log does not freeze the window,
 // and observe the defect it replaced as the guard control.
 //
@@ -1140,3 +1141,4 @@ const resultsPath = join(
 ));
 if (!checks.every(function everyValue([, passed]) { return passed; })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);
+/* oxlint-enable eslint/no-await-in-loop */

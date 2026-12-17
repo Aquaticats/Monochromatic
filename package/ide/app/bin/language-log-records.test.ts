@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the log-record readers the lifetime check reads the application's log with.
 // What: the colour sequences a record carries, the level a record states, the text that reports a shutdown as a
 // failure, and the three helix-lsp record shapes a healthy server prints. Each expected value is what the pattern the
@@ -392,3 +393,4 @@ void test(
     );
   }
 );
+/* oxlint-enable test-import/require-eventual-artifact */

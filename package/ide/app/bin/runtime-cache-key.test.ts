@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the runtime cache folder name read the bundle checks find a build's unpacked parsers by.
 // What: which names have the shape the application gives a key folder, over the names earlier runs left on this
 // machine and over the near misses: a name of the wrong length, an upper-case digit, and a character that is no digit.
@@ -56,3 +57,4 @@ void test('reads a path that only resembles the marker as no marker', () => {
   assert.equal(isRuntimeCacheLastUsedMarker('0123456789abcdeF/last-used'), false);
   assert.equal(isRuntimeCacheLastUsedMarker(''), false);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

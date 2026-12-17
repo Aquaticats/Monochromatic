@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The parts are copied into one cache in order so a failure stops before the next is written. */
 // An editor build embeds the language runtime and the list of crate licences.
 // The tasks `runtime` and `notices` write both into the package's own `target` folder,
 // so a check that builds into a cache of its own starts with neither and its build stops.
@@ -60,3 +61,4 @@ export async function bringWhatTheBuildEmbeds({
     ));
   }
 }
+/* oxlint-enable eslint/no-await-in-loop */

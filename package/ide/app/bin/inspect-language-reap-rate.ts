@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Measure how often a Language lifetime test finds a server process left behind (running or as a zombie)
 // after the worker handle was dropped, with the worker's reaping step and with the fixed pause it replaced.
 // Everything runs in a disposable package copy. Each measurement starts RUNS test processes, PARALLEL at a
@@ -494,3 +495,4 @@ console.log(`Language reap rates: ${  join(
   artifact,
   'results.json'
 )}`);
+/* oxlint-enable eslint/no-await-in-loop */

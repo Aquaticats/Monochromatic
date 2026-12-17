@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The safety-sweep declaration of a policy source, against the shipped source's own text and the shapes a
 // replacement has to leave alone.
 import assert from 'node:assert/strict';
@@ -51,3 +52,4 @@ void test('keeps a comment that spells the declaration out of the answer', () =>
   const source = '/// const SAFETY_SWEEP_MS = 1_000;\npub const SAFETY_SWEEP: Duration = Duration::from_secs(3);';
   assert.equal(safetySweepDeclaration(source)?.seconds, 3);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

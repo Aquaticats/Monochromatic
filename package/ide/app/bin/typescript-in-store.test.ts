@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the store reading a disposable TypeScript project copies its compiler from.
 // What: a global virtual store holding one version, one holding two, and one holding no compiler.
 // Why: the workspace's store is a shared tree whose folders carry the version and a content hash, so the reading follows
@@ -92,3 +93,4 @@ void test('the inspection scripts read the compiler through the store helper ins
     assert.ok(text.includes('typescriptInStore'), `${script} does not use the store reading`);
   }
 });
+/* oxlint-enable test-import/require-eventual-artifact */

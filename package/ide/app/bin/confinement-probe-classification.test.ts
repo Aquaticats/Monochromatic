@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the two probe-result questions the language-confinement script asks.
 // What: which attempt labels the confined sandbox must refuse, and which standard error wording reports a read-only
 // file system; each expected value is what the pattern the reader replaced answered for the same label or text.
@@ -38,3 +39,4 @@ void test('reads no read-only wording from other failures', () => {
   assert.equal(mentionsReadOnlyFileSystem('Errno 13'), false);
   assert.equal(mentionsReadOnlyFileSystem('read-only file system'), false);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

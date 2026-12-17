@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- One compositor session is driven step by step: input, screenshots and shutdown follow the previous step's result. */
 // Screenshots of the wrapped source view in the nested compositor, light and dark.
 // What: Opens a sample file whose lines wrap in the built IDE inside the nested compositor and captures it.
 // Why: The soft-wrap frames in `screenshots/2026-10-12-soft-wrap-applied/` come from this script.
@@ -115,3 +116,4 @@ for (const scheme of [
   );
 }
 console.log('done');
+/* oxlint-enable eslint/no-await-in-loop */

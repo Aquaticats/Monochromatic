@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed search regressions failing after guard removal in a disposable package copy.
 import { spawnProcess } from './async-child-process.ts';
 import {
@@ -579,3 +580,4 @@ for (const item of selected) {
   }));
 }
 console.log(`Search guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
+/* oxlint-enable eslint/no-await-in-loop */

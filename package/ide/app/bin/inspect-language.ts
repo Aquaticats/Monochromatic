@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Real-server checks of the headless Language module: all five feature paths, an external reload,
 // and the stale-reply case, against disposable TypeScript and Rust projects on the host.
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
@@ -1196,3 +1197,4 @@ const resultsPath = join(
 ));
 if (failed) throw new Error(`Language inspection FAILED: ${  resultsPath}`);
 console.log(`Language inspection passed: ${  resultsPath}`);
+/* oxlint-enable eslint/no-await-in-loop */

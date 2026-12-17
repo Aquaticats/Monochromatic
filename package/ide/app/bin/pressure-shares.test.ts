@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The ten-second averages one /proc/pressure file reports, against the text the kernel prints there.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -30,3 +31,4 @@ void test('reports the line a reader cannot use, naming it', () => {
     );
   }
 });
+/* oxlint-enable test-import/require-eventual-artifact */

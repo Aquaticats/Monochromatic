@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the timestamp column of one strace line, read for the inotify watch measurement.
 // What: which leading timestamp a line states, with the optional process-number prefix strace prints under
 // `--follow-forks`, and the shapes that state none.
@@ -37,3 +38,4 @@ void test('reads nothing outside ASCII digits for either field', () => {
   assert.equal(Number.isNaN(straceLineMilliseconds('1.\u0662 x')), true);
   assert.equal(Number.isNaN(straceLineMilliseconds('\u0661 1.5 x')), true);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Tests of the stress tally against nextest's real status-line format (cargo-nextest 0.9.143 output, 2026-10-20).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -65,3 +66,4 @@ void test('a test counter padded with spaces, as in a run of more than nine test
 void test('a log with no result is a failure, not a pass', () => {
   assert.equal(summarize(['nothing here']).failures, 1);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

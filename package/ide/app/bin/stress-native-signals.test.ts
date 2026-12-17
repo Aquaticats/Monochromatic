@@ -1,3 +1,5 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Checks of how the stress runner answers SIGINT and SIGTERM.
 // What: both signals remove the containers, set the conventional signal exit code, and end through a thrown error
 //       instead of process.exit; a child process proves the handler path.
@@ -58,3 +60,5 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
   }
 });
+/* oxlint-enable eslint/no-await-in-loop */
+/* oxlint-enable test-import/require-eventual-artifact */

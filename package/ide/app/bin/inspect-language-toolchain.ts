@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Real toolchain worktrees against the production setup: servers found through the tree's own `bin --json` lookup and
 // started confined, a lookup that fails and falls back to PATH with the notice, a folder without the toolchain that keeps
 // the PATH lookup and its message, a worktree whose toolchain is not installed, a hung lookup program that is stopped, and
@@ -1288,3 +1289,4 @@ const resultsPath = join(
 ));
 if (failed) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
 console.log(`Language toolchain inspection passed: ${  resultsPath}`);
+/* oxlint-enable eslint/no-await-in-loop */

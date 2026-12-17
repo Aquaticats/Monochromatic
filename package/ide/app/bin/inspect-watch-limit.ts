@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Positive control for the inotify watch limit: run the real IDE in the nested compositor inside a disposable
 // user namespace whose own watch limit (user.max_inotify_watches) is lowered, so only a few shown folders
 // can be watched. The host's limit is never touched; the namespace and its limit end with the session.
@@ -901,3 +902,4 @@ if (failures.length > 0) throw new Error(`Watch-limit control failed: ${  failur
    }; inspect ${
    artifact}`);
 console.log(`Watch-limit control passed: ${  artifact}`);
+/* oxlint-enable eslint/no-await-in-loop */

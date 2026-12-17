@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The character classes the inspection scripts' scans share, checked against the pattern classes they replace.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -71,3 +72,4 @@ void test('accepts the digits and the lowercase letters a hexadecimal print hold
 void test('rejects an uppercase hexadecimal letter, a letter past f, and anything else', () => {
   for (const character of ['A', 'F', 'g', 'G', 'x', '-', ' ', '', 'ff']) assert.equal(isLowercaseHexadecimalDigit(character), false, JSON.stringify(character));
 });
+/* oxlint-enable test-import/require-eventual-artifact */

@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The columns of one `strace --summary-only` row, against the rows a real strace run prints.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -44,3 +45,4 @@ void test('accepts the calls column of a real summary row, and any run of digits
 void test('rejects a column a call count cannot hold, and an empty one', () => {
   for (const column of ['', ' ', '1.5', '-1', '1 2', '1a', '\u0667']) assert.equal(isPrintedWholeNumber(column), false, JSON.stringify(column));
 });
+/* oxlint-enable test-import/require-eventual-artifact */

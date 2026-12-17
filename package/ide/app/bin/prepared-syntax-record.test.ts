@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the record the application prints when it prepared syntax, read for the span count the bundle check asks.
 // What: which line of a session's output the reader takes, the count it reads from it, and the near misses.
 // Why: a bundle check settles a session on the presence of this record and proves a lone copy highlighted from its
@@ -64,3 +65,4 @@ void test('reads the count as far as the digits run and no further', () => {
   assert.equal(preparedSyntaxSpanCount('source syntax prepared path=/a/fixture.sql spans=12abc\n'), 12);
   assert.equal(preparedSyntaxSpanCount('source syntax prepared path=/a/fixture.sql spans=12\n'), 12);
 });
+/* oxlint-enable test-import/require-eventual-artifact */

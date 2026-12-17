@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The watch count of one inotify descriptor, against the fdinfo text the kernel prints for it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -59,3 +60,4 @@ void test('reads a watch line after each line terminator a line start reaches', 
     assert.deepEqual(inotifyWatchInodes({ fdinfo: `inotify wd:1 ino:ab${  terminator  }inotify wd:2 ino:cd` }), [0xAB, 0xCD], JSON.stringify(terminator));
   }
 });
+/* oxlint-enable test-import/require-eventual-artifact */

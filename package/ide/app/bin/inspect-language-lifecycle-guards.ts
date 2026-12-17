@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Controls for the quiet-lifetime and logging regressions, run in a disposable package copy. Each case
 // removes one guard, expects its named test to fail with the named text, then restores it and expects a pass:
 // - each re-labelled helix-lsp record shape: without its re-labelling the clean-lifetime test sees it at ERROR;
@@ -571,3 +572,4 @@ for (const item of selected) {
   }));
 }
 console.log(`Language lifecycle and logging guard controls passed: ${  artifact  } (${  results.length  } runs)`);
+/* oxlint-enable eslint/no-await-in-loop */
