@@ -6,8 +6,18 @@
  @module
  */
 
-import { argv, } from 'node:process';
+import { homedir, } from 'node:os';
+import {
+  argv,
+  cwd,
+  env,
+} from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { busyProcessBarsOf, } from './busy-process-constants.ts';
+import {
+  CheckoutNotFoundError,
+  checkoutFolderOf,
+} from './checkout-of-a-command.ts';
 import {
   defaultCheckedRunsFile,
   readCheckedRuns,
@@ -19,8 +29,11 @@ import {
   lookAtPiRuns,
 } from './look-at-pi-runs.ts';
 import { parseWatchOptions, } from './parse-watch-options.ts';
+import { startProcessTable, } from './processes-under-a-pi-run.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { startRunningPiUnits, } from './running-pi-units.ts';
+import { createSecretValueMasking, } from './secret-value-masking.ts';
+import { readSecretValuesOfThisMachine, } from './secret-values-of-this-machine.ts';
 import { watchForOverdueRuns, } from './watch-for-overdue-runs.ts';
 
 /**
@@ -37,6 +50,57 @@ const stateFile = options.stateFile ?? defaultCheckedRunsFile();
  Reads the Pi runs going now.
  */
 const runningPiUnits = startRunningPiUnits({ run: runCommandWithChildProcess, },);
+
+/**
+ Reads the processes under the runs going now.
+ */
+const processTable = startProcessTable({ run: runCommandWithChildProcess, },);
+
+/**
+ The processor bars a program must pass before a look names it.
+ */
+const busyBars = busyProcessBarsOf({ environment: env, },);
+
+/**
+ Reads the folder this command was started in, which finds the checkout holding the secret store.
+
+ @returns the checkout folder, or the folder the command was started in when no checkout lies above it
+
+ @example
+ ```ts
+ const checkout = await checkoutFolderOfThisCommand();
+ ```
+ */
+async function checkoutFolderOfThisCommand(): Promise<string> {
+  try {
+    return await checkoutFolderOf({ from: cwd(), },);
+  }
+  catch (error) {
+    if (error instanceof CheckoutNotFoundError) {
+      return cwd();
+    }
+    throw error;
+  }
+}
+
+/**
+ The folder this command was started in, which finds the checkout holding the secret store.
+ */
+const checkoutFolder = await checkoutFolderOfThisCommand();
+
+/**
+ What this machine holds for its secret environment, read once so every command line the watch prints is masked.
+ */
+const secretValues = await readSecretValuesOfThisMachine({
+  environment: env,
+  home: env.HOME ?? homedir(),
+  checkoutFolder,
+},);
+
+/**
+ The masking every printed command line goes through.
+ */
+const masking = createSecretValueMasking({ values: secretValues.values, },);
 
 /**
  When this run of the command started looking, which its deadline is measured from.
@@ -64,6 +128,9 @@ async function look(): Promise<OverdueLook> {
     now: Date.now(),
     recheckMilliseconds: options.recheckSeconds * MILLISECONDS_PER_SECOND,
     ...(options.limitMinutes === undefined ? {} : { limitMinutes: options.limitMinutes, }),
+    processTable: await processTable(),
+    busyBars,
+    maskText: masking.maskText,
   },);
   return found;
 }
