@@ -1,19 +1,20 @@
 /**
  Bringing named files back from a `run-commit` machine.
 
- The guest copies each named file into the results folder on the run's Beam
- volume before the machine is destroyed; the host then copies each file out of
- the volume. The volume's multipart copy is the binary transport, so a result
- file is not held in memory or carried as base64 through an exec command.
+ The host pulls each named file out of the still-running machine through
+ `beam vm exec` before the machine is destroyed, and writes it under the
+ caller's working folder beside the command's own output.
 
  @module
  */
 
+import { writeFile, } from 'node:fs/promises';
 import { basename, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { copyFileFromBeamVolume, } from './run-commit-volume.ts';
+import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import { beamPull, } from './exec.ts';
 
 //region Shapes
 
@@ -34,7 +35,7 @@ export type RunCommitResultTarget = {
 /**
  Sentinel saying one result file was copied out.
  */
-const COPIED = Symbol('result file copied',);
+const COPIED = Symbol('COPIED: result file was copied to the host',);
 
 /**
  A result file the host could not copy out.
@@ -89,45 +90,63 @@ export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCom
   },);
 }
 
+/**
+ The absolute guest path one named result file has inside the checkout.
+
+ @param guestPath - path the caller named, relative to the checkout unless absolute
+
+ @returns the absolute guest path
+ */
+function resolvedGuestPathOf(guestPath: string,): string {
+  return guestPath.startsWith('/',)
+    ? guestPath
+    : `${RUN_COMMIT_REPOSITORY_DIR}/${guestPath}`;
+}
+
 //endregion Targets
 
 //region Copy
 
 /**
- Copies every named result file out of the run's volume into the caller's
- working folder, answering the files that could not be copied.
+ Copies every named result file out of the machine into the caller's working
+ folder, answering the files that could not be copied.
 
  @param targets - guest paths and their host file names
 
- @param volumeName - volume the guest staged the files on
+ @param machineName - ephemeral machine name without mvm's prefix
 
  @returns one failure per file that could not be copied, in the order named
 
  @example
  ```ts
- const failures = await bringBackRunCommitResults({ targets, volumeName: 'qk-0123456789ab' });
+ const failures = await bringBackRunCommitResults({ machineName: 'wt-e1a2b3c4', targets });
  ```
  */
 export async function bringBackRunCommitResults({
+  machineName,
   targets,
-  volumeName,
 }: {
+  readonly machineName: string;
   readonly targets: readonly RunCommitResultTarget[];
-  readonly volumeName: string;
 },): Promise<readonly RunCommitResultFailure[]> {
   /**
    Each copy's answer, successful or failed, in the caller's order.
    */
   const settled = await Promise.all(targets.map(async function copyOne(
     target: RunCommitResultTarget,
-    index: number,
   ): Promise<RunCommitResultFailure | typeof COPIED> {
     try {
-      await copyFileFromBeamVolume({
-        hostPath: target.hostPath,
-        volumeName,
-        volumePath: `.mvm/results/${String(index,)}`,
+      /**
+       File bytes pulled out of the guest.
+       */
+      const bytes = await beamPull({
+        guestPath: resolvedGuestPathOf(target.guestPath,),
+        name: machineName,
       },);
+      await writeFile(
+        target.hostPath,
+        bytes,
+      );
       return COPIED;
     }
     catch (error: unknown) {

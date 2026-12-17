@@ -127,7 +127,6 @@ export {
 } from './commit-source.ts';
 export {
   RUN_COMMIT_REPOSITORY_DIR,
-  RUN_COMMIT_RESULTS_DIRECTORY,
   runCommitScriptOf,
 } from './commit-checkout.ts';
 export { beamRunCommit, } from './run-commit.ts';
@@ -147,10 +146,14 @@ export {
   resultTargetsOf,
 } from './run-commit-results.ts';
 export {
+  createBeamTemplate,
+  listBeamTemplates,
+  removeBeamTemplate,
+} from './run-commit-template.ts';
+export {
   runCommitPreparationScriptOf,
   RUN_COMMIT_TOOLCHAIN_ROOT,
 } from './run-commit-toolchain.ts';
-export { ensureBeamVolume, } from './run-commit-volume.ts';
 export { lockRootOf, } from './run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 export {

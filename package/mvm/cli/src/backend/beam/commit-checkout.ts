@@ -2,11 +2,10 @@
  The guest script a Beam run executes: check out one pushed commit, prepare
  the toolchain and run the caller's command line in that checkout.
 
- The tree keeps its ignored files between runs on the run's volume, so a later
- run reuses its dependency and build folders; tracked changes and untracked
- non-ignored files are reset so every run starts from exactly the pushed
- commit. Named result files are copied to the volume before the script ends,
- so the machine can be destroyed before they reach the host.
+ The tree keeps its ignored files between runs in the worktree's Beam
+ template, so a later run reuses its dependency and build folders; tracked
+ changes and untracked non-ignored files are reset so every run starts from
+ exactly the pushed commit.
 
  @module
  */
@@ -22,12 +21,6 @@ import type { CommitSource, } from './commit-source.ts';
  Folder inside a Beam machine the checkout lives in.
  */
 export const RUN_COMMIT_REPOSITORY_DIR = '/root/mvm-run-commit/repository';
-
-/**
- Folder inside the run's volume where named result files wait for the host to
- copy them out.
- */
-export const RUN_COMMIT_RESULTS_DIRECTORY = '/root/.mvm/results';
 
 //endregion Constants
 
@@ -57,7 +50,7 @@ function posixQuotedWord(word: string,): string {
  
  @param preparation - shell lines that prepare the toolchain before the command
  
- @param resultFiles - guest files to copy to the volume before the script ends
+
  
  @param source - commit hash and anonymous remote URL
  
@@ -74,13 +67,11 @@ function posixQuotedWord(word: string,): string {
  */
 export function runCommitScriptOf({
   preparation = [],
-  resultFiles = [],
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
 }: {
   readonly preparation?: readonly string[];
-  readonly resultFiles?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
@@ -114,33 +105,9 @@ export function runCommitScriptOf({
     osFamily: 'linux',
     words,
   },);
-  /**
-   Lines that copy each named result file to the results folder on the volume.
-   */
-  const resultLines = resultFiles.flatMap(function resultLines(
-    path: string,
-    index: number,
-  ): string[] {
-    /**
-     The file's path inside the guest, relative to the checkout when not absolute.
-     */
-    const guestPath = path.startsWith('/',)
-      ? path
-      : `${repositoryDir}/${path}`;
-    /**
-     Quoted guest path.
-     */
-    const quotedPath = posixQuotedWord(guestPath,);
-    return [
-      `if test -f ${quotedPath}; then`,
-      `  cp -- ${quotedPath} ${RUN_COMMIT_RESULTS_DIRECTORY}/${String(index,)}`,
-      'fi',
-    ];
-  },);
   return [
     'set -eu',
     `mkdir --parents ${lockDirectory}`,
-    `rm --recursive --force ${RUN_COMMIT_RESULTS_DIRECTORY}`,
     `exec 9>${lockPath}`,
     'if ! flock --nonblock 9; then',
     `  printf '%s\\n' 'mvm run-commit: another command is running in this checkout; wait for it to finish, or run this command with another --name' >&2`,
@@ -173,13 +140,7 @@ export function runCommitScriptOf({
     'fi',
     `cd ${dir}`,
     ...preparation,
-    'set +e',
     commandLine,
-    'mvm_command_status=$?',
-    'set -e',
-    `mkdir --parents ${RUN_COMMIT_RESULTS_DIRECTORY}`,
-    ...resultLines,
-    'exit "$mvm_command_status"',
     '',
   ].join('\n',);
 }

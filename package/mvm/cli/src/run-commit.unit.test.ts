@@ -36,11 +36,9 @@ import {
   readToolchainPins,
   resultTargetsOf,
   RUN_COMMIT_REPOSITORY_DIR,
-  RUN_COMMIT_RESULTS_DIRECTORY,
   runCommitNeedsOf,
   runCommitPreparationScriptOf,
   runCommitScriptOf,
-  worktreeMachineNameOf,
 } from '../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -52,7 +50,6 @@ import {
   beamEnv,
   prepareBeamWorld,
   readBeamWorld,
-  writeBeamVolumeFile,
 } from './backend/beam/fixture.beam-world.ts';
 
 //region Helpers
@@ -331,15 +328,15 @@ function isEphemeralMachineName(name: string, prefix = 'mvm-wt-e',): boolean {
 }
 
 /**
- Whether a name is a worktree-derived volume shape.
+ Whether a name is a worktree-derived template shape.
 
- @param name - volume name
+ @param name - template name
 
  @param prefix - expected prefix, defaulting to `wt-`
 
  @returns whether it has the prefix and 12 lowercase hexadecimal digits
  */
-function isWorktreeVolumeName(name: string, prefix = 'wt-',): boolean {
+function isWorktreeTemplateName(name: string, prefix = 'wt-',): boolean {
   if ((!name.startsWith(prefix,)) || (name.length !== (prefix.length + 12)))
     return false;
   for (const character of name.slice(prefix.length,)) {
@@ -625,14 +622,13 @@ await describe({
           },
         },),
         it({
-          name: 'prepares the toolchain before the command and stages named results on the volume',
+          name: 'prepares the toolchain before the command',
           fn: async () => {
             /**
              The generated guest script.
              */
             const script = runCommitScriptOf({
               preparation: ['echo prepared',],
-              resultFiles: ['log.txt', '/tmp/report.json',],
               source: {
                 commit: 'c'.repeat(40,),
                 remoteUrl: 'https://example.invalid/owner/repo.git',
@@ -640,11 +636,7 @@ await describe({
               words: ['true',],
             },);
             expect(script,).toContain('echo prepared',);
-            expect(script,).toContain(`rm --recursive --force ${RUN_COMMIT_RESULTS_DIRECTORY}`,);
-            expect(script,).toContain(`cp -- '${RUN_COMMIT_REPOSITORY_DIR}/log.txt' ${RUN_COMMIT_RESULTS_DIRECTORY}/0`,);
-            expect(script,).toContain(`cp -- '/tmp/report.json' ${RUN_COMMIT_RESULTS_DIRECTORY}/1`,);
-            expect(script,).toContain('mvm_command_status=$?',);
-            expect(script,).toContain('exit "$mvm_command_status"',);
+            expect(script.indexOf('echo prepared',),).toBeLessThan(script.indexOf('\ntrue\n',),);
           },
         },),
       ],
@@ -1024,7 +1016,7 @@ await describe({
           },
         },),
         it({
-          name: 'streams the command output, returns its exit code, keeps the worktree volume and destroys each machine',
+          name: 'streams the command output, returns its exit code, keeps the worktree template and destroys each machine',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -1064,20 +1056,21 @@ await describe({
             expect(result.stdout,).toBe('hello out',);
             expect(result.stderr,).toContain('hello err',);
             /**
-             World after the first run: no machine stays and one volume remains.
+             World after the first run: no machine stays and one template remains.
              */
             const firstWorld = await readBeamWorld({ state, },);
             expect(Object.keys(firstWorld.machines,),).toEqual([],);
-            const volumeNames = Object.keys(firstWorld.volumes ?? {},);
-            expect(volumeNames,).toHaveLength(1,);
-            expect(isWorktreeVolumeName(volumeNames[0] ?? ''),).toBe(true,);
+            const templateNames = Object.keys(firstWorld.templates ?? {},);
+            expect(templateNames,).toHaveLength(1,);
+            expect(isWorktreeTemplateName(templateNames[0] ?? ''),).toBe(true,);
             /**
              Every recorded stand-in call after the first run.
              */
             const firstCalls = await beamCalls({ state, },);
-            expect(firstCalls.some(function isVolumeCreate(call,) {
-              return call.includes('volume',)
-                && (call[call.indexOf('volume',) + 1] === 'create');
+            expect(firstCalls.some(function isTemplateCreate(call,) {
+              return call.includes('vm',)
+                && call.includes('template',)
+                && (call[call.indexOf('template',) + 1] === 'create');
             },),).toBe(true,);
             const newCalls = firstCalls.filter(function isNew(call,) {
               return subcommandOf(call,)[0] === 'new';
@@ -1087,7 +1080,7 @@ await describe({
             expect(isEphemeralMachineName(machineName,),).toBe(true,);
             expect(machineName,).not.toContain('fixture',);
             expect(machineName,).not.toContain(sandbox.home,);
-            expect(newCalls[0]?.join(' ',),).toContain(`--volume ${volumeNames[0] ?? ''}:/root`,);
+            expect(newCalls[0]?.join(' ',),).not.toContain('--template',);
             expect(firstCalls.some(function isRm(call,) {
               return subcommandOf(call,)[0] === 'rm';
             },),).toBe(true,);
@@ -1101,7 +1094,7 @@ await describe({
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
             /**
-             Second run in the same worktree reuses the volume and destroys its machine.
+             Second run in the same worktree boots from the template and destroys its machine.
              */
             const second = await runCli({
               args: ['run-commit', '--', 'true',],
@@ -1117,19 +1110,21 @@ await describe({
             },);
             expect(second.exitCode,).toBe(7,);
             const secondCalls = await beamCalls({ state, },);
-            expect(secondCalls.filter(function isNew(call,) {
+            const allNewCalls = secondCalls.filter(function isNew(call,) {
               return subcommandOf(call,)[0] === 'new';
-            },),).toHaveLength(2,);
+            },);
+            expect(allNewCalls,).toHaveLength(2,);
+            expect(allNewCalls[1]?.join(' ',),).toContain(`--template ${templateNames[0] ?? ''}`,);
             expect(secondCalls.filter(function isRm(call,) {
               return subcommandOf(call,)[0] === 'rm';
             },),).toHaveLength(2,);
             const secondWorld = await readBeamWorld({ state, },);
             expect(Object.keys(secondWorld.machines,),).toEqual([],);
-            expect(Object.keys(secondWorld.volumes ?? {},),).toEqual(volumeNames,);
+            expect(Object.keys(secondWorld.templates ?? {},),).toEqual(templateNames,);
           },
         },),
         it({
-          name: 'gives another worktree another volume name and honours a two-letter prefix on machines and volumes',
+          name: 'gives another worktree another template name and honours a two-letter prefix on machines and templates',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -1178,17 +1173,17 @@ await describe({
             },);
             expect(prefixedRun.exitCode,).toBe(0,);
             /**
-             World after the three runs: no machine stays and three volumes exist.
+             World after the three runs: no machine stays and three templates exist.
              */
             const world = await readBeamWorld({ state, },);
             expect(Object.keys(world.machines,),).toEqual([],);
-            const volumes = Object.keys(world.volumes ?? {},);
-            expect(volumes,).toHaveLength(3,);
-            expect(volumes.filter(function isDefaultVolume(volume: string,): boolean {
-              return isWorktreeVolumeName(volume,);
+            const templates = Object.keys(world.templates ?? {},);
+            expect(templates,).toHaveLength(3,);
+            expect(templates.filter(function isDefaultTemplate(template: string,): boolean {
+              return isWorktreeTemplateName(template,);
             },),).toHaveLength(2,);
-            expect(volumes.some(function isPrefixed(volume: string,): boolean {
-              return isWorktreeVolumeName(volume, 'qk-',);
+            expect(templates.some(function isPrefixed(template: string,): boolean {
+              return isWorktreeTemplateName(template, 'qk-',);
             },),).toBe(true,);
             /**
              The machine names of the three runs.
@@ -1225,11 +1220,11 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a second caller on one busy volume and lets the next call after it finishes run',
+          name: 'refuses a second caller on one busy template and lets the next call after it finishes run',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             Name of the one volume the callers share.
+             Name of the one template the callers share.
              */
             const name = 'qk-lock';
             /**
@@ -1288,7 +1283,7 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             Name of the one volume the callers share.
+             Name of the one template the callers share.
              */
             const name = 'qk-killed';
             /**
@@ -1329,11 +1324,11 @@ await describe({
           },
         },),
         it({
-          name: 'reuses a named volume and destroys each run machine',
+          name: 'reuses a named template and destroys each run machine',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             Name the runs reuse for their volume.
+             Name the runs reuse for their template.
              */
             const name = 'qk-dev';
             /**
@@ -1348,10 +1343,10 @@ await describe({
              */
             const fixture = await gitFixture({ sandbox, },);
             /**
-             Run the same command twice on the named volume.
+             Run the same command twice on the named template.
              */
             for (const expected of [0, 0,]) {
-              // oxlint-disable-next-line no-await-in-loop -- two sequential runs of one volume
+              // oxlint-disable-next-line no-await-in-loop -- two sequential runs of one template
               const result = await runCli({
                 args: ['run-commit', '--name', name, '--', 'true',],
                 backendWords: ['--backend', 'beam',],
@@ -1367,7 +1362,7 @@ await describe({
               expect(result.exitCode,).toBe(expected,);
             }
             /**
-             Every recorded stand-in call: two machines made and destroyed, one volume.
+             Every recorded stand-in call: two machines made and destroyed, one template.
              */
             const calls = await beamCalls({ state, },);
             expect(calls.filter(function isNew(call,) {
@@ -1377,18 +1372,23 @@ await describe({
               return subcommandOf(call,)[0] === 'rm';
             },),).toHaveLength(2,);
             /**
-             World after the runs: no machine stays and the named volume remains.
+             World after the runs: no machine stays and the named template remains.
              */
             const world = await readBeamWorld({ state, },);
             expect(Object.keys(world.machines,),).toEqual([],);
-            expect(Object.keys(world.volumes ?? {},),).toEqual([name,],);
+            expect(Object.keys(world.templates ?? {},),).toEqual([name,],);
           },
         },),
         it({
-          name: 'brings back named files through the volume and keeps the command status',
+          name: 'brings back named files through vm exec and keeps the command status',
           fn: async () => {
             await using sandbox = await createSandbox({},);
-            const state = await prepareBeamWorld({
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             The guest path the named result file has in the checkout.
+             */
+            const guestResultPath = `${RUN_COMMIT_REPOSITORY_DIR}/report.txt`;
+            const stateWithFile = await prepareBeamWorld({
               machines: {},
               sandbox,
               scenario: {
@@ -1397,37 +1397,24 @@ await describe({
                   stderr: '',
                   stdout: 'ok\n',
                 },
+                fileContents: {
+                  [guestResultPath]: 'the report\n',
+                },
               },
-            },);
-            const fixture = await gitFixture({ sandbox, },);
-            /**
-             Volume the worktree's first run keeps.
-             */
-            const volumeName = await worktreeMachineNameOf({ root: fixture.work, },);
-            await writeBeamVolumeFile({
-              content: 'the report\n',
-              path: '.mvm/results/0',
-              state,
-              volume: volumeName,
             },);
             const result = await runCli({
               args: ['run-commit', '--pull', 'report.txt', '--', 'true',],
               backendWords: ['--backend', 'beam',],
-              env: cliEnv({ sandbox, state, },),
+              env: cliEnv({ sandbox, state: stateWithFile, },),
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
             expect(await readFile(join(fixture.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
-            const calls = await beamCalls({ state, },);
-            expect(calls.some(function isCopy(call,) {
-              return call.includes('cp',)
-                && call.join(' ',).includes(`beam://${volumeName}/.mvm/results/0`,);
+            const calls = await beamCalls({ state: stateWithFile, },);
+            expect(calls.some(function isStat(call,) {
+              return subcommandOf(call,).includes('stat',);
             },),).toBe(true,);
-            const execCall = calls.find(function isExec(call,) {
-              return subcommandOf(call,)[0] === 'exec';
-            },);
-            expect(execCall?.join(' ',),).toContain(`cp -- '${RUN_COMMIT_REPOSITORY_DIR}/report.txt' ${RUN_COMMIT_RESULTS_DIRECTORY}/0`,);
           },
         },),
         it({

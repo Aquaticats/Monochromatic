@@ -1,14 +1,15 @@
 /**
  Running one command line on an ephemeral Beam machine in a checkout of the
- caller's pushed commit, with the worktree's prepared volume mounted at `/root`.
+ caller's pushed commit, with the worktree's prepared template cached between
+ runs.
 
  The command streams its own output while it runs and ends with its own exit
  code. The machine is made fresh for the run and destroyed when the run ends,
- on success, failure or a signal. The worktree's Beam volume holds the pinned
+ on success, failure or a signal. The worktree's Beam template holds the pinned
  toolchain, the checkout and its ignored build folders between runs, so a
- second run pays neither the toolchain download nor the workspace install. A
- named result file is copied onto the volume before the machine is destroyed
- and then copied out of the volume to the caller's folder.
+ second run pays neither the toolchain download nor the workspace install and
+ no machine stays alive. Named result files are pulled out of the machine
+ before it is destroyed.
 
  @module
  */
@@ -44,11 +45,12 @@ import {
   bringBackRunCommitResults,
   resultTargetsOf,
 } from './run-commit-results.ts';
-import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import {
-  ensureBeamVolume,
-  RUN_COMMIT_VOLUME_MOUNT_PATH,
-} from './run-commit-volume.ts';
+  createBeamTemplate,
+  listBeamTemplates,
+  removeBeamTemplate,
+} from './run-commit-template.ts';
+import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
 
@@ -276,13 +278,13 @@ export async function beamRunCommit({
    */
   const source = await commitSourceOf({ root: process.cwd(), },);
   /**
-   Name of the worktree's persistent volume and lock key.
+   Name of the worktree's persistent template and lock key.
    */
-  const volumeName = name ?? await worktreeMachineNameOf({
+  const templateName = name ?? await worktreeMachineNameOf({
     root: process.cwd(),
     ...(prefix === undefined ? {} : { prefix, }),
   },);
-  validateBeamName(volumeName,);
+  validateBeamName(templateName,);
   /**
    Ephemeral machine name this run uses, never reused.
    */
@@ -322,7 +324,6 @@ export async function beamRunCommit({
    */
   const script = runCommitScriptOf({
     preparation: preparationLines,
-    resultFiles: pull,
     source,
     words,
   },);
@@ -331,24 +332,24 @@ export async function beamRunCommit({
    */
   const fullName = fullBeamNameOf(machineName,);
   /**
-   Local lock held for this worktree's volume, so two callers do not update one checkout at once.
+   Local lock held for this worktree's template, so two callers do not update one checkout at once.
    */
   await using _machineLock = await acquireRunCommitLock({
-    name: volumeName,
+    name: templateName,
   },);
   /**
-   The prepared volume this worktree keeps between runs.
+   Whether the worktree's prepared template already exists.
    */
-  const preparedVolume = await ensureBeamVolume({ name: volumeName, },);
-  rl.info(`making ${fullName} from volume ${preparedVolume}`,);
+  const templatePresent = (await listBeamTemplates()).includes(templateName,);
+  if (templatePresent)
+    rl.info(`making ${fullName} from the prepared template ${templateName}`,);
+  else
+    rl.info(`making ${fullName} without a prepared template`,);
   await beamCreate({
     name: machineName,
     ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+    ...(templatePresent ? { template: templateName, } : {}),
     ...(vcpus === undefined ? {} : { vcpus, }),
-    volume: {
-      mountPath: RUN_COMMIT_VOLUME_MOUNT_PATH,
-      name: preparedVolume,
-    },
   },);
   /**
    Abort signal that stops the streaming command when the run is interrupted.
@@ -447,14 +448,29 @@ export async function beamRunCommit({
     ],
   },);
   /**
-   Result files that could not be copied out of the volume.
+   Result files that could not be copied out of the machine.
    */
   const failures = await bringBackRunCommitResults({
+    machineName,
     targets: results,
-    volumeName: preparedVolume,
   },);
   for (const failure of failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
+  }
+  /**
+   Saves this run's prepared root as the worktree's template, replacing the one
+   it booted from; a failure leaves the command's own status and output alone.
+   */
+  try {
+    if (templatePresent)
+      await removeBeamTemplate({ name: templateName, },);
+    await createBeamTemplate({
+      machineName,
+      templateName,
+    },);
+  }
+  catch (error: unknown) {
+    rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
   }
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
