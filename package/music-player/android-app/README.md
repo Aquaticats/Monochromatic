@@ -340,7 +340,9 @@ Select a template to switch back or use Back or Escape to close Settings.
 ## Settings icons
 
 Each group uses a fixed circle with a darker symbol of the same hue.
-Templates uses cyan, Playback pink, Appearance orange and About blue.
+Templates uses cyan,
+Playback pink,
+Appearance orange and About blue.
 Invert theme has a half-filled circle.
 
 The Settings rows carry the Material Symbols `queue_music`,

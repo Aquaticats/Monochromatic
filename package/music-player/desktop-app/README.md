@@ -860,7 +860,8 @@ the heading and the rows are separated by spacing alone.
 Only state carries a fill:
 the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
-The circle and symbol use fixed colors by category, shared with Android.
+The circle and symbol use fixed colors by category,
+shared with Android.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
 
@@ -965,7 +966,8 @@ and the same file sits at the repository root.
 
 ## Text size
 
-Expand Text size under Appearance with a click, Enter or Space.
+Expand Text size under Appearance with a click,
+Enter or Space.
 Collapse it the same way to remove the steppers and Reset from the list and keyboard order.
 Each stepper sets the pixel size of one part of the desktop window.
 
