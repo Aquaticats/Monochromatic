@@ -564,13 +564,24 @@ await describe({
               readonly fixture: string;
               readonly config: string;
             }[] = [];
-            for (const fixtureName of cssFixtureNames) {
-              const tsconfigPath = join(fixtureRoot, fixtureName, 'tsconfig.json',);
-              const raw = await readFile(tsconfigPath, 'utf8',);
-              if (raw.includes('"include"',) || !raw.includes('"files": []',))
-                failing.push({
+            const configs = await Promise.all(cssFixtureNames.map(
+              async function readFixtureConfig(fixtureName,): Promise<{ readonly fixture: string; readonly config: string; }> {
+                const tsconfigPath = join(fixtureRoot, fixtureName, 'tsconfig.json',);
+                const config = await readFile(tsconfigPath, 'utf8',);
+                return {
                   fixture: fixtureName,
-                  config: raw,
+                  config,
+                };
+              },
+            ));
+            for (const { fixture, config } of configs) {
+              const hasInclude = config.includes('"include"',);
+              const hasEmptyFiles = config.includes('"files": []',);
+              const missesEmptyFiles = !hasEmptyFiles;
+              if (hasInclude || missesEmptyFiles)
+                failing.push({
+                  fixture,
+                  config,
                 },);
             }
             expect(failing,).toEqual([],);
