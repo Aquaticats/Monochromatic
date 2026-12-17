@@ -380,6 +380,11 @@ fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<Cond
     }
     if let Some(entry) = entries.iter().find(|entry| return entry.key == "all" || entry.key == "any") {
         let parallel_name: &str = entry.key.as_str();
+        if entry.key == "all" {
+            ensure_only_keys(entries, node, &["all"])?;
+        } else {
+            ensure_only_keys(entries, node, &["any"])?;
+        }
         let NodeKind::Array(items) = &entry.value.kind else {
             return Err(Mistake {
                 place: entry.value.place.clone(),

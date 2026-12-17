@@ -162,6 +162,20 @@ fn notify_starts_notify_send_without_waiting_for_it() {
 }
 
 #[test]
+fn a_condition_sees_an_exported_variable() {
+    let rules = r#"{"rules":[{"name":"exported","when":{"env":"MY_EXPORT","matches":"^yes$"},"rewrite":{"replace":"^echo","with":"say"}}]}"#;
+    let with_export: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "echo hi",
+        &[("r.jsonc", rules)],
+        &[("MY_EXPORT", "yes")],
+    );
+    assert_eq!(common::stdout_text(&with_export), "run\nsay hi\n");
+    let without_export: Output = common::run_cli(&["check", "--shell=bash"], "echo hi", &[("r.jsonc", rules)], &[]);
+    assert_eq!(common::stdout_text(&without_export), "run\necho hi\n");
+}
+
+#[test]
 fn missing_home_is_an_operation_failure() {
     let output: Output = std::process::Command::new(env!("CARGO_BIN_EXE_before-enter"))
         .args(["check", "--shell=bash"])

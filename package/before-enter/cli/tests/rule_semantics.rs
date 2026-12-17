@@ -60,6 +60,15 @@ fn parallel_rules_setting_one_variable_differently_hold_and_warn_both() {
 }
 
 #[test]
+fn parallel_rules_setting_one_variable_to_the_same_value_merge_once() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"zero-a","when":"^printenv","env":{"COLUMNS":"0"}},{"name":"zero-b","when":"^printenv","env":{"COLUMNS":"0"}}]}]}"#;
+    let result = bash("printenv X", rules);
+    assert_eq!(result.line, "COLUMNS=0 printenv X");
+    assert!(!result.hold);
+    assert!(result.warnings.is_empty());
+}
+
+#[test]
 fn parallel_overlapping_rewrites_hold_and_warn_both() {
     let rules = r#"{"rules":[{"parallel":[{"name":"printf","when":"^echo","rewrite":{"replace":"^echo","with":"printf"}},{"name":"say","when":"^echo","rewrite":{"replace":"^echo","with":"say"}}]}]}"#;
     let result = bash("echo hi", rules);
@@ -94,6 +103,43 @@ fn rewrite_without_when_acts_wherever_replace_matches() {
     let rules = r#"{"rules":[{"name":"yolo","rewrite":{"replace":"--yolo","with":"--dangerously-skip-permissions"}}]}"#;
     assert_eq!(bash("claude --yolo", rules).line, "claude --dangerously-skip-permissions");
     assert_eq!(bash("claude --other", rules).line, "claude --other");
+}
+
+#[test]
+fn one_piece_of_text_inside_a_nested_command_is_changed_once() {
+    let rules = r#"{"rules":[{"name":"npm","when":"npm","rewrite":{"replace":"npm","with":"pnpm"}}]}"#;
+    assert_eq!(bash("echo $(npm i)", rules).line, "echo $(pnpm i)");
+}
+
+#[test]
+fn a_rule_with_rewrite_and_env_applies_both_when_replace_matches() {
+    let rules = r#"{"rules":[{"name":"both","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"},"env":{"X":"1"}}]}"#;
+    assert_eq!(bash("npm i", rules).line, "X=1 pnpm i");
+}
+
+#[test]
+fn a_rewrite_rule_whose_replace_matches_nothing_does_not_apply_its_env() {
+    let rules = r#"{"rules":[{"name":"both","when":"^npm(?:\\s|$)","rewrite":{"replace":"missing","with":"found"},"env":{"X":"1"}}]}"#;
+    let result = bash("npm i", rules);
+    assert_eq!(result.line, "npm i");
+    assert!(!result.hold);
+}
+
+#[test]
+fn one_rule_sets_and_removes_several_variables() {
+    let rules = r#"{"rules":[{"name":"both-ops","when":"^printenv(?:\\s|$)","env":{"A":"1","B":null}}]}"#;
+    assert_eq!(bash("printenv A", rules).line, "A=1 env --unset=B printenv A");
+}
+
+#[test]
+fn a_condition_only_rule_reports_match_without_warning_or_holding() {
+    let rules = r#"{"rules":[{"name":"predicate","when":"^echo"}]}"#;
+    let result = bash("echo hi", rules);
+    assert_eq!(result.line, "echo hi");
+    assert!(result.warnings.is_empty());
+    assert!(!result.hold);
+    assert_eq!(result.reports.len(), 1);
+    assert_eq!(result.reports[0].name, "predicate");
 }
 
 #[test]

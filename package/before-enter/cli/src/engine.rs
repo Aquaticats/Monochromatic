@@ -662,6 +662,12 @@ fn find_conflicts(changes: &[MemberChange]) -> Vec<(usize, usize)> {
             if changes[left].member_index == changes[right].member_index {
                 continue;
             }
+            if changes[left].start == changes[right].start
+                && changes[left].end == changes[right].end
+                && changes[left].replacement == changes[right].replacement
+            {
+                continue;
+            }
             if ranges_overlap(
                 changes[left].start,
                 changes[left].end,
@@ -701,7 +707,16 @@ fn apply_changes(base: &str, changes: &[MemberChange]) -> String {
     sorted.sort_by_key(|change| return (change.start, change.end));
     let mut out: String = String::with_capacity(base.len());
     let mut cursor: usize = 0;
+    let mut previous: Option<(usize, usize, &str)> = None;
     for change in sorted {
+        if let Some((last_start, last_end, last_text)) = previous
+            && last_start == change.start
+            && last_end == change.end
+            && last_text == change.replacement
+        {
+            continue;
+        }
+        previous = Some((change.start, change.end, change.replacement.as_str()));
         if change.start < cursor || change.start > change.end || change.end > base.len() {
             continue;
         }
