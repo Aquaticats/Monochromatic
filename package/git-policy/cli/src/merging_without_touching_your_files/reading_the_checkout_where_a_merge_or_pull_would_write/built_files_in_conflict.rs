@@ -24,13 +24,14 @@
 /// Reading the merge's settings from the repository's configuration file.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
 /// The built-file section's entry and its gitignore matcher.
-use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::built_files_settings::{
-    BuiltFileEntry,
-    compile_pattern,
-    pattern_matches,
-};
 /// One conflicted path and its stages from `git merge-tree`.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::Conflict;
+/// Which conflicts the setting covers and whether a task wrote only its built files.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_selection::{
+    conflict_text,
+    entries_for_conflicts,
+    judge_changes,
+};
 /// The questions an isolated merge asks Git,
 /// awaited from the merge's runtime task.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
@@ -48,12 +49,12 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// The separate folder,
 /// its snapshots and its built-file reader.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder::{
-    ChangeKind,
-    ChangedPath,
-    changes_between,
     materialize_build_folder,
     read_built_file,
     built_file_mode,
+};
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_snapshot::{
+    changes_between,
     snapshot_of,
 };
 /// Running the task under the measured bounds.
@@ -121,98 +122,12 @@ fn failed(reason: String) -> BuiltFilesOutcome {
     };
 }
 
-/// The conflict path as `/`-separated text,
-/// or nothing when its bytes are not UTF-8.
-fn conflict_text(conflict: &Conflict) -> Option<String> {
-    return std::str::from_utf8(conflict.path.as_slice())
-        .ok()
-        .map(String::from);
-}
-
-/// The configured entries that name at least one conflicted path,
-/// with a compiled matcher for each.
-fn entries_for_conflicts(
-    entries: &[BuiltFileEntry],
-    conflicts: &[Conflict],
-) -> Result<Option<Vec<(BuiltFileEntry, ignore::gitignore::Gitignore)>>, String> {
-    if conflicts.is_empty() {
-        return Ok(None);
-    }
-    let mut paths: Vec<String> = Vec::<String>::with_capacity(conflicts.len());
-    for conflict in conflicts {
-        let Some(text) = conflict_text(conflict) else {
-            return Ok(None);
-        };
-        paths.push(text);
-    }
-    let mut compiled: Vec<(BuiltFileEntry, ignore::gitignore::Gitignore)> = Vec::new();
-    let mut chosen: Vec<bool> = vec![false; entries.len()];
-    for (index, entry) in entries.iter().enumerate() {
-        let matcher = compile_pattern(entry.pattern.as_str())?;
-        for path in &paths {
-            if pattern_matches(&matcher, path.as_str()) {
-                chosen[index] = true;
-            }
-        }
-        compiled.push((entry.clone(), matcher));
-    }
-    let mut matched: Vec<(BuiltFileEntry, ignore::gitignore::Gitignore)> = Vec::new();
-    for (index, pair) in compiled.into_iter().enumerate() {
-        if chosen[index] {
-            matched.push(pair);
-        }
-    }
-    for path in &paths {
-        let covered: bool = matched
-            .iter()
-            .any(|(_, matcher)| return pattern_matches(matcher, path.as_str()));
-        if !covered {
-            return Ok(None);
-        }
-    }
-    if matched.is_empty() {
-        return Ok(None);
-    }
-    return Ok(Some(matched));
-}
-
-/// List the changed paths a task wrote outside its pattern,
-/// and the built paths it wrote inside it,
-/// or the reason it deleted a built file.
-fn judge_changes(
-    task: &str,
-    matcher: &ignore::gitignore::Gitignore,
-    changes: &[ChangedPath],
-) -> Result<Vec<String>, String> {
-    let mut outside: Vec<String> = Vec::new();
-    let mut inside: Vec<String> = Vec::new();
-    for change in changes {
-        if !pattern_matches(matcher, change.path.as_str()) {
-            outside.push(change.path.clone());
-            continue;
-        }
-        if change.kind == ChangeKind::Deleted {
-            return Err(format!(
-                "task {task} deleted the built file {}",
-                change.path
-            ));
-        }
-        inside.push(change.path.clone());
-    }
-    if !outside.is_empty() {
-        return Err(format!(
-            "task {task} wrote other files: {}",
-            outside.join(", ")
-        ));
-    }
-    return Ok(inside);
-}
-
 /// What:
 ///  Rebuild the built files a conflicted merge-tree result names,
 ///  when every conflicted path is covered by the repository's `builtFiles` setting.
 /// Why:
-///  Called at the conflict branch of `merge_tree_awaiting`, before the word pass and before native Git,
+///  Called at the conflict branch of `merge_tree_awaiting`,
+///  before the word pass and before native Git,
 ///  so a built-file-only conflict becomes a resolved tree and anything else keeps the ordinary conflict path.
 ///
 /// In TS you'd write (pseudocode):

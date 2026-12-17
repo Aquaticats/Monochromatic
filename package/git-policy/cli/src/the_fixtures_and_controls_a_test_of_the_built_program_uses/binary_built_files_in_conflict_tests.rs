@@ -8,8 +8,7 @@
 //!  and without the setting nothing changes.
 //! Why:
 //!  Issue 7001;
-//!  the decision is
-//!  `doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md`,
+//!  the decision is `doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md`,
 //!  "Built files in conflict".
 //!
 //! In TS you'd write (pseudocode):
@@ -102,7 +101,8 @@ fn conflicting_built_file_repository(
 }
 
 /// A built-file-only conflict is rebuilt by running the configured task in a separate folder,
-/// the merge lands with the built bytes, the merge names the task on standard error,
+/// the merge lands with the built bytes,
+/// the merge names the task on standard error,
 /// and the build folder is gone afterwards.
 #[test]
 fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
@@ -174,7 +174,8 @@ fn a_failed_build_ends_as_a_real_conflict_and_says_why() {
 }
 
 /// A task that writes a file outside its built pattern makes the merge a real conflict,
-/// names the file, and the other file was written only in the separate folder.
+/// names the file,
+/// and the other file was written only in the separate folder.
 #[test]
 fn a_task_that_writes_another_file_makes_a_real_conflict() {
     let fixture: Fixture = fixture("built-files-extra-file");

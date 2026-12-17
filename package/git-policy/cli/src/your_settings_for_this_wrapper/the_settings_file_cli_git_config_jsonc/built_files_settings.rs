@@ -26,12 +26,14 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 };
 /// The JSONC value type the section is walked as.
 use monochromatic_jsonc_edit::JsoncValue;
-/// Git's own matcher, so a pattern matches a path as gitignore syntax says.
+/// Git's own matcher,
+/// so a pattern matches a path as gitignore syntax says.
 use ignore::gitignore::{
     Gitignore,
     GitignoreBuilder,
 };
-/// The line a pattern is compiled as, with literal braces escaped for the glob grammar beneath it.
+/// The line a pattern is compiled as,
+/// with literal braces escaped for the glob grammar beneath it.
 use monochromatic_lint::gitignore_pattern::for_matcher;
 
 /// The name of the section.
@@ -57,7 +59,8 @@ pub(crate) const TASK_KEY: &str = "task";
 pub(crate) struct BuiltFileEntry {
     /// Gitignore-syntax pattern relative to the repository top level.
     pub(crate) pattern: String,
-    /// The task that writes every file the pattern names, as `mise run` takes it.
+    /// The task that writes every file the pattern names,
+    /// as `mise run` takes it.
     pub(crate) task: String,
 }
 
@@ -69,9 +72,12 @@ pub(crate) fn compile_pattern(pattern: &str) -> Result<Gitignore, String> {
             "built-files pattern {pattern:?} cannot be compiled: {error}"
         ));
     }
-    return builder.build().map_err(|error| {
-        return format!("built-files pattern {pattern:?} cannot be built: {error}");
-    });
+    return match builder.build() {
+        Ok(matcher) => Ok(matcher),
+        Err(error) => Err(format!(
+            "built-files pattern {pattern:?} cannot be built: {error}"
+        )),
+    };
 }
 
 /// Whether a compiled built-file pattern names this `/`-separated repository path.
@@ -94,8 +100,22 @@ pub(crate) fn pattern_matches(
     return false;
 }
 
+/// Whether an earlier entry already names this pattern.
+fn has_pattern(
+    entries: &[BuiltFileEntry],
+    pattern: &str,
+) -> bool {
+    for entry in entries {
+        if entry.pattern == pattern {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
-///  Validate the `builtFiles` section: an array of `{ "pattern", "task" }` objects.
+///  Validate the `builtFiles` section:
+///  an array of `{ "pattern", "task" }` objects.
 /// Why:
 ///  One bad entry refuses the whole file,
 ///  naming the entry and key,
@@ -171,10 +191,7 @@ pub(crate) fn parse_built_files(value: &JsoncValue) -> Result<Vec<BuiltFileEntry
                 format!("Configuration key {entry_path}.{PATTERN_KEY}: {reason}").as_str(),
             ));
         }
-        if entries
-            .iter()
-            .any(|existing| return existing.pattern == pattern_text)
-        {
+        if has_pattern(entries.as_slice(), pattern_text.as_str()) {
             return Err(ConfigError::new(
                 format!("Configuration key {entry_path}.{PATTERN_KEY} repeats the pattern {pattern_text:?}.")
                     .as_str(),

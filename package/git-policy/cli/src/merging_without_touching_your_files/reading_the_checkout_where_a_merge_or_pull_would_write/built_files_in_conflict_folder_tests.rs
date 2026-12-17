@@ -1,5 +1,10 @@
 //! Controls of the separate-folder helpers.
-use super::*;
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_snapshot::{
+    ChangeKind,
+    ChangedPath,
+    changes_between,
+    snapshot_of,
+};
 #[test]
 fn snapshot_reports_added_changed_and_deleted_files() {
     let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-snapshot");

@@ -23,7 +23,9 @@
 //! // await runTask('mise', ['run', task], folder, bounds); // { ok: true } | { ok: false, reason }
 //! ```
 
-/// The watchdog that adopts a child, waits for it through its descriptor, and ends its whole tree at a bound.
+/// The watchdog that adopts a child,
+/// waits for it through its descriptor,
+/// and ends its whole tree at a bound.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
@@ -150,7 +152,8 @@ struct TreeUse {
     resident_kib: u64,
 }
 
-/// The `VmRSS` figure of one `/proc/<pid>/status` text, in KiB.
+/// The `VmRSS` figure of one `/proc/<pid>/status` text,
+/// in KiB.
 fn resident_kib_of_status(text: &str) -> Option<u64> {
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("VmRSS:")
@@ -202,7 +205,8 @@ fn tree_use_of(root: u32) -> TreeUse {
     };
 }
 
-/// The reason a task that passed a bound is ended with, naming the bound and what it read.
+/// The reason a task that passed a bound is ended with,
+/// naming the bound and what it read.
 fn over_bound(
     bounds: TaskBounds,
     used: TreeUse,
@@ -243,9 +247,9 @@ pub(crate) fn task_command(
     task: &str,
     folder: &Path,
 ) -> Result<Command, String> {
-    let folder_text: &str = folder
-        .to_str()
-        .ok_or_else(|| return String::from("the build folder's path is not UTF-8 text"))?;
+    let Some(folder_text) = folder.to_str() else {
+        return Err(String::from("the build folder's path is not UTF-8 text"));
+    };
     let mut command: Command = Command::new("mise");
     command
         .arg("run")
@@ -279,15 +283,19 @@ pub(crate) async fn run_task_under_bounds(
     command: &mut Command,
     bounds: TaskBounds,
 ) -> Result<(), String> {
-    let capture: Capture = Capture::new()
-        .map_err(|error| return format!("its output could not be captured: {error}"))?;
-    let (out, err) = capture
-        .stdio()
-        .map_err(|error| return format!("its output pipes could not be made: {error}"))?;
+    let capture: Capture = match Capture::new() {
+        Ok(found) => found,
+        Err(error) => return Err(format!("its output could not be captured: {error}")),
+    };
+    let (out, err) = match capture.stdio() {
+        Ok(found) => found,
+        Err(error) => return Err(format!("its output pipes could not be made: {error}")),
+    };
     command.stdout(out).stderr(err);
-    let child: std::process::Child = spawn_retrying_without_blocking(command)
-        .await
-        .map_err(|error| return format!("it could not be started: {error}"))?;
+    let child: std::process::Child = match spawn_retrying_without_blocking(command).await {
+        Ok(found) => found,
+        Err(error) => return Err(format!("it could not be started: {error}")),
+    };
     let mut owned: OwnedChild = adopt(child);
     let began: Instant = Instant::now();
     loop {
