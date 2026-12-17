@@ -315,7 +315,7 @@ export async function session({
      The failure value.
      */
     let failure: string | undefined;
-    while (true) {
+    for (;;) {
       try {
         if ((await control('ping')).startsWith('ok')) break;
         failure = 'the compositor answered its ping without ok';

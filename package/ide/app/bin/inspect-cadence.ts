@@ -238,7 +238,7 @@ let run: CadenceRun | undefined;
    The failure value.
    */
   let failure = 'the control socket has not answered yet';
-  while (true) {
+  for (;;) {
     if ((await pathExists(socket))) {
       try {
         if ((await control('ping')).startsWith('ok')) break;

@@ -172,7 +172,7 @@ export async function waitForCompositor(
    The failure value.
    */
   let failure = 'the control socket has not answered yet';
-  while (true) {
+  for (;;) {
     try {
       if ((await control('ping')).startsWith('ok')) return;
       failure = 'the compositor answered its ping without ok';

@@ -185,7 +185,7 @@ export async function session<Value>({
      The pid value.
      */
     let pid: string | undefined;
-    while (true) {
+    for (;;) {
       if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  logPath}`);
       if (performance.now() > deadline) throw new Error(`The IDE did not start watching its root in 120 s; inspect ${  logPath}`);
 /**
