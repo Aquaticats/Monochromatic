@@ -578,7 +578,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     if is_opus {
         return Ok(Box::new(OpusSource::new(format, track, track_id)?));
     }
-    let candidate = he_aac::Candidate::from_track(&track);
+    let candidate = he_aac::Candidate::from_track(format.format_info().format, &track);
     return match (SymphoniaSource::new(format, track, track_id), candidate) {
         (Ok(source), _) => Ok(Box::new(source)),
         (Err(error @ PlayerError::Decode(Error::Unsupported(_))), Some(candidate)) => {

@@ -9,13 +9,12 @@ use super::open;
 #[test]
 fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
     let path = Path::new("fixture/tone.he-aac.m4a");
-    let installed = std::process::Command::new("ffmpeg")
-        .arg("-version")
-        .output()
-        .is_ok_and(|output| output.status.success());
     let result = open(path);
-    if !installed {
-        assert!(result.is_err(), "no external HE-AAC decoder is present");
+    if super::he_aac::installed_ffmpeg().is_none() {
+        assert!(matches!(
+            result,
+            Err(super::PlayerError::Decode(super::Error::Unsupported(_)))
+        ));
         return;
     }
     let mut source = result.expect("FFmpeg can read the HE-AAC fixture");
@@ -32,13 +31,15 @@ fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
             break;
         }
         assert_eq!(chunk.len() % channels, 0);
-        assert!(chunk.iter().all(|sample| sample.is_finite()));
+        assert!(chunk.iter().all(|sample| return sample.is_finite()));
         samples.extend(chunk);
     }
     assert_eq!(samples.len(), frames * channels);
     assert!(source.next_chunk().expect("second EOF").is_empty());
     let first_second = usize::try_from(spec.rate).expect("rate") * channels;
-    let peak = |values: &[f32]| values.iter().map(|sample| sample.abs()).fold(0.0_f32, f32::max);
+    let peak = |values: &[f32]| {
+        return values.iter().map(|sample| return sample.abs()).fold(0.0_f32, f32::max);
+    };
     let loud = peak(&samples[first_second..]);
     let quiet = peak(&samples[..first_second / 2]);
     assert!(quiet > 0.0 && loud > quiet);
@@ -55,6 +56,11 @@ fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
     assert!(peak(&remaining) > quiet);
     source.seek(0.0).expect("seek back after EOF");
     assert!(!source.next_chunk().expect("read the beginning").is_empty());
+    assert!(source.seek(f64::NAN).is_err(), "a bad seek cannot start a decoder");
+    source.seek(spec.duration_secs).expect("seek to the end");
+    assert!(source.next_chunk().expect("end of track").is_empty());
+    source.seek(-1.0).expect("a negative position seeks to the start");
+    assert!(!source.next_chunk().expect("reopened").is_empty());
     drop(source);
     let decision = crate::truepeak::resolve_full(path).expect("background peak measurement");
     assert!(decision.measured_peak.is_finite() && decision.measured_peak >= loud);

@@ -9,6 +9,10 @@ use symphonia::core::codecs::audio::well_known::{
     CODEC_ID_AAC,
     profiles::{CODEC_PROFILE_AAC_HE, CODEC_PROFILE_AAC_HE_V2},
 };
+use symphonia::core::formats::{
+    FormatId,
+    well_known::FORMAT_ID_ISOMP4,
+};
 use symphonia::core::io::ReadOnlySource;
 
 use super::{
@@ -24,7 +28,13 @@ pub(super) struct Candidate {
 
 impl Candidate {
     /// Ordinary AAC, bad containers and unrelated decoder failures stay on the existing path.
-    pub(super) fn from_track(track: &Track) -> Option<Self> {
+    pub(super) fn from_track(
+        format: FormatId,
+        track: &Track,
+    ) -> Option<Self> {
+        if format != FORMAT_ID_ISOMP4 {
+            return None;
+        }
         let audio = audio_params_of(track)?;
         if audio.codec != CODEC_ID_AAC
             || !matches!(audio.profile, Some(CODEC_PROFILE_AAC_HE | CODEC_PROFILE_AAC_HE_V2))
@@ -38,31 +48,53 @@ impl Candidate {
     }
 
     /// Absence of the optional decoder leaves the normal unsupported-file handling intact.
-    pub(super) fn open(self, path: &Path, native_error: PlayerError) -> Result<Box<dyn Source>, PlayerError> {
+    pub(super) fn open(
+        self,
+        path: &Path,
+        native_error: PlayerError,
+    ) -> Result<Box<dyn Source>, PlayerError> {
         let Some(program) = installed_ffmpeg() else {
             tracing::debug!(path = %path.display(), "no installed FFmpeg for unsupported HE-AAC");
             return Err(native_error);
         };
-        let input = Input { program, file: std::path::absolute(path)?, track: self };
+        let input = Input {
+            program,
+            file: std::path::absolute(path)?,
+            track: self,
+        };
         tracing::info!(file = %input.file.display(), track = input.track.id, cause = %native_error,
             "opening HE-AAC with installed FFmpeg");
-        let stream = input.start(0.0)?;
+        let stream = input.start(0.0).inspect_err(|error| {
+            tracing::warn!(%error, program = %input.program.display(), file = %input.file.display(),
+                "FFmpeg could not open the HE-AAC track");
+        })?;
         let mut spec = stream.wav.spec();
         spec.duration_secs = input.track.duration_secs;
-        return Ok(Box::new(FfmpegSource { input, spec, stream: Some(stream) }));
+        return Ok(Box::new(FfmpegSource {
+            input,
+            spec,
+            stream: Some(stream),
+        }));
     }
 }
 
 /// Resolve the executable once per source. Never search relative entries or the media directory implicitly.
-fn installed_ffmpeg() -> Option<PathBuf> {
+pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
-    let directories = std::env::split_paths(&path);
+    let search_path = std::env::split_paths(&path);
     // Finder launches usually have a shorter PATH than a terminal.
     #[cfg(target_os = "macos")]
-    let directories = directories.chain([PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/local/bin")]);
+    let directories = search_path.chain([
+        PathBuf::from("/opt/homebrew/bin"),
+        PathBuf::from("/usr/local/bin"),
+    ]);
+    #[cfg(not(target_os = "macos"))]
+    let directories = search_path;
     for directory in directories.filter(|dir| return dir.is_absolute()) {
         let program = directory.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
-        let Ok(metadata) = program.metadata() else { continue };
+        let Ok(metadata) = program.metadata() else {
+            continue;
+        };
         if !metadata.is_file() {
             continue;
         }
@@ -122,7 +154,10 @@ impl Input {
         if wav.pending.as_ref().is_none_or(Vec::is_empty) {
             return Err(PlayerError::Audio("FFmpeg returned no audio samples".to_string()));
         }
-        return Ok(Stream { wav, process });
+        return Ok(Stream {
+            wav,
+            process,
+        });
     }
 }
 
@@ -162,7 +197,9 @@ impl Source for FfmpegSource {
     }
 
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
-        let Some(stream) = &mut self.stream else { return Ok(Vec::new()) };
+        let Some(stream) = &mut self.stream else {
+            return Ok(Vec::new());
+        };
         match stream.wav.next_chunk() {
             Ok(chunk) if !chunk.is_empty() => return Ok(chunk),
             Ok(_) => {}
