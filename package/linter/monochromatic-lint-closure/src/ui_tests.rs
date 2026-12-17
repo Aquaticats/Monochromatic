@@ -66,6 +66,122 @@ fn stage(
 }
 
 /// What:
+///  The staging directory one UI run copies fixtures into.
+/// Why:
+///  A guard removes the directory when it goes out of scope,
+///  including when `Test::run` panics on a fixture mismatch,
+///  so a failed run cannot leave a per-process directory no later run matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StagingDirectory {
+///   readonly path: string;
+///   // new removes any stale directory and returns the guard
+///   // Symbol.dispose removes the directory at the end of the scope
+/// }
+/// ```
+struct StagingDirectory {
+    /// What: the absolute path of the staged fixture tree.
+    /// Why: staging and `Test::src_base` copy and run the files under this path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly path: string;
+    /// ```
+    root: PathBuf,
+}
+
+impl StagingDirectory {
+    /// What:
+    ///  Removes a stale staging directory at `name` below the scratch root and returns its guard.
+    /// Why:
+    ///  A process id reused by a run after an aborted one can find a stale directory,
+    ///  and staging needs an empty target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(name: string): StagingDirectory {
+    ///   const root = join(scratchRoot(), name);
+    ///   if (existsSync(root)) rmSync(root, { recursive: true, force: true });
+    ///   return new StagingDirectory(root);
+    /// }
+    /// ```
+    fn new(name: &str) -> Self {
+        let root: PathBuf = crate::test_scratch::scratch_root().join(name);
+        if root.exists() {
+            fs::remove_dir_all(&root).expect("a stale staging directory is removed");
+        }
+        // What:  the `Self { root }` return constructs the guard with the directory path.
+        // Why:   every later method reads the same path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new StagingDirectory(root);
+        // ```
+        return Self {
+            root,
+        };
+    }
+
+    /// What:
+    ///  Returns the staged directory's path.
+    /// Why:
+    ///  Staging and the compiler environment read one path from the guard.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get path(): string { return this.root; }
+    /// ```
+    fn path(&self) -> &Path {
+        // What:  `&self.root` borrows the directory path for the caller.
+        // Why:   callers only read the path; the guard keeps ownership.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.root;
+        // ```
+        return &self.root;
+    }
+}
+
+impl Drop for StagingDirectory {
+    /// What:
+    ///  Removes the staged directory when the guard leaves scope.
+    /// Why:
+    ///  A panicking fixture run unwinds through this drop,
+    ///  so a failed UI run leaves no full staged copy behind.
+    /// Gotcha:
+    ///  A drop during unwinding must not panic again,
+    ///  so a removal failure there is tolerated instead of aborting the process.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// [Symbol.dispose]() {
+    ///   if (!existsSync(this.root)) return;
+    ///   try { rmSync(this.root, { recursive: true, force: true }); }
+    ///   catch (error) { if (!unwinding) throw error; }
+    /// }
+    /// ```
+    fn drop(&mut self) {
+        if !self.root.exists() {
+            return;
+        }
+        if std::thread::panicking() {
+            // What:  `let _ = ...` discards the removal error while the thread unwinds.
+            // Why:   panicking inside a drop during another panic aborts the test process.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { rmSync(this.root, { recursive: true, force: true }); } catch {}
+            // ```
+            let _ = fs::remove_dir_all(&self.root);
+            return;
+        }
+        fs::remove_dir_all(&self.root).expect("the staging directory is removed");
+    }
+}
+
+/// What:
 ///  Run every fixture with this library loaded and the `dylint_lib` cfg declared,
 ///  as the files of a package whose directory is `inside` and whose build script writes below `inside/auxiliary`.
 /// Why:
@@ -88,16 +204,13 @@ fn stage(
 /// ```
 #[test]
 fn ui() {
-    let root: PathBuf = crate::test_scratch::scratch_root().join(format!(
+    let staging: StagingDirectory = StagingDirectory::new(&format!(
         "monochromatic-lint-closure-ui-{}",
         std::process::id()
     ));
-    if root.exists() {
-        fs::remove_dir_all(&root).expect("a stale staging directory is removed");
-    }
-    let inside: PathBuf = root.join("inside");
+    let inside: PathBuf = staging.path().join("inside");
     stage(Path::new("tests/ui"), &inside);
-    stage(Path::new("tests/outside"), &root.join("outside"));
+    stage(Path::new("tests/outside"), &staging.path().join("outside"));
     // SAFETY: this test starts no thread of its own before the compiler processes read the variables,
     // and nextest runs every test in a process of its own.
     unsafe {
@@ -107,5 +220,55 @@ fn ui() {
     Test::src_base("monochromatic_lint_closure", &inside)
         .rustc_flags(["--check-cfg=cfg(dylint_lib,values(any()))"])
         .run();
-    fs::remove_dir_all(&root).expect("the staging directory is removed");
+}
+
+/// What:
+///  Shows a panicking UI run removes the staging directory it created.
+/// Why:
+///  The per-process directory name cannot match a later run,
+///  so a failed run that skipped removal used to leak a full staged copy forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('removes its staging directory when a fixture mismatch panics', () => {
+///   const root = join(scratchRoot(), name);
+///   expect(() => { using staging = createStaging(name); panic(); }).toThrow();
+///   expect(existsSync(root)).toBe(false);
+/// });
+/// ```
+#[test]
+fn a_failed_run_removes_its_staging_directory() {
+    let name: String = format!(
+        "monochromatic-lint-closure-ui-failed-{}",
+        std::process::id()
+    );
+    let root: PathBuf = crate::test_scratch::scratch_root().join(&name);
+    // What:  `catch_unwind` catches the panic so the test can inspect what the guard left.
+    // Why:   the cleanup path under test is the drop that runs while the panic unwinds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = catchPanic(() => { ... });
+    // ```
+    let outcome = std::panic::catch_unwind(|| {
+        let staging: StagingDirectory = StagingDirectory::new(&name);
+        let staged: PathBuf = staging.path().join("inside").join("staged.rs");
+        fs::create_dir_all(staging.path().join("inside"))
+            .expect("the nested staging directory is created");
+        fs::write(&staged, "fn main() {}").expect("a staged fixture is written");
+        // What:  `panic!` ends the closure the way `Test::run` ends on a fixture mismatch.
+        // Why:   only the unwinding path reaches the guard's drop instead of the final removal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('a fixture mismatch ends the UI run here');
+        // ```
+        panic!("a fixture mismatch ends the UI run here");
+    });
+    assert!(outcome.is_err(), "the test body must unwind");
+    assert!(
+        !root.exists(),
+        "a failed UI run left its staging directory at {}",
+        root.display()
+    );
 }
