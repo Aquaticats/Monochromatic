@@ -167,14 +167,28 @@ async function runStep({
     .length
     > 0) ? `${body} "$@"` : body;
   /**
-   The child receives body text and literal arguments through distinct argv entries; a Node-inline body gets its
-   words after an explicit `--` so `process.argv` matches what `mise run` gives the same command.
+   A Node-inline body's words follow an explicit `--` so `process.argv` matches what `mise run` gives the same command.
+   */
+  const hasArguments = context.argv
+    .length
+    > 0;
+  /**
+   The arguments given to a Node-inline command after its script.
+   */
+  const inlineArguments = hasArguments
+    ? [
+      '--',
+      ...context.argv,
+    ]
+    : [];
+  /**
+   The child receives body text and literal arguments through distinct argv entries.
    */
   const commandArgs = isNodeInline
     ? [
       ...shellArgs,
       script,
-      ...(context.argv.length > 0 ? ['--', ...context.argv,] : []),
+      ...inlineArguments,
     ]
     : [
       ...shellArgs,

@@ -35,6 +35,7 @@ import { dispatchTask, } from './task-dispatch.ts';
 import {
   type MiseHandover,
   miseHandoverOf,
+  NO_MISE_HANDOVER,
 } from './mise-handover.ts';
 
 /**
@@ -63,20 +64,17 @@ async function runMiseHandover(handover: MiseHandover,): Promise<number> {
     { stdio: 'inherit', },
   );
   /**
-   The child's exit code, or one when a signal ended it without a code.
+   The child's close event arguments: its exit status and terminating signal.
    */
-  let status = 1;
-  child.once(
-    'close',
-    function recordStatus(code, signal,) {
-      status = signal === null ? (code ?? 1) : 1;
-    },
-  );
-  await once(
+  const closed: readonly unknown[] = await once(
     child,
     'close',
   );
-  return status;
+  /**
+   The child's exit status, which is absent when a signal ended it.
+   */
+  const [status] = closed;
+  return (typeof status) === 'number' ? status : 1;
 }
 
 /**
@@ -103,7 +101,7 @@ const handover = await miseHandoverOf({
   argv,
   environment,
 },);
-if (handover !== undefined) {
+if (handover !== NO_MISE_HANDOVER) {
   console.error(`task-run: ${handover.packagePath} has no task.ts; running ${taskName} through mise run`,);
   /**
    The handed-over command's exit status is this CLI's own.

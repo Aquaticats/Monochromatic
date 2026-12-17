@@ -9,7 +9,10 @@
  */
 
 import { constants, } from 'node:fs';
-import { access, stat, } from 'node:fs/promises';
+import {
+  access,
+  stat,
+} from 'node:fs/promises';
 import {
   delimiter,
   join,
@@ -30,19 +33,48 @@ export type MiseHandover = {
    */
   readonly args: readonly string[];
   /**
-   The package path, without `package/`, for the one line that says where the task was handed over.
+   The package path, with `package/`, for the one line that says where the task was handed over.
    */
   readonly packagePath: string;
 };
 
 /**
- The code the operating system answers for a path that is not there or is not executable.
+ The request is not one this handover runs.
+ */
+export const NO_MISE_HANDOVER: unique symbol = Symbol('Task-run dispatch owns this request',);
+
+/**
+ No directory on the search path holds the program.
+ */
+const NO_PROGRAM_ON_PATH: unique symbol = Symbol('No directory on PATH holds mise',);
+
+/**
+ The package directory cannot be resolved, so ordinary dispatch keeps its own diagnostic.
+ */
+const NO_PACKAGE_FOLDER: unique symbol = Symbol('package folder cannot be resolved',);
+
+/**
+ The code the operating system answers for a path that is not there.
  */
 const MISSING_PATH_CODE = 'ENOENT';
+
 /**
  The code the operating system answers for a path that is not executable.
  */
 const NO_EXECUTE_CODE = 'EACCES';
+
+/**
+ Whether an error the operating system gave names a path that is missing or not executable.
+
+ @param error - Value caught from a file-system call
+
+ @returns Whether its code is `ENOENT` or `EACCES`
+ */
+function isAbsentProgramError(error: unknown,): boolean {
+  return Error.isError(error,)
+    && ('code' in error)
+    && ((error.code === MISSING_PATH_CODE) || (error.code === NO_EXECUTE_CODE));
+}
 
 /**
  Says whether `path` is an executable regular file, treating a missing or non-executable path as false.
@@ -53,6 +85,9 @@ const NO_EXECUTE_CODE = 'EACCES';
  */
 async function isExecutableFile(path: string,): Promise<boolean> {
   try {
+    /**
+     The file system metadata of the candidate.
+     */
     const metadata = await stat(path,);
     if (!metadata.isFile())
       return false;
@@ -63,11 +98,47 @@ async function isExecutableFile(path: string,): Promise<boolean> {
     return true;
   }
   catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if ((code === MISSING_PATH_CODE) || (code === NO_EXECUTE_CODE))
+    if (isAbsentProgramError(error,))
       return false;
     throw error;
   }
+}
+
+/**
+ One `PATH` directory's candidate for a program.
+ */
+type PathCandidate = {
+  readonly candidate: string;
+  readonly executable: boolean;
+};
+
+/**
+ Checks one `PATH` directory for the program.
+
+ @param directory - Folder on the search path
+
+ @param name - Program name to look for
+
+ @returns The candidate path and whether it is executable
+ */
+async function pathCandidateOf({
+  directory,
+  name,
+}: {
+  readonly directory: string;
+  readonly name: string;
+},): Promise<PathCandidate> {
+  /**
+   The program path under this `PATH` directory.
+   */
+  const candidate = join(
+    directory,
+    name,
+  );
+  return {
+    candidate,
+    executable: await isExecutableFile(candidate,),
+  };
 }
 
 /**
@@ -77,7 +148,7 @@ async function isExecutableFile(path: string,): Promise<boolean> {
 
  @param pathValue - The caller's `PATH` value
 
- @returns Absolute program path, or undefined when no directory holds it
+ @returns Absolute program path, or {@link NO_PROGRAM_ON_PATH} when no directory holds it
  */
 async function findOnPath({
   name,
@@ -85,29 +156,72 @@ async function findOnPath({
 }: {
   readonly name: string;
   readonly pathValue: string;
-},): Promise<string | undefined> {
-  for (const directory of pathValue.split(delimiter,)) {
-    if (directory === '')
-      continue;
-    /**
-     The program path under this `PATH` directory.
-     */
-    const candidate = join(
+},): Promise<string | typeof NO_PROGRAM_ON_PATH> {
+  /**
+   The search path directories that name a folder.
+   */
+  const directories = pathValue.split(delimiter,)
+    .filter(function namesFolder(directory) { return directory !== ''; },);
+  /**
+   Each candidate program with the answer whether it is executable.
+   */
+  const answers = await Promise.all(directories.map(async function hasProgram(directory) {
+    return await pathCandidateOf({
       directory,
       name,
-    );
-    if (await isExecutableFile(candidate,))
-      return candidate;
+    },);
+  },),);
+  /**
+   The first candidate in `PATH` order that is executable.
+   */
+  const found = answers.find(function executable(answer) {
+    return answer.executable;
+  },);
+  return found === undefined ? NO_PROGRAM_ON_PATH : found.candidate;
+}
+
+/**
+ Resolves the package folder, or answers {@link NO_PACKAGE_FOLDER} for the paths ordinary dispatch owns.
+
+ @param root - Repository root
+
+ @param packagePath - Package path without the leading `//`
+
+ @returns The absolute package folder, or {@link NO_PACKAGE_FOLDER}
+ */
+async function packageFolderOf({
+  root,
+  packagePath,
+}: {
+  readonly root: string;
+  readonly packagePath: string;
+},): Promise<string | typeof NO_PACKAGE_FOLDER> {
+  try {
+    return await packageDirectory({
+      root,
+      packagePath,
+    },);
   }
-  return undefined;
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
+    // A missing manifest or malformed package path keeps the task CLI's own diagnostic.
+    return NO_PACKAGE_FOLDER;
+  }
 }
 
 /**
  Decides whether a request names a package without `task.ts` that `mise` can run, and what to run.
 
- @param request - Repository root, requested task name, caller words and environment
+ @param root - Repository root
 
- @returns Jump to `mise run`, or undefined when ordinary dispatch must handle the request
+ @param taskName - Requested task name
+
+ @param argv - Caller words after the task name
+
+ @param environment - Caller environment whose `PATH` is searched
+
+ @returns Jump to `mise run`, or {@link NO_MISE_HANDOVER} when ordinary dispatch must handle the request
 
  @example
  ```ts
@@ -129,9 +243,9 @@ export async function miseHandoverOf({
   readonly taskName: string;
   readonly argv: readonly string[];
   readonly environment: Readonly<NodeJS.ProcessEnv>;
-},): Promise<MiseHandover | undefined> {
+},): Promise<MiseHandover | typeof NO_MISE_HANDOVER> {
   if (!taskName.startsWith('//'))
-    return undefined;
+    return NO_MISE_HANDOVER;
   /**
    The first colon after the package prefix separates its task suffix.
    */
@@ -140,7 +254,7 @@ export async function miseHandoverOf({
     2,
   );
   if (separator === (-1))
-    return undefined;
+    return NO_MISE_HANDOVER;
   /**
    The package path without the leading `//`.
    */
@@ -148,17 +262,15 @@ export async function miseHandoverOf({
     2,
     separator,
   );
-  let directory: string;
-  try {
-    directory = await packageDirectory({
-      root,
-      packagePath,
-    },);
-  }
-  catch {
-    // A missing manifest or malformed package path keeps the task CLI's own diagnostic.
-    return undefined;
-  }
+  /**
+   The package folder, or the marker that ordinary dispatch owns this path.
+   */
+  const directory = await packageFolderOf({
+    root,
+    packagePath,
+  },);
+  if (directory === NO_PACKAGE_FOLDER)
+    return NO_MISE_HANDOVER;
   if (await stat(
     join(
       directory,
@@ -166,12 +278,12 @@ export async function miseHandoverOf({
     ),
     { throwIfNoEntry: false, },
   ) !== undefined)
-    return undefined;
+    return NO_MISE_HANDOVER;
   /**
    The name of the `PATH` variable as the environment spells it.
    */
   const pathKey = Object.keys(environment,)
-    .find(function pathKey(key,) { return key.toLowerCase() === 'path'; },);
+    .find(function pathKey(key) { return key.toLowerCase() === 'path'; },);
   /**
    The `PATH` value this process carries.
    */
@@ -183,8 +295,8 @@ export async function miseHandoverOf({
     name: 'mise',
     pathValue,
   },);
-  if (program === undefined)
-    return undefined;
+  if (program === NO_PROGRAM_ON_PATH)
+    return NO_MISE_HANDOVER;
   return {
     program,
     args: [

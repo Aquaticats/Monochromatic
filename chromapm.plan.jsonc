@@ -93,7 +93,8 @@
           "run": {
             "sourceBin": "node",
             "args": [
-              "package/monorepo-task/cli/bin/install-task-run.ts"
+              "--disable-warning=ExperimentalWarning",
+              "package/monorepo-task/cli/src/install-task-run.ts"
             ]
           }
         }

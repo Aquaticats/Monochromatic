@@ -37,9 +37,29 @@ const CLI_ENTRY = join(
 );
 
 /**
+ The mode of a fixture executable.
+ */
+const EXECUTABLE_MODE = 0o755;
+
+/**
+ Subprocess adapter for the fixture command.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
  Subprocess adapter keeping Node's declared exit-code and stderr contract.
  */
-const runExecFile = promisify(execFile,);
+const runExecFile = promisifyExecFile(execFile,);
+
+/**
+ The shell script of the stand-in `mise`, which records its arguments and caller folder and exits with its variable.
+ */
+const STAND_IN_MISE = `#!/bin/sh
+if [ -n "$STAND_IN_MISE_RECORD" ]; then printf '%s\\n' "$@" > "$STAND_IN_MISE_RECORD"; fi
+if [ -n "$STAND_IN_MISE_FOLDER_RECORD" ]; then printf '%s\\n' "$PWD" > "$STAND_IN_MISE_FOLDER_RECORD"; fi
+if [ -n "$STAND_IN_MISE_EXIT" ]; then exit "$STAND_IN_MISE_EXIT"; fi
+exit 0
+`;
 
 /**
  One disposable checkout with a package named `fixture/missing`.
@@ -71,7 +91,7 @@ async function makeFixture({
   readonly name: string;
   readonly taskSource?: string;
   readonly withMise?: boolean;
-}): Promise<HandoverFixture> {
+},): Promise<HandoverFixture> {
   const directory = await mkdtempDisposable(join(
     scratchRoot(),
     `task-run-handover-${name}-`,
@@ -146,15 +166,12 @@ async function makeFixture({
     );
     await writeFile(
       mise,
-      '#!/bin/sh\n'
-      + 'if [ -n "${STAND_IN_MISE_RECORD:-}" ]; then printf \'%s\\n\' "$@" > "$STAND_IN_MISE_RECORD"; fi\n'
-      + 'if [ -n "${STAND_IN_MISE_FOLDER_RECORD:-}" ]; then printf \'%s\\n\' "$PWD" > "$STAND_IN_MISE_FOLDER_RECORD"; fi\n'
-      + 'exit "${STAND_IN_MISE_EXIT:-0}"\n',
-      { mode: 0o755, },
+      STAND_IN_MISE,
+      { mode: EXECUTABLE_MODE, },
     );
     await chmod(
       mise,
-      0o755,
+      EXECUTABLE_MODE,
     );
   }
   return {
@@ -169,7 +186,15 @@ async function makeFixture({
 /**
  Runs the built CLI in a fixture, returning its exit status and both streams.
 
- @param request - fixture, task name, argv, cwd and environment additions
+ @param fixture - Fixture repository
+
+ @param taskName - Task name passed to the CLI
+
+ @param argv - Words following the task name
+
+ @param cwd - Folder the CLI starts in
+
+ @param environment - Environment additions for the child
 
  @returns exit status, stdout and stderr
  */
@@ -210,13 +235,25 @@ async function runCli({
     };
   }
   catch (error) {
-    const failure = error as { code?: number | string; stdout?: string; stderr?: string; };
+    const failure = error as { readonly code?: number | string; readonly stdout?: string; readonly stderr?: string; };
     return {
-      status: typeof failure.code === 'number' ? failure.code : 1,
+      status: (typeof failure.code) === 'number' ? failure.code : 1,
       stdout: failure.stdout ?? '',
       stderr: failure.stderr ?? '',
     };
   }
+}
+
+/**
+ Splits recorded argument lines, dropping the empty element after the final newline.
+
+ @param text - Recorded file text
+
+ @returns Recorded lines
+ */
+function recordedLines(text: string,): string[] {
+  const lines = text.split('\n',);
+  return lines.at(-1,) === '' ? lines.slice(0, -1,) : lines;
 }
 
 await describe({
@@ -252,13 +289,10 @@ await describe({
           },
         },);
         expect(result.status,).toBe(7,);
-        const recorded = (await readFile(
+        const recorded = recordedLines(await readFile(
           fixture.callsFile,
           'utf8',
-        )).replace(
-          /\n$/u,
-          '',
-        ).split('\n',);
+        ),);
         expect(recorded,).toEqual([
           'run',
           '//package/fixture/missing:build',
@@ -311,6 +345,9 @@ await describe({
         },);
         expect(result.status,).toBe(1,);
         expect(result.stderr,).toContain('task-cli: no task build in package/fixture/missing',);
+        /**
+         What the stand-in mise recorded, which is nothing when it never ran.
+         */
         let recorded = '';
         try {
           recorded = await readFile(
@@ -318,8 +355,9 @@ await describe({
             'utf8',
           );
         }
-        catch {
-          // The stand-in mise never ran, so it wrote no record.
+        catch (error) {
+          if (!Error.isError(error,))
+            throw error;
         }
         expect(recorded,).toBe('',);
       },
