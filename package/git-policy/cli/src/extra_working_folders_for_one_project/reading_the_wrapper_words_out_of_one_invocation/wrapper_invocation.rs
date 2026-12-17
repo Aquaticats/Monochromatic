@@ -47,21 +47,12 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_stash::parse_stash_region;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_status::parse_status_region;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_worktree::changes_worktree_registrations;
-/// Both spellings of the namespace word:
-/// `current` is `monochromatic-git-policy-cli`,
-/// `earlier` the retired `cli-git`.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
     option_tokens,
 };
-/// The namespace's own grammar,
-/// which is the one list of the spellings its help question takes.
-use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments::ManagementAction;
-/// The grammar that reads the command word and every operand after it.
-use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments_choosing_the_commands_grammar::parse_management_arguments;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     CONTROL_SPELLINGS,
     ControlMeaning,
@@ -73,6 +64,12 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     strip_global_controls,
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
+/// The no-lock subcommand names and whether the environment disabled optional locks.
+use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation_optional_locks::{
+    SUBCOMMANDS_THAT_TAKE_NO_LOCK,
+    optional_locks_are_disabled,
+};
+use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation_namespace_help::asks_for_the_namespace_help;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might expect:
@@ -86,8 +83,6 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// // string, but byte-preserving.
 /// ```
 use std::ffi::OsString;
-/// The same boolean spellings the wrapper accepts when reading Git settings.
-use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool;
 
 /// What:
 ///  How the tokens after the subcommand were read.
@@ -484,236 +479,6 @@ pub fn command_word(stripped: &StrippedInvocation) -> &[u8] {
 pub fn command_region(stripped: &StrippedInvocation) -> &[OsString] {
     // `&list[n..]` borrows the tokens from index `n` on.
     return &stripped.arguments[stripped.layout.prefix_len + 1..];
-}
-
-/// What:
-///  Whether the invocation is the namespace's help question,
-///  `git monochromatic-git-policy-cli --help`,
-///  whose whole answer is a constant compiled into the program.
-///  `arguments` is a borrowed list this function neither owns nor changes,
-///  and `bool` is the answer.
-/// Why:
-///  The wrapper's start makes its pass over the repository's lock files before it plans an invocation,
-///  and that pass walks every folder of the Git directory tree.
-///  Measured 2026-11-29 on this machine,
-///  one `git monochromatic-git-policy-cli --help` inside this checkout cost 1163.3 ms,
-///  against 5.1 ms in a folder outside any repository,
-///  with 5,093 directory reads against 3
-///  (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
-///  "A start refused because the wrapper answered slowly").
-///  The question is also the first thing a launcher asks before it starts a session,
-///  so the one invocation whose answer reads no repository skips that pass.
-///  This answer is what tells it apart from every command that reads one,
-///  which is why it reads the words the way Git's own global options leave them
-///  and then asks the namespace's grammar,
-///  rather than matching a spelling here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function asksForTheNamespaceHelp(arguments: OsString[]): boolean {
-///   const layout = globalLayout(stripGlobalControls(arguments).clean);
-///   if (layout.outcome !== 'command') return false;
-///   const words = stripGlobalControls(arguments).clean.slice(layout.prefixLen);
-///   if (words[0] !== 'monochromatic-git-policy-cli' && words[0] !== 'cli-git') return false;
-///   return parseManagementArguments(words.slice(1)).kind === 'help';
-/// }
-/// ```
-pub(crate) fn asks_for_the_namespace_help(arguments: &[OsString]) -> bool {
-    // What: `no_controls()` is the record of the wrapper-only tokens with nothing asked for yet,
-    //  and `mut` is what lets the reader below fill it.
-    // Why:  The reader needs a record to write into,
-    //  and this answer has nothing else to say about the tokens it removes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let controls: Controls = noControls();
-    // ```
-    let mut controls: Controls = no_controls();
-    // What: `strip_global_controls` borrows the arguments read-only,
-    //  and answers the words with those tokens removed as a `Vec<OsString>` this function owns.
-    // Why:  Git's own reading stops at those tokens,
-    //  so the namespace word has to be looked for behind them,
-    //  or it is hidden from this answer and the pass runs where it need not.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const clean: OsString[] = stripGlobalControls(arguments, controls);
-    // ```
-    let clean: Vec<OsString> = strip_global_controls(arguments, &mut controls);
-    // What: `global_layout` borrows the cleaned words and answers where the subcommand starts.
-    // Why:  The namespace word is a subcommand,
-    //  so its position is whatever Git's own global options leave,
-    //  which is the position every other decision here reads it at.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const layout: GlobalLayout = globalLayout(clean);
-    // ```
-    let layout: GlobalLayout = global_layout(clean.as_slice());
-    // What: `GlobalOutcome::Command` is the variant that says the words name a subcommand,
-    //  and `!=` compares the two variants because the enum derives `PartialEq`.
-    // Why:  A `--version` or a bare `-C` without a command reaches no namespace word,
-    //  so answering `true` would skip the pass for an invocation about to run Git.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (layout.outcome !== 'command') return false;
-    // ```
-    if layout.outcome != GlobalOutcome::Command {
-        return false;
-    }
-    // What: `clean.get(a..)` borrows the words from the subcommand on as an `Option<&[OsString]>`,
-    //  and `unwrap_or_default()` answers an empty borrowed slice where the range runs past the end.
-    // Why:  These words start at the subcommand,
-    //  so borrowing keeps the list and its positions together instead of counting again.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const words: OsString[] = clean.slice(layout.prefixLen) ?? [];
-    // ```
-    let words: &[OsString] = clean.get(layout.prefix_len..).unwrap_or_default();
-    // What: `.first()` borrows the list's first word as an `Option<&OsString>`,
-    //  and `let ... else` runs the block after the `else` where that answer is `None`.
-    // Why:  A subcommand the layout found is at least one word,
-    //  and a list with none cannot be this question.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const namespace = words[0];
-    // if (namespace === undefined) return false;
-    // ```
-    let Some(namespace) = words.first() else {
-        return false;
-    };
-    // What: `*namespace == COMMAND_WORD.current` compares operating-system text with plain text whatever bytes the argument
-    //  holds (`*` reads the borrowed word's own value),
-    //  and `||` is "either spelling".
-    // Why:  The earlier spelling prints the same constant and pays the same walk,
-    //  and any other subcommand reaches Git or a policy that reads the repository.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const isNamespace: boolean = namespace === COMMAND_WORD.current || namespace === COMMAND_WORD.earlier;
-    // if (!isNamespace) return false;
-    // ```
-    let is_namespace: bool =
-        (*namespace == COMMAND_WORD.current) || (*namespace == COMMAND_WORD.earlier);
-    if !is_namespace {
-        return false;
-    }
-    // What: `words.get(1..)` borrows every word after the namespace word,
-    //  which is what the namespace's grammar reads.
-    // Why:  The grammar is the crate's one list of help spellings,
-    //  so the words it reads are these and nothing else.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rest: OsString[] = words.slice(1);
-    // ```
-    let rest: &[OsString] = words.get(1..).unwrap_or_default();
-    // What: `if let Ok(ManagementAction::Help) = ...` runs the block only when the grammar answers help,
-    //  and every other answer,
-    //  a refusal included,
-    //  falls to the `return false` after it.
-    // Why:  A word after the help flag is refused by this same grammar without touching a repository,
-    //  and a command word such as `check` reads one,
-    //  so both keep the pass rather than being guessed at here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (parseManagementArguments(rest).kind === 'help') return true;
-    // return false;
-    // ```
-    if let Ok(ManagementAction::Help) = parse_management_arguments(rest) {
-        return true;
-    }
-    return false;
-}
-
-/// What:
-///  The subcommands of Git that take no lock of the repository a command runs in,
-///  so no lock of theirs can have been left behind by a killed command.
-/// Why:
-///  The wrapper's start clears the locks a killed command left,
-///  and that pass costs what the repository holds:
-///  a walk of its Git directories and one reading of its record folder.
-///  These commands write neither the index,
-///  nor a reference,
-///  nor `HEAD`,
-///  nor `packed-refs`,
-///  nor the shallow file,
-///  nor the list of the reftable backend's tables,
-///  which are the locks that pass exists for,
-///  so a command of theirs neither meets one of them nor leaves one,
-///  and the pass buys it nothing.
-///  Measured on a disposable fixture with its index stat-dirty,
-///  under `strace --follow-forks` and real Git 2.56.1,
-///  each word below opened no path ending in `.lock`,
-///  where `git status --short` and `git add` opened `.git/index.lock`
-///  and `git commit` also opened `.git/HEAD.lock` and `.git/refs/heads/main.lock`
-///  (`doc/which-forwarded-commands-take-no-lock.md`,
-///  which names each word's own source).
-///  Each of Git 2.56.0's own files for these words holds no occurrence of the word `lock` at all
-///  (`repos/git/git@v2.56.0`:
-///  `builtin/cat-file.c`,
-///  `builtin/for-each-ref.c`,
-///  `builtin/log.c`,
-///  `builtin/ls-tree.c`,
-///  `builtin/merge-base.c`,
-///  `builtin/rev-list.c`,
-///  `builtin/rev-parse.c` and `version.c`).
-///  A word whose command has a form that writes is not here at all:
-///  `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes,
-///  `git describe --dirty` takes the index lock where `git describe` does not
-///  (`builtin/describe.c`,
-///  `repo_hold_locked_index`),
-///  and none of them is skipped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SUBCOMMANDS_THAT_TAKE_NO_LOCK = ['cat-file', 'for-each-ref', 'log', 'ls-tree', 'merge-base', 'rev-list', 'rev-parse', 'show', 'version'];
-/// ```
-const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
-    // `git cat-file`: reads one object or one object's type, and writes the object store never.
-    b"cat-file",
-    // `git for-each-ref`: lists references, and takes no reference lock to do it.
-    b"for-each-ref",
-    // `git log`: walks commits, and writes no file of the repository.
-    b"log",
-    // `git ls-tree`: prints one tree's entries, and writes nothing.
-    b"ls-tree",
-    // `git merge-base`: finds the common ancestor of two commits, and writes nothing.
-    b"merge-base",
-    // `git rev-list`: walks commits and prints them, and writes nothing.
-    b"rev-list",
-    // `git rev-parse`: reads a name and prints what it names, and writes nothing.
-    b"rev-parse",
-    // `git show`: prints one object, and writes nothing.
-    b"show",
-    // `git version`: prints the version, and reads no repository at all.
-    b"version",
-];
-
-/// What:
-///  Whether Git received a single false value for its optional locks switch.
-/// Why:
-///  An editor can request a read-only status through the environment.
-///  An absent or malformed value cannot prove that the command skips the lock.
-///  A duplicate could resolve differently when forwarded through a child process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const disabled = values.length === 1 && canonicalBool(values[0]) === false;
-/// ```
-fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) -> bool {
-    let mut settings = environment
-        .iter()
-        .filter(|(name, _)| return name == "GIT_OPTIONAL_LOCKS");
-    let Some((_, value)) = settings.next() else {
-        return false;
-    };
-    return settings.next().is_none()
-        && canonical_bool(Some(value.as_encoded_bytes())) == Some(false);
 }
 
 /// What:

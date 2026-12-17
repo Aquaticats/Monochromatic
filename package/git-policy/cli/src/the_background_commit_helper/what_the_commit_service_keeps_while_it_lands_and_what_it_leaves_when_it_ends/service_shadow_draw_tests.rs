@@ -6,6 +6,7 @@
 //! is controlled where a connection is (`service_server_connection_handling_tests.rs`).
 
 use super::*;
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw_one::draw_one;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
