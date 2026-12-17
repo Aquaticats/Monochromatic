@@ -14,26 +14,20 @@ and the desktop launcher is running the downloaded Linux executable.
 The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
 See the package design decisions D106 and D136 for the wheel and alignment checks.
 
-### Check the Android heading and dark deck (2026-12-17T02:40:55-05:00)
+### Check the Android heading and the next player build (2026-12-17T03:29:02-05:00)
 
-Codex confirmed [issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942) is closed as requested.
 The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
 Codex [measured a separate problem at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
-Check the drawn text when addressing it.
-The phone still runs 0.1.16.
-The owner chose "Leave light mode as it is.
-Only the dark deck gets more separation."
-Codex changed the dark deck on both platforms and added the Appearance switch.
-The Android suite passed with 1,557 tests before changing the icons.
+The heading layout remains unchanged.
+Keep Android on system sizing and compare the visible text at the Pixel's scale when changing the layout.
+
 The owner specified "I want it to display on the right side when it allows."
-Codex implemented the D132 amendment,
-matched the Pixel icon pairs and corrected the desktop keyboard checks.
-Verify the updated Settings layout in both apps,
-including Licenses on the tablet.
-The test build uses a separate Android application ID.
-No new release has been requested.
-Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018)
-on hold for the owner's decision.
+Codex verified the Settings changes in the desktop app and Android emulator.
+See D132 in [the player decisions](../../package/music-player/design/decisions.md).
+The Tab S4 was available for the stock Settings reference, then disconnected from USB before app testing.
+No test build was installed on either physical device.
+These changes are on `main` after 0.1.16 and have no new release authorization.
+Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) on hold for the owner's decision.
 
 ### Check the next scheduled release
 

@@ -137,15 +137,9 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 }
 
 /// What:
-/// `open_licenses` shows the Licenses page over Settings and gives it the notice lines.
+/// `open_licenses` supplies the notices to the right pane or the narrow detail page.
 /// Why:
-/// the Licenses row of Settings opens it;
-/// the template editor value and its selection stay in the state,
-/// so Back returns to the same Settings page.
-/// The right pane's text field is destroyed with the Settings page,
-/// which may not report
-/// that it lost focus,
-/// so the editor value and the focus zone are cleared of it.
+/// keep the template draft available on return and clear the focus of the removed editor field.
 pub(crate) fn open_licenses(window: &AppWindow) {
     if read_screen().route == Route::Licenses {
         return;
@@ -182,11 +176,9 @@ pub(crate) fn open_licenses(window: &AppWindow) {
 }
 
 /// What:
-/// `close_licenses` returns from the Licenses page to Settings and releases the notice lines.
+/// `close_licenses` releases the notices and returns to the narrow list or leaves wide Settings.
 /// Why:
-/// Back and Escape return to the page that opened it,
-/// with the keyboard on the Licenses row;
-/// the lines are dropped so a closed page holds no text.
+/// only a narrow window needs to restore the list and its keyboard position.
 pub(crate) fn close_licenses(window: &AppWindow) {
     if window.get_unfolded() {
         crate::ui_settings::close_settings(window);

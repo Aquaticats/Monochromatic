@@ -4578,6 +4578,29 @@ Back or Escape closes wide Settings.
 On narrow screens keep the separate detail view and return to the list with Back.
 The desktop attribution and the Android notice reader stay in the detail view.
 
+#### Verify the Settings detail and color changes (2026-12-17T03:29:02-05:00)
+
+Codex built and checked the D109, D118 and D132 amendments.
+The owner specified "I want it to display on the right side when it allows."
+There is no owner acceptance of the new player builds in this record.
+
+- In a nested desktop window, selecting Licenses kept the list and displayed the Slint attribution on the right.
+  Resizing from 1280 to 455 logical pixels gave the notices the whole window.
+  Escape restored the list with the Licenses row focused.
+  Expanding Text size, changing the pane title from 20 to 21 px and restarting retained 21 px.
+  Inversion survived restart and the player changed to dark when the test desktop switched to light.
+- On the API 37 Fold emulator, opening Licenses on the cover and unfolding kept the notices open beside the list.
+  Invert theme persisted across a cold start.
+  In each running app the baseline dark deck measured `#151518`.
+  Both themes showed all four icon color pairs, with contrast between 5.45 and 5.51 to one within the pairs.
+  Both development builds showed their short notice in place of a release's full bundle.
+- The Android suite passed 1,557 tests including the wide and narrow paths.
+  Desktop tests exposed stale keyboard assumptions and an assertion that required the old icon colors.
+  The updated test checks the actual pixels.
+  The focused desktop rerun passed all 99 Settings tests.
+  The desktop end-to-end scripts passed the type check.
+  The final Android icon constant and documentation cleanup passed Detekt.
+
 ### D133. Auto-play on select defaults to on on every platform (2026-10-22)
 
 The human asked:
