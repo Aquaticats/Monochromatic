@@ -101,6 +101,10 @@ export type MvmArgs =
       vcpus?: number;
       memoryGiB?: number;
       /**
+       Guest files to copy to the caller's working folder before the machine is destroyed.
+       */
+      pull?: readonly string[];
+      /**
        Words the caller gave after `--`, read as `run` reads its own.
        */
       words: readonly string[];

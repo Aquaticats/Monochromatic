@@ -51,6 +51,7 @@ export type WorldMachine = {
  */
 export type BeamWorld = {
   readonly machines: Readonly<Record<string, WorldMachine>>;
+  readonly volumes?: Readonly<Record<string, boolean>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
   readonly newHangs?: boolean;
@@ -247,6 +248,129 @@ export async function readBeamWorld({ state, }: { readonly state: string; },): P
   if (!isBeamWorld(parsed,))
     throw new Error('the stand-in world file holds no machines object',);
   return parsed;
+}
+
+/**
+ Whether a parsed value is a plain record.
+
+ @param value - parsed JSON value
+
+ @returns whether it is an object and not an array
+ */
+function isRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
+}
+
+/**
+ Whether a parsed value is a volume name mapped to path mapped to text.
+
+ @param value - parsed JSON value
+
+ @returns whether it has the volume file map shape
+ */
+function isVolumeFileMap(value: unknown,): value is Record<string, Record<string, string>> {
+  if (!isRecord(value,))
+    return false;
+  for (const entry of Object.values(value,)) {
+    if (!isRecord(entry,))
+      return false;
+    for (const saved of Object.values(entry,)) {
+      if ((typeof saved) !== 'string')
+        return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Reads a volume file map, or an empty map when the file is absent.
+
+ @param filesPath - file holding the map
+
+ @returns the map
+
+ @throws Error when the file exists but does not hold the map shape
+ */
+async function readVolumeFileMap(filesPath: string,): Promise<Record<string, Record<string, string>>> {
+  try {
+    /**
+     Parsed value of the file, before its shape is checked.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      filesPath,
+      'utf8',
+    ),);
+    if (!isVolumeFileMap(parsed,))
+      throw new Error('the stand-in volume files file holds no path map',);
+    return parsed;
+  }
+  catch (error) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    )
+      return {};
+    throw error;
+  }
+}
+
+/**
+ Writes one file into a stand-in volume so a `cp` download can copy it out.
+
+ @param content - file bytes
+
+ @param path - path inside the volume
+
+ @param state - Beam stand-in state directory
+
+ @param volume - volume name
+
+ @example
+ ```ts
+ await writeBeamVolumeFile({ content: 'report\n', path: '.mvm/results/0', state, volume: 'wt-a' });
+ ```
+ */
+export async function writeBeamVolumeFile({
+  content,
+  path,
+  state,
+  volume,
+}: {
+  readonly content: string;
+  readonly path: string;
+  readonly state: string;
+  readonly volume: string;
+},): Promise<void> {
+  /**
+   Path of the stand-in's volume file map.
+   */
+  const filesPath = join(
+    state,
+    'volume-files.json',
+  );
+  /**
+   Existing map, or an empty one when the file does not exist yet.
+   */
+  const files = await readVolumeFileMap(filesPath,);
+  /**
+   This volume's path map.
+   */
+  const forVolume = files[volume] ?? {};
+  forVolume[path] = Buffer.from(
+    content,
+    'utf8',
+  )
+    .toString(
+    'base64',
+    );
+  files[volume] = forVolume;
+  await writeFile(
+    filesPath,
+    JSON.stringify(files,),
+  );
 }
 
 /**

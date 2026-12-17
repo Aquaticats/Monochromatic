@@ -165,6 +165,7 @@ export async function beamCreate({
   overrideFlag,
   serverType,
   vcpus,
+  volume,
 }: {
   readonly name: string;
   readonly image?: string;
@@ -174,6 +175,10 @@ export async function beamCreate({
   readonly overrideFlag?: string;
   readonly serverType?: string;
   readonly vcpus?: number;
+  readonly volume?: {
+    readonly mountPath: string;
+    readonly name: string;
+  };
 },): Promise<CreatedMachine> {
   refuseNetworkNoneOnRentedMachine({
     backend: 'beam',
@@ -301,6 +306,10 @@ export async function beamCreate({
         '--idle-action',
         'pause',
         '--auto-resume',
+        ...((volume === undefined) ? [] : [
+          '--volume',
+          `${volume.name}:${volume.mountPath}`,
+        ]),
         ...((beamImage === undefined) ? [] : [
           '--image',
           beamImage,

@@ -1,13 +1,14 @@
 /**
- Running one command line on a Beam machine in a checkout of the caller's pushed
- commit.
+ Running one command line on an ephemeral Beam machine in a checkout of the
+ caller's pushed commit, with the worktree's prepared volume mounted at `/root`.
 
  The command streams its own output while it runs and ends with its own exit
- code. A machine named with `--name` is created when absent and kept standing;
- a call without `--name` derives a stable name from the worktree's canonical
- path, so the same worktree finds its warm machine again and another worktree
- never does. A per-machine lock keeps two local callers out of one checkout, and
- the guest script locks it with `flock` as well.
+ code. The machine is made fresh for the run and destroyed when the run ends,
+ on success, failure or a signal. The worktree's Beam volume holds the pinned
+ toolchain, the checkout and its ignored build folders between runs, so a
+ second run pays neither the toolchain download nor the workspace install. A
+ named result file is copied onto the volume before the machine is destroyed
+ and then copied out of the volume to the caller's folder.
 
  @module
  */
@@ -17,6 +18,7 @@ import { spawn as startProcess, } from 'node:child_process';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
 import {
   ExecutableNotFoundError,
   isMissingExecutable,
@@ -32,9 +34,23 @@ import {
   validateBeamName,
 } from './config.ts';
 import { beamCreate, } from './create.ts';
-import { listBeamMachines, } from './machine-presence.ts';
+import { beamDestroy, } from './destroy-and-list.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
-import { worktreeMachineNameOf, } from './run-commit-machine-name.ts';
+import {
+  ephemeralRunCommitMachineNameOf,
+  worktreeMachineNameOf,
+} from './run-commit-machine-name.ts';
+import {
+  bringBackRunCommitResults,
+  resultTargetsOf,
+} from './run-commit-results.ts';
+import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
+import {
+  ensureBeamVolume,
+  RUN_COMMIT_VOLUME_MOUNT_PATH,
+} from './run-commit-volume.ts';
+import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
+import { readToolchainPins, } from './toolchain-pins.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -60,6 +76,8 @@ const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
 
  @param words - guest command words
 
+ @param signal - abort signal that stops the command when the run is interrupted
+
  @returns the guest command's exit code
 
  @throws {@link ExecutableNotFoundError} when the configured `beam` command cannot be started
@@ -71,9 +89,11 @@ const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
  */
 async function streamBeamCommand({
   name,
+  signal,
   words,
 }: {
   readonly name: string;
+  readonly signal?: AbortSignal;
   readonly words: readonly string[];
 },): Promise<number> {
   /**
@@ -127,17 +147,34 @@ async function streamBeamCommand({
       STREAM_EXEC_TIMEOUT_MS,
     );
     /**
-     Clears the bound timer when the child closes.
+     Handler that kills the child when this run is interrupted.
      */
-    const timer: Disposable = {
+    function onAbort(): void {
+      child.kill('SIGKILL',);
+    }
+    signal?.addEventListener(
+      'abort',
+      onAbort,
+      { once: true, },
+    );
+    if (signal?.aborted === true)
+      onAbort();
+    /**
+     Removes this child's listeners and timer once it closes or fails to start.
+     */
+    const cleanup = {
       [Symbol.dispose](): void {
         clearTimeout(timeout,);
+        signal?.removeEventListener(
+          'abort',
+          onAbort,
+        );
       },
     };
     child.once(
       'error',
       function onStartError(error: unknown,): void {
-        timer[Symbol.dispose]();
+        cleanup[Symbol.dispose]();
         state.startError = error;
         resolve(1,);
       },
@@ -145,7 +182,7 @@ async function streamBeamCommand({
     child.once(
       'close',
       function onClose(code: unknown,): void {
-        timer[Symbol.dispose]();
+        cleanup[Symbol.dispose]();
         resolve(((typeof code) === 'number') ? code : 1,);
       },
     );
@@ -173,48 +210,27 @@ async function streamBeamCommand({
 //region Operations
 
 /**
- Whether one machine stands in Beam's listing under its full name.
-
- @param fullName - full machine name Beam knows the machine by
-
- @returns whether the listing holds it
-
- @example
- ```ts
- await machineStandsOnBeam({ fullName: 'mvm-qk-dev' });
- ```
- */
-async function machineStandsOnBeam({ fullName, }: { readonly fullName: string; },): Promise<boolean> {
-  /**
-   Machines Beam lists now.
-   */
-  const machines = await listBeamMachines();
-  return machines.some(function sameName(machine,): boolean {
-    return machine.fullName === fullName;
-  },);
-}
-
-/**
- Runs one command line on a Beam machine in a checkout of the caller's pushed
- commit.
+ Runs one command line on an ephemeral Beam machine in a checkout of the
+ caller's pushed commit, keeping the worktree's volume between runs.
 
  Refuses before any machine is made when the worktree has uncommitted changes or
- the commit is not pushed. Streams the command's output unchanged and answers its
- exit code. A machine created by this call is left standing with its checkout
- and ignored build folders, and no machine is removed when a create's answer is
- uncertain.
+ the commit is not pushed. Streams the command's output unchanged, returns its
+ exit code, brings back named result files and destroys the machine, even when
+ the command fails or the run is interrupted.
 
- @param name - machine name without mvm's prefix, or omitted for the worktree's derived name
+ @param name - name of the worktree's persistent Beam volume, or omitted for the name derived from the worktree path
 
- @param prefix - two-letter prefix for the derived name, ignored when `--name` is given
+ @param prefix - two-letter prefix for the ephemeral machine and derived volume name
 
  @param vcpus - least virtual CPUs a fresh machine may have
 
  @param memoryGiB - least memory a fresh machine may have, in gibibytes
 
+ @param pull - guest file paths to bring back to the caller's working folder
+
  @param words - command line words after `--`
 
- @returns the command's exit code and that no ephemeral machine cleanup is pending
+ @returns the command's exit code and whether its machine is confirmed gone
 
  @throws Error when the worktree cannot run, the machine cannot be made, the command cannot start, the machine is busy with another caller, or a teardown failed
 
@@ -224,16 +240,18 @@ async function machineStandsOnBeam({ fullName, }: { readonly fullName: string; }
  ```
  */
 export async function beamRunCommit({
+  memoryGiB,
   name,
   prefix,
+  pull = [],
   vcpus,
-  memoryGiB,
   words,
 }: {
+  readonly memoryGiB?: number;
   readonly name?: string;
   readonly prefix?: string;
+  readonly pull?: readonly string[];
   readonly vcpus?: number;
-  readonly memoryGiB?: number;
   readonly words: readonly string[];
 },): Promise<{
   readonly exitCode: number;
@@ -250,21 +268,61 @@ export async function beamRunCommit({
     l,
   },);
   /**
+   Named result files and the host paths they are copied to.
+   */
+  const results = resultTargetsOf(pull,);
+  /**
    Worktree whose HEAD is run.
    */
   const source = await commitSourceOf({ root: process.cwd(), },);
   /**
-   Unprefixed machine name this run uses.
+   Name of the worktree's persistent volume and lock key.
    */
-  const machineName = name ?? await worktreeMachineNameOf({
+  const volumeName = name ?? await worktreeMachineNameOf({
     root: process.cwd(),
     ...(prefix === undefined ? {} : { prefix, }),
   },);
+  validateBeamName(volumeName,);
+  /**
+   Ephemeral machine name this run uses, never reused.
+   */
+  const machineName = ephemeralRunCommitMachineNameOf(
+    (prefix === undefined) ? {} : { prefix, },
+  );
   validateBeamName(machineName,);
   /**
-   Guest script checking out that commit and running the command line.
+   What the command line asks the guest preparation for.
+   */
+  const needs = await runCommitNeedsOf({
+    root: process.cwd(),
+    words,
+  },);
+  /**
+   Prepared toolchain lines, or none when the command needs no toolchain.
+   */
+  const preparationLines = await (async function toolchainLinesOf(): Promise<readonly string[]> {
+    if ((!needs.needsToolchain) || (needs.lockRoot === undefined))
+      return [];
+    /**
+     Pins and digest read from the worktree's lock file.
+     */
+    const {
+      digest,
+      pins,
+    } = await readToolchainPins({ root: needs.lockRoot, },);
+    return runCommitPreparationScriptOf({
+      digest,
+      needsCCompiler: needs.needsCCompiler,
+      needsWorkspace: needs.needsWorkspace,
+      pins,
+    },);
+  })();
+  /**
+   Guest script checking out that commit, preparing the toolchain and running the command line.
    */
   const script = runCommitScriptOf({
+    preparation: preparationLines,
+    resultFiles: pull,
     source,
     words,
   },);
@@ -273,40 +331,141 @@ export async function beamRunCommit({
    */
   const fullName = fullBeamNameOf(machineName,);
   /**
-   Local lock held for this machine, so two callers do not write its checkout at once.
+   Local lock held for this worktree's volume, so two callers do not update one checkout at once.
    */
   await using _machineLock = await acquireRunCommitLock({
-    name: machineName,
+    name: volumeName,
   },);
   /**
-   Whether the named machine already stands.
+   The prepared volume this worktree keeps between runs.
    */
-  const present = await machineStandsOnBeam({ fullName, },);
-  if (!present) {
-    rl.info(`making ${fullName}`,);
-    await beamCreate({
-      name: machineName,
-      ...(memoryGiB === undefined ? {} : { memoryGiB, }),
-      ...(vcpus === undefined ? {} : { vcpus, }),
-    },);
+  const preparedVolume = await ensureBeamVolume({ name: volumeName, },);
+  rl.info(`making ${fullName} from volume ${preparedVolume}`,);
+  await beamCreate({
+    name: machineName,
+    ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+    ...(vcpus === undefined ? {} : { vcpus, }),
+    volume: {
+      mountPath: RUN_COMMIT_VOLUME_MOUNT_PATH,
+      name: preparedVolume,
+    },
+  },);
+  /**
+   Abort signal that stops the streaming command when the run is interrupted.
+   */
+  const abort = new AbortController();
+  /**
+   The one teardown of this run, shared by the guard, the signal handler and the
+   run's own answer.
+   */
+  const teardown: {
+    started?: Promise<void>;
+    failure?: unknown;
+  } = {};
+  /**
+   Destroys the ephemeral machine, reporting a failure that leaves it standing.
+   */
+  async function cleanup(): Promise<void> {
+    rl.info(`destroying ${fullName}`,);
+    try {
+      await beamDestroy({ word: machineName, },);
+    }
+    catch (error: unknown) {
+      rl.info(`cleanup failed for ${machineName}: ${caughtValueText(error,)}`,);
+      process.stderr
+        .write(`${machineMayStillStandSentence({
+          kind: 'beam',
+          name: machineName,
+        },)}\n`,);
+      teardown.failure = error;
+    }
   }
-  else {
-    rl.info(`using the standing machine ${fullName}`,);
+  /**
+   Starts this run's one teardown, or answers the one already running.
+   */
+  function teardownOnce(): Promise<void> {
+    teardown.started ??= cleanup();
+    return teardown.started;
   }
+  /**
+   Removes the listeners this run registered for both interruption signals.
+   */
+  function detachSignals(): void {
+    process.removeListener(
+      'SIGINT',
+      onSignal,
+    );
+    process.removeListener(
+      'SIGTERM',
+      onSignal,
+    );
+  }
+  /**
+   Handler that stops the command, destroys the machine and re-raises the signal.
+
+   @param signal - signal that ended the run
+   */
+  function onSignal(signal: NodeJS.Signals,): void {
+    rl.info(`received ${signal}, cleaning up...`,);
+    detachSignals();
+    abort.abort();
+    void (async function cleanUpThenReraise(): Promise<void> {
+      await teardownOnce();
+      process.kill(
+        process.pid,
+        signal,
+      );
+    })();
+  }
+  process.on(
+    'SIGINT',
+    onSignal,
+  );
+  process.on(
+    'SIGTERM',
+    onSignal,
+  );
+  /**
+   Guard that detaches signal handlers and destroys the ephemeral machine on scope exit.
+   */
+  await using _guard = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      detachSignals();
+      await teardownOnce();
+    },
+  };
   /**
    The command's own exit code.
    */
-  const exitCode = await streamBeamCommand({
+  const commandExitCode = await streamBeamCommand({
     name: machineName,
+    signal: abort.signal,
     words: [
       'sh',
       '-c',
       script,
     ],
   },);
+  /**
+   Result files that could not be copied out of the volume.
+   */
+  const failures = await bringBackRunCommitResults({
+    targets: results,
+    volumeName: preparedVolume,
+  },);
+  for (const failure of failures) {
+    rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
+  }
+  /**
+   The command's status, or 1 when it succeeded but a named file did not come back.
+   */
+  const exitCode = ((failures.length > 0) && (commandExitCode === 0))
+    ? 1
+    : commandExitCode;
+  await teardownOnce();
   return {
     exitCode,
-    machineGone: true,
+    machineGone: teardown.failure === undefined,
   };
 }
 

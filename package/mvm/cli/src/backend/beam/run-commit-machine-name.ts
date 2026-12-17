@@ -6,7 +6,10 @@
  @module
  */
 
-import { createHash, } from 'node:crypto';
+import {
+  createHash,
+  randomBytes,
+} from 'node:crypto';
 import { realpath, } from 'node:fs/promises';
 
 import { gitQueryOf, } from './commit-git-query.ts';
@@ -26,6 +29,11 @@ export const DEFAULT_RUN_COMMIT_PREFIX = 'wt-';
  any provider's name-length limit here.
  */
 const WORKTREE_HASH_HEX_LENGTH = 12;
+
+/**
+ Random bytes in the suffix of one ephemeral run-commit machine name.
+ */
+const EPHEMERAL_NAME_RANDOM_BYTES = 4;
 
 //endregion Constants
 
@@ -66,7 +74,35 @@ export function normaliseRunCommitPrefix(prefix: string,): string {
 }
 
 /**
- The machine name derived from one worktree's canonical path.
+ The ephemeral machine name one run uses, under the caller's two-letter prefix.
+
+ @param prefix - optional two-letter prefix, defaulting to `wt`
+
+ @returns a lowercase DNS-label name ending in a random suffix
+
+ @throws Error when the prefix is not exactly two lowercase letters
+
+ @example
+ ```ts
+ ephemeralRunCommitMachineNameOf({ prefix: 'qd' }); // 'qd-e1a2b3c4'
+ ```
+ */
+export function ephemeralRunCommitMachineNameOf({
+  prefix = DEFAULT_RUN_COMMIT_PREFIX,
+}: {
+  readonly prefix?: string;
+} = {},): string {
+  /**
+   Random hexadecimal suffix, keeping concurrent runs apart.
+   */
+  const suffix = randomBytes(EPHEMERAL_NAME_RANDOM_BYTES,)
+    .toString('hex',);
+  return `${normaliseRunCommitPrefix(prefix,)}e${suffix}`;
+}
+
+/**
+ The cache name derived from one worktree's canonical path, used for its Beam
+ volume.
 
  @param root - any directory inside the worktree
 

@@ -50,6 +50,14 @@ const guestFilesPath = join(
 );
 
 /**
+ File holding the files the volume commands write and read.
+ */
+const volumeFilesPath = join(
+  stateDirectory,
+  'volume-files.json',
+);
+
+/**
  Bytes one `mvm pull` chunk command returns, matching `PULL_CHUNK_BYTES`.
  */
 const GUEST_PULL_CHUNK_BYTES = 6_291_456;
@@ -89,6 +97,7 @@ type StandInMachine = {
  */
 type StandInWorld = {
   readonly machines: Readonly<Record<string, StandInMachine>>;
+  readonly volumes?: Readonly<Record<string, boolean>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
   readonly newHangs?: boolean;
@@ -224,6 +233,44 @@ async function readGuestFiles(): Promise<Record<string, Record<string, string>>>
 async function writeGuestFiles(files: Record<string, Record<string, string>>,): Promise<void> {
   await writeFile(
     guestFilesPath,
+    JSON.stringify(files,),
+  );
+}
+
+/**
+ Reads the files the volume copy command shares.
+
+ @returns volume name mapped to path mapped to base64 content
+ */
+async function readVolumeFiles(): Promise<Record<string, Record<string, string>>> {
+  try {
+    /**
+     Parsed value of the volume files file, before its shape is checked.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      volumeFilesPath,
+      'utf8',
+    ),);
+    if (!isGuestFileMap(parsed,))
+      throw new Error('the stand-in volume files file holds no path map',);
+    return parsed;
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return {};
+    throw error;
+  }
+}
+
+/**
+ Writes the files the volume copy command shares back.
+
+ @param files - files to write
+ */
+async function writeVolumeFiles(files: Record<string, Record<string, string>>,): Promise<void> {
+  await writeFile(
+    volumeFilesPath,
     JSON.stringify(files,),
   );
 }
@@ -438,7 +485,7 @@ function newWordsOf(args: readonly string[],): NewWords {
         index += 2;
         continue;
       }
-      if (word === '--image') {
+      if ((word === '--image') || (word === '--volume')) {
         index += 2;
         continue;
       }
@@ -908,6 +955,175 @@ async function vmFork(args: readonly string[],): Promise<void> {
   answerJson({ value: forked, },);
 }
 
+/**
+ Runs the stand-in's `volume` command.
+
+ @param args - words after `volume`
+ */
+async function volumeCommandOf(args: readonly string[],): Promise<void> {
+  /**
+   The subcommand word.
+   */
+  const subcommand = args[0] ?? '';
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  if (subcommand === 'create') {
+    /**
+     Volume name requested.
+     */
+    const name = args[1] ?? '';
+    if (name === '') {
+      process.stderr
+        .write('Error: volume create needs a name\n',);
+      process.exitCode = 1;
+      return;
+    }
+    await writeWorld({
+      ...world,
+      volumes: {
+        ...world.volumes,
+        [name]: true,
+      },
+    },);
+    answerJson({ value: { name, }, },);
+    return;
+  }
+  if (subcommand === 'list') {
+    answerJson({ value: Object.keys(world.volumes ?? {},), },);
+    return;
+  }
+  process.stderr
+    .write(`Error: the stand-in does not answer volume ${subcommand}\n`,);
+  process.exitCode = 1;
+}
+
+/**
+ One remote volume path split into its volume and path.
+ */
+type RemoteVolumePath = {
+  readonly path: string;
+  readonly volume: string;
+};
+
+/**
+ Sentinel saying a word is not a `beam://volume/path` remote path.
+ */
+const NOT_REMOTE_VOLUME: unique symbol = Symbol('NOT_REMOTE_VOLUME: word is not a beam://volume/path',);
+
+/**
+ Splits a remote `beam://volume/path` word into its volume and path.
+
+ @param word - word to read
+
+ @returns the volume and path, or {@link NOT_REMOTE_VOLUME}
+ */
+function remotePartsOf(word: string,): RemoteVolumePath | typeof NOT_REMOTE_VOLUME {
+  if (!word.startsWith('beam://',))
+    return NOT_REMOTE_VOLUME;
+  /**
+   Remote without its scheme.
+   */
+  const rest = word.slice('beam://'.length,);
+  /**
+   Where the volume name ends.
+   */
+  const slash = rest.indexOf('/',);
+  if (slash <= 0) {
+    return {
+      path: '',
+      volume: rest,
+    };
+  }
+  /**
+   Path below the volume name.
+   */
+  const path = rest.slice(slash + 1,);
+  /**
+   Volume name before the slash.
+   */
+  const volume = rest.slice(
+    0,
+    slash,
+  );
+  return {
+    path,
+    volume,
+  };
+}
+
+/**
+ Runs the stand-in's top-level `cp` command between the host and a volume.
+
+ @param args - words after `cp`
+ */
+async function copyCommandOf(args: readonly string[],): Promise<void> {
+  /**
+   Source word.
+   */
+  const source = args[0] ?? '';
+  /**
+   Destination word.
+   */
+  const destination = args[1] ?? '';
+  /**
+   Files stored in the stand-in's volumes.
+   */
+  const files = await readVolumeFiles();
+  /**
+   Remote source, when the copy downloads.
+   */
+  const remoteSource = remotePartsOf(source,);
+  /**
+   Remote destination, when the copy uploads.
+   */
+  const remoteDestination = remotePartsOf(destination,);
+  if ((remoteSource !== NOT_REMOTE_VOLUME) && (remoteDestination === NOT_REMOTE_VOLUME)) {
+    /**
+     Base64 content stored under the source path.
+     */
+    const saved = files[remoteSource.volume]?.[remoteSource.path];
+    if (saved === undefined) {
+      process.stderr
+        .write(`Error: no such file in volume: ${remoteSource.path}\n`,);
+      process.exitCode = 1;
+      return;
+    }
+    await writeFile(
+      destination,
+      Buffer.from(
+        saved,
+        'base64',
+      ),
+    );
+    answerJson({ value: { path: destination, }, },);
+    return;
+  }
+  if ((remoteDestination !== NOT_REMOTE_VOLUME) && (remoteSource === NOT_REMOTE_VOLUME)) {
+    /**
+     Local file bytes.
+     */
+    const bytes = await readFile(source,);
+    /**
+     This volume's path map.
+     */
+    const forVolume = files[remoteDestination.volume] ?? {};
+    /**
+     Base64 content of the local file.
+     */
+    const encoded = bytes.toString('base64',);
+    forVolume[remoteDestination.path] = encoded;
+    files[remoteDestination.volume] = forVolume;
+    await writeVolumeFiles(files,);
+    answerJson({ value: { path: `${remoteDestination.volume}/${remoteDestination.path}`, }, },);
+    return;
+  }
+  process.stderr
+    .write('Error: cp needs one local path and one beam://volume/path\n',);
+  process.exitCode = 1;
+}
+
 //endregion Commands
 
 //region Main
@@ -919,12 +1135,44 @@ const argv = process.argv
   .slice(2,);
 await record(argv,);
 /**
+ Where the `volume` subcommand stands.
+ */
+const volumeAt = argv.indexOf('volume',);
+/**
+ Where the top-level `cp` subcommand stands.
+ */
+const copyAt = argv.indexOf('cp',);
+/**
  Where the `vm` subcommand stands.
  */
 const at = argv.indexOf('vm',);
-if (at === (-1)) {
+/**
+ The earliest top-level command word, ignoring a later word that is a guest
+ argument.
+ */
+/**
+ The top-level command positions present in the argument vector.
+ */
+const commandPositions = [
+  at,
+  volumeAt,
+  copyAt,
+].filter(function present(index: number,): boolean {
+  return index !== (-1);
+},);
+/**
+ The earliest top-level command word, or -1 when none is present.
+ */
+const commandAt = (commandPositions.length === 0) ? (-1) : Math.min(...commandPositions,);
+if (commandAt === volumeAt) {
+  await volumeCommandOf(argv.slice(volumeAt + 1,),);
+}
+else if (commandAt === copyAt) {
+  await copyCommandOf(argv.slice(copyAt + 1,),);
+}
+else if (commandAt === (-1)) {
   process.stderr
-    .write('Error: the stand-in answers only vm commands\n',);
+    .write('Error: the stand-in answers only vm, volume and cp commands\n',);
   process.exitCode = 1;
 }
 else {
