@@ -318,6 +318,29 @@ pub(crate) fn kept_run(
 }
 
 /// What:
+///  A dead edit paired with the first character it changes,
+///  when one is found.
+/// Why:
+///  The finding names which edit it is and the character and place it changes,
+///  and the reader answers neither part when it found no character.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deadEditFrom(what: DeadEdit, found: [string, number] | undefined): [DeadEdit, string, number] | undefined {
+///   return found === undefined ? undefined : [what, found[0], found[1]];
+/// }
+/// ```
+pub(crate) fn dead_edit_from(
+    what: DeadEdit,
+    found: Option<(char, usize)>,
+) -> Option<(DeadEdit, char, usize)> {
+    // What: the character and its place, or nothing when the reader found none.
+    // Why: a line with no such character has no edit this finding can name.
+    let (letter, position) = found?;
+    return Some((what, letter, position));
+}
+
+/// What:
 ///  An empty reading slot for `resize_with`,
 ///  which fills every line's slot at once.
 /// Why:

@@ -23,6 +23,7 @@
 use crate::layout_allow_list_dead_entry_edits::{
     DeadEdit,
     Reading,
+    dead_edit_from,
     no_reading,
     other_lines_with_the_same_edit,
     reading_stands_alone,
@@ -196,15 +197,12 @@ pub fn dead_entry_findings(
             // Why: taking a character out is the edit only where the edited name is one the tree does not hold,
             // and a line that spells a real module file's own name is dead for another reason.
             let edit: Option<(DeadEdit, char, usize)> = if reading.is_some() {
-                match first_unseen_character(entry.text.as_str()) {
-                    Some((letter, position)) => Some((DeadEdit::Key, letter, position)),
-                    None => None,
-                }
+                dead_edit_from(DeadEdit::Key, first_unseen_character(entry.text.as_str()))
             } else {
-                match file_name_advice(entry, module_files, base) {
-                    Some((letter, position)) => Some((DeadEdit::FileName, letter, position)),
-                    None => None,
-                }
+                dead_edit_from(
+                    DeadEdit::FileName,
+                    file_name_advice(entry, module_files, base),
+                )
             };
             if let Some((what, letter, position)) = edit {
                 // What: the plain name of that character, or one that still names it by its code point.

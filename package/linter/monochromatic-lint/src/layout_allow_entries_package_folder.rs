@@ -207,10 +207,10 @@ fn holds_a_module_file(folder: &Path) -> bool {
         // Why: both places a module lives (`x.rs` and `x/mod.rs`) end in that extension.
         let name: std::ffi::OsString = entry.file_name();
         let extension: Option<&std::ffi::OsStr> = Path::new(&name).extension();
-        if let Some(extension) = extension {
-            if extension == "rs" {
-                return true;
-            }
+        if let Some(found_extension) = extension
+            && found_extension == "rs"
+        {
+            return true;
         }
     }
     return false;

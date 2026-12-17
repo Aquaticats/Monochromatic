@@ -87,15 +87,15 @@ fn continues_the_name(
     }
     // The longest label the catalog holds bounds the look-ahead,
     //  so a long word costs no more than the answer it cannot be.
-    let mut longest: Option<usize> = None;
+    let mut longest_seen: Option<usize> = None;
     for label in NAME_LABELS {
         let length: usize = label.len();
-        longest = match longest {
+        longest_seen = match longest_seen {
             Some(current) if current >= length => Some(current),
             _ => Some(length),
         };
     }
-    let Some(longest): Option<usize> = longest else {
+    let Some(longest): Option<usize> = longest_seen else {
         return false;
     };
     // The label is the lower-case run this first character opens, as a domain's last label is.

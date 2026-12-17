@@ -97,19 +97,19 @@ pub(crate) fn select_packages(
             && let Some(rule) = &settings.folder_uses_links
         {
             slot.folder = Some(rule.severity);
-            slot.folder_allow = match rule.allow.as_ref() {
-                Some(path) => Some(lexical_normal(&plan.config.base.join(path))),
-                None => None,
-            };
+            slot.folder_allow = None;
+            if let Some(path) = rule.allow.as_ref() {
+                slot.folder_allow = Some(lexical_normal(&plan.config.base.join(path)));
+            }
         }
         if slot.order.is_none()
             && let Some(rule) = &settings.file_order_in_folder
         {
             slot.order = Some(rule.severity);
-            slot.order_allow = match rule.allow.as_ref() {
-                Some(path) => Some(lexical_normal(&plan.config.base.join(path))),
-                None => None,
-            };
+            slot.order_allow = None;
+            if let Some(path) = rule.allow.as_ref() {
+                slot.order_allow = Some(lexical_normal(&plan.config.base.join(path)));
+            }
         }
     }
     return chosen;
