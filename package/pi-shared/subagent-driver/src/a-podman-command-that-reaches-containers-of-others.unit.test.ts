@@ -200,11 +200,13 @@ type GuardedCall = {
 async function runGuarded({
   words,
   containers,
+  files,
   unreadable = false,
   notJson = false,
 }: {
   readonly words: readonly string[];
   readonly containers: readonly StatedContainer[];
+  readonly files?: Readonly<Record<string, string>>;
   readonly unreadable?: boolean;
   readonly notJson?: boolean;
 }): Promise<GuardedCall> {
@@ -228,6 +230,15 @@ async function runGuarded({
   await Promise.all([tools, home, worktree,].map(async function makeFolder(directory,) {
     await mkdir(directory, { recursive: true, },);
   },),);
+  await Promise.all(Object.entries(files ?? {},).map(async function writeOne([name, contents,],) {
+    await writeFile(join(folder, name,), contents,);
+  },),);
+  /**
+   The command's words, with `@file:<name>` standing for a path in this call's folder.
+   */
+  const wordsOfCall = words.map(function pathOfFile(word,) {
+    return word.startsWith('@file:',) ? join(folder, word.slice('@file:'.length,),) : word;
+  },);
     /**
      The file the stand-in `podman` reads its list from.
      */
@@ -252,7 +263,7 @@ async function runGuarded({
      What the guard answered.
      */
   const answered = await handTheCommandToTheManager({
-    words,
+    words: wordsOfCall,
     environment: {
       HOME: home,
       PATH: [
@@ -666,6 +677,55 @@ await describe({
             expect(called.status,).toBe(PODMAN_GUARD_REFUSAL_EXIT_STATUS,);
             expect(called.refusal,).toContain('--depend',);
             expect(called.refusal,).toContain('could not say which containers',);
+            expect(called.podmanCalls,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses a container id from a --cidfile that carries another run\'s label',
+          fn: async () => {
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['rm', '--cidfile', '@file:other.id',],
+              containers: [OWN_CONTAINER, OTHER_CONTAINER,],
+              files: { 'other.id': 'other-container-id\n', },
+            },);
+            expect(called.status,).toBe(PODMAN_GUARD_REFUSAL_EXIT_STATUS,);
+            expect(called.refusal,).toContain('other-container',);
+            expect(onlyListed(called,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'lets a --cidfile that names this run\'s container through',
+          fn: async () => {
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['rm', '--cidfile', '@file:own.id',],
+              containers: [OWN_CONTAINER, OTHER_CONTAINER,],
+              files: { 'own.id': 'own-container-id\n', },
+            },);
+            expect(called.status,).toBe(0,);
+            expect(called.refusal,).toBeUndefined();
+            expect(called.podmanCalls.some(function removedByCidfile(call,) {
+              return (call[0] === 'rm') && (call[1] === '--cidfile') && (call[2]?.endsWith('/own.id',) === true);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'refuses a --cidfile that cannot be read, and says that',
+          fn: async () => {
+            /**
+             What the guard answered with.
+             */
+            const called = await runGuarded({
+              words: ['rm', '--cidfile', '@file:missing.id',],
+              containers: [OWN_CONTAINER,],
+            },);
+            expect(called.status,).toBe(PODMAN_GUARD_REFUSAL_EXIT_STATUS,);
+            expect(called.refusal,).toContain('could not read --cidfile',);
             expect(called.podmanCalls,).toEqual([],);
           },
         },),
