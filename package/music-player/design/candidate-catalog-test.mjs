@@ -3,6 +3,7 @@
 // keeps its table's column count. Probes prove each scanner can see a defect before its silence is trusted.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const root = import.meta.dirname;
 const candidatesDirectory = join(root, 'candidates');
@@ -146,6 +147,46 @@ function decisionD7() {
 
 //endregion
 
+//region First-run scanning rows
+
+function renderFirstRun(html) {
+  const match = /<script type="text\/x-dc"[^>]*data-dc-script[^>]*>([\s\S]*?)<\/script>/u.exec(html);
+  if (match === null) throw new Error('The first-run-a mockup has no component script.');
+  const timers = [];
+  class StubLogic {
+    setState(update) {
+      const next = typeof update === 'function' ? update(this.state) : update;
+      this.state = { ...this.state, ...next };
+    }
+  }
+  const context = {
+    DCLogic: StubLogic,
+    window: { innerWidth: 411, innerHeight: 1019, addEventListener() {}, removeEventListener() {} },
+    setInterval(fn) { timers.push(fn); return timers.length; },
+    clearInterval() {},
+  };
+  runInNewContext(`${match[1]}\n;globalThis.Component = Component;`, context);
+  const component = new context.Component();
+  component.componentDidMount();
+  return {
+    component,
+    tick() { for (const fn of timers) fn(); },
+  };
+}
+
+function peakRows(values) {
+  return values.tracks.filter(track => track.sub.includes('dBTP')).length;
+}
+
+const allAtOnceProbe = renderFirstRun('<script type="text/x-dc" data-dc-script data-props="{}">class Component extends DCLogic { state = { mode: "prompt", pref: null }; componentDidMount() {} renderVals() { const on = this.state.mode === "scanning" || this.state.pref === "always"; return { tracks: [{ sub: on ? "4:35 · −1.2 dBTP" : "4:35" }, { sub: on ? "5:12 · −0.8 dBTP" : "5:12" }], scanOnce: () => this.setState({ mode: "scanning", pref: "once" }) }; } }</script>');
+allAtOnceProbe.component.renderVals().scanOnce();
+const probeRows = allAtOnceProbe.component.renderVals().tracks.length;
+if (peakRows(allAtOnceProbe.component.renderVals()) !== probeRows) {
+  throw new Error('The first-run probe did not observe an all-at-once script lighting every row.');
+}
+
+//endregion
+
 //region Findings
 
 const findings = [];
@@ -209,6 +250,26 @@ if (expectedWord === undefined) {
   if (decisionWord !== expectedWord) {
     findings.push(`ctx-b: decisions.md D7 says ${String(decisionWord)} items but the card renders ${ctxRows} action rows (${expectedWord})`);
   }
+}
+
+const arrivalsAfterOneTick = 1;
+const arrivalsAfterTwoTicks = arrivalsAfterOneTick + 1;
+const firstRun = renderFirstRun(readCandidate('first-run-a'));
+firstRun.component.renderVals().scanOnce();
+firstRun.tick();
+const firstTickRows = peakRows(firstRun.component.renderVals());
+const secondTick = renderFirstRun(readCandidate('first-run-a'));
+secondTick.component.renderVals().scanOnce();
+secondTick.tick();
+secondTick.tick();
+const secondTickRows = peakRows(secondTick.component.renderVals());
+const totalFirstRunRows = secondTick.component.renderVals().tracks.length;
+if (totalFirstRunRows <= arrivalsAfterTwoTicks) {
+  findings.push(`first-run-a: renderVals exposes ${totalFirstRunRows} row(s), too few to observe per-arrival progress`);
+} else if (firstTickRows !== arrivalsAfterOneTick) {
+  findings.push(`first-run-a: after the first scan tick ${firstTickRows} of ${totalFirstRunRows} rows show dBTP; the caption promises arrivals one row at a time`);
+} else if (secondTickRows !== arrivalsAfterTwoTicks) {
+  findings.push(`first-run-a: after the second scan tick ${secondTickRows} of ${totalFirstRunRows} rows show dBTP; each tick should add one arrival`);
 }
 
 if (findings.length > 0) {
