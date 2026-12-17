@@ -240,7 +240,9 @@ before installing the binary in `~/.local/bin`.
 - `src/render_refresh.rs`:
    snapshot conversion into Slint properties,
    scroll-clock duplicate skipping,
-   and resize, scroll, or PTY refresh entry points.
+   and resize,
+   scroll,
+   or PTY refresh entry points.
 - `ui/app.slint`:
    terminal viewport,
    `Flickable`,
