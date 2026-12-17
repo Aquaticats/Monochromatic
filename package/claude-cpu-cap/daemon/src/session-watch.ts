@@ -26,6 +26,7 @@ import {
 import { pathExists, } from './files.ts';
 import { watchHookRuns, } from './hook-run-watch.ts';
 import { readMemoryTaken, } from './memory-taken.ts';
+import { stopIdlePantsDaemons, } from './pantsd-idle-stop.ts';
 import {
   descendantsOf,
   isClaudeSession,
@@ -70,6 +71,7 @@ export const INITIAL_SESSION_WATCH: SessionWatchState = {
   memory: QUIET,
   toldCannotTell: false,
   hookRuns: {},
+  pantsdIdle: {},
 };
 
 /**
@@ -149,6 +151,8 @@ export function endedAlertingLines({
 
  @param notify - channel the desktop is told through; a pass never waits for it
 
+ @param now - current time in milliseconds, used to time idle Pants daemons
+
  @returns the state for the next pass
 
  @throws Error when the process table or `meminfo` cannot be read; the caller logs that and keeps the cap, the weights and the
@@ -156,7 +160,7 @@ export function endedAlertingLines({
 
  @example
  ```ts
- state.sessionWatch = await watchSessionsAndMemory({ state: state.sessionWatch, paths, limits, ending, l, notify, },);
+ state.sessionWatch = await watchSessionsAndMemory({ state: state.sessionWatch, paths, limits, ending, l, notify, now, },);
  ```
  */
 export async function watchSessionsAndMemory({
@@ -166,6 +170,7 @@ export async function watchSessionsAndMemory({
   ending,
   l,
   notify,
+  now,
 }: Readonly<{
   state: SessionWatchState;
   paths: Paths;
@@ -173,6 +178,7 @@ export async function watchSessionsAndMemory({
   ending: HookRunEnding;
   l: Logger;
   notify: NotifyDesktop;
+  now: number;
 }>,): Promise<SessionWatchState> {
   /**
    Logger tagged with this function.
@@ -368,6 +374,14 @@ export async function watchSessionsAndMemory({
       ending,
       l: sl,
       claimsDir: paths.hookClaimsDir,
+    },),
+    pantsdIdle: await stopIdlePantsDaemons({
+      table,
+      procRoot: paths.procRoot,
+      state: state.pantsdIdle,
+      now,
+      ending,
+      l: sl,
     },),
   };
 }
