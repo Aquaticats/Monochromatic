@@ -184,8 +184,13 @@ const PREPARE_PACKAGES_TIMEOUT_MS = 1_900_000;
 const PREPARE_BUILD_TIMEOUT_MS = 2_500_000;
 /** Milliseconds the Rust toolchain and `cargo-nextest` install may take. */
 const PREPARE_TOOLCHAIN_TIMEOUT_MS = 1_600_000;
-/** Milliseconds the crate's release build inside the guest may take. */
-const CRATE_BUILD_TIMEOUT_MS = 1_500_000;
+/**
+ Milliseconds the crate's release build inside the guest may take.
+ Measured 2026-12-17 in a two-vCPU guest with the one compiling job and swap file this recipe gives it: the cold
+ release test build was still compiling after 24 minutes, and the same build on the tree it left finished in 13m 16s.
+ 45 minutes leaves room for that cold build on the smallest guest.
+ */
+const CRATE_BUILD_TIMEOUT_MS = 2_700_000;
 /** Milliseconds one live suite may take. */
 const SUITE_TIMEOUT_MS = 1_200_000;
 /** Milliseconds the version and teardown records may take. */
@@ -966,9 +971,12 @@ function step3GateSeven(options: Options): void {
     'git init --quiet --initial-branch=main',
     'mkdir --parents src',
     'printf "leaf\\n" > src/leaf.txt',
-    // The file is aged past the index's raciness window and the index refreshed, so the source is provably clean and the
+    // The clone rung declines a tree whose files average below its measured copy edge (about 8001 bytes a file on ZFS),
+    //  so the fixture carries one bulk file above it.
+    'head --bytes 32768 /dev/zero > src/bulk.bin',
+    // The files are aged past the index's raciness window and the index refreshed, so the source is provably clean and the
     //  clone rung is offered it; a file written in the same second as its own index entry is no proof either way.
-    `touch --date "2 minutes ago" src/leaf.txt`,
+    `touch --date "2 minutes ago" src/leaf.txt src/bulk.bin`,
     'git add --all',
     'git -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet --message=files',
     'git update-index --refresh',
