@@ -21,10 +21,11 @@ export const DEFAULT_RUN_COMMIT_PREFIX = 'wt-';
 /**
  Hexadecimal characters kept from the SHA-256 digest of the worktree path.
 
- Thirty-two hexadecimal characters give 128 bits, while `mvm-`, the prefix and
- the rest of the DNS label stay well under the label limit.
+ Twelve hexadecimal characters keep a generated name short and the chance of
+ two worktrees sharing one negligible for dozens of callers, without spelling
+ any provider's name-length limit here.
  */
-const WORKTREE_HASH_HEX_LENGTH = 32;
+const WORKTREE_HASH_HEX_LENGTH = 12;
 
 //endregion Constants
 
@@ -77,7 +78,7 @@ export function normaliseRunCommitPrefix(prefix: string,): string {
 
  @example
  ```ts
- await worktreeMachineNameOf({ root: '/work', prefix: 'qd' }); // 'qd-0123456789abcdef0123456789abcdef'
+ await worktreeMachineNameOf({ root: '/work', prefix: 'qd' }); // 'qd-0123456789ab'
  ```
  */
 export async function worktreeMachineNameOf({

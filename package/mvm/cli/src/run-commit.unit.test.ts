@@ -301,10 +301,10 @@ function subcommandOf(call: readonly string[],): string[] {
 
  @param name - unprefixed machine name
 
- @returns whether it starts with `mvm-wt-` and has 32 lowercase hexadecimal digits
+ @returns whether it starts with `mvm-wt-` and has 12 lowercase hexadecimal digits
  */
 function isWorktreeMachineName(name: string,): boolean {
-  if ((!name.startsWith('mvm-wt-',)) || (name.length !== ('mvm-wt-'.length + 32)))
+  if ((!name.startsWith('mvm-wt-',)) || (name.length !== ('mvm-wt-'.length + 12)))
     return false;
   for (const character of name.slice('mvm-wt-'.length,)) {
     if (!'0123456789abcdef'.includes(character,))
@@ -776,7 +776,7 @@ await describe({
             expect(names.filter(isWorktreeMachineName,),).toHaveLength(2,);
             expect(names.some(function isPrefixed(name,) {
               return name.startsWith('mvm-qk-',)
-                && (name.length === ('mvm-qk-'.length + 32));
+                && (name.length === ('mvm-qk-'.length + 12));
             },),).toBe(true,);
             /**
              Invalid prefix refuses before any Beam call.
