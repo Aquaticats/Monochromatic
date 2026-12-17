@@ -3,7 +3,7 @@
 // Why: the argv used to be copied into every task body, so a mount, env, or limit change had to be made in thirty-six
 // places, and a missed copy only showed up when the task ran. The gpu arguments and the clippy config path live here for
 // the same reason. The pure argv builder is tested in run-bounded.test.ts with node:test.
-import { type ExecFileSyncOptions } from 'node:child_process';
+import type { ExecFileSyncOptions } from 'node:child_process';
 import { execFileProcess } from './async-child-process.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import type { ContainerBounds } from './container-bounds.ts';

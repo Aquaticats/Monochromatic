@@ -14,6 +14,9 @@ import { stopForSignal } from './stress-native-signals.ts';
 void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure', () => {
   const previous = process.exitCode;
   let cleaned = 0;
+  function cleanUp(): void {
+    cleaned += 1;
+  }
   {
     using _finallyCleanup = {
       [Symbol.dispose]() {
@@ -26,9 +29,7 @@ void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure
     for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
       let caught: unknown;
       try {
-        stopForSignal({ signal, cleanUp: () => {
-          cleaned += 1; 
-        } });
+        stopForSignal({ signal, cleanUp });
       } catch (error) {
         caught = error;
       }

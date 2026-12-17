@@ -670,16 +670,11 @@ async function pressure(): Promise<Record<string, number>> {
       'utf8'
     ))
   }); }));
-  return shares.reduce(
-    function reduceAll(
-      all,
-      share
-    ) { return ({
-      ...all,
-      ...share
-    }); },
-    {}
-  );
+  const merged: Record<string, number> = {};
+  for (const share of shares) {
+    for (const [key, value] of Object.entries(share)) merged[key] = value;
+  }
+  return merged;
 }
 /**
  The control function.

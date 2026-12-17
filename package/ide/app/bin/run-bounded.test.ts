@@ -8,8 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { boundedArguments, createRunBounded } from './run-bounded.ts';
-import type { BoundedContainerLimits } from './run-bounded.ts';
+import { boundedArguments, createRunBounded, type BoundedContainerLimits } from './run-bounded.ts';
 import type { ExecFileSyncOptions } from 'node:child_process';
 
 const containerLimits: BoundedContainerLimits = {

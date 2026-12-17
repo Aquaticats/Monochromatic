@@ -1029,7 +1029,7 @@ async function session(variant: Variant): Promise<Variant> {
           socketPath,
           line: 'windows'
         });
-        if (windows.startsWith('ok') && (!/^ok 0\b/.test(windows))) {
+        if (windows.startsWith('ok') && (!/^ok 0\b/u.test(windows))) {
           variant.windowShown = true;
           break;
         }

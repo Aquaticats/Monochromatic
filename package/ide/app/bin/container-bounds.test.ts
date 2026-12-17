@@ -36,7 +36,7 @@ const packageDirectory = join(import.meta.dirname, '..');
 // as sets. A rename in one document alone leaves the old name there and the new one here.
 const documentedVariableNames = (file: string): string[] => {
   const text = readFileSync(join(packageDirectory, file), 'utf8');
-  return [...new Set(text.match(/IDE_CONTAINER_[A-Z0-9_]+/ug) ?? [])].toSorted();
+  return [...new Set(text.match(/IDE_CONTAINER_[A-Z0-9_]+/ug))].toSorted();
 };
 // The bound the module computes from a host: the named share rounded down, with the named floors.
 const sharedBound = (host: { cpus: number; memoryBytes: number }) => ({

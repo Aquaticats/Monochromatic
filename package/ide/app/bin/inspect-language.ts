@@ -1137,12 +1137,12 @@ for (const item of cases) {
    The left value.
    */
   const left = (await leftovers());
-  checks.push([
-    'no process is left in the fixture',
-    left.length === 0
-  ]);
   // The plan's reload steps rewrite the displayed file from the application side; nothing else may change.
   checks.push(
+    [
+      'no process is left in the fixture',
+      left.length === 0
+    ],
     [
       'the servers added and removed nothing in the project',
       (tree.added

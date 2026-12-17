@@ -415,13 +415,14 @@ async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
     /**
      The next value.
      */
-    const next = all.filter(function filterItem(item) {
-      return frontier.includes(item.parent); 
-    });
+    const next: ProcessInfo[] = [];
+    for (const item of all) {
+      if (frontier.includes(item.parent)) next.push(item);
+    }
     found.push(...next);
-    frontier = next.map(function mapItem(item) {
-      return item.pid; 
-    });
+    const nextFrontier: (number | undefined)[] = [];
+    for (const item of next) nextFrontier.push(item.pid);
+    frontier = nextFrontier;
   }
   return found;
 }

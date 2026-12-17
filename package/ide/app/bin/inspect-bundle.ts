@@ -469,7 +469,8 @@ let binaryBytes: Buffer | undefined;
  @returns The binary result.
  */
 async function binary(): Promise< Buffer > {
-  return binaryBytes ??= (await readFile(executable)); 
+  binaryBytes ??= (await readFile(executable));
+  return binaryBytes;
 }
 /**
  The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.

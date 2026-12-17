@@ -148,7 +148,7 @@ void test('a recording with frames prints the header, the cadence lines, the art
   assert.equal(lines[0], 'scenario drag, release build, window 1100x660, file /p/main.ts');
   assert.ok(lines.some(line => line.startsWith('CADENCE ')));
   assert.equal(lines.at(-2), 'artifact: /art');
-  assert.equal(lines.at(-1), lines.filter(line => line.startsWith('CADENCE '))[0]);
+  assert.equal(lines.at(-1), lines.find(line => line.startsWith('CADENCE ')));
 });
 /* oxlint-enable test-import/require-eventual-artifact */
 /* oxlint-enable no-restricted-syntax/no-regex */

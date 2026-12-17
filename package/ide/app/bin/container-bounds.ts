@@ -12,6 +12,7 @@ import {
   totalmem
 } from 'node:os';
 
+// oxlint-disable-next-line unicorn/prefer-export-from -- diskWeightArguments is called locally here and re-exported for the scripts.
 import {
   diskWeightArguments,
   LOWEST_DISK_WEIGHT
