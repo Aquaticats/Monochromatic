@@ -207,7 +207,8 @@ await describe({
         ]) {
           // oxlint-disable-next-line eslint/no-await-in-loop -- Each case reads its own error.
           const thrown = await thrownBy({ run: () => parseCliArgs({ argv, },), },);
-          expect((thrown as Error | undefined)?.name,).toBe('CliUsageError',);
+          expect(thrown,).toBeInstanceOf(Error,);
+          expect((thrown as Error).name,).toBe('CliUsageError',);
         }
       },
     },),
