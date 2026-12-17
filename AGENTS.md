@@ -1074,24 +1074,22 @@ run that package's task,
 never reflexive repo-root `mise run test`.
 
 CM3:
-All tasks via `mise run`;
+Package tasks run by `task-run`,
+root tasks by `mise run`;
 never `pnpm exec`,
-package scripts,
-or raw tools (`tsc`,
-`tsdown`,
-`bun test`).
-No suitable task:
-add one to package `mise.toml`;
-tests may run via `node <file>` meanwhile.
+package scripts or raw tools (`tsc`).
+None fits:
+add one to `mise.toml` and `task.ts`;
+tests may run by `node <file>`.
 
 CM5:
 Find tasks in root + package `mise.toml`;
-run as `mise run //package/<path>:<task>`,
+run a package's as `task-run //package/<path>:<task>`,
 not `mise run --cd`.
 
 CM6:
 After editing TypeScript,
-run `mise run //package/<path>:lint:types`;
+run `task-run //package/<path>:lint:types`;
 nothing type-checks automatically.
 
 CM7:
