@@ -63,11 +63,36 @@ const RUNNING: &str = "active";
 /// What:
 ///  Tells the service that work items were written for a repository,
 /// starting it through the operating system when it is not running,
-/// and answers whether the service read the one line that says so.
+/// and answers whether the client delivered the line.
 /// Why:
 ///   The wrapper never starts the service or runs the work itself;
 /// the message is the only thing the service needs to look at the repository's work directory.
-/// The answer is what a command may hand work over on,
+///  This public face answers only the client's failure;
+///  `wake_and_answer` inside this crate answers what became of the line,
+///  because a wake line fits the connection's buffers even when the service reads nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wake(config, gitDir, reviewKey, pushPrograms)
+/// ```
+pub fn wake(
+    config: &ClientConfig,
+    git_dir: &std::path::Path,
+    review_key: Option<&ReviewKey>,
+    push_programs: &[(
+        String,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+    )],
+    notices: &mut dyn Write,
+) -> Result<(), ClientFailure> {
+    return wake_and_answer(config, git_dir, review_key, push_programs, notices).map(|_woken| ());
+}
+
+/// What:
+///  `wake` with what became of the line it sent,
+///  for the callers of this crate that act on that answer.
+/// Why:
+///   The answer is what a command may hand work over on,
 ///  and it is never the write alone:
 /// a wake line of a few hundred bytes fits one connection's buffers,
 /// so the write goes in whole even where the service reads nothing.
@@ -85,32 +110,6 @@ const RUNNING: &str = "active";
 /// the record
 ///  it names is already durable,
 ///  and what waits is when the service looks at it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await wake(config, gitDir, reviewKey, pushPrograms)
-/// ```
-pub fn wake(
-    config: &ClientConfig,
-    git_dir: &std::path::Path,
-    review_key: Option<&ReviewKey>,
-    push_programs: &[(
-        String,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
-    )],
-    notices: &mut dyn Write,
-) -> Result<(), ClientFailure> {
-    return wake_and_answer(config, git_dir, review_key, push_programs, notices)
-        .map(|_woken| ());
-}
-
-/// What:
-///  `wake` with what became of the line it sent,
-///  for the callers of this crate that act on that answer.
-/// Why:
-///   A wake line fits the connection's buffers even when the service reads nothing,
-///  so a caller that hands work over has to read whether the service took the line,
-///  while the library target publishes only the wake itself.
 ///
 pub(crate) fn wake_and_answer(
     config: &ClientConfig,

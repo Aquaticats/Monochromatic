@@ -4917,7 +4917,7 @@ When no service can answer,
 for instance in a container without a user service manager,
 or a service reads the wake and does not claim the record,
 the add relinks the worktree itself,
-prints one line saying so while it runs,
+prints one line saying so while it runs unless `--quiet` is given,
 and settles the record it claimed as `done` when the relink finishes.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
@@ -4957,7 +4957,7 @@ so you may read it twice;
 you never read a different one.
 
 Nothing runs for `--no-worktree-copy` or `--no-checkout`.
-`--quiet` silences the one line that reports success;
+`--quiet` silences the line that says the add relinks the worktree itself and the one line that reports success;
 a failure is always printed.
 When a tool is missing,
 its offline data is incomplete,

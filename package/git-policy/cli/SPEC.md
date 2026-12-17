@@ -9172,7 +9172,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   A claim a killed add left is requeued by its lease,
   and a service relinks the worktree then.
   Before the tools run,
-  one line on standard error says the add is relinking the worktree itself,
+  one line on standard error says the add is relinking the worktree itself unless `--quiet` is given,
   because that wait can last a minute.
   A wake line the service took no byte of,
   one the service refused,
