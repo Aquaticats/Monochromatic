@@ -122,6 +122,29 @@ with status 0 for the path cases and status 1 from pre-existing findings for the
   the host load,
   so no default-config whole-repo time is claimed.
 
+## Checking the tagged rules
+
+`mise run lint:agents-rules` runs `src/lint-agents-rules.ts` over `AGENTS.md`,
+`.agents/skills/*/SKILL.md`,
+and the Markdown under `package/` whose file is a `README.md` or sits below a `doc/` folder.
+A rule is a `[A-Z0-9]{3}:` line at column zero outside a code fence,
+with continuation lines to the next blank line or heading.
+The check reports duplicate codes,
+malformed or misplaced code lines,
+codes the forbidden-strings appendixes reserve or reject,
+and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+`RLM` counting skips the code prefix,
+line indentation and Markdown link destinations,
+keeps titles and inline code,
+and counts Unicode extended grapheme clusters with `Intl.Segmenter`.
+A violation that has to wait can be listed in `KNOWN_VIOLATIONS` in `src/agents-rules-types.ts`;
+the list is empty.
+The task exits 1 only for a violation outside that list.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-16,
+no review by another vendor has read it.
+
 ## Orchestration regression tests
 
 `src/build-and-test.unit.test.ts` verifies the generated root `buildAndTest` task
@@ -1222,10 +1245,17 @@ no reviewer from another vendor has read it.
   and with the quick job's own conclusion,
   which is the one part of that job no check's outcome carries,
   and gives the one status the commit gets.
-- the quick job takes no concurrency.
-  Each heavy job keeps one run and one waiting under `cancel-in-progress: false`,
-  and its group carries `github.event_name`,
+- the quick job keeps one run and one waiting under `cancel-in-progress: false`,
+  with a group of its own per event,
+  like each heavy job:
+  a waiting quick job whose commit a newer push already overtook is replaced before it spends a runner,
+  and the newer run's plan covers every change since the carried passes because the replaced run wrote no record.
+  The group carries `github.event_name`,
   so a scheduled or dispatched run takes a group a push never replaces.
+  Each heavy job keeps the same one run and one waiting,
+  and its group carries `github.event_name` too.
+  A replaced quick job reads green with its whole set of checks moved to the later run,
+  the same rule as a replaced heavy job.
 - every step is one command,
   because a new workflow file gets the repository shell rules' default budget:
   two code lines and no pipe,
@@ -1724,13 +1754,15 @@ a job with no annotation,
 and a job whose annotation read failed all stay red,
 and the line that job gets prints the reason.
 
-The decision covers every job of the workflow that carries a concurrency group:
+The decision covers every job of the workflow that carries a concurrency group,
+the quick job included:
+the quick job,
 the heavy Linux job,
-the two `env-local-json` jobs,
-the three semantic bridge host-evidence jobs
-and the three filesystem identity ones.
-The quick job takes no group,
-so no waiting request can replace it and a cancelled quick job stays red.
+the Oxlint package job,
+the shared Linux host-evidence job
+and the macOS and Windows host-evidence jobs.
+A cancelled quick job whose annotation is not GitHub's exact replacement message for its own group stays red,
+as a hand cancel or a timeout does.
 
 A replaced job's planned checks print as `moved`,
 with the job and the reason,
@@ -1741,6 +1773,12 @@ because the plan did say the run had to prove them.
 The line says "a later run" and not a commit:
 an annotation names no run,
 so naming the run that covers the range would be a guess.
+A replaced quick job wrote no plan at all,
+so the last job prints one sentence instead of check lines,
+saying the quick job was replaced by a later run of this workflow whose annotation says so word for word,
+that the later run covers every check of this commit,
+and that this commit's status is green.
+It ends the step green.
 
 The reads go through `ci-push-checks-status-annotations.ts` in this package:
 this run's own jobs once,
@@ -1852,6 +1890,127 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
 
 A reason line and every other value hold no newline,
 so the step appends plain lines rather than a heredoc.
+
+### A push every minute
+
+Status:
+at work on GitHub since 40854c9f5aa (2026-12-17T04:44Z);
+no review by another vendor has read it.
+Seen there in the first ten minutes:
+
+- The quick job of 113d004c4 was replaced while it waited.
+  Its run ended green and took no runner for the quick job.
+- The heavy jobs of 40854c9f5aa were replaced,
+  and its status named their twenty checks as moved to a later run.
+  It was red for another reason:
+  the whole-tree lint found missing line breaks.
+
+Measured from GitHub's own runs and jobs API over 2026-12-16T04:03Z to 2026-12-17T04:03Z,
+392 push runs of this workflow on `main`,
+with the workflow changing under the window
+(the Oxlint package check became its own job at 22:22Z,
+the four Linux host-evidence checks shared one job and the carry steps landed earlier in the day):
+
+- Every quick job got a runner:
+  392 of 392,
+  with wait p50 3 s,
+  p90 856 s,
+  max 1,411 s (23.5 min),
+  and run p50 146 s,
+  max 1,676 s;
+  the newest 60 runs waited p50 2 s,
+  p90 448 s,
+  max 554 s,
+  and took 136 runner minutes.
+  Quick jobs consumed 3,244 runner minutes and 3,477 billed minutes,
+  68 percent of the workflow's 4,779 runner minutes.
+- Heavy Linux jobs:
+  361 of 392 were cancelled while waiting for a runner,
+  30 got a runner and ended with a result (all `success`),
+  and the wait of those that got a runner was p50 77 s,
+  p90 792 s,
+  max 1,127 s;
+  their run median was 1,078 s and their billed minutes 555.
+  The last heavy result in the window was run 49969239538 at commit `fc946f06b5`,
+  created 03:38:01Z and completed 04:02:24Z.
+- Oxlint package lint:
+  217 of 234 cancelled while waiting,
+  16 got a runner (wait p50 55 s,
+  max 265 s,
+  run median 1,173 s,
+  323 billed minutes).
+- Shared Linux host-evidence checks:
+  50 of 114 cancelled while waiting,
+  44 got a runner (wait p50 36 s,
+  max 517 s,
+  run median 144 s,
+  127 billed minutes).
+- The last job ran on 390 of the 392 runs:
+  wait p50 3 s,
+  p90 821 s,
+  max 1,184 s (19.7 min),
+  run p50 8 s,
+  390 billed minutes,
+  and all 390 concluded `failure` on the checks their logs name.
+- Account-wide across 2,137 runs in the window (1,619 skipped `claude` event runs),
+  1,523 jobs ran on runners,
+  at most 20 at once,
+  the account's concurrent-job limit,
+  with 118 minutes at the 20-concurrent-job limit
+  and 7,266 billed minutes in the day.
+
+What the change saves:
+replaying the measured push times and each quick job's measured duration
+through a one-running-one-waiting group
+(the durations are real;
+the replay is a simulation,
+not a live run):
+
+- After the Oxlint split (233 pushes from 22:22Z to 04:03Z,
+  5 h 41 m):
+  101 waiting quick jobs are replaced,
+  132 run,
+  quick billed minutes fall from 684 to 386,
+  saving 298 billed minutes in 5 h 41 m,
+  about 1,260 billed minutes a day at that push rate,
+  and 231 runner minutes (about 977 a day).
+- The newest two hours alone:
+  122 billed minutes saved in two hours,
+  about 1,464 a day.
+- The full mixed day:
+  3,477 quick billed minutes fall to 612,
+  saving 2,865 billed minutes;
+  that larger figure includes the earlier workflow where a 20-minute Oxlint run sat inside the quick job.
+- No job is added,
+  and the heavy,
+  Oxlint,
+  host-evidence and status jobs keep their measured durations and counts,
+  so the change costs nothing and removes quick-job runner minutes only.
+
+Why the newest state still gets a whole result with a push every minute:
+
+- The quick job takes one running and one waiting.
+  A push every minute is shorter than the current quick run median (133 s),
+  so `cancel-in-progress: true` would cancel every quick job before it finished;
+  `cancel-in-progress: false` keeps the running one and replaces the waiting one,
+  so one quick job still finishes every run length,
+  and the newest waiting push starts as soon as it ends.
+- A commit a newer push already overtook keeps at most its already-running quick job;
+  its waiting quick job is cancelled without billing a runner minute,
+  and the newer push's plan starts every check at the carried pass,
+  whose range includes every path the overtaken commits changed.
+  A failed check still writes no pass,
+  so a red never disappears behind a carried pass.
+- Heavy Linux and Oxlint each run one at a time from their own groups:
+  their measured medians are 1,078 s (18.0 min) and 1,173 s (19.6 min),
+  so each group's next result lands well inside half an hour,
+  and a run whose waiting heavy or Oxlint job was replaced reads green with those checks moved.
+- `src/ci-push-checks-many-pushes.unit.test.ts` holds the case:
+  sixty pushes at one-minute spacing,
+  fifty-nine waiting quick jobs replaced,
+  and the newest head's plan starts the changed check at the carried pass
+  over the whole range and ends its status green,
+  while each replaced quick run reads green and a hand cancel stays red.
 
 ### The record contract
 
@@ -2054,8 +2213,10 @@ and the id in the step's name is what tells their records apart:
   the crate-release list and the two planning files its tests read.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
-- `ci-push-checks-logger-fuzz-v1`:
+- `ci-push-checks-logger-fuzz-v2`:
   `logger-fuzz`.
+  `v2` is the bump that added `//package/logger/core:test:burst-capacity` to its task list:
+  a `v1` record was written by a check that did not run the memory-retention guard.
 - `ci-push-checks-toml-edit-fuzz-v1`:
   `toml-edit-fuzz`.
 - `ci-push-checks-git-policy-fuzz-v1`:

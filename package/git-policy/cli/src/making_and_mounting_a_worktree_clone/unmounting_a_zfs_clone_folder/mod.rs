@@ -56,6 +56,9 @@
 //!   The order the staged-folder record is judged in:
 //!   the boot id first and on its own,
 //!   the handle.
+//! - `staging_calls_readings.rs`:
+//!   The mount table,
+//!   mount namespace and boot reads the staging calls make.
 //! - `staging_calls.rs`:
 //!   The kernel calls the unmount route makes:
 //!   the bind of the staging folder,
@@ -137,6 +140,10 @@ pub mod user_cache_pin;
 /// The kernel handles a folder is named by,
 /// and the two kernel files the calls read.
 pub mod staging_calls_the_handles;
+
+/// The mount table,
+/// mount namespace and boot reads the staging calls make.
+pub mod staging_calls_readings;
 
 /// The kernel calls the unmount route makes,
 /// behind one trait.

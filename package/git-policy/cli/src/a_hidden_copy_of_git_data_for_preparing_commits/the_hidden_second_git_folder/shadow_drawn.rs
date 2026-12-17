@@ -39,9 +39,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// What the folder beside the pool is called.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
-/// The reading of the clocks a renewal of a tree a command holds is judged by,
-/// which cannot be stepped by a time sync.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 /// The renewal that keeps a tree a command holds from aging out.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
@@ -51,11 +48,8 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_renewal_reading::{
     DRAWN_RENEWED_SUFFIX,
     mark_a_held_tree,
-    nothing_holds_after,
-    nothing_holds_the_reading,
     remove_a_renewal_reading,
     renewal_readings,
-    renewed_at,
     renewed_record_of,
     the_tree_a_reading_names,
 };
@@ -71,6 +65,10 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 /// which is the question a claim asks and a draw asks the same way.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::pool_key;
+/// The diagnostic line that says why a drawn member was refused.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_refusal::note_refusal;
+/// Whether a drawn tree has gone longer than any commit holds one without being renewed.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_nothing_holds::nothing_holds;
 /// One Git start.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -290,30 +288,6 @@ pub fn draw(
 }
 
 /// What:
-///  Says in the diagnostic log why a drawn member was refused,
-///  and nothing on the terminal.
-/// Why:
-///   The tree was the wrapper's own cache,
-///  so a person can neither cause nor fix the refusal,
-///  and the commit that would have taken it takes the pool or the creation instead
-///  (`shadow_pool.rs`,
-///  `note_refusal`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// noteRefusal(path, reason); // one debug line
-/// ```
-fn note_refusal(
-    drawn: &Path,
-    reason: &str,
-) {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-        "shadowDrawn",
-        format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
-    );
-}
-
-/// What:
 ///  Removes every drawn tree of every worktree that nothing has renewed,
 ///  and a worktree's folder once nothing is in it.
 /// Why:
@@ -475,51 +449,6 @@ fn sweep_drawn_folder(
         }
     }
     return removed;
-}
-
-/// What:
-///  Whether a drawn tree has gone longer than any commit holds one without being renewed.
-/// Why:
-///   This is the whole of the question a tree in use is told from an abandoned one by:
-///  a tree is marked as used when it is drawn and again when it is taken,
-///  a command renews what it holds,
-///  and a command that stopped renews nothing,
-///  so the answer needs no lock,
-///  no process and no record of one.
-///  A tree a renewal named is judged by that reading (`nothing_holds_the_reading`),
-///  never by the wall clock,
-///  because a wall clock that steps forward as a machine resumes
-///  makes a tree a live command holds read as abandoned (`claim_time.rs`).
-///  A tree no renewal named is judged by its own modification time as before,
-///  which is the tree the service drew and no command took yet,
-///  and the tree that a release before this reading drew.
-///  A tree whose age cannot be told,
-///  or one dated in the future,
-///  is never old enough:
-///  a wrong clock must not delete a live tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nothingHolds = (tree, now) => { const renewed = renewedAt(tree); return renewed ? nothingHoldsTheReading(renewed, ClaimTime.read()) : age(tree, now) > TWO_HOURS; };
-/// ```
-fn nothing_holds(
-    drawn: &Path,
-    now: SystemTime,
-) -> bool {
-    // The reading the renewal wrote is the clock this tree is judged by, whatever the wall clock says.
-    if let Some(renewed) = renewed_at(drawn) {
-        return nothing_holds_the_reading(&renewed, &ClaimTime::read());
-    }
-    let Ok(metadata) = std::fs::symlink_metadata(drawn) else {
-        return false;
-    };
-    let Ok(modified) = metadata.modified() else {
-        return false;
-    };
-    let Ok(age) = now.duration_since(modified) else {
-        return false;
-    };
-    return age > nothing_holds_after();
 }
 
 /// What:

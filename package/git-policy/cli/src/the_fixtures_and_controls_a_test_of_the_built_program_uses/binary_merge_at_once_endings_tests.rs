@@ -46,7 +46,10 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
     Command,
@@ -237,6 +240,29 @@ fn conflicting_branches(
     return repo;
 }
 
+/// A checked-out linked worktree of `repo` at its `main`,
+/// where the decision leaves a conflict open as Git leaves it.
+fn linked_checkout(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+) -> PathBuf {
+    let work: PathBuf = fixture.root.join(name);
+    git(
+        fixture,
+        repo,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            work.to_str().expect("a text path"),
+            "main",
+        ],
+    );
+    return work;
+}
+
 /// What:
 ///  `git merge --abort` undoes its own merge and keeps an unstaged edit on a path the merge never changed,
 ///  while a staged edit on the same path is still refused before anything changes.
@@ -255,8 +281,10 @@ fn conflicting_branches(
 fn merge_abort_keeps_an_unstaged_edit_on_a_path_the_merge_never_changed() {
     let fixture: Fixture = fixture("merge-abort-keeps-uninvolved");
     let repo: PathBuf = conflicting_branches(&fixture, "repo");
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let stopped: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]),
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--no-edit", "feature"]),
         b"",
     );
     assert_ne!(
@@ -265,27 +293,27 @@ fn merge_abort_keeps_an_unstaged_edit_on_a_path_the_merge_never_changed() {
         "the conflicting merge stops as Git does"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
+        set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
         "the merge stayed open"
     );
-    std::fs::write(repo.join("doc.txt"), b"edited by another writer\n").expect("the edit");
+    std::fs::write(work.join("doc.txt"), b"edited by another writer\n").expect("the edit");
     let aborted: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["merge", "--abort"]),
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--abort"]),
         b"",
     );
     let said: String = String::from_utf8_lossy(aborted.stderr.as_slice()).into_owned();
     assert_eq!(aborted.code, Some(0), "the abort runs: {said}");
     assert!(
-        !repo.join(".git/MERGE_HEAD").exists(),
+        !set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
         "the merge is undone"
     );
     assert_eq!(
-        std::fs::read_to_string(repo.join("doc.txt")).expect("doc.txt"),
+        std::fs::read_to_string(work.join("doc.txt")).expect("doc.txt"),
         "edited by another writer\n",
         "the other writer's edit stands"
     );
     assert_eq!(
-        std::fs::read_to_string(repo.join("a.txt")).expect("a.txt"),
+        std::fs::read_to_string(work.join("a.txt")).expect("a.txt"),
         "main a\n",
         "the conflicted path is back at HEAD"
     );
@@ -294,10 +322,11 @@ fn merge_abort_keeps_an_unstaged_edit_on_a_path_the_merge_never_changed() {
 
 /// What:
 ///  A staged edit on a path the merge never changed is still refused by `git merge --abort`
-///  before anything changes, naming the path.
+///  before anything changes,
+///  naming the path.
 /// Why:
-///  Git's reset discards content the index holds, so the guard must keep refusing it even though an unstaged edit
-///  on the same path survives.
+///  Git's reset discards content the index holds,
+///  so the guard must keep refusing it even though an unstaged edit on the same path survives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,8 +337,10 @@ fn merge_abort_keeps_an_unstaged_edit_on_a_path_the_merge_never_changed() {
 fn merge_abort_still_refuses_a_staged_edit_on_a_path_the_merge_never_changed() {
     let fixture: Fixture = fixture("merge-abort-refuses-staged");
     let repo: PathBuf = conflicting_branches(&fixture, "repo");
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let stopped: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]),
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--no-edit", "feature"]),
         b"",
     );
     assert_ne!(
@@ -317,10 +348,10 @@ fn merge_abort_still_refuses_a_staged_edit_on_a_path_the_merge_never_changed() {
         Some(0),
         "the conflicting merge stops as Git does"
     );
-    std::fs::write(repo.join("doc.txt"), b"staged by another writer\n").expect("the edit");
-    git(&fixture, repo.as_path(), &["add", "--", "doc.txt"]);
+    std::fs::write(work.join("doc.txt"), b"staged by another writer\n").expect("the edit");
+    git(&fixture, work.as_path(), &["add", "--", "doc.txt"]);
     let refused: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["merge", "--abort"]),
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--abort"]),
         b"",
     );
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
@@ -330,11 +361,11 @@ fn merge_abort_still_refuses_a_staged_edit_on_a_path_the_merge_never_changed() {
         "the refusal names the path: {said}"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
+        set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
         "the open merge is untouched"
     );
     assert_eq!(
-        std::fs::read_to_string(repo.join("doc.txt")).expect("doc.txt"),
+        std::fs::read_to_string(work.join("doc.txt")).expect("doc.txt"),
         "staged by another writer\n",
         "the staged content stands"
     );
@@ -342,10 +373,11 @@ fn merge_abort_still_refuses_a_staged_edit_on_a_path_the_merge_never_changed() {
 }
 
 /// What:
-///  A `git worktree add` started while a merge is open in the main checkout succeeds,
+///  A `git worktree add` started while a merge is open in a linked worktree succeeds,
 ///  and the open merge stays exactly as it was.
 /// Why:
-///  6993: the add must go through while an open merge waits in the checkout,
+///  6993:
+///  the add must go through while an open merge waits in the checkout,
 ///  and the new worktree must hold no merge state from it.
 ///
 /// In TS you'd write (pseudocode):
@@ -357,8 +389,10 @@ fn merge_abort_still_refuses_a_staged_edit_on_a_path_the_merge_never_changed() {
 fn a_worktree_add_during_an_open_merge_goes_through_and_leaves_the_merge_alone() {
     let fixture: Fixture = fixture("merge-add-during-open");
     let repo: PathBuf = conflicting_branches(&fixture, "repo");
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let stopped: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]),
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--no-edit", "feature"]),
         b"",
     );
     assert_ne!(
@@ -367,13 +401,13 @@ fn a_worktree_add_during_an_open_merge_goes_through_and_leaves_the_merge_alone()
         "the conflicting merge stops as Git does"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
+        set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
         "the merge stayed open"
     );
-    let marker_before: Vec<u8> = std::fs::read(repo.join("a.txt")).expect("conflict text");
+    let marker_before: Vec<u8> = std::fs::read(work.join("a.txt")).expect("conflict text");
     let added: Observed = run_wrapped(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         &["worktree", "add", "-b", "topic", "../topic"],
     );
     let said: String = String::from_utf8_lossy(added.stderr.as_slice()).into_owned();
@@ -390,11 +424,11 @@ fn a_worktree_add_during_an_open_merge_goes_through_and_leaves_the_merge_alone()
         "the new worktree has no merge state"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the open merge still waits in the main checkout"
+        set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
+        "the open merge still waits in its worktree"
     );
     assert_eq!(
-        std::fs::read(repo.join("a.txt")).expect("conflict text after add"),
+        std::fs::read(work.join("a.txt")).expect("conflict text after add"),
         marker_before,
         "the open merge's conflict file is untouched"
     );

@@ -54,6 +54,20 @@ then runs `src/build.ts` to assemble the final HTML.
 Output:
 `dist/final/index.html`.
 
+## Browser tests
+
+After the page is built,
+the strategy-layout test runs in the Playwright container:
+
+```sh
+mise run //package/syllable-break-demo/app:build
+mise run test:browser -- package/syllable-break-demo/app/src/page.browser.test.ts
+```
+
+WebKit in the Playwright container has no en-US hyphenation dictionary,
+so the dictionary-word case is skipped there and reports its reason;
+the other browsers run all three cases.
+
 ## Open
 
 The output is a single self-contained HTML file with no external dependencies,

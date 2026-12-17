@@ -647,10 +647,14 @@ fn a_copy_that_follows_the_host_unmount_does_not_refuse_the_removal() {
     let root: PathBuf = fixture("preflight-following-copy");
     let proc: PathBuf = root.join("proc");
     std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
-    let table: String = format!(
-        "{PRIVATE_COPY} 30 0:32 / {SLOT} ro,nosuid,nodev shared:9 - zfs {SOURCE} ro\n"
+    let table: String =
+        format!("{PRIVATE_COPY} 30 0:32 / {SLOT} ro,nosuid,nodev shared:9 - zfs {SOURCE} ro\n");
+    thread(
+        proc.as_path(),
+        HOLDER_PID,
+        Some(A_NAMESPACE),
+        Some(table.as_str()),
     );
-    thread(proc.as_path(), HOLDER_PID, Some(A_NAMESPACE), Some(table.as_str()));
     std::fs::write(proc.join(HOLDER_PID).join("stat"), stat_line("worker"))
         .expect("the fixture process record is written");
     let question: AQuestion = AQuestion::ordinary();

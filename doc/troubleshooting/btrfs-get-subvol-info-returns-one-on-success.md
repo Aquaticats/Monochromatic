@@ -1,5 +1,10 @@
 # btrfs `BTRFS_IOC_GET_SUBVOL_INFO` answers 1 on success, and the crate reads any nonzero as an error
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/subvolume/fs_btrfs_ioctl.rs` is now `package/git-policy/cli/src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/btrfs_folder_copy_calls.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d675b8ba5f`.
+
 ## Status
 
 Diagnosed by the clone rung's fixtures round,

@@ -71,7 +71,7 @@ Correction:
 keep section backgrounds full bleed,
 and keep actionable content after the measured system-gesture and system-bar insets.
 Use 24dp screen-edge content alignment wherever the larger measured safety inset does not already exceed it.
-The prototype's centered 24dp split-pane spacer is superseded by the Geometry supersession note above.
+The prototype's centered 24dp split-pane spacer is superseded by the Geometry supersession note.
 
 ### App bars and page identity
 
@@ -252,7 +252,7 @@ row,
 and pane dividers unless an explicit product override wins.
 D34 keeps `outlineVariant` on the 1dp rail boundary and makes
 the center spacer plus 16dp picker/transport divider white.
-The spacer's 24dp width belongs to the withdrawn prototype and is superseded by the Geometry supersession note above.
+The spacer's 24dp width belongs to the withdrawn prototype and is superseded by the Geometry supersession note.
 
 ### Type, spacing, resizing, and writing direction
 
@@ -418,7 +418,7 @@ exactly 48dp wide and flush with the physical edge.
 ## Existing-screen refinement boundary
 
 Every current refinement keeps the accepted screen's visible elements and structure.
-The 24dp center spacer (width superseded by the Geometry supersession note above),
+The 24dp center spacer (width superseded by the Geometry supersession note),
 16dp horizontal divider,
 surface roles,
 folder selection,
@@ -433,7 +433,7 @@ and mode control remain present and in the same order.
 The accepted transport used 30dp start gesture padding plus 16dp horizontal content padding,
 but only 16dp at the fold side.
 Its mode-control axis was therefore 15dp away from the 414dp pane axis of that accepted screen;
-the fixed 414dp pane geometry is superseded by the Geometry supersession note above.
+the fixed 414dp pane geometry is superseded by the Geometry supersession note.
 Every refinement uses symmetric horizontal system-gesture padding and no additional horizontal padding.
 The measured mode outline runs from x=73 through x=935 in the 2076px capture,
 centering it at x=504 within the x=0 through x=1008 pane while retaining at least the native gesture-safe inset.
@@ -473,8 +473,7 @@ Every repaired Q1 option must use valid Material surface roles:
    `surfaceDim` ground with `surfaceContainerLowest` content and `surfaceContainerLow` transport.
    D34 overrides the center spacer and 16dp
   picker/transport divider to white while retaining the dynamic `outlineVariant` rail line.
-   The spacer's 24dp width belongs to the withdrawn prototype and is superseded by the
-  Geometry supersession note above.
+   The spacer's 24dp width belongs to the withdrawn prototype and is superseded by the Geometry supersession note.
    White is an explicit product override rather than a `ColorScheme` role;
    both white regions are decorative layout separation,
    never state or interactive bounds.

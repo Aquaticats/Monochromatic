@@ -6304,6 +6304,11 @@ and `git worktree add --detach <path> <ref>` for any other ref,
 quoted for a shell where needed.
 A linked worktree keeps Git's way: a conflict stays open with Git's `MERGE_HEAD` and markers.
 
+When the word-level second pass settles some conflicted files and leaves others in conflict,
+the parked merge commit keeps the settled files,
+standard error lists the parts the pass settled,
+and the parking line names only the files still in conflict.
+
 A second merge of the same branch into the same target replaces the parked one:
 one record and its side ref remain, the newer ones.
 A parked merge whose branch is gone or that the target already contains is dropped,
@@ -8092,14 +8097,24 @@ and only entries whose patterns match a conflicted path are run,
 the wrapper checks out the merge tree in its private scratch folder,
 runs each matched task there with `mise run <task>`,
 and takes what the task built into the merge tree.
+The checkout runs in four private-index `git checkout-index` workers,
+and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
+A snapshot records each file's length,
+mode and timestamps instead of hashing every byte,
+and a task starts only after the wall clock has passed the newest recorded stamp by the measured margin,
+so a same-size rewrite outside the pattern is still a change.
 The main checkout is untouched until the merge lands.
 A task's process tree is stopped at 120 seconds,
 4 GiB of resident memory and 64 processes.
 The line on standard error names the conflicted built files,
 the task the merge runs and that the merge conflicts only on those built files.
+After the task ends another line names the files it built and how long it took.
 The same line and rebuild happen when a later git command tries a parked merge again and only built files are left in conflict;
 that command starts the build without the person asking for it then,
 and the line says which files are being built and why.
+The task runs with its own mise state folder beside the build folder,
+removed with it,
+so no trusted-config entry for the build folder is written into the person's list.
 A task that fails,
 runs past a bound,
 writes a file outside its pattern,
@@ -8107,6 +8122,8 @@ deletes a built file,
 leaves a conflicted built file unwritten,
 or cannot run because the folder cannot be made makes the merge a real conflict,
 and the message says why.
+The separate folder is removed when the attempt ends,
+with a finished folder's tree removed side by side.
 An empty pattern or task,
 a negated pattern,
 a repeated pattern,
@@ -10974,8 +10991,7 @@ A missing result can follow a successful operation.
 
 NDG:
 Git,
-git-lfs or ssh commands this package's tests,
-scripts or agents start that may reach a login set `GIT_ASKPASS` to the empty string,
+git-lfs or ssh commands of this package that may reach a login set `GIT_ASKPASS` empty,
 `GIT_TERMINAL_PROMPT=0`,
 `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
 ([why][askpass-dialog]).
@@ -11501,6 +11517,10 @@ Every container also starts at the lowest disk weight,
 `--blkio-weight=10` and `--cgroup-conf=io.weight=10`
 (`lowestDiskWeight` and `diskWeightArguments` in `bin/container-limits.ts`);
 no option raises it.
+Where the control groups offer no `io.weight`,
+the shared helper leaves the weight out with one note on standard error
+and keeps the other limits,
+as `@monochromatic-dev/container-limit-core` documents.
 Podman writes the first to `io.bfq.weight`,
 which the BFQ I/O scheduler reads,
 and the second to `io.weight`,

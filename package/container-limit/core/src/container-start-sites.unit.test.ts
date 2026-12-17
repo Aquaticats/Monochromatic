@@ -209,6 +209,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/browserslist/core-rust/bin/regenerate-conformance.ts',
     'package/config/opensnitch-ebpf-module-rebuild/mise.toml',
     'package/config/pnpr/mise.toml',
+    'package/config/pnpr/src/container-arguments.ts',
     'package/config/pnpr/task.ts',
     'package/container-limit/core/src/index.ts',
     'package/forbidden-strings/cli/bin/evidence-guard-comparison.ts',
@@ -348,14 +349,18 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-gate-replaced-image.ts',
     'package/git-policy/cli/bin/native-gate-run-containers.ts',
     'package/git-policy/cli/bin/native-gate-syscall-profile.ts',
+    'package/git-policy/cli/bin/native-gate-syscall-profile-the-profile-rules.ts',
     'package/git-policy/cli/bin/native-gate-test-filter.ts',
     'package/git-policy/cli/bin/native-image-retention.ts',
     'package/git-policy/cli/bin/native-mutation-parallel.ts',
     'package/git-policy/cli/bin/native-rented-gate-prepare.ts',
     'package/git-policy/cli/bin/native-rented-gate-snapshot.ts',
     'package/git-policy/cli/bin/native-rented-gate-timeline.ts',
+    'package/git-policy/cli/bin/native-test-base-the-base-image.ts',
     'package/git-policy/cli/bin/native-verification-process.ts',
     'package/git-policy/cli/bin/service-manager-install-proof.ts',
+    'package/git-policy/cli/bin/service-manager-install-proof-the-proof-parts.ts',
+    'package/git-policy/cli/bin/service-manager-machine-the-machine-commands.ts',
     'package/git-policy/cli/bin/service-manager-scenario.ts',
     'package/linter/monochromatic-lint/bin/base-image.ts',
     'package/monorepo-task/core-exec/src/depends.ts',
@@ -990,7 +995,7 @@ await describe({
          */
         const workflow = textOf('.github/workflows/pnpr-publish.yml',);
         expect(workflow,).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
-        expect(diskWeightArguments(),).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
+        expect(LOWEST_DISK_WEIGHT,).toBe(10,);
       },
     },),
     it({

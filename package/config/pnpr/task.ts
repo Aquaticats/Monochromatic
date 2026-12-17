@@ -56,11 +56,29 @@ export default {
   },
   'build:image': {
     description: 'Build the pnpr container image with podman under bounded resources',
-    run: 'podman build --memory=2g --cpu-period=100000 --cpu-quota=200000 --tag localhost/config-pnpr:dev --file Containerfile .',
+    run: {
+      shell: 'node --input-type=module-typescript -e',
+      run: `
+const { execFileSync } = await import('node:child_process');
+const { resolve } = await import('node:path');
+const { pathToFileURL } = await import('node:url');
+const { pnprImageBuildArguments: imageBuildLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
+execFileSync('podman', ['build', ...imageBuildLimitArguments(), '--tag', 'localhost/config-pnpr:dev', '--file', 'Containerfile', '.'], { stdio: 'inherit' });
+`,
+    },
   },
   'start:image': {
     description: 'Run the pnpr container image under bounded resources',
     depends: ['build:image',],
-    run: 'podman run --rm --init --name config-pnpr --memory=2g --cpus=2 --pids-limit=256 --blkio-weight=10 --cgroup-conf=io.weight=10 --publish 127.0.0.1:17677:7677 --env PNPR_SECRET=local-throwaway-secret-0123456789abcdef --env PNPR_PUBLIC_URL=http://127.0.0.1:17677 localhost/config-pnpr:dev',
+    run: {
+      shell: 'node --input-type=module-typescript -e',
+      run: `
+const { execFileSync } = await import('node:child_process');
+const { resolve } = await import('node:path');
+const { pathToFileURL } = await import('node:url');
+const { pnprContainerLimitArguments: containerLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
+execFileSync('podman', ['run', '--rm', '--init', '--name', 'config-pnpr', ...containerLimitArguments(), '--publish', '127.0.0.1:17677:7677', '--env', 'PNPR_SECRET=local-throwaway-secret-0123456789abcdef', '--env', 'PNPR_PUBLIC_URL=http://127.0.0.1:17677', 'localhost/config-pnpr:dev'], { stdio: 'inherit' });
+`,
+    },
   },
 } satisfies PackageTaskFile;

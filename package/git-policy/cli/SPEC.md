@@ -681,6 +681,16 @@ the wrapper checks the merge tree out into the program's private per-user scratc
 copies the main checkout's dependency links there,
 runs each matched entry's task there in config order,
 and writes every file that task added or changed inside its pattern into the merge tree as a blob.
+The checkout runs as four `git checkout-index` workers,
+each with a private copy of the tree index and its own contiguous path chunk from `git ls-tree`,
+and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
+A folder snapshot records each file's length,
+mode and modification and change times instead of hashing every byte;
+before each task starts the wrapper waits until the wall clock has passed the newest recorded stamp by ten milliseconds,
+the margin measured on ZFS and Btrfs on 2026-12-17
+(waiting only until the clock passed the newest stamp left 4 of 100 same-size rewrites with unchanged stamps on ZFS,
+while a 1 ms margin left none of 60 on ZFS and none of 60 on Btrfs),
+so a same-size rewrite outside the pattern is still a change.
 Only entries whose pattern matches a conflicted path run.
 A task's process tree is bounded at 120 seconds of wall time,
 4 GiB of summed resident memory and 64 processes.
@@ -690,6 +700,12 @@ Those figures rest on a measurement of one plugin build through mise on 2026-12-
 and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
 The merge prints on standard error a line naming the conflicted built files,
 the task it runs and that the merge conflicts only on those built files.
+After the task ends another line names the files it built and how long it took.
+A task's tree and elapsed time are looked at every half second,
+and its exit is noticed at once through its pidfd.
+The task runs with `MISE_TRUSTED_CONFIG_PATHS` naming the build folder and `MISE_STATE_DIR`
+naming a scratch state folder beside it that is removed with the build folder,
+so mise writes no trusted-config entry for the build folder into the person's list.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
@@ -705,7 +721,8 @@ the task passes a bound,
 the task writes a path outside its pattern,
 deletes a built file,
 or leaves a conflicted built file unwritten.
-The separate folder is removed when the attempt ends.
+The separate folder is removed when the attempt ends,
+with a finished folder's tree removed side by side.
 
 ## Command facts and classification
 
@@ -12596,6 +12613,11 @@ or `git worktree add --detach <worktree path> <ref>` for any other ref,
 with each word quoted for a shell when it needs quoting.
 A linked worktree keeps Git's way:
 a conflict there stays open with Git's `MERGE_HEAD`, conflict stages and markers.
+
+When the word-level second pass settles some conflicted files and leaves others in conflict,
+the parked merge commit keeps the settled files,
+standard error lists the parts the pass settled,
+and the parking line names only the files still in conflict.
 
 A second merge of the same branch into the same target while the first is parked replaces it:
 one record remains for that branch and target,

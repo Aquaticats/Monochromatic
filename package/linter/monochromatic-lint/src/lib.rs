@@ -30,7 +30,7 @@ pub mod cli_options;
 /// The diagnostic code the closure check reports,
 ///  exported so the executable's black-box tests need not repeat the string.
 #[doc(hidden)]
-pub use closure_findings::RULE as CLOSURE_RULE;
+pub use closure::RULE as CLOSURE_RULE;
 
 /// The lockfile name and table header the stale-binary hint measures,
 ///  exported for the executable's black-box tests.
@@ -48,41 +48,9 @@ pub use directive_findings::{
     UNUSED,
 };
 
-/// The `cargo` processes of the closure check.
-mod closure_cargo;
-/// The offline dependency probe of the closure check:
-///  whether every platform's dependencies are already in the cargo cache.
-mod closure_cargo_dependencies;
-/// The offline check that the Dylint driver exists or can be built from the cargo cache.
-mod closure_driver;
-/// Where this machine keeps its Dylint driver,
-///  and what it reports about the driver and the cargo cache.
-mod closure_driver_probe;
-/// Mapping of compiler reports to findings with the configured severity.
-mod closure_findings;
-/// The lockfile a git answer is measured against.
-mod closure_lockfile;
-/// The per-package prerequisite manifest of the closure check.
-mod closure_manifest;
-/// What a failed offline cargo answer says,
-///  and the messages the dependency probe makes of it.
-mod closure_offline_answer;
-/// Grouping of the files that select the closure check by owning package.
-mod closure_packages;
-/// Machine prerequisite checks of the closure check.
-mod closure_probe;
-/// The libghostty offline inputs that the terminal's fetch task prepared.
-mod closure_probe_ghostty;
-/// The prerequisites that prepare a build:
-///  the IDE artifacts and the Android cross-compilation.
-mod closure_probe_platform;
-/// Cargo's JSON records read into closure-check reports.
-mod closure_report;
-/// The closure check as a step of a lint run.
-mod closure_step;
-/// One package's outcome of the closure check,
-///  with the skip and failure words it carries.
-mod closure_step_package;
+/// The closure check's modules,
+///  from its machine probes and cargo processes to the step a lint run calls.
+mod closure;
 /// Internal data-shape checks,
 ///  including duplicate decoded keys.
 mod config_data;
@@ -536,10 +504,6 @@ mod test_fs;
 /// A deadline that turns a probe that never finishes into a failing test.
 #[cfg(test)]
 mod test_deadline;
-
-/// Compiles the stub `cargo` that the closure-check tests run instead of the real one.
-#[cfg(test)]
-mod closure_stub_support;
 
 /// Shared orchestration fixtures:
 ///  disposable trees,

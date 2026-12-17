@@ -19,6 +19,7 @@
     "@monochromatic-dev/config-rolldown",
     "@monochromatic-dev/watch-restart-cli",
     "@monochromatic-dev/git-policy-cli",
+    "@monochromatic-dev/git-executable-core",
     "@monochromatic-dev/async-time-core",
     "@monochromatic-dev/caught-value-core",
     "@monochromatic-dev/const-core",

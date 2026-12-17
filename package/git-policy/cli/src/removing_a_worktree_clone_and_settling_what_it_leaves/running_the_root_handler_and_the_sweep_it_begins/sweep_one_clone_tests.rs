@@ -2355,14 +2355,14 @@ fn a_finished_unmount_ends_the_slot_record_only_for_the_recorded_folder() {
         dataset_name: String::from(CLONE),
     };
     let store: SlotIdentityStore = fixture.opened_store();
-    super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+    super::super::sweep_unmount_under_the_claim_end_record::end_the_slot_record_after_unmount(
         &sweep, &verified, &store,
     );
     assert!(
         matches!(store.slot("one"), Err(StoreRefusal::NoSlotRecord { .. })),
         "the record is gone"
     );
-    super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+    super::super::sweep_unmount_under_the_claim_end_record::end_the_slot_record_after_unmount(
         &sweep, &verified, &store,
     );
     let replaced: CloneFolderIdentity = CloneFolderIdentity {
@@ -2377,7 +2377,7 @@ fn a_finished_unmount_ends_the_slot_record_only_for_the_recorded_folder() {
     )
     .expect("a record that names another folder stands");
     let before: Vec<u8> = std::fs::read(fixture.store.join("one")).expect("the record reads");
-    super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+    super::super::sweep_unmount_under_the_claim_end_record::end_the_slot_record_after_unmount(
         &sweep, &verified, &store,
     );
     assert_eq!(

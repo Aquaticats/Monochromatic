@@ -1,5 +1,13 @@
 # below 0.9.0 from crates.io differs from GitHub v0.11.0 during global installation
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/toolchain/install_cargo.rs` is now `package/chromapm/cli/src/toolchain/install_cargo.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/observe.rs` is now `package/chromapm/cli/src/toolchain/observe.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/observe/what_the_file_system_holds.rs` is now `package/chromapm/cli/src/toolchain/observe/what_the_file_system_holds.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Note 2026-12-15T18:59:01-05:00:
 the machine-global plan and lock this record names as `toolchain.plan.jsonc` and
 `toolchain.lock.json` are now `chromapm.plan.jsonc` and `chromapm.lock.json`,

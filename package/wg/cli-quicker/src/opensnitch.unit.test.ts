@@ -28,6 +28,12 @@ import {
   OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT,
   removeOpenSnitchEndpointAllowance,
 } from '../dist/final/node/opensnitch.mjs';
+import {
+  FLOCK_STAND_IN_SOURCE,
+  PGREP_ABSENT_STAND_IN_SOURCE,
+  SYNC_STAND_IN_SOURCE,
+  writeStandInPrograms,
+} from './fixture.stand-in-programs.ts';
 
 /**
  Current namespace key matching production ownership derivation.
@@ -224,16 +230,24 @@ async function createFixture(
   );
   await writeFile(
     nftPath,
-    `#!/usr/bin/env node\nif (process.argv.slice(2).join(' ') !== '--numeric list tables') throw new Error('unexpected nft fixture invocation');\n`,
+    `#!${process.execPath}\nif (process.argv.slice(2).join(' ') !== '--numeric list tables') throw new Error('unexpected nft fixture invocation');\n`,
   );
   await chmod(
     nftPath,
     0o700,
   );
+  await writeStandInPrograms({
+    directory: commandDirectory,
+    programs: {
+      flock: FLOCK_STAND_IN_SOURCE,
+      pgrep: PGREP_ABSENT_STAND_IN_SOURCE,
+      sync: SYNC_STAND_IN_SOURCE,
+    },
+  },);
   process.env[OPENSNITCH_CONFIG_ENVIRONMENT] = configPath;
   process.env[OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT] = daemonConfigPath;
   process.env.WG_QUICKER_RUNTIME_DIRECTORY = runtimePath;
-  process.env.PATH = `${commandDirectory}:${originalPath ?? ''}`;
+  process.env.PATH = commandDirectory;
   return {
     configPath,
     daemonConfigPath,

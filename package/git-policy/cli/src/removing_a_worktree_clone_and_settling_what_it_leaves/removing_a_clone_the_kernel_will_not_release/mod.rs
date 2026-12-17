@@ -213,6 +213,10 @@
 //!   the design's own sentence for each refusal of that read,
 //!   the word it carries,
 //!   and the one line that keeps the scan's own unfinished reads out of it.
+//! - `the_tasks_the_act_weighs_helpers.rs`:
+//!   the holder task kind,
+//!   account check,
+//!   mount points and refusal sentence.
 //! - `the_tasks_the_act_weighs.rs`:
 //!   every refusal a read of the holders can prove,
 //!   and every task it proves the act may end,
@@ -221,7 +225,9 @@
 //!   which is what lets the removal ask it before it unmounts anything.
 //! - `holders_that_use_the_clone.rs`:
 //!   which scanned holders only have the mount and which are shown to use the clone.
-//!
+//! - `the_holders_before_the_first_mount_call_holders.rs`:
+//!   the holders the removal still stops for,
+//!   and whether a copy follows the host's unmount.
 //! - `the_holders_before_the_first_mount_call.rs`:
 //!   the read an unmount turn makes before its first mount call:
 //!   root's scan of the clone's dataset,
@@ -520,6 +526,9 @@ pub mod the_refusals_the_endings_make;
 /// and the endings made in this command.
 pub mod the_acts_shapes_and_endings;
 
+/// The holder task helpers and refusal sentence.
+pub mod the_tasks_the_act_weighs_helpers;
+
 /// The weighing of the holders one fresh scan named.
 pub mod the_tasks_the_act_weighs;
 
@@ -534,6 +543,10 @@ pub(crate) mod the_sentence_of_a_refusal_of_the_read;
 
 /// Which scanned holders only have the mount and which are shown to use the clone.
 pub(crate) mod holders_that_use_the_clone;
+
+/// The holders the removal still stops for,
+/// and whether a copy follows the host's unmount.
+pub(crate) mod the_holders_before_the_first_mount_call_holders;
 
 /// The read a forced removal's unmount turn makes before its first mount call:
 /// root's holder scan,

@@ -10,6 +10,11 @@ import { join, } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  SYNC_STAND_IN_SOURCE,
+  writeStandInProgram,
+} from './fixture.stand-in-programs.ts';
+
+import {
   type PathAliasPair,
   pathSpellings,
   type ToolchainRuleRoots,
@@ -147,6 +152,68 @@ export async function createRulesFixture(): Promise<RulesFixture> {
       await scratch[Symbol.asyncDispose]();
     },
   };
+}
+
+/**
+ Runs a body with a scratch `sync` stand-in as the only program on the search path.
+
+ The body sees no program of the computer, so a test of the rule files needs no
+ GNU coreutils `sync` installed to write and sync them.
+
+ @param body - What runs with the stand-in `sync` on the search path.
+
+ @returns What the body answered.
+
+ @example
+ ```ts
+ await withStandInSync({ body: () => applyToolchainRules({ rulesDirectory, roots, now }) });
+ ```
+ */
+export async function withStandInSync<Result>(
+  { body, }: { readonly body: () => Promise<Result>; },
+): Promise<Result> {
+  /**
+   Scratch directory holding the stand-in program.
+   */
+  const directory = await mkdtemp(
+    join(
+      scratchRoot(),
+      'wg-quicker-sync-',
+    ),
+  );
+  await writeStandInProgram({
+    directory,
+    name: 'sync',
+    source: SYNC_STAND_IN_SOURCE,
+  },);
+  /**
+   Search path the process had before this scope.
+   */
+  const previousPath = process.env
+    .PATH;
+  process.env
+    .PATH = directory;
+  /**
+   Restores the search path and removes the scratch directory when the scope ends.
+   */
+  await using restore = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (previousPath === undefined)
+        delete process.env
+          .PATH;
+      else
+        process.env
+          .PATH = previousPath;
+      await rm(
+        directory,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
+  return await body();
 }
 
 /**

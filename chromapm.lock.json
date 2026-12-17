@@ -258,7 +258,7 @@
     },
     "uv": {
       "request": "github:astral-sh/uv@latest",
-      "version": "0.13.16",
+      "version": "0.13.17",
       "route": "archive",
       "bins": [
         "uv",
@@ -268,20 +268,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "749fd234af76f25cbcce0d2d2e9be86e3c0d66fbfe41d8154f29f29b9face1fe"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "2eefc2d3869caf3d37b709ac7c06b5edf41fedae286a0c0d98f62ee20f8980b4"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "c77507dc9736990c165d85d770dd71429145adbca18e26e08a0576d095521511"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "3dbbf7b37a9d0af4522ac710a56b76217ee99679f4aded4b1ceb6f72ee37d825"
         },
         "linux-x64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "26978cb79bfc8ce241cbe9d991003bd83a261c4e585d54c8a02901ee4783f806"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "c8fea3319e17287db480499fc84d24047001f5d556415e119101efefa16b1121"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "fc144c577172cbfa374cba6d7c5495007e9d176cc8eea57b028797e8cce817d5"
         }
       }
     },
@@ -429,10 +429,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-16",
+      "version": "nightly-2026-12-17",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-16",
+      "packageId": "nightly-2026-12-17",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -446,7 +446,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-16"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-17"
       },
       "options": {
         "rustComponents": [
@@ -504,7 +504,7 @@
     },
     "cargo:cargo-dylint": {
       "request": "cargo:cargo-dylint@latest",
-      "version": "6.6.0",
+      "version": "6.7.0",
       "route": "cargo-binstall",
       "bins": [
         "cargo-dylint"
@@ -515,7 +515,7 @@
     },
     "cargo:dylint-link": {
       "request": "cargo:dylint-link@latest",
-      "version": "6.6.0",
+      "version": "6.7.0",
       "route": "cargo-binstall",
       "bins": [
         "dylint-link"
@@ -1337,7 +1337,7 @@
     },
     "npm:socket": {
       "request": "npm:socket@latest",
-      "version": "1.23.0",
+      "version": "1.24.0",
       "route": "pnpm",
       "bins": [
         "socket",
@@ -1352,7 +1352,7 @@
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "version": "4.173.1",
+      "version": "4.175.0",
       "route": "pnpm",
       "bins": [
         "cf-wrangler",
@@ -1387,7 +1387,7 @@
     },
     "betterleaks": {
       "request": "github:betterleaks/betterleaks@latest",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "route": "bin-sourced",
       "bins": [
         "betterleaks"
@@ -1396,12 +1396,12 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.2/betterleaks_2.0.2_linux_arm64.tar.gz",
-          "sha256": "7176fc928c202e9073caebe390f36f69e868405752d9fa97fc09271f7f5149f3"
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_arm64.tar.gz",
+          "sha256": "8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927"
         },
         "linux-x64": {
-          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.2/betterleaks_2.0.2_linux_x64.tar.gz",
-          "sha256": "881659245b702fb12b56ebc7feaac00be47db328e532804f7cc4ebd59c1ca68a"
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz",
+          "sha256": "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
         }
       }
     },
@@ -1543,5 +1543,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:57f69ad7490ecf3f654009ff710c667bf61ff4c672ca61740fe6665b02cf03ab"
+  "digest": "sha256:50a555665450aa8333dfe5c04f1aad5100eccd13899f1a2acd77677139fba379"
 }

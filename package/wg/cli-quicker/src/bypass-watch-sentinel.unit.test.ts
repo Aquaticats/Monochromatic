@@ -303,7 +303,7 @@ await describe({
         /**
          Throwaway process standing in for the watcher.
          */
-        const child = spawn('/usr/bin/sleep', ['60',], { stdio: 'ignore', },);
+        const child = spawn(process.execPath, ['--eval', 'setInterval(() => {}, 1000)',], { stdio: 'ignore', },);
         await once(child, 'spawn',);
         const { pid, } = child;
         if (pid === undefined)
@@ -359,7 +359,7 @@ await describe({
         /**
          Throwaway process standing in for the watcher.
          */
-        const child = spawn('/usr/bin/sleep', ['60',], { stdio: 'ignore', },);
+        const child = spawn(process.execPath, ['--eval', 'setInterval(() => {}, 1000)',], { stdio: 'ignore', },);
         await once(child, 'spawn',);
         const { pid, } = child;
         if (pid === undefined)
@@ -390,7 +390,7 @@ await describe({
           ],
           {
             stdio: 'ignore',
-            env: { PATH: '/usr/bin:/bin', },
+            env: { PATH: '', },
           },
         );
         setTimeout(

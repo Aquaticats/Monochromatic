@@ -18,6 +18,7 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  accountQuotaRefusalMessage,
   BEAM_COMMAND_ENV,
   BEAM_RATES_READ_ON,
   BEAM_TIER_RATES_USD,
@@ -28,6 +29,7 @@ import {
   destroyNotConfirmedMessage,
   discardBeamMachine,
   formatBeamHour,
+  isAccountQuotaRefusal,
   isCapacityRefusal,
   isSharedSizeRefusal,
   locationRefusal,
@@ -654,6 +656,69 @@ await describe({
             timedOut: false,
           },),).toBe(false,);
         }
+      },
+    },),
+    it({
+      name: 'recognises the account processor quota refusal and not capacity, credential or name failures',
+      fn: async () => {
+        /**
+         The account processor quota refusal a real shared-tier create answered
+         on 2026-12-17 while the account held thirty running spot vCPUs,
+         recorded in `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+         */
+        const quotaRefusal = 'Error: concurrency_limit_reached: cpu quota exceeded';
+        expect(isAccountQuotaRefusal({
+          status: 1,
+          stderr: quotaRefusal,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(true,);
+        for (const line of [
+          'Error: no spare capacity for the spot tier',
+          'Error: code="CAPACITY"',
+          'Error: unauthorized',
+          'Error: a VM named mvm-dev already exists',
+        ]) {
+          expect(isAccountQuotaRefusal({
+            status: 1,
+            stderr: line,
+            stdout: '',
+            timedOut: false,
+          },),).toBe(false,);
+        }
+      },
+    },),
+    it({
+      name: 'words the account processor quota refusal with both counts and how the call works again',
+      fn: async () => {
+        expect(accountQuotaRefusalMessage({
+          count: 2,
+          name: 'yd-03',
+          prefix: 'yd-',
+          reason: 'Error: concurrency_limit_reached: cpu quota exceeded',
+          total: 4,
+        },),).toContain('the account\'s processors are all in use',);
+        expect(accountQuotaRefusalMessage({
+          count: 2,
+          name: 'yd-03',
+          prefix: 'yd-',
+          reason: 'Error: concurrency_limit_reached: cpu quota exceeded',
+          total: 4,
+        },),).toContain('2 machines stand under the caller\'s prefix "yd-"',);
+        expect(accountQuotaRefusalMessage({
+          count: 1,
+          name: 'yd-03',
+          prefix: 'yd-',
+          reason: 'Error: concurrency_limit_reached: cpu quota exceeded',
+          total: 1,
+        },),).toContain('1 machine stands under the caller\'s prefix "yd-"',);
+        expect(accountQuotaRefusalMessage({
+          count: 1,
+          name: 'yd-03',
+          prefix: 'yd-',
+          reason: 'Error: concurrency_limit_reached: cpu quota exceeded',
+          total: 2,
+        },),).toContain('works again when one of them ends',);
       },
     },),
     it({

@@ -120,7 +120,8 @@ fn a_panicking_worker_fails_the_collection() {
 ///  instead of silently running at the built-in default.
 /// Why:
 ///  a typo like `0.25s` or `6x` used to run the whole corpus at the wrong bin width
-///  or worker count, visible only afterwards in every row's `bin_seconds`.
+///  or worker count,
+///  visible only afterwards in every row's `bin_seconds`.
 #[test]
 fn an_invalid_bin_seconds_or_workers_argument_fails_the_run() {
     let cases = [

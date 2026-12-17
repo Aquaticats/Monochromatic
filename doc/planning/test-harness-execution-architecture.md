@@ -1,5 +1,12 @@
 # Test harness execution architecture
 
+> Note 2026-12-16T23:47:00-05:00:
+> the package names in this 2026-10-18 proposal predate the 2026-10-29 category elimination
+> (`592d78b1430`);
+> `module-async-time` is now `@monochromatic-dev/async-time-core` at `package/async-time/core`;
+> `module-test` is now `@monochromatic-dev/test-harness-core` at `package/test-harness/core`;
+> `module-logger` is now `@monochromatic-dev/logger-core` at `package/logger/core`.
+
 ## Status and purpose
 
 This is a design proposal for review,

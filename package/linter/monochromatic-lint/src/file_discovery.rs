@@ -9,6 +9,8 @@
 //! // Walk one literal input root; glob expansion and per-file configuration matching are separate boundaries.
 //! ```
 
+/// Import the configuration global ignores that prune directories from the walk.
+use crate::config_match::PrunedConfigurations;
 /// Import the language choice that decides which files are inputs.
 use crate::run_paths::language_of;
 /// Import the glob override builder that layers the crate's exclusions over ignore files.
@@ -30,6 +32,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import the shared ownership pointer that keeps the configuration predicate alive for the walk.
+use std::sync::Arc;
 
 /// Owned discovery failure rather than an unreadable path silently disappearing from the result.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -65,6 +69,10 @@ pub struct DiscoveryOptions {
     pub ignore_patterns: Vec<String>,
     /// Extra ignore files supplied on the command line.
     pub ignore_paths: Vec<PathBuf>,
+    /// Answers whether the configuration excludes a directory and everything below it,
+    ///  so the walk never enters it.
+    ///  `None` walks every directory the ignore files leave open.
+    pub excluded_directories: Option<Arc<PrunedConfigurations>>,
 }
 
 /// Check extension bytes through native OsStr equality,
@@ -150,7 +158,38 @@ pub fn discover_literal_path(
     builder.current_dir(options.cwd.clone());
     builder.hidden(false);
     builder.follow_links(false);
-    builder.filter_entry(not_git_metadata);
+    // What: `options.excluded_directories.clone()` duplicates the shared pointer to the configuration set.
+    // Why: the walk closure must own it because `filter_entry` keeps its predicate for the walk's whole life.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const excluded = options.excludedDirectories;
+    // ```
+    let excluded: Option<Arc<PrunedConfigurations>> = options.excluded_directories.clone();
+    // What: `builder.filter_entry(move |entry| ...)` installs one predicate that keeps Git metadata out
+    //  and skips any directory the configuration excludes.
+    // Why: `filter_entry` is the only walker hook that stops descent before a directory is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // builder.filterEntry((entry) =>
+    //   entry.name !== '.git' && !(entry.isDirectory() && excluded?.excludesPath(entry.path)));
+    // ```
+    builder.filter_entry(move |entry: &DirEntry| {
+        if !not_git_metadata(entry) {
+            return false;
+        }
+        let Some(kind) = entry.file_type() else {
+            return true;
+        };
+        if !kind.is_dir() {
+            return true;
+        }
+        let Some(predicate) = excluded.as_ref() else {
+            return true;
+        };
+        return !predicate.excludes_path(entry.path());
+    });
     if options.no_ignore {
         builder.standard_filters(false);
     } else {

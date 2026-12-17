@@ -1,5 +1,10 @@
 # Pi run starts that ended without a run
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/invocation/entry.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
+
 Seven Pi run starts by `package/pi-shared/subagent-driver` ended without a run on 2026-11-26 between 20:28 and 21:31 -05:00,
 on a host reported at load average 100 to 235 with a disk stall `some avg10` up to 92 percent (issue 6556).
 Each was started again at 2026-11-27T01:20:30 to 01:20:31 and ran.

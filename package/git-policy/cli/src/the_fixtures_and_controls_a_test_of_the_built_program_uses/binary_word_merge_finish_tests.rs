@@ -113,6 +113,42 @@ fn status(
     );
 }
 
+/// A checked-out linked worktree of `repo` at its `main`,
+/// where the decision leaves a conflict open as Git leaves it.
+fn linked_checkout(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+) -> PathBuf {
+    let work: PathBuf = fixture.root.join(name);
+    git(
+        fixture,
+        repo,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            work.to_str().expect("a text path"),
+            "main",
+        ],
+    );
+    return work;
+}
+
+/// The path of one file Git keeps in a worktree's own Git directory.
+fn git_place(
+    fixture: &Fixture,
+    worktree: &Path,
+    name: &str,
+) -> PathBuf {
+    let found: String = text(fixture, worktree, &["rev-parse", "--git-path", name]);
+    if Path::new(found.as_str()).is_absolute() {
+        return PathBuf::from(found);
+    }
+    return worktree.join(found);
+}
+
 /// An editor that appends a line,
 /// so the message it was handed shows in the commit.
 fn appending_editor(fixture: &Fixture) -> PathBuf {
@@ -323,23 +359,61 @@ fn a_part_that_does_not_resolve_keeps_the_stop_for_every_operation() {
             run_wrapped(&fixture, repo.as_path(), arguments_of(stop).as_slice());
         let said: String = stderr_of(&observed);
         assert_eq!(observed.code, Some(1), "{stop:?}: {said}");
-        assert_eq!(
-            unmerged(&fixture, repo.as_path()),
-            vec![tracked("md2")],
-            "{stop:?}: {said}"
-        );
-        // A stopped rebase has HEAD detached at the new base, so the commit count is what shows that nothing was made.
-        if !matches!(stop, Stop::Rebase) {
+        if matches!(stop, Stop::Merge) {
+            // The decision parks a merge in the main checkout; the word pass still says what it settled.
+            assert_eq!(
+                unmerged(&fixture, repo.as_path()),
+                Vec::<String>::new(),
+                "{stop:?}: the main checkout has no open merge: {said}"
+            );
+            assert!(
+                merge_lines(&observed)
+                    .iter()
+                    .any(|line| return line.contains(tracked(ADJACENT).as_str())),
+                "{stop:?}: the settled file is named with its parts: {said}"
+            );
+            assert!(
+                said.contains(format!("conflicts in {}", tracked("md2")).as_str())
+                    && said.contains("parked on refs/cli-git/kept/"),
+                "{stop:?}: the parked merge names the unresolved path: {said}"
+            );
+            assert!(
+                state_left(repo.as_path()).is_empty(),
+                "{stop:?}: a parked merge leaves no open merge in the checkout"
+            );
+            assert!(
+                !text(
+                    &fixture,
+                    repo.as_path(),
+                    &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept"]
+                )
+                .is_empty(),
+                "{stop:?}: a side ref keeps the parked merge"
+            );
             assert_eq!(
                 text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
                 before,
                 "{stop:?}: nothing is committed: {said}"
             );
+        } else {
+            assert_eq!(
+                unmerged(&fixture, repo.as_path()),
+                vec![tracked("md2")],
+                "{stop:?}: {said}"
+            );
+            // A stopped rebase has HEAD detached at the new base, so the commit count is what shows that nothing was made.
+            if !matches!(stop, Stop::Rebase) {
+                assert_eq!(
+                    text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+                    before,
+                    "{stop:?}: nothing is committed: {said}"
+                );
+            }
+            assert!(
+                !state_left(repo.as_path()).is_empty(),
+                "{stop:?}: the operation is still in progress"
+            );
         }
-        assert!(
-            !state_left(repo.as_path()).is_empty(),
-            "{stop:?}: the operation is still in progress"
-        );
         remove(&fixture);
     }
 }
@@ -1849,36 +1923,39 @@ fn a_merge_the_pass_did_not_touch_carries_no_pass_lines() {
 fn a_merge_the_pass_settled_in_part_carries_the_lines_of_what_it_settled() {
     let fixture: Fixture = fixture("finish-message-in-part");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT, BOTH_APPEND]);
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge and its word pass.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let observed: Observed = run_wrapped(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         arguments_of(Stop::Merge).as_slice(),
     );
     let said: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(1), "{said}");
     assert_eq!(
-        unmerged(&fixture, repo.as_path()),
+        unmerged(&fixture, work.as_path()),
         vec![tracked(BOTH_APPEND)],
         "the file the pass could not settle is still conflicted: {said}"
     );
+    let merge_msg: PathBuf = git_place(&fixture, work.as_path(), "MERGE_MSG");
     assert!(
-        std::fs::read_to_string(repo.join(".git/MERGE_MSG"))
+        std::fs::read_to_string(merge_msg.as_path())
             .expect("the prepared message")
             .contains("word-level merge: ")
     );
-    std::fs::write(repo.join(tracked(BOTH_APPEND)), corpus(BOTH_APPEND, "ours"))
+    std::fs::write(work.join(tracked(BOTH_APPEND)), corpus(BOTH_APPEND, "ours"))
         .expect("the person's resolution");
-    git(&fixture, repo.as_path(), &["add", "--all"]);
+    git(&fixture, work.as_path(), &["add", "--all"]);
     let commit: Observed = run_commit(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         &["commit", "--no-edit", "--no-only"],
     );
     assert_eq!(commit.code, Some(0), "{}", stderr_of(&commit));
     assert_eq!(
         text(
             &fixture,
-            repo.as_path(),
+            work.as_path(),
             &["rev-list", "--parents", "--max-count=1", "HEAD"]
         )
         .split_whitespace()
@@ -1886,7 +1963,7 @@ fn a_merge_the_pass_settled_in_part_carries_the_lines_of_what_it_settled() {
         3,
         "the person's commit concludes the merge"
     );
-    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    let message: String = message_of_the_newest_commit(&fixture, work.as_path());
     let block: Vec<&str> = message
         .lines()
         .filter(|line| {
@@ -1900,6 +1977,6 @@ fn a_merge_the_pass_settled_in_part_carries_the_lines_of_what_it_settled() {
                 .all(|line| return !line.contains(tracked(BOTH_APPEND).as_str())),
         "the block names what the pass settled and nothing else: {message:?}"
     );
-    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &observed);
+    assert_the_message_carries_the_pass_lines(&fixture, work.as_path(), &observed);
     remove(&fixture);
 }

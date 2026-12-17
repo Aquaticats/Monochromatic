@@ -1,5 +1,8 @@
 # Systemd unit writable path that does not exist when the unit starts
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
+
 ## Status
 
 Moved on 2026-11-23 from the old handover,

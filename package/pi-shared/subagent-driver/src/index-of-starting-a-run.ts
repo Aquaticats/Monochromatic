@@ -220,6 +220,11 @@ export {
   parseBatchOptions,
 } from './parse-batch-options.ts';
 export {
+  type FinishedRun,
+  type FinishRequest,
+  finishTheRun,
+} from './finish-a-run.ts';
+export {
   type ShownCommandEnding,
   runCommandShowingItsOutput,
 } from './run-command.ts';

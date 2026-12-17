@@ -176,6 +176,14 @@ each package's bare `tsdown.config.ts` was renamed to the platform-suffixed form
 `package/figma/{kiwi,penpot}/` now have both `tsdown.browser.config.ts` and `tsdown.node.config.ts`.
 `dist/final/{neutral,node}/` populates accordingly.
 
+Note added 2026-12-16T23:47:00-05:00:
+`package/figma/penpot` never existed;
+the package is `package/figma/to-penpot`.
+Today `package/figma/kiwi` and `package/figma/to-penpot` exist,
+and both packages now ship only `rolldown.node.config.ts`;
+`package/module/hyperscript` is `package/hyperscript/core`,
+which ships only `rolldown.browser.config.ts`.
+
 `mise.toml` files in three packages declare `build:js:browser` and/or `build:js:node`
 task children whose root templates pass `--config tsdown.<platform>.config.ts`,
 but the matching config file does not exist on disk:
@@ -213,6 +221,13 @@ the remaining five differ only in their `entry` arrays:
 - `package/webapp-edu/paper2vn/tsdown.client.config.ts`
 - `package/ssg/aquati.cat/tsdown.client.config.ts`
 - `package/webapp-content/messages-demo/tsdown.client.config.ts`
+
+Note added 2026-12-16T23:47:00-05:00:
+the heading says seven,
+while the text and list below name nine files:
+two byte-identical and seven differing.
+Today `tsdown.client.config.ts` remains only under `package-paused/`,
+and the active packages named in the list carry `rolldown.client.config.ts` where they have a client config.
 
 Suggested resolution:
 this is the third structural duplication of the same shape
@@ -1391,11 +1406,16 @@ not a DRY violation but worth normalizing during a drive-by edit.
 - `package/claude-code-plugin/source/src/cli/spawn-claude.ts`
 - plus more
 
-This conforms to the project rule "never `process.exit()`:
-throw errors instead;
-always `console.error()` in catch blocks",
-so it is not a DRY violation.
-Listed so the next audit does not re-flag the pattern.
+This violates rule `PP6` and rule `TLG`.
+Rule `PP6` says:
+"Put error text in the thrown error,
+not a preceding `console.log`/`console.error`;
+set `process.exitCode` only for non-standard exit codes."
+The error text belongs in the thrown custom error,
+the CLI boundary maps it to exit status `1`,
+and each catch block either rethrows or logs the caught value through a tagged logger
+(rule `LG2`).
+Listed so the next audit reports the pattern instead of blessing it.
 
 ### Sibling-component duplication
 

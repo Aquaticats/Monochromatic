@@ -831,28 +831,77 @@ await describe({
           },
         },),
         it({
-          name: 'stays red for a cancelled quick job, which takes no concurrency group and so is never replaced',
+          name: 'stays red for a cancelled quick job whose annotations say something other than GitHub\'s replacement message, or that nobody read',
           fn: async () => {
             /**
-             The run's answer for a quick job that was cancelled, with every other job skipped.
+             The quick job GitHub reports as cancelled.
+             */
+            const quick = jobOf2({
+              job: 'quick',
+              result: CANCELLED,
+            },);
+            /**
+             The run's answer for a quick job whose annotations nobody read.
+             */
+            const unread = verdictOf({
+              input: {
+                plan: {},
+                jobs: [quick,],
+                run: RUN_OF_FIXTURE,
+                annotations: {},
+              },
+            },);
+            expect(unread.passed,).toBe(false,);
+            expect(unread.problem,).toContain('checks-run',);
+            expect(unread.failedJobs.join('\n',),).toContain('nothing read its annotations',);
+            /**
+             The run's answer for a quick job whose annotation is some other message, made up for this boundary: nothing
+             here claims GitHub writes those words for a cancel a person asked for.
+             */
+            const byHand = verdictOf({
+              input: {
+                plan: {},
+                jobs: [quick,],
+                run: RUN_OF_FIXTURE,
+                annotations: {
+                  quick: {
+                    kind: 'read',
+                    messages: ['The job was canceled by a person.',],
+                  },
+                },
+              },
+            },);
+            expect(byHand.passed,).toBe(false,);
+            expect(byHand.failedJobs.join('\n',),).toContain('are not GitHub\'s replacement message',);
+          },
+        },),
+        it({
+          name: 'answers green for a quick job GitHub replaced while it waited, because every check the overtaken commit needed runs in a later run',
+          fn: async () => {
+            /**
+             The run's answer for a quick job a newer push replaced, with every other job skipped and no plan written.
              */
             const report = verdictOf({
               input: {
-                plan: planOf2({
-                  planned: [LINT,],
-                  reported: [],
-                  outcomes: {},
-                },),
+                plan: {},
                 jobs: [jobOf2({
                   job: 'quick',
                   result: CANCELLED,
                 },),],
                 run: RUN_OF_FIXTURE,
-                annotations: {},
+                annotations: {
+                  quick: {
+                    kind: 'read',
+                    messages: [replacementMessageFor({ job: 'quick', },),],
+                  },
+                },
               },
             },);
-            expect(report.passed,).toBe(false,);
-            expect(report.failedJobs.join('\n',),).toContain('no concurrency group',);
+            expect(report.passed,).toBe(true,);
+            expect(report.problem,).toBe('',);
+            expect(report.failedJobs,).toStrictEqual([],);
+            expect(report.replacedRun,).toContain('quick job',);
+            expect(report.replacedRun,).toContain('later run',);
           },
         },),
       ],

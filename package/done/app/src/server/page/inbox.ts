@@ -9,6 +9,8 @@ import {
   listBlockedInboxTasks,
   listInboxUnblockedTasks,
 } from '../../lib/db/tasks-queries.ts';
+import type { BlockedTaskLink, } from '../../lib/types.ts';
+import { inboxPageData, } from './inbox-page-data.ts';
 import { renderPage, } from './layout.ts';
 
 /**
@@ -81,22 +83,42 @@ export async function renderInboxPageWithReaders({
   /**
    Pre-grouped map so the client can render blocked children under each blocker.
    */
-  const blockedTasksByBlocker = Object.groupBy(
+  const groupedByBlocker = Object.groupBy(
     blockedLinks,
     function byBlocker(link,) {
       return link.blockerId;
     },
   );
+  /**
+   Grouped entries with every absent blocker materialized as an empty list.
+   */
+  const blockedEntries: (readonly [
+    string,
+    readonly BlockedTaskLink[],
+  ])[] = [];
+  for (const entry of Object.entries(groupedByBlocker)) {
+    /**
+     Blocker identifier and links for one grouped entry.
+     */
+    const [blockerId, links = [],] = entry;
+    blockedEntries.push([
+      blockerId,
+      links,
+    ],);
+  }
+  /**
+   Grouped map the client reads blocked children from.
+   */
+  const blockedTasksByBlocker = Object.fromEntries(blockedEntries,);
 
   return renderPage({
     title: 'Inbox - Done',
     heading: 'Inbox',
     basePath,
     entryScriptPath: 'dist/client/inbox.js',
-    pageData: {
-      suggestedTasks: inboxTasks,
-      allTasks: inboxTasks,
+    pageData: inboxPageData({
+      inboxTasks,
       blockedTasksByBlocker,
-    },
+    },),
   },);
 }

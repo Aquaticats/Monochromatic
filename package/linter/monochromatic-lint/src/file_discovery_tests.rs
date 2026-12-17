@@ -32,6 +32,7 @@ fn options(fixture: &Fixture) -> DiscoveryOptions {
         no_ignore: false,
         ignore_patterns: Vec::<String>::new(),
         ignore_paths: Vec::<PathBuf>::new(),
+        excluded_directories: None,
     };
 }
 

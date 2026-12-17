@@ -208,7 +208,7 @@ await describe({
         /**
          The file the list's own sentence lives in, which is the statement this control reads.
          */
-        const steps = await readFile(join(import.meta.dirname, 'native-install-steps.ts'), 'utf8',);
+        const steps = await readFile(join(import.meta.dirname, 'native-install-steps-the-release-version.ts'), 'utf8',);
         expect(steps,).toContain('The floor alone decides the skip',);
         expect(steps,).not.toContain('is added here when it is released',);
         /**

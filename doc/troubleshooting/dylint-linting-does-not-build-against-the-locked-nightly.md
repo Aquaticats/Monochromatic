@@ -1,5 +1,9 @@
 # `dylint_linting` 6.4.0 does not compile against the locked nightly, so `rust/avoidable-closure` reports a processing failure on every package
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/main.rs` is now `package/chromapm/cli/src/main.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Recorded 2026-11-30T21:06:00-05:00.
 Unapproved and non-final:
 a round of issue 6766 met this while running the repository's linter,
