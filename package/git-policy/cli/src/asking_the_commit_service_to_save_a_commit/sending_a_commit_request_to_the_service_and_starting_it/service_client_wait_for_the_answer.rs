@@ -489,7 +489,7 @@ impl TheWaitForTheAnswer<'_> {
                     | ServiceMessage::NoShadow,
                 ) => {}
                 Heard::Silent => return TheEndOfTheWait::WentSilent,
-                Heard::Closed => return TheEndOfTheWait::Closed,
+                Heard::Closed | Heard::Broken => return TheEndOfTheWait::Closed,
             }
         }
     }

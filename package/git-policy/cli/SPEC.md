@@ -9163,11 +9163,28 @@ of which the two that rewrite link layouts in place are the service's work whene
   which runs it after the add returns,
   and runs it here when no service took the record,
   because a worktree whose copied links were never relinked resolves the source's packages without an error.
-  A hand-over no service took keeps its record queued until the add's own run has finished,
-  and takes it back then:
-  a record removed first would leave nothing to recover the repair from after a kill,
-  and a service that drains it meanwhile runs the same install,
-  which the proof below confines to the worktree the record names.
+  A hand-over no service took,
+  or whose service read the wake and did not claim the record within `HAND_OVER_GREETING_WAIT`,
+  is the add's own work:
+  the add claims the record first,
+  by the queue's own rename out of `pending`,
+  keeps that claim fresh while the tools run with the service's own renewal,
+  and settles it `done` after them,
+  so a service cannot claim the same record and run a second installer beside the add.
+  A record another party already claimed is that party's work and the add starts nothing.
+  A claim a killed add left is requeued by its lease,
+  and a service relinks the worktree then.
+  Before the tools run,
+  one line on standard error says the add is relinking the worktree itself unless `--quiet` is given,
+  because that wait can last a minute.
+  A wake line the service took no byte of,
+  one the service refused,
+  or one whose connection ended in a failed read is no take:
+  `wake` answers what became of the line (`Woken`),
+  and only a line the service read holds the work.
+  A service that reads the line must also claim the record to hold it;
+  a service that read the line and ended without claiming leaves the record pending,
+  and the add claims and relinks it here.
 - Cargo,
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
@@ -14880,7 +14897,10 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   already written (a snapshot's trash,
   a removed worktree's subvolume,
   a push record,
-  and the work after a landing).
+  the work after a landing),
+  and the longest the relink hand-over waits for a service that read its wake to claim the record:
+  a service that has not claimed it within this wait is treated as not having taken it,
+  so the add claims the record and relinks the worktree itself.
   The record is durable,
   a running service looks at it by itself every `LOOK_AGAIN_AFTER` (five seconds),
   and the next commit of the repository wakes the same service,
