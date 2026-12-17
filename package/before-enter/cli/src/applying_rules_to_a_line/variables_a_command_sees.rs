@@ -222,8 +222,8 @@ pub fn command_environment(
     // Nothing is written,
     // removed or hidden until the line says so.
     let mut environment: CommandEnvironment = CommandEnvironment::default();
-    let prefix_start: usize = occurrence.raw_start.min(line.len());
-    let prefix_end: usize = occurrence.start.min(line.len());
+    let prefix_start: usize = occurrence.raw_start;
+    let prefix_end: usize = occurrence.start;
     // Whatever stands between the start of the piece and the name of the command are variables.
     if prefix_start < prefix_end {
         let tokens: Vec<WordToken> = tokenize_words(shell, &line[prefix_start..prefix_end]);
@@ -235,8 +235,7 @@ pub fn command_environment(
             }
         }
     }
-    let command_text: &str =
-        &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
+    let command_text: &str = &line[occurrence.start..occurrence.end];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
     // What:
     // `let ... else` takes the first word out when there is one,
@@ -379,13 +378,16 @@ fn parse_env_wrapper(
 /// Before the command,
 /// or behind `sudo` and its options;
 /// the person's typed assignments stay before it.
+/// `None` means that there is no such place.
 pub fn env_insertion_offset(
     shell: Shell,
     line: &str,
     occurrence: &CommandOccurrence,
 ) -> Option<usize> {
-    let command_text: &str =
-        &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
+    if !occurrence.takes_variables {
+        return None;
+    }
+    let command_text: &str = &line[occurrence.start..occurrence.end];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
     // Without a word the start of the command is as good as any place.
     let Some(first) = tokens.first() else {
@@ -426,18 +428,31 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
                 .map(|(left, _)| return left)
                 .unwrap_or(&raw[2..]);
             let has_value: bool = raw[2..].contains('=');
+            // With these `sudo` edits files,
+            // lists what is allowed or talks about itself,
+            // and starts no command that a variable could reach.
+            if matches!(
+                name,
+                "edit" | "list" | "validate" | "version" | "remove-timestamp"
+            ) {
+                return None;
+            }
             // These options are followed by a value,
             // which must not be taken for the command.
             let takes_value: bool = matches!(
                 name,
-                "close-from"
+                "auth-type"
+                    | "close-from"
                     | "chdir"
                     | "group"
                     | "host"
+                    | "login-class"
                     | "prompt"
                     | "chroot"
                     | "command-timeout"
                     | "other-user"
+                    | "role"
+                    | "type"
                     | "user"
             );
             index += 1;
@@ -453,11 +468,15 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
             let cluster: &str = &raw[1..];
             let mut characters = cluster.chars();
             while let Some(character) = characters.next() {
+                // The short forms of the options that start no command.
+                if matches!(character, 'e' | 'l' | 'v' | 'V' | 'K') {
+                    return None;
+                }
                 // The rest of the word is the value of such a letter,
                 // or the next word is when nothing is left.
                 if matches!(
                     character,
-                    'C' | 'D' | 'g' | 'h' | 'p' | 'R' | 'T' | 'U' | 'u'
+                    'a' | 'c' | 'C' | 'D' | 'g' | 'h' | 'p' | 'r' | 'R' | 't' | 'T' | 'U' | 'u'
                 ) {
                     if characters.as_str().is_empty() {
                         index += 1;
@@ -474,62 +493,72 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
 }
 
 /// What:
-/// Builds the prefix that sets and removes the variables one rule asks for.
+/// The name of the variable that an operation sets or removes.
 /// Why:
-/// Variables the person already typed stay as typed;
-/// raised variables carry their value in shell quoting.
-pub fn build_env_prefix(
-    shell: Shell,
+/// Whoever compares two of them only wants to know whether they are about the same variable.
+pub fn variable_name(operation: &CompiledEnvOp) -> &str {
+    // What:
+    // `..` inside the braces leaves out the other fields,
+    // and `|` gives both cases the same answer.
+    // Why:
+    // Both kinds have a name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return operation.name;
+    // ```
+    return match operation {
+        CompiledEnvOp::Set {
+            name, ..
+        }
+        | CompiledEnvOp::Remove {
+            name,
+        } => name,
+    };
+}
+
+/// What:
+/// Lists what a rule does to the variables of a command,
+/// without those the person wrote in front of it.
+/// Why:
+/// What was typed for this one command says more than a rule for all of them.
+pub fn variables_to_write(
     operations: &[CompiledEnvOp],
     environment: &CommandEnvironment,
-) -> Option<String> {
-    // Both kinds are collected first,
-    // because they are written in different ways.
-    let mut assignments: Vec<String> = Vec::new();
-    let mut unsets: Vec<String> = Vec::new();
+) -> Vec<CompiledEnvOp> {
+    return operations
+        .iter()
+        .filter(|operation| return !environment.has_written_or_removed(variable_name(operation)))
+        .cloned()
+        .collect();
+}
+
+/// What:
+/// Writes variables the way they stand in front of a command,
+/// with a space behind them.
+/// Why:
+/// No shell can take a variable away in front of a command,
+/// so `env` does it,
+/// and it has to come last because the command is its argument.
+pub fn write_variables(
+    shell: Shell,
+    operations: &[CompiledEnvOp],
+) -> String {
+    let mut assignments: String = String::new();
+    let mut removals: String = String::new();
     for operation in operations {
         match operation {
             CompiledEnvOp::Set {
                 name,
                 value,
-            } => {
-                // What was typed stays as it was typed.
-                if environment.has_written_or_removed(name) {
-                    continue;
-                }
-                assignments.push(format!("{}={}", name, quote_value(shell, value)));
-            }
+            } => assignments.push_str(&format!("{name}={} ", quote_value(shell, value))),
             CompiledEnvOp::Remove {
                 name,
-            } => {
-                // Here too the person has the last word.
-                if environment.has_written_or_removed(name) {
-                    continue;
-                }
-                if !unsets.contains(name) {
-                    unsets.push(name.clone());
-                }
-            }
+            } => removals.push_str(&format!("--unset={name} ")),
         }
     }
-    // An empty prefix would count as a change that is none.
-    if assignments.is_empty() && unsets.is_empty() {
-        return None;
+    if removals.is_empty() {
+        return assignments;
     }
-    let mut prefix: String = String::new();
-    for assignment in assignments {
-        prefix.push_str(&assignment);
-        prefix.push(' ');
-    }
-    // No shell can take a variable away in front of a command,
-    // so `env` does it.
-    if !unsets.is_empty() {
-        prefix.push_str("env ");
-        for name in unsets {
-            prefix.push_str("--unset=");
-            prefix.push_str(&name);
-            prefix.push(' ');
-        }
-    }
-    return Some(prefix);
+    return format!("{assignments}env {removals}");
 }

@@ -49,6 +49,19 @@ use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
+/// One variable to set or take away,
+/// with its final value.
+/// Why:
+/// A change that writes variables keeps the list of them,
+/// because two such changes can be made into one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledEnvOp } from './rules_ready_to_run.ts';
+/// ```
+use crate::preparing_rules::rules_ready_to_run::CompiledEnvOp;
+
+/// What:
 /// The variables one command would see.
 /// Why:
 /// Commands in one line can have different variables in front,
@@ -149,6 +162,41 @@ pub(crate) struct TextEdit {
     pub(crate) end: usize,
     /// The text that goes there.
     pub(crate) replacement: String,
+    /// What made the change.
+    pub(crate) origin: ChangeOrigin,
+}
+
+/// What:
+/// What made a change.
+/// Why:
+/// Two changes at the same place can be a clash or fit together,
+/// and the text alone does not show which.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum ChangeOrigin {
+    /// The pattern of one rule matched exactly the replaced text.
+    Rewrite,
+    /// These variables are written in front of a command.
+    /// Two rules that write some in front of the same command get one text made from both lists.
+    Variables(Vec<CompiledEnvOp>),
+    /// Several rules worked on the line one after another.
+    /// The change reaches from the first difference to the last one,
+    /// and which text between them they looked at is not known.
+    SeveralRules,
+}
+
+/// What:
+/// A line together with the texts in it that rules look at.
+/// Why:
+/// Taking a line apart costs more than most rules do,
+/// so it is done once for all rules that see the same line.
+pub(crate) struct LineToCheck {
+    /// The whole line.
+    pub(crate) text: String,
+    /// The commands a rule may look at.
+    pub(crate) commands: Vec<Unit>,
+    /// The line as the one text for rules about whole lines.
+    /// The list is empty when a command in it has `BEFORE_ENTER=off` in front.
+    pub(crate) whole: Vec<Unit>,
 }
 
 /// What:
@@ -190,6 +238,9 @@ pub(crate) struct Outcome {
     /// The rules that changed text,
     /// so a clash can name both sides.
     pub(crate) changed_names: Vec<String>,
+    /// What was changed,
+    /// counted in the line as it was before.
+    pub(crate) edits: Vec<TextEdit>,
 }
 
 /// The one way to make an `Outcome`,
@@ -209,19 +260,19 @@ impl Outcome {
             warnings: Vec::new(),
             reports: Vec::new(),
             changed_names: Vec::new(),
+            edits: Vec::new(),
         };
     }
 }
 
 /// What:
-/// One member's changed range in a parallel group,
-/// in base-line bytes.
+/// What one member of a parallel group changed.
 /// Why:
-/// Overlapping ranges from different members are the clash the design holds the line for.
+/// Two members that want the same text to be different things are the clash that holds the line.
 #[derive(Clone, Debug)]
 pub(crate) struct MemberChange {
     /// What the member changed in the line that all members started from.
-    pub(crate) edit: TextEdit,
+    pub(crate) edits: Vec<TextEdit>,
     /// The rules behind the change,
     /// which a warning about a clash names.
     pub(crate) authors: Vec<String>,

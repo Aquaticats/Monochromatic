@@ -32,6 +32,22 @@
 /// ```
 use std::ffi::OsString;
 
+/// Import the kinds of failure.
+/// What:
+/// `ErrorKind` names why reading or writing failed,
+/// the same on every system.
+/// Without it there is only the number of the system itself,
+/// which differs between them.
+/// Why:
+/// A reader that stops early is told apart from an answer that could not be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No import: TS puts the name into the error itself.
+/// if (error.code === 'EPIPE') return;
+/// ```
+use std::io::ErrorKind;
+
 /// Import the methods for reading.
 /// What:
 /// `Read` is a trait,
@@ -358,11 +374,17 @@ enum Task {
         about = "Reads a typed line the same way and prints which rules matched and what each did",
         long_about = None
     )]
-    Explain(
-        /// Which line,
-        /// and where it was typed.
-        TypedLine,
-    ),
+    Explain {
+        /// The shell the line runs in.
+        #[arg(
+            long,
+            value_name = "shell",
+            hide_possible_values = true,
+            help = "Shell the line runs in: bash, zsh or fish",
+            long_help = None
+        )]
+        shell: Shell,
+    },
 }
 
 /// What:
@@ -389,6 +411,18 @@ struct TypedLine {
         long_help = None
     )]
     session: Option<String>,
+    /// How many lines at the start the shell has already.
+    /// It takes an unfinished command line by line,
+    /// while a pasted or recalled one arrives whole,
+    /// and only the shell can tell them apart.
+    #[arg(
+        long,
+        value_name = "count",
+        default_value_t = 0,
+        help = "Lines at the start that the shell has already taken, which cannot change any more",
+        long_help = None
+    )]
+    earlier_lines: usize,
 }
 
 /// What:
@@ -407,32 +441,74 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // ```ts
     // const { task } = run(commandLine);
     // ```
-    let outcome: Result<(), String> = match CommandLine::parse_from(arguments).task {
+    let answer: Result<String, String> = match CommandLine::parse_from(arguments).task {
         Task::Init {
             shell,
-        } => {
-            print!("{}", hook_text(shell));
-            Ok(())
-        }
+        } => Ok(hook_text(shell).to_string()),
         Task::Check(typed) => check(&typed),
-        Task::Explain(typed) => explain(&typed),
+        Task::Explain {
+            shell,
+        } => explain(shell),
     };
-    // When the hook went away in the meantime nobody reads the answer,
-    // so a failure to write it means nothing.
-    let _ = std::io::stdout().flush();
-    if let Err(error) = outcome {
-        eprintln!("before-enter: {error}");
+    // What:
+    // `and_then` goes on with the value of a success and passes a failure through.
+    // Why:
+    // Whatever went wrong on the way to the answer ends in the same place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { printAnswer(answer()); return 0; } catch (error) { ... }
+    // ```
+    if let Err(error) = answer.and_then(|text| return print_answer(&text)) {
+        say(&format!("before-enter: {error}"));
         return 1;
     }
     return 0;
 }
 
 /// What:
-/// Checks a line and prints the answer for the hook.
+/// Writes the answer to standard output.
+/// Why:
+/// `before-enter explain | head` stops reading when it has enough,
+/// which is no failure.
+/// A full disk is one.
+fn print_answer(text: &str) -> Result<(), String> {
+    let mut output = std::io::stdout();
+    // What:
+    // `write_all` hands over the text and `flush` sends off what is still waiting.
+    // Why:
+    // Only then is it known whether everything could be written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeSync(1, text);
+    // ```
+    let written = output
+        .write_all(text.as_bytes())
+        .and_then(|()| return output.flush());
+    return match written {
+        Err(error) if error.kind() != ErrorKind::BrokenPipe => {
+            Err(format!("cannot write the answer: {error}"))
+        }
+        _ => Ok(()),
+    };
+}
+
+/// What:
+/// Writes one line to standard error.
+/// `let _ =` drops the result.
+/// Why:
+/// When nobody reads it there is nobody left to tell.
+fn say(text: &str) {
+    let _ = writeln!(std::io::stderr(), "{text}");
+}
+
+/// What:
+/// Checks a line and words the answer for the hook.
 /// Why:
 /// Everything the person should see is part of the answer,
 /// because only the hook knows how to print without disturbing the line editor.
-fn check(typed: &TypedLine) -> Result<(), String> {
+fn check(typed: &TypedLine) -> Result<String, String> {
     // What:
     // The `?` takes the text out of a success and ends this function with the failure otherwise.
     // Why:
@@ -444,43 +520,57 @@ fn check(typed: &TypedLine) -> Result<(), String> {
     // ```
     let line: String = read_typed_line()?;
     if is_switched_off() {
-        print!("{}", answer_text(false, &[], &line));
-        return Ok(());
+        return Ok(answer_text(false, &[], &line));
     }
-    let (mut messages, result): (Vec<String>, EvalResult) = apply_rules(typed, &line)?;
-    let floor: usize = edit_floor(typed.shell, &line).unwrap_or(0);
-    messages.extend(typed_line_message(&line, &result.line, floor));
+    let program: CompiledProgram = read_rules()?;
+    // What:
+    // `as_deref` lends the text inside an `Option<String>`.
+    // Why:
+    // The function only looks at the token.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const messages = newMistakes(program, typed.shell, typed.session).map((m) => formatMistake(program, m));
+    // ```
+    let mut messages: Vec<String> = new_mistakes(&program, typed.shell, typed.session.as_deref())
+        .iter()
+        .map(|mistake| return format_mistake(&program, mistake))
+        .collect();
+    let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
+    let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
+    messages.extend(typed_line_message(&line, &result.line, floor.unwrap_or(0)));
     for warning in result.warnings {
         messages.extend(warning.text);
         if let Some((title, body)) = warning.notify {
             send_notification(&title, &body);
         }
     }
-    print!("{}", answer_text(result.hold, &messages, &result.line));
-    return Ok(());
+    return Ok(answer_text(result.hold, &messages, &result.line));
 }
 
 /// What:
-/// Checks a line and prints what each rule did.
+/// Checks a line and words what each rule did.
 /// Why:
-/// It goes the same way as `check` and only prints,
-/// so it can be tried on any line without a notification popping up.
-fn explain(typed: &TypedLine) -> Result<(), String> {
+/// It goes the same way as `check` and leaves nothing behind,
+/// so it can be tried on any line:
+/// no notification pops up,
+/// and the mistakes in the rules are listed every time.
+fn explain(shell: Shell) -> Result<String, String> {
     let line: String = read_typed_line()?;
     if is_switched_off() {
-        println!("final line: {line}\nhold: no");
-        return Ok(());
+        return Ok(format!("final line: {line}\nhold: no\n"));
     }
-    let (mistakes, result): (Vec<String>, EvalResult) = apply_rules(typed, &line)?;
-    for mistake in &mistakes {
-        eprintln!("{mistake}");
+    let program: CompiledProgram = read_rules()?;
+    for mistake in &program.mistakes {
+        say(&format_mistake(&program, mistake));
     }
-    for report in &result.reports {
-        print_report(report);
-    }
+    let result: EvalResult = evaluate(&program, &line, shell, None);
+    let reports: String = result.reports.iter().map(report_text).collect();
     let hold: &str = if result.hold { "yes" } else { "no" };
-    println!("final line: {}\nhold: {hold}", result.line);
-    return Ok(());
+    return Ok(format!(
+        "{reports}final line: {}\nhold: {hold}\n",
+        result.line
+    ));
 }
 
 /// What:
@@ -523,13 +613,9 @@ fn read_typed_line() -> Result<String, String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return line.replace(/\r?\n$/, '');
+    // return line.replace(/\n$/, '');
     // ```
-    let without_end: &str = line
-        .strip_suffix("\r\n")
-        .or_else(|| return line.strip_suffix('\n'))
-        .unwrap_or(&line);
-    return Ok(without_end.to_string());
+    return Ok(line.strip_suffix('\n').unwrap_or(&line).to_string());
 }
 
 /// What:
@@ -537,65 +623,60 @@ fn read_typed_line() -> Result<String, String> {
 /// or `None` when all of it may.
 /// Why:
 /// bash and zsh take an unfinished command line by line,
-/// so everything in front of the newest line is already theirs.
-/// fish hands over a command only when it is whole.
+/// so these lines are already theirs.
 fn edit_floor(
-    shell: Shell,
     line: &str,
+    earlier_lines: usize,
 ) -> Option<usize> {
-    return match shell {
-        Shell::Fish => None,
-        Shell::Bash | Shell::Zsh => line.rfind('\n').map(|end| return end + 1),
-    };
-}
-
-/// What:
-/// Reads the rules and applies them to a line.
-/// It gives the mistakes this session was not told yet and the result.
-/// Why:
-/// The rules are read again every time,
-/// so an edit counts at the next Enter and nothing has to keep running.
-fn apply_rules(
-    typed: &TypedLine,
-    line: &str,
-) -> Result<(Vec<String>, EvalResult), String> {
-    let program: CompiledProgram = compile(load_directory(&config_directory()?)?);
     // What:
-    // `as_deref` lends the text inside an `Option<String>`.
+    // `match_indices` finds every line end with its place,
+    // and `nth` picks one of them, counted from 0.
     // Why:
-    // The function only looks at the token.
+    // The part starts behind the end of the last line that is already taken.
+    // Without such lines `checked_sub` gives `None`,
+    // because a count cannot go below 0.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const mistakes = newMistakes(program, typed.shell, typed.session).map((m) => formatMistake(program, m));
+    // if (earlierLines === 0) return undefined;
+    // return line.split('\n').slice(0, earlierLines).join('\n').length + 1;
     // ```
-    let mistakes: Vec<String> = new_mistakes(&program, typed.shell, typed.session.as_deref())
-        .iter()
-        .map(|mistake| return format_mistake(&program, mistake))
-        .collect();
-    let floor: Option<usize> = edit_floor(typed.shell, line);
-    return Ok((mistakes, evaluate(&program, line, typed.shell, floor)));
+    let last: usize = earlier_lines.checked_sub(1)?;
+    return line
+        .match_indices('\n')
+        .nth(last)
+        .map(|(end, _)| return end + 1);
 }
 
 /// What:
-/// Prints what one rule looked at,
+/// Reads the rules and makes them ready.
+/// Why:
+/// They are read again every time,
+/// so an edit counts at the next Enter and nothing has to keep running.
+fn read_rules() -> Result<CompiledProgram, String> {
+    return Ok(compile(load_directory(&config_directory()?)?));
+}
+
+/// What:
+/// Words what one rule looked at,
 /// what it did and what the line was afterwards.
 /// Why:
 /// With the line after every rule a person can see which one went wrong.
-fn print_report(report: &RuleReport) {
+fn report_text(report: &RuleReport) -> String {
     let looked_at: &str = match report.on {
         On::Command => "command",
         On::Line => "line",
     };
-    println!("rule {} on {looked_at}:", report.name);
+    let mut text: String = format!("rule {} on {looked_at}:\n", report.name);
     for pattern in &report.patterns {
-        println!("  pattern: {pattern}");
+        text.push_str(&format!("  pattern: {pattern}\n"));
     }
     for action in &report.actions {
-        println!("  action: {action}");
+        text.push_str(&format!("  action: {action}\n"));
     }
     if report.held {
-        println!("  held: yes");
+        text.push_str("  held: yes\n");
     }
-    println!("  line: {}", report.line_after);
+    text.push_str(&format!("  line: {}\n", report.line_after));
+    return text;
 }

@@ -11,6 +11,7 @@
 //! - `variables_a_command_sees.rs`
 //! - `what_a_rule_looks_at_and_changes.rs`
 //! - `writing_changes_into_a_line.rs`
+//! - `taking_a_line_apart.rs`
 //! - `testing_a_condition.rs`
 //! - `applying_one_rule.rs`
 //! - `merging_parallel_changes.rs`
@@ -22,6 +23,7 @@
 //! export * from './variables_a_command_sees.ts';
 //! export * from './what_a_rule_looks_at_and_changes.ts';
 //! export * from './writing_changes_into_a_line.ts';
+//! export * from './taking_a_line_apart.ts';
 //! export * from './testing_a_condition.ts';
 //! export * from './applying_one_rule.ts';
 //! export * from './merging_parallel_changes.ts';
@@ -35,8 +37,11 @@ pub mod variables_a_command_sees;
 /// groups and the caller.
 pub mod what_a_rule_looks_at_and_changes;
 
-/// Writes all changes to a line at once.
+/// Orders the changes to a line and writes them at once.
 pub mod writing_changes_into_a_line;
+
+/// Finds the texts in a line that rules look at.
+pub mod taking_a_line_apart;
 
 /// Decides whether a condition is true for a text.
 pub mod testing_a_condition;
@@ -44,7 +49,7 @@ pub mod testing_a_condition;
 /// Gives one rule its turn at a line.
 pub mod applying_one_rule;
 
-/// Finds what parallel rules changed and whether they clash.
+/// Compares what parallel rules changed and puts it together.
 pub mod merging_parallel_changes;
 
 /// Goes through all rules and groups in their order.

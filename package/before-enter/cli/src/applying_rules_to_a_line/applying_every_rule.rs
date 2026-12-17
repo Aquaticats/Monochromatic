@@ -85,6 +85,18 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalConte
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
+/// A line together with the texts in it that rules look at.
+/// Why:
+/// All rules that see the same line share one of these,
+/// and a new one is made only after a change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LineToCheck } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::LineToCheck;
+
+/// What:
 /// What one member of a parallel group changed.
 /// Why:
 /// What parallel members changed is compared before any of it is kept.
@@ -106,17 +118,6 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberCha
 /// import { Outcome } from './what_a_rule_looks_at_and_changes.ts';
 /// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
-
-/// What:
-/// One piece of text to replace.
-/// Why:
-/// The changes of parallel members are written into the line like those of one rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { TextEdit } from './what_a_rule_looks_at_and_changes.ts';
-/// ```
-use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::TextEdit;
 
 /// What:
 /// Something to tell the person,
@@ -142,6 +143,30 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
 use crate::applying_rules_to_a_line::writing_changes_into_a_line::write_changes;
 
 /// What:
+/// The changes in the order of the line,
+/// each piece of text once.
+/// Why:
+/// Members of a group may make the same change,
+/// which is written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changesThatCount } from './writing_changes_into_a_line.ts';
+/// ```
+use crate::applying_rules_to_a_line::writing_changes_into_a_line::changes_that_count;
+
+/// What:
+/// Finds the texts in a line that rules look at.
+/// Why:
+/// The commands are found here once and not by every rule again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeApart } from './taking_a_line_apart.ts';
+/// ```
+use crate::applying_rules_to_a_line::taking_a_line_apart::take_apart;
+
+/// What:
 /// A function that gives one rule its turn.
 /// Why:
 /// Does the work when a member is a rule.
@@ -153,18 +178,6 @@ use crate::applying_rules_to_a_line::writing_changes_into_a_line::write_changes;
 use crate::applying_rules_to_a_line::applying_one_rule::evaluate_rule;
 
 /// What:
-/// A function that finds what differs between one line and another.
-/// Why:
-/// A member gives back a whole line,
-/// and what it changed has to be found by comparing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { findChange } from './merging_parallel_changes.ts';
-/// ```
-use crate::applying_rules_to_a_line::merging_parallel_changes::find_change;
-
-/// What:
 /// A function that finds changes that touch the same text.
 /// Why:
 /// Decides whether the changes of parallel members can all be kept.
@@ -174,6 +187,29 @@ use crate::applying_rules_to_a_line::merging_parallel_changes::find_change;
 /// import { findConflicts } from './merging_parallel_changes.ts';
 /// ```
 use crate::applying_rules_to_a_line::merging_parallel_changes::find_conflicts;
+
+/// What:
+/// The one change that leads from a line to what several rules made of it.
+/// Why:
+/// A sequence can stand inside a parallel group,
+/// which compares what its members changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changeFromTo } from './merging_parallel_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::merging_parallel_changes::change_from_to;
+
+/// What:
+/// Puts the changes of all members of a parallel group into one list.
+/// Why:
+/// Without a clash the changes of all members are made at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mergeChanges } from './merging_parallel_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::merging_parallel_changes::merge_changes;
 
 /// What:
 /// Applies all rules to one line.
@@ -192,7 +228,12 @@ pub fn evaluate(
         shell,
         edit_floor,
     };
-    let outcome: Outcome = evaluate_group(&program.root, program, line, &context);
+    let outcome: Outcome = evaluate_group(
+        &program.root,
+        program,
+        &take_apart(line, &context),
+        &context,
+    );
     return EvalResult {
         line: outcome.line,
         hold: outcome.hold,
@@ -209,24 +250,40 @@ pub fn evaluate(
 fn evaluate_group(
     group: &CompiledGroup,
     program: &CompiledProgram,
-    line: &str,
+    line: &LineToCheck,
     context: &EvalContext,
 ) -> Outcome {
     if group.parallel {
         return evaluate_in_parallel(group, program, line, context);
     }
-    let mut total: Outcome = Outcome::empty(line);
+    let mut total: Outcome = Outcome::empty(&line.text);
+    // Nothing is in here until a member changes the line.
+    let mut changed: Option<LineToCheck> = None;
     for member in &group.members {
         // What:
-        // `&total.line` lends the line as the members so far have left it.
+        // `as_ref` lends what is inside the `Option`,
+        // and `unwrap_or` takes the other line when there is nothing.
         // Why:
-        // That is what makes it a sequence.
+        // Each member sees the line as the ones before it have left it,
+        // and that is what makes it a sequence.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const outcome = evaluateMember(member, program, total.line, context);
+        // const current = changed ?? line;
         // ```
-        let outcome: Outcome = evaluate_member(member, program, &total.line, context);
+        let current: &LineToCheck = changed.as_ref().unwrap_or(line);
+        let outcome: Outcome = evaluate_member(member, program, current, context);
+        if !outcome.edits.is_empty() {
+            // The places of the first change are counted in the line the group started with.
+            // Those of a later one are not,
+            // so from then on only the whole difference can be told.
+            total.edits = if total.edits.is_empty() {
+                outcome.edits
+            } else {
+                vec![change_from_to(&line.text, &outcome.line)]
+            };
+            changed = Some(take_apart(&outcome.line, context));
+        }
         total.line = outcome.line;
         total.hold = total.hold || outcome.hold;
         total.warnings.extend(outcome.warnings);
@@ -244,25 +301,29 @@ fn evaluate_group(
 fn evaluate_in_parallel(
     group: &CompiledGroup,
     program: &CompiledProgram,
-    line: &str,
+    line: &LineToCheck,
     context: &EvalContext,
 ) -> Outcome {
-    let mut total: Outcome = Outcome::empty(line);
+    let mut total: Outcome = Outcome::empty(&line.text);
     let mut changes: Vec<MemberChange> = Vec::new();
     for member in &group.members {
         let outcome: Outcome = evaluate_member(member, program, line, context);
         total.hold = total.hold || outcome.hold;
         total.warnings.extend(outcome.warnings);
         total.reports.extend(outcome.reports);
-        if outcome.line != line {
-            changes.push(find_change(line, &outcome.line, outcome.changed_names));
+        if !outcome.edits.is_empty() {
+            changes.push(MemberChange {
+                edits: outcome.edits,
+                authors: outcome.changed_names,
+            });
         }
     }
     let conflicts: Vec<(usize, usize)> = find_conflicts(&changes);
     for (left, right) in &conflicts {
         total.warnings.push(Warning {
             text: Some(format!(
-                "before-enter: rules \"{}\" and \"{}\" changed the same text; the line is held",
+                "before-enter: rules \"{}\" and \"{}\" changed the same text in different ways; \
+                 their group changes nothing and the line is held",
                 changes[*left].authors.join("\", \""),
                 changes[*right].authors.join("\", \"")
             )),
@@ -275,14 +336,11 @@ fn evaluate_in_parallel(
         total.hold = true;
         return total;
     }
-    for change in &changes {
-        total.changed_names.extend(change.authors.clone());
+    total.edits = changes_that_count(&line.text, &merge_changes(context.shell, &changes));
+    total.line = write_changes(&line.text, &total.edits);
+    for change in changes {
+        total.changed_names.extend(change.authors);
     }
-    let edits: Vec<TextEdit> = changes
-        .into_iter()
-        .map(|change| return change.edit)
-        .collect();
-    total.line = write_changes(line, &edits);
     return total;
 }
 
@@ -294,7 +352,7 @@ fn evaluate_in_parallel(
 fn evaluate_member(
     member: &CompiledMember,
     program: &CompiledProgram,
-    line: &str,
+    line: &LineToCheck,
     context: &EvalContext,
 ) -> Outcome {
     // What:

@@ -70,6 +70,38 @@ use std::path::PathBuf;
 /// ```
 use std::process::Output;
 
+/// Import the way to start another program.
+/// What:
+/// `Command` describes a program,
+/// its arguments and its variables,
+/// and then starts it.
+/// It never goes through a shell,
+/// so no argument has to be quoted.
+/// Why:
+/// One test has to stop reading early,
+/// which the shared helper never does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use std::process::Command;
+
+/// Import the choice of where a started program reads and writes.
+/// What:
+/// `Stdio` says for each of the three standard streams whether a started program shares ours,
+/// talks to us through a pipe,
+/// or gets none.
+/// Why:
+/// A pipe can be closed by the test while the program still writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// spawn(name, words, { stdio: 'ignore' }); // or 'pipe'
+/// ```
+use std::process::Stdio;
+
 /// Import the length of time.
 /// What:
 /// `Duration` is a length of time with its unit built in,
@@ -146,7 +178,7 @@ fn a_message_of_several_lines_is_counted_by_its_lines() {
 fn only_the_newest_line_of_an_unfinished_command_is_shown_as_typed() {
     let rules = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
     let output: Output = common::run_cli(
-        &["check", "--shell=bash"],
+        &["check", "--shell=bash", "--earlier-lines=1"],
         "for i in 1 2; do\nnpm i",
         &[("r.jsonc", rules)],
         &[],

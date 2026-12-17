@@ -95,8 +95,10 @@ pub struct CommandOccurrence {
     /// Byte offset just after the raw command node,
     /// including redirections and the start of a here-document.
     pub raw_end: usize,
-    /// Whether this occurrence is the whole-line fallback used when the grammar found no command.
-    pub from_fallback: bool,
+    /// Whether variables can be written in front of it.
+    /// Words of the shell itself such as `export` do not take any,
+    /// and a line without a command has no place for them.
+    pub takes_variables: bool,
 }
 
 /// What:
@@ -199,6 +201,32 @@ pub fn command_occurrences(
     // ```
     visit(tree.root_node(), shell, &padded, &mut found);
     // What:
+    // `into_iter` hands out the entries one by one,
+    // `map` makes a new one of each,
+    // and `..occurrence` copies the fields that are not named.
+    // Why:
+    // A command whose quote or bracket is still open reaches over the line end that was added here.
+    // Nobody else knows about that one,
+    // and cutting the typed line behind its end would end the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // found = found
+    //   .map((occurrence) => ({ ...occurrence, end: Math.min(occurrence.end, line.length) }))
+    //   .filter((occurrence) => occurrence.start < occurrence.end);
+    // ```
+    let mut found: Vec<CommandOccurrence> = found
+        .into_iter()
+        .map(|occurrence| {
+            return CommandOccurrence {
+                end: occurrence.end.min(line.len()),
+                raw_end: occurrence.raw_end.min(line.len()),
+                ..occurrence
+            };
+        })
+        .filter(|occurrence| return occurrence.start < occurrence.end)
+        .collect();
+    // What:
     // `|occurrence| ...` is a small function without a name,
     // like an arrow function.
     // The pair it gives is compared by its first value and then by its second.
@@ -240,14 +268,14 @@ fn fallback_occurrence(line: &str) -> Vec<CommandOccurrence> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [{ start: 0, end: length, rawStart: 0, rawEnd: length, fromFallback: true }];
+    // return [{ start: 0, end: length, rawStart: 0, rawEnd: length, takesVariables: false }];
     // ```
     return vec![CommandOccurrence {
         start: 0,
         end: length,
         raw_start: 0,
         raw_end: length,
-        from_fallback: true,
+        takes_variables: false,
     }];
 }
 
@@ -263,27 +291,47 @@ fn visit(
     text: &str,
     found: &mut Vec<CommandOccurrence>,
 ) {
-    // Every grammar uses this name for a command.
-    if node.kind() == "command" {
-        // fish needs the text as well,
-        // because only the words themselves show which of them are variables.
-        let extracted: Option<CommandOccurrence> = match shell {
-            Shell::Fish => extract_fish_command(node, text),
-            Shell::Bash | Shell::Zsh => extract_posix_command(node),
-        };
-        // What:
-        // `if let Some(...)` runs the block only when there is a value,
-        // and gives it a name.
-        // Why:
-        // A command that consists of nothing but variables has no name and is left out.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (extracted !== undefined) found.push(extracted);
-        // ```
-        if let Some(occurrence) = extracted {
-            found.push(occurrence);
-        }
+    // What:
+    // `match` on a pair looks at both values at once.
+    // `|` between two names means either of them,
+    // and `_` fits everything that is left.
+    // Why:
+    // Every grammar uses the name `command`.
+    // fish needs the text as well,
+    // because only the words themselves show which of them are variables.
+    // bash and zsh have pieces of their own for `export`,
+    // `unset` and their relatives,
+    // which are commands to the person who types them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (node.kind === 'command') extracted = shell === 'fish' ? fishCommand(node, text) : posixCommand(node);
+    // else if (node.kind === 'declaration_command' || node.kind === 'unset_command') extracted = wholePiece(node);
+    // ```
+    let extracted: Option<CommandOccurrence> = match (node.kind(), shell) {
+        ("command", Shell::Fish) => extract_fish_command(node, text),
+        ("command", Shell::Bash | Shell::Zsh) => extract_posix_command(node),
+        ("declaration_command" | "unset_command", _) => Some(CommandOccurrence {
+            start: node.start_byte(),
+            end: node.end_byte(),
+            raw_start: node.start_byte(),
+            raw_end: node.end_byte(),
+            takes_variables: false,
+        }),
+        _ => None,
+    };
+    // What:
+    // `if let Some(...)` runs the block only when there is a value,
+    // and gives it a name.
+    // Why:
+    // A command that consists of nothing but variables has no name and is left out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (extracted !== undefined) found.push(extracted);
+    // ```
+    if let Some(occurrence) = extracted {
+        found.push(occurrence);
     }
     // What:
     // `0..n` counts from 0 up to but not including `n`.
@@ -397,7 +445,7 @@ fn extract_posix_command(node: Node) -> Option<CommandOccurrence> {
         end,
         raw_start: node.start_byte(),
         raw_end: node.end_byte(),
-        from_fallback: false,
+        takes_variables: true,
     });
 }
 
@@ -495,7 +543,7 @@ fn extract_fish_command(
         end,
         raw_start: node.start_byte(),
         raw_end: node.end_byte(),
-        from_fallback: false,
+        takes_variables: true,
     });
 }
 
