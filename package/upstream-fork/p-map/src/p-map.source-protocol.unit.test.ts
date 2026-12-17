@@ -404,6 +404,7 @@ await describe({
                         onRejected: Parameters<typeof target.then>[1],
                       ): unknown {
                         subscriptions.count += 1;
+                        // oxlint-disable-next-line promise/prefer-catch -- a foreign thenable forwards both handlers exactly as the Promise protocol calls it; a catch chain would route a throw from onFulfilled to onRejected; see package/upstream-fork/p-map/README.md "Lint suppressions".
                         return target.then(
                           onFulfilled,
                           onRejected,

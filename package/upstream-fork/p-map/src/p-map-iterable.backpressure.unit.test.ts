@@ -245,8 +245,9 @@ await describe({
               concurrency: 2,
               backpressure: 2,
             },
-          }))
-            void mapped;
+          })) {
+            // Drain the iterator until the mapper failure is thrown.
+          }
         }
         catch (error) {
           caught = error;

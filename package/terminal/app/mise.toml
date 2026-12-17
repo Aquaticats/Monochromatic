@@ -47,6 +47,7 @@ LIBCLANG_PATH = "/usr/lib64"
 cargo_dispatch = """
 const { execFileSync } = await import('node:child_process')
 const { globSync } = await import('node:fs')
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
 // The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).
 const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 // 4 GiB and 4 CPUs bound the Ghostty plus Slint compile (this package's own bound before the weight); 1024 processes is the IDE's
@@ -59,14 +60,7 @@ const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontc
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
 // fetchGhosttyOfflineInputs leaves Ghostty's source and the Zig packages of libghostty-vt-sys under target/ghostty-offline (bin/fetch-ghostty-offline-inputs.ts, SHA-256 pinned in ghostty-offline-inputs.json, a no-op when current), so no cargo run downloads while compiling: libghostty-vt-sys reads GHOSTTY_SOURCE_DIR and GHOSTTY_ZIG_SYSTEM_DIR (the closure check of monochromatic-lint sets the same two variables itself).
 const fetchGhosttyOfflineInputs = () => execFileSync('node', ['bin/fetch-ghostty-offline-inputs.ts'], { stdio: 'inherit' })
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}`, ZIG_GLOBAL_CACHE_DIR: `${process.cwd()}/target/zig-global-cache`, GHOSTTY_SOURCE_DIR: `${process.cwd()}/target/ghostty-offline/source`, GHOSTTY_ZIG_SYSTEM_DIR: `${process.cwd()}/target/ghostty-offline/packages` }
-}
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: `${process.cwd()}/target/zig-global-cache`, GHOSTTY_SOURCE_DIR: `${process.cwd()}/target/ghostty-offline/source`, GHOSTTY_ZIG_SYSTEM_DIR: `${process.cwd()}/target/ghostty-offline/packages` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -148,8 +142,8 @@ description = "Fetch Ghostty's source at the commit libghostty-vt-sys pins and i
 run = "node bin/fetch-ghostty-offline-inputs.ts"
 
 [tasks."test:bin"]
-description = "Check the pure rules of the offline-inputs fetch with node:test"
-run = "node --test bin/ghostty-offline-inputs.test.ts"
+description = "Check the pure rules of the offline-inputs fetch and clang resource directory choice with node:test"
+run = "node --test bin/ghostty-offline-inputs.test.ts bin/clang-resource-directory.test.ts bin/container-clippy-targets.test.ts"
 
 [tasks.image]
 description = "Build the CachyOS build/run container image"
@@ -338,7 +332,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
-containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 {{vars.forwarded_arguments_marker}}
 """
 
@@ -362,7 +356,7 @@ run = """
 {{vars.cargo_dispatch}}
 execFileSync('mise', ['run', 'image'], { stdio: 'inherit' })
 containerCargo(['build', '--release'])
-containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 containerCargo(['nextest', 'run', '--release'])
 {{vars.forwarded_arguments_marker}}
 """

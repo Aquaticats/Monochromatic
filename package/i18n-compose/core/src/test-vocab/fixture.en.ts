@@ -5,16 +5,16 @@
  */
 
 import type {
+  EnglishVerbEntry,
   NounEntry,
   SubjectEntry,
-} from '../entries.ts';
-import type { EnglishVerbEntry, } from '../locale/en/index.ts';
+} from '../../dist/final/neutral/index.mjs';
 import type {
   TestLabel,
   TestNoun,
   TestSubject,
   TestVerb,
-} from './types.ts';
+} from './fixture.types.ts';
 
 /**
  English label table for tests.

@@ -16,7 +16,7 @@ import {
   caNouns,
   caSubjects,
   caVerbs,
-} from './test-vocab/index.ts';
+} from './test-vocab/fixture.index.ts';
 
 /** Catalan spec used by every test in this file. */
 const ca = defineCatalanLocale({ labels: caLabels, subjects: caSubjects, nouns: caNouns,
@@ -431,5 +431,181 @@ await describe({
     },),
 
     //endregion Fragments
+
+    //region Adverbials
+
+    describe({
+      name: 'adverbials',
+      children: [
+        it({
+          name: 'location at plus definite article contracts a el to al',
+          fn: async () => {
+            expect(ca.renderSentence({
+              kind: 'sentence.declarative',
+              subject: { kind: 'subject.key', subject: 'I', },
+              predicate: {
+                kind: 'verbPhrase',
+                verb: 'have',
+                adverbials: [{
+                  kind: 'adverbial.location',
+                  relation: 'at',
+                  place: { kind: 'noun.definite', noun: 'cat', },
+                },],
+              },
+            },),)
+              .toBe('Jo tinc al gat.',);
+          },
+        },),
+
+        it({
+          name: 'location from plus definite article contracts de el to del',
+          fn: async () => {
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.location',
+                relation: 'from',
+                place: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir del gat',);
+          },
+        },),
+
+        it({
+          name: 'location in keeps en el uncontracted',
+          fn: async () => {
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.location',
+                relation: 'in',
+                place: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir en el gat',);
+          },
+        },),
+
+        it({
+          name: 'location at leaves a bare noun and an elided article uncontracted',
+          fn: async () => {
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.location',
+                relation: 'at',
+                place: { kind: 'noun.bare', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir a gat',);
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.location',
+                relation: 'at',
+                place: { kind: 'noun.definite', noun: 'item', },
+              },],
+            },),)
+              .toBe("tenir a l'article",);
+          },
+        },),
+
+        it({
+          name: 'time before and after plus definite article contract trailing de',
+          fn: async () => {
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.time',
+                relation: 'before',
+                time: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir abans del gat',);
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.time',
+                relation: 'after',
+                time: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir després del gat',);
+          },
+        },),
+
+        it({
+          name: 'time before with external text keeps the preposition uncontracted',
+          fn: async () => {
+            expect(ca.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.time',
+                relation: 'before',
+                time: { kind: 'externalText', text: '12:00', },
+              },],
+            },),)
+              .toBe('tenir abans de 12:00',);
+          },
+        },),
+
+        it({
+          name: 'plural definite article contracts a els to als and de els to dels',
+          fn: async () => {
+            /** Catalan spec whose `cat` entry supplies the plural article the AST has no plural variant for. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: { ...caNouns,
+                cat: { ...caNouns.cat,
+                  surface: 'gats',
+                  articles: { ...caNouns.cat.articles,
+                    definite: { singular: 'els', plural: 'els', }, }, }, },
+              verbs: caVerbs,
+            },);
+            expect(localSpec.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.location',
+                relation: 'at',
+                place: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir als gats',);
+            expect(localSpec.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.location',
+                relation: 'from',
+                place: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir dels gats',);
+            expect(localSpec.renderVerbPhrase({
+              kind: 'verbPhrase',
+              verb: 'have',
+              adverbials: [{
+                kind: 'adverbial.time',
+                relation: 'before',
+                time: { kind: 'noun.definite', noun: 'cat', },
+              },],
+            },),)
+              .toBe('tenir abans dels gats',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Adverbials
   ],
 },);

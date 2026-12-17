@@ -101,6 +101,10 @@ type FindCallingSessionOptions<TMapping> = SessionDiscoveryMappingOptions<TMappi
  */
 type MappingCandidate<TMapping> = {
   /**
+   Mapping filename under the PID directory, the deterministic tie-break for equal modification times.
+   */
+  readonly filename: string;
+  /**
    Parsed mapping from PID file contents.
    */
   readonly mapping: TMapping;

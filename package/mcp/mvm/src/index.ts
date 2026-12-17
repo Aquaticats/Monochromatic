@@ -8,6 +8,8 @@ import {
   serve,
 } from '@monochromatic-dev/mcp-stdio/ts';
 
+import packageManifest from '../package.json' with { type: 'json', };
+
 import {
   execTool,
   runTool,
@@ -36,7 +38,7 @@ import { sizesTool, } from './tools-sizes.ts';
 const server = createMcpServer({
   config: {
     name: 'mvm',
-    version: '0.1.0',
+    version: packageManifest.version,
     title: 'mvm VM manager',
     instructions:
       'Manages throwaway virtual machines for running commands that could crash or exhaust the host. '

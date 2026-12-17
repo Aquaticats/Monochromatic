@@ -100,7 +100,7 @@ await describe({
       fn: async () => {
         const state = defaultState({ probes: [], },);
         expect(Number.isFinite(state.viewState.zoom,),).toBe(true,);
-        expect(state.viewState.target.every(function isFinite(value,): boolean {
+        expect(state.viewState.target.every(function isFiniteCoordinate(value,): boolean {
           return Number.isFinite(value,);
         },),).toBe(true,);
       },

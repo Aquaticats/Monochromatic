@@ -22,10 +22,13 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
-  join,
-  resolve,
-} from 'node:path';
+  PACKAGE_ROOT,
+  PROBES,
+  TYPE_PROBES,
+} from './recall-packaging-probes.ts';
 
 import { runProbe, } from './recall-probe-run.ts';
 
@@ -35,13 +38,6 @@ import { runProbe, } from './recall-probe-run.ts';
 const FAILURE_EXCERPT = 200;
 
 
-/**
- This package's root.
- */
-const PACKAGE_ROOT = resolve(
-  import.meta.dirname,
-  '..',
-);
 
 /**
  Writable output directory inside the package.
@@ -59,23 +55,6 @@ const OUT_DIR = join(
  */
 const CONSUMER_ROOT = '/tmp/recall-consumers';
 
-/**
- Workspace TypeScript 7 compiler.
- */
-const TSC_7 = join(
-  PACKAGE_ROOT,
-  '..',
-  '..',
-  '..',
-  'node_modules',
-  '.bin',
-  'tsc',
-);
-
-/**
- The image's TypeScript 6.0.2 compiler, the last major with `node10`.
- */
-const TSC_6 = '/upstream/node_modules/.bin/tsc';
 
 /**
  Consumer module every type probe compiles.
@@ -87,129 +66,6 @@ const CONSUMER = [
   'export { check };',
   '',
 ].join('\n',);
-
-/**
- One probe: a name, the command, and its arguments relative to a consumer directory.
- */
-type Probe = {
-  readonly name: string;
-  readonly sidecarWay: boolean;
-  readonly command: string;
-  readonly args: (dir: string,) => readonly string[];
-};
-
-/**
- Compiler options per type probe, beside `strict` and `noEmit`.
- */
-const TYPE_PROBES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  'tsc6-node10': {
-    // TypeScript 6 deprecates node10 and errors (TS5107) without this.
-    ignoreDeprecations: '6.0',
-    module: 'commonjs',
-    moduleResolution: 'node10',
-  },
-  'tsc7-bundler': {
-    module: 'preserve',
-    moduleResolution: 'bundler',
-  },
-  'tsc7-nodenext-cjs': {
-    module: 'nodenext',
-    moduleResolution: 'nodenext',
-  },
-  'tsc7-nodenext-esm': {
-    module: 'nodenext',
-    moduleResolution: 'nodenext',
-  },
-};
-
-/**
- Every probe in report order.
- */
-const PROBES: readonly Probe[] = [
-  {
-    args: function bundlerArgs(dir,) {
-      return [
-        '--project',
-        join(
-          dir,
-          'tsc7-bundler',
-          'tsconfig.json',
-        ),
-      ];
-    },
-    command: TSC_7,
-    name: 'tsc7-bundler',
-    sidecarWay: true,
-  },
-  {
-    args: function esmArgs() {
-      return [
-        '--input-type=module',
-        '--eval',
-        'import { deepmerge } from "deepmerge-ts"; if (typeof deepmerge !== "function") throw new Error("no deepmerge");',
-      ];
-    },
-    command: 'node',
-    name: 'node-esm-named',
-    sidecarWay: true,
-  },
-  {
-    args: function node10Args(dir,) {
-      return [
-        '--project',
-        join(
-          dir,
-          'tsc6-node10',
-          'tsconfig.json',
-        ),
-      ];
-    },
-    command: TSC_6,
-    name: 'tsc6-node10',
-    sidecarWay: false,
-  },
-  {
-    args: function nodenextEsmArgs(dir,) {
-      return [
-        '--project',
-        join(
-          dir,
-          'tsc7-nodenext-esm',
-          'tsconfig.json',
-        ),
-      ];
-    },
-    command: TSC_7,
-    name: 'tsc7-nodenext-esm',
-    sidecarWay: false,
-  },
-  {
-    args: function nodenextCjsArgs(dir,) {
-      return [
-        '--project',
-        join(
-          dir,
-          'tsc7-nodenext-cjs',
-          'tsconfig.json',
-        ),
-      ];
-    },
-    command: TSC_7,
-    name: 'tsc7-nodenext-cjs',
-    sidecarWay: false,
-  },
-  {
-    args: function cjsArgs() {
-      return [
-        '--eval',
-        'const { deepmerge } = require("deepmerge-ts"); if (typeof deepmerge !== "function") throw new Error("no deepmerge");',
-      ];
-    },
-    command: 'node',
-    name: 'node-cjs-require',
-    sidecarWay: false,
-  },
-];
 
 /**
  Install one release into a consumer directory with a project per type probe.

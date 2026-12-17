@@ -1259,28 +1259,43 @@ fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
     );
 }
 
-/// D135 and D136:
-/// the Shuffle label's room and place are the same whichever mode is selected,
-/// because every segment reserves the check mark's room.
+/// The unselected text alone and the selected check plus text share the center of each segment.
+/// Include the whole cut name in the measurement, from the prefix to the far end of the tail.
 #[test]
-fn the_shuffle_label_keeps_one_place_whichever_mode_is_selected() {
-    for placement in [two_by_two(), one_per_row_large_text()] {
-        let mut seen: Vec<(f32, f32, f32, f32)> = Vec::new();
-        for mode in 0..4 {
-            let deck = deck_at(placement, LONG_FOLDER, mode);
-            seen.push(shuffle_label(&deck));
-        }
-        let first = seen[0];
-        for (mode, found) in seen.iter().enumerate() {
-            assert!(
-                near(found.0, first.0) && near(found.2, first.2),
-                "{}: mode {mode} draws the label at {} width {} against {} width {} for mode 0",
-                describe(placement),
-                found.0,
-                found.2,
-                first.0,
-                first.2
-            );
+fn mode_segments_center_the_visible_content_without_recutting_the_name() {
+    for placement in [shared_line(), one_row(), two_by_two(), one_per_row_large_text()] {
+        for name in [ONE_CHARACTER_FOLDER, LONG_FOLDER] {
+            let reference = deck_at(placement, name, 0);
+            let head = shuffle_label(&reference);
+            let tail = shuffle_tail(&reference);
+            for mode in 0..4 {
+                let deck = deck_at(placement, name, mode);
+                let labels = all(&deck, "ModeSegment::label-text");
+                let cells = segments(&deck);
+                assert_eq!(labels.len(), cells.len());
+                assert!(near(head.2, shuffle_label(&deck).2));
+                assert_eq!(tail.map(|part| part.2), shuffle_tail(&deck).map(|part| part.2));
+                for (index, (label, cell)) in labels.iter().zip(&cells).enumerate() {
+                    let text = box_of(label);
+                    let end = if index == 2 {
+                        shuffle_tail(&deck).unwrap_or(text)
+                    } else {
+                        text
+                    };
+                    let start = if index == mode as usize {
+                        box_one(&deck, "ModeSegment::check-mark").0
+                    } else {
+                        text.0
+                    };
+                    let center = (start + end.0 + end.2) / 2.0;
+                    let expected = cell.0 + cell.2 / 2.0;
+                    assert!(
+                        near(center, expected),
+                        "{}: mode {mode}, segment {index} centers at {center} instead of {expected} for {name}",
+                        describe(placement)
+                    );
+                }
+            }
         }
     }
 }

@@ -1145,6 +1145,35 @@ internal enum class ShuffleSegmentWidth {
     FILL_CELL,
 }
 
+/** Measure the icon and gap separately, just as Compose rounds them when drawing a check. */
+@Composable
+private fun modeCheckWidthPx(): Int = with(LocalDensity.current) {
+    SegmentedButtonDefaults.IconSize.roundToPx() + SEGMENT_ICON_END_SPACING.roundToPx()
+}
+
+/** Center the visible group. Split unused check space between both sides without losing an odd pixel. */
+@Composable
+private fun modeLabelRow(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+    /** An unselected label keeps exactly the same width budget as one beside a check. */
+    val spare = if (selected) 0 else modeCheckWidthPx()
+    Row(
+        modifier = with(LocalDensity.current) {
+            modifier.padding(start = (spare / 2).toDp(), end = (spare - spare / 2).toDp())
+        },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = CHECK_ICON,
+                contentDescription = null,
+                modifier = Modifier.padding(end = SEGMENT_ICON_END_SPACING).size(SegmentedButtonDefaults.IconSize),
+            )
+        }
+        label()
+    }
+}
+
 // What:     `@Composable private fun shuffleModeLabel(...)` draws `Shuffle ` and the folder name in a segment.
 // Why:      The folder name may use whatever width the segment's label holds, and a wider name keeps its head and tail
 //           with a middle ellipsis, so the verb and the ends of the name stay readable (D1, D135, D136).
@@ -1163,6 +1192,7 @@ internal enum class ShuffleSegmentWidth {
  */
 @Composable
 private fun shuffleModeLabel(
+    selected: Boolean,
     folderName: String,
     widthPlan: ShuffleSegmentWidth,
     onOverflow: () -> Unit,
@@ -1190,6 +1220,7 @@ private fun shuffleModeLabel(
             referencePx = referenceWidthPixels,
         )
         shuffleLabelRow(
+            selected = selected,
             folderName = folderName,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
@@ -1204,13 +1235,14 @@ private fun shuffleModeLabel(
     }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         /** Pixel width the segment gives its label, which is the whole cell or the row's leftover. */
-        val labelRoomPixels: Int = with(LocalDensity.current) { maxWidth.roundToPx() }
+        val labelRoomPixels = (constraints.maxWidth - modeCheckWidthPx()).coerceAtLeast(0)
         /** Pixel width left for the folder name after the prefix. */
         val folderRoomPixels: Int = shuffleFolderRoomPx(
             labelRoomPx = labelRoomPixels,
             prefixPx = prefixWidthPixels,
         )
         shuffleLabelRow(
+            selected = selected,
             folderName = folderName,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
@@ -1249,6 +1281,7 @@ private fun shuffleModeLabel(
 /** Draws the fixed prefix and the folder name, cut in the middle at the given folder width. */
 @Composable
 private fun shuffleLabelRow(
+    selected: Boolean,
     folderName: String,
     folderWidthPx: Int,
     labelWidthPixels: Int,
@@ -1258,10 +1291,11 @@ private fun shuffleLabelRow(
 ) {
     /** Density used to convert the pixel widths back to Dp for the layout modifiers. */
     val density = LocalDensity.current
-    Row(
-        modifier = Modifier.width(with(density) { labelWidthPixels.toDp() }).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    /** Center the check beside the prefix even when the folder name is short. */
+    val rowWidth = labelWidthPixels + modeCheckWidthPx()
+    modeLabelRow(
+        selected = selected,
+        modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
     ) {
         Text(
             text = SHUFFLE_PREFIX,
@@ -1297,7 +1331,7 @@ private fun shuffleLabelRow(
 
 // What:     `@Composable private fun variableWidthModeSegment(...)` draws one connected segment.
 // Why:      Each segment sizes to its own label, so unequal labels can share one row, and every segment reserves the
-//           check mark's room so a label never moves or narrows when the mode changes.
+//           check mark's room so a label never narrows when the mode changes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -1358,43 +1392,27 @@ private fun variableWidthModeSegment(
         ),
         contentPadding = contentPadding,
     ) {
-        // What:     `Box` with the check mark's size keeps the slot in every segment, drawn or not.
-        // Why:      The slot is reserved whether this segment is selected, so no label's width or place follows the
-        //           mode in effect, and the shuffle name never cuts earlier than its label requires.
-        //
-        // In TS you'd write (pseudocode):
-        // ```tsx
-        // <span style={{ paddingRight: 8, width: 18, display: "inline-block" }}>{selected ? checkIcon : null}</span>
-        // ```
-        Box(
-            modifier = Modifier
-                .padding(end = SEGMENT_ICON_END_SPACING)
-                .size(SegmentedButtonDefaults.IconSize),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isSelected) {
-                Icon(imageVector = CHECK_ICON, contentDescription = null)
-            }
-        }
         if (mode == PlaybackMode.SHUFFLE_PAGE) {
             shuffleModeLabel(
+                selected = isSelected,
                 folderName = shuffleFolderLabel,
                 widthPlan = shuffleWidth,
                 onOverflow = onOverflow,
             )
         } else {
-            Text(
-                text = modeLabelFor(mode, shuffleFolderLabel),
-                // The playback-mode label belongs to the mode control, which the deck moves whole (E3).
-                modifier = Modifier.clearAndSetSemantics {},
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                onTextLayout = { result ->
-                    if (result.hasVisualOverflow) {
-                        onOverflow()
-                    }
-                },
-            )
+            modeLabelRow(selected = isSelected) {
+                Text(
+                    text = modeLabelFor(mode, shuffleFolderLabel),
+                    modifier = Modifier.clearAndSetSemantics {},
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                    onTextLayout = { result ->
+                        if (result.hasVisualOverflow) {
+                            onOverflow()
+                        }
+                    },
+                )
+            }
         }
     }
 }

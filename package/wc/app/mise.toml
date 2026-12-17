@@ -1,13 +1,31 @@
 [tasks.build]
 description = "Bundle client JS then generate self-contained HTML"
-run = ["mise run build:js:client", "node src/build.ts"]
+run = ["mise run build:js:client", "mise run build:js:node", "node src/build.ts"]
 
 [tasks."format:fonts"]
 description = "Subset fonts-source/inter.woff2 to public/inter.woff2 based on glyph usage in src/. Run manually after adding non-ASCII page text."
 run = "node src/subset-fonts.ts"
 
+[tasks."build:js"]
+extends = "build:js"
+
 [tasks."build:js:client"]
 extends = "build:js:client"
+
+[tasks."build:js:node"]
+extends = "build:js:node"
+
+[tasks."watch:build"]
+extends = "watch:build"
+
+[tasks."watch:build:js"]
+extends = "watch:build:js"
+
+[tasks."watch:build:js:client"]
+extends = "watch:build:js:client"
+
+[tasks."watch:build:js:node"]
+extends = "watch:build:js:node"
 
 [tasks.lint]
 extends = "lint"

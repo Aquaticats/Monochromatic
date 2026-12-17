@@ -100,6 +100,50 @@ await describe({
             expect(mapping.sessionId,).toBe('newer',);
           },
         },),
+        it({
+          name: 'resolves equal modification times by the same filename whatever order readdir returns',
+          fn: async function testNewestMappingTieBreak() {
+            /**
+             The two mapping filenames that share one modification time.
+             */
+            const lowerFilename = '100';
+            const higherFilename = '200';
+            /**
+             Modification time both mapping files report; the tie this case checks.
+             */
+            const tiedMtime = 5;
+            /**
+             Mapping files written in the directory order the case asks for.
+             */
+            function filesInOrder(order: readonly string[],): Record<string, string> {
+              return Object.fromEntries(order.map(function entry(filename: string,): readonly [string, string] {
+                return [`${BY_PID_DIR}/${filename}`, mappingJson(`session-${filename}`),];
+              },),);
+            }
+            const answers = await Promise.all([
+              [lowerFilename, higherFilename,],
+              [higherFilename, lowerFilename,],
+            ].map(async function inOrder(order,) {
+              return findByMostRecent({
+                byPidDir: BY_PID_DIR,
+                parseMapping: parseTestMapping,
+                io: fakeIo({
+                  files: filesInOrder(order,),
+                  mtimes: {
+                    [`${BY_PID_DIR}/${lowerFilename}`]: tiedMtime,
+                    [`${BY_PID_DIR}/${higherFilename}`]: tiedMtime,
+                  },
+                  parents: new Map(),
+                },),
+              },);
+            },),);
+            for (const mapping of answers) {
+              if (mapping === SESSION_NOT_FOUND)
+                throw new Error('expected tied mapping',);
+              expect(mapping.sessionId,).toBe(`session-${higherFilename}`,);
+            }
+          },
+        },),
       ],
     },),
     describe({

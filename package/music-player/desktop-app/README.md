@@ -54,9 +54,9 @@ a single watched Source Root and broad codec coverage.
    and its outer edges line up with the elapsed and total time labels' outer edges (D136);
    in one row the Shuffle segment takes the width the other three leave,
    and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).
-   Every segment reserves the check mark's room,
-   so no label moves or is cut differently when the mode changes,
-   and no width follows the folder name (D18).
+   Each button centers the check and label together when selected and the label alone otherwise.
+   Every label keeps the same width and cut when the check moves to another button.
+   No button width follows the folder name (D18).
    There is no volume control in the app (D43):
   the operating system's mixer sets the level.
 - Playback scope:

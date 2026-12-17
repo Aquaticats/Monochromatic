@@ -23,6 +23,7 @@ import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_edito
 // Root window. Properties named after engine messages (track-name, position, duration, playing, volume,
 // playback-mode, current-index) are written from Rust; view models are pushed by the ui_* glue modules.
 export component AppWindow inherits Window {
+    icon: @image-url("../asset/icon.svg");
     // Window title mirrors the playing track's cleaned title (the one the deck shows, without folder, extension or
     // shared prefix) while audio plays, and reverts to "Music Player" when paused or idle.
     title: root.playing && root.deck-title != "" ? root.deck-title : "Music Player";
