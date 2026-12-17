@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the microsecond count a log record states, read by the bundle check for its timing fields.
 // What: the digits after `elapsed_us=`, the first field that states any, and the lines that state none.
 // Why: the bundle checks print how long unpacking a parser took and compare it between starts, so a missing count

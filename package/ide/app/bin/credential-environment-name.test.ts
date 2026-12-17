@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the credential-name question the confinement check asks of the environment it hands a server.
 // What: whether a variable's name is one the check withholds from a confined server, and what the two readers it is
 // built from answer on their own.

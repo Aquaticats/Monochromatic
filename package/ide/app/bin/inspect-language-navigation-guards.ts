@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed language-navigation regressions failing after guard removal in a disposable package copy.
 // Guards: the window's reply checks (request identity, displayed text), repainting accepted hints and
 // diagnostics, the popup staying above its line's virtual rows, virtual rows being over no character,
@@ -349,7 +348,7 @@ const only = process.env
  The selected value.
  */
 const selected = only ? cases.filter(function filterItem(item) {
-   return only.has(item.name); 
+  return only.has(item.name); 
 }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env

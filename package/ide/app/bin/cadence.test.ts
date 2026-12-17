@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the frame-pattern analysis behind the IDE's cadence check.
 // What: a frame hash follows the pixels and not the header, the input window follows the recorder rate, the counts and
 // runs of identical frames are exact on hand-made patterns including the edges (a run that ends the window, a window

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Real-server checks of the headless Language module: all five feature paths, an external reload,
 // and the stale-reply case, against disposable TypeScript and Rust projects on the host.
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
@@ -878,7 +877,7 @@ for (const item of cases) {
    The steps value.
    */
   const steps = events.filter(function filterEvent(event) {
-     return event.step !== undefined; 
+    return event.step !== undefined; 
   });
   /**
    The indexOf function.
@@ -908,7 +907,7 @@ for (const item of cases) {
  @returns The positionOf result.
  */
   function positionOf(event: LanguageEvent | undefined): number {
-     return event === undefined ? -1 : events.indexOf(event); 
+    return event === undefined ? -1 : events.indexOf(event); 
   }
   /**
    The repliesOf function.
@@ -1155,12 +1154,12 @@ for (const item of cases) {
    Each record is a full snapshot, so the largest one counts, not the sum over records.
    */
   const compilerItems = events.flatMap(function flatMapEvent(event) {
-     return (event.diagnostics ? [event.diagnostics] : []); 
+    return (event.diagnostics ? [event.diagnostics] : []); 
   })
     .map(function mapDiagnostics(diagnostics) {
-       return (diagnostics.items ?? []).filter(function filterDiagnostic(diagnostic) {
-       return diagnostic.source === item.compilerSource; 
-    }); 
+      return (diagnostics.items ?? []).filter(function filterDiagnostic(diagnostic) {
+        return diagnostic.source === item.compilerSource; 
+      }); 
     })
     .reduce<DiagnosticItem[]>(
     function largestCallback(

@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the process-number reader the two lifecycle inspection scripts keep the numeric `/proc` entries with.
 // What: each expected value is what the anchored `^\d+$` pattern the reader replaced answered for the same name.
 // Why: both scripts walk `/proc` looking for server processes, and an entry name read as a process number when it is

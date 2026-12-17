@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the test-name filter the refresh-latency measurement accepts before it starts a container.
 // What: which filter words hold only lowercase ASCII letters and underscores, and which are refused.
 // Why: the measurement passes the filter to a test-name match, and a refused word must stop the script before it

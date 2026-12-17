@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the container bound that every task and inspection script of the IDE passes to podman.
 // What: the default is the share of a given host, rounded down with floors; an override replaces one value, a
 // malformed override throws an error naming the variable and the accepted form, and the thread count and job count

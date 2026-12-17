@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Acceptance tests for language-server write confinement, from
 // doc/planning/slint-ide-write-confinement.md ("Acceptance tests the application must carry").
 // Every run goes through the application's real start path: ide-language-inspect drives LanguageWorker
@@ -386,7 +385,13 @@ async function makeTypeScript(root: string): Promise< void > {
     ),
     text: `${JSON.stringify(
       {
-        compilerOptions: { target: 'es2022', module: 'nodenext', moduleResolution: 'nodenext', strict: true, noEmit: true },
+        compilerOptions: {
+          target: 'es2022',
+          module: 'nodenext',
+          moduleResolution: 'nodenext',
+          strict: true,
+          noEmit: true
+        },
         include: ['src']
       },
       null,
@@ -644,7 +649,7 @@ async function scratchOf(state: string): Promise< string > {
    The names value.
    */
   const names = ((await pathExists(state)) ? (await readdir(state)) : []).filter(function filterName(name) {
-     return /^tmp-\d+-[0-9a-f]+$/.test(name); 
+    return /^tmp-\d+-[0-9a-f]+$/.test(name); 
   });
   /**
    The newest value.
@@ -721,14 +726,14 @@ const credentialNames = Object.keys(process.env)
  */
 const hostNamespaces = Object.fromEntries(
   await Promise.all([
-  'user',
-  'pid',
-  'net',
-  'mnt'
-].map(async function mapKind(kind) { return [
-  kind,
-  (await readlink(`/proc/self/ns/${  kind}`))
-]; })),
+    'user',
+    'pid',
+    'net',
+    'mnt'
+  ].map(async function mapKind(kind) { return [
+    kind,
+    (await readlink(`/proc/self/ns/${  kind}`))
+  ]; })),
 );
 // endregion
 
@@ -807,7 +812,7 @@ const homeBefore = await snapshot(home);
  A loopback listener: reachable without a network namespace, unreachable with one.
  */
 const listener = createServer(function socketCallback(socket) {
-   socket.destroy(); 
+  socket.destroy(); 
 });
 await new Promise<void>(function doneCallback(done) { listener.listen(
   0,
@@ -953,7 +958,7 @@ async function run({
    The steps value.
    */
   const steps = events.filter(function filterEvent(event) {
-     return event.step !== undefined; 
+    return event.step !== undefined; 
   });
   /**
    The index of value.
@@ -964,7 +969,7 @@ async function run({
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
    */
   const positionOf = function eventCallback(event: ConfinementEvent | undefined): number {
-     return (event === undefined ? -1 : events.indexOf(event)); 
+    return (event === undefined ? -1 : events.indexOf(event)); 
   };
   /**
    The replies value.
@@ -1068,7 +1073,7 @@ async function record({
  @returns The mustFail result.
  */
 function mustFail(label: string): boolean {
-   return isMustFailLabel(label); 
+  return isMustFailLabel(label); 
 }
 /**
  The mustSucceed function.
@@ -1236,13 +1241,49 @@ async function rustCase({
       extra_languages: `[language-server.rust-analyzer]\nenvironment = ${  tomlTable(variables)
          }\n`,
       steps: [
-        { label: 'open', do: 'open', file: 'src/main.rs' },
-        { label: 'ready', do: 'ready', seconds: 180 },
-        { label: 'generated', do: 'request', kind: 'hover', at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 8 }), until: 'hover', seconds: 180 },
-        { label: 'macro', do: 'request', kind: 'hover', at: offsetOf({ text: rustMain, needle: 'from_macro()', within: 1 }), until: 'hover', seconds: 120 },
-        { label: 'definition', do: 'request', kind: 'definition', at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 1 }), until: 'locations', seconds: 60 },
-        { label: 'settle', do: 'sleep', milliseconds: 8_000 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'src/main.rs'
+        },
+        {
+          label: 'ready',
+          do: 'ready',
+          seconds: 180
+        },
+        {
+          label: 'generated',
+          do: 'request',
+          kind: 'hover',
+          at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 8 }),
+          until: 'hover',
+          seconds: 180
+        },
+        {
+          label: 'macro',
+          do: 'request',
+          kind: 'hover',
+          at: offsetOf({ text: rustMain, needle: 'from_macro()', within: 1 }),
+          until: 'hover',
+          seconds: 120
+        },
+        {
+          label: 'definition',
+          do: 'request',
+          kind: 'definition',
+          at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 1 }),
+          until: 'locations',
+          seconds: 60
+        },
+        {
+          label: 'settle',
+          do: 'sleep',
+          milliseconds: 8_000
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ],
     },
     options: where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {}
@@ -1318,7 +1359,7 @@ async function checkRust({
     readonly who: string;
     target: string
   }): (string | undefined)[] { return probeLines.filter(function filterLine(line) {
-     return (line[0] === who) && (line[1] === target); 
+    return (line[0] === who) && (line[1] === target); 
   })
     .map(function mapLine(line) { return line[2]; }); };
   /**
@@ -1336,7 +1377,7 @@ async function checkRust({
    The mounts value.
    */
   const mounts = documents.flatMap(function flatMapDocument(document) {
-     return document.writableMounts ?? []; 
+    return document.writableMounts ?? []; 
   });
   /**
    The leaked value.
@@ -1564,15 +1605,59 @@ async function tsCase({
       extra_languages: `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable(variables)
          }\n`,
       steps: [
-        { label: 'open', do: 'open', file: 'src/index.ts' },
-        { label: 'ready', do: 'ready', seconds: 60 },
-        { label: 'hover', do: 'request', kind: 'hover', at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }), until: 'hover', seconds: 60 },
-        { label: 'wait', do: 'sleep', milliseconds: 11_000 },
-        { label: 'alive', do: 'request', kind: 'hover', at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }), until: 'hover', seconds: 10 },
-        { label: 'definition', do: 'request', kind: 'definition', at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }), until: 'locations', seconds: 30 },
-        { label: 'javascript', do: 'open', file: 'src/legacy.js' },
-        { label: 'acquisition', do: 'sleep', milliseconds: 6_000 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'src/index.ts'
+        },
+        {
+          label: 'ready',
+          do: 'ready',
+          seconds: 60
+        },
+        {
+          label: 'hover',
+          do: 'request',
+          kind: 'hover',
+          at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }),
+          until: 'hover',
+          seconds: 60
+        },
+        {
+          label: 'wait',
+          do: 'sleep',
+          milliseconds: 11_000
+        },
+        {
+          label: 'alive',
+          do: 'request',
+          kind: 'hover',
+          at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }),
+          until: 'hover',
+          seconds: 10
+        },
+        {
+          label: 'definition',
+          do: 'request',
+          kind: 'definition',
+          at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }),
+          until: 'locations',
+          seconds: 30
+        },
+        {
+          label: 'javascript',
+          do: 'open',
+          file: 'src/legacy.js'
+        },
+        {
+          label: 'acquisition',
+          do: 'sleep',
+          milliseconds: 6_000
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ],
     },
     options: unconfined ? { env: {
@@ -1636,7 +1721,7 @@ async function checkTs({
    The launcher value.
    */
   const launcher = documents.find(function findDocument(document) {
-     return document.who === 'ts7-launcher'; 
+    return document.who === 'ts7-launcher'; 
   });
 /**
    The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
@@ -2064,7 +2149,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    The audit value.
    */
   const audit = lines.find(function findLine(line) {
-     return line.audit; 
+    return line.audit; 
   })
     ?.audit;
   /**
@@ -2318,7 +2403,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    The audit value.
    */
   const audit = lines.find(function findLine(line) {
-     return line.audit; 
+    return line.audit; 
   })
     ?.audit;
   /**
@@ -2332,7 +2417,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    The initialize value.
    */
   const initialize = lines.find(function findLine(line) {
-     return line.received === 'initialize'; 
+    return line.received === 'initialize'; 
   })
     ?.params;
   (await record({
@@ -2470,7 +2555,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     readonly who: string;
     readonly label: string
   }) { return documents.find(function findDocument(document) {
-     return document.who === who; 
+    return document.who === who; 
   })
     ?.results
     .find(function findResult(result) { return result.label === label; }); }
@@ -2584,16 +2669,26 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     extra: {
       rustDifference,
       tsDifference,
-      homeDifference: { added: homeDifference.added
-        .length, changed: homeDifference.changed
-          .length },
-      probeDifference: { added: probeDifference.added
-        .length, removed: probeDifference.removed
-          .length, changed: probeDifference.changed
-            .length },
-      controlProbes: documents.map(function mapDocument(document) { return ({ who: document.who, passed: document.results
-        .filter(function filterResult(result) { return result.ok; })
-        .map(function mapResult(result) { return result.label; }) }); })
+      homeDifference: {
+        added: homeDifference.added
+          .length,
+        changed: homeDifference.changed
+          .length
+      },
+      probeDifference: {
+        added: probeDifference.added
+          .length,
+        removed: probeDifference.removed
+          .length,
+        changed: probeDifference.changed
+          .length
+      },
+      controlProbes: documents.map(function mapDocument(document) { return ({
+        who: document.who,
+        passed: document.results
+          .filter(function filterResult(result) { return result.ok; })
+          .map(function mapResult(result) { return result.label; })
+      }); })
     }
   }));
 }

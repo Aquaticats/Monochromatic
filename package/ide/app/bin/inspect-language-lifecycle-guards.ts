@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Controls for the quiet-lifetime and logging regressions, run in a disposable package copy. Each case
 // removes one guard, expects its named test to fail with the named text, then restores it and expects a pass:
 // - each re-labelled helix-lsp record shape: without its re-labelling the clean-lifetime test sees it at ERROR;
@@ -553,17 +552,17 @@ const cases: Guard[] = [
   },
 ];
 for (const name of only ?? []) if (!cases.some(function someItem(item) {
-   return item.name === name; 
+  return item.name === name; 
 })) throw new Error(`Unknown case: ${  name}`);
 /**
  The selected value.
  */
 const selected = cases.filter(function filterItem(item) {
-   return (!only) || only.has(item.name); 
+  return (!only) || only.has(item.name); 
 });
 // Unmodified sources: every test a selected case relies on passes.
 for (const test of new Set(selected.map(function mapItem(item) {
-   return item.test; 
+  return item.test; 
 }))) (await run({
   name: `baseline-${  test.split('::')
     .at(-1)}`,

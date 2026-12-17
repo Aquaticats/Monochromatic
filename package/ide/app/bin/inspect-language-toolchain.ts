@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Real toolchain worktrees against the production setup: servers found through the tree's own `bin --json` lookup and
 // started confined, a lookup that fails and falls back to PATH with the notice, a folder without the toolchain that keeps
 // the PATH lookup and its message, a worktree whose toolchain is not installed, a hung lookup program that is stopped, and
@@ -606,7 +605,11 @@ const cases: LookupCase[] = [
           label: 'hover',
           do: 'request',
           kind: 'hover',
-          at: offsetOf({ text: notes, needle: '[[other]]', within: 3 }),
+          at: offsetOf({
+            text: notes,
+            needle: '[[other]]',
+            within: 3
+          }),
           until: 'hover',
           seconds: 60
         },
@@ -960,7 +963,7 @@ type LookupEvent = {
  @returns The noticeText result.
  */
 function noticeText(events: LookupEvent[]): string { return events.flatMap(function flatMapEvent(event) {
-   return (event.diagnostics ? [event.diagnostics] : []); 
+  return (event.diagnostics ? [event.diagnostics] : []); 
 })
   .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
   .filter(function filterItem(item) { return item.source === 'language support'; })
@@ -1040,7 +1043,7 @@ for (const item of cases) {
    The steps value.
    */
   const steps = events.filter(function filterEvent(event) {
-     return event.step !== undefined; 
+    return event.step !== undefined; 
   });
   /**
    The result function.
@@ -1061,7 +1064,7 @@ for (const item of cases) {
    The replies value.
    */
   const replies = events.flatMap(function flatMapEvent(event) {
-     return (event.reply ? [event.reply] : []); 
+    return (event.reply ? [event.reply] : []); 
   });
   /**
    The hover value.
@@ -1085,7 +1088,7 @@ for (const item of cases) {
    The elapsed value.
    */
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(function mapFound(found) {
-     return Number(found[1]); 
+    return Number(found[1]); 
   });
   /**
    The checks value.
@@ -1101,9 +1104,9 @@ for (const item of cases) {
     [
       'every step was recorded',
       steps.length
-      === item.plan
-        .steps
-        .length
+        === item.plan
+          .steps
+          .length
     ]
   ];
   if (item.name === 'toolchain-project-node-server') {

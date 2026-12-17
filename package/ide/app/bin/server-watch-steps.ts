@@ -52,10 +52,10 @@ export function stepEvent({
    The position value.
    */
   const position = steps.findIndex(function findIndexStep(step) {
-     return step.label === label; 
+    return step.label === label; 
   });
   return position === (-1) ? undefined : events.find(function findEvent(event) {
-     return event.step === position; 
+    return event.step === position; 
   });
 }
 

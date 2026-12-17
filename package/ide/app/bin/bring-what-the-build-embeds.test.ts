@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 import { deepEqual, rejects } from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,7 +38,7 @@ void test('a missing runtime is named together with the tasks that make it', asy
   const { root, origin, cache } = places();
   try {
     await rejects(function embedMissing() {
-       return bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }); 
+      return bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }); 
     }, /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);
   }
   finally {

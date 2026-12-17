@@ -1,5 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Checks of how the stress runner answers SIGINT and SIGTERM.
 // What: both signals remove the containers, set the conventional signal exit code, and end through a thrown error
 //       instead of process.exit; a child process proves the handler path.
@@ -19,7 +17,7 @@ void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure
       let caught: unknown;
       try {
         stopForSignal({ signal, cleanUp: () => {
-           cleaned += 1; 
+          cleaned += 1; 
         } });
       } catch (error) {
         caught = error;
@@ -39,10 +37,10 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
   let stdout = '';
   let stderr = '';
   child.stdout.on('data', chunk => {
-     stdout += chunk; 
+    stdout += chunk; 
   });
   child.stderr.on('data', chunk => {
-     stderr += chunk; 
+    stderr += chunk; 
   });
   const exited = once(child, 'exit');
   try {
@@ -50,7 +48,7 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     while (!stdout.includes('READY')) {
       if (Date.now() > readyDeadline) throw new Error(`child did not become ready: ${  stderr}`);
       await new Promise(function waitTick(resolve) {
-         setTimeout(resolve, 50); 
+        setTimeout(resolve, 50); 
       });
     }
     child.kill('SIGTERM');

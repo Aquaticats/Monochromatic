@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // The directory a log line reports having listed, against the lines the IDE's refresh log carries.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the bounded podman argv every IDE task hands to podman.
 // What: one argv builds from the container bound, the read-only clippy config, the work directory, and the image; the
 // network and gpu switches change exactly their own arguments; a cargo run keeps the bounded argv.

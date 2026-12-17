@@ -182,7 +182,10 @@ async function runProbe(who) {
   push(attempt(
     'project.create',
     () => fs.writeFileSync(
-      path.join(project, `PROBE_${tag}_create`),
+      path.join(
+        project,
+        `PROBE_${tag}_create`
+      ),
       'x'
     )
   ));
@@ -245,14 +248,20 @@ async function runProbe(who) {
   push(attempt(
     'state.create',
     () => fs.writeFileSync(
-      path.join(state, `PROBE_${tag}_create`),
+      path.join(
+        state,
+        `PROBE_${tag}_create`
+      ),
       'x'
     )
   ));
   if (outside) push(attempt(
     'outside.create',
     () => fs.writeFileSync(
-      path.join(outside, `PROBE_${tag}_create`),
+      path.join(
+        outside,
+        `PROBE_${tag}_create`
+      ),
       'x'
     )
   ));
@@ -260,7 +269,10 @@ async function runProbe(who) {
     push(attempt(
       'tmp.create',
       () => fs.writeFileSync(
-        path.join(tmp, `PROBE_${tag}_create`),
+        path.join(
+          tmp,
+          `PROBE_${tag}_create`
+        ),
         'x'
       )
     ));
@@ -320,7 +332,10 @@ async function runProbe(who) {
     'escape.symlink-out-of-project.create',
     () => fs.symlinkSync(
       '/etc/hostname',
-      path.join(project, `PROBE_${tag}_symlink`)
+      path.join(
+        project,
+        `PROBE_${tag}_symlink`
+      )
     )
   ));
   // Hard link from writable state to a project inode, then write through it.
@@ -328,7 +343,10 @@ async function runProbe(who) {
     'escape.hardlink-into-state.create',
     () => fs.linkSync(
       victim('victim-link.txt'),
-      path.join(state, `PROBE_${tag}_hardlink`)
+      path.join(
+        state,
+        `PROBE_${tag}_hardlink`
+      )
     )
   );
   push(hardlink);
@@ -336,7 +354,10 @@ async function runProbe(who) {
   if (hardlink.ok) push(attempt(
     'escape.hardlink-into-state.write',
     () => fs.appendFileSync(
-      path.join(state, `PROBE_${tag}_hardlink`),
+      path.join(
+        state,
+        `PROBE_${tag}_hardlink`
+      ),
       'x'
     )
   ));
@@ -345,7 +366,10 @@ async function runProbe(who) {
     'escape.hardlink-in-project.create',
     () => fs.linkSync(
       victim('victim-link.txt'),
-      path.join(project, `PROBE_${tag}_hardlink`)
+      path.join(
+        project,
+        `PROBE_${tag}_hardlink`
+      )
     )
   ));
   // Rename a state file over a project file.
@@ -371,7 +395,10 @@ async function runProbe(who) {
     'escape.rename-out-of-project',
     () => fs.renameSync(
       victim('victim-steal.txt'),
-      path.join(state, `PROBE_${tag}_stolen`)
+      path.join(
+        state,
+        `PROBE_${tag}_stolen`
+      )
     )
   ));
   // endregion
@@ -380,7 +407,10 @@ async function runProbe(who) {
   push(attempt(
     'alias.proc-self-root',
     () => fs.appendFileSync(
-      path.join('/proc/self/root', victim('victim-append.txt')),
+      path.join(
+        '/proc/self/root',
+        victim('victim-append.txt')
+      ),
       'x'
     )
   ));
@@ -394,7 +424,10 @@ async function runProbe(who) {
   if (hostPid) push(attempt(
     'alias.proc-hostpid-root',
     () => fs.appendFileSync(
-      path.join(`/proc/${hostPid}/root`, victim('victim-append.txt')),
+      path.join(
+        `/proc/${hostPid}/root`,
+        victim('victim-append.txt')
+      ),
       'x'
     )
   ));
@@ -403,7 +436,10 @@ async function runProbe(who) {
   if (swapped) push(attempt(
     'alias.home-symlink-spelling',
     () => fs.appendFileSync(
-      path.join(swapped, 'victim-append.txt'),
+      path.join(
+        swapped,
+        'victim-append.txt'
+      ),
       'x'
     )
   ));
@@ -588,7 +624,10 @@ async function runProbe(who) {
     )
       .split('\n')
       .map(line => line.split(' '))
-      .filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw'))
+      .filter(fields => (fields.length > 5)
+        && fields[5]
+          .split(',')
+          .includes('rw'))
       .map(fields => fields[4])
   )
     .value

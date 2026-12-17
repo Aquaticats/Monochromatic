@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- The sweep walks /proc one process at a time and removes a directory only after stopping the processes it matched. */
 // The nested compositor every IDE check hosts the application in.
 // What: the name to spawn (resolved through PATH, where `mise run chromapm:install` installs the
 // `cargo:monochromatic-nested-wayland-session` tool), a check that the resolved build is current, and how a check
@@ -409,9 +408,9 @@ export async function sweepSessionLeftovers({
      The bus process value.
      */
     const busProcess = directories.some(function someDirectory(directory) {
-       return parts.some(function somePart(part) {
-       return part.includes(directory + sep); 
-    }); 
+      return parts.some(function somePart(part) {
+        return part.includes(directory + sep); 
+      }); 
     });
     /**
      The hosted application value.

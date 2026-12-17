@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe the bundle checks failing on damaged copies of a single application executable.
 // Each case damages its own copy below the private agent scratch root; the checked executable is only read.
 // These cases damage the file itself. Checks of run-time behavior (the cache comparison, ignoring a user Helix
@@ -264,7 +263,7 @@ const only = process.env
  The selected value.
  */
 const selected = only ? cases.filter(function filterItem(item) {
-   return only.has(item.name); 
+  return only.has(item.name); 
 }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
@@ -369,7 +368,7 @@ async function note(entry: unknown): Promise< void > { results.push(entry);
  The undamaged executable passes every check any case runs; this is the baseline for all of them.
  */
 const used = [...new Set(selected.flatMap(function flatMapItem(item) {
-   return item.checks; 
+  return item.checks; 
 }))];
 /**
  The baseline value.
@@ -451,7 +450,7 @@ for (const item of selected) {
    The accepted value.
    */
   const accepted = (status !== 0) && verdicts.every(function everyVerdict(verdict) {
-     return verdict.asExpected; 
+    return verdict.asExpected; 
   });
   (await note({
     name: item.name,

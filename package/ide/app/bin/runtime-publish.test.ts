@@ -1,4 +1,3 @@
-/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the runtime publishing helpers that the mise task `runtime` uses.
 // What: staging names are unique, a write lands atomically or not at all, an unchanged file is left alone, a failed
 // write leaves no staging file, and concurrent processes publishing the same tree all succeed and agree. The lock
@@ -123,10 +122,10 @@ void test('a failed publish removes its staging file and keeps the error', async
   const blocked = join(root, 'blocked');
   mkdirSync(join(blocked, 'inside'), { recursive: true });
   await assert.rejects(function blockedFile() {
-     return publishFile({ source, output: blocked }); 
+    return publishFile({ source, output: blocked }); 
   });
   await assert.rejects(function blockedBytes() {
-     return publishBytes({ output: blocked, bytes: Buffer.from('data') }); 
+    return publishBytes({ output: blocked, bytes: Buffer.from('data') }); 
   });
   assert.deepEqual(namesBelow(root), ['blocked', 'blocked/inside', 'source']);
 });

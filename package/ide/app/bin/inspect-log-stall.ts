@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Check at the user boundary that a reader that stops reading the IDE's log does not freeze the window,
 // and observe the defect it replaced as the guard control.
 //
@@ -517,9 +516,9 @@ const runtime = (await Promise.all([
     'debug/runtime'
   )
 ].map(async function existingPath(path) {
-   return (await pathExists(path)) ? path : ''; 
+  return (await pathExists(path)) ? path : ''; 
 }))).find(function firstNonEmpty(path) {
-   return path !== ''; 
+  return path !== ''; 
 });
 /**
  The private font cache is built once before the first session; otherwise the first window waits for it
@@ -1215,7 +1214,10 @@ const resultsPath = join(
   resultsPath,
   JSON.stringify(
     {
-      load: (await readFile('/proc/loadavg', 'utf8'))
+      load: (await readFile(
+        '/proc/loadavg',
+        'utf8'
+      ))
         .trim(),
       results,
       checks
@@ -1225,7 +1227,7 @@ const resultsPath = join(
   )
 ));
 if (!checks.every(function everyValue([, passed]) {
-   return passed; 
+  return passed; 
 })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);
 /* oxlint-enable eslint/no-await-in-loop */

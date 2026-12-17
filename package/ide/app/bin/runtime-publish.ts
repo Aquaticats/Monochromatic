@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- The recursive publish walk creates each parent before its children and stages one file at a time. */
 // Publishing of the prepared language runtime into target/<profile>/runtime, safe for concurrent callers.
 // What: an exclusive lock for the whole preparation, and file writes that stage under a name no other process uses,
 // skip a file whose destination already holds the same bytes, and rename into place.

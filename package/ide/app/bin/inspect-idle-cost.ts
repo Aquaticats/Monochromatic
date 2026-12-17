@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Measure what the idle IDE costs with expanded folders: CPU time, read system calls, directory listings,
 // and log output over a fixed interval, for the shipped safety sweep and for a comparison interval.
 // Both builds come from one disposable package copy; only the `SAFETY_SWEEP` constant differs.
@@ -523,9 +522,9 @@ const runtime = (await Promise.all([
     'debug/runtime'
   )
 ].map(async function existingPath(path) {
-   return (await pathExists(path)) ? path : ''; 
+  return (await pathExists(path)) ? path : ''; 
 }))).find(function firstNonEmpty(path) {
-   return path !== ''; 
+  return path !== ''; 
 });
 /**
  The IDE logs warnings only unless RUST_LOG asks for more; this measurement reads its debug records and the
@@ -586,7 +585,7 @@ async function inotifyWatches(pid: string): Promise< number > {
     try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch (error) { return ''; }
   }));
   const counts = await Promise.all(fds.filter(function present(fd) {
-     return fd !== ''; 
+    return fd !== ''; 
   })
     .map(async function watchCount(fd) {
       return inotifyWatchCount({ fdinfo: (await readFile(
@@ -778,7 +777,7 @@ async function expandAll({
     await key('tab');
     await key('home');
     for (let step = 0; (step < (2
-      * (VALUE_9 * count
+      * ((VALUE_9 * count)
         + VALUE_12))) && ((await watching()) < (count
           + 1)); step++) {
       await key('right');
@@ -1084,7 +1083,7 @@ function sample(sweep: number) { return async function pidCallback(
    The own value.
    */
   const own = lines.filter(function filterLine(line) {
-     return line.includes('ide_app::') || line.includes('monochromatic_ide::'); 
+    return line.includes('ide_app::') || line.includes('monochromatic_ide::'); 
   });
   /**
    The stamps value.
@@ -1103,7 +1102,7 @@ function sample(sweep: number) { return async function pidCallback(
    The sweeps value.
    */
   const sweeps = own.filter(function filterLine(line) {
-     return line.includes('started the safety reread'); 
+    return line.includes('started the safety reread'); 
   })
     .map(stampOf);
   /**
@@ -1118,7 +1117,7 @@ function sample(sweep: number) { return async function pidCallback(
    The listed value.
    */
   const listed = own.filter(function filterLine(line) {
-     return line.includes('read directory snapshot'); 
+    return line.includes('read directory snapshot'); 
   });
   return {
     inotify_watches: (await inotifyWatches(pid)),
@@ -1419,7 +1418,7 @@ for (const count of folderCounts) {
      The kept value.
      */
     const kept = all.filter(function filterRow(row) {
-       return !row.rejected; 
+      return !row.rejected; 
     });
     console.log([
       'SUMMARY',

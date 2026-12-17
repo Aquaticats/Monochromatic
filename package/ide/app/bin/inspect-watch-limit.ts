@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Positive control for the inotify watch limit: run the real IDE in the nested compositor inside a disposable
 // user namespace whose own watch limit (user.max_inotify_watches) is lowered, so only a few shown folders
 // can be watched. The host's limit is never touched; the namespace and its limit end with the session.
@@ -693,7 +692,7 @@ try {
       name
     });
     for (let step = 0; (step < (2
-      * (VALUE_9 * folders
+      * ((VALUE_9 * folders)
         + 2))) && ((await listed()) < folders); step++) {
       await key({
         socketPath,
@@ -804,31 +803,31 @@ try {
     .filter(function filterLine(line) { return line.includes('inotify_add_watch('); });
   results.observed_seconds = Math.round((Date.now() - observedFrom) / MILLISECONDS_PER_SECOND);
   results.limit_warnings = all.filter(function filterLine(line) {
-     return line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'); 
+    return line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'); 
   })
     .length;
   results.directory_failure_warnings = all.filter(function filterLine(line) {
-     return line.includes('directory watch failed'); 
+    return line.includes('directory watch failed'); 
   })
     .length;
   results.warn_lines = all.filter(function filterLine(line) {
-     return line.includes(' WARN '); 
+    return line.includes(' WARN '); 
   })
     .map(function mapLine(line) { return line.slice(
       VALUE_27,
       VALUE_220
     ); });
   results.watching_lines = all.filter(function filterLine(line) {
-     return line.includes('watching directory'); 
+    return line.includes('watching directory'); 
   })
     .length;
   results.sweeps_in_window = window.filter(function filterLine(line) {
-     return line.includes('started the safety reread'); 
+    return line.includes('started the safety reread'); 
   })
     .length;
   results.watch_calls_in_window = trace.length;
   results.failed_watch_calls_in_window = trace.filter(function filterLine(line) {
-     return line.includes('ENOSPC'); 
+    return line.includes('ENOSPC'); 
   })
     .length;
   results.created_file_listed_after_ms = listing ? stampOf(listing) - createdAt : null;
@@ -888,11 +887,11 @@ try {
     .filter(function filterLine(line) { return line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt); })
     .length;
   results.watch_calls_before_scroll = scrollCalls.filter(function filterAt(at) {
-     return at < scrolledAt; 
+    return at < scrolledAt; 
   })
     .length;
   results.first_watch_call_after_scroll_ms = scrollCalls.filter(function filterAt(at) {
-     return at >= scrolledAt; 
+    return at >= scrolledAt; 
   })
     .map(function mapAt(at) { return at - scrolledAt; })[0]
     ?? null;

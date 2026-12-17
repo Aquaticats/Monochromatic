@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Lifecycle check of the headless Language module against real servers on disposable projects:
 // open, one request, close, and the worker's shutdown, with every record the application logged
 // captured. helix-lsp forwards each line a server writes to standard error into that log, so the
@@ -215,7 +214,13 @@ const ts = join(
   relative: 'tsconfig.json',
   text: `${JSON.stringify(
     {
-      compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
+      compilerOptions: {
+        target: 'es2022',
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        strict: true,
+        noEmit: true
+      },
       include: ['src']
     },
     null,
@@ -367,7 +372,8 @@ async function processes(): Promise< ProcessInfo[] > {
       /**
        The fields value.
        */
-        const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+        const fields = stat.slice(stat.lastIndexOf(')') + 2)
+          .split(' ');
         return [{
           pid: Number(pid),
           parent: Number(fields[1]),
@@ -406,11 +412,11 @@ async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
      The next value.
      */
     const next = all.filter(function filterItem(item) {
-       return frontier.includes(item.parent); 
+      return frontier.includes(item.parent); 
     });
     found.push(...next);
     frontier = next.map(function mapItem(item) {
-       return item.pid; 
+      return item.pid; 
     });
   }
   return found;
@@ -428,9 +434,9 @@ async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
    */
   const now = (await processes());
   return recorded.filter(function filterItem(item) {
-     return now.some(function someCurrent(current) {
-     return (current.pid === item.pid) && (current.start === item.start); 
-  }); 
+    return now.some(function someCurrent(current) {
+      return (current.pid === item.pid) && (current.start === item.start); 
+    }); 
   });
 }
 /**
@@ -744,7 +750,7 @@ for (const item of cases) {
    The steps value.
    */
   const steps = events.filter(function filterEvent(event) {
-     return event.step !== undefined; 
+    return event.step !== undefined; 
   });
   /**
    The hover text value.
@@ -762,19 +768,19 @@ for (const item of cases) {
    The errors value.
    */
   const errors = lines.filter(function filterLine(line) {
-     return levelOf(line) === 'ERROR'; 
+    return levelOf(line) === 'ERROR'; 
   });
   /**
    The bare value.
    */
   const bare = lines.filter(function filterLine(line) {
-     return isBareShutdownError(line) && bareLevels.has(levelOf(line)); 
+    return isBareShutdownError(line) && bareLevels.has(levelOf(line)); 
   });
 /**
    Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
    */
   const relabelled = lines.flatMap(function flatMapLine(line) { return helixShapes.filter(function filterValue([, matches]) {
-     return matches(line); 
+    return matches(line); 
   })
     .map(function mapShape([shape]) { return ({
       shape,
