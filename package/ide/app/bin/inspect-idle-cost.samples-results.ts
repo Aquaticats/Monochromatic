@@ -241,7 +241,7 @@ type IdleRow = {
   readonly host_load?: number;
   readonly pressure_before?: Record<string, number>;
   readonly pressure_after?: Record<string, number>;
-  readonly rejected?: string;
+  rejected?: string;
 };
 /**
  The results value.
