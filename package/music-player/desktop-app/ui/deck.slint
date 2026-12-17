@@ -536,24 +536,30 @@ export component TransportDeck inherits Rectangle {
     property <length> mode-y: root.round-px(root.one-line ? root.row-y + (root.line-h - root.mode-h) / 2 : root.row-y + root.target + root.group-gap);
 
     // ---- Seek row: elapsed time, slider, total time. ----
-    // Probe for the widest clock text: three-digit minutes and two-digit seconds, measured at the current text scale.
+    // A duration fixes the number of minute places for this track. Tabular figures keep each place the same width.
+    property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
+    property <string> total-label: DeckLabels.clock(root.duration-seconds);
+    property <string> duration-face: DeckLabels.clock-face(root.total-label, root.font-family);
+    // Measure the duration as drawn, independent of the changing elapsed time.
     m-time := Text {
         opacity: 0;
         accessible-role: none;
-        text: "888:88";
+        text: root.duration-face;
         font-size: root.font-time;
         font-family: root.font-family;
         wrap: no-wrap;
     }
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
-    // Align the digits to the outside. The unused part of each fixed clock slot faces the slider.
+    // Keep the first visible digit at the deck inset even before a minute boundary.
     elapsed-text := Text {
         x: root.pad-x;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        text: DeckLabels.clock(root.position-seconds);
+        accessible-role: text;
+        accessible-label: root.elapsed-label;
+        text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
         font-size: root.font-time;
         font-family: root.font-family;
         color: Theme.on-surface-variant;
@@ -567,7 +573,9 @@ export component TransportDeck inherits Rectangle {
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        text: DeckLabels.clock(root.duration-seconds);
+        accessible-role: text;
+        accessible-label: root.total-label;
+        text: root.duration-face;
         font-size: root.font-time;
         font-family: root.font-family;
         color: Theme.on-surface-variant;
@@ -657,7 +665,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: slider;
         accessible-label: "Track position";
-        accessible-value: DeckLabels.clock(root.position-seconds);
+        accessible-value: root.elapsed-label;
         accessible-value-minimum: 0;
         accessible-value-maximum: root.duration-seconds;
         pointer-event(event) => {

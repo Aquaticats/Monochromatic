@@ -11,6 +11,17 @@ export struct ShuffleSplit {
 }
 
 export global DeckLabels {
+    // Map a formatted time to the bundled Inter font's tabular glyphs for drawing only.
+    pure callback inter-clock(string) -> string;
+    // Keep ordinary text in previews without the Rust callback and for any other font.
+    public pure function clock-face(value: string, family: string) -> string {
+        if family != "Inter Variable" {
+            return value;
+        }
+        let face = inter-clock(value);
+        return face == "" ? value : face;
+    }
+
     // Fit a cut title before placing it so its ellipsis can align with the duration.
     pure callback fit-title(string, length, length, string) -> string;
     // Splits a folder name around D1's middle ellipsis when `prefix + name` is wider than the label width.

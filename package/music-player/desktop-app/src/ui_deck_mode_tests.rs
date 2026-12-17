@@ -514,7 +514,10 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
         if label.len() == "3:35".len() {
             assert_eq!(current, previous);
         } else {
-            assert!(current.0 > previous.0 && current.2 < previous.2, "{label}: {current:?} vs {previous:?}");
+            assert!(
+                current.0 > previous.0 && current.2 < previous.2,
+                "{label}: {current:?} vs {previous:?}"
+            );
         }
         previous = current;
         for elapsed in [0.0, duration - 1.0, duration] {

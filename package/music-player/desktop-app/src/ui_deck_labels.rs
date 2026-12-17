@@ -170,6 +170,26 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
 pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_split_shuffle_label(split_shuffle_label_callback);
     labels.on_fit_title(fit_title);
+    labels.on_inter_clock(inter_clock);
+}
+
+/// The bundled InterVariable.ttf maps its tnum alternates for 0 through 9 and the colon
+/// into its private character map. Only the clock faces use these glyphs.
+/// Replace this adapter with the OpenType feature when Slint supports it.
+/// See doc/troubleshooting/slint-tabular-clock-digits.md.
+fn inter_clock(value: SharedString) -> SharedString {
+    const TABULAR: [char; 10] = [
+        '\u{e071}', '\u{e072}', '\u{e073}', '\u{e074}', '\u{e075}',
+        '\u{e076}', '\u{e077}', '\u{e078}', '\u{e079}', '\u{e07a}',
+    ];
+    return value
+        .chars()
+        .map(|character| return match character {
+            '0'..='9' => TABULAR[character as usize - '0' as usize],
+            ':' => '\u{e095}',
+            other => other,
+        })
+        .collect();
 }
 
 /// What:
