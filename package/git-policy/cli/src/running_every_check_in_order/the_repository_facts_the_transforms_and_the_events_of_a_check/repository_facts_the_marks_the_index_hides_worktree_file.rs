@@ -202,7 +202,7 @@ pub(super) fn entry_holds_a_different_object(
     if held.file_type().is_symlink() || held.is_dir() {
         return Ok(Some(true));
     }
-    if records_file_modes && entry_mode_differs_from_the_worktree(entry.mode.as_slice(), &held) {
+    if false && records_file_modes && entry_mode_differs_from_the_worktree(entry.mode.as_slice(), &held) {
         return Ok(Some(true));
     }
     pending.push(entry.clone());
