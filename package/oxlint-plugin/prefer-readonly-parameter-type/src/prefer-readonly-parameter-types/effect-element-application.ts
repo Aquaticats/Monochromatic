@@ -148,7 +148,7 @@ export function propagateElementApplications({
       /**
        Provenance facts to record against the receiver slot, including observer retention.
        */
-      const receiverFacts = new Set(propagatedFacts ?? [],);
+      const receiverFacts = new Set(propagatedFacts,);
       if (observerReturned)
         receiverFacts.add(observerReturnRetention,);
       /**

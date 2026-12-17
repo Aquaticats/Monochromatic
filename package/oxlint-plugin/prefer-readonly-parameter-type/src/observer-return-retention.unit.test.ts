@@ -105,10 +105,10 @@ type DisposableProject = {
 /** Worker selection for one Oxlint process. */
 type WorkerSelection =
   | { readonly kind: 'default'; }
-  | {
-    readonly kind: 'fixed';
-    readonly count: number;
-  };
+    | {
+      readonly kind: 'fixed';
+      readonly count: number;
+    };
 
 /** Captured Oxlint output whether diagnostics make process exit nonzero. */
 type OxlintCapture = {
@@ -471,13 +471,13 @@ await describe({
           },);
         if (elementSummary === undefined)
           throw new Error('Expected persisted element application.',);
-        const application = elementSummary.elementApplications[0];
+        const [application,] = elementSummary.elementApplications;
         if (application === undefined)
           throw new Error('Expected persisted element application record.',);
-        expect(application['memberName'],).toBe('map',);
-        expect(application['callSiteLocation'],).toBe(`${inputPath}:3`,);
-        application['memberName'] = 1;
-        application['callSiteLocation'] = 1;
+        expect(application.memberName,).toBe('map',);
+        expect(application.callSiteLocation,).toBe(`${inputPath}:3`,);
+        application.memberName = 1;
+        application.callSiteLocation = 1;
         writeFileSync(cacheEntryPath, JSON.stringify(cached,),);
         clearEffectSummaryCache();
         clearFinalEffectIndexCache();
