@@ -31,6 +31,8 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// Import the exact-bytes conversion for a ref or object name.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths::argument_from;
+/// Import the reading of `-` as the previous branch of `checkout` and `switch`.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::previous_branch_expression;
 /// Import borrowed and owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -79,9 +81,14 @@ pub(super) fn paths_the_word_writes(
     named: &OsStr,
     form: TreeWordForm,
 ) -> Result<Option<Vec<Vec<u8>>>, String> {
+    // `-` is the previous branch only to `switch` and `checkout`, so it is read as the expression Git resolves.
+    let mapped: OsString = match previous_branch_expression(named.as_encoded_bytes()) {
+        Some(expression) => OsString::from(String::from_utf8_lossy(expression).into_owned()),
+        None => named.to_os_string(),
+    };
     // Resolve the word as the form's own Git command resolves it, or nothing when it names no object.
-    let Some(object): Option<OsString> = object_of_the_word(facts, named, form)? else {
-        return guessed_remote_branch_paths(facts, named, form);
+    let Some(object): Option<OsString> = object_of_the_word(facts, mapped.as_os_str(), form)? else {
+        return guessed_remote_branch_paths(facts, mapped.as_os_str(), form);
     };
     // A form that moves HEAD or resets the worktree writes only a commit, and Git refuses another kind itself.
     if form.the_word_must_name_a_commit {
