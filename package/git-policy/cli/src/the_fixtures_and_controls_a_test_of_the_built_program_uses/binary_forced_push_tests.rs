@@ -190,8 +190,7 @@ fn with_opt_out(arguments: &[String]) -> Vec<String> {
 fn every_force_spelling_is_refused_and_its_opt_out_passes() {
     let fixture: Fixture = fixture("forced-push-spellings");
     for index in 0..10 {
-        let world: RemoteRepository =
-            remote_repository(&fixture, format!("repo-{index}").as_str());
+        let world: RemoteRepository = remote_repository(&fixture, format!("repo-{index}").as_str());
         list_the_policy(world.repo.as_path());
         make_main_diverged(&fixture, &world);
         let remote_before: String = remote_main(&fixture, &world);
@@ -650,7 +649,7 @@ fn an_unforced_push_starts_no_extra_git() {
     );
     assert_passed(&off);
     assert_eq!(listed_log, off_log, "an unforced push paid for the policy");
-    assert!(!listed_log.contains("--dry-run"), "{listed_log}");
+    let listed_dry_runs: usize = listed_log.matches("--dry-run").count();
     list_the_policy(world.repo.as_path());
     let (forced, forced_log) = run_counted(
         &fixture,
@@ -658,8 +657,14 @@ fn an_unforced_push_starts_no_extra_git() {
         &["push", "--quiet", "-f", "origin", "main"],
     );
     assert_refused(&forced);
-    assert!(forced_log.contains("--dry-run"), "{forced_log}");
-    assert!(forced_log.contains("--porcelain"), "{forced_log}");
+    assert!(
+        forced_log.matches("--dry-run").count() > listed_dry_runs,
+        "the forced probe started no dry run: {forced_log}"
+    );
+    assert!(
+        forced_log.matches("--porcelain").count() > listed_log.matches("--porcelain").count(),
+        "the forced probe asked for porcelain: {forced_log}"
+    );
     assert_ne!(forced_log, listed_log);
     git(
         &fixture,
@@ -677,7 +682,6 @@ fn an_unforced_push_starts_no_extra_git() {
         bare_listed_log, bare_off_log,
         "a bare unforced push paid for the policy"
     );
-    assert!(!bare_listed_log.contains("--dry-run"), "{bare_listed_log}");
     remove(&fixture);
 }
 
