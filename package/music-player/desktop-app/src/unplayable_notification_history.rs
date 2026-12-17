@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use file_replacement::replace_file;
+use crate::session::replace_file;
 
 /// A failed or unavailable config directory leaves the in-memory reporting rules intact.
 fn file() -> Option<PathBuf> {
