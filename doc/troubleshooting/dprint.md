@@ -1,5 +1,10 @@
 # dprint workspace integration and formatting conflicts
 
+Note 2026-12-16T23:25:58-05:00:
+`.github/workflows/advisory-core.yml` left the tree on 2026-12-06 in `23344eba5e`.
+`package/mpm-shadow/cli/Cargo.toml` is now `package/chromapm/cli/Cargo.toml`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 This file documents four independent dprint operational issues that share the same package surface.
 Each is treated as its own bug section with symptom,
 root cause,

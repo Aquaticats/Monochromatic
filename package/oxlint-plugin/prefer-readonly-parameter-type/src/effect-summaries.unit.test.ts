@@ -35,13 +35,13 @@ import {
 
 /** Effect summary semantic fixture. */
 const FIXTURE_PATH = fileURLToPath(new URL(
-  '../../../test-fixture/oxlint-no-restricted-syntax/src/valid/typescript-sync-adapter.ts',
+  '../../../test-fixture/oxlint-no-restricted-syntax/src/typescript-sync-adapter.ts',
   import.meta.url,
 ),);
 
 /** Second configured source used to verify cross-file final-index reuse. */
 const HELPER_PATH = fileURLToPath(new URL(
-  '../../../test-fixture/oxlint-no-restricted-syntax/src/valid/semantic-effects-helper.ts',
+  '../../../test-fixture/oxlint-no-restricted-syntax/src/semantic-effects-helper.ts',
   import.meta.url,
 ),);
 

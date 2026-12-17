@@ -1,5 +1,9 @@
 # Oxlint 1.71.0 `node/no-sync` flags non-Node `parseSync` calls by suffix alone
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/git-policy/cli/src/native` are now under `package/git-policy/cli/src`,
+moved 2026-12-08 in `0438c730a8`.
+
 > Scratch-path note:
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.

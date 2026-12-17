@@ -83,6 +83,9 @@ uses `Terminal::scroll_viewport` with `Top`,
 or `Delta` to move the whole-row viewport,
 and then `TerminalEngine::snapshot` extracts visible cells from `RenderState`.
 
+A scroll notification whose pixel offset equals the offset last rendered is skipped,
+so the programmatic `set_scroll_y` used after PTY output does not extract a second snapshot and rebuild the cell model.
+
 The Slint content places each visible cell at:
 
 ```text
@@ -231,9 +234,15 @@ before installing the binary in `~/.local/bin`.
    matching `monochromatic.terminal.desktop`.
 - `src/main.rs`:
    Slint window wiring,
-   PTY output draining,
+   PTY event loop,
    key input writes,
-   and snapshot conversion.
+   and refresh callbacks.
+- `src/render_refresh.rs`:
+   snapshot conversion into Slint properties,
+   scroll-clock duplicate skipping,
+   and resize,
+   scroll,
+   or PTY refresh entry points.
 - `ui/app.slint`:
    terminal viewport,
    `Flickable`,

@@ -1,5 +1,9 @@
 # Claude Code 2.1.335 Code Mode: a REPL script awaiting `AskUserQuestion` keeps the question open after the turn ends, and the stop-reminder hook told the agent to ask with the tool that was already asking
 
+Note 2026-12-16T23:25:58-05:00:
+`package/claude-code-plugin/source/src/handler/stop-reminder/timed-out-question.ts` is now `package/claude-code-plugin/source/src/handler/stop-reminder/question-closed-unanswered.ts`,
+moved 2026-12-05 in `51eb249904`.
+
 Unapproved and non-final.
 Written 2026-12-03T05:20:00-05:00 by the session that changed the stop-reminder hook,
 from session transcripts,

@@ -1,5 +1,9 @@
 # systemd 262 in a container: a user manager started by hand records its units without `_SYSTEMD_USER_UNIT`, and asking it about a unit it has not read changes what a measurement sees
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/README.md` is now `package/chromapm/cli/README.md`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Two things about **reading** such a manager,
 met in one container and worth one page:
 the journal of its units is found by other selectors than the ones a session's manager answers to,

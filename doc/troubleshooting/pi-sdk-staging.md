@@ -1,5 +1,40 @@
 # Pi 0.87.1 nominal dependency inventory rejects the configured workspace graph
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/rule/require-root.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/pi-plugin/auto-mode/native/build-contract.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/build-emission.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/program-rule-batch-sdk-copy-v2/input/prepared-dispatch.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/resource-input-custody/diagnostics.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/rule-relevance-sdk-copy/input/resource-owner.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/run-prompt-custody-v3/context.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/run-prompt-custody-v3/loaded-event-inputs.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/run-prompt-custody-v3/loaded-pool.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/collector/run-prompt-custody-v3/owner.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/compiler.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/inputs.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/boundary.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/build-rebase.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/event-observer.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/event-runner-source.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/loadout-query-observer.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/prepare-session.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/prepare.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/prompt-emitter-source.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/root-source.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/runtime-types.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-host/bootstrap.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-host/host.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-host/resources.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/policy-source/run-messages.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/policy-source/system-slot.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/src/bypass.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/input-receipt-budget.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/native-policy-api.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/policy-data.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/semantic-operating-choice.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/visible-context.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+
 Note 2026-11-09T16:46:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/native/` is not in the tree;

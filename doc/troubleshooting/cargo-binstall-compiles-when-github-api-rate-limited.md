@@ -1,5 +1,9 @@
 # cargo-binstall 1.26.1 compiles from source when an exhausted unauthenticated GitHub API quota stalls release resolution past its 15 second timeout
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/toolchain/install_cargo.rs` is now `package/chromapm/cli/src/toolchain/install_cargo.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 The case here is `monochromatic-mpm-shadow` 0.1.0,
 installed through the repository's mpm extension
 (`mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install monochromatic-mpm-shadow`),

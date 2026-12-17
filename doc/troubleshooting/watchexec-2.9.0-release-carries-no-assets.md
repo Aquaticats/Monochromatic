@@ -1,4 +1,11 @@
 # watchexec `v2.9.0` publishes its GitHub release before its binaries,
+
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/README.md` is now `package/chromapm/cli/README.md`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/update_github/the_newest_older_release_with_assets.rs` is now `package/chromapm/cli/src/toolchain/update_github/the_newest_older_release_with_assets.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 so a lookup for its Linux archives finds a release with no asset at all
 
 Note 2026-12-15T18:59:01-05:00:

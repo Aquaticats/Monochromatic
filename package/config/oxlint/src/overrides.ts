@@ -66,7 +66,8 @@ const dataOverride = {
 } satisfies OxlintOverride;
 
 /**
- Astro components have implicit module context.
+ Astro components have implicit module context and are linted by the shared config.
+ This override is reachable because `**\/*.astro` is not in the global ignore list.
  */
 const astroOverride = {
   files: ['**/*.astro',],
