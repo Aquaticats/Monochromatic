@@ -342,13 +342,13 @@ jobs:
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
         run: echo rust-frozen-lockfile carried forward its last pass at this commit
-      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v2 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
+      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
         run: echo semantic-bridge-linux carried forward its last pass at this commit
-      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v2 ${{ steps.plan.outputs.check-semantic-bridge-macos-carry }}
+      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-macos-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-macos-carry != '' }}
         run: echo semantic-bridge-macos carried forward its last pass at this commit
-      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v2 ${{ steps.plan.outputs.check-semantic-bridge-windows-carry }}
+      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-windows-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-windows-carry != '' }}
         run: echo semantic-bridge-windows carried forward its last pass at this commit
       - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1 ${{ steps.plan.outputs.check-toml-edit-fuzz-carry }}
@@ -801,7 +801,7 @@ jobs:
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v2
+      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' && steps.semantic-bridge-linux.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on linux at this commit
       - name: run the filesystem identity host evidence on linux
@@ -869,7 +869,7 @@ jobs:
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v2
+      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-macos-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-macos-runs == 'true' && steps.semantic-bridge-macos.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on macos at this commit
   semantic-bridge-windows:
@@ -902,7 +902,7 @@ jobs:
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v2
+      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on windows at this commit
   fs-id-macos:
