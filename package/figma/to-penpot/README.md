@@ -66,56 +66,26 @@ so the input export is never overwritten.
 
 ## Type mapping
 
-<table>
-<thead>
-<tr>
-<th>Figma NodeType</th>
-<th>Penpot shape type</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>CANVAS</td>
-<td>frame (becomes page)</td>
-</tr>
-<tr>
-<td>FRAME / SECTION / STICKY</td>
-<td>frame</td>
-</tr>
-<tr>
-<td>GROUP</td>
-<td>group</td>
-</tr>
-<tr>
-<td>SLIDE (deck)</td>
-<td>frame (becomes page)</td>
-</tr>
-<tr>
-<td>TEXT</td>
-<td>text</td>
-</tr>
-<tr>
-<td>ROUNDED_RECTANGLE / RECTANGLE</td>
-<td>rect</td>
-</tr>
-<tr>
-<td>ELLIPSE</td>
-<td>circle</td>
-</tr>
-<tr>
-<td>VECTOR / LINE / STAR / POLYGON</td>
-<td>path</td>
-</tr>
-<tr>
-<td>BOOLEAN_OPERATION</td>
-<td>bool</td>
-</tr>
-<tr>
-<td>SYMBOL / INSTANCE / COMPONENT</td>
-<td>frame</td>
-</tr>
-</tbody>
-</table>
+- `CANVAS`:
+   frame (becomes page)
+- `FRAME` / `SECTION` / `STICKY`:
+   frame
+- `GROUP`:
+   group
+- `SLIDE` (deck):
+   frame (becomes page)
+- `TEXT`:
+   text
+- `ROUNDED_RECTANGLE` / `RECTANGLE`:
+   rect
+- `ELLIPSE`:
+   circle
+- `VECTOR` / `LINE` / `STAR` / `POLYGON`:
+   path
+- `BOOLEAN_OPERATION`:
+   bool
+- `SYMBOL` / `INSTANCE` / `COMPONENT`:
+   frame
 
 Nodes with no Penpot equivalent (DOCUMENT,
 NONE,
@@ -127,8 +97,8 @@ VARIABLE_SET) are skipped.
 
 ## Verification
 
-The converter's output has been structurally verified against a reference Penpot file (Teto.
-penpot,
+The converter's output has been structurally verified against a reference Penpot file
+(Teto.penpot,
 1934 entries,
 Penpot 2.14.3 export).
 
@@ -192,8 +162,8 @@ not expected to block import):
    `proportion`,
   `proportionLock`
 
-Browser import was not completed due to Penpot's lack of a direct file
-upload API accessible from automated tools (no CDP file input support,
+Browser import was not completed due to Penpot's lack of a direct file upload API accessible from automated tools
+(no CDP file input support,
 httpOnly session cookies prevent curl-based import,
 and the browser file dialog is not automatable from CDP).
 The structural verification above provides confidence the format is correct.
