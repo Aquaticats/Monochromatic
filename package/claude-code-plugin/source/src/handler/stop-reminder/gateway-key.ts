@@ -83,33 +83,34 @@ async function readGatewayKey(
   }
   // Debug, not info: console.info writes to stdout, which a hook reserves for its JSON output.
   l.debug('credential absent from the environment; reading it through the encrypted env store',);
-  /**
-   Values returned by the encrypted store read.
-   */
-  let storeValues: Readonly<Record<string, unknown>>;
   try {
-    const result = await readStore({
+    /**
+     Values returned by the encrypted store read.
+     */
+    const { values, } = await readStore({
       keys: [GATEWAY_KEY_ENV,],
       cwd,
       env,
     },);
-    storeValues = result.values;
+    /**
+     Credential from the one encrypted store read.
+     */
+    const fromStore: unknown = values[GATEWAY_KEY_ENV];
+    if (((typeof fromStore) !== 'string') || (fromStore === '')) {
+      throw new GatewayKeyMissingError(`${GATEWAY_KEY_ENV} is not provided by the encrypted env store`,);
+    }
+    return fromStore;
   }
   catch (error) {
+    if (error instanceof GatewayKeyMissingError) {
+      throw error;
+    }
     l.warn(`encrypted env store fallback failed: ${String(error,)}`,);
     throw new GatewayKeyMissingError(
       `${GATEWAY_KEY_ENV} is unavailable and the encrypted env store could not be read`,
       { cause: error, },
     );
   }
-  /**
-   Credential from the one encrypted store read.
-   */
-  const fromStore: unknown = storeValues[GATEWAY_KEY_ENV];
-  if (((typeof fromStore) !== 'string') || (fromStore === '')) {
-    throw new GatewayKeyMissingError(`${GATEWAY_KEY_ENV} is not provided by the encrypted env store`,);
-  }
-  return fromStore;
 }
 
 export { readGatewayKey, };
