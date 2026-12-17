@@ -1,10 +1,10 @@
 // Session preparation for inspect-log-stall.
 import { join } from 'node:path';
-import type { FileHandle } from 'node:fs/promises';
 import {
   mkdir,
   mkdtemp,
-  open
+  open,
+  type FileHandle
 } from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
 import {

@@ -5,8 +5,10 @@ import {
   mkdir
 } from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
-import { createServer } from 'node:net';
-import type { Server } from 'node:net';
+import {
+  createServer,
+  type Server
+} from 'node:net';
 import {
   base,
   realHome

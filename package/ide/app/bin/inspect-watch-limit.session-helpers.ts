@@ -6,13 +6,15 @@ import {
   mkdtemp,
   open,
   readFile,
+  type FileHandle,
   writeFile
 } from 'node:fs/promises';
-import type { FileHandle } from 'node:fs/promises';
 import { join } from 'node:path';
 import { withoutColourSequences } from './language-log-records.ts';
-import { spawn } from 'node:child_process';
-import type { ChildProcess } from 'node:child_process';
+import {
+  spawn,
+  type ChildProcess
+} from 'node:child_process';
 import { compositor } from './nested-compositor.ts';
 import {
   VALUE_8,
