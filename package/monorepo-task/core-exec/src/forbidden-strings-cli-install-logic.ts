@@ -27,48 +27,91 @@ import {
 import { join, } from 'node:path';
 
 import {
-  failWith,
   say,
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
+import {
+  archiveOf as archiveOfRelease,
+  archiveUrlOf as archiveUrlOfRelease,
+  CARGO_MANIFEST_PATH as CARGO_MANIFEST_PATH_RELEASE,
+  type ReleaseArchive as ReleaseArchiveShape,
+  versionOfCargoToml as versionOfCargoTomlRelease,
+} from './forbidden-strings-cli-install-release.ts';
+import {
+  OK_STATUS,
+  type Download as DownloadShape,
+  type Downloader as DownloaderShape,
+  type ProgramAnswer as ProgramAnswerShape,
+  type ProgramRequest as ProgramRequestShape,
+  type ProgramRunner as ProgramRunnerShape,
+} from './forbidden-strings-cli-install-seams.ts';
+import {
+  downloadOrFail,
+  fail,
+  newestRelease,
+  runOrFail as runOrFailStep,
+  verifyProvenance,
+} from './forbidden-strings-cli-install-steps.ts';
 
-//region The release this installs
+export { fetchOf, } from './forbidden-strings-cli-install-seams.ts';
+
+/**
+ One download's answer.
+ */
+export type Download = DownloadShape;
+
+/**
+ Fetches one address.
+ */
+export type Downloader = DownloaderShape;
+
+/**
+ One program's answer, as far as the install reads it.
+ */
+export type ProgramAnswer = ProgramAnswerShape;
+
+/**
+ One program to run, with no shell between the step and it.
+ */
+export type ProgramRequest = ProgramRequestShape;
+
+/**
+ Runs one program.
+ */
+export type ProgramRunner = ProgramRunnerShape;
 
 /**
  The crate whose `Cargo.toml` names the version to install.
  */
-export const CARGO_MANIFEST_PATH = 'package/forbidden-strings/cli/Cargo.toml';
+export const CARGO_MANIFEST_PATH: string = CARGO_MANIFEST_PATH_RELEASE;
 
 /**
- The platform this install fetches: the Linux x86-64 archive `cargo-publish.yml` attaches.
+ The archive names one version of the scanner.
  */
-const TARGET_TRIPLE = 'x86_64-unknown-linux-gnu';
+export type ReleaseArchive = ReleaseArchiveShape;
 
 /**
- The prefix every release tag of this scanner carries.
+ The version the checkout's own `Cargo.toml` names.
  */
-const TAG_PREFIX = 'forbidden-strings-v';
+export const versionOfCargoToml: typeof versionOfCargoTomlRelease = versionOfCargoTomlRelease;
 
 /**
- The version whose archive was signed before the organization transfer, which needs its own signing identity and bundle.
+ The release archive names one version of the scanner.
  */
-const PRE_TRANSFER_VERSION = '0.5.0';
+export const archiveOf: typeof archiveOfRelease = archiveOfRelease;
 
 /**
- The workflow whose runs the pre-transfer archive's provenance names.
+ The HTTPS address a release archive is fetched from.
  */
-const PRE_TRANSFER_SIGNER = 'Aquaticat/Monochromatic/.github/workflows/cargo-publish.yml';
+export const archiveUrlOf: typeof archiveUrlOfRelease = archiveUrlOfRelease;
 
 /**
- The repository that holds the pre-transfer archive, which moved with its provenance.
+ Runs one program and ends the step with status 1 when it fails.
  */
-const PRE_TRANSFER_REPOSITORY = 'Aquaticat/Monochromatic';
+export const runOrFail: typeof runOrFailStep = runOrFailStep;
 
-/**
- The committed provenance bundle of the pre-transfer version.
- */
-const PRE_TRANSFER_BUNDLE = 'package/forbidden-strings/cli/provenance/0.5.0-x86_64-unknown-linux-gnu.sigstore.jsonl';
+//region The release this installs
 
 /**
  The status a release serves for an asset it does not hold yet.
@@ -76,433 +119,15 @@ const PRE_TRANSFER_BUNDLE = 'package/forbidden-strings/cli/provenance/0.5.0-x86_
 const NOT_FOUND_STATUS = 404;
 
 /**
- The status a release serves for an asset it holds.
+ The mode the unpacked scanner program is given, so the runner can execute it.
  */
-const OK_STATUS = 200;
-
-/**
- The exit status a step ends with when its own work fails.
- */
-const STEP_FAILED_STATUS = 1;
-
-/**
- The archive names one version of the scanner.
- */
-export type ReleaseArchive = {
-  /**
-   The release's tag, as `forbidden-strings-v<version>`.
-   */
-  readonly tag: string;
-  /**
-   The crate's own version.
-   */
-  readonly version: string;
-  /**
-   The archive's file name.
-   */
-  readonly archive: string;
-  /**
-   The program's path inside the archive, which names the folder `--strip-components=1` removes.
-   */
-  readonly member: string;
-};
-
-/**
- The version the checkout's own `Cargo.toml` names.
-
- A crate manifest opens its package table with the package's own `version = ` line, and a dependency's version stands on a
- nested line that opens with the dependency's name, so the first line opening with `version = ` is the package's.
-
- @param text - the manifest's text
-
- @returns the version, without its quotes
-
- @throws {@link Error} When the manifest names no quoted version
-
- @example
- ```ts
- versionOfCargoToml({ text: '[package]\nversion = "1.2.3"\n' }); // '1.2.3'
- ```
- */
-export function versionOfCargoToml({ text, }: { readonly text: string; },): string {
-  /**
-   The line that names the package's version, or nothing when the manifest holds none.
-   */
-  const line = text.split('\n',)
-    .find(function namesVersion(candidate: string,): boolean {
-      return candidate.startsWith('version = ',);
-    },);
-  if (line === undefined) throw new Error(`${CARGO_MANIFEST_PATH} names no version`,);
-  /**
-   Where the version's opening quote stands.
-   */
-  const opensAt = line.indexOf('"',);
-  /**
-   Where it ends, or a negative number when the line holds one quote alone.
-   */
-  const closesAt = opensAt === (-1) ? (-1) : line.indexOf(
-    '"',
-    opensAt + 1,
-  );
-  if ((opensAt === (-1)) || (closesAt === (-1))) {
-    throw new Error(`${CARGO_MANIFEST_PATH} names a version that is not quoted: ${line}`,);
-  }
-  return line.slice(
-    opensAt + 1,
-    closesAt,
-  );
-}
-
-/**
- The tag, the archive and the member path of one version.
-
- @param version - the crate's version
-
- @returns the names `cargo-publish.yml` gave the release
-
- @example
- ```ts
- archiveOf({ version: '0.5.0' }).archive;
- ```
- */
-export function archiveOf({ version, }: { readonly version: string; },): ReleaseArchive {
-  /**
-   The folder the release archive unpacks to, which every archive of this crate names for its version and target.
-   */
-  const folder = `forbidden-strings-${version}-${TARGET_TRIPLE}`;
-  return {
-    tag: `${TAG_PREFIX}${version}`,
-    version,
-    archive: `${folder}.tar.gz`,
-    member: `${folder}/forbidden-strings`,
-  };
-}
-
-/**
- The archive's download address on the repository's releases.
-
- @param repository - the repository, `owner/name`
-
- @param release - the version's own names
-
- @returns the HTTPS address the archive is fetched from
-
- @example
- ```ts
- archiveUrlOf({ repository: 'o/r', release: archiveOf({ version: '0.5.0' }) });
- ```
- */
-export function archiveUrlOf({
-  repository,
-  release,
-}: {
-  readonly repository: string;
-  readonly release: ReleaseArchive;
-},): string {
-  return `https://github.com/${repository}/releases/download/${release.tag}/${release.archive}`;
-}
+const EXECUTABLE_MODE = 0o755;
 
 //endregion The release this installs
 
-//region What the install runs through
-
-/**
- One program's answer, as far as the install reads it.
- */
-export type ProgramAnswer = {
-  /**
-   The exit status the program ended with.
-   */
-  readonly status: number;
-  /**
-   Its standard output, captured.
-   */
-  readonly stdout: string;
-};
-
-/**
- One program to run, with no shell between the step and it.
- */
-export type ProgramRequest = {
-  /**
-   The program's name, found on `PATH`, or its path.
-   */
-  readonly file: string;
-  /**
-   The arguments, each arriving as one argument.
-   */
-  readonly args: readonly string[];
-  /**
-   The directory to run in.
-   */
-  readonly cwd: string;
-};
-
-/**
- Runs one program.
-
- Injection is how the tests reach the install without `gh`, `tar` or a network: a stand-in answers instead.
- */
-export type ProgramRunner = (request: ProgramRequest,) => Promise<ProgramAnswer>;
-
-/**
- One download's answer.
- */
-export type Download = {
-  /**
-   The HTTP status the release served.
-   */
-  readonly status: number;
-  /**
-   The archive's bytes, or nothing when the status is not 200.
-   */
-  readonly bytes?: Uint8Array;
-};
-
-/**
- Fetches one address.
-
- Injection is how a test answers a release without a network.
- */
-export type Downloader = (url: string,) => Promise<Download>;
-
-/**
- Fetches one address with `fetch`, which is Node's own and needs no dependency installed.
-
- @param url - the address to fetch
-
- @returns the status, and the bytes when the status is 200
-
- @example
- ```ts
- await fetchOf('https://example.invalid/archive.tar.gz');
- ```
- */
-export async function fetchOf(url: string,): Promise<Download> {
-  /**
-   What the server answered.
-   */
-  const response = await fetch(url,);
-  if (response.status !== OK_STATUS) return { status: response.status, };
-  return {
-    status: response.status,
-    bytes: new Uint8Array(await response.arrayBuffer(),),
-  };
-}
-
 //endregion What the install runs through
 
-//region Reading the release list and the provenance
-
-/**
- The newest published scanner release, read from the release list.
-
- @param repository - the repository, `owner/name`
-
- @param run - what runs `gh`
-
- @returns the newest release's names
-
- * @throws {@link StepExitError} With status 1 when the list cannot be read or holds no scanner release
-
- @example
- ```ts
- await newestRelease({ repository: 'o/r', run });
- ```
- */
-async function newestRelease({
-  repository,
-  run,
-}: {
-  readonly repository: string;
-  readonly run: ProgramRunner;
-},): Promise<ReleaseArchive> {
-  /**
-   What `gh release list` printed: the newest scanner tag, or an empty line.
-   */
-  const listed = await run({
-    file: 'gh',
-    args: [
-      'release',
-      'list',
-      '--repo',
-      repository,
-      '--limit',
-      '50',
-      '--json',
-      'tagName',
-      '--jq',
-      '[.[].tagName | select(startswith("forbidden-strings-v"))][0] // ""',
-    ],
-    cwd: process.cwd(),
-  },);
-  if (listed.status !== 0) {
-    fail(`Listing the releases of ${repository} ended with status ${String(listed.status,)}.`,);
-  }
-  /**
-   The newest scanner tag, without its trailing line break.
-   */
-  const tag = withoutTrailingLineBreaks(listed.stdout,);
-  if (tag === '') fail(`No forbidden-strings-v* release found in ${repository}.`,);
-  return archiveOf({ version: tag.slice(TAG_PREFIX.length,), },);
-}
-
-/**
- Verifies the archive's SLSA build provenance, which binds its SHA-256 to the run that built it.
-
- @param release - the version whose archive was fetched
- @param archivePath - where the archive was written
- @param repository - the repository, `owner/name`
- @param cwd - the checkout
- @param run - what runs `gh`
-
- @throws {@link StepExitError} With status 1 when `gh` refuses the archive
-
- @example
- ```ts
- await verifyProvenance({ release, archivePath, repository, cwd, run });
- ```
- */
-async function verifyProvenance({
-  release,
-  archivePath,
-  repository,
-  cwd,
-  run,
-}: {
-  readonly release: ReleaseArchive;
-  readonly archivePath: string;
-  readonly repository: string;
-  readonly cwd: string;
-  readonly run: ProgramRunner;
-},): Promise<void> {
-  /**
-   The verification's arguments: the pre-transfer release keeps the identity and bundle it was signed with, and every
-   later release is verified against the workflow that built the release this run reads.
-   */
-  const args = release.version === PRE_TRANSFER_VERSION
-    ? [
-      'attestation',
-      'verify',
-      archivePath,
-      '--repo',
-      PRE_TRANSFER_REPOSITORY,
-      '--signer-workflow',
-      PRE_TRANSFER_SIGNER,
-      '--bundle',
-      PRE_TRANSFER_BUNDLE,
-    ]
-    : [
-      'attestation',
-      'verify',
-      archivePath,
-      '--repo',
-      repository,
-    ];
-  await runOrFail({
-    run,
-    request: {
-      file: 'gh',
-      args,
-      cwd,
-    },
-    what: `verifying the provenance of ${release.archive}`,
-  },);
-}
-
 //endregion Reading the release list and the provenance
-
-//region Failing, downloading one archive, and running one program
-
-/**
- Ends the step with status 1, after naming what went wrong on the step's own error stream.
-
- @param message - what to say
-
- @throws {@link StepExitError} Always, with status 1
-
- @example
- ```ts
- fail('No archive was published.');
- ```
- */
-function fail(message: string,): never {
-  failWith({
-    message: `::error::${message}`,
-    status: STEP_FAILED_STATUS,
-  },);
-}
-
-/**
- Downloads one archive, ending the step when the release does not serve it.
-
- @param download - what fetches an address
- @param url - the address the archive is at
- @param archive - the archive's own name, for the message
- @param repository - the repository, `owner/name`
-
- @returns the archive's bytes
-
- @throws {@link StepExitError} With status 1 when the release does not serve a 200
-
- @example
- ```ts
- await downloadOrFail({ download, url, archive, repository });
- ```
- */
-async function downloadOrFail({
-  download,
-  url,
-  archive,
-  repository,
-}: {
-  readonly download: Downloader;
-  readonly url: string;
-  readonly archive: string;
-  readonly repository: string;
-},): Promise<Uint8Array> {
-  /**
-   What the release answered.
-   */
-  const answer = await download(url,);
-  if (answer.bytes === undefined) {
-    fail(`Downloading ${archive} from ${repository} returned HTTP ${String(answer.status,)}.`,);
-  }
-  return answer.bytes;
-}
-
-/**
- Runs one program and ends the step with status 1 when it fails.
-
- @param run - the seam every program goes through
- @param request - the program, its arguments and the checkout
- @param what - what the step was doing, for the message
-
- @throws {@link StepExitError} With status 1 when the program does not end with 0
-
- @example
- ```ts
- await runOrFail({ run, request: { file: 'gh', args: ['attestation', 'verify'], cwd }, what: 'verifying' });
- ```
- */
-export async function runOrFail({
-  run,
-  request,
-  what,
-}: {
-  readonly run: ProgramRunner;
-  readonly request: ProgramRequest;
-  readonly what: string;
-},): Promise<ProgramAnswer> {
-  /**
-   What the program left.
-   */
-  const outcome = await run(request,);
-  if (outcome.status !== 0) {
-    fail(`The step ${what} ended with status ${String(outcome.status,)}.`,);
-  }
-  return outcome;
-}
 
 //endregion Failing, downloading one archive, and running one program
 
@@ -512,11 +137,17 @@ export async function runOrFail({
  Installs the scanner for one checkout, verifying its provenance and putting it on the runner's `PATH`.
 
  @param repository - the repository, `owner/name`
+ 
  @param runnerTemp - the runner's temporary folder
+ 
  @param cwd - the checkout
+ 
  @param download - what fetches an address
+ 
  @param run - what runs a program whose output the step shows
+ 
  @param runCaptured - what runs a program whose standard output the step reads
+ 
  @param appendPath - what puts a folder on the runner's `PATH`
 
  @returns the release it installed
@@ -654,7 +285,7 @@ export async function installScanner({
   try {
     await chmod(
       program,
-      0o755,
+      EXECUTABLE_MODE,
     );
   }
   catch (error) {
@@ -681,7 +312,9 @@ export async function installScanner({
  The fallback release: the newest `forbidden-strings-v*` release, when the version this checkout names has no archive yet.
 
  @param repository - the repository, `owner/name`
+ 
  @param named - the version this checkout names
+ 
  @param run - what runs `gh`
 
  @returns the newest release's names

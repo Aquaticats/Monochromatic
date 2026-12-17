@@ -243,7 +243,7 @@ function nameAfterLead({
   readonly lead: string;
   readonly tail: string;
 },): string {
-  if (!text.startsWith(lead,) || !text.endsWith(tail,)) return '';
+  if ((!text.startsWith(lead,)) || (!text.endsWith(tail,))) return '';
   /**
    The name between the lead and the tail.
    */
@@ -343,9 +343,7 @@ function heavyLinuxJobLines(): readonly string[] {
   /**
    Where the job's own key stands.
    */
-  const keyAt = WORKFLOW_LINES.findIndex(function isTheJob(line: string,): boolean {
-    return line === `  ${LOOP_JOB}:`;
-  },);
+  const keyAt = WORKFLOW_LINES.indexOf(`  ${LOOP_JOB}:`,);
   if (keyAt === (-1)) throw new Error(`${WORKFLOW_PATH} declares no job named ${LOOP_JOB}`,);
   return blockBelow({
     lines: WORKFLOW_LINES,
@@ -566,7 +564,7 @@ async function createFixture(): Promise<Fixture> {
  */
 function environmentOf({ fixture, }: { readonly fixture: Fixture; },): Readonly<Record<string, string>> {
   return {
-    PATH: `${join(fixture.folder, 'stand-in',)}:${process.env['PATH'] ?? '/usr/bin:/bin'}`,
+    PATH: `${join(fixture.folder, 'stand-in',)}:${process.env.PATH ?? '/usr/bin:/bin'}`,
     HOME: join(fixture.folder, 'home',),
     XDG_RUNTIME_DIR: join(fixture.folder, 'runtime',),
     GITHUB_OUTPUT: fixture.loopOutput,
