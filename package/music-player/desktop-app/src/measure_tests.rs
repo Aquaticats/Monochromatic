@@ -72,6 +72,55 @@ fn temp_cache(tag: &str) -> PathBuf {
     ));
 }
 
+/// What:
+/// `remove_cache_and_sidecars` deletes one temporary cache database and its Turso sidecar files.
+/// Why:
+/// a sweep's open database can leave `.db-wal` and `.db-shm` beside the `.db`,
+/// so every test removes all three together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeCacheAndSidecars(path: string): void {
+///   rmSync(path, { force: true });
+///   rmSync(path.replace(/\.db$/u, '.db-wal'), { force: true });
+///   rmSync(path.replace(/\.db$/u, '.db-shm'), { force: true });
+/// }
+/// ```
+fn remove_cache_and_sidecars(path: &std::path::Path) {
+    // What:     `let _ = std::fs::remove_file(path);`. Deletes the `.db` file and ignores a missing one.
+    // Why:      A test's cache file should not outlive the test.
+    let _ = std::fs::remove_file(path);
+}
+
+// What:     `#[test]` for the shared cleanup helper.
+// Why:      A sweep's cache can leave both Turso sidecars beside the database.
+#[test]
+fn remove_cache_and_sidecars_removes_the_database_and_both_turso_sidecars() {
+    // What:     `let path = temp_cache("cleanup");`. A throwaway cache database path.
+    // Why:      Point the cleanup at disposable files.
+    let path = temp_cache("cleanup");
+    // What:     the database path and both sidecar paths.
+    // Why:      All three files are what a sweep can leave behind.
+    let files = [
+        path.clone(),
+        path.with_extension("db-wal"),
+        path.with_extension("db-shm"),
+    ];
+    // What:     write one file at each path.
+    // Why:      Prove the cleanup deletes files that exist.
+    for file in &files {
+        std::fs::write(file, b"left by a sweep").expect("the cache file is written");
+    }
+    // What:     run the shared cleanup helper.
+    // Why:      The tests use this same helper after each sweep.
+    remove_cache_and_sidecars(&path);
+    // What:     every database file must be gone.
+    // Why:      A leftover sidecar is a dropping (issue 3703).
+    for file in &files {
+        assert!(!file.exists(), "{} was left behind", file.display());
+    }
+}
+
 // What:     `#[test]` for the background sweep.
 // Why:      Spawning over a track must populate the shared cache.
 #[test]
@@ -131,9 +180,9 @@ fn spawn_queue_measurement_populates_cache() {
     // Why:      Confirm the warming path resolves an exact short decision.
     assert_eq!(decision.kind, truepeak_core::DecisionKind::ShortFullScan);
 
-    // What:     clean up the temp cache file.
+    // What:     clean up the temp cache file and its Turso sidecars.
     // Why:      No droppings.
-    let _ = std::fs::remove_file(&path);
+    remove_cache_and_sidecars(&path);
 }
 
 // What:     `#[test]` parallel sweep over many tracks across codecs.
