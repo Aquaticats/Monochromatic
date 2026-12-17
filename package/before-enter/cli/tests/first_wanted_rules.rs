@@ -87,6 +87,8 @@ fn shells() -> [Shell; 3] {
     return [Shell::Bash, Shell::Zsh, Shell::Fish];
 }
 
+/// The word is a habit from other tools,
+/// and these are the ways it gets typed.
 #[test]
 fn claude_yolo_lines_change() {
     let program: CompiledProgram = owner_rules();
@@ -114,6 +116,7 @@ fn claude_yolo_lines_change() {
     }
 }
 
+/// In a prompt the same word is text for the model and no option.
 #[test]
 fn claude_yolo_lines_do_not_change() {
     let program: CompiledProgram = owner_rules();
@@ -134,6 +137,8 @@ fn claude_yolo_lines_do_not_change() {
     }
 }
 
+/// Without it pacman drops its table when the terminal is narrow,
+/// and these are the ways to ask for an upgrade.
 #[test]
 fn pacman_upgrade_lines_set_columns() {
     let program: CompiledProgram = owner_rules();
@@ -154,6 +159,8 @@ fn pacman_upgrade_lines_set_columns() {
     }
 }
 
+/// The variable also switches off the progress bars,
+/// which other commands should keep.
 #[test]
 fn pacman_non_upgrade_lines_do_not_change() {
     let program: CompiledProgram = owner_rules();
@@ -167,6 +174,7 @@ fn pacman_non_upgrade_lines_do_not_change() {
     }
 }
 
+/// Without sudo it shows only a part and does not say so.
 #[test]
 fn atop_without_sudo_warns_and_holds() {
     let program: CompiledProgram = owner_rules();
@@ -185,6 +193,7 @@ fn atop_without_sudo_warns_and_holds() {
     }
 }
 
+/// A warning for doing it right would teach a person to ignore it.
 #[test]
 fn sudo_atop_does_not_match_atop_without_sudo() {
     let program: CompiledProgram = owner_rules();

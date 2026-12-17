@@ -94,6 +94,9 @@ fn joined_mistakes(program: &CompiledProgram) -> String {
         .join("\n");
 }
 
+/// A mistyped key changes what a rule does,
+/// so it may not act,
+/// and the other rules have nothing to do with it.
 #[test]
 fn an_unknown_key_turns_one_rule_off() {
     let rules = r#"{"rules":[{"name":"bad","when":"^a","warn":"w","bogus":1},{"name":"good","when":"^b","rewrite":{"replace":"^b","with":"c"}}]}"#;
@@ -105,6 +108,7 @@ fn an_unknown_key_turns_one_rule_off() {
     drop(home);
 }
 
+/// A question about a rule that does not exist has no answer.
 #[test]
 fn an_unknown_rule_name_turns_the_naming_rule_off() {
     let rules = r#"{"rules":[{"name":"r","when":{"rule":"missing"},"warn":"w"}]}"#;
@@ -116,6 +120,7 @@ fn an_unknown_rule_name_turns_the_naming_rule_off() {
     drop(home);
 }
 
+/// A pattern with a hole in it would match something nobody wrote.
 #[test]
 fn an_unknown_string_name_turns_the_rule_off() {
     let rules = r#"{"rules":[{"name":"r","when":{"string":"missing"},"warn":"w"}]}"#;
@@ -125,6 +130,7 @@ fn an_unknown_string_name_turns_the_rule_off() {
     drop(home);
 }
 
+/// Joining them would never end.
 #[test]
 fn string_names_that_form_a_circle_are_reported_and_off() {
     let rules = r#"{"strings":{"a":{"string":"b"},"b":{"string":"a"}},"rules":[{"name":"uses-a","when":{"string":"a"},"warn":"w"}]}"#;
@@ -137,6 +143,7 @@ fn string_names_that_form_a_circle_are_reported_and_off() {
     drop(home);
 }
 
+/// Asking them would never end.
 #[test]
 fn rule_names_that_form_a_circle_are_reported_and_off() {
     let rules = r#"{"rules":[{"name":"a","when":{"rule":"b"},"warn":"a"},{"name":"b","when":{"rule":"a"},"warn":"b"},{"name":"c","when":{"rule":"a"},"warn":"c"}]}"#;
@@ -151,6 +158,8 @@ fn rule_names_that_form_a_circle_are_reported_and_off() {
     drop(home);
 }
 
+/// Every use of the name has to mean the same thing,
+/// whichever file was added last.
 #[test]
 fn a_duplicate_rule_or_string_name_keeps_the_first_one_read() {
     let rules = r#"{"strings":{"s":"^a"},"rules":[{"name":"dup","when":{"string":"s"},"rewrite":{"replace":"^a","with":"first"}},{"name":"dup","when":"^b","rewrite":{"replace":"^b","with":"second"}}]}"#;
@@ -183,6 +192,7 @@ fn a_duplicate_rule_or_string_name_keeps_the_first_one_read() {
     drop(home2);
 }
 
+/// One file that is being edited must not switch off all others.
 #[test]
 fn a_broken_file_is_off_while_a_good_file_still_works() {
     let good = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
@@ -202,6 +212,7 @@ fn a_broken_file_is_off_while_a_good_file_still_works() {
     drop(home);
 }
 
+/// It has no place where rules could stand.
 #[test]
 fn a_file_that_is_not_an_object_is_off_as_a_whole() {
     let (home, program) = messages(&[("rules.jsonc", "[]")]);
@@ -209,6 +220,8 @@ fn a_file_that_is_not_an_object_is_off_as_a_whole() {
     drop(home);
 }
 
+/// A line can hold several commands,
+/// and nobody says which of them the variable is for.
 #[test]
 fn env_on_a_line_rule_is_a_mistake() {
     let rules = r#"{"rules":[{"name":"line-env","on":"line","when":"a","env":{"X":"1"}}]}"#;
@@ -217,6 +230,7 @@ fn env_on_a_line_rule_is_a_mistake() {
     drop(home);
 }
 
+/// A person wants to fix a rule in one go and not one mistake at a time.
 #[test]
 fn malformed_rule_fields_are_each_reported() {
     let rules = r#"{"rules":[{"when":"a"},{"name":"no-when"},{"name":"bad-hold","when":"a","hold":"yes"},{"name":"bad-on","when":"a","on":"screen"},{"name":"bad-rewrite","when":"a","rewrite":{"replace":"a","extra":1}}]}"#;
@@ -236,6 +250,8 @@ fn malformed_rule_fields_are_each_reported() {
     drop(home);
 }
 
+/// Editors leave hidden copies behind,
+/// and the order of the files decides which rule acts first.
 #[test]
 fn hidden_files_and_folders_are_passed_over_and_names_are_read_in_byte_order() {
     let home: tempfile::TempDir = common::scratch();

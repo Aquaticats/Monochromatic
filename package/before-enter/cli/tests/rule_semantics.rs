@@ -55,6 +55,7 @@ fn bash(
     return common::evaluate_inline(&[("rules.jsonc", rules)], line, Shell::Bash, None);
 }
 
+/// Together with named rules they stand in for the look-around that the patterns do not have.
 #[test]
 fn condition_combinators_nest_all_any_not() {
     let rules = r#"{"rules":[{"name":"nested","when":{"all":["^echo",{"any":["foo","bar"]},{"not":"baz"}]},"rewrite":{"replace":"^echo","with":"say"}}]}"#;
@@ -64,6 +65,7 @@ fn condition_combinators_nest_all_any_not() {
     assert_eq!(bash("ls foo", rules).line, "ls foo");
 }
 
+/// A rule that only names a condition is how a long one gets reused.
 #[test]
 fn naming_a_rule_tests_its_when_without_needing_an_action() {
     let rules = r#"{"rules":[{"name":"gate","when":"^echo"},{"name":"uses","when":{"rule":"gate"},"rewrite":{"replace":"^echo","with":"say"}}]}"#;
@@ -71,12 +73,14 @@ fn naming_a_rule_tests_its_when_without_needing_an_action() {
     assert_eq!(bash("ls hi", rules).line, "ls hi");
 }
 
+/// Small rules can then build on each other.
 #[test]
 fn sequence_lets_each_rule_see_the_previous_result() {
     let rules = r#"{"rules":[{"sequence":[{"name":"one","when":"^one","rewrite":{"replace":"^one","with":"two"}},{"name":"two","when":"^two","rewrite":{"replace":"^two","with":"three"}}]}]}"#;
     assert_eq!(bash("one x", rules).line, "three x");
 }
 
+/// Rules that have nothing to do with each other should not depend on their order.
 #[test]
 fn parallel_group_merges_disjoint_changes() {
     let rules = r#"{"rules":[{"parallel":[{"name":"alpha","when":"^echo","rewrite":{"replace":"foo","with":"alpha"}},{"name":"beta","when":"^echo","rewrite":{"replace":"bar","with":"beta"}}]}]}"#;
@@ -85,6 +89,8 @@ fn parallel_group_merges_disjoint_changes() {
     assert!(!result.hold);
 }
 
+/// Only one of the values could win,
+/// and the person would not know which.
 #[test]
 fn parallel_rules_setting_one_variable_differently_hold_and_warn_both() {
     let rules = r#"{"rules":[{"parallel":[{"name":"zero","when":"^printenv","env":{"COLUMNS":"0"}},{"name":"one","when":"^printenv","env":{"COLUMNS":"1"}}]}]}"#;
@@ -101,6 +107,7 @@ fn parallel_rules_setting_one_variable_differently_hold_and_warn_both() {
     assert!(warnings.contains("changed the same text"), "{warnings}");
 }
 
+/// Rules that agree are no clash.
 #[test]
 fn parallel_rules_setting_one_variable_to_the_same_value_merge_once() {
     let rules = r#"{"rules":[{"parallel":[{"name":"zero-a","when":"^printenv","env":{"COLUMNS":"0"}},{"name":"zero-b","when":"^printenv","env":{"COLUMNS":"0"}}]}]}"#;
@@ -110,6 +117,7 @@ fn parallel_rules_setting_one_variable_to_the_same_value_merge_once() {
     assert!(result.warnings.is_empty());
 }
 
+/// Putting both into one line could make a command that neither rule meant.
 #[test]
 fn parallel_overlapping_rewrites_hold_and_warn_both() {
     let rules = r#"{"rules":[{"parallel":[{"name":"printf","when":"^echo","rewrite":{"replace":"^echo","with":"printf"}},{"name":"say","when":"^echo","rewrite":{"replace":"^echo","with":"say"}}]}]}"#;
@@ -125,12 +133,14 @@ fn parallel_overlapping_rewrites_hold_and_warn_both() {
     assert!(warnings.contains("say"));
 }
 
+/// A rule that changed only the first match would leave a line that is half right.
 #[test]
 fn rewrite_replaces_every_match_and_expands_named_and_numbered_groups() {
     let rules = r#"{"rules":[{"name":"double","when":"^echo","rewrite":{"replace":"(?<digits>[0-9]+)","with":"${digits}-${1}$$"}}]}"#;
     assert_eq!(bash("echo 1 2", rules).line, "echo 1-1$ 2-2$");
 }
 
+/// A warning about a change that did not happen would be false.
 #[test]
 fn rewrite_whose_replace_matches_nothing_changes_nothing_and_warns_nothing() {
     let rules = r#"{"rules":[{"name":"quiet","when":"^echo","rewrite":{"replace":"zzz","with":"yyy"},"warn":"should not print","hold":true}]}"#;
@@ -140,6 +150,7 @@ fn rewrite_whose_replace_matches_nothing_changes_nothing_and_warns_nothing() {
     assert!(!result.hold);
 }
 
+/// Writing the same pattern a second time as a condition would be needless.
 #[test]
 fn rewrite_without_when_acts_wherever_replace_matches() {
     let rules = r#"{"rules":[{"name":"yolo","rewrite":{"replace":"--yolo","with":"--dangerously-skip-permissions"}}]}"#;
@@ -150,6 +161,7 @@ fn rewrite_without_when_acts_wherever_replace_matches() {
     assert_eq!(bash("claude --other", rules).line, "claude --other");
 }
 
+/// The inner command is seen by itself and again as a part of the outer one.
 #[test]
 fn one_piece_of_text_inside_a_nested_command_is_changed_once() {
     let rules =
@@ -157,12 +169,14 @@ fn one_piece_of_text_inside_a_nested_command_is_changed_once() {
     assert_eq!(bash("echo $(npm i)", rules).line, "echo $(pnpm i)");
 }
 
+/// The parts of one rule belong together.
 #[test]
 fn a_rule_with_rewrite_and_env_applies_both_when_replace_matches() {
     let rules = r#"{"rules":[{"name":"both","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"},"env":{"X":"1"}}]}"#;
     assert_eq!(bash("npm i", rules).line, "X=1 pnpm i");
 }
 
+/// Half of a rule could do something its author never thought of.
 #[test]
 fn a_rewrite_rule_whose_replace_matches_nothing_does_not_apply_its_env() {
     let rules = r#"{"rules":[{"name":"both","when":"^npm(?:\\s|$)","rewrite":{"replace":"missing","with":"found"},"env":{"X":"1"}}]}"#;
@@ -171,6 +185,7 @@ fn a_rewrite_rule_whose_replace_matches_nothing_does_not_apply_its_env() {
     assert!(!result.hold);
 }
 
+/// The two are written in different ways and have to stand in the right order.
 #[test]
 fn one_rule_sets_and_removes_several_variables() {
     let rules =
@@ -181,6 +196,8 @@ fn one_rule_sets_and_removes_several_variables() {
     );
 }
 
+/// Such a rule exists to be named by others,
+/// and it must stay silent by itself.
 #[test]
 fn a_condition_only_rule_reports_match_without_warning_or_holding() {
     let rules = r#"{"rules":[{"name":"predicate","when":"^echo"}]}"#;
@@ -192,6 +209,8 @@ fn a_condition_only_rule_reports_match_without_warning_or_holding() {
     assert_eq!(result.reports[0].name, "predicate");
 }
 
+/// It would fail on every match,
+/// so it is found before any line is typed.
 #[test]
 fn a_named_group_that_does_not_exist_turns_the_rule_off() {
     let rules = r#"{"rules":[{"name":"bad-group","when":"^echo","rewrite":{"replace":"(a)","with":"$2"}}]}"#;
@@ -210,6 +229,7 @@ fn a_named_group_that_does_not_exist_turns_the_rule_off() {
     drop(home);
 }
 
+/// Each piece can be right and the whole still wrong.
 #[test]
 fn a_joined_pattern_that_does_not_compile_is_reported_with_its_text() {
     let rules =

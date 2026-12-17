@@ -154,6 +154,7 @@ fn set_value_rule(
     );
 }
 
+/// One character that is quoted wrongly can end the word and start a command.
 #[test]
 fn every_shell_quotes_and_reads_back_every_special_character() {
     let value: String = tricky_value();
@@ -168,6 +169,8 @@ fn every_shell_quotes_and_reads_back_every_special_character() {
     }
 }
 
+/// The line stays in the history,
+/// where `COLUMNS=0` is easier to read than its quoted form.
 #[test]
 fn simple_and_empty_values_stay_readable_or_quoted() {
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
@@ -201,6 +204,7 @@ fn run_shell(
     return command.output().expect("run the shell");
 }
 
+/// Only the shell itself can show that it reads the quotes as they were meant.
 #[test]
 fn each_shell_passes_the_exact_value_to_a_program() {
     let value: String = tricky_value();
@@ -227,6 +231,7 @@ fn each_shell_passes_the_exact_value_to_a_program() {
     }
 }
 
+/// What one rule writes has to be read back by the next one without loss.
 #[test]
 fn a_condition_sees_the_tricky_value_written_by_an_earlier_rule() {
     let value: String = tricky_value();
@@ -255,6 +260,7 @@ fn a_condition_sees_the_tricky_value_written_by_an_earlier_rule() {
     }
 }
 
+/// An empty variable and a missing one are different things for many programs.
 #[test]
 fn each_shell_removes_a_variable_with_env_unset() {
     let rule: String = String::from(
@@ -284,6 +290,8 @@ fn each_shell_removes_a_variable_with_env_unset() {
     }
 }
 
+/// A position inside a character ends the program,
+/// and then the line runs without a check.
 #[test]
 fn an_escaped_character_of_several_bytes_is_read_whole() {
     assert_eq!(decode_shell_word(Shell::Fish, "\\é"), "é");
@@ -311,6 +319,7 @@ fn an_escaped_character_of_several_bytes_is_read_whole() {
     }
 }
 
+/// What a person writes for this one command says more than a rule for all of them.
 #[test]
 fn a_typed_variable_stays_as_typed() {
     let rule: String = String::from(

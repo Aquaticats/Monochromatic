@@ -27,6 +27,7 @@ fn rewrite_npm_rules() -> &'static str {
     return r#"{"rules":[{"name":"npm-to-pnpm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
 }
 
+/// They run like any other command.
 #[test]
 fn commands_inside_substitutions_loops_and_conditions_are_checked() {
     for shell in [Shell::Bash, Shell::Zsh] {
@@ -103,6 +104,7 @@ fn commands_inside_substitutions_loops_and_conditions_are_checked() {
     );
 }
 
+/// A line that is only partly understood can still hold the command a rule is there for.
 #[test]
 fn a_grammar_error_still_uses_the_commands_it_found() {
     assert_eq!(
@@ -117,6 +119,7 @@ fn a_grammar_error_still_uses_the_commands_it_found() {
     );
 }
 
+/// A commit message about `rm -rf` runs nothing.
 #[test]
 fn quoted_text_is_not_a_separate_command() {
     let rules = r#"{"rules":[{"name":"npm","when":{"concat":["^npm","(?:\\s|$)"]},"rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
@@ -129,6 +132,7 @@ fn quoted_text_is_not_a_separate_command() {
     }
 }
 
+/// It is data for the command above it.
 #[test]
 fn a_here_document_body_is_not_a_command() {
     // fish has no here-documents: it refuses `cat <<EOF` as a mistake.
@@ -142,6 +146,7 @@ fn a_here_document_body_is_not_a_command() {
     }
 }
 
+/// A pattern such as `^git` should fit however the command is dressed up.
 #[test]
 fn command_text_starts_at_the_command_name_and_ends_before_redirection() {
     let rules = r#"{"rules":[{"name":"force-with-lease","when":"^git push(?:\\s|$)","rewrite":{"replace":"--force","with":"--force-with-lease"}}]}"#;
@@ -165,6 +170,8 @@ fn command_text_starts_at_the_command_name_and_ends_before_redirection() {
     }
 }
 
+/// What was typed stays in front and what follows stays behind,
+/// so the rest of the line means the same.
 #[test]
 fn env_is_written_after_typed_assignments_and_preserves_redirection() {
     let rules = r#"{"rules":[{"name":"set-bar","when":"^git push(?:\\s|$)","env":{"BAR":"2"}}]}"#;
@@ -175,6 +182,8 @@ fn env_is_written_after_typed_assignments_and_preserves_redirection() {
     }
 }
 
+/// In front of sudo a variable is dropped,
+/// and between its options it would be taken for a value.
 #[test]
 fn env_after_sudo_goes_behind_its_options() {
     let rules =
@@ -199,6 +208,8 @@ fn env_after_sudo_goes_behind_its_options() {
     }
 }
 
+/// There it reaches the command,
+/// whatever is exported outside.
 #[test]
 fn a_condition_sees_a_variable_written_behind_sudo() {
     let rules = r#"{"rules":[{"name":"set-columns","when":"^sudo pacman(?:\\s|$)","env":{"COLUMNS":"0"}},{"name":"sees-columns","when":{"env":"COLUMNS","matches":"^0$"},"rewrite":{"replace":"^sudo","with":"sudo -E"}}]}"#;
@@ -207,6 +218,7 @@ fn a_condition_sees_a_variable_written_behind_sudo() {
     assert_eq!(result.line, "sudo -E COLUMNS=0 pacman -Syu");
 }
 
+/// It is meant for the one command it stands in front of.
 #[test]
 fn before_enter_off_skips_its_command_and_line_rules_but_not_other_commands() {
     let rules = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}},{"name":"git","when":"^git push(?:\\s|$)","rewrite":{"replace":"--force","with":"--force-with-lease"}},{"name":"whole-line","on":"line","when":"git","warn":"line rule ran","hold":true}]}"#;
@@ -221,6 +233,8 @@ fn before_enter_off_skips_its_command_and_line_rules_but_not_other_commands() {
     assert!(skipped.warnings.is_empty());
 }
 
+/// It was checked when it was typed,
+/// and a second warning would be confusing.
 #[test]
 fn a_command_earlier_than_the_new_line_is_not_checked_again() {
     let rules = rewrite_npm_rules();
@@ -234,6 +248,7 @@ fn a_command_earlier_than_the_new_line_is_not_checked_again() {
     }
 }
 
+/// The shell has the earlier lines already and would not take a change to them.
 #[test]
 fn an_unfinished_bash_or_zsh_command_changes_only_its_new_line() {
     let rules = r#"{"rules":[{"name":"lease","when":"^npm(?:\\s|$)","rewrite":{"replace":"--force","with":"--force-with-lease"}}]}"#;

@@ -104,6 +104,7 @@ fn owner_warn_rule() -> &'static str {
     return r#"{"rules":[{"name":"atop-without-sudo","when":"^atop(?:\\s|$)","warn":"atop needs sudo","hold":true}]}"#;
 }
 
+/// This is the whole agreement between the program and a hook.
 #[test]
 fn check_prints_run_or_hold_then_the_line() {
     let output: Output = common::run_cli(&["check", "--shell=bash"], "echo hi", &[], &[]);
@@ -124,6 +125,7 @@ fn check_prints_run_or_hold_then_the_line() {
     assert!(common::stderr_text(&held).is_empty());
 }
 
+/// A wrong count would make the hook run a piece of a message.
 #[test]
 fn a_message_of_several_lines_is_counted_by_its_lines() {
     let rules = r#"{"rules":[{"name":"long","when":"^atop(?:\\s|$)","warn":"first\nsecond"}]}"#;
@@ -139,6 +141,7 @@ fn a_message_of_several_lines_is_counted_by_its_lines() {
     );
 }
 
+/// The earlier lines are still on the screen.
 #[test]
 fn only_the_newest_line_of_an_unfinished_command_is_shown_as_typed() {
     let rules = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
@@ -154,6 +157,7 @@ fn only_the_newest_line_of_an_unfinished_command_is_shown_as_typed() {
     );
 }
 
+/// A hook for the wrong shell would print errors at every start.
 #[test]
 fn init_prints_a_hook_for_each_shell_and_refuses_another() {
     for shell in ["bash", "zsh", "fish"] {
@@ -170,6 +174,7 @@ fn init_prints_a_hook_for_each_shell_and_refuses_another() {
     assert!(common::stdout_text(&other).is_empty());
 }
 
+/// A line that stays without a word looks like a broken shell.
 #[test]
 fn a_hold_only_rule_says_which_rule_held_the_line() {
     let rules = r#"{"rules":[{"name":"quiet-hold","when":"^atop(?:\\s|$)","hold":true}]}"#;
@@ -185,6 +190,7 @@ fn a_hold_only_rule_says_which_rule_held_the_line() {
     );
 }
 
+/// A pattern built from named strings can only be checked by a person when they see it joined.
 #[test]
 fn explain_prints_matched_rules_joined_patterns_and_actions() {
     let rules = r#"{"strings":{"p":"^npm"},"rules":[{"name":"npm-to-pnpm","when":{"concat":[{ "string": "p" },"(?:\\s|$)"]},"rewrite":{"replace":{"string":"p"},"with":"pnpm"}}]}"#;
@@ -206,6 +212,8 @@ fn explain_prints_matched_rules_joined_patterns_and_actions() {
     assert!(stdout.contains("hold: no"), "{stdout}");
 }
 
+/// A hook takes any code but 0 as "run the line as typed",
+/// so asking for help must not look like a failure and a mistake must.
 #[test]
 fn help_version_and_bad_usage_follow_the_exit_code_rules() {
     let help: Output = common::run_cli(&["--help"], "", &[], &[]);
@@ -229,6 +237,8 @@ fn help_version_and_bad_usage_follow_the_exit_code_rules() {
     assert!(common::stderr_text(&bad_shell).contains("--shell"));
 }
 
+/// The memory lies in a file,
+/// so this holds only if that file is written and read the same way.
 #[test]
 fn a_mistake_is_reported_once_per_shell_and_again_when_its_file_changes() {
     let good = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
@@ -278,6 +288,7 @@ fn a_mistake_is_reported_once_per_shell_and_again_when_its_file_changes() {
     }
 }
 
+/// It is the way out when a rule file does harm.
 #[test]
 fn exported_before_enter_off_turns_the_tool_off() {
     let output: Output = common::run_cli(
@@ -291,6 +302,7 @@ fn exported_before_enter_off_turns_the_tool_off() {
     assert!(common::stderr_text(&output).is_empty());
 }
 
+/// A desktop that answers slowly must not keep the command waiting.
 #[test]
 fn notify_starts_notify_send_without_waiting_for_it() {
     let rules =
@@ -331,6 +343,7 @@ fn notify_starts_notify_send_without_waiting_for_it() {
     assert!(notified.contains("look up"), "{notified}");
 }
 
+/// What is exported in the shell is what the command will see.
 #[test]
 fn a_condition_sees_an_exported_variable() {
     let rules = r#"{"rules":[{"name":"exported","when":{"env":"MY_EXPORT","matches":"^yes$"},"rewrite":{"replace":"^echo","with":"say"}}]}"#;
@@ -353,6 +366,8 @@ fn a_condition_sees_an_exported_variable() {
     assert_eq!(common::stdout_text(&without_export), "run 0\necho hi\n");
 }
 
+/// Without a home there is no rule folder,
+/// and a guess could read the rules of someone else.
 #[test]
 fn missing_home_is_an_operation_failure() {
     let output: Output = std::process::Command::new(env!("CARGO_BIN_EXE_before-enter"))

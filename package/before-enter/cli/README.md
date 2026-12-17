@@ -183,6 +183,24 @@ Exporting it turns the program off for that shell.
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
 
+## What it costs
+
+At every Enter the shell starts this program once,
+and nothing stays running in between.
+Most of the time goes into the shell starting any program at all.
+Measured in alternation on a machine under heavy load,
+a check took this many times as long as the same hook with the smallest program there is,
+with the lowest and the highest round in brackets:
+
+- bash:
+  2.2 (1.0 to 3.5).
+- zsh:
+  2.3 (1.4 to 6.5).
+- fish:
+  1.5 (0.8 to 1.8).
+
+That was a few milliseconds for each Enter.
+
 ## Write a hook
 
 `before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.

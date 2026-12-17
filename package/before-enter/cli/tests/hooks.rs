@@ -147,6 +147,18 @@ fn all_shells() -> [Shell; 3] {
     return [Shell::Bash, Shell::Zsh, Shell::Fish];
 }
 
+/// What:
+/// The shells that have a hook and are installed here.
+/// Why:
+/// A test that leaves a shell out has to say so,
+/// or it would look like one that passed.
+fn installed_shells(case: &str) -> Vec<Shell> {
+    return all_shells()
+        .into_iter()
+        .filter(|shell| return shell_ready(*shell, case))
+        .collect();
+}
+
 /// Returns true and prints the skip reason when a shell is missing.
 fn shell_ready(
     shell: Shell,
@@ -195,12 +207,11 @@ fn wait_for_lines(
     }
 }
 
+/// The hook puts a step between Enter and the command,
+/// and that step must neither swallow a line nor run it again.
 #[test]
 fn a_line_runs_exactly_once() {
-    for shell in all_shells() {
-        if !shell_ready(shell, "a_line_runs_exactly_once") {
-            continue;
-        }
+    for shell in installed_shells("a_line_runs_exactly_once") {
         let extra: Vec<String> = vec![append_function(shell, "counted", "counted.log")];
         let mut session = Session::start(shell, &[], &extra);
         let log_path: PathBuf = session.home().join("counted.log");
@@ -215,13 +226,12 @@ fn a_line_runs_exactly_once() {
     }
 }
 
+/// A hold is worth something only when the command has not run yet,
+/// and it is bearable only when a second Enter is enough.
 #[test]
 fn a_held_line_does_not_run_until_second_enter() {
     let rules = r#"{"rules":[{"name":"hold-counted","when":"^counted(?:\\s|$)","warn":"held line","hold":true}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "a_held_line_does_not_run_until_second_enter") {
-            continue;
-        }
+    for shell in installed_shells("a_held_line_does_not_run_until_second_enter") {
         let extra: Vec<String> = vec![append_function(shell, "counted", "counted.log")];
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let log: PathBuf = session.home().join("counted.log");
@@ -256,13 +266,12 @@ fn a_held_line_does_not_run_until_second_enter() {
     }
 }
 
+/// Nobody can say which change the person wanted,
+/// so they have to look at the line.
 #[test]
 fn a_clash_between_parallel_rules_holds_the_line() {
     let rules = r#"{"rules":[{"parallel":[{"name":"clash-one","when":"^counted(?:\\s|$)","rewrite":{"replace":"^counted","with":"counted-one"}},{"name":"clash-two","when":"^counted(?:\\s|$)","rewrite":{"replace":"^counted","with":"counted-two"}}]}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "a_clash_between_parallel_rules_holds_the_line") {
-            continue;
-        }
+    for shell in installed_shells("a_clash_between_parallel_rules_holds_the_line") {
         let extra: Vec<String> = vec![
             append_function(shell, "counted", "counted.log"),
             append_function(shell, "counted-one", "one.log"),
@@ -293,13 +302,12 @@ fn a_clash_between_parallel_rules_holds_the_line() {
     }
 }
 
+/// If both ran,
+/// a rewrite would make things worse than no rule.
 #[test]
 fn a_rewritten_line_replaces_the_typed_one() {
     let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "a_rewritten_line_replaces_the_typed_one") {
-            continue;
-        }
+    for shell in installed_shells("a_rewritten_line_replaces_the_typed_one") {
         let extra: Vec<String> = vec![
             append_function(shell, "typed", "typed.log"),
             append_function(shell, "rewritten", "rewritten.log"),
@@ -317,16 +325,12 @@ fn a_rewritten_line_replaces_the_typed_one() {
     }
 }
 
+/// The person decides about the new line,
+/// so that is the one that has to be in front of them and the one that runs.
 #[test]
 fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
     let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"},"hold":true}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(
-            shell,
-            "a_held_rewrite_shows_both_lines_and_runs_the_new_one",
-        ) {
-            continue;
-        }
+    for shell in installed_shells("a_held_rewrite_shows_both_lines_and_runs_the_new_one") {
         let extra: Vec<String> = vec![
             append_function(shell, "typed", "typed.log"),
             append_function(shell, "rewritten", "rewritten.log"),
@@ -364,13 +368,11 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
     }
 }
 
+/// A line taken from the history later should be the one that ran.
 #[test]
 fn history_holds_one_copy_of_the_rewritten_line() {
     let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "history_holds_one_copy_of_the_rewritten_line") {
-            continue;
-        }
+    for shell in installed_shells("history_holds_one_copy_of_the_rewritten_line") {
         let extra: Vec<String> = vec![
             append_function(shell, "typed", "typed.log"),
             append_function(shell, "rewritten", "rewritten.log"),
@@ -413,13 +415,11 @@ fn history_holds_one_copy_of_the_rewritten_line() {
     }
 }
 
+/// Most risky commands are typed once and then brought back.
 #[test]
 fn up_arrow_line_is_checked_in_each_shell() {
     let rules = r#"{"rules":[{"name":"origin-to-recalled","when":"^origin(?:\\s|$)","rewrite":{"replace":"^origin","with":"recalled"}}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "up_arrow_line_is_checked_in_each_shell") {
-            continue;
-        }
+    for shell in installed_shells("up_arrow_line_is_checked_in_each_shell") {
         let extra: Vec<String> = vec![
             append_function(shell, "origin", "origin.log"),
             append_function(shell, "recalled", "recalled.log"),
@@ -457,13 +457,12 @@ fn up_arrow_line_is_checked_in_each_shell() {
     }
 }
 
+/// bash and zsh hand such a command over line by line,
+/// and no line may get lost on the way.
 #[test]
 fn an_unfinished_command_is_checked_and_runs() {
     let rules = r#"{"rules":[{"name":"marker-to-touch","when":"^marker(?:\\s|$)","rewrite":{"replace":"^marker","with":"touch touched"}}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "an_unfinished_command_is_checked_and_runs") {
-            continue;
-        }
+    for shell in installed_shells("an_unfinished_command_is_checked_and_runs") {
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &[]);
         let touched: PathBuf = session.home().join("touched");
         match shell {
@@ -486,6 +485,8 @@ fn an_unfinished_command_is_checked_and_runs() {
     }
 }
 
+/// The body is data for a program,
+/// and a rule that changed it would change a file without a word.
 #[test]
 fn a_here_document_body_is_not_checked_and_runs() {
     let rules = r#"{"rules":[{"name":"body-to-touch","when":"^body(?:\\s|$)","rewrite":{"replace":"^body","with":"touch body-touched"}}]}"#;
@@ -509,13 +510,12 @@ fn a_here_document_body_is_not_checked_and_runs() {
     println!("skipping fish here-document case: fish has no here-document syntax");
 }
 
+/// An answer can be a password,
+/// and it is no command.
 #[test]
 fn an_answer_at_a_prompt_is_never_checked() {
     let rules = r#"{"rules":[{"name":"answer-marker","when":"^marker(?:\\s|$)","rewrite":{"replace":"^marker","with":"rewritten-answer"}}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "an_answer_at_a_prompt_is_never_checked") {
-            continue;
-        }
+    for shell in installed_shells("an_answer_at_a_prompt_is_never_checked") {
         let extra: Vec<String> = match shell {
             Shell::Fish => vec![String::from("set -g ASK_PROMPT 'ASK> '")],
             Shell::Bash | Shell::Zsh => vec![String::from("ASK_PROMPT='ASK> '")],
@@ -548,12 +548,11 @@ fn an_answer_at_a_prompt_is_never_checked() {
     }
 }
 
+/// A person who presses Ctrl+C wants the line gone,
+/// also when the program is slow.
 #[test]
 fn ctrl_c_while_a_check_runs_never_runs_the_line() {
-    for shell in all_shells() {
-        if !shell_ready(shell, "ctrl_c_while_a_check_runs_never_runs_the_line") {
-            continue;
-        }
+    for shell in installed_shells("ctrl_c_while_a_check_runs_never_runs_the_line") {
         let mut session = Session::start(shell, &[], &[]);
         let started: PathBuf = session.home().join("check-started");
         let script: String = format!(
@@ -599,12 +598,10 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line() {
     }
 }
 
+/// A typing mistake in a rule must not lock a person out of their shell.
 #[test]
 fn a_broken_rule_file_lets_the_line_run() {
-    for shell in all_shells() {
-        if !shell_ready(shell, "a_broken_rule_file_lets_the_line_run") {
-            continue;
-        }
+    for shell in installed_shells("a_broken_rule_file_lets_the_line_run") {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
         let log: PathBuf = session.home().join("ran.log");
@@ -623,15 +620,11 @@ fn a_broken_rule_file_lets_the_line_run() {
     }
 }
 
+/// After an update the program can be gone for a while,
+/// and the shell has to stay usable without a warning at every Enter.
 #[test]
 fn a_missing_program_is_reported_once_per_session_and_the_line_runs() {
-    for shell in all_shells() {
-        if !shell_ready(
-            shell,
-            "a_missing_program_is_reported_once_per_session_and_the_line_runs",
-        ) {
-            continue;
-        }
+    for shell in installed_shells("a_missing_program_is_reported_once_per_session_and_the_line_runs") {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[], &extra);
         let log: PathBuf = session.home().join("ran.log");
@@ -660,12 +653,10 @@ fn a_missing_program_is_reported_once_per_session_and_the_line_runs() {
     }
 }
 
+/// Whatever goes wrong in the program is not the fault of the line.
 #[test]
 fn a_failing_program_lets_the_line_run() {
-    for shell in all_shells() {
-        if !shell_ready(shell, "a_failing_program_lets_the_line_run") {
-            continue;
-        }
+    for shell in installed_shells("a_failing_program_lets_the_line_run") {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[], &extra);
         let log: PathBuf = session.home().join("ran.log");
@@ -689,15 +680,11 @@ fn a_failing_program_lets_the_line_run() {
     }
 }
 
+/// A person who edits a rule needs to hear about it again,
+/// and one who does not has read it already.
 #[test]
 fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
-    for shell in all_shells() {
-        if !shell_ready(
-            shell,
-            "a_mistake_is_reported_once_per_session_and_again_when_a_file_changes",
-        ) {
-            continue;
-        }
+    for shell in installed_shells("a_mistake_is_reported_once_per_session_and_again_when_a_file_changes") {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
         session.type_line("ran SECRET-TOKEN");
@@ -751,13 +738,11 @@ fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
     }
 }
 
+/// There has to be a way past every rule that does not need an editor.
 #[test]
 fn the_skip_variable_skips_rules() {
     let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
-    for shell in all_shells() {
-        if !shell_ready(shell, "the_skip_variable_skips_rules") {
-            continue;
-        }
+    for shell in installed_shells("the_skip_variable_skips_rules") {
         let extra: Vec<String> = vec![
             append_function(shell, "typed", "skip.log"),
             function_line(
@@ -796,15 +781,11 @@ fn the_skip_variable_skips_rules() {
     }
 }
 
+/// Other tools hang on the same places in the shell,
+/// and loading this one must not switch them off.
 #[test]
 fn existing_prompt_hooks_widgets_and_bindings_still_work() {
-    for shell in all_shells() {
-        if !shell_ready(
-            shell,
-            "existing_prompt_hooks_widgets_and_bindings_still_work",
-        ) {
-            continue;
-        }
+    for shell in installed_shells("existing_prompt_hooks_widgets_and_bindings_still_work") {
         let extra: Vec<String> = match shell {
             Shell::Bash => vec![
                 String::from(
@@ -879,6 +860,8 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
     }
 }
 
+/// Without answers fish waits at its start,
+/// and every other test of it would be slow or fail for the wrong reason.
 #[test]
 fn fish_startup_terminal_questions_are_answered() {
     if !shell_ready(Shell::Fish, "fish_startup_terminal_questions_are_answered") {
