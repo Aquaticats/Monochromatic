@@ -718,7 +718,7 @@ What a reviewer found in the first version of it is in
 - `before-enter info` prints the rule folder,
   how many rules there are,
   and for each rule file its path,
-  its rules and named strings with their lines,
+  how many rules and named strings it has and their names,
   and its mistakes.
   It answers while the folder is missing or the program is switched off,
   because these are reasons why no rule acts.
@@ -730,6 +730,9 @@ What a reviewer found in the first version of it is in
   and explained:
   "By "metadata" I meant the path and whatever users can't find through standard file or ls calls,
   like how many rules are there."
+  Rules are listed without their line numbers:
+  "No line numbers too,
+  that's too magical."
 - It starts once for each submitted line and leaves nothing running.
   What that costs is in the package's `README.md`,
   section "What it costs".

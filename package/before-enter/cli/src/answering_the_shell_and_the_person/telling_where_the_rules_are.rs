@@ -68,9 +68,9 @@ use crate::reading_rule_files::reading_the_rule_folder::load_directory;
 
 /// What:
 /// Everything that was read from the rule files,
-/// with the line of each rule and each named string.
+/// with the file of each rule and each named string.
 /// Why:
-/// The rules that are ready to run no longer know their lines.
+/// The rules that are ready to run no longer know their files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +144,7 @@ pub fn info_text(switched_off: bool) -> Result<String, String> {
     // `clone` makes a full copy.
     // Why:
     // `compile` takes its input apart,
-    // and the lines of the rules are still needed afterwards.
+    // and the file of each rule is still needed afterwards.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -247,9 +247,31 @@ fn counted(
 }
 
 /// What:
+/// Writes a number with its word and then the names.
+/// `&[String]` lends a list of texts;
+/// its sibling `Vec<String>` owns one.
+/// Why:
+/// Rules and named strings are listed in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listed(names: readonly string[], word: string): string
+/// ```
+fn listed(
+    names: &[String],
+    word: &str,
+) -> String {
+    let count: String = counted(names.len(), word);
+    if names.is_empty() {
+        return format!("  {count}\n");
+    }
+    return format!("  {count}: {}\n", names.join(", "));
+}
+
+/// What:
 /// Writes the path of one rule file,
-/// how many rules it has,
-/// and what is in it.
+/// its rules,
+/// its named strings and its mistakes.
 /// Why:
 /// The files come in the order in which their rules apply.
 /// The path stands on a line of its own,
@@ -264,22 +286,13 @@ fn file_text(
     program: &CompiledProgram,
     file_index: usize,
 ) -> String {
-    let mut rule_count: usize = 0;
-    let mut entries: String = String::new();
-    for definition in &parsed.strings {
-        if definition.place.file == file_index {
-            entries.push_str(&format!(
-                "  string {} on line {}\n",
-                definition.name, definition.name_place.line
-            ));
-        }
-    }
+    let mut rules: Vec<String> = Vec::new();
     // What:
     // `iter` goes through a list without taking it apart,
     // and `zip` goes through a second one in step with it.
     // Why:
     // A rule has the same position in both lists:
-    // one knows its line,
+    // one knows its file,
     // and the other whether it is off.
     //
     // In TS you'd write (pseudocode):
@@ -291,7 +304,6 @@ fn file_text(
         if written.place.file != file_index {
             continue;
         }
-        rule_count += 1;
         // What:
         // `match` looks into the `Option`:
         // `Some((name, _))` is a name with its place,
@@ -299,37 +311,43 @@ fn file_text(
         // and `None` is a rule without a name.
         // Why:
         // A rule without a name is off,
-        // and a person can still find it by its line.
+        // and leaving it out would make the count wrong.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const name = written.name?.[0] ?? 'without a name';
+        // const name = written.name?.[0] ?? 'one without a name';
         // ```
         let name: &str = match &written.name {
             Some((name, _)) => name,
-            None => "without a name",
+            None => "one without a name",
         };
         let off: &str = if ready.enabled {
             ""
         } else {
-            ", off because of a mistake"
+            " (off because of a mistake)"
         };
-        entries.push_str(&format!(
-            "  rule {name} on line {}{off}\n",
-            written.place.line
-        ));
+        rules.push(format!("{name}{off}"));
+    }
+    let mut strings: Vec<String> = Vec::new();
+    for definition in &parsed.strings {
+        if definition.place.file == file_index {
+            // The list of everything that was read keeps its name,
+            // so this one gets a copy.
+            strings.push(definition.name.clone());
+        }
+    }
+    let path: String = parsed.metas[file_index].path.display().to_string();
+    let mut text: String = format!("\n{path}\n{}", listed(&rules, "rule"));
+    if !strings.is_empty() {
+        text.push_str(&listed(&strings, "named string"));
     }
     for mistake in &program.mistakes {
         if mistake.place.file == file_index {
-            entries.push_str(&format!(
+            text.push_str(&format!(
                 "  mistake: {}\n",
                 format_mistake(program, mistake)
             ));
         }
     }
-    return format!(
-        "\n{}\n  {}\n{entries}",
-        parsed.metas[file_index].path.display(),
-        counted(rule_count, "rule")
-    );
+    return text;
 }

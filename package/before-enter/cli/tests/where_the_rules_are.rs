@@ -56,7 +56,7 @@ const TWO_RULES: &str = r#"{
   ],
 }"#;
 
-/// Someone who wants to change a rule needs its file and its line,
+/// Someone who wants to change a rule needs its file,
 /// and the order says which rule acts first.
 #[test]
 fn every_rule_file_is_listed_with_its_path_and_what_is_in_it() {
@@ -77,42 +77,15 @@ fn every_rule_file_is_listed_with_its_path_and_what_is_in_it() {
     let second: String = format!("\n{}\n", rules.join("b.jsonc").display());
     let (_, from_first) = text.split_once(&first).expect("a.jsonc is listed");
     let (about_first, about_second) = from_first.split_once(&second).expect("b.jsonc is next");
-    assert!(about_first.starts_with("  1 rule\n"), "{text}");
     assert!(
-        about_first.contains("  rule without a name on line 1, off because of a mistake\n"),
-        "{text}"
-    );
-    assert!(about_first.contains("  mistake: "), "{text}");
-    assert!(about_second.starts_with("  2 rules\n"), "{text}");
-    let line_of = |words: &str| -> usize {
-        return TWO_RULES
-            .lines()
-            .position(|line| return line.contains(words))
-            .expect("the words are in the file")
-            + 1;
-    };
-    let end: usize = line_of("\"end\"");
-    let works: usize = line_of("\"works\"");
-    let broken: usize = line_of("\"broken\"");
-    assert!(
-        about_second.contains(&format!("  string end on line {end}\n")),
+        about_first
+            .starts_with("  1 rule: one without a name (off because of a mistake)\n  mistake: "),
         "{text}"
     );
     assert!(
-        about_second.contains(&format!("  rule works on line {works}\n")),
-        "{text}"
-    );
-    assert!(
-        about_second.contains(&format!(
-            "  rule broken on line {broken}, off because of a mistake\n"
-        )),
-        "{text}"
-    );
-    assert!(
-        about_second.contains(&format!(
-            "  mistake: {}:{broken}:",
-            rules.join("b.jsonc").display()
-        )),
+        about_second.starts_with(
+            "  2 rules: works, broken (off because of a mistake)\n  1 named string: end\n  mistake: "
+        ),
         "{text}"
     );
 }
@@ -126,7 +99,7 @@ fn a_file_that_cannot_be_used_is_listed_with_its_mistake() {
     assert_eq!(output.status.code(), Some(0));
     let text: String = common::stdout_text(&output);
     let path: String = rules.join("broken.jsonc").display().to_string();
-    assert!(text.contains(&format!("\n{path}\n")), "{text}");
+    assert!(text.contains(&format!("\n{path}\n  0 rules\n")), "{text}");
     assert!(text.contains(&format!("  mistake: {path}:")), "{text}");
 }
 
@@ -212,7 +185,7 @@ fn being_switched_off_is_said_and_the_rules_are_still_listed() {
         let text: String = common::stdout_text(&output);
         assert_eq!(text.contains("switched off"), is_off, "{text}");
         assert!(text.contains("\n1 rule in 1 file\n"), "{text}");
-        assert!(text.contains("  rule works on line 1\n"), "{text}");
+        assert!(text.contains("  1 rule: works\n"), "{text}");
     }
 }
 
