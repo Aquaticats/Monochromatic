@@ -11,7 +11,10 @@ The rest of the replacement,
 the Mise removal itself,
 has no code yet.
 
-Correction 2026-12-17:
+Correction 2026-12-17,
+unapproved and non-final,
+written by a Pi run from the tracked tree and the installed Mise,
+not yet reviewed by the owner:
 the paragraphs below still name the original MPM and TypeScript file-enforcer design;
 the current state differs in four ways.
 CI has been Mise-free since 2026-10-25 ([`mise-free-ci.md`](../decision/mise-free-ci.md)).
