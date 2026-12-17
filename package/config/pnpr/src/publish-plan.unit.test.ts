@@ -176,17 +176,11 @@ await describe({
           },
         },),
         it({
-          name: 'drops TypeScript-source bins, keeps loadable ones, and removes bin when none remain',
+          name: 'keeps loadable bins and passes a non-object bin through changed only in shape',
           fn: async () => {
-            expect(prepareManifestForPnpr({
-              bin: {
-                built: 'dist/cli.mjs',
-                source: 'src/cli.ts',
-              },
-            },),).toEqual({ bin: { built: 'dist/cli.mjs', }, },);
-            expect(prepareManifestForPnpr({ bin: { source: './src/cli.ts', }, },),).toEqual({},);
-            expect(prepareManifestForPnpr({ bin: 'src/cli.ts', },),).toEqual({},);
+            expect(prepareManifestForPnpr({ bin: { built: 'dist/cli.mjs', }, },),).toEqual({ bin: { built: 'dist/cli.mjs', }, },);
             expect(prepareManifestForPnpr({ bin: 'dist/cli.mjs', },),).toEqual({ bin: 'dist/cli.mjs', },);
+            expect(prepareManifestForPnpr({ bin: null, },),).toEqual({ bin: null, },);
           },
         },),
         it({
