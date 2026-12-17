@@ -21,6 +21,7 @@ import { boundsOf, } from './music-player-alpine-action-podman.ts';
 import {
   runInOrder,
   rustcHost,
+  wordsOf,
 } from './music-player-release-action-support.ts';
 
 /**
@@ -104,7 +105,7 @@ export async function checkAlpineToolchainHost(): Promise<void> {
       '--rm',
       `--memory=${bounds.memory}`,
       `--cpus=${bounds.cpus}`,
-      ...bounds.extra,
+      ...wordsOf(requiredEnvironment('CONTAINER_EXTRA_OPTIONS',),),
       'music-player-alpine-build',
       'rustc',
       '--version',
@@ -159,7 +160,7 @@ export async function readAlpineToolchainKey(): Promise<void> {
       '--rm',
       `--memory=${bounds.memory}`,
       `--cpus=${bounds.cpus}`,
-      ...bounds.extra,
+      ...wordsOf(requiredEnvironment('CONTAINER_EXTRA_OPTIONS',),),
       'music-player-alpine-build',
       'rustc',
       '--version',
@@ -195,7 +196,7 @@ export async function readAlpineToolchainKey(): Promise<void> {
       '--rm',
       `--memory=${bounds.memory}`,
       `--cpus=${bounds.cpus}`,
-      ...bounds.extra,
+      ...wordsOf(requiredEnvironment('CONTAINER_EXTRA_OPTIONS',),),
       'music-player-alpine-build',
       'apk',
       'info',

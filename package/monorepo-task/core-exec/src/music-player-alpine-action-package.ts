@@ -124,10 +124,6 @@ export async function packageAlpineTarball(): Promise<void> {
    */
   const notices = requiredEnvironment('NOTICES',);
   /**
-   Extra container options as the shell's unquoted variable gives them.
-   */
-  const extra = wordsOf(requiredEnvironment('CONTAINER_EXTRA_OPTIONS',),);
-  /**
    The archive's top folder name, without `.tar.gz`.
    */
   const stageName = `music-player-${version}-linux-musl-${arch}`;
@@ -208,7 +204,7 @@ export async function packageAlpineTarball(): Promise<void> {
       '--rm',
       '--memory=1g',
       '--cpus=1',
-      ...extra,
+      ...wordsOf(requiredEnvironment('CONTAINER_EXTRA_OPTIONS',),),
       'music-player-alpine-runtime',
       'cat',
       '/etc/alpine-release',
