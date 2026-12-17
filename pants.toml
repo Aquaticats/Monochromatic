@@ -3,8 +3,9 @@
 [GLOBAL]
 pants_version = "2.33.2"
 backend_packages = ["pants.backend.experimental.adhoc"]
-pants_ignore = [".*/", "node_modules/", "dist/", "target/", "package-deprecated/", "package-paused/", ".pants.d/"]
+pants_ignore = [".*/", "node_modules/", "target/", "package-deprecated/", "package-paused/", ".pants.d/"]
 local_cache = true
+pants_ignore_use_gitignore = false
 # The pilot measured an idle daemon at 143 to 147 MiB PSS (160.6 MiB PSS on Beam) and the full graph `list ::`
 # at about 205 MiB RSS; 256 MiB worked cold and warm there, while 248 MiB and below restarted the scheduler.
 pantsd_max_memory_usage = "256MiB"

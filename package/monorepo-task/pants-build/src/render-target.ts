@@ -9,6 +9,9 @@
 /* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
 
 import {
+  relativeDir,
+} from './workdir.ts';
+import {
   binaryTargetName,
   resolveAddress,
   targetName,
@@ -143,6 +146,481 @@ function planForAddress({
 //region Package rendering
 
 /**
+ Normalize a Pants workdir and package path into one repository-relative path.
+
+ @param packagePath - repository-relative package path
+
+ @param workdir - Pants workdir from the plan
+
+ @returns repository-relative directory, empty for the repository root
+ */
+function workdirRepoPath({
+  packagePath,
+  workdir,
+}: {
+  readonly packagePath: string;
+  readonly workdir: string;
+},): string {
+  if ((workdir === '') || (workdir === '.')) {
+    return packagePath;
+  }
+  if (workdir === '/') {
+    return '';
+  }
+  if (workdir.startsWith('/',)) {
+    return workdir.slice(1,);
+  }
+  if (packagePath === '') {
+    return workdir;
+  }
+  return `${packagePath}/${workdir}`;
+}
+
+/**
+ Characters accepted in a Pants target name.
+
+ The first allowed characters come first; every other character becomes an underscore.
+ */
+const ALLOWED_TARGET_NAME_CHARACTERS = '_-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+/**
+ Check whether one character can appear in a Pants target name.
+
+ @param character - one Unicode code point
+
+ @returns true when the character is allowed
+ */
+function isAllowedTargetNameCharacter(character: string,): boolean {
+  return ALLOWED_TARGET_NAME_CHARACTERS.includes(character,);
+}
+
+/**
+ Name the root target carrying one package's workspace dependency sources.
+
+ @param packagePath - repository-relative package path
+
+ @returns Pants target name
+ */
+export function workspaceSourcesTargetName(packagePath: string,): string {
+  /**
+   Sanitized package path.
+   */
+  const name = Array.from(
+    packagePath,
+    function replaceCharacter(character: string,) {
+      return isAllowedTargetNameCharacter(character,) ? character : '_';
+    },
+  )
+    .join('');
+
+  return `workspace_sources_${name}`;
+}
+
+/**
+ Whether a task writes package build outputs into the checkout.
+
+ @param task - owning mise task
+
+ @param plan - planned target
+
+ @returns true for build targets and commands with declared outputs
+ */
+function isBuildTask({
+  task,
+  plan,
+}: {
+  readonly task: TaskDefinition;
+  readonly plan: TaskPlan;
+},): boolean {
+  if (plan.outputs
+    .length
+    > 0) {
+    return true;
+  }
+  return (task.name === 'build')
+    || (task.name
+      .startsWith('build:',));
+}
+
+/**
+ Explain why a task needs the checkout rather than a sandbox, or return
+ undefined when it can run in the sandbox.
+
+ @param task - owning mise task
+
+ @param plan - planned target
+
+ @param packagePath - repository-relative package path
+
+ @param repo - repository task index
+
+ @returns reason sentence, or undefined for a sandboxable task
+ */
+function workspaceReasonFor({
+  task,
+  plan,
+  packagePath,
+  repo,
+}: {
+  readonly task: TaskDefinition;
+  readonly plan: TaskPlan;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): string | undefined {
+  if (plan.writer) {
+    return 'formats or generates files in the checkout, so it is never cached or replayed';
+  }
+  if (packagePath === '') {
+    return 'root task runs in the checkout';
+  }
+  if (plan.kind === 'unsupported') {
+    return 'unsupported target throws in the workspace so its failure is visible';
+  }
+  /**
+   Package metadata for the current package.
+   */
+  const info = repo.packageInfo
+    ?.get(packagePath,);
+  if (info?.hasCargo === true) {
+    return 'Cargo reads and writes its target folder and records it in the checkout';
+  }
+  if (isBuildTask({
+    task,
+    plan,
+  },)) {
+    return 'writes build outputs into the checkout where people and later tasks read them';
+  }
+  return undefined;
+}
+
+/**
+ List workspace-invalidation globs for one workspace task: the package files,
+ workspace dependency files and root configuration files it can read.
+
+ @returns globs relative to the package BUILD directory
+ */
+function invalidationSourcesFor({
+  packagePath,
+  repo,
+}: {
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): string[] {
+  if (packagePath === '') {
+    return [];
+  }
+  /**
+   Package metadata for the current package.
+   */
+  const info = repo.packageInfo
+    ?.get(packagePath,);
+  /**
+   Collected values in output order.
+   */
+  const out = new Set<string>(info?.entries ?? ['**/*',]);
+  for (const extra of repo.sandbox
+    ?.extras
+    ?? []) {
+    out.add(relativeDir({
+      from: packagePath,
+      to: extra,
+    },),);
+  }
+  for (const dependency of info?.workspaceDeps ?? []) {
+    /**
+     Value of dependencyInfo.
+     */
+    const dependencyInfo = repo.packageInfo
+      ?.get(dependency,);
+    for (const entry of dependencyInfo?.entries ?? ['**/*',]) {
+      /**
+       Value of prefix.
+       */
+      const prefix = relativeDir({
+        from: packagePath,
+        to: dependency,
+      },);
+      out.add(prefix === '.' ? entry : `${prefix}/${entry}`,);
+    }
+  }
+  return [...out];
+}
+
+/**
+ Add sandbox input targets to a target's dependencies.
+
+ @param base - existing dependencies
+
+ @param packagePath - repository-relative package path
+
+ @param repo - repository task index
+
+ @param hasBuildOutputs - whether the package BUILD declares build_outputs
+
+ @returns dependency addresses including sandbox inputs
+ */
+function withSandboxDependencies({
+  base,
+  packagePath,
+  repo,
+  hasBuildOutputs,
+}: {
+  readonly base: readonly string[];
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+  readonly hasBuildOutputs: boolean;
+},): string[] {
+  /**
+   Dependency addresses including sandbox inputs.
+   */
+  const deps = [...base];
+  if (hasBuildOutputs && (!deps.includes(':build_outputs',))) {
+    deps.push(':build_outputs',);
+  }
+  /**
+   Loop binding for the surrounding operation.
+   */
+  const {sandbox} = repo;
+  if (sandbox?.enabled !== true) {
+    return deps;
+  }
+  for (const address of [
+    sandbox.hasManifest ? '//:sandbox_deps_manifest' : null,
+    sandbox.hasSetup ? '//:sandbox_setup' : null,
+    sandbox.extras
+      .length
+      > 0 ? '//:sandbox_root_inputs' : null,
+    '//:sandbox_tools',
+  ]) {
+    if ((address !== null) && (!deps.includes(address,))) {
+      deps.push(address,);
+    }
+  }
+  /**
+   Package metadata for the current package.
+   */
+  const info = repo.packageInfo
+    ?.get(packagePath,);
+  if ((info?.workspaceDeps
+    .length
+    ?? 0) > 0) {
+    /**
+     Pants target address assembled for this entry.
+     */
+    const address = `//:${workspaceSourcesTargetName(packagePath,)}`;
+    if (!deps.includes(address,)) {
+      deps.push(address,);
+    }
+  }
+  return deps;
+}
+
+/**
+ Wrap a sandboxed command through the node_modules setup script.
+
+ @param command - executable name
+
+ @param args - arguments after the executable
+
+ @param workdir - Pants workdir
+
+ @param packagePath - repository-relative package path
+
+ @param repo - repository task index
+
+ @returns wrapper argv for the node runnable
+ */
+function sandboxCommand({
+  command,
+  args,
+  workdir,
+  packagePath,
+  repo,
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly workdir: string;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): string[] {
+  /**
+   Loop binding for the surrounding operation.
+   */
+  const {sandbox} = repo;
+  /**
+   Package metadata for the current package.
+   */
+  const info = repo.packageInfo
+    ?.get(packagePath,);
+  if ((sandbox?.enabled !== true) || (!sandbox.hasSetup)
+    || (info?.hasPackageJson !== true)) {
+    return command === 'node' ? [...args] : [
+      command,
+      ...args
+    ];
+  }
+  /**
+   Value of from.
+   */
+  const from = workdirRepoPath({
+    packagePath,
+    workdir,
+  },);
+  /**
+   Value of setupRelative.
+   */
+  const setupRelative = relativeDir({
+    from,
+    to: sandbox.setupPath,
+  },);
+  return [
+    setupRelative,
+    '--',
+    command,
+    ...args,
+  ];
+}
+
+
+/**
+ Check whether a sandboxed task depends on its package build target.
+
+ @param isSandbox - whether the task runs in a sandbox
+
+ @param packagePath - repository-relative package path
+
+ @param task - owning mise task
+
+ @param buildPlan - package build plan, when present
+
+ @returns true when dependencies must include the package build
+ */
+function needsBuildDependency({
+  isSandbox,
+  packagePath,
+  task,
+  buildPlan,
+}: {
+  readonly isSandbox: boolean;
+  readonly packagePath: string;
+  readonly task: TaskDefinition;
+  readonly buildPlan: TaskPlan | undefined;
+},): boolean {
+  if (!isSandbox) {
+    return false;
+  }
+  if (packagePath === '') {
+    return false;
+  }
+  if ((task.name === 'build')
+    || (task.name
+      .startsWith('build:',))) {
+    return false;
+  }
+  if (buildPlan === undefined) {
+    return false;
+  }
+  return buildPlan.kind !== 'unsupported';
+}
+
+/**
+ Render one target's permission to read the workspace and write the checkout.
+
+ @param plan - planned target
+
+ @param packagePath - repository-relative package path
+
+ @param repo - repository task index
+
+ @param task - owning task
+
+ @returns environment choice and workspace invalidation globs
+ */
+function environmentFor({
+  plan,
+  packagePath,
+  repo,
+  task,
+}: {
+  readonly plan: TaskPlan;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+  readonly task: TaskDefinition;
+},): {
+  readonly workspace: boolean;
+  readonly reason?: string;
+  readonly cacheScope: string;
+  readonly workspaceInvalidation: readonly string[];
+} {
+  /**
+   Value of reason.
+   */
+  const reason = workspaceReasonFor({
+    task,
+    plan,
+    packagePath,
+    repo,
+  },);
+  if (reason !== undefined) {
+    /**
+     Loop binding for the surrounding operation.
+     */
+    const {writer} = plan;
+    return {
+      workspace: true,
+      reason,
+      cacheScope: writer ? 'session' : (packagePath === '' ? 'session' : 'success'),
+      workspaceInvalidation: writer || (packagePath === '') ? [] : invalidationSourcesFor({
+        packagePath,
+        repo,
+      },),
+    };
+  }
+  return {
+    workspace: false,
+    cacheScope: 'success',
+    workspaceInvalidation: [],
+  };
+}
+
+/**
+ Resolve an inline sequence step's own plan.
+
+ @param address - step address
+
+ @param plansByName - local task plans
+
+ @param fallback - owning plan
+
+ @returns inline plan or fallback
+ */
+function stepPlanFor({
+  address,
+  plansByName,
+  fallback,
+}: {
+  readonly address: string | undefined;
+  readonly plansByName: ReadonlyMap<string, TaskPlan>;
+  readonly fallback: TaskPlan;
+},): TaskPlan {
+  if ((address !== undefined) && address.startsWith(':',)) {
+    /**
+     Value of inline.
+     */
+    const inline = planForAddress({
+      name: address.slice(1,),
+      plans: plansByName,
+    },);
+    if (inline !== undefined) {
+      return inline;
+    }
+  }
+  return fallback;
+}
+
+//region Package rendering
+
+/**
  Emit one package target from its plan.
 
  @param task - owning task
@@ -151,7 +629,7 @@ function planForAddress({
 
  @param packagePath - repository-relative package path
 
- @param workspaceForNode - whether every task of this package runs in the workspace
+  @param hasBuildOutputs - whether the package BUILD declares build_outputs
 
  @param repo - repository task index
 
@@ -165,7 +643,7 @@ export function renderTarget({
   task,
   plan,
   packagePath,
-  workspaceForNode,
+  hasBuildOutputs,
   repo,
   plansByName,
   notices,
@@ -173,52 +651,81 @@ export function renderTarget({
   readonly task: TaskDefinition;
   readonly plan: TaskPlan;
   readonly packagePath: string;
-  readonly workspaceForNode: boolean;
+  readonly hasBuildOutputs: boolean;
   readonly repo: RepositoryTasks;
   readonly plansByName: ReadonlyMap<string, TaskPlan>;
   readonly notices: string[];
 },): string {
   /**
-   Name value computed for this task.
+   Value of name.
    */
   const name = targetName(task.name,);
   /**
-   Comment value computed for this task.
+   Value of comment.
    */
   const comment = taskComment({
     task,
     packagePath,
   },);
   /**
-   SourceDeps value computed for this task.
+   Value of sourceDeps.
    */
   const sourceDeps = packagePath === '' ? [] : [':sources',];
   /**
-   BaseDeps value computed for this task.
+   Value of baseDeps.
    */
   const baseDeps = [
     ...sourceDeps,
     '//:gitignore',
   ];
   /**
-   Workspace value computed for this task.
+   Value of environment.
    */
-  const workspace = (packagePath === '') || workspaceForNode
-    || plan.writer;
+  const environment = environmentFor({
+    plan,
+    packagePath,
+    repo,
+    task,
+  },);
   /**
-   Environment value computed for this task.
+   Value of isSandbox.
    */
-  const environment = workspace ? 'workspace' : undefined;
+  const isSandbox = !environment.workspace;
   /**
-   CacheScope value computed for this task.
-   */
-  const cacheScope = workspace ? 'session' : 'success';
-  /**
-   ExtraEnv value computed for this task.
+   Value of extraEnv.
    */
   const extraEnv = envList(plan.extraEnv,);
   /**
-   Depends value computed for this task.
+   Package build target that must produce dist before sandboxed lint and tests.
+   */
+  /**
+   Build plan of the owning package, when it has one.
+   */
+  const buildPlan = plansByName.get('build',);
+  /**
+   Whether this sandboxed task must wait for the package build outputs.
+   */
+  const needsBuild = needsBuildDependency({
+    isSandbox,
+    packagePath,
+    task,
+    buildPlan,
+  },);
+  /**
+   Package build target address to add to dependencies, when needed.
+   */
+  const buildDep = needsBuild ? ':build' : undefined;
+  /**
+   Base dependencies for sandboxed targets.
+   */
+  const sandboxDeps = buildDep === undefined
+    ? baseDeps
+    : [
+      ...baseDeps,
+      buildDep,
+    ];
+  /**
+   Value of depends.
    */
   const depends = dependsOf({
     task,
@@ -227,14 +734,21 @@ export function renderTarget({
   for (const unknown of depends.unknown) {
     notices.push(`task ${packagePath === '' ? '//' : `//${packagePath}`}:${task.name}: depends on unknown task ${unknown}, which Pants cannot follow`,);
   }
+  /**
+   Value of workspaceHeader.
+   */
+  const workspaceHeader = environment.reason === undefined
+    ? []
+    : [`# Workspace: ${environment.reason}`];
   if (plan.kind === 'unsupported') {
     notices.push(`task ${packagePath === '' ? '//' : `//${packagePath}`}:${task.name}: ${plan.reason ?? 'unsupported'}`,);
     /**
-     Message value computed for this task.
+     Value of message.
      */
     const message = `task ${packagePath === '' ? `//:${task.name}` : `//${packagePath}:${task.name}`} cannot run under Pants: ${plan.reason ?? 'unsupported'}`;
     return [
       comment,
+      ...workspaceHeader,
       `# Unsupported: ${plan.reason ?? 'unsupported'}`,
       adhocBlock({
         name,
@@ -258,11 +772,11 @@ export function renderTarget({
   }
   if (plan.kind === 'fanout') {
     /**
-     Children value computed for this task.
+     Value of children.
      */
     const children = (plan.children ?? []).map(function childAddress(child: string,) {
       /**
-       Address value computed for this task.
+       Pants target address assembled for this entry.
        */
       const address = resolveAddress({
         reference: child,
@@ -271,8 +785,28 @@ export function renderTarget({
       },);
       return address ?? `:${targetName(child,)}`;
     },);
+    /**
+     Dependency addresses including sandbox inputs.
+     */
+    const deps = isSandbox
+      ? withSandboxDependencies({
+        base: [
+          ...sandboxDeps,
+          ...depends.addresses,
+          ...children,
+        ],
+        packagePath,
+        repo,
+        hasBuildOutputs,
+      },)
+      : [
+        ...baseDeps,
+        ...depends.addresses,
+        ...children,
+      ];
     return [
       comment,
+      ...workspaceHeader,
       adhocBlock({
         name,
         runnable: '//:node',
@@ -280,77 +814,95 @@ export function renderTarget({
           '-e',
           '',
         ],
-        dependencies: [
-          ...baseDeps,
-          ...depends.addresses,
-          ...children,
-        ],
+        dependencies: deps,
         workdir: plan.workdir,
-        environment,
-        cacheScope,
+        environment: environment.workspace ? 'workspace' : undefined,
+        cacheScope: environment.cacheScope,
         extraEnv,
         timeout: plan.timeout,
         outputs: [],
+        workspaceInvalidation: environment.workspaceInvalidation,
       },),
     ].join('\n',);
   }
   if (plan.kind === 'sequence') {
     /**
-     Parts value computed for this task.
+     Value of parts.
      */
-    const parts: string[] = [comment,];
+    const parts: string[] = [
+      comment,
+      ...workspaceHeader,
+    ];
     /**
-     Previous value computed for this task.
+     Value of previous.
      */
     let previous: string | null = null;
     /**
-     First value computed for this task.
+     Value of first.
      */
     let first = true;
     for (const [index, step,] of (plan.steps ?? []).entries()) {
       /**
-       StepName value computed for this task.
+       Value of stepName.
        */
       const stepName = `_${name}_step_${String(index,)}`;
       /**
-       Ordered value computed for this task.
+       Value of ordered.
        */
       const ordered = previous === null ? [] : [`:${previous}`,];
       /**
-       StepBase value computed for this task.
+       Value of stepBase.
        */
       const stepBase = first ? depends.addresses : [];
       first = false;
       if ((step.kind === 'argv') || (step.kind === 'node-inline')) {
         /**
-         Argv value computed for this task.
+         Argument list for the step command.
          */
         const argv = step.argv ?? [];
         /**
-         Runnable value computed for this task.
+         Value of stepCommand.
          */
-        const runnable = step.kind === 'node-inline'
-          ? '//:node'
-          : `//:${binaryTargetName(argv[0] ?? '',)}`;
+        const stepCommand = step.kind === 'node-inline' ? 'node' : (argv[0] ?? 'node');
         /**
-         Args value computed for this task.
+         Value of stepRawArgs.
          */
-        const args = step.kind === 'node-inline' ? argv : argv.slice(1,);
+        const stepRawArgs = step.kind === 'node-inline' ? argv : argv.slice(1,);
+        /**
+         Value of stepWrapped.
+         */
+        const stepWrapped = environment.workspace
+          ? stepRawArgs
+          : sandboxCommand({
+            command: stepCommand,
+            args: stepRawArgs,
+            workdir: plan.workdir,
+            packagePath,
+            repo,
+          },);
         parts.push(adhocBlock({
           name: stepName,
-          runnable,
-          args,
-          dependencies: [
-            ...baseDeps,
-            ...stepBase,
-            ...ordered,
-          ],
+          runnable: environment.workspace && (step.kind === 'argv')
+            ? `//:${binaryTargetName(stepCommand,)}`
+            : '//:node',
+          args: stepWrapped,
+          dependencies: withSandboxDependencies({
+            base: [
+              ...sandboxDeps,
+              ...stepBase,
+              ...ordered,
+            ],
+            packagePath,
+            repo,
+            hasBuildOutputs,
+          },),
           workdir: plan.workdir,
-          environment,
-          cacheScope,
+          environment: environment.workspace ? 'workspace' : undefined,
+          cacheScope: environment.cacheScope,
           extraEnv,
           timeout: plan.timeout,
-          outputs: [],
+          outputs: environment.workspace ? [] : plan.outputs,
+          workspaceInvalidation: environment.workspaceInvalidation,
         },),);
       }
       else if (step.kind === 'fanout') {
@@ -368,8 +920,8 @@ export function renderTarget({
             ...addressesOfStep(step,),
           ],
           workdir: plan.workdir,
-          environment,
-          cacheScope,
+          environment: environment.workspace ? 'workspace' : undefined,
+          cacheScope: environment.cacheScope,
           extraEnv,
           timeout: plan.timeout,
           outputs: [],
@@ -377,11 +929,11 @@ export function renderTarget({
       }
       else {
         /**
-         Address value computed for this task.
+         Pants target address assembled for this entry.
          */
         const address = step.address ?? '';
         /**
-         InlinePlan value computed for this task.
+         Value of inlinePlan.
          */
         const inlinePlan = address.startsWith(':',)
           ? planForAddress({
@@ -391,36 +943,65 @@ export function renderTarget({
           : undefined;
         if ((inlinePlan !== undefined) && ((inlinePlan.kind === 'argv') || (inlinePlan.kind === 'node-inline'))) {
           /**
-           Argv value computed for this task.
+           Argument list for the step command.
            */
           const argv = inlinePlan.kind === 'argv' ? inlinePlan.argv ?? [] : inlinePlan.args ?? [];
           /**
-           Runnable value computed for this task.
+           Value of stepEnvironment.
            */
-          const runnable = inlinePlan.kind === 'node-inline'
-            ? '//:node'
-            : `//:${binaryTargetName(argv[0] ?? '',)}`;
+          const stepEnvironment = environmentFor({
+            plan: inlinePlan,
+            packagePath,
+            repo,
+            task,
+          },);
           /**
-           Args value computed for this task.
+           Value of command.
            */
-          const args = inlinePlan.kind === 'node-inline' ? argv : argv.slice(1,);
+          const command = inlinePlan.kind === 'node-inline'
+            ? 'node'
+            : (argv[0] ?? 'node');
+          /**
+           Value of rawArgs.
+           */
+          const rawArgs = inlinePlan.kind === 'node-inline'
+            ? argv
+            : argv.slice(1,);
+          /**
+           Value of wrapped.
+           */
+          const wrapped = stepEnvironment.workspace
+            ? rawArgs
+            : sandboxCommand({
+              command,
+              args: rawArgs,
+              workdir: inlinePlan.workdir,
+              packagePath,
+              repo,
+            },);
           parts.push(adhocBlock({
             name: stepName,
-            runnable,
-            args,
-            dependencies: [
-              ...baseDeps,
-              ...stepBase,
-              ...ordered,
-            ],
+            runnable: stepEnvironment.workspace && (inlinePlan.kind === 'argv')
+              ? `//:${binaryTargetName(argv[0] ?? '',)}`
+              : '//:node',
+            args: wrapped,
+            dependencies: withSandboxDependencies({
+              base: [
+                ...sandboxDeps,
+                ...stepBase,
+                ...ordered,
+              ],
+              packagePath,
+              repo,
+              hasBuildOutputs,
+            },),
             workdir: inlinePlan.workdir,
-            environment: ((packagePath === '') || workspaceForNode
-              || inlinePlan.writer) ? 'workspace' : undefined,
-            cacheScope: ((packagePath === '') || workspaceForNode
-              || inlinePlan.writer) ? 'session' : 'success',
+            environment: stepEnvironment.workspace ? 'workspace' : undefined,
+            cacheScope: stepEnvironment.cacheScope,
             extraEnv: envList(inlinePlan.extraEnv,),
             timeout: inlinePlan.timeout,
-            outputs: inlinePlan.outputs,
+            outputs: [],
+            workspaceInvalidation: stepEnvironment.workspaceInvalidation,
           },),);
         }
         else {
@@ -438,8 +1019,8 @@ export function renderTarget({
               ...(address === '' ? [] : [address,]),
             ],
             workdir: plan.workdir,
-            environment,
-            cacheScope,
+            environment: environment.workspace ? 'workspace' : undefined,
+            cacheScope: environment.cacheScope,
             extraEnv,
             timeout: plan.timeout,
             outputs: [],
@@ -448,6 +1029,25 @@ export function renderTarget({
       }
       previous = stepName;
     }
+    /**
+     Dependency addresses including sandbox inputs.
+     */
+    const deps = isSandbox
+      ? withSandboxDependencies({
+        base: [
+          ...sandboxDeps,
+          ...depends.addresses,
+          ...(previous === null ? [] : [`:${previous}`,]),
+        ],
+        packagePath,
+        repo,
+        hasBuildOutputs,
+      },)
+      : [
+        ...baseDeps,
+        ...depends.addresses,
+        ...(previous === null ? [] : [`:${previous}`,]),
+      ];
     parts.push(adhocBlock({
       name,
       runnable: '//:node',
@@ -455,71 +1055,79 @@ export function renderTarget({
         '-e',
         '',
       ],
-      dependencies: [
-        ...baseDeps,
-        ...depends.addresses,
-        ...(previous === null ? [] : [`:${previous}`,]),
-      ],
+      dependencies: deps,
       workdir: plan.workdir,
-      environment,
-      cacheScope,
+      environment: environment.workspace ? 'workspace' : undefined,
+      cacheScope: environment.cacheScope,
       extraEnv,
       timeout: plan.timeout,
       outputs: [],
+      workspaceInvalidation: environment.workspaceInvalidation,
     },),);
     return parts.join('\n',);
   }
   /**
-   Argv value computed for this task.
+   Argument list for the step command.
    */
   const argv = plan.kind === 'node-inline' ? (plan.args ?? []) : (plan.argv ?? []);
   /**
-   Runnable value computed for this task.
+   Value of command.
    */
-  const runnable = plan.kind === 'node-inline'
-    ? '//:node'
-    : `//:${binaryTargetName(argv[0] ?? '',)}`;
+  const command = plan.kind === 'node-inline' ? 'node' : (argv[0] ?? 'node');
   /**
-   Args value computed for this task.
+   Value of rawArgs.
    */
-  const args = plan.kind === 'node-inline' ? argv : argv.slice(1,);
+  const rawArgs = plan.kind === 'node-inline' ? argv : argv.slice(1,);
+  /**
+   Value of wrapped.
+   */
+  const wrapped = isSandbox
+    ? sandboxCommand({
+      command,
+      args: rawArgs,
+      workdir: plan.workdir,
+      packagePath,
+      repo,
+    },)
+    : rawArgs;
+  /**
+   Value of runnable.
+   */
+  const runnable = isSandbox || (plan.kind === 'node-inline')
+    ? '//:node'
+    : `//:${binaryTargetName(command,)}`;
+  /**
+   Dependency addresses including sandbox inputs.
+   */
+  const deps = isSandbox
+    ? withSandboxDependencies({
+      base: [
+        ...sandboxDeps,
+        ...depends.addresses,
+      ],
+      packagePath,
+      repo,
+      hasBuildOutputs,
+    },)
+    : [
+      ...baseDeps,
+      ...depends.addresses,
+    ];
   return [
     comment,
+    ...workspaceHeader,
     adhocBlock({
       name,
       runnable,
-      args,
-      dependencies: [
-        ...baseDeps,
-        ...depends.addresses,
-      ],
+      args: wrapped,
+      dependencies: deps,
       workdir: plan.workdir,
-      environment,
-      cacheScope,
+      environment: environment.workspace ? 'workspace' : undefined,
+      cacheScope: environment.cacheScope,
       extraEnv,
       timeout: plan.timeout,
-      outputs: plan.kind === 'node-inline' ? plan.outputs : plan.outputs,
+      outputs: environment.workspace ? [] : plan.outputs,
+      workspaceInvalidation: environment.workspaceInvalidation,
     },),
   ].join('\n',);
 }
-
-/**
- Render one package BUILD file.
-
- @param packagePath - repository-relative package path
-
- @param tasks - resolved package tasks
-
- @param plans - planned tasks keyed by task name
-
- @param repo - repository task index
-
- @param workspaceForNode - whether package tasks run in the workspace
-
- @returns BUILD text and notices
-
- @example
- ```ts
- renderPackageBuild({ packagePath: 'package/config/pnpr', tasks: tasks, plans: plans, repo: repo, workspaceForNode: true, },);
- ```
- */

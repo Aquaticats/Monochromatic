@@ -75,6 +75,7 @@ export function adhocBlock(fields: {
   readonly timeout: number;
   readonly outputs: readonly string[];
   readonly outputDependencies?: readonly string[];
+  readonly workspaceInvalidation?: readonly string[];
 },): string {
   /**
    Lines value computed for this task.
@@ -103,6 +104,11 @@ export function adhocBlock(fields: {
     .length
     > 0)) {
     lines.push(`    output_dependencies=${stringList(fields.outputDependencies,)},`,);
+  }
+  if ((fields.workspaceInvalidation !== undefined) && (fields.workspaceInvalidation
+    .length
+    > 0)) {
+    lines.push(`    workspace_invalidation_sources=${stringList(fields.workspaceInvalidation,)},`,);
   }
   lines.push(
     `    extra_env_vars=${stringList(fields.extraEnv,)},`,

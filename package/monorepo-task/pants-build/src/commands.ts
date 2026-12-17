@@ -26,6 +26,9 @@ import {
 import {
   generateRepository,
 } from './repository.ts';
+import {
+  buildSandboxManifest,
+} from './sandbox.ts';
 import type {
   Generation,
 } from './repository.ts';
@@ -78,6 +81,24 @@ export function writeBuilds({
     writeFileSync(
       absolutePath,
       text,
+    );
+  }
+  /**
+   Manifest value computed for this task.
+   */
+  const manifest = buildSandboxManifest(repoRoot,);
+  if (manifest !== null) {
+    writeFileSync(
+      join(
+        repoRoot,
+        'sandbox-deps.json',
+      ),
+      `${JSON.stringify(
+        manifest,
+        undefined,
+        2,
+      )}
+`,
     );
   }
   return generation;

@@ -59,7 +59,9 @@ export {
 
 export type {
   GenerationResult,
+  PackageInfo,
   RepositoryTasks,
+  SandboxConfig,
   SequenceStep,
   TaskDefinition,
   TaskPlan,

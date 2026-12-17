@@ -114,9 +114,75 @@ export type TaskPlan = {
 };
 
 /**
+ What kind of checkout metadata one package carries, and which workspace
+ packages its tasks read through node_modules links.
+ */
+export type PackageInfo = {
+  /**
+   Whether the package has a package.json and therefore node_modules links.
+   */
+  readonly hasPackageJson: boolean;
+  /**
+   Whether the package has a Cargo.toml and therefore a Cargo target folder.
+   */
+  readonly hasCargo: boolean;
+  /**
+   Repository-relative workspace packages in this package's dependency closure.
+   */
+  readonly workspaceDeps: readonly string[];
+  /**
+   Top-level package entries as workspace-invalidation globs, excluding
+   build output folders and node_modules.
+   */
+  readonly entries: readonly string[];
+};
+
+/**
+ Root inputs and prebuilt tools that sandboxed node tasks declare.
+ */
+export type SandboxConfig = {
+  /**
+   Whether node_modules setup and its manifest are available for sandboxes.
+   */
+  readonly enabled: boolean;
+  /**
+   Whether the generated root BUILD includes the manifest file target.
+   */
+  readonly hasManifest: boolean;
+  /**
+   Whether the generated root BUILD includes the setup script target.
+   */
+  readonly hasSetup: boolean;
+  /**
+   Repository-relative path of the setup script.
+   */
+  readonly setupPath: string;
+  /**
+   Existing root configuration files every task reads.
+   */
+  readonly extras: readonly string[];
+  /**
+   Whether prebuilt workspace tool outputs exist to declare.
+   */
+  readonly hasPrebuilt: boolean;
+  /**
+   Whether oxlint configuration and plugin source exists to declare.
+   */
+  readonly hasOxlintHelpers: boolean;
+};
+
+/**
  Everything a package generation needs to resolve references across packages.
  */
 export type RepositoryTasks = {
+  /**
+   Package metadata keyed by repository-relative package path.
+   */
+  readonly packageInfo?: ReadonlyMap<string, PackageInfo>;
+  /**
+   Root inputs sandboxed targets declare.
+   */
+  readonly sandbox?: SandboxConfig;
   /**
    Task names by package path, including the empty path for root tasks.
    */

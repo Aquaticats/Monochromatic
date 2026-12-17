@@ -66,6 +66,9 @@ async function makeFixture(): Promise<Fixture> {
   const directory = await mkdtempDisposable(join(scratchRoot(), 'pants-build-',),);
   const root = directory.path;
   await writeFixtureFile(root, 'pants.toml', '[GLOBAL]\npants_version = "2.33.2"\n',);
+  await mkdir(join(root, 'node_modules',), { recursive: true, },);
+  await writeFixtureFile(root, 'pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters:\n  .:\n",);
+  await writeFixtureFile(root, 'package/monorepo-task/pants-build/src/sandbox-setup.ts', '// fixture setup\n',);
   await writeFixtureFile(root, 'mise.toml', `
 [vars]
 tool = "node"
@@ -83,6 +86,9 @@ run = "dprint check"
 `,);
   await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
   await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
+[tasks.build]
+depends = ["build:js:node"]
+
 [tasks."build:js:node"]
 run = "rolldown --configLoader native --config rolldown.node.config.ts"
 
@@ -205,7 +211,7 @@ run = "echo a | cat"
           },
         },),
         it({
-          name: 'marks a formatter as a workspace writer and a plain build target as a sandbox task',
+          name: 'marks a formatter as a session writer and builds as invalidated workspace targets',
           fn: async () => {
             const fixture = await makeFixture();
             const generation = generateRepository(fixture.root,);
@@ -213,11 +219,24 @@ run = "echo a | cat"
             const rustText = generation.files.get('package/demo/rust/BUILD',) ?? '';
             expect(tsText,).toContain('name="format.oxlint"',);
             expect(/name="format\.oxlint"[\s\S]*environment="workspace"[\s\S]*cache_scope="session"/u.test(tsText,),).toBe(true,);
-            expect(/name="build"[\s\S]*cache_scope="success"/u.test(rustText,),).toBe(true,);
+            expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="success"[\s\S]*workspace_invalidation_sources=/u.test(rustText,),).toBe(true,);
             const crateText = generation.files.get('package/demo/crate/BUILD',) ?? '';
-            expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="session"/u.test(crateText,),).toBe(true,);
+            expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="success"/u.test(crateText,),).toBe(true,);
             expect(crateText,).toContain('HOME',);
             expect(crateText,).toContain('CARGO_HOME',);
+          },
+        },),
+        it({
+          name: 'caches a read-only task of a package with a package.json in the sandbox',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const lintBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="lint.types"',),) ?? '';
+            expect(lintBlock,).toContain('cache_scope="success"',);
+            expect(lintBlock,).not.toContain('environment="workspace"',);
+            expect(lintBlock,).toContain('sandbox-setup.ts',);
+            expect(lintBlock,).toContain('":build"',);
           },
         },),
         it({
