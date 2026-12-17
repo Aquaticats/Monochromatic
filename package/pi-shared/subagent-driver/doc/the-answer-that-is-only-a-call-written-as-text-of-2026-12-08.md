@@ -202,6 +202,7 @@ and `src/an-answer-that-ends-in-a-call-written-as-text.ts` holds the reading,
 which is true for all four texts above,
 and for the same texts with words in front of them,
 and false for a report that quotes the same markup and goes on with words after it.
+Issue 7008's rule of 2026-12-16: no own tool call, and text ending, white space aside, in a call markup closing tag.
 The session decided on 2026-12-08 that a last answer which ends in a call written as text is a call that was not made,
 whatever prose stands before it,
 because the second run of this round ended on exactly such an answer;
