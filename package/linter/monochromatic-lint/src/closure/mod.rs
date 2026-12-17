@@ -29,9 +29,11 @@
 //! - `closure_findings.rs`:
 //!   mapping of compiler reports to findings with the configured severity.
 //! - `closure_cargo_dependencies.rs`:
-//!   the offline dependency probe: whether every platform's dependencies are already in the cargo cache.
+//!   the offline dependency probe:
+//!   whether every platform's dependencies are already in the cargo cache.
 //! - `closure_probe_platform.rs`:
-//!   the prerequisites that prepare a build: the IDE artifacts and the Android cross-compilation.
+//!   the prerequisites that prepare a build:
+//!   the IDE artifacts and the Android cross-compilation.
 //! - `closure_probe.rs`:
 //!   machine prerequisite checks of the closure check.
 //! - `closure_cargo.rs`:
@@ -41,7 +43,8 @@
 //! - `closure_driver.rs`:
 //!   the offline check that the Dylint driver exists or can be built from the cargo cache.
 //! - `closure_step_package.rs`:
-//!   one package's outcome of the closure check, with the skip and failure words it carries.
+//!   one package's outcome of the closure check,
+//!   with the skip and failure words it carries.
 //! - `closure_step.rs`:
 //!   the closure check as a step of a lint run.
 //!
