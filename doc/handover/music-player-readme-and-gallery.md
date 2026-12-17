@@ -6,24 +6,17 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T04:29:50-05:00)
+## Current player work (2026-12-17T09:56:20-05:00)
 
-The owner said "Publish."
-Codex verified [the public 0.1.17 release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.17)
-and its downloads. See [the release checks](../runbook/release-the-music-player.md).
-The Linux check used a disposable profile. No installed copy was updated by publication.
-
-### Check the Android heading
-
-The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
-Codex [measured the issue at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
-Codex filed [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020) for this report
-and verified the heading and line allocation code did not change for 0.1.17.
-The owner confirmed that issue 6942 stays closed.
-Keep Android on system sizing and compare the visible text at the Pixel's scale when changing the layout.
-The Settings layout was verified on an emulator.
-The Tab S4 disconnected after the stock Settings reference check and before app testing.
-Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) on hold for the owner's decision.
+The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
+Codex is checking the Pixel 6 [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
+against the published 0.1.17 Android app and preparing 0.1.18.
+Both physical devices are disconnected. Use an isolated emulator and invented media.
+Check the visible folder, slash and title before and after at matching scales, including 150% and 200%.
+Keep both actions and system font scaling. Verify control positions across track changes.
+Use the [single production run](../runbook/release-the-music-player.md) and verify its public APK.
+Keep the issue open pending actual use of the published fix.
+[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) remains on hold for the owner's decision.
 
 ### Remove the remaining local worktrees
 
