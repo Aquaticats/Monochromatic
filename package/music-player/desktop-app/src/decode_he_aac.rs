@@ -163,15 +163,24 @@ impl Source for FfmpegSource {
 
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
         let Some(stream) = &mut self.stream else { return Ok(Vec::new()) };
-        let chunk = stream.wav.next_chunk()?;
-        if chunk.is_empty() {
-            let status = stream.process.0.wait()?;
-            self.stream = None;
-            if !status.success() {
-                return Err(PlayerError::Audio(format!("FFmpeg could not finish decoding HE-AAC ({status})")));
+        match stream.wav.next_chunk() {
+            Ok(chunk) if !chunk.is_empty() => return Ok(chunk),
+            Ok(_) => {}
+            // A pipe has no WAV data length. Only this stream may end at the end of the pipe,
+            // and only when the decoder also reports success. A failed decode must never cache a partial peak.
+            Err(PlayerError::Decode(super::Error::IoError(error)))
+                if error.kind() == std::io::ErrorKind::UnexpectedEof => {}
+            Err(error) => {
+                self.stream = None;
+                return Err(error);
             }
         }
-        return Ok(chunk);
+        let status = stream.process.0.wait()?;
+        self.stream = None;
+        if !status.success() {
+            return Err(PlayerError::Audio(format!("FFmpeg could not finish decoding HE-AAC ({status})")));
+        }
+        return Ok(Vec::new());
     }
 
     fn seek(&mut self, secs: f64) -> Result<(), PlayerError> {
