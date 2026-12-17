@@ -14,7 +14,7 @@ import {
   type AgentToolResult,
 } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 //region Constants
 

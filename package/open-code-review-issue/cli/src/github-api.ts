@@ -21,7 +21,7 @@ import {
   type IncludedResponse,
 } from './github-response.ts';
 
-import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 /**
  HTTP methods used by adapter GitHub boundary.
  */

@@ -20,7 +20,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import {
   CommandFailedError,

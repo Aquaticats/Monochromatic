@@ -9,7 +9,7 @@ import { promisify, } from 'node:util';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 

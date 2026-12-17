@@ -287,24 +287,6 @@ and the next `flush()` retries it.
 Individual `write` failures are the sink's own concern and do not disable the backend,
 so one transient I/O hiccup never silently kills a sink for the rest of the run.
 
-## Tool scratch parent
-
-`@monochromatic-dev/logger-core/scratch-parent` exports `scratchParent({ name })`,
-the directory one tool keeps its scratch files under.
-Inside a project it is `<nearest ancestor node_modules>/.monochromatic/<name>`;
-outside any project it is `<user cache>/monochromatic-dev/<name>`,
-where the user cache is an absolute `XDG_CACHE_HOME`,
-else `.cache` in the home directory.
-The directory is created on demand and its absolute path is returned,
-and no path ever lies under the system temporary directory.
-It shares the ancestor lookup with the file sink
-(`src/sink/file-project.ts`),
-and lives in this package rather than in the test harness because the tools
-that call it ship,
-and shipped code cannot depend on the test harness.
-Like the file sink it is Node-only,
-not re-exported from the platform-neutral root entry.
-
 ## Console output safety
 
 Log text can carry attacker-influenced content,
@@ -590,14 +572,6 @@ The root `mise run test:browser` runs every active package's browser tests.
    destination probe and on-demand log file creation
 - `src/sink/file-project.ts`:
    nearest ancestor `node_modules` lookup
-- `src/scratch-parent.ts`:
-   `scratchParent({ name })`,
-   one tool's scratch parent under the project `node_modules/.monochromatic`
-   or the user cache directory
-- `src/scratch-parent.unit.test.ts`:
-   project placement,
-   a linked `node_modules`,
-   and user cache placement for every `XDG_CACHE_HOME` form
 - `src/sink/file-state.ts`:
    per-user fallback log path resolution
 - `src/sink/file-retention-clean.ts`:

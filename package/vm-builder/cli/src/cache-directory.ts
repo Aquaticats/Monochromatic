@@ -9,7 +9,7 @@
  The cache home is resolved the way the XDG Base Directory Specification states it and the way this repository's
  other tools place theirs: `$XDG_CACHE_HOME` when it names an absolute path, `<home>/.cache` when it is unset,
  empty, or relative. The tools that keep a scratch parent resolve the same home through
- `@monochromatic-dev/logger-core/scratch-parent`, and this builder adopts the same folder shape.
+ `@monochromatic-dev/scratch-parent`, and this builder adopts the same folder shape.
 
  The folder names follow those tools: a folder named for the repository family, then one named for the tool,
  which is why the family name is a segment and not a prefix of the tool's name.

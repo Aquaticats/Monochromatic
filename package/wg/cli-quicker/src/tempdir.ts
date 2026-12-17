@@ -4,7 +4,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 /**
  A private temp directory removed automatically when the scope exits.
  

@@ -18,7 +18,7 @@ import {
   type TruncationResult,
 } from '@monochromatic-dev/agent-harness-shared-truncate/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { withFileMutationQueue, } from './file-mutation-queue.ts';
 import {
