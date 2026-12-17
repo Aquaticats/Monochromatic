@@ -122,15 +122,18 @@ Window {
 
                         // Async incubation: pane content builds off the frame hot path.
                         Loader {
+                            objectName: "previewLoader"
                             active: paneItem.preview
                             asynchronous: true
                             anchors.top: paneHeader.bottom
                             width: parent.width
                             height: parent.height - paneHeader.height
                             onLoaded: { root.alivePreviews++; if (root.alivePreviews > root.maxAlivePreviews) root.maxAlivePreviews = root.alivePreviews; }
-                            Component.onDestruction: if (status === Loader.Ready) root.alivePreviews--
                             sourceComponent: Component {
                                 Item {
+                                    // Count the loaded item's own life: unloading on delegate reuse
+                                    // destroys this item, while the Loader delegate itself survives.
+                                    Component.onDestruction: root.alivePreviews--
                                     Rectangle { anchors.fill: parent; color: "#20303f" }
                                     Image {
                                         anchors.fill: parent
