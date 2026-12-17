@@ -19,6 +19,12 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  replacePropertyValue,
+  withEnvironmentVariable,
+  withProcessArguments,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+
+import {
   BOUNDARY_TOKENS,
   LEVELS,
 } from './boundary-corpus.ts';
@@ -28,88 +34,6 @@ import {
 } from './coverage-globals.ts';
 
 //region Environment control
-
-/**
- Sets or removes `MONOCHROMATIC_VERBOSE` for a scope; disposing restores
- the previous value or absence.
-
- @param value - Value to set; omitted removes the variable.
-
- @returns Disposable restoring the previous state.
-
- @example
- ```ts
- using _verbose = verboseOverride({ value: 'true' });
- ```
- */
-function verboseOverride({ value, }: { readonly value?: string; },): Disposable {
-  /**
-   Previous value, absent when the variable was unset.
-   */
-  const previous: { current?: string; } = {};
-  if (process.env
-    .MONOCHROMATIC_VERBOSE
-    !== undefined)
-    previous.current = process.env
-      .MONOCHROMATIC_VERBOSE;
-  if (value === undefined)
-    delete process.env
-      .MONOCHROMATIC_VERBOSE;
-  else
-    process.env
-      .MONOCHROMATIC_VERBOSE = value;
-  return {
-    [Symbol.dispose](): void {
-      if (previous.current === undefined)
-        delete process.env
-          .MONOCHROMATIC_VERBOSE;
-      else
-        process.env
-          .MONOCHROMATIC_VERBOSE = previous.current;
-    },
-  };
-}
-
-/**
- Sets or removes `MONOCHROMATIC_WARN` for a scope; disposing restores the
- previous value or absence.
-
- @param value - Value to set; omitted removes the variable.
-
- @returns Disposable restoring the previous state.
-
- @example
- ```ts
- using _noWarn = warnOverride({ value: 'false' });
- ```
- */
-function warnOverride({ value, }: { readonly value?: string; },): Disposable {
-  /**
-   Previous value, absent when the variable was unset.
-   */
-  const previous: { current?: string; } = {};
-  if (process.env
-    .MONOCHROMATIC_WARN
-    !== undefined)
-    previous.current = process.env
-      .MONOCHROMATIC_WARN;
-  if (value === undefined)
-    delete process.env
-      .MONOCHROMATIC_WARN;
-  else
-    process.env
-      .MONOCHROMATIC_WARN = value;
-  return {
-    [Symbol.dispose](): void {
-      if (previous.current === undefined)
-        delete process.env
-          .MONOCHROMATIC_WARN;
-      else
-        process.env
-          .MONOCHROMATIC_WARN = previous.current;
-    },
-  };
-}
 
 /**
  Appends `--verbose` to argv for a scope; disposing restores the arguments
@@ -127,17 +51,7 @@ function warnOverride({ value, }: { readonly value?: string; },): Disposable {
  ```
  */
 export function verboseArgv(): Disposable {
-  /**
-   Arguments from before the flag was appended, which the disposal restores as a whole.
-   */
-  const before = [...process.argv,];
-  process.argv
-    .push('--verbose',);
-  return {
-    [Symbol.dispose](): void {
-      process.argv = [...before,];
-    },
-  };
+  return withProcessArguments({ append: ['--verbose',], },);
 }
 
 //endregion Environment control
@@ -188,105 +102,6 @@ function explodeStderr(): boolean {
 }
 
 /**
- Shadows `process.stderr.write` with an own property for a scope, so the
- sink's stderr probe and write see the replacement; disposing removes the
- shadow so the prototype method shows through again.
-
- @param replacement - Value to expose as `write`; a non-function makes the
- sink's stderr probe report no stderr.
-
- @returns Disposable removing the shadow.
-
- @example
- ```ts
- using _closed = replaceStderrWrite({ replacement: explodeStderr });
- ```
- */
-function replaceStderrWrite({ replacement, }: { readonly replacement?: unknown; },): Disposable {
-  /**
-   Own descriptor to restore, absent when `write` came from the prototype.
-   */
-  const own = Object.getOwnPropertyDescriptor(
-    process.stderr,
-    'write',
-  );
-  Object.defineProperty(
-    process.stderr,
-    'write',
-    {
-      configurable: true,
-      value: replacement,
-      writable: true,
-    },
-  );
-  return {
-    [Symbol.dispose](): void {
-      if (own === undefined)
-        Reflect.deleteProperty(
-          process.stderr,
-          'write',
-        );
-      else
-        Object.defineProperty(
-          process.stderr,
-          'write',
-          own,
-        );
-    },
-  };
-}
-
-/**
- Replaces one console method with `value` for a scope; disposing restores
- the original.
-
- @param method - Console method name.
-
- @param value - Replacement; a non-function stages a stripped console.
-
- @returns Disposable restoring the original.
-
- @example
- ```ts
- using _broken = replaceConsoleMethod({ method: 'info', value: explodeConsole });
- ```
- */
-function replaceConsoleMethod({
-  method,
-  value,
-}: {
-  readonly method: (typeof CONSOLE_METHODS)[number];
-  readonly value?: unknown;
-},): Disposable {
-  /**
-   Original method to restore.
-   */
-  const original: unknown = console[method];
-  Object.defineProperty(
-    console,
-    method,
-    {
-      configurable: true,
-      value,
-      writable: true,
-    },
-  );
-  return {
-    [Symbol.dispose](): void {
-      Object.defineProperty(
-        console,
-        method,
-        {
-          configurable: true,
-          value: original,
-          writable: true,
-        },
-      );
-    },
-  };
-}
-
-/**
  Replaces every console method the sink can call with a no-op and
  `process.stderr.write` with a no-op that reports success; disposing
  restores them.
@@ -304,12 +119,17 @@ function quietConsole(): Disposable {
    */
   const restorers = [
     ...CONSOLE_METHODS.map(function silence(method,): Disposable {
-      return replaceConsoleMethod({
-        method,
+      return replacePropertyValue({
+        target: console,
+        name: method,
         value: ignoreOutput,
       },);
     },),
-    replaceStderrWrite({ replacement: acceptQuietly, },),
+    replacePropertyValue({
+      target: process.stderr,
+      name: 'write',
+      value: acceptQuietly,
+    },),
   ];
   return {
     [Symbol.dispose](): void {
@@ -410,11 +230,14 @@ async function exerciseSilentMode(): Promise<void> {
   /**
    Verbose flag removed for the scope.
    */
-  using _silent = verboseOverride({},);
+  using _silent = withEnvironmentVariable({ name: 'MONOCHROMATIC_VERBOSE', },);
   /**
    Warn suppression on for the scope.
    */
-  using _noWarn = warnOverride({ value: 'false', },);
+  using _noWarn = withEnvironmentVariable({
+    name: 'MONOCHROMATIC_WARN',
+    value: 'false',
+  },);
   await writeThrough({},);
 }
 
@@ -426,11 +249,14 @@ async function exerciseVerboseEnvironment(): Promise<void> {
   /**
    Verbose flag on for the scope.
    */
-  using _verbose = verboseOverride({ value: 'true', },);
+  using _verbose = withEnvironmentVariable({
+    name: 'MONOCHROMATIC_VERBOSE',
+    value: 'true',
+  },);
   /**
    Warn suppression removed for the scope.
    */
-  using _warn = warnOverride({},);
+  using _warn = withEnvironmentVariable({ name: 'MONOCHROMATIC_WARN', },);
   await writeThrough({},);
   await writeThrough({ records: groupedRecords(), },);
 }
@@ -443,7 +269,7 @@ async function exerciseVerboseHosts(): Promise<void> {
   /**
    Verbose flag removed for the scope.
    */
-  using _silent = verboseOverride({},);
+  using _silent = withEnvironmentVariable({ name: 'MONOCHROMATIC_VERBOSE', },);
   {
     /**
      Flag appended for the scope.
@@ -471,13 +297,17 @@ async function exerciseOutputFailures(): Promise<void> {
   /**
    Verbose flag on for every failure scenario.
    */
-  using _verbose = verboseOverride({ value: 'true', },);
+  using _verbose = withEnvironmentVariable({
+    name: 'MONOCHROMATIC_VERBOSE',
+    value: 'true',
+  },);
   {
     /**
      `console.info` torn down for the scope.
      */
-    using _broken = replaceConsoleMethod({
-      method: 'info',
+    using _broken = replacePropertyValue({
+      target: console,
+      name: 'info',
       value: explodeConsole,
     },);
     await writeThrough({},);
@@ -486,14 +316,21 @@ async function exerciseOutputFailures(): Promise<void> {
     /**
      stderr closed for the scope.
      */
-    using _closed = replaceStderrWrite({ replacement: explodeStderr, },);
+    using _closed = replacePropertyValue({
+      target: process.stderr,
+      name: 'write',
+      value: explodeStderr,
+    },);
     await writeThrough({},);
   }
   {
     /**
      stderr absent for the scope.
      */
-    using _absent = replaceStderrWrite({},);
+    using _absent = replacePropertyValue({
+      target: process.stderr,
+      name: 'write',
+    },);
     await writeThrough({},);
   }
 }
@@ -521,7 +358,10 @@ async function exerciseHostileHosts(): Promise<void> {
     /**
      Verbose flag on so a debug run reaches the stderr probe.
      */
-    using _verbose = verboseOverride({ value: 'true', },);
+    using _verbose = withEnvironmentVariable({
+      name: 'MONOCHROMATIC_VERBOSE',
+      value: 'true',
+    },);
     /**
      `process.stderr` poisoned for the scope.
      */
@@ -539,7 +379,10 @@ async function exerciseVerifyDeclines(): Promise<void> {
     /**
      `console.info` stripped for the scope.
      */
-    using _stripped = replaceConsoleMethod({ method: 'info', },);
+    using _stripped = replacePropertyValue({
+      target: console,
+      name: 'info',
+    },);
     await sinks.createConsoleSink()
       .verify();
   }
@@ -547,7 +390,10 @@ async function exerciseVerifyDeclines(): Promise<void> {
     /**
      `queueMicrotask` removed for the scope.
      */
-    using _noMicrotask = installGlobalValue({ name: 'queueMicrotask', },);
+    using _noMicrotask = replacePropertyValue({
+      target: globalThis,
+      name: 'queueMicrotask',
+    },);
     await sinks.createConsoleSink()
       .verify();
   }

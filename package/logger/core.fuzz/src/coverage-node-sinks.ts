@@ -8,12 +8,15 @@
 
 import {
   mkdir,
-  mkdtemp,
   rm,
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  withEnvironmentVariables,
+  withWorkingDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
   join,
@@ -186,71 +189,51 @@ async function walkSink({ sink, }: { readonly sink: Sink; },): Promise<void> {
  */
 async function enterThrowawayPackage({ layout, }: { readonly layout: PackageLayout; },): Promise<ThrowawayPackage> {
   /**
-   Working directory to restore.
+   Fresh temporary root, owned from this point so failed layout setup still
+   removes it.
    */
-  const original = process.cwd();
+  const directory = await usingTempDirectory({ prefix: 'logger-coverage-', },);
   /**
-   Process environment, read once so a fallback root can be set and put back.
+   Disposables transferred to the returned package once setup succeeds.
    */
-  const environment = process.env;
-  /**
-   Fallback state root before this package was entered, restored on dispose.
-   Pointing it into the package keeps a falling-back scenario off the
-   account's real state root, so the gate does not depend on its contents.
-   */
-  const previousStateHome = environment.XDG_STATE_HOME;
-  /**
-   Log-directory override before this package was entered, restored on dispose.
-   It outranks the `process.cwd()` discovery these scenarios rely on, so
-   entering removes it for the scope and records stay in the staged package.
-   */
-  const previousLogDirectory = environment.MONOCHROMATIC_LOG_DIRECTORY;
-  delete environment.MONOCHROMATIC_LOG_DIRECTORY;
-  /**
-   Fresh temporary root.
-   */
-  const dir = await mkdtemp(join(
-    scratchRoot(),
-    'logger-coverage-',
-  ),);
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   if (layout !== 'bare')
     await mkdir(join(
-      dir,
+      directory.path,
       'node_modules',
     ),);
   if (layout === 'blocked-log-dir')
     await writeFile(
       join(
-        dir,
+        directory.path,
         'node_modules',
         LOG_DIR_NAME,
       ),
       'a file where the log directory must go',
     );
-  process.chdir(dir,);
-  environment.XDG_STATE_HOME = join(
-    dir,
-    'state',
-  );
+  cleanup.use(withWorkingDirectory({ path: directory.path, },),);
+  cleanup.use(withEnvironmentVariables({
+    changes: [
+      { name: 'MONOCHROMATIC_LOG_DIRECTORY', },
+      {
+        name: 'XDG_STATE_HOME',
+        value: join(
+          directory.path,
+          'state',
+        ),
+      },
+    ],
+  },),);
+  /**
+   Disposables restored in reverse order: environment, working directory, then
+   directory removal.
+   */
+  const owned = cleanup.move();
   return {
-    dir,
+    dir: directory.path,
     async [Symbol.asyncDispose](): Promise<void> {
-      process.chdir(original,);
-      if (previousLogDirectory === undefined)
-        delete environment.MONOCHROMATIC_LOG_DIRECTORY;
-      else
-        environment.MONOCHROMATIC_LOG_DIRECTORY = previousLogDirectory;
-      if (previousStateHome === undefined)
-        delete environment.XDG_STATE_HOME;
-      else
-        environment.XDG_STATE_HOME = previousStateHome;
-      await rm(
-        dir,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
+      await owned.disposeAsync();
     },
   };
 }

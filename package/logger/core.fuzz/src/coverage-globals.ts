@@ -8,6 +8,8 @@
  @module
  */
 
+import { replacePropertyValue, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+
 /**
  Installs `value` under `name` on `globalThis` for a scope; disposing
  restores the previous descriptor or removes the property when none
@@ -32,37 +34,11 @@ export function installGlobalValue({
   readonly name: string;
   readonly value?: unknown;
 },): Disposable {
-  /**
-   Previous descriptor, absent when the global did not exist.
-   */
-  const original = Object.getOwnPropertyDescriptor(
-    globalThis,
+  return replacePropertyValue({
+    target: globalThis,
     name,
-  );
-  Object.defineProperty(
-    globalThis,
-    name,
-    {
-      configurable: true,
-      value,
-      writable: true,
-    },
-  );
-  return {
-    [Symbol.dispose](): void {
-      if (original === undefined)
-        Reflect.deleteProperty(
-          globalThis,
-          name,
-        );
-      else
-        Object.defineProperty(
-          globalThis,
-          name,
-          original,
-        );
-    },
-  };
+    value,
+  },);
 }
 
 /**

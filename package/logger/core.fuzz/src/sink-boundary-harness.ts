@@ -10,12 +10,14 @@
 
 import {
   mkdir,
-  mkdtemp,
   readdir,
   readFile,
-  rm,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  withEnvironmentVariable,
+  withWorkingDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 import { setImmediate, } from 'node:timers/promises';
 
@@ -131,46 +133,29 @@ export type ThrowawayPackage = AsyncDisposable & {
  */
 export async function enterThrowawayPackage(): Promise<ThrowawayPackage> {
   /**
-   Working directory to restore on dispose.
+   Fresh directory owned from creation so failed setup removes it.
    */
-  const original = process.cwd();
+  const directory = await usingTempDirectory({ prefix: 'logger-fuzz-file-', },);
   /**
-   Log-directory override to restore on dispose. It outranks the `process.cwd()`
-   discovery this fixture relies on, so entering removes it for the duration.
+   Disposables transferred to the returned package once setup succeeds.
    */
-  const originalLogDirectory = process.env
-    .MONOCHROMATIC_LOG_DIRECTORY;
-  delete process.env
-    .MONOCHROMATIC_LOG_DIRECTORY;
-  /**
-   Fresh temporary package root.
-   */
-  const dir = await mkdtemp(join(
-    scratchRoot(),
-    'logger-fuzz-file-',
-  ),);
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   await mkdir(join(
-    dir,
+    directory.path,
     'node_modules',
   ),);
-  process.chdir(dir,);
+  cleanup.use(withWorkingDirectory({ path: directory.path, },),);
+  cleanup.use(withEnvironmentVariable({ name: 'MONOCHROMATIC_LOG_DIRECTORY', },),);
+  /**
+   Disposables restored in reverse order: environment, working directory, then
+   directory removal.
+   */
+  const owned = cleanup.move();
   return {
-    dir,
+    dir: directory.path,
     async [Symbol.asyncDispose](): Promise<void> {
-      process.chdir(original,);
-      if (originalLogDirectory === undefined)
-        delete process.env
-          .MONOCHROMATIC_LOG_DIRECTORY;
-      else
-        process.env
-          .MONOCHROMATIC_LOG_DIRECTORY = originalLogDirectory;
-      await rm(
-        dir,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
+      await owned.disposeAsync();
     },
   };
 }
