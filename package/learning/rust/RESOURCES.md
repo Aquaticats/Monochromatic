@@ -54,9 +54,8 @@
    and verification requirements.
   Use for:
    separating general Rust rules from local engineering decisions.
-- [Monorepo Rust modules](../../rust-module/) Reusable Rust libraries,
-   benchmarks,
-   and fuzz targets maintained in this repository.
+- [Monorepo Rust library: JSONC edit core](../../jsonc-edit/core-rust/) Reusable Rust JSONC parser and editor,
+   with its benchmarks and fuzz targets beside it.
   Use for:
    concrete examples once the book has introduced each required concept.
 - [Monorepo Rust linter](../../linter/monochromatic-lint/) Rust-based linting infrastructure and its tests.
@@ -65,7 +64,10 @@
    syntax trees,
    diagnostics,
    and tooling.
-- [Monorepo Rust applications](../../desktop-app/) Desktop applications containing first-party Rust crates.
+- [Monorepo Rust application: file manager](../../file-manager/app/) A desktop application in Rust.
+   Other first-party Rust applications sit under `package/ide/app`,
+   `package/terminal/app`,
+   and the music player.
   Use for:
    examples involving application boundaries,
    platform APIs,

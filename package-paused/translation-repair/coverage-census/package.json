@@ -58,7 +58,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
-    "directory": "package/translation-repair/coverage-census"
+    "directory": "package-paused/translation-repair/coverage-census"
   },
   "publishConfig": {
     "access": "public",

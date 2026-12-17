@@ -2952,6 +2952,7 @@ emphasis-only headings,
 trailing heading punctuation,
 prompt-only shell examples,
 fence languages,
+non-closing fence delimiters inside larger code blocks,
 bare URLs,
 shortcut-reference style,
 and unused/duplicate reference definitions.
@@ -2969,6 +2970,12 @@ Reference-definition deletion keeps adjacent container lines separate.
 The grouped editor refuses a nonempty-to-empty file rewrite.
 
 Pipe-table conversion and semantic line breaks are implemented.
+`markdown/non-closing-fence-delimiter` reports a fenced code block whose authored body holds a labelled fence line that looks like a closer of the outer block or of an open inner fence.
+A closing fence carries only its marker characters,
+so such a line stays code content and can swallow headings or prose written after it.
+Paired nested fences stay quiet,
+and a shorter labelled fragment inside a larger block stays quiet,
+because a diff or Markdown example legitimately holds it unpaired.
 Production Rust and Markdown commands have not been replaced.
 A probe of `0.5.2-alpha.21` on 2026-11-27 found no `markdown/semantic-line-breaks` finding
 for a comma inside an inline code span,
