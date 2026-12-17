@@ -192,7 +192,7 @@ description = "TypeScript"
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
-runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])
+runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])
 """
 ```
 

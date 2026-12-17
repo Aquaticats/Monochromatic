@@ -670,12 +670,12 @@ No planned fix.
 ### Solution: wrapper script that strips `node_modules` errors
 
 Since no tsconfig option can suppress these errors,
-the `lint:types` mise task wraps the native `tsc --build`
-in a script that filters out diagnostics originating from `node_modules` paths.
+the `lint:types` mise task wraps `tsrs --build`
+in `task-tsrs`, which filters out diagnostics originating from `node_modules` paths.
 
 The wrapper:
 
-1.  Runs `tsc --build` (or `tsc --build --noEmit`,
+1.  Runs `tsrs --build` (or `tsrs --build --noEmit`,
      etc.) with all original arguments
 2.  Captures stdout/stderr line by line
 3.  Drops any line whose file path contains `/node_modules/`
@@ -2042,6 +2042,9 @@ Built and verified against a twelve-case disposal fixture: with this change the 
    which tracks the stray emitted `.js` files in this workspace
 
 ## Task-tsc 0.0.2 converted compiler process failures into successful checks
+
+The task and its source files were renamed from `task-tsc` and `tsc-*` to `task-tsrs` and `tsrs-*` on 2026-12-17;
+this section keeps the names of the 2026-10-14 record.
 
 ### Symptom and scope
 
