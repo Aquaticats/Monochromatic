@@ -43,7 +43,10 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
 export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
     .toString('hex')}.new` }
 
-function isSameFile({ left, right }: {
+function isSameFile({
+  left,
+  right
+}: {
   left: Buffer;
   right: string
 }): boolean {
@@ -63,7 +66,11 @@ function isSameFile({ left, right }: {
  *
  * @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
  */
-export function publishBytes({ output, bytes, mode = 0o644 }: {
+export function publishBytes({
+  output,
+  bytes,
+  mode = 0o644
+}: {
   output: string;
   bytes: Buffer;
   mode?: number
@@ -99,7 +106,10 @@ export function publishBytes({ output, bytes, mode = 0o644 }: {
  *
  * @param options - `source` is the file to read; `output` the final path.
  */
-export function publishFile({ source, output }: {
+export function publishFile({
+  source,
+  output
+}: {
   source: string;
   output: string
 }): void {
@@ -136,7 +146,10 @@ export function publishFile({ source, output }: {
  *
  * @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
  */
-export function publishTree({ source, destination }: {
+export function publishTree({
+  source,
+  destination
+}: {
   source: string;
   destination: string
 }): void {
@@ -227,7 +240,10 @@ export function removeStaging({ root }: { root: string }): void {
  * @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
  */
 export async function withExclusiveLock<Result>(
-  { lockFile, work }: {
+  {
+    lockFile,
+    work
+  }: {
     lockFile: string;
     work: () => Result | Promise<Result>
   },

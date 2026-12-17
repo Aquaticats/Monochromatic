@@ -38,7 +38,10 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-function disposable({ value, what }: {
+function disposable({
+  value,
+  what
+}: {
   value: string;
   what: string
 }): string {
@@ -175,7 +178,11 @@ function build(label: string): string {
   );
   return binary;
 }
-function replaceOne({ text, before, after }: {
+function replaceOne({
+  text,
+  before,
+  after
+}: {
   text: string;
   before: string;
   after: string
@@ -311,7 +318,10 @@ const fontWarmup = spawnSync(
 if (fontWarmup.status !== 0) throw new Error('fc-list failed while building the private font cache: ' + fontWarmup.stderr);
 // One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
 // come in 10 s is a failure of the compositor, not a stall of the IDE.
-async function control({ socketPath, line }: {
+async function control({
+  socketPath,
+  line
+}: {
   socketPath: string;
   line: string
 }): Promise<string> {
@@ -336,7 +346,10 @@ async function control({ socketPath, line }: {
   }
 }
 // The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
-async function pictureHash({ socketPath, path }: {
+async function pictureHash({
+  socketPath,
+  path
+}: {
   socketPath: string;
   path: string
 }): Promise<string> {

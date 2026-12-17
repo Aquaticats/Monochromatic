@@ -16,7 +16,11 @@ import { join } from 'node:path';
  *
  * @throws Error when the tasks that make the files have not run
  */
-export function bringWhatTheBuildEmbeds({ origin, cache, profile }: {
+export function bringWhatTheBuildEmbeds({
+  origin,
+  cache,
+  profile
+}: {
   readonly origin: string;
   readonly cache: string;
   readonly profile: string;

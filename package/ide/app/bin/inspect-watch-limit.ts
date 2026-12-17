@@ -45,7 +45,10 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
 }
-function positive({ name, fallback }: {
+function positive({
+  name,
+  fallback
+}: {
   name: string;
   fallback: string
 }): number {
@@ -239,7 +242,10 @@ const environment: NodeJS.ProcessEnv = {
 )
 };
 
-async function control({ socketPath, line }: {
+async function control({
+  socketPath,
+  line
+}: {
   socketPath: string;
   line: string
 }): Promise<string> {
@@ -259,7 +265,10 @@ async function control({ socketPath, line }: {
 }
 // Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
 // buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
-async function key({ socketPath, name }: {
+async function key({
+  socketPath,
+  name
+}: {
   socketPath: string;
   name: string
 }): Promise<void> {

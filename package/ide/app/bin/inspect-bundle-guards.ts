@@ -169,7 +169,11 @@ interface CheckRecord {
   detail?: unknown
 }
 const results: unknown[] = [];
-function inspect({ name, file, checks }: {
+function inspect({
+  name,
+  file,
+  checks
+}: {
   name: string;
   file: string;
   checks: string[]
@@ -245,7 +249,10 @@ for (const item of selected) {
     0o755
   );
   item.damage(copy);
-  const { status, records } = inspect({
+  const {
+    status,
+    records
+  } = inspect({
     name: item.name,
     file: copy,
     checks: item.checks

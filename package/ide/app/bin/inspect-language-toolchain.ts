@@ -37,7 +37,11 @@ const results = join(
 mkdirSync(results);
 console.log('LANGUAGE_TOOLCHAIN_ARTIFACT=' + base);
 
-function write({ root, relative, text }: {
+function write({
+  root,
+  relative,
+  text
+}: {
   root: string;
   relative: string;
   text: string
@@ -55,7 +59,11 @@ function write({ root, relative, text }: {
     text
   );
 }
-function offsetOf({ text, needle, within = 0 }: {
+function offsetOf({
+  text,
+  needle,
+  within = 0
+}: {
   text: string;
   needle: string;
   within?: number
@@ -179,7 +187,11 @@ const dataToml = [
 
 // A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
 // tool links of one exposure directory, plus the sample files the servers need.
-function worktree({ root, tools = wanted, program }: {
+function worktree({
+  root,
+  tools = wanted,
+  program
+}: {
   root: string;
   tools?: string[];
   program?: { text: string } | null
@@ -293,7 +305,10 @@ interface PlanStep {
   do: string;
   [field: string]: unknown;
 }
-function plan({ root, steps }: {
+function plan({
+  root,
+  steps
+}: {
   root: string;
   steps: PlanStep[]
 }): {
@@ -470,7 +485,10 @@ interface TreeDifference {
   removed: string[];
   changed: string[]
 }
-function difference({ before, after }: {
+function difference({
+  before,
+  after
+}: {
   before: Record<string, SnapshotEntry>;
   after: Record<string, SnapshotEntry>
 }): TreeDifference { return {
@@ -515,7 +533,10 @@ const summary: {
   cases: []
 };
 let failed = false;
-function report({ name, passed }: {
+function report({
+  name,
+  passed
+}: {
   name: string;
   passed: boolean
 }): void {

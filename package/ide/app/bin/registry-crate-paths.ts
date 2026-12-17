@@ -58,7 +58,11 @@ function isNameCharacter(character: string): boolean {
  *
  @returns the index of the first code unit after the run, which is `from` when the run is empty
  */
-function runEnd({ text, from, accepts }: {
+function runEnd({
+  text,
+  from,
+  accepts
+}: {
   text: string;
   from: number;
   accepts: (character: string) => boolean
@@ -82,7 +86,10 @@ function runEnd({ text, from, accepts }: {
  *
  @returns the index of the first code unit after the release, or a negative number
  */
-function releaseEnd({ text, from }: {
+function releaseEnd({
+  text,
+  from
+}: {
   text: string;
   from: number
 }): number {
@@ -128,7 +135,10 @@ function releaseEnd({ text, from }: {
  *
  @returns the crate and the index after the closing `/`, or nothing
  */
-function crateAt({ text, hashStart }: {
+function crateAt({
+  text,
+  hashStart
+}: {
   text: string;
   hashStart: number
 }): {

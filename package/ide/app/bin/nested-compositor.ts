@@ -315,7 +315,13 @@ export function sweepSessionLeftovers({
  *
  @param leftovers - the session's processes and bus directory to sweep after it ends, when known
  */
-export async function endSession({ ask, exited, kill, patienceMs = SESSION_END_PATIENCE_MS, leftovers }: {
+export async function endSession({
+  ask,
+  exited,
+  kill,
+  patienceMs = SESSION_END_PATIENCE_MS,
+  leftovers
+}: {
   ask: () => Promise<string>;
   exited: Promise<unknown>;
   kill: (signal: NodeJS.Signals) => void;

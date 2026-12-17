@@ -50,7 +50,10 @@ const profile = process.env
   .usage_profile
   ?? 'debug';
 if ((profile !== 'debug') && (profile !== 'release')) throw new Error('profile must be debug or release');
-function positive({ name, fallback }: {
+function positive({
+  name,
+  fallback
+}: {
   name: string;
   fallback: string
 }): number {
@@ -371,7 +374,10 @@ function pressure(): Record<string, number> { return [
     }),
     {}
   ) }
-async function control({ socketPath, line }: {
+async function control({
+  socketPath,
+  line
+}: {
   socketPath: string;
   line: string
 }): Promise<string> {
@@ -389,7 +395,10 @@ async function control({ socketPath, line }: {
   return String(response)
     .trim();
 }
-function round({ value, digits }: {
+function round({
+  value,
+  digits
+}: {
   value: number;
   digits: number
 }): number { return Number(value.toFixed(digits)) }
@@ -404,7 +413,11 @@ function stampOf(line: string): number { return Date.parse(line.slice(
 // Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
 // to the tree, then Right expands a collapsed folder and Down moves on. Late listings shift rows under the
 // focused index, which only makes the walk revisit rows, so each round presses twice the final row count.
-async function expandAll({ socketPath, logPath, count }: {
+async function expandAll({
+  socketPath,
+  logPath,
+  count
+}: {
   socketPath: string;
   logPath: string;
   count: number
@@ -451,7 +464,12 @@ const live = mkdtempSync(join(
   liveRoot,
   'ide-idle-cost-'
 ));
-async function session<Value>({ variant, count, tag, measure }: {
+async function session<Value>({
+  variant,
+  count,
+  tag,
+  measure
+}: {
   variant: Variant;
   count: number;
   tag: string;
@@ -460,7 +478,10 @@ async function session<Value>({ variant, count, tag, measure }: {
   value: Value;
   forced_close: boolean
 }> {
-  const { project, file } = fixture(count);
+  const {
+    project,
+    file
+  } = fixture(count);
   const socketPath = join(
     artifact,
     'control-' + tag
@@ -741,7 +762,10 @@ try {
             + '-run'
             + run
             + (attempt === 1 ? '' : '-try' + attempt);
-          const { value, forced_close } = await session({
+          const {
+            value,
+            forced_close
+          } = await session({
             variant,
             count,
             tag,

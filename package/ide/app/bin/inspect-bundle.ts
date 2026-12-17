@@ -83,7 +83,10 @@ console.log('BUNDLE_CHECK_RUNTIME=' + runtime);
 
 // A git commit id is 40 lowercase hexadecimal characters, which is the only shape a Helix revision takes.
 const helixRevisionLength = 40;
-function demand({ condition, message }: {
+function demand({
+  condition,
+  message
+}: {
   condition: unknown;
   message: string | undefined
 }): void { if (!condition) throw new Error(message); }
@@ -251,7 +254,10 @@ const checks: Record<string, Check> = {
         ])),
       message: executable + ' is not an ELF executable'
     });
-    const { revision, libraries } = listedGrammars();
+    const {
+      revision,
+      libraries
+    } = listedGrammars();
     demand({
       condition: (typeof revision) === 'string' && isHexadecimalText({ text: revision, length: helixRevisionLength }),
       message: 'runtime/manifest.json does not name the Helix revision'
@@ -544,7 +550,11 @@ function sampledColors(png: Buffer): number {
   }
   return colors.size;
 }
-function sweep({ compositorProcess, application, project }: {
+function sweep({
+  compositorProcess,
+  application,
+  project
+}: {
   compositorProcess: number | undefined;
   application: string;
   project: string
@@ -562,7 +572,13 @@ interface SessionResult {
   settledAfter: number;
   ending: string | undefined
 }
-async function session({ name, application, cache, config, settled = settledOnSyntax }: {
+async function session({
+  name,
+  application,
+  cache,
+  config,
+  settled = settledOnSyntax
+}: {
   name: string;
   application: string;
   cache: string;
@@ -854,7 +870,10 @@ function loneCopy(name: string): string {
   });
   return copy;
 }
-function spansOf({ output, what }: {
+function spansOf({
+  output,
+  what
+}: {
   output: string;
   what: string
 }): number {
@@ -911,7 +930,10 @@ function partials(cache: string): string[] { return readdirSync(join(
 ))
   .filter(name => !name.endsWith('.so')) }
 // The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
-function elapsed({ output, phrase }: {
+function elapsed({
+  output,
+  phrase
+}: {
   output: string;
   phrase: string
 }): number {
@@ -950,7 +972,12 @@ checks['lone-copy-highlights'] = async () => {
     'lone-home',
     'cache'
   );
-  const { output, frame, settledAfter, ending } = await session({
+  const {
+    output,
+    frame,
+    settledAfter,
+    ending
+  } = await session({
     name: 'lone-session',
     application,
     cache,
@@ -1316,7 +1343,11 @@ checks['damaged-embedded-part-reported'] = async () => {
     artifact,
     'damaged-embedded-home'
   );
-  const { output, frame, ending } = await session({
+  const {
+    output,
+    frame,
+    ending
+  } = await session({
     name: 'damaged-embedded-session',
     application,
     cache: join(
@@ -1391,7 +1422,10 @@ checks['old-cache-folders-removed'] = async () => {
     'runtime'
   );
   const now = Date.now();
-  function seed({ name, daysAgo }: {
+  function seed({
+    name,
+    daysAgo
+  }: {
     name: string;
     daysAgo: number
   }): void {
@@ -1574,7 +1608,13 @@ checks['crate-licenses'] = async () => {
     const found = sections[index];
     if (found === undefined) throw new Error('crate license section ' + index
       + ' was not printed');
-    const { whole, name, id, count, usedBy } = found;
+    const {
+      whole,
+      name,
+      id,
+      count,
+      usedBy
+    } = found;
     demand({
       condition: (name === license.name) && (id === license.id),
       message: 'crate license section ' + index

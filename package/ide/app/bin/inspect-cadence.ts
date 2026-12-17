@@ -35,7 +35,11 @@ if (!/^[1-9][0-9]*x[1-9][0-9]*$/.test(size)) throw new Error('size must be WIDTH
 const [widthText = '', heightText = ''] = size.split('x');
 const width = Number(widthText);
 const height = Number(heightText);
-function whole({ name, text, minimum = 1 }: {
+function whole({
+  name,
+  text,
+  minimum = 1
+}: {
   name: string;
   text: string;
   minimum?: number

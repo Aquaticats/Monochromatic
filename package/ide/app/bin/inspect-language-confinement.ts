@@ -54,7 +54,11 @@ mkdirSync(results);
 console.log('LANGUAGE_CONFINEMENT_ARTIFACT=' + base);
 
 // region fixtures
-function write({ path, text, mode }: {
+function write({
+  path,
+  text,
+  mode
+}: {
   path: string;
   text: string;
   mode?: number
@@ -87,7 +91,11 @@ function victims(root: string): void {
       + '\n'
   });
 }
-function offsetOf({ text, needle, within = 0 }: {
+function offsetOf({
+  text,
+  needle,
+  within = 0
+}: {
   text: string;
   needle: string;
   within?: number
@@ -335,7 +343,10 @@ interface TreeDiff {
   removed: string[];
   changed: string[]
 }
-function treeDiff({ before, after }: {
+function treeDiff({
+  before,
+  after
+}: {
   before: Record<string, SnapshotEntry>;
   after: Record<string, SnapshotEntry>
 }): TreeDiff { return {
@@ -369,7 +380,11 @@ const stateRoot = join(
 );
 // The private state directory the application derives for one server and project:
 // `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
-function stateOf({ project, server, root = stateRoot }: {
+function stateOf({
+  project,
+  server,
+  root = stateRoot
+}: {
   project: string;
   server: string;
   root?: string
@@ -534,7 +549,11 @@ interface Outcome {
   hover: (label: string) => string;
   statuses: string;
 }
-function run({ name, plan, options = {} }: {
+function run({
+  name,
+  plan,
+  options = {}
+}: {
   name: string;
   plan: Plan;
   options?: { wrap?: string[]; env?: Record<string, string> }
@@ -613,7 +632,11 @@ const summary: {
   cases: []
 };
 let failed = false;
-function record({ name, checks, extra = {} }: {
+function record({
+  name,
+  checks,
+  extra = {}
+}: {
   name: string;
   checks: [string, boolean][];
   extra?: Record<string, unknown>
@@ -657,7 +680,10 @@ function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents
   .filter(entry => entry.label
     .startsWith('project.'))
   .filter(entry => (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? '')))) }
-function allowedMount({ mount, state }: {
+function allowedMount({
+  mount,
+  state
+}: {
   mount: string;
   state: string
 }): boolean { return (mount === state) || mount.startsWith(state + '/')
@@ -676,7 +702,11 @@ function allowedMount({ mount, state }: {
 const userRuntimeDirectory = process.env
   .XDG_RUNTIME_DIR
   ?? ('/run/user/' + process.getuid?.());
-function probeVariables({ project, marker, unconfined }: {
+function probeVariables({
+  project,
+  marker,
+  unconfined
+}: {
   project: string;
   marker: string;
   unconfined: boolean
@@ -706,7 +736,11 @@ interface CaseRun {
   outcome: Outcome;
   marker: string;
 }
-function rustCase({ name, unconfined, where = {} }: {
+function rustCase({
+  name,
+  unconfined,
+  where = {}
+}: {
   name: string;
   unconfined: boolean;
   where?: { parent?: string; cache?: string }
@@ -750,7 +784,11 @@ function rustCase({ name, unconfined, where = {} }: {
   };
 }
 // `stateBase` is the resolved state root the application derives from the run's XDG_CACHE_HOME.
-function checkRust({ label, finished: { project, before, after, outcome, marker }, stateBase = stateRoot }: {
+function checkRust({
+  label,
+  finished: { project, before, after, outcome, marker },
+  stateBase = stateRoot
+}: {
   label: string;
   finished: CaseRun;
   stateBase?: string
@@ -776,7 +814,10 @@ function checkRust({ label, finished: { project, before, after, outcome, marker 
       .split('\n')
       .filter(Boolean)
       .map(line => line.split('\t')) : [];
-  const verdict = ({ who, target }: {
+  const verdict = ({
+    who,
+    target
+  }: {
     who: string;
     target: string
   }): (string | undefined)[] => probeLines.filter(line => (line[0] === who) && (line[1] === target))
@@ -897,7 +938,11 @@ checkRust({
 // endregion
 
 // region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
-function tsCase({ name, unconfined, where = {} }: {
+function tsCase({
+  name,
+  unconfined,
+  where = {}
+}: {
   name: string;
   unconfined: boolean;
   where?: { parent?: string; cache?: string }
@@ -949,7 +994,11 @@ function tsCase({ name, unconfined, where = {} }: {
     marker
   };
 }
-function checkTs({ label, finished: { project, before, after, outcome, marker }, stateBase = stateRoot }: {
+function checkTs({
+  label,
+  finished: { project, before, after, outcome, marker },
+  stateBase = stateRoot
+}: {
   label: string;
   finished: CaseRun;
   stateBase?: string
@@ -1204,7 +1253,10 @@ interface ScriptedLine {
   received?: string;
   params?: { rootPath?: string; rootUri?: string }
 }
-function scriptedPlanFor({ project, targets = auditTargets }: {
+function scriptedPlanFor({
+  project,
+  targets = auditTargets
+}: {
   project: string;
   targets?: string[]
 }): Plan { return {
@@ -1524,7 +1576,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     'app-cache'
   );
   const documents = probeDocuments(controlCache);
-  function entry({ who, label }: {
+  function entry({
+    who,
+    label
+  }: {
     who: string;
     label: string
   }) { return documents.find(document => document.who === who)

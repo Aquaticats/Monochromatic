@@ -32,7 +32,11 @@ export interface ServerEvent {
  
  @returns the event for the step's position, or undefined when no step has that label or no event names it
  */
-export function stepEvent({ events, steps, label }: {
+export function stepEvent({
+  events,
+  steps,
+  label
+}: {
   readonly events: readonly ServerEvent[];
   readonly steps: readonly PlanStep[];
   readonly label: string
@@ -48,7 +52,11 @@ export function stepEvent({ events, steps, label }: {
  
  @returns the result of the step's event, or undefined when the step or its event is absent
  */
-export function stepOutcome({ events, steps, label }: {
+export function stepOutcome({
+  events,
+  steps,
+  label
+}: {
   readonly events: readonly ServerEvent[];
   readonly steps: readonly PlanStep[];
   readonly label: string
@@ -68,7 +76,10 @@ export function stepOutcome({ events, steps, label }: {
  
  @returns true only when the `ready` step's event carries `ready: true`
  */
-export function readyFromEvents({ events, steps }: {
+export function readyFromEvents({
+  events,
+  steps
+}: {
   readonly events: readonly ServerEvent[];
   readonly steps: readonly PlanStep[]
 }): boolean {

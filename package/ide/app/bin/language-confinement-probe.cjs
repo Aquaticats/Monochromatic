@@ -8,7 +8,10 @@
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
-const { spawnSync, spawn } = require('node:child_process');
+const {
+  spawnSync,
+  spawn
+} = require('node:child_process');
 
 // The four characters a line start may follow and a `.` never crosses, as ECMAScript names them.
 function isLineTerminator(character) { return (character === '\n')

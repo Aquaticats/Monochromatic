@@ -43,7 +43,11 @@ const results = join(
 mkdirSync(results);
 console.log('LANGUAGE_INSPECT_ARTIFACT=' + base);
 
-function write({ root, relative, text }: {
+function write({
+  root,
+  relative,
+  text
+}: {
   root: string;
   relative: string;
   text: string
@@ -62,7 +66,11 @@ function write({ root, relative, text }: {
   );
 }
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
-function offsetOf({ text, needle, within = 0 }: {
+function offsetOf({
+  text,
+  needle,
+  within = 0
+}: {
   text: string;
   needle: string;
   within?: number
@@ -213,7 +221,17 @@ interface LanguagePlan {
   project: string;
   steps: PlanStep[];
 }
-function plan({ project, file, text, call, external, wrong, right, warm, settle }: {
+function plan({
+  project,
+  file,
+  text,
+  call,
+  external,
+  wrong,
+  right,
+  warm,
+  settle
+}: {
   project: string;
   file: string;
   text: string;
@@ -417,7 +435,10 @@ function leftovers() { return readdirSync('/proc')
   } catch { return []; }
 }) }
 
-function version({ command, args }: {
+function version({
+  command,
+  args
+}: {
   command: string;
   args: string[]
 }): string { return (spawnSync(
@@ -603,7 +624,10 @@ for (const item of cases) {
     )
       .flatMap(event => (event.reply ? [event.reply] : []));
   }
-  function lastOf<Key extends 'hints' | 'diagnostics'>({ label, key }: {
+  function lastOf<Key extends 'hints' | 'diagnostics'>({
+    label,
+    key
+  }: {
     label: string;
     key: Key
   }): LanguageEvent[Key] | undefined {

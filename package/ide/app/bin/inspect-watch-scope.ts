@@ -23,7 +23,10 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-function disposable({ name, value }: {
+function disposable({
+  name,
+  value
+}: {
   name: string;
   value: string | undefined
 }): string {
@@ -87,7 +90,11 @@ const sources = {
   shipped: copy('shipped'),
   viewport: copy('viewport')
 };
-function replaceOne({ path, before, after }: {
+function replaceOne({
+  path,
+  before,
+  after
+}: {
   path: string;
   before: string;
   after: string

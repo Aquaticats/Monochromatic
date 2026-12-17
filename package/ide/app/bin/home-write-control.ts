@@ -41,7 +41,11 @@ export function isEmptyDirectoryDifference(difference: DirectoryDifference): boo
  homeWriteControl({ buildDirInHome: false, homeDifference: empty, probeDifference: { added: ['/.probe'], removed: [], changed: [] } });
  ```
  */
-export function homeWriteControl({ buildDirInHome, homeDifference, probeDifference }: {
+export function homeWriteControl({
+  buildDirInHome,
+  homeDifference,
+  probeDifference
+}: {
   readonly buildDirInHome: boolean;
   readonly homeDifference: DirectoryDifference;
   readonly probeDifference: DirectoryDifference;

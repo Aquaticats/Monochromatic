@@ -26,7 +26,10 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-function disposable({ value, what }: {
+function disposable({
+  value,
+  what
+}: {
   value: string;
   what: string
 }): string {
@@ -92,7 +95,10 @@ mkdirSync(
 );
 console.log('LANGUAGE_REAP_RATE_ARTIFACT=' + artifact);
 
-function bounded({ volumes, command }: {
+function bounded({
+  volumes,
+  command
+}: {
   volumes: string[];
   command: string[]
 }): SpawnSyncReturns<string> { return spawnSync(
@@ -244,7 +250,11 @@ function measure(label: string): void {
     console.log(JSON.stringify(results.at(-1)));
   }
 }
-function replaceOne({ text, before, after }: {
+function replaceOne({
+  text,
+  before,
+  after
+}: {
   text: string;
   before: string;
   after: string
@@ -296,7 +306,11 @@ try {
   worker,
   current
 ); }
-function total({ prefix, test, kind }: {
+function total({
+  prefix,
+  test,
+  kind
+}: {
   prefix: string;
   test: string;
   kind: 'zombie' | 'running' | 'other'

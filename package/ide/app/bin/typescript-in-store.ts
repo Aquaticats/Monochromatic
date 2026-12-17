@@ -50,7 +50,10 @@ export function typescriptInStore({ store }: { store: string }): {
  packageInStore({ store: '/home/me/.local/share/pnpm/store/v11/links', name: 'typescript' });
  ```
  */
-function packageInStore({ store, name }: {
+function packageInStore({
+  store,
+  name
+}: {
   store: string;
   name: string
 }): string {
@@ -98,7 +101,12 @@ function packageInStore({ store, name }: {
  *
  @throws {Error} when the directory holds no entry or more than one
  */
-function entriesOf({ directory, store, name, step }: {
+function entriesOf({
+  directory,
+  store,
+  name,
+  step
+}: {
   directory: string;
   store: string;
   name: string;

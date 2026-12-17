@@ -175,7 +175,12 @@ export async function waitForCompositor(control: (line: string) => Promise<strin
  *
  @throws {Error} when no two screenshots agree within `attempts`
  */
-export async function settleScreenshot({ control, path, attempts = SETTLE_ATTEMPTS, intervalMs = SETTLE_INTERVAL_MS }: {
+export async function settleScreenshot({
+  control,
+  path,
+  attempts = SETTLE_ATTEMPTS,
+  intervalMs = SETTLE_INTERVAL_MS
+}: {
   control: (line: string) => Promise<string>;
   path: string;
   attempts?: number;
@@ -203,7 +208,10 @@ export async function settleScreenshot({ control, path, attempts = SETTLE_ATTEMP
  *
  @returns the project directory
  */
-export function disposableProject({ directory, sample }: {
+export function disposableProject({
+  directory,
+  sample
+}: {
   directory: string;
   sample: string
 }): string {
@@ -237,7 +245,10 @@ export function disposableProject({ directory, sample }: {
  *
  @returns the environment for the spawned compositor
  */
-export function sessionEnvironment({ directory, helixRuntime }: {
+export function sessionEnvironment({
+  directory,
+  helixRuntime
+}: {
   directory: string;
   helixRuntime?: string
 }): NodeJS.ProcessEnv {
@@ -278,7 +289,17 @@ export function sessionEnvironment({ directory, helixRuntime }: {
  *
  @throws {Error} when the compositor does not answer, or when `body` fails
  */
-export async function captureSession({ application, project, file, scheme, size, directory, env, logPath, compositor = defaultCompositor }: {
+export async function captureSession({
+  application,
+  project,
+  file,
+  scheme,
+  size,
+  directory,
+  env,
+  logPath,
+  compositor = defaultCompositor
+}: {
   application: string;
   project: string;
   file: string;

@@ -50,7 +50,11 @@ mkdirSync(results);
 console.log('LANGUAGE_LIFECYCLE_ARTIFACT=' + base);
 
 // region fixtures
-function write({ root, relative, text }: {
+function write({
+  root,
+  relative,
+  text
+}: {
   root: string;
   relative: string;
   text: string
@@ -69,7 +73,11 @@ function write({ root, relative, text }: {
   );
 }
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
-function offsetOf({ text, needle, within = 0 }: {
+function offsetOf({
+  text,
+  needle,
+  within = 0
+}: {
   text: string;
   needle: string;
   within?: number
@@ -347,7 +355,11 @@ const summary: {
   cases: []
 };
 let failed = false;
-function record({ name, checks, extra = {} }: {
+function record({
+  name,
+  checks,
+  extra = {}
+}: {
   name: string;
   checks: [string, boolean][];
   extra?: Record<string, unknown>

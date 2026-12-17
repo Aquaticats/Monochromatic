@@ -62,7 +62,11 @@ const beforeSeconds = Number(process.env
   .SERVER_WATCH_BEFORE_SECONDS
   ?? '150');
 
-function write({ root, relative, text }: {
+function write({
+  root,
+  relative,
+  text
+}: {
   root: string;
   relative: string;
   text: string
@@ -81,7 +85,10 @@ function write({ root, relative, text }: {
   );
 }
 let directories = 0;
-function folder({ root, relative }: {
+function folder({
+  root,
+  relative
+}: {
   root: string;
   relative: string
 }): void {
@@ -517,7 +524,10 @@ const cases = Array.from(
 // Directory inodes of each project, classified, so watched inodes can be named.
 function classify(root: string): Map<number, string> {
   const kinds = new Map<number, string>();
-  const walk = ({ directory, kind }: {
+  const walk = ({
+    directory,
+    kind
+  }: {
     directory: string;
     kind: string
   }): void => {
