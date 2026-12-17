@@ -150,7 +150,9 @@ fn run_commit_check(
     change(repo.as_path());
     let (lifecycle, real_index): (LifecycleContent, PathBuf) =
         commit_naming(repo.as_path(), changed);
-    git(repo.as_path(), changed);
+    let mut add: Vec<&str> = vec!["add", "--"];
+    add.extend_from_slice(changed);
+    git(repo.as_path(), add.as_slice());
     let mut facts: ScriptedFacts = facts_in(repo.as_path(), branch);
     let mut content: ContentState = ContentState::new();
     let outcome: PolicyOutcome = super::check_changed_package_version(ChangedPackageCheck {
