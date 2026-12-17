@@ -39,7 +39,7 @@ jobs:
       - name: Bootstrap Pants cold
         run: pants --version
       - name: Run the task through Pants cold
-        run: pants //package/pi-shared/model-pool:build
+        run: pants export-codegen //package/pi-shared/model-pool:build
       - name: Measure the Pants directories
         shell: node {0}
         run: |
@@ -112,9 +112,9 @@ jobs:
           path: ~/.cache/pants
           key: pants-probe-pants-v1
       - name: Run the task through Pants with warm cache
-        run: pants //package/pi-shared/model-pool:build
+        run: pants export-codegen //package/pi-shared/model-pool:build
       - name: Run the task through Pants again in the same job
-        run: pants //package/pi-shared/model-pool:build
+        run: pants export-codegen //package/pi-shared/model-pool:build
       - name: Measure the Pants directories
         shell: node {0}
         run: |
@@ -152,6 +152,8 @@ jobs:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
+        with:
+          native-binaries: runner
       - name: Put the package binaries on PATH for Pants system binaries
         run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Check the runner architecture
@@ -167,7 +169,7 @@ jobs:
       - name: Bootstrap Pants on macOS
         run: pants --version
       - name: Run the task through Pants on macOS
-        run: pants //package/pi-shared/model-pool:build
+        run: pants export-codegen //package/pi-shared/model-pool:build
 
   windows-probe:
     name: windows-latest Pants availability
