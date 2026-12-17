@@ -1,3 +1,9 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
+  // The preset lists no JSON; src/gerund.ts imports its WordNet words from one.
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.json",
+    "*.config.ts",
+  ],
 }
