@@ -355,6 +355,17 @@ mod reading_into_your_own_types_errors;
 #[cfg(feature = "serde")]
 mod reading_into_your_own_types_kept_parts;
 /// What:
+/// Turns texts and numbers into those of Rust.
+/// Why:
+/// The reader needs it for keys and for values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module
+/// ```
+#[cfg(feature = "serde")]
+mod reading_into_your_own_types_texts_and_numbers;
+/// What:
 /// Re-export everything that belongs to reading into types.
 /// Why:
 /// Callers reach it beside `parse_jsonc`.

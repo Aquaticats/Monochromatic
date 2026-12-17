@@ -55,6 +55,7 @@ pub struct JsoncShapeError {
     pub message: String,
 }
 
+/// What the readers do with an error on its way out.
 impl JsoncShapeError {
     /// What:
     /// Adds the step that leads to the value in which the error happened.
@@ -90,6 +91,7 @@ impl JsoncShapeError {
 /// toString(): string
 /// ```
 impl std::fmt::Display for JsoncShapeError {
+    /// Writes the place and then the message.
     fn fmt(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -134,6 +136,8 @@ impl std::error::Error for JsoncShapeError {}
 /// static custom(message: string): JsoncShapeError
 /// ```
 impl serde::de::Error for JsoncShapeError {
+    /// The way is still empty;
+    /// the readers around the value add to it.
     fn custom<T: std::fmt::Display>(message: T) -> JsoncShapeError {
         return JsoncShapeError {
             path: Vec::new(),
@@ -173,6 +177,7 @@ pub enum JsoncReadError {
 /// Writes the line or the way first,
 /// and then what is wrong.
 impl std::fmt::Display for JsoncReadError {
+    /// Writes the place and then the message.
     fn fmt(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -195,6 +200,7 @@ impl std::fmt::Display for JsoncReadError {
 
 /// Gives the inner error to callers that follow such chains.
 impl std::error::Error for JsoncReadError {
+    /// Broken syntax has nothing further behind it.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         return match self {
             JsoncReadError::Syntax {

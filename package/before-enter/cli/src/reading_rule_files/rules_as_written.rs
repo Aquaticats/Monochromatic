@@ -234,8 +234,11 @@ struct ConditionKeys {
 /// function conditionFrom(written: string | ConditionKeys): WrittenCondition
 /// ```
 impl TryFrom<JsoncTextOr<ConditionKeys>> for WrittenCondition {
+    /// What is wrong,
+    /// in words for the person who wrote the rule.
     type Error = String;
 
+    /// Counts the kinds that were written and takes the only one.
     fn try_from(written: JsoncTextOr<ConditionKeys>) -> Result<WrittenCondition, String> {
         let keys: ConditionKeys = match written {
             JsoncTextOr::Text(pattern) => {

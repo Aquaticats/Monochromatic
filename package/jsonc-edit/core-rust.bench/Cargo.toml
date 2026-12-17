@@ -18,11 +18,11 @@ shadow_same = "deny"
 shadow_unrelated = "deny"
 
 [dependencies]
-# The crate of this checkout.
-monochromatic-jsonc-edit = { path = "../core-rust", features = ["serde"] }
+# The crate of this checkout. It has the other name, because the dependency catalog knows the released one by its own.
+here = { package = "monochromatic-jsonc-edit", path = "../core-rust" }
 
-# The released crate, which every round is compared with. Raise it after a release.
-released = { package = "monochromatic-jsonc-edit", version = "=0.1.3" }
+# The released crate, which every round is compared with: the newest one that the lockfile was updated to.
+monochromatic-jsonc-edit = { workspace = true }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 [workspace]

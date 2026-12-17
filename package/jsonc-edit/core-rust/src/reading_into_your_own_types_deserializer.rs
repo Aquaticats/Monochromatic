@@ -50,6 +50,21 @@ use serde::de::{
 use crate::reading_into_your_own_types_errors::JsoncShapeError;
 
 /// What:
+/// Functions that turn the texts and numbers of a document into those of Rust.
+/// Why:
+/// A text stands in keys,
+/// values and the names of choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { textOf, visitNumber } from './reading_into_your_own_types_texts_and_numbers';
+/// ```
+use crate::reading_into_your_own_types_texts_and_numbers::{
+    text_of,
+    visit_number,
+};
+
+/// What:
 /// The name by which a `JsoncValue` asks for itself,
 /// and the function that hands one over.
 /// Why:
@@ -66,19 +81,6 @@ use crate::reading_into_your_own_types_kept_parts::{
 };
 
 /// What:
-/// The exact value of a number.
-/// Why:
-/// `1`,
-/// `1.0` and `1e0` are the same number,
-/// so all of them fit a whole number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { JsoncNumberIdentity } from './number';
-/// ```
-use crate::number::JsoncNumberIdentity;
-
-/// What:
 /// One step of a way into a document.
 /// Why:
 /// Errors are given the key or position at which they happened.
@@ -88,18 +90,6 @@ use crate::number::JsoncNumberIdentity;
 /// import type { JsoncPathSegment } from './path';
 /// ```
 use crate::path::JsoncPathSegment;
-
-/// What:
-/// A function that turns stored code units into a Rust text.
-/// Why:
-/// JSON allows half of a surrogate pair,
-/// which no Rust text can hold.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { unitsToString } from './text_units';
-/// ```
-use crate::text_units::units_to_string;
 
 /// What:
 /// The parsed document:
@@ -117,20 +107,6 @@ use crate::value::{
     JsoncKind,
     JsoncValue,
 };
-
-/// What:
-/// How many digits the longest whole number of 64 bits has.
-/// `ilog10` is the place of the first digit,
-/// counted from 0.
-/// Why:
-/// A number with more digits is not written out in full first,
-/// because `1e999999999` is short and its digits are not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MOST_DIGITS = String(2n ** 64n - 1n).length;
-/// ```
-const MOST_DIGITS: usize = u64::MAX.ilog10() as usize + 1;
 
 /// What:
 /// Reads one value.
@@ -151,74 +127,6 @@ pub(crate) struct JsoncReader<'a> {
 }
 
 /// What:
-/// Turns code units into a text or says why that cannot be.
-/// Why:
-/// Keys and values need the same words for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function textOf(units: readonly number[]): string
-/// ```
-fn text_of(units: &[u16]) -> Result<String, JsoncShapeError> {
-    return units_to_string(units)
-        .map_err(|_| return JsoncShapeError::custom("text holds half of a surrogate pair"));
-}
-
-/// What:
-/// Hands a number over as a whole number when it is one,
-/// and as a 64-bit float otherwise.
-/// Why:
-/// A type that wants a whole number refuses a float,
-/// and it should take every spelling of a whole number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function visitNumber(raw: string, identity: JsoncNumberIdentity, visitor: Visitor): unknown
-/// ```
-fn visit_number<'de, V: Visitor<'de>>(
-    raw: &str,
-    identity: &JsoncNumberIdentity,
-    visitor: V,
-) -> Result<V::Value, JsoncShapeError> {
-    // What:
-    // `parse` turns a text into a number.
-    // It refuses a text with a minus sign here,
-    // because `usize` holds no negative numbers;
-    // its sibling `isize` does.
-    // `if let Ok(zeros) = ...` runs the block only when it worked.
-    // Why:
-    // The exponent of the exact value says how many zeros follow the digits.
-    // A negative one means that there are digits behind the point.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const zeros = Number(identity.exponent);
-    // if (zeros >= 0 && identity.digits.length + zeros <= MOST_DIGITS) { /* ... */ }
-    // ```
-    if let Ok(zeros) = identity.exponent().parse::<usize>()
-        && identity.digits().len().saturating_add(zeros) <= MOST_DIGITS
-    {
-        let digits = format!("{}{}", identity.digits(), "0".repeat(zeros));
-        if !identity.is_negative()
-            && let Ok(whole) = digits.parse::<u64>()
-        {
-            return visitor.visit_u64(whole);
-        }
-        if identity.is_negative()
-            && let Ok(whole) = format!("-{digits}").parse::<i64>()
-        {
-            return visitor.visit_i64(whole);
-        }
-    }
-    return match raw.parse::<f64>() {
-        Ok(float) if float.is_finite() => visitor.visit_f64(float),
-        _ => Err(JsoncShapeError::custom(format!(
-            "number {raw} is too large to be read"
-        ))),
-    };
-}
-
-/// What:
 /// Answers the questions of `serde` about one value.
 /// `'de` is how long texts could be lent out;
 /// nothing is lent here,
@@ -234,8 +142,10 @@ fn visit_number<'de, V: Visitor<'de>>(
 /// interface Deserializer { deserializeAny(visitor: Visitor): unknown /* and so on */ }
 /// ```
 impl<'de> Deserializer<'de> for JsoncReader<'_> {
+    /// Every failure names the way to the wrong value.
     type Error = JsoncShapeError;
 
+    /// Hands over the value as what it is.
     fn deserialize_any<V: Visitor<'de>>(
         self,
         visitor: V,
@@ -386,8 +296,11 @@ struct ElementsLeft<'a> {
 
 /// `seed` is the part of the type that reads the next entry.
 impl<'de> SeqAccess<'de> for ElementsLeft<'_> {
+    /// Every failure names the way to the wrong value.
     type Error = JsoncShapeError;
 
+    /// Reads the next entry,
+    /// or says that there is none.
     fn next_element_seed<T: DeserializeSeed<'de>>(
         &mut self,
         seed: T,
@@ -407,6 +320,8 @@ impl<'de> SeqAccess<'de> for ElementsLeft<'_> {
         };
     }
 
+    /// How many entries are left,
+    /// so a list can be made long enough at once.
     fn size_hint(&self) -> Option<usize> {
         return Some(self.elements.len() - self.index);
     }
@@ -434,8 +349,10 @@ struct EntriesLeft<'a> {
 /// a type with fixed keys refuses the second one,
 /// and [`crate::JsoncPairs`] keeps both.
 impl<'de> MapAccess<'de> for EntriesLeft<'_> {
+    /// Every failure names the way to the wrong value.
     type Error = JsoncShapeError;
 
+    /// Reads the next key and remembers where its value is.
     fn next_key_seed<K: DeserializeSeed<'de>>(
         &mut self,
         seed: K,
@@ -450,6 +367,7 @@ impl<'de> MapAccess<'de> for EntriesLeft<'_> {
         return seed.deserialize(key.into_deserializer()).map(Some);
     }
 
+    /// Reads the value of the key that was read last.
     fn next_value_seed<V: DeserializeSeed<'de>>(
         &mut self,
         seed: V,
@@ -462,6 +380,8 @@ impl<'de> MapAccess<'de> for EntriesLeft<'_> {
         return read_entry(entry, seed);
     }
 
+    /// How many entries are left,
+    /// so a list can be made long enough at once.
     fn size_hint(&self) -> Option<usize> {
         return Some(self.entries.len());
     }
@@ -511,9 +431,13 @@ struct ChoiceWithContent<'a> {
 
 /// Hands over the name of the choice.
 impl<'de> EnumAccess<'de> for ChoiceWithContent<'_> {
+    /// Every failure names the way to the wrong value.
     type Error = JsoncShapeError;
+
+    /// The same object hands over the name first and the content afterwards.
     type Variant = Self;
 
+    /// Reads the key as the name of the choice.
     fn variant_seed<V: DeserializeSeed<'de>>(
         self,
         seed: V,
@@ -527,12 +451,16 @@ impl<'de> EnumAccess<'de> for ChoiceWithContent<'_> {
 
 /// Hands over what the choice holds.
 impl<'de> VariantAccess<'de> for ChoiceWithContent<'_> {
+    /// Every failure names the way to the wrong value.
     type Error = JsoncShapeError;
 
+    /// The choice holds nothing,
+    /// so only `null` fits.
     fn unit_variant(self) -> Result<(), JsoncShapeError> {
         return read_entry(self.entry, std::marker::PhantomData::<()>);
     }
 
+    /// The choice holds one thing.
     fn newtype_variant_seed<T: DeserializeSeed<'de>>(
         self,
         seed: T,
@@ -540,6 +468,7 @@ impl<'de> VariantAccess<'de> for ChoiceWithContent<'_> {
         return read_entry(self.entry, seed);
     }
 
+    /// The choice holds a list.
     fn tuple_variant<V: Visitor<'de>>(
         self,
         _length: usize,
@@ -548,6 +477,7 @@ impl<'de> VariantAccess<'de> for ChoiceWithContent<'_> {
         return read_entry(self.entry, AnyFor(visitor));
     }
 
+    /// The choice holds named fields.
     fn struct_variant<V: Visitor<'de>>(
         self,
         _fields: &'static [&'static str],
@@ -573,8 +503,10 @@ struct AnyFor<V>(
 
 /// Asks for whatever is there.
 impl<'de, V: Visitor<'de>> DeserializeSeed<'de> for AnyFor<V> {
+    /// Whatever the visitor makes of the value.
     type Value = V::Value;
 
+    /// Gives the visitor to the value.
     fn deserialize<D: Deserializer<'de>>(
         self,
         deserializer: D,

@@ -83,36 +83,36 @@ struct Job {
 
 /// Parses with the released crate.
 fn parse_released(text: &str) {
-    black_box(released::parse_jsonc(text).expect("valid document"));
+    black_box(monochromatic_jsonc_edit::parse_jsonc(text).expect("valid document"));
 }
 
 /// Parses with this checkout.
 fn parse_here(text: &str) {
-    black_box(monochromatic_jsonc_edit::parse_jsonc(text).expect("valid document"));
+    black_box(here::parse_jsonc(text).expect("valid document"));
 }
 
 /// Parses with places,
 /// with the released crate.
 fn spans_released(text: &str) {
-    black_box(released::parse_jsonc_with_spans(text).expect("valid document"));
+    black_box(monochromatic_jsonc_edit::parse_jsonc_with_spans(text).expect("valid document"));
 }
 
 /// Parses with places,
 /// with this checkout.
 fn spans_here(text: &str) {
-    black_box(monochromatic_jsonc_edit::parse_jsonc_with_spans(text).expect("valid document"));
+    black_box(here::parse_jsonc_with_spans(text).expect("valid document"));
 }
 
 /// Parses and writes with the released crate.
 fn rewrite_released(text: &str) {
-    let value = released::parse_jsonc(text).expect("valid document");
-    black_box(released::emit_jsonc_value(&value));
+    let value = monochromatic_jsonc_edit::parse_jsonc(text).expect("valid document");
+    black_box(monochromatic_jsonc_edit::emit_jsonc_value(&value));
 }
 
 /// Parses and writes with this checkout.
 fn rewrite_here(text: &str) {
-    let value = monochromatic_jsonc_edit::parse_jsonc(text).expect("valid document");
-    black_box(monochromatic_jsonc_edit::emit_jsonc_value(&value));
+    let value = here::parse_jsonc(text).expect("valid document");
+    black_box(here::emit_jsonc_value(&value));
 }
 
 /// Everything that is timed.

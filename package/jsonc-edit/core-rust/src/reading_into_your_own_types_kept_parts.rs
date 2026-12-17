@@ -38,7 +38,6 @@ use std::cell::Cell;
 /// ```ts
 /// import type { Deserialize, Deserializer, Error, IgnoredAny, MapAccess, Visitor } from 'serde';
 /// ```
-use serde::de::value::MapAccessDeserializer;
 use serde::de::{
     Deserialize,
     Deserializer,
@@ -46,6 +45,7 @@ use serde::de::{
     IgnoredAny,
     MapAccess,
     Visitor,
+    value::MapAccessDeserializer,
 };
 
 /// What:
@@ -115,9 +115,12 @@ pub(crate) fn hand_over(value: &JsoncValue) {
 /// ```
 struct KeptValueVisitor;
 
+/// Waits for the one call that this crate makes.
 impl Visitor<'_> for KeptValueVisitor {
+    /// A kept value.
     type Value = JsoncValue;
 
+    /// Says what would have fitted.
     fn expecting(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -125,6 +128,7 @@ impl Visitor<'_> for KeptValueVisitor {
         return formatter.write_str("a value that monochromatic-jsonc-edit reads by itself");
     }
 
+    /// Comes right after the reader has put the value in its place.
     fn visit_unit<E: Error>(self) -> Result<JsoncValue, E> {
         return HANDED_OVER.take().ok_or_else(|| {
             return E::custom("only monochromatic-jsonc-edit can hand over a value");
@@ -147,6 +151,7 @@ impl Visitor<'_> for KeptValueVisitor {
 /// class JsoncValue { static deserialize(reader: JsoncReader): JsoncValue }
 /// ```
 impl<'de> Deserialize<'de> for JsoncValue {
+    /// Asks for the value by the name that only this crate knows.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<JsoncValue, D::Error> {
         return deserializer.deserialize_newtype_struct(KEPT_AS_WRITTEN, KeptValueVisitor);
     }
@@ -174,6 +179,7 @@ pub struct JsoncPairs<T> {
 /// With this,
 /// `#[serde(default)]` works for such a field.
 impl<T> Default for JsoncPairs<T> {
+    /// Makes an empty list.
     fn default() -> JsoncPairs<T> {
         return JsoncPairs {
             pairs: Vec::new(),
@@ -196,9 +202,12 @@ struct PairsVisitor<T>(
     std::marker::PhantomData<T>,
 );
 
+/// Takes an object and nothing else.
 impl<'de, T: Deserialize<'de>> Visitor<'de> for PairsVisitor<T> {
+    /// The list of entries.
     type Value = JsoncPairs<T>;
 
+    /// Says what would have fitted.
     fn expecting(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -206,6 +215,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for PairsVisitor<T> {
         return formatter.write_str("an object");
     }
 
+    /// Collects one entry after the other.
     fn visit_map<A: MapAccess<'de>>(
         self,
         mut entries: A,
@@ -222,6 +232,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for PairsVisitor<T> {
 
 /// Reads the keys and values of an object one after the other.
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for JsoncPairs<T> {
+    /// Asks for an object.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<JsoncPairs<T>, D::Error> {
         return deserializer.deserialize_map(PairsVisitor(std::marker::PhantomData));
     }
@@ -266,9 +277,12 @@ struct TextOrVisitor<T>(
     std::marker::PhantomData<T>,
 );
 
+/// Takes a text or an object and nothing else.
 impl<'de, T: Deserialize<'de>> Visitor<'de> for TextOrVisitor<T> {
+    /// The text or the object.
     type Value = JsoncTextOr<T>;
 
+    /// Says what would have fitted.
     fn expecting(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -276,6 +290,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for TextOrVisitor<T> {
         return formatter.write_str("a text or an object");
     }
 
+    /// Copies a text that was only lent.
     fn visit_str<E: Error>(
         self,
         text: &str,
@@ -283,6 +298,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for TextOrVisitor<T> {
         return Ok(JsoncTextOr::Text(String::from(text)));
     }
 
+    /// Takes over a text.
     fn visit_string<E: Error>(
         self,
         text: String,
@@ -290,6 +306,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for TextOrVisitor<T> {
         return Ok(JsoncTextOr::Text(text));
     }
 
+    /// Reads the object and checks that nothing of it is left over.
     fn visit_map<A: MapAccess<'de>>(
         self,
         mut entries: A,
@@ -305,6 +322,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for TextOrVisitor<T> {
 
 /// Looks at the value first and then reads it as what it is.
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for JsoncTextOr<T> {
+    /// Asks for whatever is there.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<JsoncTextOr<T>, D::Error> {
         return deserializer.deserialize_any(TextOrVisitor(std::marker::PhantomData));
     }
