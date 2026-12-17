@@ -21,7 +21,7 @@
 //! const unfinished = refuseTheHolders(input, plan, forced);
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_holder_lines_a_scan_prints::{
     holders_for_the_record,
     the_holder_lines,
 };

@@ -45,6 +45,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 
 impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
@@ -75,15 +77,13 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
         let owned_common: std::path::PathBuf = common_dir.to_path_buf();
         let watched: std::path::PathBuf = key.clone();
         let finish_pass = self.finish_pass;
-        let spawned = std::thread::Builder::new()
-            .name(String::from("owed-clone-watcher"))
-            .spawn(move || {
-                opened.wait_until_all_ended();
-                // Forget before the pass runs, so a new holder the pass sees can start the next waiter.
-                forget_the_watch(watched.as_path());
-                let _lines = finish_pass(owned_common.as_path());
-            });
-        if spawned.is_err() {
+        let started = spawn_on_runtime(run_blocking_job(move || {
+            opened.wait_until_all_ended();
+            // Forget before the pass runs, so a new holder the pass sees can start the next waiter.
+            forget_the_watch(watched.as_path());
+            let _lines = finish_pass(owned_common.as_path());
+        }));
+        if started.is_none() {
             forget_the_watch(key.as_path());
         }
     }

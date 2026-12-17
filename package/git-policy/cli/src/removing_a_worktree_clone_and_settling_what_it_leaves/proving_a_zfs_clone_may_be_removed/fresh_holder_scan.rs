@@ -47,10 +47,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_live_process_table::TheLiveProcessTable;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holders_that_use_the_clone::holders_using_the_clone;
 use std::path::Path;
-pub(crate) use super::the_holder_lines_a_scan_prints::the_holder_lines;
-pub(crate) use super::the_holder_lines_a_scan_prints::holders_for_the_record;
-#[cfg(test)]
-pub(crate) use super::the_holder_lines_a_scan_prints::the_holder_lines_in;
 use super::the_holder_lines_a_scan_prints::add_other_namespaces;
 
 /// What:

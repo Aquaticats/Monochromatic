@@ -46,7 +46,9 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -768,6 +770,8 @@ fn the_cancel_word_reverses_a_removal_a_kill_left() {
 /// The path the stand-in's own private copy of the clone stands at,
 /// outside the worktree folder the removal removes at once.
 const STEAM_HOLDER_COPY: &str = "/root/grammar-steam-holder-copy";
+/// The ceiling the stand-in's own end gets.
+const HOLDER_END_CEILING: Duration = Duration::from_secs(10);
 
 /// What:
 ///  A process shaped like Steam's container:
@@ -781,29 +785,28 @@ const STEAM_HOLDER_COPY: &str = "/root/grammar-steam-holder-copy";
 struct ASteamStandIn {
     /// The child running the stand-in,
     /// ended on drop.
-    child: std::process::Child,
+    child: Option<std::process::Child>,
 }
 
 impl ASteamStandIn {
     /// Start the stand-in while the clone stands at its slot.
     fn started_while_mounted(slot: &Path) -> ASteamStandIn {
         std::fs::create_dir_all(STEAM_HOLDER_COPY).expect("the stand-in's copy folder is made");
-        let child: std::process::Child = Command::new("unshare")
-            .args([
-                "--user",
-                "--map-root-user",
-                "--mount",
-                "--propagation",
-                "private",
-                "sh",
-                "-c",
-                "mount --bind \"$1\" \"$2\" && exec sleep 600",
-                "sh",
-                shown(slot),
-                STEAM_HOLDER_COPY,
-            ])
-            .spawn()
-            .expect("the stand-in starts");
+        let mut command = Command::new("unshare");
+        command.args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+            "sh",
+            "-c",
+            "mount --bind \"$1\" \"$2\" && exec sleep 600",
+            "sh",
+            shown(slot),
+            STEAM_HOLDER_COPY,
+        ]);
+        let child: std::process::Child = spawn_owned(&mut command).expect("the stand-in starts");
         let pid: u32 = child.id();
         let mountinfo: PathBuf = PathBuf::from(format!("/proc/{pid}/mountinfo"));
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
@@ -819,22 +822,29 @@ impl ASteamStandIn {
             std::thread::sleep(Duration::from_millis(50));
         }
         return ASteamStandIn {
-            child,
+            child: Some(child),
         };
     }
 
     /// End the stand-in and wait for it,
     /// so its copy is gone and its pid cannot be reused.
     fn ended(mut self) {
-        let _killed = self.child.kill();
-        let _waited = self.child.wait();
+        self.end();
+    }
+
+    /// Kill and reap the stand-in within its ceiling.
+    fn end(&mut self) {
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited = wait_within(child, HOLDER_END_CEILING);
     }
 }
 
 impl Drop for ASteamStandIn {
     fn drop(&mut self) {
-        let _killed = self.child.kill();
-        let _waited = self.child.wait();
+        self.end();
     }
 }
 
