@@ -120,7 +120,7 @@ export class PnprTypeScriptBinError extends Error {
      */
     const oneCommand = droppedCommands.length === 1;
     super([
-      `Package ${packageName} would publish no command: ${oneCommand ? 'its command drops' : 'every command drops'} because ${oneCommand ? 'it names' : 'they name'} TypeScript source, which Node refuses to run from node_modules: ${commandList}.`,
+      `Package ${packageName} would publish no command because ${oneCommand ? 'its command names' : 'every command names'} TypeScript source, which Node refuses to run from node_modules: ${commandList}.`,
       `The package was not published. Name a built file for ${oneCommand ? 'the command' : 'each command'} in package.json's bin field (for example dist/final/node/cli.mjs) so the build writes the command the manifest names.`,
     ].join('\n',),);
     this.name = 'PnprTypeScriptBinError';
@@ -237,7 +237,7 @@ export function loadableBinFieldForPnpr(
         return command;
       },)
       .join(', ',);
-    moduleLogger.warn(`${packageName}: dropped commands naming TypeScript source: ${droppedList}; published commands keep ${keptCommands}`,);
+    moduleLogger.warn(`${packageName}: dropped commands naming TypeScript source: ${droppedList}; kept commands: ${keptCommands}`,);
   }
   return keptEntries.length === 0 ? {} : { bin: Object.fromEntries(keptEntries,), };
 }
