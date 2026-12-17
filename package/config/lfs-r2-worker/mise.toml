@@ -331,6 +331,7 @@ run = '''
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { headWorkerObjectUrl } from '{{config_root}}/src/markdown-url-check.ts'
 /** Anonymous object base declared by the committed .lfsconfig (no credential). */
 const base = (await readFile('.lfsconfig', 'utf8')).split('\n').map((line) => line.trim()).find((line) => line.startsWith('url = '))?.slice('url = '.length)
 if (!base) { throw new Error('.lfsconfig declares no lfs.url') }
@@ -379,10 +380,11 @@ async function expected(path, problems) {
 async function verify({ file, url, oid, path }) {
   const problems = []
   const want = await expected(path, problems)
-  const response = await fetch(url, { method: 'HEAD' })
-  const type = response.headers.get('content-type') ?? ''
-  const length = Number(response.headers.get('content-length'))
-  if (response.status !== 200) { problems.push(`status ${response.status}`) }
+  const head = await headWorkerObjectUrl({ url })
+  if (!head.answered) { return { file, url, problems: [...problems, head.problem] } }
+  const type = head.contentType
+  const length = head.contentLength
+  if (head.status !== 200) { problems.push(`status ${head.status}`) }
   if (!type.startsWith('image/')) { problems.push(`content-type ${JSON.stringify(type)}`) }
   if (want !== undefined && want.oid !== oid) { problems.push(`url oid ${oid} but pointer oid ${want.oid}`) }
   if (want !== undefined && length !== want.size) { problems.push(`content-length ${length} but pointer size ${want.size}`) }

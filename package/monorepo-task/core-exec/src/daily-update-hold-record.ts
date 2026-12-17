@@ -10,8 +10,10 @@
  @module
  */
 
-import type { FileText, } from './daily-update-file-absence.ts';
-import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import type { HeldPackage, } from './daily-update-catalog-hold.ts';
 
 //region Types
@@ -52,13 +54,13 @@ export type HoldRecord = {
  Answer of {@link firstHeldAtOf} for a record that names none of the packages asked about.
  A `unique symbol`; callers narrow with `=== NO_FIRST_HELD_AT`.
  */
-export const NO_FIRST_HELD_AT: unique symbol = Symbol('no record names this package',);
+export const NO_FIRST_HELD_AT: unique symbol = Symbol('the record names no package',);
 
 /**
  Answer of {@link withHolds} for a run that held nothing, whose record must go.
  A `unique symbol`; callers narrow with `=== NO_HOLD_RECORD`.
  */
-export const NO_HOLD_RECORD: unique symbol = Symbol('no family is held, so no record stands',);
+export const NO_HOLD_RECORD: unique symbol = Symbol('the run holds no family, so no record stands',);
 
 /**
  The record with nothing in it, which a machine that never held anything has.
@@ -86,12 +88,14 @@ function isRecordedHold(value: unknown,): value is RecordedHold {
     return false;
   if (value === null)
     return false;
-  if (!('packages' in value) || !('kept' in value) || !('firstHeldAt' in value))
+  if ((!('packages' in value)) || (!('kept' in value))
+    || (!('firstHeldAt' in value)))
     return false;
   return Array.isArray(value.packages,)
-    && value.packages.every(function isName(entry,) {
-      return (typeof entry) === 'string';
-    },)
+    && value.packages
+      .every(function isName(entry,) {
+        return (typeof entry) === 'string';
+      },)
     && ((typeof value.kept) === 'object')
     && (value.kept !== null)
     && Object.values(value.kept,)
@@ -121,12 +125,14 @@ export function holdRecordOf(text: FileText,): HoldRecord {
      What the file parses to.
      */
     const parsed: unknown = JSON.parse(text,);
-    if ((typeof parsed) !== 'object' || parsed === null || !('holds' in parsed))
+    if (((typeof parsed) !== 'object') || (parsed === null)
+      || (!('holds' in parsed)))
       return NO_HOLDS;
     if (!Array.isArray(parsed.holds,))
       return NO_HOLDS;
     return {
-      holds: parsed.holds.filter(isRecordedHold,),
+      holds: parsed.holds
+        .filter(isRecordedHold,),
     };
   }
   catch (error) {
@@ -164,13 +170,15 @@ export function firstHeldAtOf({
    */
   const nights: string[] = [];
   for (const hold of record.holds) {
-    if (hold.packages.some(function namesOne(entry,) {
-      return names.includes(entry,);
-    },))
+    if (hold.packages
+      .some(function namesOne(entry,) {
+        return names.includes(entry,);
+      },))
       nights.push(hold.firstHeldAt,);
   }
   return nights.toSorted()
-    .at(0,) ?? NO_FIRST_HELD_AT;
+    .at(0,)
+    ?? NO_FIRST_HELD_AT;
 }
 
 //endregion Reading
@@ -190,7 +198,11 @@ export function firstHeldAtOf({
  ```
  */
 export function recordText(record: HoldRecord,): string {
-  return `${JSON.stringify(record, null, INDENT,)}\n`;
+  return `${JSON.stringify(
+    record,
+    null,
+    INDENT,
+  )}\n`;
 }
 
 /**

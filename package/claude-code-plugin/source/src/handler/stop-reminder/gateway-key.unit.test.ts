@@ -3,14 +3,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  mkdtempDisposable,
-} from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
 
 import {
-  miseEnvironment,
   readGatewayKey,
 } from './gateway-key.ts';
 import {
@@ -47,16 +41,16 @@ await describe({
       name: readGatewayKey.name,
       children: [
         it({
-          name: 'returns the key from the environment without asking mise',
+          name: 'returns the key from the environment without reading the store',
           fn: async () => {
             let asked = 0;
 
             const key = await readGatewayKey({
               env: { [GATEWAY_KEY_ENV]: 'env-key', },
               cwd: '/anywhere',
-              readMiseEnvironment: async () => {
+              readStore: async () => {
                 asked += 1;
-                return {};
+                return { values: {}, };
               },
             },);
 
@@ -65,21 +59,24 @@ await describe({
           },
         },),
         it({
-          name: 'reads mise exactly once when the environment lacks the key',
+          name: 'reads the encrypted store exactly once when the environment lacks the key',
           fn: async () => {
-            const seen: string[] = [];
+            const seen: { readonly keys: readonly string[]; readonly cwd: string; }[] = [];
 
             const key = await readGatewayKey({
-              env: {},
+              env: { PATH: '/bin', },
               cwd: '/project',
-              readMiseEnvironment: async (cwd,) => {
-                seen.push(cwd,);
-                return { [GATEWAY_KEY_ENV]: 'mise-key', };
+              readStore: async (options,) => {
+                seen.push({
+                  keys: options.keys,
+                  cwd: options.cwd,
+                },);
+                return { values: { [GATEWAY_KEY_ENV]: 'store-key', }, };
               },
             },);
 
-            expect(key,).toBe('mise-key',);
-            expect(seen,).toEqual(['/project',],);
+            expect(key,).toBe('store-key',);
+            expect(seen,).toEqual([{ keys: [GATEWAY_KEY_ENV,], cwd: '/project', },],);
           },
         },),
         it({
@@ -88,64 +85,52 @@ await describe({
             const key = await readGatewayKey({
               env: { [GATEWAY_KEY_ENV]: '', },
               cwd: '/project',
-              readMiseEnvironment: async () => ({ [GATEWAY_KEY_ENV]: 'mise-key', }),
+              readStore: async () => ({ values: { [GATEWAY_KEY_ENV]: 'store-key', }, }),
             },);
 
-            expect(key,).toBe('mise-key',);
+            expect(key,).toBe('store-key',);
           },
         },),
         it({
-          name: 'throws when mise supplies no key',
+          name: 'throws when the encrypted store supplies no key',
           fn: async () => {
             const error = await caught(async () => readGatewayKey({
               env: {},
               cwd: '/project',
-              readMiseEnvironment: async () => ({}),
+              readStore: async () => ({ values: {}, }),
             },),);
 
             expect(error,).toBeInstanceOf(GatewayKeyMissingError,);
           },
         },),
         it({
-          name: 'throws when mise supplies a non-string or empty key',
+          name: 'throws when the encrypted store supplies a non-string or empty key',
           fn: async () => {
             const errors = await Promise.all([7, '', null,].map(async function failsFor(value,) {
               return await caught(async () => readGatewayKey({
                 env: {},
                 cwd: '/project',
-                readMiseEnvironment: async () => ({ [GATEWAY_KEY_ENV]: value, }),
+                readStore: async () => ({ values: { [GATEWAY_KEY_ENV]: value, }, }),
               },),);
             },),);
 
             expect(errors.every((error,) => error instanceof GatewayKeyMissingError),).toBe(true,);
           },
         },),
-      ],
-    },),
-    describe({
-      name: miseEnvironment.name,
-      children: [
         it({
-          name: 'returns the environment mise prints for a directory with no project key',
+          name: 'wraps a store read failure in a missing-key error',
           fn: async () => {
-            await using directory = await mkdtempDisposable(join(scratchRoot(), 'stop-reminder-mise-',),);
-            const scratch = directory.path;
-
-            const environment = await miseEnvironment(scratch,);
-
-            expect(environment[GATEWAY_KEY_ENV],).toBeUndefined();
-            expect(Object.keys(environment,).length,).toBeGreaterThan(0,);
-          },
-          timeout: 10_000,
-        },),
-        it({
-          name: 'throws a missing-key error when the directory does not exist',
-          fn: async () => {
-            const error = await caught(async () => miseEnvironment(join(scratchRoot(), 'stop-reminder-no-such-dir', 'nested',),),);
+            const error = await caught(async () => readGatewayKey({
+              env: {},
+              cwd: '/project',
+              readStore: async () => {
+                throw new Error('decrypt failed',);
+              },
+            },),);
 
             expect(error,).toBeInstanceOf(GatewayKeyMissingError,);
+            expect((error as Error).cause,).toBeInstanceOf(Error,);
           },
-          timeout: 10_000,
         },),
       ],
     },),

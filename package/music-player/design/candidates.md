@@ -113,7 +113,7 @@ content.</td>
 <tr>
 <td>**ctx-b**</td>
 <td>860×600</td>
-<td>Track context menu, eight items in three groups, headed by the track name, dB value inline, Re-analyse, Move to
+<td>Track context menu, seven items in three groups, headed by the track name, dB value inline, Re-analyse, Move to
 trash. D113 (2026-10-12) removes Re-analyse from the shipped menu.</td>
 </tr>
 <tr>
@@ -504,8 +504,7 @@ targets.</td>
 <tr>
 <td>**pk-g**</td>
 <td>418×883</td>
-<td>**Chosen (D31).**</td>
-<td>**The picker presentation proposal (D31).** Plain 16px text, several names per line at natural width, 24dp gaps,
+<td>**Chosen (D31).** **The picker presentation proposal (D31).** Plain 16px text, several names per line at natural width, 24dp gaps,
 48dp targets, nothing truncated, selection = primary colour + 2dp underline. No pill, no fill, no outline. This is
 unf-i&#39;s layout with the chip styling removed. Extent counter is measured off the DOM (C = 2.2 screens, worst letter
 S = 2.5), not estimated.</td>
@@ -696,8 +695,7 @@ content-width chips, with no sub-buckets (C = 72 names ≈ 2 screens). Interacti
 <tr>
 <td>**desc-d**</td>
 <td>418×883</td>
-<td>Subfolders as headers in one flat list; ▶</td>
-<td>walks playback down it. Implements D5/D6 as clarified.</td>
+<td>Subfolders as headers in one flat list; ▶ walks playback down it. Implements D5/D6 as clarified.</td>
 </tr>
 <tr>
 <td>**cover-c**</td>
@@ -747,8 +745,7 @@ behind one 72dp &quot;Tracks&quot; row. Verified at 411 wide.</td>
 <tr>
 <td>**desc-a**</td>
 <td>418×883</td>
-<td>Superseded by desc-d (wrong model of subfolders). Descend demo, interactive (▶</td>
-<td>steps playback): the list follows into the subfolder; chip becomes a breadcrumb; &quot;Up to Camellia&quot;
+<td>Superseded by desc-d (wrong model of subfolders). Descend demo, interactive (▶ steps playback): the list follows into the subfolder; chip becomes a breadcrumb; &quot;Up to Camellia&quot;
 row.</td>
 </tr>
 <tr>

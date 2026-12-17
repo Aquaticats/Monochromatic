@@ -37,7 +37,9 @@ cxx-qt-build locates Qt by running `qmake`:
 qt-build-utils runs `QMAKE` when it is set and otherwise searches `qmake6`,
 `qmake-qt5` and `qmake` on PATH.
 Fedora ships only `qmake6` (there is no bare `qmake` for Qt6),
-so the mise `[env]` sets `QMAKE=/usr/bin/qmake6` to pin that installation.
+and that PATH search finds it without a machine-specific path in `mise.toml`.
+Set `QMAKE` in the environment to pin a nonstandard Qt installation,
+such as Homebrew Qt on macOS.
 The already-layered clang and cmake supply the C++ toolchain cxx-qt needs.
 
 ## Tasks

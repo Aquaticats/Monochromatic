@@ -27,6 +27,46 @@ import {
 //region Finding the program in an install
 
 /**
+ Whether a regular file is at a path, following links.
+
+ @param path - The path to test
+
+ @returns True when a regular file is there; false when nothing is there
+
+ @throws when the check fails for a reason other than the path being absent
+ */
+async function isRegularFile(path: string,): Promise<boolean> {
+  try {
+    return (await stat(path,)).isFile();
+  }
+  catch (error) {
+    if (isNotFound(error,))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Whether a regular file is at a path, without following a link at the last segment.
+
+ @param path - The path to test
+
+ @returns True when a regular file is there; false when nothing is there
+
+ @throws when the check fails for a reason other than the path being absent
+ */
+async function isRegularFileEntry(path: string,): Promise<boolean> {
+  try {
+    return (await lstat(path,)).isFile();
+  }
+  catch (error) {
+    if (isNotFound(error,))
+      return false;
+    throw error;
+  }
+}
+
+/**
  How many folder levels below a version folder the program is searched for (`MAX_BIN_SEARCH_DEPTH` in `layout.rs`).
  */
 export const SEARCH_DEPTH = 3;
@@ -62,17 +102,7 @@ export async function findProgramUnder(
     directory,
     TOOL_DIRECTORY_NAME,
   );
-  if (await stat(direct,)
-    .then(
-    function isFile(found,) {
-      return found.isFile();
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    ))
+  if (await isRegularFile(direct,))
     return direct;
   if (depth === 0)
     return '';
@@ -127,20 +157,10 @@ export async function isFinishedVersion(versionDirectory: string,): Promise<bool
   /**
    Whether the marker is a regular file.
    */
-  const marked = await lstat(join(
+  const marked = await isRegularFileEntry(join(
     versionDirectory,
     COMPLETE_MARKER,
-  ),)
-    .then(
-    function isFile(found,) {
-      return found.isFile();
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    );
+  ),);
   return marked && (await findProgramUnder({
     directory: versionDirectory,
     depth: SEARCH_DEPTH,
@@ -217,17 +237,18 @@ export const STALE_LEFTOVER_AGE_MS = 600_000;
  ```
  */
 async function isOldEnough(path: string,): Promise<boolean> {
-  return await lstat(path,)
-    .then(
-    function olderThanLimit(found,) {
-      return (Date.now() - found.mtimeMs) >= STALE_LEFTOVER_AGE_MS;
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    );
+  try {
+    /**
+     The leftover's metadata when it is there.
+     */
+    const found = await lstat(path,);
+    return (Date.now() - found.mtimeMs) >= STALE_LEFTOVER_AGE_MS;
+  }
+  catch (error) {
+    if (isNotFound(error,))
+      return false;
+    throw error;
+  }
 }
 
 /**

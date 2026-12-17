@@ -152,6 +152,21 @@ impl CompositorHandler for Compositor {
             }
             if let Some(window) = committed {
                 window.on_commit();
+                // What:     `let now = std::time::Instant::now();` reads the monotonic clock.
+                // Why:      The pacing record compares this commit against its missed tick.
+                let now = std::time::Instant::now();
+                let recording = self.recorder.is_some();
+                if self.frame_pacing.commit_should_answer(recording, now) {
+                    // What:     Send pending frame callbacks and flush them now; `let _ =`
+                    //           discards a flush error from a disconnected client.
+                    // Why:      A commit that arrives after a tick found no callback waits no
+                    //           further frame, so a late tick costs the client no frame after it.
+                    crate::render::send_frame_callbacks(self);
+                    let _ = self.display_handle.flush_clients();
+                    tracing::debug!(
+                        "answered pending frame callbacks at the client commit after a tick found none",
+                    );
+                }
             }
         }
 

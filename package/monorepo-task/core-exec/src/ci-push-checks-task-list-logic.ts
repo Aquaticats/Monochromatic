@@ -15,7 +15,10 @@
  @module
  */
 
-import { say, sayOnStandardError } from './github-actions-step-support.ts';
+import {
+  say,
+  sayOnStandardError
+} from './github-actions-step-support.ts';
 
 //region The lines
 

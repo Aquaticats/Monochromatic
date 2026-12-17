@@ -268,7 +268,11 @@ fn named(item: &ast::Item) -> String {
             }
         }
         ast::Item::ExternBlock(found) => {
-            match found.abi().and_then(|abi| return abi.string_token()) {
+            let abi_token = match found.abi() {
+                Some(abi) => abi.string_token(),
+                None => None,
+            };
+            match abi_token {
                 // The ABI's own string, such as `"C"`, not the `extern` keyword the node also holds.
                 // What: the string with its whitespace squeezed, because a list line ends at a line break.
                 // Why: an ABI string may be written over two lines, and its key must stay on one.

@@ -27,6 +27,7 @@ const IMPORTER_TIMEOUT_MS = 60_000;
 const LIBRARY_EXPORTS = [
   'TaskDependencyCycleError',
   'TaskInvocationClosedError',
+  'availableProcessors',
   'createTaskInvocation',
   'loadPackageTasks',
   'loadRootTasks',

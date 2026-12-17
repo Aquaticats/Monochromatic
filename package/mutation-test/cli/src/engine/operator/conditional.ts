@@ -1,9 +1,15 @@
 /**
  Conditional mutations: forcing boolean contexts to constants.
  
- Mirrors Stryker's ConditionalExpression mutator: comparison and logical
- expressions plus if/ternary tests become `true` and `false`; loop tests
- become `false` only, since a forced-true loop can only end in timeout.
+ Comparison and logical expressions plus if/ternary tests become `true` and
+ `false`; while, do-while and for-loop tests become `false` only, since a
+ forced-true loop can only end in timeout.
+ 
+ Deliberately narrower than Stryker's ConditionalExpression mutator for the
+ small TypeScript packages this engine runs on: it leaves out emptying a
+ non-fallthrough SwitchCase consequent, inserting `test: false` into a
+ `for (;;)` loop with no test, and trimming subsumed logical mutants such as
+ `true || y`, which only inflates shard size.
  
  @example
  ```ts

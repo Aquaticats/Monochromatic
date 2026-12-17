@@ -84,6 +84,15 @@ import android.util.Log
 // ```
 import androidx.test.platform.app.InstrumentationRegistry
 
+// What:     `import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement` brings the loud fixture check into scope.
+// Why:      Decoder cases need indexed audio and bench fixtures and must fail red instead of skipping when absent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InstrumentedFixtureRequirement } from './core/InstrumentedFixtureRequirement';
+// ```
+import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement
+
 // What:     `import org.junit.Assert.assertEquals` imports ONE static method
 //           (`assertEquals`) from JUnit's `Assert` class, not the whole class.
 //           Kotlin lets you import an individual member function this way.
@@ -107,18 +116,6 @@ import org.junit.Assert.assertEquals
 // ```
 import org.junit.Assert.assertTrue
 
-// What:     `import org.junit.Assume.assumeTrue` imports JUnit's `assumeTrue`.
-//           Unlike `assertTrue`, a false assumption does NOT fail the test; it
-//           SKIPS it (marks it as ignored). The optional first `String` is the
-//           skip reason.
-// Why:      Device tests that need a fixture file or an indexed library should
-//           skip (not fail) when that precondition is absent on this phone.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { assumeTrue } from "junit/Assume"; // assumeTrue(cond) => skip if false
-// ```
-import org.junit.Assume.assumeTrue
 
 // What:     `import org.junit.Test` imports the `@Test` annotation marker. A
 //           method tagged `@Test` is discovered and run by the JUnit runner.
@@ -433,9 +430,9 @@ class NativeBridgeTest {
     // What:     `fun benchmarkNativeDecode() { ... }`. Domain note: benchmarks
     //           native decode-to-PCM throughput on device for a pushed opus and
     //           flac fixture, logging results under tag `NativeBench` for a
-    //           head-to-head against the Media3/MediaCodec baseline. It SKIPS
-    //           (does not fail) when a fixture is absent; you push fixtures to the
-    //           app's external files dir as `bench.opus` / `bench.flac` first. A
+    //           head-to-head against the Media3/MediaCodec baseline. It FAILS
+    //           loudly when a fixture is absent; the full suite route prepares
+    //           `bench.opus` and `bench.flac` in the app's external files dir. A
     //           negative native result is an error code.
     // Why:      Measures whether the Rust decode path is fast enough on hardware.
     //
@@ -498,21 +495,18 @@ class NativeBridgeTest {
             // const fixture = new File(dir, name);
             // ```
             val fixture = File(dir, name)
-            // What:     `assumeTrue("missing fixture $name", fixture.exists())`.
-            //           `$name` is a string-template interpolation: Kotlin splices
-            //           the value of `name` into the string. `fixture.exists()`
-            //           returns a `Boolean`. `assumeTrue(msg, cond)` SKIPS (does
-            //           not fail) the test when `cond` is false, recording `msg`.
-            // Why:      If the fixture was never pushed, skip this iteration's
-            //           benchmark instead of failing the suite.
-            // Gotcha:   `assumeTrue` is SKIP-on-false, unlike `assertTrue` which is
-            //           FAIL-on-false. The distinction is the whole point here.
+            // What:     `InstrumentedFixtureRequirement.require(fixture.exists(), ...)` fails the
+            //           iteration loudly when the pushed fixture is absent.
+            // Why:      Missing fixtures must end decoder coverage red and name the preparation route.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!fixture.exists()) return; // assumeTrue => skip the test
+            // InstrumentedFixtureRequirement.require(fixture.exists(), `missing fixture ${name}`);
             // ```
-            assumeTrue("missing fixture $name", fixture.exists())
+            InstrumentedFixtureRequirement.require(
+                fixture.exists(),
+                "missing fixture $name",
+            )
             // What:     `val usPerSample = NativeBridge.nativeDecodeBenchmark(`
             //           `fixture.absolutePath)`. `fixture.absolutePath` is a
             //           property getter returning the file's absolute path as a
@@ -756,8 +750,8 @@ class NativeBridgeTest {
     //           the SAME fingerprint again to prove the cache round-trips, then releases the service.
     // Why:      Proves the shared Turso-backed decision service builds AND runs on the real arm64
     //           device: the db opens in app-private storage, a decode-and-cache yields a sane
-    //           attenuate-only gain, and a second resolve returns the cached gain. Skips when no
-    //           library is indexed.
+    //           attenuate-only gain, and a second resolve returns the cached gain. Fails loudly
+    //           when no prepared audio fixture is indexed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -787,20 +781,22 @@ class NativeBridgeTest {
             )?.use { cursor ->
                 if (cursor.moveToFirst()) ContentUris.withAppendedId(collection, cursor.getLong(0)) else null
             }
-            if (trackUri == null) {
-                Log.i("NativeBench", "no indexed library tracks on device; skipping service resolve check")
-                return
-            }
+            InstrumentedFixtureRequirement.require(
+                trackUri != null,
+                "no indexed library tracks on device for the service resolve check",
+            )
+            /** One indexed track whose gain the decision service resolves. */
+            val selectedUri: Uri = trackUri ?: error("the required indexed track is missing")
             /** A stable per-track cache key for this test (any unique Long works). */
-            val fingerprint = trackUri.toString().hashCode().toLong()
+            val fingerprint = selectedUri.toString().hashCode().toLong()
             /** First resolve: a cache miss decodes, caches, and returns the gain. */
-            val firstGain = resolver.openFileDescriptor(trackUri, "r")?.use { pfd ->
+            val firstGain = resolver.openFileDescriptor(selectedUri, "r")?.use { pfd ->
                 NativeBridge.nativeResolveGain(service, pfd.fd, fingerprint)
             } ?: -100.0f
-            Log.i("NativeBench", "service resolve (${trackUri.lastPathSegment}) -> gain=$firstGain")
+            Log.i("NativeBench", "service resolve (${selectedUri.lastPathSegment}) -> gain=$firstGain")
             assertTrue("resolved gain out of (0, 1]: $firstGain", firstGain > 0.0f && firstGain <= 1.0001f)
             /** Second resolve, same fingerprint: a cache hit must return the stored gain. */
-            val cachedGain = resolver.openFileDescriptor(trackUri, "r")?.use { pfd ->
+            val cachedGain = resolver.openFileDescriptor(selectedUri, "r")?.use { pfd ->
                 NativeBridge.nativeResolveGain(service, pfd.fd, fingerprint)
             } ?: -100.0f
             assertEquals("cache round-trip changed the gain", firstGain, cachedGain, 0.0f)
@@ -828,7 +824,7 @@ class NativeBridgeTest {
     //           SIGABRT). The fd is the borrowed `pfd.fd` (`getFd`) and decode
     //           happens synchronously inside `use {}`, so Rust dups before Kotlin
     //           closes the original. Needs `READ_MEDIA_AUDIO` (granted via
-    //           `adb shell pm grant` before the run); skips (not fails) when the
+    //           `adb shell pm grant` before the run); FAILS loudly when the
     //           permission or indexed library is absent. Silent (decode-only).
     // Why:      Final proof the engine's real input path (content fd) works.
     //
@@ -1026,16 +1022,18 @@ class NativeBridgeTest {
                 }
             }
         }
-        // What:     `assumeTrue("no indexed MediaStore audio (grant`
-        //           `READ_MEDIA_AUDIO)", firstByExtension.isNotEmpty())`. SKIPS the
-        //           test (does not fail) when the map is empty.
-        // Why:      Nothing to decode without an indexed library, so skip.
+        // What:     `InstrumentedFixtureRequirement.require(...)` fails the case loudly unless every
+        //           wanted audio format is indexed.
+        // Why:      Missing audio or one format must end decoder coverage red instead of skipping.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (firstByExtension.size === 0) return; // assumeTrue => skip
+        // InstrumentedFixtureRequirement.require(firstByExtension.keys.containsAll(wantedExtensions), '...');
         // ```
-        assumeTrue("no indexed MediaStore audio (grant READ_MEDIA_AUDIO)", firstByExtension.isNotEmpty())
+        InstrumentedFixtureRequirement.require(
+            firstByExtension.keys.containsAll(wantedExtensions),
+            "no indexed MediaStore audio for every format .flac, .opus and .mp3 (grant READ_MEDIA_AUDIO)",
+        )
         // What:     `for ((extension, uri) in firstByExtension) { ... }`. Iterates
         //           the map's entries, DESTRUCTURING each entry into two locals:
         //           `extension` (the key) and `uri` (the value). `(a, b)` on the

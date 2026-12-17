@@ -113,54 +113,119 @@ function parseJsonLine(
 }
 
 /**
- Parses one IPinfo NDJSON line when ASN matches.
+ Matching record returned by ASN filtering.
+ */
+type MatchingNetwork = {
+  readonly asn: string;
+  readonly network: string;
+};
+
+/**
+ Checks whether one NDJSON line mentions any requested ASN in a single linear scan.
+ 
+ @param line - NDJSON line to inspect.
+ 
+ @param targetAsns - Normalized ASNs to look for.
+ 
+ @returns Whether any requested ASN text appears in the line.
+ */
+function lineMentionsTarget(
+  {
+    line,
+    targetAsns,
+  }: {
+    readonly line: string;
+    readonly targetAsns: ReadonlySet<string>;
+  },
+): boolean {
+  for (let index = 0; index < line.length; index += 1) {
+    if ((line[index] !== 'A') || (line[index + 1] !== 'S'))
+      continue;
+    /**
+     End index of the decimal digits following this AS prefix.
+     */
+    let end = index + 2;
+    while (end < line.length) {
+      /**
+       Character at the current end position, absent when the scan reached the end.
+       */
+      const character = line[end];
+      if ((character === undefined) || (character < '0')
+        || (character > '9'))
+        break;
+      end += 1;
+    }
+    if ((end > (index + 2)) && targetAsns.has(line.slice(
+      index,
+      end,
+    ),))
+      return true;
+  }
+  return false;
+}
+
+/**
+ Parses one IPinfo NDJSON line when its ASN is one of the requested targets.
  
  @param line - NDJSON line.
  
- @param targetAsn - Normalized ASN to retain.
+ @param targetAsns - Normalized ASNs to retain.
  
- @returns Matching validated network or non-match sentinel.
+ @param targetLabel - Target ASNs as named in diagnostics.
+ 
+ @returns Matching validated record or non-match sentinel.
  
  @example
  ```ts
  parseMatchingNetwork({
    line: '{"asn":"AS64500","network":"192.0.2.0/24"}',
-   targetAsn: 'AS64500',
+   targetAsns: new Set(['AS64500']),
+   targetLabel: 'AS64500',
  });
  ```
  */
 function parseMatchingNetwork(
   {
     line,
-    targetAsn,
+    targetAsns,
+    targetLabel,
   }: {
     readonly line: string;
-    readonly targetAsn: string;
+    readonly targetAsns: ReadonlySet<string>;
+    readonly targetLabel: string;
   },
-): string | NoMatchingNetwork {
-  if (!line.includes(targetAsn,))
+): MatchingNetwork | NoMatchingNetwork {
+  if (!lineMentionsTarget({
+    line,
+    targetAsns,
+  },))
     return NO_MATCHING_NETWORK;
   /**
    Parsed NDJSON value before runtime shape validation.
    */
   const entry: unknown = parseJsonLine({
     line,
-    targetAsn,
+    targetAsn: targetLabel,
   },);
   if (!isIpinfoLiteRecord(entry,)) {
-    if (isRecord(entry,) && (entry.asn === targetAsn)) {
+    if (isRecord(entry,)
+      && ((typeof entry.asn) === 'string')
+      && targetAsns.has(entry.asn,)) {
       throw new AsnDatabaseError(
-        `IPinfo Lite record for ${targetAsn} lacks network text.`,
+        `IPinfo Lite record for ${entry.asn} lacks network text.`,
       );
     }
     return NO_MATCHING_NETWORK;
   }
-  if (entry.asn !== targetAsn)
+  if (!targetAsns.has(entry.asn,))
     return NO_MATCHING_NETWORK;
-  return validateNetwork({
-    network: entry.network,
-    targetAsn,
-  },);
+  return {
+    asn: entry.asn,
+    network: validateNetwork({
+      network: entry.network,
+      targetAsn: entry.asn,
+    },),
+  };
 }
 
 /**
@@ -198,36 +263,56 @@ function databaseUrl(token: string,): URL {
  
  @param lines - Complete lines to inspect.
  
- @param targetAsn - Normalized ASN to retain.
+ @param targetAsns - Normalized ASNs to retain.
  
- @param networks - Matching network accumulator.
+ @param targetLabel - Target ASNs as named in diagnostics.
+ 
+ @param networksByAsn - Matching networks accumulated per requested ASN.
  
  @example
  ```ts
- collectLines({ lines: [], targetAsn: 'AS64500', networks: [] });
+ collectLines({
+   lines: [],
+   targetAsns: new Set(['AS64500']),
+   targetLabel: 'AS64500',
+   networksByAsn: new Map([['AS64500', []]]),
+ });
  ```
  */
 function collectLines(
   {
     lines,
-    targetAsn,
-    networks,
+    targetAsns,
+    targetLabel,
+    networksByAsn,
   }: {
     readonly lines: readonly string[];
-    readonly targetAsn: string;
-    readonly networks: string[];
+    readonly targetAsns: ReadonlySet<string>;
+    readonly targetLabel: string;
+    readonly networksByAsn: ReadonlyMap<string, string[]>;
   },
 ): void {
   for (const line of lines) {
     /**
-     Network when line belongs to target ASN.
+     Matching record when the line belongs to a requested ASN.
      */
-    const network = parseMatchingNetwork({
+    const match = parseMatchingNetwork({
       line,
-      targetAsn,
+      targetAsns,
+      targetLabel,
     },);
-    if (network !== NO_MATCHING_NETWORK)
-      networks.push(network,);
+    if (match === NO_MATCHING_NETWORK)
+      continue;
+    /**
+     Networks accumulator for the matching record's ASN.
+     */
+    const networks = networksByAsn.get(match.asn,);
+    if (networks === undefined) {
+      throw new AsnDatabaseError(
+        `IPinfo Lite record for ${match.asn} is not a requested ASN.`,
+      );
+    }
+    networks.push(match.network,);
   }
 }
 
@@ -290,38 +375,58 @@ async function readOrStop(
 }
 
 /**
- Streams IPinfo Lite and collects networks assigned to one ASN.
+ Streams IPinfo Lite once and collects networks assigned to every target ASN.
  
- @param targetAsn - Normalized ASN to retain.
+ @param targetAsns - Normalized ASNs to retain.
  
  @param token - IPinfo database token.
  
- @returns Matching network strings in database order.
+ @returns Matching network strings in database order keyed by requested ASN.
  
  @throws {@link AsnDatabaseError} for rejected responses and absent bodies.
  
  @example
  ```ts
- await fetchAsnNetworks({ targetAsn: 'AS64500', token: 'token-value' });
+ await fetchAsnNetworksForAsns({
+   targetAsns: ['AS64500', 'AS64501'],
+   token: 'token-value',
+ });
  ```
  */
-export async function fetchAsnNetworks(
+export async function fetchAsnNetworksForAsns(
   {
-    targetAsn,
+    targetAsns,
     token,
   }: {
-    readonly targetAsn: string;
+    readonly targetAsns: readonly string[];
     readonly token: string;
   },
-): Promise<readonly string[]> {
+): Promise<ReadonlyMap<string, readonly string[]>> {
   /**
    Function-scoped logger for one streamed database request.
    */
   const fl = tagged({
-    tag: fetchAsnNetworks.name,
+    tag: fetchAsnNetworksForAsns.name,
     l,
   },);
-  fl.debug(`requesting IPinfo Lite database for ${targetAsn}`,);
+  /**
+   Target ASNs as one label in diagnostics.
+   */
+  const targetLabel = targetAsns.join(', ',);
+  /**
+   Set form of target ASNs used for fast line matching and record checks.
+   */
+  const targetSet = new Set(targetAsns,);
+  /**
+   Matching networks accumulated per requested ASN.
+   */
+  const networksByAsn = new Map<string, string[]>();
+  for (const asn of targetAsns)
+    networksByAsn.set(
+      asn,
+      [],
+    );
+  fl.debug(`requesting IPinfo Lite database for ${targetLabel}`,);
   /**
    Bound on the whole download,
    so a stalled connection ends the fetch instead of waiting for ever:
@@ -364,10 +469,6 @@ export async function fetchAsnNetworks(
    */
   const decoder = new TextDecoder();
   /**
-   Matching network accumulator.
-   */
-  const networks: string[] = [];
-  /**
    Partial trailing line carried between chunks.
    */
   const textState = { leftover: '', };
@@ -392,15 +493,16 @@ export async function fetchAsnNetworks(
     textState.leftover = lines.pop() ?? '';
     collectLines({
       lines,
-      targetAsn,
-      networks,
+      targetAsns: targetSet,
+      targetLabel,
+      networksByAsn,
     },);
     // oxlint-disable-next-line eslint/no-await-in-loop -- ReadableStream readers are sequential pull sources.
     readState.current = await readOrStop({
       reader,
       signal,
       deadline,
-      targetAsn,
+      targetAsn: targetLabel,
     },);
   }
   /**
@@ -410,10 +512,58 @@ export async function fetchAsnNetworks(
   if (finalLine !== '') {
     collectLines({
       lines: [finalLine,],
-      targetAsn,
-      networks,
+      targetAsns: targetSet,
+      targetLabel,
+      networksByAsn,
     },);
   }
-  fl.debug(`IPinfo Lite returned ${String(networks.length,)} network(s) for ${targetAsn}`,);
-  return networks;
+  /**
+   Network count over every requested ASN, named in the debug line.
+   */
+  const totalNetworks = (function countNetworks(): number {
+    /**
+     Accumulated network count over every requested ASN.
+     */
+    let count = 0;
+    for (const networks of networksByAsn.values())
+      count += networks.length;
+    return count;
+  })();
+  fl.debug(`IPinfo Lite returned ${String(totalNetworks,)} network(s) for ${targetLabel}`,);
+  return networksByAsn;
+}
+
+/**
+ Streams IPinfo Lite and collects networks assigned to one ASN.
+ 
+ @param targetAsn - Normalized ASN to retain.
+ 
+ @param token - IPinfo database token.
+ 
+ @returns Matching network strings in database order.
+ 
+ @throws {@link AsnDatabaseError} for rejected responses and absent bodies.
+ 
+ @example
+ ```ts
+ await fetchAsnNetworks({ targetAsn: 'AS64500', token: 'token-value' });
+ ```
+ */
+export async function fetchAsnNetworks(
+  {
+    targetAsn,
+    token,
+  }: {
+    readonly targetAsn: string;
+    readonly token: string;
+  },
+): Promise<readonly string[]> {
+  /**
+   Networks keyed by the one requested ASN, from the shared stream implementation.
+   */
+  const networksByAsn = await fetchAsnNetworksForAsns({
+    targetAsns: [targetAsn,],
+    token,
+  },);
+  return networksByAsn.get(targetAsn,) ?? [];
 }

@@ -78,6 +78,9 @@ since the real update will stop on it next.
 
 - Publish times come from the registry packument,
    using `@scope:registry` or `registry` from pnpm config.
+   One request is aborted after 60 seconds,
+   the same bound as the repository's browserslist registry fetch,
+   and the failure names the packument URL and that the bound ended the wait.
    Registry authentication is not sent,
    so private registries needing a token fail that pick's publish-time lookup.
    A failed publish-time or dependents lookup marks only that fact unknown with its reason;

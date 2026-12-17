@@ -17,9 +17,16 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
+// What:     `import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement` brings the loud fixture check into scope.
+// Why:      The fingerprint case needs indexed audio and must fail red instead of skipping when it is absent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InstrumentedFixtureRequirement } from './core/InstrumentedFixtureRequirement';
+// ```
+import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /** Count of media store rows whose fingerprint the check compares. */
@@ -67,7 +74,10 @@ class TrackFingerprintMediaStoreValueTest {
     fun aMediaStoreRowFingerprintsWithAZeroModifiedTime() {
         /** Rows to check. */
         val uris: List<Uri> = audioUris()
-        assumeTrue("no indexed media store audio (grant READ_MEDIA_AUDIO)", uris.isNotEmpty())
+        InstrumentedFixtureRequirement.require(
+            uris.isNotEmpty(),
+            "no indexed MediaStore audio (grant READ_MEDIA_AUDIO)",
+        )
         for (uri in uris) {
             /** Size of the row's file, which the fingerprint also folds in. */
             val size: Long = requireNotNull(sizeOf(uri)) { "the media store reports no size for $uri" }

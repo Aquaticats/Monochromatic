@@ -68,11 +68,20 @@ export async function writeBunPinFromLock({
   /**
    Absolute path of the file the image is built from.
    */
-  const path = join(repository, PLAYWRIGHT_DOCKERFILE_PATH,);
+  const path = join(
+    repository,
+    PLAYWRIGHT_DOCKERFILE_PATH,
+  );
   /**
    The lock's whole text, whose `bun` row is what the file restates.
    */
-  const lockText = await readFile(join(repository, LOCK_PATH,), 'utf8',);
+  const lockText = await readFile(
+    join(
+      repository,
+      LOCK_PATH,
+    ),
+    'utf8',
+  );
   /**
    What the lock gives the file.
    */
@@ -80,14 +89,30 @@ export async function writeBunPinFromLock({
   /**
    The file's whole text as it stands.
    */
-  const before = await textOfBuildFile({ path, repository, },);
+  const before = await textOfBuildFile({
+    path,
+    repository,
+  },);
   /**
    The file's whole text as the lock asks for it.
    */
-  const text = playwrightDockerfileWithBunPin({ dockerfileText: before, pin, },);
-  if (text === before) return { outcome: 'unchanged', pin, };
-  await writeFile(path, text, 'utf8',);
-  return { outcome: 'wrote', pin, };
+  const text = playwrightDockerfileWithBunPin({
+    dockerfileText: before,
+    pin,
+  },);
+  if (text === before) return {
+    outcome: 'unchanged',
+    pin,
+  };
+  await writeFile(
+    path,
+    text,
+    'utf8',
+  );
+  return {
+    outcome: 'wrote',
+    pin,
+  };
 }
 
 /**
@@ -117,7 +142,10 @@ async function textOfBuildFile({
   readonly repository: string;
 },): Promise<string> {
   try {
-    return await readFile(path, 'utf8',);
+    return await readFile(
+      path,
+      'utf8',
+    );
   }
   catch (error) {
     throw new Error(

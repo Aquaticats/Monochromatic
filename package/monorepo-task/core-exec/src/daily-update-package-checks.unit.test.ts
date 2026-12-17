@@ -552,13 +552,16 @@ await describe({
                 seconds: 600.5,
               },
             };
-            const stoppedWithError = results.stoppedWithError;
-            const stoppedWithoutError = results.stoppedWithoutError;
+            const {stoppedWithError} = results;
+            const {stoppedWithoutError} = results;
             /**
              The verdict the comparison gives one pair of results.
              */
-            const verdictOf = (earlier: CheckResult, later: CheckResult,): string | undefined =>
-              compareChecks({ before: [earlier,], after: [later,], },)[0]?.verdict;
+            const verdictOf = (earlier: CheckResult, later: CheckResult,): string => {
+              const [decision,] = compareChecks({ before: [earlier,], after: [later,], },);
+              if (decision === undefined) throw new Error('expected one decision',);
+              return decision.verdict;
+            };
             expect({
               newlyRed: verdictOf(results.passed, stoppedWithError,),
               alreadyRed: verdictOf(stoppedWithError, stoppedWithError,),
@@ -997,7 +1000,9 @@ await describe({
                 tasks: [{ name: stoppedCheck, command: 'cargo check --all-targets --locked --offline', },],
               },),
               deadlineAt: CHECK_PASS_DEADLINE_MS,
-              log: (line,) => lines.push(line,),
+              log: (line,) => {
+                lines.push(line,);
+              },
             },);
             expect(result?.status,).toBe('timed-out',);
             expect(result?.firstError,).toEqual(SIDECAR_TIMEOUT_ERROR,);
@@ -1139,7 +1144,16 @@ await describe({
                 return run.pass === 'before';
               },)
                 .map((run,) => [run.key, run.kind, run.timeoutMs,],)
-                .toSorted(),
+                .toSorted(function byFirst(left, right): number {
+                  /**
+                   The two keys as plain strings, compared by code unit as the default sort does.
+                   */
+                  const first = String(left[0],);
+                  const second = String(right[0],);
+                  if (first < second) return -1;
+                  if (first > second) return 1;
+                  return 0;
+                },),
             ).toEqual([
               ['//package/git-policy/cli.fuzz:lint:types', 'rust', RUST_CHECK_TIMEOUT_MS,],
               ['//package/git-policy/cli:lint:types', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],

@@ -125,7 +125,7 @@ await describe({
               "const text = \"import x from './string.ts'\";",
               "const template = `import x from './template.ts'`;",
               String.raw`const pattern = /from '\.\/regex.ts'/u;`,
-              "const expression = `${await import('./inside-template.ts')}`;",
+              `const expression = \`\${await import('./inside-template.ts')}\`;`,
               "function load() { return import('./d.ts'); }",
             ].join('\n',);
             expect(importSpecifiersOf({ text, },),).toStrictEqual([

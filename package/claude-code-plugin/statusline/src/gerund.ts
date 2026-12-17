@@ -12,6 +12,11 @@
  @module
  */
 
+import {
+  NEVER_ACTIVITY_WORDS,
+  VAGUE_ACTIVITY_WORDS,
+} from './non-activity-words.ts';
+
 //region Character classes
 
 /**
@@ -310,102 +315,34 @@ export function scanGerundMatches(text: string,): readonly string[] {
 //region Gerund filters
 
 /**
- Words ending in "-ing" that are not meaningful activity verbs.
- */
-const NOISE_GERUNDS = new Set([
-  'beginning',
-  'completing',
-  'continuing',
-  'ending',
-  'finishing',
-  'starting',
-  'stopping',
-  'waiting',
-  'pending',
-  'asking',
-  'calling',
-  'coming',
-  'doing',
-  'getting',
-  'giving',
-  'going',
-  'having',
-  'keeping',
-  'knowing',
-  'letting',
-  'looking',
-  'making',
-  'meaning',
-  'putting',
-  'saying',
-  'seeing',
-  'showing',
-  'telling',
-  'trying',
-  'turning',
-  'wanting',
-  'working',
-  'reading',
-  'searching',
-  'anything',
-  'everything',
-  'nothing',
-  'something',
-  'thing',
-  'according',
-  'assuming',
-  'concerning',
-  'considering',
-  'depending',
-  'during',
-  'excluding',
-  'following',
-  'including',
-  'providing',
-  'regarding',
-  'supposing',
-  'amazing',
-  'annoying',
-  'boring',
-  'confusing',
-  'corresponding',
-  'exciting',
-  'existing',
-  'frustrating',
-  'interesting',
-  'missing',
-  'lint-missing',
-  'outstanding',
-  'overwhelming',
-  'remaining',
-  'surprising',
-  'surrounding',
-  'underlying',
-  'bring',
-  'cling',
-  'fling',
-  'king',
-  'ring',
-  'sing',
-  'sling',
-  'spring',
-  'sting',
-  'string',
-  'swing',
-  'wing',
-  'wring',
-  'sibling',
-  'being',
-  'needing',
-  'running',
-  'thinking',
-  'using',
-],);
-
-/**
  Minimum word length to consider as a gerund candidate.
  */
 const MIN_GERUND_LENGTH = 5;
+
+/**
+ Checks whether one match names an activity worth showing.
+
+ A compound is judged by its last part, which decides what the whole names:
+ `commit-ceiling` is a ceiling, while `re-running` still says what is happening.
+
+ @param word - lowercased match of the scanner
+
+ @returns whether word is neither too vague by itself nor, as a whole or by its last part, a thing or a quality
+
+ @example
+ ```ts
+ isActivityWord('commit-ceiling'); // false
+ ```
+ */
+function isActivityWord(word: string,): boolean {
+  /**
+   Letters after the hyphen, or the whole word when it has none.
+   */
+  const lastPart = word.slice(word.lastIndexOf(COMPOUND_HYPHEN,) + 1,);
+  return (!VAGUE_ACTIVITY_WORDS.has(word,))
+    && (!NEVER_ACTIVITY_WORDS.has(word,))
+    && (!NEVER_ACTIVITY_WORDS.has(lastPart,));
+}
 
 /**
  Finds the last meaningful gerund in text.
@@ -435,9 +372,7 @@ export function findGerundInText(value: string,): string {
     .filter(function isLongEnough(word,): boolean {
       return word.length >= MIN_GERUND_LENGTH;
     },)
-    .filter(function isNotNoise(word,): boolean {
-      return !NOISE_GERUNDS.has(word,);
-    },);
+    .filter(isActivityWord,);
 
   /**
    Last surviving candidate.
