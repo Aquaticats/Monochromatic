@@ -246,6 +246,7 @@ dependencies = [
  "monochromatic-jsonc-edit",
  "portable-pty",
  "regex",
+ "rustix",
  "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
