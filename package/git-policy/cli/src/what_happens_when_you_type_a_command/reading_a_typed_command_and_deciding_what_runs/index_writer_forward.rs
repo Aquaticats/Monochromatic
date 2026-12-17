@@ -372,8 +372,8 @@ pub(crate) fn run_coordinated_forward(
 fn write_outside_watch_notice(
     standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>,
 ) {
-    if let Some(standing) = standing
-        && let Some(notice) = outside_watch_notice(standing)
+    if let Some(files) = standing
+        && let Some(notice) = outside_watch_notice(files)
     {
         let _written = std::io::stderr().write_all(notice.as_bytes());
     }

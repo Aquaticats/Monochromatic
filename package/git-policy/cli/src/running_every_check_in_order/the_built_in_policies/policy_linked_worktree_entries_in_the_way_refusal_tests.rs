@@ -244,7 +244,7 @@ fn an_outside_place_is_watched_instead_of_refused() {
         !quiet_facts
             .asked
             .iter()
-            .any(|asked| asked.starts_with("outside-entries-in-the-way:")),
+            .any(|asked| return asked.starts_with("outside-entries-in-the-way:")),
         "a quiet command asked about outside places: {:?}",
         quiet_facts.asked
     );

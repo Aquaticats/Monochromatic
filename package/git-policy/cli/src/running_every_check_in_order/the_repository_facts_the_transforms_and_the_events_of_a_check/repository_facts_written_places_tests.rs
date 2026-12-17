@@ -195,7 +195,7 @@ fn the_entries_on_the_way_to_an_outside_place_are_named() {
     ])
     .expect("the look answered")
     .into_iter()
-    .map(|entry| entry.shown)
+    .map(|entry| return entry.shown)
     .collect();
     assert_eq!(
         named,
@@ -205,7 +205,7 @@ fn the_entries_on_the_way_to_an_outside_place_are_named() {
     let nothing: Vec<String> = standing_outside_entries(&[absent, resolved_outside])
         .expect("the look answered")
         .into_iter()
-        .map(|entry| entry.shown)
+        .map(|entry| return entry.shown)
         .collect();
     assert!(nothing.is_empty(), "{nothing:?}");
     remove(repo.parent().expect("the fixture's directory"));

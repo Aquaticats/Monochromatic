@@ -312,10 +312,11 @@ pub(crate) fn entry_identity_of(metadata: &Metadata) -> EntryIdentity {
         EntryKind::Other
     };
     let (device, inode): (u64, u64) = platform_inode(metadata);
-    let modified: std::time::Duration = match metadata.modified().ok().and_then(duration_since_epoch) {
-        Some(duration) => duration,
-        None => std::time::Duration::default(),
-    };
+    let modified: std::time::Duration = metadata
+        .modified()
+        .ok()
+        .and_then(duration_since_epoch)
+        .unwrap_or_default();
     return EntryIdentity {
         kind,
         device,
