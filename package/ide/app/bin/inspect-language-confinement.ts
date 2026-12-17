@@ -820,7 +820,10 @@ async function run({
 }: {
   name: string;
   plan: Plan;
-  options?: { wrap?: string[]; env?: Record<string, string> }
+  options?: {
+    wrap?: string[];
+    env?: Record<string, string>
+  }
 }): Promise< Outcome > {
   /**
    The plan path value.
@@ -1124,7 +1127,10 @@ async function rustCase({
 }: {
   name: string;
   unconfined: boolean;
-  where?: { parent?: string; cache?: string }
+  where?: {
+    parent?: string;
+    cache?: string
+  }
 }): Promise<CaseRun> {
   /**
    The project value.
@@ -1442,7 +1448,10 @@ async function tsCase({
 }: {
   name: string;
   unconfined: boolean;
-  where?: { parent?: string; cache?: string }
+  where?: {
+    parent?: string;
+    cache?: string
+  }
 }): Promise<CaseRun> {
   /**
    The project value.
@@ -1882,7 +1891,10 @@ type ScriptedAudit = {
 type ScriptedLine = {
   audit?: ScriptedAudit;
   received?: string;
-  params?: { rootPath?: string; rootUri?: string }
+  params?: {
+    rootPath?: string;
+    rootUri?: string
+  }
 };
 /**
  The scriptedPlanFor function.

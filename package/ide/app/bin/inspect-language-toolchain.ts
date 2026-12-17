@@ -184,7 +184,11 @@ const planText = (await readFile(
 
  @returns The answerOf result.
  */
-async function answerOf(program: string): Promise<{ exposureDir: string; pathDirs: string[]; bins: Record<string, string> }> {
+async function answerOf(program: string): Promise<{
+  exposureDir: string;
+  pathDirs: string[];
+  bins: Record<string, string>
+}> {
   /**
    The run value.
    */

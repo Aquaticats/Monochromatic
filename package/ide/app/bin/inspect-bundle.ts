@@ -2246,7 +2246,10 @@ checks['crate-licenses'] = async function valueCallback() {
     name: string;
     id: string;
     text: string;
-    crates: { name: string; version: string }[]
+    crates: {
+      name: string;
+      version: string
+    }[]
   }[] } = JSON.parse((await readFile(
     crateLicensesFile,
     'utf8'

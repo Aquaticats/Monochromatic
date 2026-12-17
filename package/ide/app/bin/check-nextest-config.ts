@@ -75,7 +75,11 @@ async function run({
 }: {
   volumes: string[];
   command: string[];
-}): Promise<{ status: number | null; output: string; seconds: number }> {
+}): Promise<{
+  status: number | null;
+  output: string;
+  seconds: number
+}> {
   /**
    The started value.
    */
