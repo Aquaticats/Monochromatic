@@ -351,7 +351,7 @@ pub fn read_manifest_facts(
     let version: Option<Vec<u16>> = match member(entries, "version") {
         None => None,
         Some(found) => match found.text() {
-            Some(text) => Some(text.units()),
+            Some(written) => Some(written.units()),
             None => return Err(shape(path, "has a non-string \"version\"")),
         },
     };

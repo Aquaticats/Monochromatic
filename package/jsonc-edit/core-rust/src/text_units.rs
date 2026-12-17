@@ -2,8 +2,8 @@
 //!      Conversion between quoted JSON string tokens and UTF-16 code units.
 //!           A JSON string may escape an unpaired UTF-16 surrogate such as `\uD800`,
 //!  which Rust `String` cannot hold,
-//!  so decoded text is a `Vec<u16>` here (an owned sequence
-//!           of 16-bit code units),
+//!  so decoded text is a `Vec<u16>` here,
+//!  an owned sequence of 16-bit code units,
 //!  which becomes a `String` only when the units allow it.
 //! Why:
 //!       The port must retain escaped lone surrogates instead of rejecting or replacing them,
