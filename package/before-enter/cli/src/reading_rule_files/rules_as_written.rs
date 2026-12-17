@@ -87,6 +87,17 @@ impl FormAst {
     /// Why:
     /// A joined pattern is reported where the form was written.
     pub fn place(&self) -> &Place {
+        // What:
+        // `|` joins the three forms into one case,
+        // and `..` stands for the fields that are not needed.
+        // Why:
+        // All three have a place,
+        // but Rust wants to see that for each of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return form.place;
+        // ```
         return match self {
             FormAst::Literal {
                 place,

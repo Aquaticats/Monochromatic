@@ -170,6 +170,22 @@ pub struct Mistake {
 }
 
 /// What:
+/// Makes a mistake out of a place and a text.
+/// Why:
+/// Most mistakes are found while a value is at hand that is only lent,
+/// so the place has to be copied,
+/// and that is written once here.
+pub fn mistake_at(
+    place: &Place,
+    message: String,
+) -> Mistake {
+    return Mistake {
+        place: place.clone(),
+        message,
+    };
+}
+
+/// What:
 /// The path and content hash of one rule file.
 /// Why:
 /// A mistake is reported again when its file changes,
@@ -273,9 +289,33 @@ pub struct LoadedSource {
 /// The state only needs to answer whether the file changed;
 /// it never stores the typed line.
 pub fn content_hash(bytes: &[u8]) -> u64 {
+    // What:
+    // `u64` is a whole number of 64 bits,
+    // and `0x` starts a hexadecimal one.
+    // Why:
+    // This is the FNV-1a hash,
+    // and its authors chose this number and the factor.
+    // Nobody attacks a file they wrote themselves,
+    // so a stronger and longer hash would bring nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hash = 0xcbf29ce484222325n;
+    // ```
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in bytes {
+        // Each byte is mixed into the lowest bits,
+        // and the multiplication spreads it over all of them.
         hash ^= u64::from(*byte);
+        // What:
+        // `wrapping_mul` multiplies and drops what does not fit into 64 bits.
+        // Why:
+        // A plain `*` takes that for a mistake in the program and can end it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+        // ```
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     return hash;
@@ -293,14 +333,33 @@ pub fn load_source(
     path: PathBuf,
     source: String,
 ) -> LoadedSource {
+    // The whole text counts,
+    // so a changed comment shows the mistakes of the file again as well.
     let hash: u64 = content_hash(source.as_bytes());
     let meta: SourceMeta = SourceMeta {
         path,
         hash,
     };
+    // What:
+    // The parser gives a success or a failure.
+    // `match` takes the value out of the one and deals with the other on the spot.
+    // Why:
+    // A file with broken syntax has no values at all,
+    // so it ends here with one mistake.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try {
+    //   parsed = parseJsoncWithSpans(source);
+    // } catch (error) {
+    //   return { meta, root: undefined, mistakes: [/* ... */] };
+    // }
+    // ```
     let parsed = match parse_jsonc_with_spans(&source) {
         Ok(spanned) => spanned,
         Err(error) => {
+            // The parser counts bytes,
+            // and a person looks for a line.
             let position = jsonc_position_at(&source, error.offset);
             return LoadedSource {
                 meta,
@@ -316,6 +375,8 @@ pub fn load_source(
             };
         }
     };
+    // How many places were used so far;
+    // the two lists of places are read along with the tree.
     let mut value_cursor: usize = 0;
     let mut key_cursor: usize = 0;
     let root_result = convert_node(
@@ -326,8 +387,12 @@ pub fn load_source(
         &mut value_cursor,
         &mut key_cursor,
     );
+    // A text that is half a character can stand in JSON and not in Rust,
+    // and then the file cannot be used.
     match root_result {
         Ok(root) => {
+            // A list or a single value is good JSON,
+            // but it has no room for `rules`.
             if !matches!(root.kind, NodeKind::Record { .. }) {
                 return LoadedSource {
                     meta,
@@ -368,6 +433,18 @@ fn convert_node(
     value_cursor: &mut usize,
     key_cursor: &mut usize,
 ) -> Result<JsonNode, Mistake> {
+    // What:
+    // `*value_cursor` is the number behind the loan,
+    // which belongs to the caller.
+    // Why:
+    // The parser lists a value before the values inside it,
+    // and this function meets them in the same order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const span = spans.values[state.valueCursor];
+    // state.valueCursor += 1;
+    // ```
     let span = spans.values[*value_cursor];
     *value_cursor += 1;
     let place: Place = Place {
@@ -375,17 +452,23 @@ fn convert_node(
         line: span.start.line,
         column: span.start.column,
     };
+    // Comments and the spelling of numbers end here,
+    // because no rule depends on them.
     let kind: NodeKind = match &value.kind {
         JsoncKind::Text {
             units,
             ..
         } => {
             let text: String = monochromatic_jsonc_edit::text_units::units_to_string(units)
+                // What:
+                // `map_err` replaces a failure and leaves a success alone.
+                // `|_| ...` is a small function that ignores what it is given,
+                // and `?` further down passes the failure on.
+                // Why:
+                // The library only knows that the text is broken,
+                // and this place knows where it stands.
                 .map_err(|_| {
-                    return Mistake {
-                        place: place.clone(),
-                        message: String::from("string holds an unpaired surrogate"),
-                    };
+                    return mistake_at(&place, String::from("string holds an unpaired surrogate"));
                 })?;
             NodeKind::Text(text)
         }
@@ -399,6 +482,8 @@ fn convert_node(
         JsoncKind::Array {
             elements,
         } => {
+            // The entries are read from first to last,
+            // because each one moves the two positions on.
             let mut children: Vec<JsonNode> = Vec::with_capacity(elements.len());
             for element in elements {
                 children.push(convert_node(
@@ -415,6 +500,8 @@ fn convert_node(
         JsoncKind::Record {
             entries,
         } => {
+            // A list and not a table,
+            // so the order of the keys is kept.
             let mut members: Vec<EntryNode> = Vec::with_capacity(entries.len());
             for entry in entries {
                 members.push(convert_entry(
@@ -448,6 +535,7 @@ fn convert_entry(
     value_cursor: &mut usize,
     key_cursor: &mut usize,
 ) -> Result<EntryNode, Mistake> {
+    // Keys have their own list of places.
     let key_span = spans.keys[*key_cursor];
     *key_cursor += 1;
     let key_place: Place = Place {
@@ -455,11 +543,19 @@ fn convert_entry(
         line: key_span.start.line,
         column: key_span.start.column,
     };
-    let key: String = key_text(&entry.key).map_err(|_| {
-        return Mistake {
-            place: key_place.clone(),
-            message: String::from("key holds an unpaired surrogate"),
-        };
+    // What:
+    // `ok_or_else` turns `None` into a failure,
+    // and `?` ends the function with it.
+    // Why:
+    // A key that cannot be read cannot be compared with any known key either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const key = keyText(entry.key);
+    // if (key === undefined) throw mistakeAt(keyPlace, '...');
+    // ```
+    let key: String = key_text(&entry.key).ok_or_else(|| {
+        return mistake_at(&key_place, String::from("key holds an unpaired surrogate"));
     })?;
     let value: JsonNode = convert_node(
         &entry.value,
@@ -480,7 +576,8 @@ fn convert_entry(
 /// Decodes an object key from its UTF-16 units.
 /// Why:
 /// A key that holds an unpaired surrogate cannot be represented in Rust text.
-fn key_text(key: &JsoncKey) -> Result<String, bool> {
-    return monochromatic_jsonc_edit::text_units::units_to_string(&key.units)
-        .map_err(|_| return false);
+fn key_text(key: &JsoncKey) -> Option<String> {
+    // `ok` turns the failure into `None`,
+    // because the caller words the mistake.
+    return monochromatic_jsonc_edit::text_units::units_to_string(&key.units).ok();
 }
