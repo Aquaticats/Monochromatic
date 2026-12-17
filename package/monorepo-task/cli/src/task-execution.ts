@@ -433,6 +433,7 @@ export async function executeTask(
     },),
     ...definition.env,
     TASK_REPO_ROOT: root,
+    TASK_AVAILABLE_PROCESSORS: String(await availableProcessors(),),
     TASK_PACKAGE_PATH: packagePath,
     ...usage,
   };
