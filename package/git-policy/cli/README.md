@@ -542,11 +542,15 @@ run the real Git unchanged.
    `markdown/autofix`,
    `mono/forbidden-root-context`,
    `mono/dependent-version-bump`,
+   `mono/changed-package-version-bump`,
    `mono/catalog-specifiers` and `security/forbidden-strings` check or rewrite what a commit contains.
-  One of them adds content:
+  Two of them add content:
    a hand-raised workspace manifest makes `mono/dependent-version-bump` bump every dependent it reaches
    and put those manifests in the same commit,
-   and the worktree copies follow the committed bytes while they still hold what the bump was computed on.
+   and an enabled `mono/changed-package-version-bump` raises a registry package whose shipped content changed
+   in a commit or merge landing on `main` when its version is not higher than the first parent's,
+   then the dependent rule raises the dependents in the same commit or merge.
+  The worktree copies follow the committed bytes while they still hold what the bump was computed on.
   A dependent whose copy holds anything else is left out of the commit and named on standard error,
    so the commit lands and nobody's work is overwritten.
   The same content policies scan what a manual `git push` newly publishes,

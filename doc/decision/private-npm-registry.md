@@ -155,8 +155,9 @@ so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
 ### A version rises at once when a change lands
 
 Decided by the owner on 2026-12-17,
-and not built yet:
-until it is,
+and built as the opt-in policy `mono/changed-package-version-bump`,
+which stays off until the coordinating session enables it after a wrapper release.
+Until it is enabled,
 section `Versions change only by manual bumps` says how a version rises.
 
 Asked how the versions of this registry should rise,
@@ -180,6 +181,55 @@ and never on a branch.
 Two branches then cannot pick the same number,
 which would lose the version of the one that lands second,
 and no branch carries a version line that another one changes too.
+
+#### What the policy does when enabled
+
+- It runs on an ordinary wrapped commit or merge whose attached `HEAD` is `refs/heads/main`,
+  and leaves every other branch and every detached `HEAD` alone.
+  A wrapped merge rewrites its merge tree against the first parent before making the merge commit,
+  so a merge that lands a branch's change receives the rise even though the isolated merge creates its commit from objects.
+- It considers the packages whose names the pnpr OIDC workload list trusts
+  (`package/config/pnpr/config.yaml`),
+  and only those with a tracked manifest at both the base and the candidate state.
+- A path is shipped when it is `package.json` or a root README, licence or notice file,
+  when the manifest's `files` list includes it (later `!` entries exclude),
+  or when the manifest has no `files` list and the path is tracked.
+  A package whose manifest entries name `dist` or `bundle` also counts tracked non-test source under `src/`
+  and its build configuration, because those inputs make the shipped built output.
+  Tests count only when the `files` list or its absent-list rule ships them directly.
+- A version higher than the first parent's stays as written.
+  An equal or lower version rises to one patch above the higher of the two plain release versions,
+  so a branch that chose the same next number as `main` still lands a higher version.
+  A version that is not a plain `major.minor.patch` release is reported in a note and left alone for a hand bump.
+- The existing `mono/dependent-version-bump` rule raises the transitive dependents when that policy is enabled,
+  in the same commit or merge.
+  A dependent whose worktree copy holds changes the commit does not carry is left out and named,
+  as on the ordinary commit path.
+- Two packages also published to npmjs,
+  `@monochromatic-dev/fs-path-core` and `@monochromatic-dev/logger-core`, are in the pnpr list too.
+  Their manifests rise under the same rule and their `.changeset` flow stays unchanged:
+  the policy writes no changeset file;
+  a pending changeset later versions from the manifest's current version,
+  and a manifest-only push with no pending changeset leaves the `npm-release` version job skipped
+  (observed in run 50093873179 on 2026-12-17).
+  `npm-publish.yml` stays a manual dispatch.
+- `pnpr-publish.yml` needs no change:
+  it already triggers on every manifest change and publishes every version pnpr lacks.
+  Its concurrency group keeps one publish running and drops older queued runs that a newer push overtakes;
+  the latest run reads every manifest and publishes every missing version,
+  so a dropped queued run loses no publish
+  (observed on 2026-09-15 when runs 34926519401 and 34926524297 were cancelled while 34926538117 succeeded,
+  and run 34927890825 was cancelled before 34927915986 succeeded).
+
+#### What bypasses the wrapper
+
+A commit or merge that lands on `main` through GitHub or plain Git without the wrapper runs no policy,
+and the repository has no CI backstop for it.
+The next wrapped commit on `main` judges only its own changed paths against its first parent,
+so it does not catch an earlier unwrapped package change by itself;
+`pnpr-publish` triggers only when a manifest or its configuration changes,
+so an unwrapped source-only change neither rises nor publishes until a later manifest change or hand bump.
+A person can recover by bumping that package by hand or by making a wrapped commit that touches its shipped content.
 
 [versions-page]: ../planning/how-the-versions-of-the-registry-could-rise-by-themselves.md
 
