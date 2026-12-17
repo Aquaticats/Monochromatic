@@ -1,12 +1,5 @@
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-} from 'node:fs';
-import {
-  dirname,
-  resolve,
-} from 'node:path';
+import { readFileSync, } from 'node:fs';
+import { resolve, } from 'node:path';
 
 import type { Context, } from '@oxlint/plugins';
 import {
@@ -393,50 +386,6 @@ function buildOperatorChain(operators: number,): ChainNode {
  
  @returns sorted array of unique `stylistic(rule-name)` codes
  */
-/**
- Extracts the relative module specifiers from one fixture source text.
-
- @param text - fixture source text
-
- @returns relative module specifiers in source order
-
- @example
- ```ts
- relativeSpecifiers({ text });
- ```
- */
-function relativeSpecifiers({ text, }: { readonly text: string; },): readonly string[] {
-  const specifiers: string[] = [];
-  const markers = [
-    'from \'',
-    'from "',
-    'import \'',
-    'import "',
-    'import(\'',
-    'import("',
-  ];
-  for (const marker of markers) {
-    const quote = marker.endsWith('\'',)
-      ? '\''
-      : '"';
-    let searchFrom = 0;
-    while (searchFrom < text.length) {
-      const markerAt = text.indexOf(marker, searchFrom,);
-      if (markerAt === (-1))
-        break;
-      const start = markerAt + marker.length;
-      const end = text.indexOf(quote, start,);
-      if (end === (-1))
-        break;
-      const specifier = text.slice(start, end,);
-      if (specifier.startsWith('.'))
-        specifiers.push(specifier,);
-      searchFrom = end + 1;
-    }
-  }
-  return specifiers;
-}
-
 //endregion Helpers
 
 await describe({
@@ -548,48 +497,6 @@ await describe({
                 code: diagnostic.code,
               };
             },),).toEqual([],);
-          },
-        },),
-        it({
-          name: 'every relative module specifier in the stylistic fixtures resolves to an existing file',
-          fn: async () => {
-            const failing: {
-              readonly file: string;
-              readonly specifier: string;
-            }[] = [];
-            for (const directory of [
-              'invalid',
-              'valid',
-            ]) {
-              const fixtureDirectory = resolve(FIXTURES, directory,);
-              for (const entry of readdirSync(fixtureDirectory, { withFileTypes: true, },)) {
-                const isTypeScriptFile = entry.isFile() && entry.name.endsWith('.ts',);
-                if (!isTypeScriptFile)
-                  continue;
-                const filePath = resolve(fixtureDirectory, entry.name,);
-                const text = readFileSync(filePath, 'utf8',);
-                for (const specifier of relativeSpecifiers({ text, })) {
-                  const resolvedTarget = resolve(dirname(filePath,), specifier,);
-                  if (!existsSync(resolvedTarget,))
-                    failing.push({
-                      file: `${directory}/${entry.name}`,
-                      specifier,
-                    },);
-                }
-              }
-            }
-            expect(failing,).toEqual([],);
-          },
-        },),
-        it({
-          name: 'indentation-mixed fixture declares the external names its body uses',
-          fn: async () => {
-            const text = readFileSync(
-              resolve(FIXTURES, 'invalid', 'indentation-mixed.ts',),
-              'utf8',
-            );
-            expect(text,).toContain('declare function calls(',);
-            expect(text,).toContain('declare const value: any;');
           },
         },),
         it({

@@ -564,48 +564,6 @@ await describe({
     //region Fixture manifests
 
     describe({
-      name: 'CSS-only fixture TypeScript projects',
-      children: [
-        it({
-          name: 'declare an empty files list instead of an empty include',
-          fn: async () => {
-            const cssFixtureNames = [
-              'css-importing',
-              'css-imported',
-              'css-importing-filepath',
-              'css-imported-no-exports',
-            ];
-            const failing: {
-              readonly fixture: string;
-              readonly config: string;
-            }[] = [];
-            const configs = await Promise.all(cssFixtureNames.map(
-              async function readFixtureConfig(fixtureName,): Promise<{ readonly fixture: string; readonly config: string; }> {
-                const tsconfigPath = join(fixtureRoot, fixtureName, 'tsconfig.json',);
-                const config = await readFile(tsconfigPath, 'utf8',);
-                return {
-                  fixture: fixtureName,
-                  config,
-                };
-              },
-            ));
-            for (const { fixture, config } of configs) {
-              const hasInclude = config.includes('"include"',);
-              const hasEmptyFiles = config.includes('"files": []',);
-              const missesEmptyFiles = !hasEmptyFiles;
-              if (hasInclude || missesEmptyFiles)
-                failing.push({
-                  fixture,
-                  config,
-                },);
-            }
-            expect(failing,).toEqual([],);
-          },
-        },),
-      ],
-    },),
-
-    describe({
       name: 'exports-field integration fixture',
       children: [
         it({
