@@ -10,12 +10,12 @@
 #   smoke    The runtime set plus what a headless test session needs (a PipeWire daemon, an ALSA stub, socat), and
 #            `music-player-smoke`, which starts the app inside the repo's nested compositor and checks it.
 #
-# The base is pinned by digest (the multi-arch index digest of alpine:3.25.0, the newest stable release on 2026-12-04),
+# The base is pinned by digest (the multi-arch index digest of alpine:3.25.1, the newest stable release on 2026-12-16),
 # so x86_64 and aarch64 builds start from the same Alpine content. It follows the newest Alpine stable release, as the
 # owner chose on 2026-12-05 (../../../doc/decision/music-player-alpine.md): when Alpine has cut a newer one, the Alpine base
 # step of "Cut a release" in ../../../doc/runbook/release-the-music-player.md moves the tag and the digest together.
 # The release archives promise the Alpine release this line names, read from the runtime stage's /etc/alpine-release.
-ARG ALPINE=docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+ARG ALPINE=docker.io/library/alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 FROM ${ALPINE} AS build
 
@@ -33,6 +33,7 @@ FROM ${ALPINE} AS build
 #   alsa-lib-dev           libasound for the `alsa-fallback` feature (cpal's ALSA backend).
 #   fontconfig-dev, freetype-dev  linked by the Slint font stack.
 #   wayland-dev, libxkbcommon-dev, libdrm-dev, mesa-dev  build the repo's nested compositor from source.
+#   nodejs                 runs the license notice script and its parser in the unit tests.
 #   cargo-nextest          the test runner (RNQ); from Alpine so aarch64 needs no prebuilt download.
 #   dbus                   dbus-daemon: the notification tests start a private session bus of their own.
 #   font-dejavu            any font: with fontconfig present but no font installed, fontique panics with
@@ -44,7 +45,7 @@ RUN apk add --no-cache \
       pipewire-dev alsa-lib-dev \
       fontconfig-dev freetype-dev \
       wayland-dev libxkbcommon-dev libdrm-dev mesa-dev \
-      cargo-nextest \
+      cargo-nextest nodejs \
       dbus \
       font-dejavu
 

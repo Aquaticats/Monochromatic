@@ -66,6 +66,18 @@ type GitFixture = {
 };
 
 /**
+ The environment a fixture's Git command runs with, isolated from the host.
+ */
+function gitEnvOf(sandbox: Sandbox,): NodeJS.ProcessEnv {
+  return {
+    ...fixtureGitEnvironment(),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    HOME: sandbox.home,
+  };
+}
+
+/**
  Runs one Git command in a fixture checkout with no global or system config.
  */
 function gitIn({
@@ -86,12 +98,7 @@ function gitIn({
     ],
     {
       encoding: 'utf8',
-      env: {
-        ...fixtureGitEnvironment(),
-        GIT_CONFIG_GLOBAL: '/dev/null',
-        GIT_CONFIG_NOSYSTEM: '1',
-        HOME: sandbox.home,
-      },
+      env: gitEnvOf(sandbox,),
     },
   ).trim();
 }
@@ -625,6 +632,183 @@ await describe({
             expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain(`the commit ${fixture.commit} is not pushed to 'origin'`,);
             expect(result.stderr,).toContain('git push origin main',);
+            expect(await beamCalls({ state, }),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'takes an older commit another checkout pushed past without moving any ref',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory of the stand-in Beam command.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+            },);
+            /**
+             Fixture whose checkout stays on the older commit of `main`.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             Second checkout that pushes one more commit to the bare remote.
+             */
+            const other = join(
+              sandbox.home,
+              'other-checkout',
+            );
+            execFileSync(
+              standingGitProgram,
+              [
+                'clone',
+                '--quiet',
+                '--branch',
+                'main',
+                fixture.bare,
+                other,
+              ],
+              {
+                encoding: 'utf8',
+                env: gitEnvOf(sandbox,),
+              },
+            );
+            gitIn({
+              args: ['config', 'user.email', 'test@example.invalid',],
+              sandbox,
+              work: other,
+            },);
+            gitIn({
+              args: ['config', 'user.name', 'Test',],
+              sandbox,
+              work: other,
+            },);
+            await writeFile(
+              join(
+                other,
+                'file.txt',
+              ),
+              'two\n',
+            );
+            gitIn({
+              args: ['add', 'file.txt',],
+              sandbox,
+              work: other,
+            },);
+            gitIn({
+              args: ['commit', '--quiet', '--message', 'second', '--', 'file.txt',],
+              sandbox,
+              work: other,
+            },);
+            gitIn({
+              args: ['push', '--quiet', 'origin', 'main',],
+              sandbox,
+              work: other,
+            },);
+            /**
+             Every branch, remote-tracking and tag name before the run.
+             */
+            const refsBefore = gitIn({
+              args: ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes', 'refs/tags',],
+              sandbox,
+              work: fixture.work,
+            },);
+            /**
+             What the child command printed and returned.
+             */
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({
+                sandbox,
+                state,
+              },),
+              sandbox: {
+                ...sandbox,
+              },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(gitIn({
+              args: ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes', 'refs/tags',],
+              sandbox,
+              work: fixture.work,
+            },),).toBe(refsBefore,);
+            expect(await beamCalls({ state, }),).not.toEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses a commit whose branch was deleted from the remote',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory of the stand-in Beam command.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+            },);
+            /**
+             Fixture whose `main` is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            gitIn({
+              args: ['switch', '--create', 'topic', '--no-track',],
+              sandbox,
+              work: fixture.work,
+            },);
+            await writeFile(
+              join(
+                fixture.work,
+                'file.txt',
+              ),
+              'topic\n',
+            );
+            gitIn({
+              args: ['add', 'file.txt',],
+              sandbox,
+              work: fixture.work,
+            },);
+            gitIn({
+              args: ['commit', '--quiet', '--message', 'topic', '--', 'file.txt',],
+              sandbox,
+              work: fixture.work,
+            },);
+            /**
+             The commit on the branch the remote loses.
+             */
+            const topicCommit = gitIn({
+              args: ['rev-parse', 'HEAD',],
+              sandbox,
+              work: fixture.work,
+            },);
+            gitIn({
+              args: ['push', '--quiet', 'origin', 'topic',],
+              sandbox,
+              work: fixture.work,
+            },);
+            gitIn({
+              args: ['update-ref', '-d', 'refs/heads/topic',],
+              sandbox,
+              work: fixture.bare,
+            },);
+            /**
+             What the child command printed and returned.
+             */
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({
+                sandbox,
+                state,
+              },),
+              sandbox: {
+                ...sandbox,
+              },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain(`the commit ${topicCommit} is not pushed to 'origin'`,);
+            expect(result.stderr,).toContain('git push origin topic',);
             expect(await beamCalls({ state, }),).toEqual([],);
           },
         },),

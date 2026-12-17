@@ -2322,7 +2322,46 @@ await describe({
             project: session.project,
             activeSourceFile: session.sourceFile,
             cacheRootOverride: join(projectRoot.path, '.effect-cache',),
-            analysisBudgetMilliseconds: 0,
+            analysisBudgetSteps: 0,
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(SemanticBridgeError,);
+        expect((caught as SemanticBridgeError).reason,).toBe('analysis-incomplete',);
+        closeSemanticBridge();
+        clearEffectSummaryCache();
+        clearFinalEffectIndexCache();
+      },
+    },),
+    it({
+      name: 'fails closed when an analysis exceeds its step budget after completing steps',
+      fn: async () => {
+        using projectRoot = disposableCacheDirectory();
+        /** Single-source project whose multi-step analysis must stop at the budget. */
+        const inputPath = join(projectRoot.path, 'input.ts',);
+        /** Stable source whose post-budget summary must never be assumed. */
+        const inputSource = 'export function inspect(value: { text: string; },): string { return value.text; }\n';
+        writeFileSync(
+          join(projectRoot.path, 'tsconfig.json',),
+          '{"compilerOptions":{"strict":true},"include":["input.ts"]}\n',
+        );
+        writeFileSync(inputPath, inputSource,);
+        clearEffectSummaryCache();
+        clearFinalEffectIndexCache();
+        const session = openSemanticFile({
+          fileName: inputPath,
+          sourceText: inputSource,
+          hasBOM: false,
+        },);
+        let caught: unknown;
+        try {
+          buildEffectSummaryIndex({
+            project: session.project,
+            activeSourceFile: session.sourceFile,
+            cacheRootOverride: join(projectRoot.path, '.effect-cache',),
+            analysisBudgetSteps: 2,
           },);
         }
         catch (error) {

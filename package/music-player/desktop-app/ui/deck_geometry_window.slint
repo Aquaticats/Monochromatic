@@ -14,13 +14,20 @@ export component DeckGeometryWindow inherits Window {
     // Typeface of the deck's labels; an empty string selects the platform default.
     in property <string> font-family: "";
 
+    // Heading and clock inputs for checking the actual visible edges on a full and a short line.
+    in property <string> playing-folder;
+    in property <string> playing-title: "Another Xronixle";
+    in property <float> elapsed: 4;
+    in property <float> duration: 227;
+
     // The deck under test, at the window's whole width.
     deck := TransportDeck {
         width: root.width;
-        title: "Another Xronixle";
+        folder: root.playing-folder;
+        title: root.playing-title;
         subtitle: "1 of 16";
-        position-seconds: 4;
-        duration-seconds: 227;
+        position-seconds: root.elapsed;
+        duration-seconds: root.duration;
         mode: root.mode;
         shuffle-folder-label: root.shuffle-folder-label;
         text-scale: root.text-scale;
