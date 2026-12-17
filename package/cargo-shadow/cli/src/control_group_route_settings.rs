@@ -88,16 +88,6 @@ pub(crate) struct RouteSettings {
     pub(crate) discovery_bound: Duration,
     /// The file that names this process's own control group.
     pub(crate) own_cgroup_file: PathBuf,
-    /// Where the mounted procfs lives.
-    /// Why:
-    /// The read of whether a user manager is alive looks in the process table and the unix socket table there,
-    /// and a control plants both in a fixture of its own so the host under the fixture keeps its manager.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // the default is '/proc'
-    /// ```
-    pub(crate) proc_root: PathBuf,
 }
 
 /// The settings of an ordinary host.
@@ -124,7 +114,6 @@ impl Default for RouteSettings {
             question: None,
             discovery_bound: DISCOVERY_BOUND,
             own_cgroup_file: PathBuf::from(OWN_CGROUP_FILE),
-            proc_root: PathBuf::from("/proc"),
         };
     }
 }

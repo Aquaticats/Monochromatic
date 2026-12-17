@@ -371,9 +371,6 @@ fn a_manager_socket_at_the_runtime_directory_keeps_the_asking_again() {
     // aSocketNode(join(runtimeDirectory, MANAGER_SOCKET))
     // ```
     a_socket_node(&runtime_directory.join(MANAGER_SOCKET));
-    // The process table of this control: a manager is alive behind the socket file, which is the state a reexec leaves.
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), Some(&runtime_directory), "S (sleeping)");
     // The settings of this control: the stand-in for `systemctl`, that runtime directory, and no bus address.
     let settings: RouteSettings = RouteSettings {
         systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
@@ -386,7 +383,6 @@ fn a_manager_socket_at_the_runtime_directory_keeps_the_asking_again() {
             ),
             (SESSION_BUS_VARIABLE.to_string(), None),
         ],
-        proc_root,
         ..RouteSettings::default()
     };
 
@@ -416,9 +412,6 @@ fn a_bus_socket_at_the_runtime_directory_keeps_the_asking_again_where_no_bus_add
     // aSocketNode(join(runtimeDirectory, SESSION_BUS_SOCKET))
     // ```
     a_socket_node(&runtime_directory.join(SESSION_BUS_SOCKET));
-    // The process table of this control: a manager is alive behind the socket file.
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), Some(&runtime_directory), "S (sleeping)");
     let settings: RouteSettings = RouteSettings {
         systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
             .display()
@@ -430,7 +423,6 @@ fn a_bus_socket_at_the_runtime_directory_keeps_the_asking_again_where_no_bus_add
             ),
             (SESSION_BUS_VARIABLE.to_string(), None),
         ],
-        proc_root,
         ..RouteSettings::default()
     };
 
@@ -454,9 +446,6 @@ fn a_bus_address_naming_a_socket_keeps_the_asking_again_where_no_runtime_directo
     // aSocketNode(busSocket)
     // ```
     a_socket_node(&bus_socket);
-    // The process table of this control: a manager is alive behind the address's socket file.
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), None, "S (sleeping)");
     let settings: RouteSettings = RouteSettings {
         systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
             .display()
@@ -468,7 +457,6 @@ fn a_bus_address_naming_a_socket_keeps_the_asking_again_where_no_runtime_directo
                 Some(format!("unix:path={}", bus_socket.display())),
             ),
         ],
-        proc_root,
         ..RouteSettings::default()
     };
 
@@ -508,9 +496,6 @@ fn a_bus_address_naming_a_socket_keeps_the_asking_again_where_a_runtime_director
     // aSocketNode(busSocket)
     // ```
     a_socket_node(&bus_socket);
-    // The process table of this control: a manager is alive behind the address's socket file.
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), Some(&runtime_directory), "S (sleeping)");
     let settings: RouteSettings = RouteSettings {
         systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
             .display()
@@ -525,7 +510,6 @@ fn a_bus_address_naming_a_socket_keeps_the_asking_again_where_a_runtime_director
                 Some(format!("unix:path={}", bus_socket.display())),
             ),
         ],
-        proc_root,
         ..RouteSettings::default()
     };
 
@@ -650,9 +634,6 @@ fn the_manager_s_own_directory_keeps_the_asking_again() {
     // ```
     fs::create_dir_all(runtime_directory.join(MANAGER_FILES_DIRECTORY))
         .expect("make the manager's directory");
-    // The process table of this control: a manager is alive behind the directory it keeps its files in.
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), Some(&runtime_directory), "S (sleeping)");
     let settings: RouteSettings = RouteSettings {
         systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
             .display()
@@ -664,7 +645,6 @@ fn the_manager_s_own_directory_keeps_the_asking_again() {
             ),
             (SESSION_BUS_VARIABLE.to_string(), None),
         ],
-        proc_root,
         ..RouteSettings::default()
     };
 
@@ -835,353 +815,4 @@ fn a_directory_at_a_bus_address_is_not_a_transport_the_ask_takes() {
             && refused.contains(&named.display().to_string()),
         "the refusal does not say that the directory at the address's path is no transport: {refused}"
     );
-}
-
-/// What:
-/// `fn a_process_entry(proc_root, pid, comm, state, cmdline)` writes one process folder of a fixture process table.
-/// Why:
-/// The read of a live user manager looks at a process table,
-/// so a control plants the processes it is about instead of reading this host's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aProcessEntry(procRoot: string, pid: number, comm: string, state: string, cmdline: string): void
-/// ```
-fn a_process_entry(
-    proc_root: &Path,
-    pid: u32,
-    comm: &str,
-    state: &str,
-    cmdline: &[u8],
-) {
-    // The folder of this process in the fixture table.
-    let process: PathBuf = proc_root.join(pid.to_string());
-    fs::create_dir_all(&process).expect("make the process folder");
-    fs::write(process.join("comm"), format!("{comm}\n")).expect("write the process name");
-    fs::write(
-        process.join("status"),
-        format!("Name:\t{comm}\nState:\t{state}\n"),
-    )
-    .expect("write the process status");
-    fs::write(process.join("cmdline"), cmdline).expect("write the process command line");
-}
-
-/// What:
-/// `fn a_proc_root_without_a_user_manager(directory) -> PathBuf` makes a fixture process table with no `systemd --user` process,
-/// and an empty table of unix sockets.
-/// Why:
-/// A host whose manager died has no user manager process and no bound socket behind its socket file,
-/// and the fixture must show both without touching this host's own manager.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aProcRootWithoutAUserManager(directory: string): string
-/// ```
-fn a_proc_root_without_a_user_manager(directory: &Path) -> PathBuf {
-    // The fixture procfs root.
-    let proc_root: PathBuf = directory.join("proc");
-    fs::create_dir_all(proc_root.join("net")).expect("make the fixture procfs");
-    fs::write(
-        proc_root.join("net").join("unix"),
-        "Num RefCount Protocol Flags Type St Inode Path\n",
-    )
-    .expect("write the fixture unix socket table");
-    // The system manager is called `systemd` too, and is no user manager this process may ask.
-    a_process_entry(
-        &proc_root,
-        1,
-        "systemd",
-        "S (sleeping)",
-        b"/usr/lib/systemd/systemd\0",
-    );
-    // A process of another program is neither a user manager.
-    a_process_entry(&proc_root, 2, "bash", "S (sleeping)", b"/bin/bash\0");
-    // A program called `systemd` that is not the systemd binary is no manager either.
-    a_process_entry(
-        &proc_root,
-        3,
-        "systemd",
-        "S (sleeping)",
-        b"/usr/bin/not-systemd\0--user\0",
-    );
-    return proc_root;
-}
-
-/// What:
-/// `fn a_proc_root_with_a_user_manager(directory, runtime_directory, state) -> PathBuf` makes a fixture process table holding
-/// one `systemd --user` process in the given state,
-/// serving the named runtime directory where one is named,
-/// and an empty table of unix sockets.
-/// Why:
-/// A manager that is alive or reexecuting has a live process,
-/// and a manager that ended may leave a zombie process that is not alive.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aProcRootWithAUserManager(directory: string, runtimeDirectory: string | undefined, state: string): string
-/// ```
-fn a_proc_root_with_a_user_manager(
-    directory: &Path,
-    runtime_directory: Option<&Path>,
-    state: &str,
-) -> PathBuf {
-    // The fixture procfs root.
-    let proc_root: PathBuf = a_proc_root_without_a_user_manager(directory);
-    a_process_entry(
-        &proc_root,
-        42,
-        "systemd",
-        state,
-        b"/usr/lib/systemd/systemd\0--user\0",
-    );
-    if let Some(runtime_directory) = runtime_directory {
-        fs::write(
-            proc_root.join("42").join("environ"),
-            format!("XDG_RUNTIME_DIR={}\0", runtime_directory.display()),
-        )
-        .expect("write the manager's environment");
-    }
-    return proc_root;
-}
-
-/// What:
-/// `fn a_runtime_directory_with_a_dead_socket(directory) -> PathBuf` makes a runtime directory holding the manager's directory and
-/// a socket file with nothing bound behind it.
-/// Why:
-/// That is the state a manager killed with its socket file left behind leaves,
-/// and the shape issue 6629's reopened comment names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aRuntimeDirectoryWithADeadSocket(directory: string): string
-/// ```
-fn a_runtime_directory_with_a_dead_socket(directory: &Path) -> PathBuf {
-    // The runtime directory of the fixture host.
-    let runtime_directory: PathBuf = directory.join("a-runtime-directory");
-    fs::create_dir_all(runtime_directory.join(MANAGER_FILES_DIRECTORY))
-        .expect("make the manager's directory");
-    a_socket_node(&runtime_directory.join(MANAGER_SOCKET));
-    return runtime_directory;
-}
-
-/// The control of the shape issue 6629's reopened comment names:
-/// a manager that died left its socket file behind,
-/// and the socket file is not bound in the kernel table and no user manager process is alive,
-/// so the discovery asks once and spends no wait.
-#[test]
-fn a_socket_file_left_behind_by_a_dead_manager_is_asked_once() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = a_runtime_directory_with_a_dead_socket(directory.path());
-    let proc_root: PathBuf = a_proc_root_without_a_user_manager(directory.path());
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    let refused: String = asked_once_and_not_waited_for(&settings, &log);
-
-    assert!(
-        refused.contains("no user manager can be reached (a user manager's socket or files are there and no user manager process is alive"),
-        "the refusal does not say that what is there is left behind by a dead manager: {refused}"
-    );
-}
-
-/// The control of the other shape a dead manager leaves:
-/// its `systemd` directory stays with no socket at all,
-/// which is what a reexec's unlink window also looks like,
-/// and with no process and no bound socket the discovery asks once.
-#[test]
-fn a_managers_directory_left_behind_by_a_dead_manager_is_asked_once() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = directory.path().join("a-runtime-directory");
-    fs::create_dir_all(runtime_directory.join(MANAGER_FILES_DIRECTORY))
-        .expect("make the manager's directory");
-    let proc_root: PathBuf = a_proc_root_without_a_user_manager(directory.path());
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    let refused: String = asked_once_and_not_waited_for(&settings, &log);
-
-    assert!(
-        refused.contains("no user manager can be reached (a user manager's socket or files are there and no user manager process is alive"),
-        "the refusal does not say that what is there is left behind by a dead manager: {refused}"
-    );
-}
-
-/// The control of the other side of the read:
-/// a live `systemd --user` process keeps the asking again where the socket file has nothing bound,
-/// which is what a reexec's unlink and rebind window looks like.
-#[test]
-fn a_live_user_manager_process_keeps_the_asking_again_where_its_socket_file_has_nothing_bound() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = a_runtime_directory_with_a_dead_socket(directory.path());
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), Some(&runtime_directory), "S (sleeping)");
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    asked_again(&settings, &log);
-}
-
-/// The control of the kernel table's side of the read:
-/// a socket file whose path is still bound in `/proc/net/unix` keeps the asking again,
-/// even where this process's table cannot see a user manager process.
-#[test]
-fn a_socket_bound_in_the_kernel_table_keeps_the_asking_again() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = a_runtime_directory_with_a_dead_socket(directory.path());
-    let proc_root: PathBuf = a_proc_root_without_a_user_manager(directory.path());
-    let socket: PathBuf = runtime_directory.join(MANAGER_SOCKET);
-    fs::write(
-        proc_root.join("net").join("unix"),
-        format!(
-            "Num RefCount Protocol Flags Type St Inode Path\n0000000000000000: 00000002 00000000 00000000 0001 01 12345 {}\n",
-            socket.display()
-        ),
-    )
-    .expect("write the bound socket line");
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    asked_again(&settings, &log);
-}
-
-/// The control of the safe direction where the socket table cannot be read:
-/// a socket file and an unreadable `/proc/net/unix` keep the asking again.
-#[test]
-fn a_socket_file_keeps_the_asking_again_where_the_kernel_table_cannot_be_read() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = a_runtime_directory_with_a_dead_socket(directory.path());
-    let proc_root: PathBuf = directory.path().join("proc-without-a-socket-table");
-    fs::create_dir_all(&proc_root).expect("make the proc root without a socket table");
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    asked_again(&settings, &log);
-}
-
-/// The control of the safe direction where the process table cannot be read:
-/// the manager's directory and an unreadable process table keep the asking again.
-#[test]
-fn a_managers_directory_keeps_the_asking_again_where_the_process_table_cannot_be_read() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = directory.path().join("a-runtime-directory");
-    fs::create_dir_all(runtime_directory.join(MANAGER_FILES_DIRECTORY))
-        .expect("make the manager's directory");
-    let proc_root: PathBuf = directory.path().join("a-process-table-that-is-not-there");
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    asked_again(&settings, &log);
-}
-
-/// The control of a manager process that ended but was not collected:
-/// a zombie `systemd --user` process is not a live manager,
-/// so its leftover socket file is asked once.
-#[test]
-fn a_zombie_user_manager_process_does_not_keep_the_asking_again() {
-    this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let log: PathBuf = directory.path().join("calls");
-    let runtime_directory: PathBuf = a_runtime_directory_with_a_dead_socket(directory.path());
-    let proc_root: PathBuf =
-        a_proc_root_with_a_user_manager(directory.path(), Some(&runtime_directory), "Z (zombie)");
-    let settings: RouteSettings = RouteSettings {
-        systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)
-            .display()
-            .to_string(),
-        environment: vec![
-            (
-                RUNTIME_DIRECTORY_VARIABLE.to_string(),
-                Some(runtime_directory.display().to_string()),
-            ),
-            (SESSION_BUS_VARIABLE.to_string(), None),
-        ],
-        proc_root,
-        ..RouteSettings::default()
-    };
-
-    asked_once_and_not_waited_for(&settings, &log);
 }

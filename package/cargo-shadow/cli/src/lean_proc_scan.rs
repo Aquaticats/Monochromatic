@@ -309,7 +309,7 @@ fn scan_foreign(
 /// ```ts
 /// const statusField = (status: string, name: string): string | undefined => status.split('\n').find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1).trim();
 /// ```
-pub(crate) fn status_field<'a>(
+fn status_field<'a>(
     status: &'a str,
     name: &str,
 ) -> Option<&'a str> {
@@ -359,7 +359,7 @@ fn holds_no_file(status: &str) -> bool {
 /// ```ts
 /// const realUidOf = (field: string): number | undefined => { const first = field.split(/\s+/u)[0]; return first === undefined ? undefined : Number(first); };
 /// ```
-pub(crate) fn real_uid_of(field: &str) -> Option<u32> {
+fn real_uid_of(field: &str) -> Option<u32> {
     let first: &str = field.split_whitespace().next()?;
     return first.parse::<u32>().ok();
 }
