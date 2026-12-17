@@ -47,10 +47,10 @@ export function flipInside(sourceFile: string) {
     const at = bytes.indexOf(needle);
     if (at === (-1)) throw new Error(`${sourceFile  } is not embedded in ${
      copy}`);
-    if (bytes.indexOf(
+    if (bytes.includes(
       needle,
       at + 1
-    ) >= 0) throw new Error(`${sourceFile  } occurs twice in ${
+    )) throw new Error(`${sourceFile  } occurs twice in ${
      copy
      }; damaging one occurrence would be ambiguous`);
   /**

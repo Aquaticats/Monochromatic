@@ -141,10 +141,10 @@ checks['damaged-embedded-part-reported'] = async function valueCallback(): Promi
     message: 'the executable does not embed sql.so; the inventory check names what is missing'
   });
   demand({
-    condition: bytes.indexOf(
+    condition: !bytes.includes(
       library,
       at + 1
-    ) < 0,
+    ),
     message: 'sql.so occurs twice in the executable, so the damaged copy would be ambiguous'
   });
   /**

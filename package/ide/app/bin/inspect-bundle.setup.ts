@@ -475,7 +475,7 @@ export async function notEmbedded(paths: string[]): Promise<string[]> {
      The bytes value.
      */
     const bytes = (await readFile(file));
-    return (bytes.length > 0) && ((await binary()).indexOf(bytes) < 0);
+    return (bytes.length > 0) && (!(await binary()).includes(bytes));
   }));
   return paths.filter(function keepMissing(
     _path,
