@@ -264,11 +264,14 @@ everything else in the journal stands.
 
 The unit is not restarted by a change to the package.
 After a merge that changes the watcher,
-restart it once:
+install the built copy and restart the unit once:
 
 ```bash
+mise run //package/claude-cpu-cap/daemon:install
 systemctl --user restart claude-cpu-watch.service
 ```
+The install task checks that the new copy starts before switching `current`;
+a failed check leaves the old copy running and prints why.
 
 To plant the positive control once,
 stop the unit and start one pass with a limit of 0,
