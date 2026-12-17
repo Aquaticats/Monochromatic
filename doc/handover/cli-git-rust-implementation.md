@@ -11340,6 +11340,20 @@ Two parts have ended:
   a build took 1.9 s,
   but there the task ran again,
   so nobody has measured a reused result with it yet.
+- A second generator,
+  on the branch `feat/a-generator-writes-the-pants-files-from-the-task-files`,
+  was tried with four unlike packages.
+  All 36 tasks that end did so with the same exit code under `mise` and Pants,
+  and 34 left the same files.
+  The other two differ only in what `cargo-shadow` writes,
+  because Pants starts Cargo without it.
+  Pants prints what a task says on standard error,
+  with a prefix.
+- Every one of the 3,325 tasks is sorted on the branch `docs/every-task-is-sorted-by-what-it-needs-from-pants`.
+  444 of them never end (watchers and servers),
+  so Pants cannot reuse a result of theirs.
+  2,510 share their text with others,
+  in 99 groups.
 - On GitHub it starts on Linux.
   There is no Pants for Windows,
   on macOS the task finds no `node`,
