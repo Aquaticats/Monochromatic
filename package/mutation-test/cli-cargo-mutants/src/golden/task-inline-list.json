@@ -1,0 +1,23 @@
+{
+  "status": 0,
+  "errorMessage": "",
+  "stdout": "made-up/one.rs:1:1: replace f in made-up/one.rs\nmade-up/two.rs:1:1: replace f in made-up/two.rs\n",
+  "calls": [
+    [
+      "<cargo>",
+      "mutants",
+      "--list",
+      "--no-config",
+      "--exclude-re",
+      "replace \\+= with \\*=",
+      "--exclude-re",
+      "replace -= with /=",
+      "--file",
+      "made-up/one.rs",
+      "--file",
+      "made-up/two.rs"
+    ]
+  ],
+  "containerfiles": [],
+  "evidenceFiles": []
+}

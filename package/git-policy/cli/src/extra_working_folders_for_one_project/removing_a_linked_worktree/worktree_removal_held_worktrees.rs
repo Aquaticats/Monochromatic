@@ -120,9 +120,7 @@ pub(crate) fn a_recorded_holder_keeps_this_removal(
     let Ok(slot) = slot_of(worktree) else {
         return None;
     };
-    let Some(held) = hold_of(common_dir, slot.as_str()) else {
-        return None;
-    };
+    let held = hold_of(common_dir, slot.as_str())?;
     if held.worktree != worktree {
         return None;
     }

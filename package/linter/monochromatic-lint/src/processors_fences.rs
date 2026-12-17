@@ -70,7 +70,8 @@ fn info_string_has_marker(
 ///  with optional comma-separated attributes such as `rust,no_run`.
 /// Why:
 ///  Rustdoc matches the first comma-separated token exactly,
-///  so a prefix match would check unrelated languages such as `rsx`, `rsync` or `rusty` as Rust.
+///  so a prefix match would check unrelated languages such as `rsx`,
+///  `rsync` or `rusty` as Rust.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

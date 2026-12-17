@@ -463,6 +463,21 @@ Programs that still run are left running:
 the message says whose the work is,
 not that anything is to be stopped.
 
+It was about the sessions of that moment,
+and is no standing rule.
+On 2026-12-16,
+recorded at 20:38:14-05:00,
+the owner wrote:
+"Bro I'm not just running one coding agent session."
+and:
+"\"assume other sessions are dead\" is back then."
+So other sessions are alive unless the owner says otherwise,
+Claude Code's and those of other programs alike,
+and `package/music-player` is not this session's alone:
+that evening another session was building its icon and its mode buttons.
+Before this session hands out work in a package,
+it looks at who commits there on `main` and leaves what another session is working on to it.
+
 ## Translation repair is paused, and the slowdowns are to be fixed
 
 The owner wrote on 2026-12-15,

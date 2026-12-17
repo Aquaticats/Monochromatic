@@ -1,22 +1,36 @@
-# Warn about or rewrite a typed command before it runs
+# before-enter: warn about or rewrite a typed command before it runs
 
-A tool for bash,
-fish and zsh that matches the command line a person just typed against rules in `.jsonc` files,
+`before-enter` matches the command line a person just typed in bash,
+fish or zsh against rules in `.jsonc` files,
 then warns about it,
 rewrites it,
 or both.
 
+## Why it exists
+
+The owner has one hand-written warning,
+for `codex`,
+and wants many more rules.
+In the owner's words (2026-12-16T20:53:05-05:00):
+"I only have that one rule now because it's too hard to write and keep track of all the rules I really want."
+So the number of rules in use today says nothing about how many are wanted,
+and the tool succeeds when a new rule is easy to write and the whole set is easy to keep track of.
+
 ## Status
 
-In design since 2026-12-16.
-Nothing is built,
-and the owner has not yet confirmed a shared understanding.
+Design written 2026-12-16T20:19:38-05:00.
+Revised 2026-12-16T20:46:18-05:00 after a second-pass reading
+(Claude Sonnet,
+the same vendor as the author,
+so not an independent review).
+The owner confirmed it at 2026-12-16T20:48:12-05:00:
+"Yes,
+build it (Recommended)".
+Nothing is built yet.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
 ## The owner's answers of 2026-12-16
-
-Recorded 2026-12-16T20:10:28-05:00.
 
 - Rules act when the line is accepted,
   not while it is being typed.
@@ -24,40 +38,465 @@ Recorded 2026-12-16T20:10:28-05:00.
   not a safety guard:
   with a missing program or a broken rule file,
   commands still run.
-- A rule can see the whole line or each command in it.
-  The owner answered "Both.";
-  how a rule chooses is open.
+- A rule sees each command in the line,
+  unless it asks for the whole line.
 - Rules come only from the person's own config folder,
   never from a project.
 - It is published,
-  like the shadow tools.
-- Rules combine with and,
+  like the shadow tools,
+  and named `before-enter`.
+- The pattern engine is the `regex` crate,
+  chosen after engines with look-around were measured.
+- Conditions combine patterns and named rules with and,
   or and not.
-  The owner's words:
-  "also we support and, or, not natively on a rule vs rule level."
-  The exact shape is open.
-- The pattern engine is the `regex` crate.
-  The owner first asked for an engine with look-around,
-  then chose `regex` after the candidates were measured.
-  "X without Y" is therefore written with not,
-  never with look-around.
+- tree-sitter grammars split a line into commands.
+- Rule files can name strings and join them
+  (2026-12-16T20:30:23-05:00:
+  "We are going to support concating or referencing strings.").
+  The owner chose plain JSON pieces,
+  and refused `{{name}}` inside strings.
+- Each rule decides whether the line waits for a second Enter.
+  Without a setting,
+  a warning prints and the command runs,
+  and a rewritten line runs at once.
+- All matching rules apply in order,
+  and groups run rules in sequence or in parallel.
+  The owner was offered a "first match" group and did not take it.
+- When parallel rules change the same text:
+  "Emit a warning and have whatever natually would happen happen.
+  This is considered user error creating undefined behavior."
+  Amended 2026-12-16T20:23:29-05:00:
+  "I changed my mind:
+  That specific warning also requests a hold."
+- An environment variable on the same line skips the rules for its own command.
+  A key sequence was offered and refused,
+  because in fish a pause inside it does something else.
+  The option the owner chose also skips whole-line rules,
+  and turns the tool off for a shell that exports the variable.
+- Abbreviations and recall (2026-12-16T20:46:18-05:00):
+  "Consider using abbv or recall while also using our thingy another user error resulting in undefined behavior."
+  And then:
+  "Up arrow recall isn't covered in that user error exemption."
+- The codex warning prints and codex runs,
+  with no hold (2026-12-16T20:48:12-05:00):
+  "Print and run,
+  because I set codex to not fullscreen by default.
+  And as for things that fullscreen by default:
+  We warn both via stderr and via system notification."
 
-## Put to the owner and not objected to
+Put to the owner and not objected to:
+one small Rust program does the matching,
+`monochromatic-jsonc-edit` reads the rule files,
+it works in interactive shells only,
+each shell gets a thin hook printed by the program (an exception to the rule against shell scripts),
+and the hand-written `codex` warning becomes the first rule.
 
-- One small Rust program does the matching.
-- `monochromatic-jsonc-edit` reads the rule files.
-- It works in interactive shells only.
-- Each shell gets a thin hook printed by the program,
-  an exception to the rule against shell scripts.
-- The hand-written `codex` warning in the owner's bash and fish configuration becomes the first rule.
+## Rule files
 
-## Open
+Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
+in name order.
+Together they form one sequence.
 
-- What splits a line into commands.
-- The shape of and,
-  or and not.
-- What a warning and a rewrite do to the line.
-- How a rule chooses the whole line or each command,
-  what happens when several rules match,
-  how to skip a rule once,
-  and the tool's name.
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/codex.jsonc
+{
+  "strings": {
+    // One argument that is not the bare "--" that ends the options.
+    "argument-before-dashes": "(?:[^-\\s]\\S*|-|-[^-\\s]\\S*|--\\S+)",
+  },
+  "rules": [
+    {
+      // A rule with no "warn", "rewrite" or "env" only gives a condition a name.
+      "name": "codex-without-shared-server",
+      "when": {
+        "concat": [
+          "^codex",
+          "(?:\\s+", { "string": "argument-before-dashes" }, ")*?",
+          "\\s+--no-daemon(?:\\s|$)",
+        ],
+      },
+    },
+    {
+      "name": "codex-shared-server",
+      "when": { "all": ["^codex(?:\\s|$)", { "not": { "rule": "codex-without-shared-server" } }] },
+      "warn": "Codex started without --no-daemon. A shared server restart can leave follow-ups queued.",
+    },
+  ],
+}
+```
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/habits.jsonc
+{
+  "rules": [
+    {
+      "name": "force-with-lease",
+      "when": "^git\\s+push(?:\\s|$)",
+      "rewrite": { "replace": "\\s(?:-f|--force)(\\s|$)", "with": " --force-with-lease$1" },
+      "warn": "Rewrote --force to --force-with-lease.",
+    },
+    {
+      "parallel": [
+        { "name": "pipe-to-shell", "on": "line", "when": "\\bcurl\\b[^|]*\\|\\s*(?:sudo\\s+)?(?:ba|da|fi|k|z)?sh(?:\\s|$)", "warn": "This runs a download unread.", "hold": true },
+        { "name": "npm-to-pnpm", "when": "^npm\\s+(?:install|run)(?:\\s|$)", "rewrite": { "replace": "^npm", "with": "pnpm" } },
+      ],
+    },
+  ],
+}
+```
+
+### The owner's first wanted rules
+
+Asked for at 2026-12-16T20:57:19-05:00:
+"make --yolo map to --dangerously-skip-permissions in claude",
+and "warn and hold when running atop w/o sudo".
+They are in the owner's config folder,
+and the program's tests hold copies of them.
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/claude.jsonc
+// claude --yolo is short for --dangerously-skip-permissions.
+{
+  "strings": {
+    // One argument, quoted parts kept whole. A bare "--" is not one, so nothing after it changes.
+    "argument-with-quotes": "(?:(?:[^-\\s\"']|-[^-\\s\"']|--[^\\s\"'])(?:[^\\s\"']|\"[^\"]*\"|'[^']*')*|-|\"[^\"]*\"\\S*|'[^']*'\\S*)",
+    "claude-yolo": {
+      "concat": [
+        "^(?<before>claude(?:\\s+", { "string": "argument-with-quotes" }, ")*?\\s+)",
+        "--yolo(?<after>\\s|$)",
+      ],
+    },
+  },
+  "rules": [
+    {
+      "name": "claude-yolo",
+      "rewrite": { "replace": { "string": "claude-yolo" }, "with": "${before}--dangerously-skip-permissions${after}" },
+    },
+  ],
+}
+```
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/atop.jsonc
+{
+  "rules": [
+    {
+      "name": "atop-without-sudo",
+      // "sudo atop" is the command sudo, so this matches only without it.
+      "when": "^atop(?:\\s|$)",
+      "warn": "atop cannot show disk use per process without sudo. Use: sudo atop",
+      "hold": true,
+    },
+  ],
+}
+```
+
+The third was about how `pacman -Syu` shows its packages.
+In the owner's terminal the table does not fit,
+so pacman replaces it with a list of names and new versions,
+and the old versions and sizes are gone.
+The owner (2026-12-16T21:01:40-05:00):
+"It simply drops all the info,
+which is much much worse than wrapping."
+`COLUMNS=0` tells pacman there is no limit,
+so it prints the table and the terminal wraps it.
+It also turns pacman's progress bars off.
+The owner chose,
+from runs against a copy of the package database,
+"COLUMNS=0 .
+Wrapping is fine."
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/pacman.jsonc
+{
+  "rules": [
+    {
+      // pacman drops its table for a short list when it thinks the screen is too narrow. Zero means no limit.
+      "name": "pacman-upgrade-shows-every-column",
+      "when": "^(?:sudo\\s+)?pacman\\s+-S[a-z]*u[a-z]*(?:\\s|$)",
+      "env": { "COLUMNS": "0" },
+    },
+  ],
+}
+```
+
+### A string
+
+Wherever a rule takes a string (a pattern,
+`with` or `warn`),
+it also takes one of these:
+
+- `{ "string": "<name>" }`:
+  a string from a `strings` section.
+- `{ "concat": [...] }`:
+  its pieces joined in order,
+  each a string or either of these forms.
+
+Pieces are joined exactly as written,
+with nothing added between or around them.
+A named pattern such as `npm|yarn` therefore needs its own `(?:...)`.
+A `strings` entry may itself use both forms.
+Names are unique across all files,
+and every file can use them.
+A capturing group inside a named string moves the numbers of the groups after it,
+so name the groups a rewrite uses.
+
+### A rule
+
+- `name`:
+  required and unique across all files.
+- `when`:
+  a condition.
+  A rule with a `rewrite` may leave it out,
+  and then acts wherever `replace` matches.
+- `on`:
+  `"command"` (the default) or `"line"`.
+- `warn`:
+  text to print.
+- `rewrite`:
+  `replace` is a pattern and `with` is its replacement,
+  with `$1` and `${name}` for captured text.
+  Every match of `replace` in the text the rule sees is replaced.
+  A rule whose `replace` matches nothing changes nothing,
+  prints no warning,
+  and holds nothing.
+  `${1}` is needed before a letter,
+  digit or underscore,
+  and `$$` is a plain dollar sign.
+  Naming a group that does not exist is an error in the rule.
+- `hold`:
+  `true` keeps the line for a second Enter.
+  The default is `false`.
+  A rule with only `hold` says which rule held the line.
+- `env`:
+  variables to set for the command,
+  as `{ "NAME": "value" }`,
+  or to remove,
+  as `{ "NAME": null }`.
+  A value is a string in any of the forms of "A string".
+- `notify`:
+  `true` also shows the warning as a system notification,
+  for a command that takes over the screen and would hide the printed one.
+  The default is `false`.
+  The tool cannot know which programs do that,
+  so the rule says it.
+
+Ending a pattern with `(?:\s|$)` rather than `\b` keeps `^npm` from matching `npm-run-all`.
+
+### A condition
+
+A pattern,
+`{ "rule": "<name>" }`,
+`{ "env": "<variable>" }` for a variable that is set,
+`{ "env": "<variable>", "matches": <pattern> }`,
+`{ "all": [...] }`,
+`{ "any": [...] }` or `{ "not": ... }`,
+nested freely.
+Naming a rule tests that rule's `when` against the text being looked at now,
+whether or not that rule acted.
+A rule and a string may share a name.
+
+### Variables
+
+The owner asked at 2026-12-16T21:00:40-05:00 for rules "to be able to mess with env vars as well",
+and chose that a variable reaches only its own command,
+and that conditions can look at variables.
+
+- A variable is written into the line in front of its command,
+  so `git push` becomes `NAME=value git push`,
+  and the person and the history see it.
+- After `sudo` it goes behind `sudo` and its options,
+  as in `sudo COLUMNS=0 pacman -Syu`,
+  because `sudo` dropped a variable written in front of it when this was tried here.
+- The value is quoted for the shell the line runs in.
+- A variable the person typed for that command stays as typed.
+- Removing one writes `env --unset=NAME` in front of the command.
+  That works for programs,
+  and fails for aliases,
+  functions and shell builtins,
+  which `env` cannot start.
+- A condition looks at the variables written in front of the command first,
+  then at the exported ones.
+  A shell variable that is not exported is not seen.
+- Two parallel rules that give one variable different values change the same text.
+- `env` in a rule with `"on": "line"` is a mistake in the rule,
+  because a line is not one command.
+
+### A group
+
+`{ "sequence": [...] }` and `{ "parallel": [...] }` hold rules and groups,
+nested freely.
+In a sequence,
+each rule sees the text the one before it left.
+In a parallel group,
+every member sees the text the group started with,
+and their changes are merged.
+Each rule takes one turn for each submitted line,
+in which it looks at every command,
+so rules cannot undo each other forever.
+Where one command contains another,
+the same piece of text is changed once.
+When two members of a parallel group make different changes to overlapping text,
+a warning names both,
+the line is held whatever the rules say about `hold`,
+and the result is undefined:
+the program must not crash,
+and promises nothing else about the text.
+The hold shows the person that text before a second Enter runs it.
+
+## What a rule sees
+
+- The text of a command starts at its command name,
+  after any `NAME=value` in front of it,
+  and ends before any redirection,
+  so `^git` matches `FOO=1 git push`.
+  The fish grammar does not mark either,
+  so the program removes them itself.
+- Commands inside `$(...)`,
+  loops and conditions count as commands too.
+  Text in a here-document or a quoted string is not a command.
+- Nothing is expanded:
+  aliases,
+  variables and `!!` are seen as typed.
+  A wrapper such as `sudo` or `time` is the command,
+  so `^codex` does not match `sudo codex`.
+- When the grammar reports an error,
+  the commands it still found are used.
+  Only when it found none do rules for commands see the whole line.
+  The line is given to the grammar with a final newline,
+  without which the fish grammar always reports an error.
+- In bash and zsh an unfinished command is submitted line by line.
+  Each check is given all its lines so far,
+  looks only at commands that reach into the new line,
+  and can change only the new line.
+- In fish an Enter that only adds a line to an unfinished command is not checked.
+  The finished command is checked once,
+  whole.
+- A line brought back with Up arrow is checked like a typed one.
+- An answer typed at a prompt of `read`,
+  `read -e` or `vared` is never checked.
+
+### Undefined
+
+Using fish abbreviations,
+or search recall such as Ctrl+R,
+together with this tool is a user error,
+and what happens is undefined.
+In the prototypes a rule did not see what an abbreviation expanded to,
+and Enter inside a Ctrl+R search skipped the rules in zsh and fish.
+
+## Skipping
+
+`BEFORE_ENTER=off git push -f` skips the rules for that command.
+Rules about the whole line are then skipped as well.
+Rules for the other commands on the line still act.
+Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
+
+## What the person sees
+
+- Warnings print above the prompt,
+  each with the name of its rule.
+- A rewritten line replaces the typed one before it runs,
+  and history keeps the rewritten one.
+- A rule with `notify` also starts `notify-send`,
+  as the sibling tools do,
+  and does not wait for it.
+  Without `notify-send` or a desktop,
+  the printed warning is all there is.
+- If any rule that acted holds,
+  or two parallel rules changed the same text,
+  the line stays.
+  Enter on the unchanged line,
+  at that same prompt,
+  runs it without checking again.
+  An edited line,
+  and the same line at any later prompt,
+  is checked.
+
+## When something is wrong
+
+- A file that is not valid `.jsonc` is off as a whole.
+- A mistake in one rule turns off that rule and every rule that names it.
+  Such mistakes are an unknown key,
+  an unknown rule or string name,
+  names that form a circle,
+  a pattern that does not compile,
+  and a name already taken,
+  where the first one read keeps it.
+- Everything else still works.
+- Each mistake is reported once for each shell,
+  with its file and line,
+  and again when a file changes.
+  A joined pattern is reported with its joined text.
+- A missing program is reported once for each shell.
+- In all these cases,
+  and when the program fails,
+  the line runs as typed.
+
+## The program
+
+- Package `package/before-enter/cli`,
+  crate `monochromatic-before-enter`,
+  program `before-enter`.
+- Libraries:
+  `regex`,
+  `monochromatic-jsonc-edit`,
+  `tree-sitter`,
+  `tree-sitter-bash`,
+  `tree-sitter-zsh`,
+  `tree-sitter-fish`,
+  `clap` as in the sibling tools,
+  and `portable-pty` for tests.
+- `before-enter init bash|zsh|fish` prints the hook for the shell's start file.
+- `before-enter check --shell=<shell>` is what the hook runs:
+  the text on standard input,
+  and on standard output one line saying `run` or `hold`,
+  then the line to use.
+  Warnings go to standard error.
+  Any exit code but 0 means the line runs as typed.
+- `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
+  their joined patterns,
+  and what each did,
+  without running anything.
+- It starts once for each submitted line and leaves nothing running.
+  Its own cost is unmeasured;
+  starting any program costs about 1 ms here.
+- It never stores or sends what was typed.
+- Files are read in the byte order of their names,
+  directly in the folder,
+  and names starting with a dot are passed over.
+
+## The hooks
+
+- zsh replaces the `accept-line` widget and then calls the one it replaced.
+  It acts only while a command is being typed,
+  which zsh's `CONTEXT` says.
+- bash binds Enter and Ctrl+J to a readline macro that runs the check and then a second key sequence,
+  which the hook sets to accept the line or to keep it.
+  `PROMPT_COMMAND` marks that a prompt is showing and `PS0` clears the mark,
+  beside whatever the person already has there.
+- fish binds Enter and Ctrl+J in its insert and default modes.
+- Other ways to submit a line,
+  such as Ctrl+O in bash,
+  are not covered.
+  That is acceptable for a nudge.
+
+## How it will be proven
+
+Tests drive real bash,
+zsh and fish through a pseudo-terminal with a disposable home,
+and count files a command created rather than reading the screen.
+They cover:
+a line runs exactly once,
+a held line does not run,
+a clash between parallel rules holds the line,
+a rewritten line replaces the typed one,
+history holds one copy,
+Up arrow in each shell,
+an unfinished command and a here-document,
+an answer at a prompt,
+Ctrl+C while a check runs never runs the line,
+a broken file,
+a missing program and a failing program all let the line run,
+and the skip variable.
+The owner's hand-written `codex` functions are removed only after the rule has replaced them in daily use.

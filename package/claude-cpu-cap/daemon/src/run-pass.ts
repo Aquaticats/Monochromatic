@@ -155,18 +155,22 @@ export async function runPass({
         detail,
         inputs,
       },);
+      /**
+       CPU pressure `some avg10` sampled once for both the metric and the sample row.
+       */
+      const cpuPressure = await readPressure({
+        file: join(
+          inputs.paths
+            .procRoot,
+          'pressure',
+          'cpu',
+        ),
+        kind: 'some',
+      },);
       reached = recordMetric({
         state: reached,
         metric: 'cpu-pressure-some-avg10',
-        value: await readPressure({
-          file: join(
-            inputs.paths
-              .procRoot,
-            'pressure',
-            'cpu',
-          ),
-          kind: 'some',
-        },),
+        value: cpuPressure,
         cap,
         detail,
         inputs,
@@ -204,6 +208,7 @@ export async function runPass({
         power,
         cap,
         now,
+        cpuPressure,
       },);
     } catch (error) {
       rl.error(`WATCHER-ERROR ${caughtValueText(error,)}`,);
@@ -225,12 +230,14 @@ export async function runPass({
  @param cap - thread cap in force
  
  @param now - `performance.now()` of this tick
+ 
+ @param cpuPressure - CPU pressure `some avg10` the pass already sampled for its metric
 
  @returns the state with burst and sample bookkeeping updated
 
  @example
  ```ts
- state = await writeDue({ state, inputs, power, cap: 28, now, },);
+ state = await writeDue({ state, inputs, power, cap: 28, now, cpuPressure: 1.2, },);
  ```
  */
 export async function writeDue({
@@ -239,12 +246,14 @@ export async function writeDue({
   power,
   cap,
   now,
+  cpuPressure,
 }: Readonly<{
   state: WatchState;
   inputs: PassInputs;
   power: PowerSample;
   cap: number;
   now: number;
+  cpuPressure: number;
 }>,): Promise<WatchState> {
   /**
    Whether package power moved by more than the burst step since the previous pass.
@@ -279,6 +288,7 @@ export async function writeDue({
     cap,
     burst,
     sampleDay: state.sampleDay,
+    cpuPressure,
   },);
   return {
     ...state,

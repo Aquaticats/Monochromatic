@@ -14,6 +14,7 @@ import {
   AdbCommandError,
   isValidPackageName,
   parseDevices,
+  parseExemptedGet,
   parseExemptedQuery,
   parsePackageList,
 } from '../dist/final/node/index.mjs';
@@ -112,17 +113,80 @@ await describe({
           },
         },),
         it({
-          name: 'ignores headers and chatter',
+          name: 'accepts the No operations. line Android prints for an empty result',
           fn: async () => {
-            expect(
-              parseExemptedQuery({ stdout: 'Uid 10123:\ncom.a\nNo operations.\n', },),
-            ).toEqual(['com.a',],);
+            expect(parseExemptedQuery({ stdout: 'No operations.\n', },),).toEqual([],);
           },
         },),
         it({
-          name: 'returns empty for empty output',
+          name: 'throws instead of returning an empty set for empty output',
           fn: async () => {
-            expect(parseExemptedQuery({ stdout: '', },),).toEqual([],);
+            expect(function parseEmpty() {
+              parseExemptedQuery({ stdout: '', },);
+            },)
+              .toThrow(AdbCommandError,);
+          },
+        },),
+        it({
+          name: 'throws on a line that is neither a package name nor No operations.',
+          fn: async () => {
+            expect(function parseChatter() {
+              parseExemptedQuery({ stdout: 'Uid 10123:\ncom.a\n', },);
+            },)
+              .toThrow(AdbCommandError,);
+          },
+        },),
+        it({
+          name: 'throws when No operations. is mixed with package names',
+          fn: async () => {
+            expect(function parseMixed() {
+              parseExemptedQuery({ stdout: 'com.a\nNo operations.\n', },);
+            },)
+              .toThrow(AdbCommandError,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: parseExemptedGet.name,
+      children: [
+        it({
+          name: 'reads the package op line Android prints',
+          fn: async () => {
+            expect(parseExemptedGet({ stdout: 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED: ignore\n', },),).toBe(true,);
+            expect(parseExemptedGet({ stdout: 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED: default\n', },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'reads the Uid mode prefix and trailing time fields Android prints',
+          fn: async () => {
+            expect(
+              parseExemptedGet({ stdout: 'Uid mode: AUTO_REVOKE_PERMISSIONS_IF_UNUSED: ignore; time=1s ago\n', },),
+            ).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reads No operations. with Default mode as not exempted and ignore as exempted',
+          fn: async () => {
+            expect(
+              parseExemptedGet({ stdout: 'No operations.\nDefault mode: default\n', },),
+            ).toBe(false,);
+            expect(
+              parseExemptedGet({ stdout: 'No operations.\nDefault mode: ignore\n', },),
+            ).toBe(true,);
+          },
+        },),
+        it({
+          name: 'throws on empty output or a line Android does not print',
+          fn: async () => {
+            expect(function parseEmpty() {
+              parseExemptedGet({ stdout: '', },);
+            },)
+              .toThrow(AdbCommandError,);
+            expect(function parseUnknown() {
+              parseExemptedGet({ stdout: 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED: maybe\n', },);
+            },)
+              .toThrow(AdbCommandError,);
           },
         },),
       ],

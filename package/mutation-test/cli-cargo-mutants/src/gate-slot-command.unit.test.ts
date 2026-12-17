@@ -159,7 +159,8 @@ await describe({
     it({
       name: 'runs the command at the lowest priority',
       fn: async () => {
-        const run = await runInChild(['sh', '-c', 'echo $(ps -o ni= -p $$)']);
+        // `ps -o ni` prints `-` for a SCHED_IDLE process, as an agent command is on this host; read the nice value itself.
+        const run = await runInChild(['sh', '-c', 'echo $(nice)']);
         const [code] = await run.ended;
         expect(run.line).toBe('19');
         expect(code).toBe(0);

@@ -94,6 +94,9 @@ export function clientConfig(
   return defineConfig({
     input: [...input,],
     plugins: extraPlugins,
+    experimental: {
+      importAttributes: true,
+    },
     platform,
     resolve: {
       mainFields: [

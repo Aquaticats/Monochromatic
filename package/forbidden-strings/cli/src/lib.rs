@@ -24,6 +24,8 @@ mod frx_load;
 /// Registers the `frx_scan` child module:
 ///  the forbidden-regex line scan.
 mod frx_scan;
+/// Registers the streaming file read and scan that keeps one large file from staying whole in memory.
+mod streaming_file_scan;
 /// Registers the working-tree discovery the walk's tracked-file union reads through.
 mod git_working_tree;
 /// Registers the `rules` child module.
@@ -233,8 +235,8 @@ use std::env;
 
 // What:     `std::fs::canonicalize` is referenced via the full path at
 //           three sites (rules-path skip set, walker skip lookup); no
-//           bare `use std::fs;` because the per-file `fs::read` slurp
-//           moved into `read_with_binary_check` which uses
+//           bare `use std::fs;` because the per-file read moved into
+//           `streaming_file_scan::scan_path_with_binary_check`, which uses
 //           `std::fs::File` directly.
 // Why:      Background on file-reading performance choices: `fs::read`
 //           is empirically faster than `mmap`-based access on this
@@ -556,69 +558,6 @@ pub(crate) fn is_config_file_at_cwd(
 //           (PNG, JPG, ELF, WASM, zip, ZSTD frames) and is the
 //           established convention.
 const BIN_PROBE_SIZE: usize = 8192;
-
-/// Implements `read_with_binary_check`.
-// What:     `read_with_binary_check(path)` reads a file under a binary
-//           heuristic:
-//             1. Always read the first `BIN_PROBE_SIZE` bytes.
-//             2. If the file is smaller than that, return what we got.
-//             3. If the probe contains a NUL byte and the file is
-//                larger than the probe, return only the probe (the
-//                rest is treated as binary tail and not scanned).
-//             4. Otherwise (probe is NUL-free), read and return the
-//                full file.
-// Why:      Closes the BUG-5 regression without re-introducing the
-//           soundness gap that BUG 5 fixed. BUG 5 removed a heuristic
-//           that threw away the WHOLE file when the first 8 KiB
-//           contained a NUL byte; that masked secrets sitting BEFORE
-//           the NUL. This rule keeps that signal (the first 8 KiB is
-//           always scanned), but caps the per-file work on large
-//           binary blobs (firmware images, vmlinuz, font caches, lock
-//           sidecars) at 8 KiB instead of full content. Acceptable
-//           miss: a secret living AFTER a NUL byte in a file that is
-//           ALSO larger than 8 KiB. Acceptable: those files are the
-//           "binary blob with bytes that happen to spell a secret"
-//           case, and the secret-leak risk is dominated by source
-//           files and small lock files which still scan in full.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function readWithBinaryCheck(path: string): Buffer {
-//   const fd = fs.openSync(path, "r");
-//   try {
-//     const probe = Buffer.alloc(BIN_PROBE_SIZE);
-//     const n = fs.readSync(fd, probe, 0, BIN_PROBE_SIZE, null);
-//     if (n < BIN_PROBE_SIZE) return probe.subarray(0, n);
-//     if (probe.indexOf(0) !== -1) return probe;
-//     return Buffer.concat([probe, fs.readSync.readRestOf(fd)]);
-//   } finally {
-//     fs.closeSync(fd);
-//   }
-// }
-// ```
-pub(crate) fn read_with_binary_check(path: &std::path::Path) -> Result<Vec<u8>, std::io::Error> {
-    /// Imports dependencies used by this module.
-    use std::fs::File;
-    /// Imports dependencies used by this module.
-    use std::io::Read;
-
-    let mut file = File::open(path)?;
-    let mut buf: Vec<u8> = Vec::with_capacity(BIN_PROBE_SIZE);
-    (&mut file)
-        .take(BIN_PROBE_SIZE as u64)
-        .read_to_end(&mut buf)?;
-
-    if buf.len() < BIN_PROBE_SIZE {
-        return Ok(buf);
-    }
-
-    if memchr::memchr(0, &buf).is_some() {
-        return Ok(buf);
-    }
-
-    file.read_to_end(&mut buf)?;
-    return Ok(buf);
-}
 
 /// The rules list the `FORBIDDEN_STRINGS_RULES` variable carries,
 /// when it is set to valid text.
@@ -976,8 +915,9 @@ pub fn run_cli_from_env() -> Result<i32> {
         }
     }
 
-    // Fused read+scan: each rayon worker reads one file's bytes with
-    // `read_with_binary_check` and immediately scans them. The two-phase
+    // Fused read+scan: each rayon worker streams one file's bytes through
+    // `streaming_file_scan::scan_path_with_binary_check` and scans each
+    // complete-line chunk immediately. The two-phase
     // split that used to live here (Phase A reads, Phase B scans) traded
     // cache locality for a clean separation but produced no measurable
     // speedup -- after P1 the AC scan is so fast that file bytes go from
@@ -989,15 +929,16 @@ pub fn run_cli_from_env() -> Result<i32> {
     //           runs read+scan as one rayon work unit per file. Each
     //           worker's `Read` buffer lives only until that file's scan
     //           finishes; rayon work-steals across cores.
-    // Why:      `read_with_binary_check` opens the file, reads a
-    //           `BIN_PROBE_SIZE` prefix, and reads the whole file only when
-    //           that prefix holds no NUL byte; a binary larger than the
-    //           probe is scanned in the prefix alone. One plain read keeps
-    //           the per-file cost to one open, one probe, and (for text)
-    //           one `read_to_end`, with no per-file mapping setup. The
-    //           mmap variant that once replaced it measured slower on this
-    //           many-small-files workload and was removed; PERF.md records
-    //           the measurement under "Mmap experiment (rejected)".
+    // Why:      `scan_path_with_binary_check` opens the file, reads a
+    //           `BIN_PROBE_SIZE` prefix, and streams the rest in bounded
+    //           complete-line chunks only when that prefix holds no NUL byte;
+    //           a binary larger than the probe is scanned in the prefix
+    //           alone. One plain open keeps the per-file cost to one open,
+    //           one probe, and one streaming pass, with no per-file mapping
+    //           setup. The mmap variant that once replaced it measured
+    //           slower on this many-small-files workload and was removed;
+    //           PERF.md records the measurement under "Mmap experiment
+    //           (rejected)".
     //
     // In TS you'd write (pseudocode):
     // ```ts

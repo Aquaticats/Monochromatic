@@ -1,6 +1,48 @@
 # Compute and release choices for the wrapper and shadows
 
-## Offload from 75% local use, and on-demand when spot is unavailable
+## Everything has to be able to run on Beam
+
+Asked on 2026-12-16 what runs on Beam from now on,
+with the choice between the wrapper's heavy steps,
+all heavy builds,
+and the release suite alone,
+the owner wrote,
+recorded 2026-12-16T21:09:10-05:00:
+"Everything should be able to run on Beam,
+that's the entire point."
+
+- So the goal is one general way that takes any work of this repository to a Beam machine,
+  never a route of one package.
+  The wrapper's rented steps are its first user and not its shape.
+- Work runs in a virtual machine there.
+  A container lacks `openat2` and cannot run `podman`,
+  and a sandbox keeps no prepared state
+  ([the measurement](../../package/git-policy/cli/doc/whether-our-beam-work-runs-in-a-sandbox-or-a-container-2026-12-16.md)).
+- What cannot run there is named with its reason and with what it would take,
+  never left out in silence.
+
+## Four releases the owner chose on 2026-12-16
+
+Asked which waiting releases to prepare,
+the owner chose all four,
+recorded 2026-12-16T21:09:10-05:00:
+`forbidden-strings`,
+`nested-wayland-session`,
+the npm packages `logger-core` and `fs-path-core`,
+and the editor.
+For the npm release the owner chose "You do both (Recommended)":
+the session merges the version pull request and starts the publish run.
+That answer is for this release;
+the standing way stays the one of [npm publishing](npm-publishing.md).
+
+## Offload from 60% local use, and on-demand when spot is unavailable
+
+The bar is 60% since 2026-12-16.
+The owner wrote,
+recorded 2026-12-16T20:40:34-05:00:
+"Change the 75% rule to 60%."
+Everything else in this section stands,
+and where it says 75% it records the bar of 2026-12-15.
 
 The owner wrote on 2026-12-15,
 recorded 2026-12-15T18:51:35-05:00:
@@ -8,7 +50,7 @@ recorded 2026-12-15T18:51:35-05:00:
 I'm also changing the Beam rule to fallback to on demand if spot is unavailable."
 
 - Local resources still come first.
-  Once any local resource is at 75% or more,
+  Once any local resource is at 60% or more,
   new work goes to external resources by preference.
 - External compute is `beam`,
   on spot capacity,

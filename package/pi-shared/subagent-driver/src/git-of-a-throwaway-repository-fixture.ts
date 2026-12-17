@@ -16,7 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import {
   type CommandOutput,
-  failureOf,
+  outputOfACommandThatThrew,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -89,6 +89,6 @@ export async function fixtureGit({
     };
   }
   catch (caught) {
-    return failureOf(caught,);
+    return outputOfACommandThatThrew(caught,);
   }
 }

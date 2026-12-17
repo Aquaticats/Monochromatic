@@ -157,11 +157,11 @@ export function chordCommands(
  
  @param socket - path of the compositor's control socket
  
- @param line - command, without the final newline
+ @param line - command, without the final newline and with no line break inside it
  
  @returns the answer, trimmed
  
- @throws Error when the socket cannot be reached
+ @throws Error when the line holds a line break or the socket cannot be reached
  
  @example
  ```ts
@@ -177,6 +177,8 @@ export async function sendCommand(
     readonly socket: string;
   },
 ): Promise<string> {
+  if (line.includes('\n',) || line.includes('\r',))
+    throw new Error(`control command must be one line; it carries a line break: ${JSON.stringify(line,)}`,);
   /**
    The connection; writes made before it is open wait for it.
    */

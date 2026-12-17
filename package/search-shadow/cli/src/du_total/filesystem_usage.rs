@@ -36,7 +36,8 @@ use std::path::Path;
 /// Gotcha:
 /// This is one of the crate's `unsafe` calls:
 /// `libc::statvfs` reads through a pointer to a buffer this function owns.
-/// SAFETY: `c_call_path` is a NUL-terminated C string and `buffer` is a valid writable `statvfs` value.
+/// SAFETY:
+/// `c_call_path` is a NUL-terminated C string and `buffer` is a valid writable `statvfs` value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,9 +1,12 @@
 {
   "$schema": "../../../node_modules/oxlint/configuration_schema.json",
-  // Positive control for the fixturePatterns option: an empty glob list must strip
-  // every exemption, so the fixture import that .oxlintrc.fixture.json allows becomes
-  // a finding here. A rule that ignores its options reports nothing under this config,
-  // which is exactly the silent-discard bug this proves absent.
+  // Positive control for the fixturePatterns option: this is the default glob
+  // list without **/fixture.*, so the fixture import that .oxlintrc.fixture.json
+  // allows becomes a finding here while allowlisted support modules stay
+  // inspected. fixturePatterns also selects which helper files the rule checks,
+  // so an empty list would silently stop checking test-support.ts instead of
+  // only stripping its exemption. A rule that ignores its options reports
+  // nothing under this config, which is the silent-discard bug this proves absent.
   "jsPlugins": [
     "../../oxlint-plugin/test-import/dist/final/node/index.mjs"
   ],
@@ -14,7 +17,12 @@
     "test-import/require-eventual-artifact": [
       "error",
       {
-        "fixturePatterns": []
+        "fixturePatterns": [
+          "**/*-fixture*.ts",
+          "**/test-support.ts",
+          "**/test-setup.ts",
+          "**/test-fixtures.ts"
+        ]
       }
     ]
   }

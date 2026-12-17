@@ -175,6 +175,10 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
             fixture_desktop.join("bin/third-party-notices.mjs"),
         ),
         (
+            package.join("bin/accepted_licenses.ts"),
+            fixture_desktop.join("bin/accepted_licenses.ts"),
+        ),
+        (
             package.join("Cargo.toml"),
             fixture_desktop.join("Cargo.toml"),
         ),
@@ -217,7 +221,7 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let crate_directory = root.join("crate");
     write_file(
         &crate_directory.join("about.toml"),
-        "targets = [\"x86_64-unknown-linux-gnu\"]\n",
+        "targets = [\"x86_64-unknown-linux-gnu\"]\naccepted = [\"MIT\"]\n",
         false,
     );
     let slint_manifest = root.join("slint/Cargo.toml");
