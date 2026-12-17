@@ -478,11 +478,11 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'logger-fuzz',
-    title: 'run the logger fuzz smoke and its coverage gate',
+    title: 'run the logger burst-capacity guard, fuzz smoke and its coverage gate',
     tier: 'heavy',
     platform: 'linux',
     job: 'heavy-linux',
-    marker: `${MARKER_MASTHEAD}-logger-fuzz-v1`,
+    marker: `${MARKER_MASTHEAD}-logger-fuzz-v2`,
     reads: [
       'package/logger/core/',
       'package/logger/core.fuzz/',

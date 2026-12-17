@@ -74,6 +74,8 @@ Each sink therefore serializes writes to its own file rather than relying on ano
 delivers 100,000 records in one synchronous producer frame,
 forces collection before microtasks drain,
 and requires retained completion state below 8,388,608 bytes.
+It runs in the `logger-fuzz` check of `.github/workflows/push-checks.yml`,
+through `//package/logger/core:test:burst-capacity`.
 The committed regression first failed with 93,863,816 retained heap bytes.
 The repaired artifact passed with 48,304 bytes in the subsequent verification.
 This measures that workload's retained heap,

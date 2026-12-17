@@ -2054,8 +2054,10 @@ and the id in the step's name is what tells their records apart:
   the crate-release list and the two planning files its tests read.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
-- `ci-push-checks-logger-fuzz-v1`:
+- `ci-push-checks-logger-fuzz-v2`:
   `logger-fuzz`.
+  `v2` is the bump that added `//package/logger/core:test:burst-capacity` to its task list:
+  a `v1` record was written by a check that did not run the memory-retention guard.
 - `ci-push-checks-toml-edit-fuzz-v1`:
   `toml-edit-fuzz`.
 - `ci-push-checks-git-policy-fuzz-v1`:
