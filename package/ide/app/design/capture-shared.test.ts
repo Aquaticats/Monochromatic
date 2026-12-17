@@ -31,17 +31,42 @@ const chunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([length, typed, crc]);
 };
 
-// One 8-bit RGBA image whose pixel at (row, column) is `pixel(row, column)`.
-const png = (size: number, pixel: (row: number, column: number) => [number, number, number, number]): Buffer => {
+const paeth = (left: number, up: number, upLeft: number): number => {
+  const estimate = left + up - upLeft;
+  const distances = [Math.abs(estimate - left), Math.abs(estimate - up), Math.abs(estimate - upLeft)];
+  return [left, up, upLeft][distances.indexOf(Math.min(...distances))] ?? 0;
+};
+
+// One 8-bit RGBA image whose pixel at (row, column) is `pixel(row, column)` and whose rows use `filters` in rotation.
+const png = (size: number, pixel: (row: number, column: number) => [number, number, number, number], filters: readonly number[] = [0]): Buffer => {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
   header[8] = 8;
   header[9] = 6;
+  const stride = size * 4;
   const raw: number[] = [];
+  let previous = Buffer.alloc(stride);
   for (let row = 0; row < size; row++) {
-    raw.push(0);
-    for (let column = 0; column < size; column++) raw.push(...pixel(row, column));
+    const current = Buffer.alloc(stride);
+    for (let column = 0; column < size; column++) {
+      const values = pixel(row, column);
+      current.set(values, column * 4);
+    }
+    const filter = filters[row % filters.length] ?? 0;
+    raw.push(filter);
+    for (let index = 0; index < stride; index++) {
+      const left = index >= 4 ? current[index - 4] ?? 0 : 0;
+      const up = previous[index] ?? 0;
+      const upLeft = index >= 4 ? previous[index - 4] ?? 0 : 0;
+      let predicted = 0;
+      if (filter === 1) predicted = left;
+      else if (filter === 2) predicted = up;
+      else if (filter === 3) predicted = (left + up) >> 1;
+      else if (filter === 4) predicted = paeth(left, up, upLeft);
+      raw.push(((current[index] ?? 0) - predicted + 256) & 0xFF);
+    }
+    previous = current;
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
@@ -94,6 +119,21 @@ test(
       true,
       'a single color is what an undrawn window looks like'
     );
+  }
+);
+
+test(
+  'an undrawn picture stored with mixed scanline filters stays flat',
+  () => {
+    const colors: readonly [number, number, number, number][] = [
+      [0, 0, 0, 255],
+      [255, 0, 0, 255],
+      [0, 255, 0, 255],
+      [0, 0, 255, 255],
+    ];
+    const picture = png(62, (row, column) =>
+      colors[(column * 3 + row * 5 + Math.floor(row / 2)) % colors.length] ?? [0, 0, 0, 255], [0, 1, 2, 3, 4]);
+    assert.equal(flat(picture), true);
   }
 );
 
