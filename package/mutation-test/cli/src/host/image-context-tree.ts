@@ -26,10 +26,10 @@ import { matchesAnyPattern, } from './image-context-excludes.ts';
  expect(errorCodeOf({ code: 'ENOENT' })).toBe('ENOENT');
  ```
  */
-export function errorCodeOf(error: unknown,): string | undefined {
+export function errorCodeOf(error: unknown,): string {
   if ((typeof error !== 'object') || (error === null) || (!('code' in error)))
-    return undefined;
-  return typeof error.code === 'string' ? error.code : undefined;
+    return '';
+  return typeof error.code === 'string' ? error.code : '';
 }
 
 /**
@@ -167,7 +167,7 @@ export type ContextTree = {
 export function firstSourceUnder(
   sourceFiles: ReadonlySet<string>,
   relativeDirectory: string,
-): string | undefined {
+): string {
   /**
    Prefix that names paths under the directory.
    */
@@ -176,7 +176,7 @@ export function firstSourceUnder(
     if (path.startsWith(prefix,))
       return path;
   }
-  return undefined;
+  return '';
 }
 
 /**
@@ -220,7 +220,7 @@ export async function collectContextTree(options: {
         options.sourceFiles,
         options.relativeDirectory,
       );
-      if (vanished !== undefined)
+      if (vanished !== '')
         throw vanishedSourceError(vanished, error,);
       return;
     }
