@@ -5,6 +5,8 @@
  @module
  */
 
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+
 import Conf from '../upstream-conf/index.ts';
 
 import {
@@ -36,9 +38,7 @@ import {
  using snap = enableSnapDirectWriteUnderPermissionModel();
  ```
  */
-function enableSnapDirectWriteUnderPermissionModel(): {
-  [Symbol.dispose]: () => void;
-} {
+function enableSnapDirectWriteUnderPermissionModel(): Disposable {
   /**
    Whether Node's permission model is active, which disables fsync.
    */
@@ -46,28 +46,17 @@ function enableSnapDirectWriteUnderPermissionModel(): {
     process,
     'permission',
   );
-  /**
-   Previous SNAP value, absent when the variable was unset.
-   */
-  const previousSnap = permissionModelActive
-    ? process.env
-      .SNAP
-    : undefined;
-  if (permissionModelActive)
-    process.env
-      .SNAP = '1';
-  return {
-    [Symbol.dispose]: function restoreSnap(): void {
-      if (permissionModelActive) {
-        if (previousSnap === undefined)
-          delete process.env
-            .SNAP;
-        else
-          process.env
-            .SNAP = previousSnap;
-      }
-    },
-  };
+  if (!permissionModelActive) {
+    return {
+      [Symbol.dispose](): void {
+        // Permission model inactive: nothing to restore.
+      },
+    };
+  }
+  return withEnvironmentVariable({
+    name: 'SNAP',
+    value: '1',
+  },);
 }
 
 /**

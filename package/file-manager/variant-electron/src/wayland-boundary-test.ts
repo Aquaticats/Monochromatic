@@ -16,11 +16,10 @@
 
 import {
   mkdir,
-  mkdtemp,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
 import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
@@ -77,12 +76,19 @@ type FixtureTree = {
  */
 async function createFixtureTree(): Promise<FixtureTree> {
   /**
-   Temporary fixture root for this run.
+   Temporary fixture root for this run, owned from creation so failed setup
+   still removes it.
    */
-  const rootPath = await mkdtemp(join(
-    scratchRoot(),
-    'file-manager-electron-fixture-',
-  ),);
+  const directory = await usingTempDirectory({ prefix: 'file-manager-electron-fixture-', },);
+  /**
+   Absolute path of the fixture root.
+   */
+  const { path: rootPath, } = directory;
+  /**
+   Disposables transferred to the returned fixture.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
 
   /**
    First subdirectory, aligned to the root's row when descended into.
@@ -128,18 +134,16 @@ async function createFixtureTree(): Promise<FixtureTree> {
     'utf8',
   );
 
+  /**
+   Disposables restored by the returned fixture scope.
+   */
+  const owned = cleanup.move();
   return {
     alphaPath,
     betaPath,
     rootPath,
-    [Symbol.asyncDispose]: async function removeFixtureTree(): Promise<void> {
-      await rm(
-        rootPath,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
+    async [Symbol.asyncDispose](): Promise<void> {
+      await owned.disposeAsync();
     },
   };
 }
@@ -163,9 +167,24 @@ async function runFileManagerWaylandBoundaryTest(): Promise<void> {
   await using fixture = await createFixtureTree();
 
   // The nested compositor and /usr/bin/env inherit this process's environment,
-  // so the fixture root and debug tint reach the Electron main process.
-  process.env[ROOT_DIRECTORY_ENVIRONMENT_VARIABLE] = fixture.rootPath;
-  process.env[DEBUG_TINT_ENVIRONMENT_VARIABLE] = '1';
+  // so the fixture root and debug tint reach the Electron main process for the
+  // duration of the boundary test and are restored afterwards.
+  /**
+   Environment overrides that expose the fixture root and debug tint to the
+   spawned host.
+   */
+  using _environment = withEnvironmentVariables({
+    changes: [
+      {
+        name: ROOT_DIRECTORY_ENVIRONMENT_VARIABLE,
+        value: fixture.rootPath,
+      },
+      {
+        name: DEBUG_TINT_ENVIRONMENT_VARIABLE,
+        value: '1',
+      },
+    ],
+  },);
 
   await runWaylandElectronBoundaryTest({
     packageRoot: process.cwd(),
