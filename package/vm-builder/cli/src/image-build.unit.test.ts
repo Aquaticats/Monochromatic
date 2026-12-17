@@ -1,7 +1,10 @@
 /**
- Checks the `image:build` task starts podman with the command line main gives it, except the
- staged build folder, using stand-ins for `sudo` and `podman`, and still refuses forwarded
- words.
+ Checks that the program behind the `image:build` task starts podman with the limits, the tag and the order of
+ `imageBuildArguments`, from a staged build folder, using stand-ins for `sudo` and `podman`.
+
+ It starts the program itself and not the task: a machine without `mise`, such as GitHub's runners, checks it as well.
+ That the task refuses forwarded words is held by the check over the shared shapes of all task bodies
+ (`package/monorepo-task/core-exec/src/root-task-shared-shapes.unit.test.ts`).
  */
 
 import {
@@ -168,34 +171,26 @@ async function parseStandInLog(path: string,): Promise<readonly (readonly string
 }
 
 /**
- Runs the real `image:build` task once with stand-ins ahead of the account's programs.
+ Runs the program behind `image:build` once with stand-ins ahead of the account's programs.
 
  @param tools - Stand-ins whose records are read after the run
-
- @param extraWords - Words passed after `--` to the task
 
  @returns Status and combined output
 
  @example
  ```ts
- const run = await runTaskOnce({ tools, extraWords: [] });
+ const run = await runImageBuildOnce({ tools });
  ```
  */
-async function runTaskOnce({
+async function runImageBuildOnce({
   tools,
-  extraWords,
 }: {
   readonly tools: Awaited<ReturnType<typeof makeStandIns>>;
-  readonly extraWords: readonly string[];
 }): Promise<{ readonly status: number; readonly output: string }> {
   try {
     const result = await spawn(
-      'mise',
-      [
-        'run',
-        '//package/vm-builder/cli:image:build',
-        ...(extraWords.length === 0 ? [] : ['--', ...extraWords,]),
-      ],
+      process.execPath,
+      ['src/image-build.ts',],
       {
         cwd: PACKAGE_DIRECTORY,
         env: {
@@ -241,32 +236,28 @@ function normalizedBuildArguments(args: readonly string[],): readonly string[] {
 }
 
 /**
- Runs the real `image:build` task and collects its stand-in records.
+ Runs the program behind `image:build` and collects its stand-in records.
 
  @param tools - Stand-ins whose records are read after the run
-
- @param extraWords - Words passed after `--` to the task
 
  @returns Status, combined output, and sudo and podman argument lists
 
  @example
  ```ts
- const run = await runTaskWithStandIns({ tools });
+ const run = await runImageBuildWithStandIns({ tools });
  ```
  */
-async function runTaskWithStandIns({
+async function runImageBuildWithStandIns({
   tools,
-  extraWords = [],
 }: {
   readonly tools: Awaited<ReturnType<typeof makeStandIns>>;
-  readonly extraWords?: readonly string[];
 }): Promise<{
   readonly status: number;
   readonly output: string;
   readonly sudoCalls: readonly (readonly string[])[];
   readonly podmanCalls: readonly (readonly string[])[];
 }> {
-  const run = await runTaskOnce({ tools, extraWords, },);
+  const run = await runImageBuildOnce({ tools, },);
   return {
     ...run,
     sudoCalls: await parseStandInLog(tools.sudoLog,),
@@ -275,13 +266,13 @@ async function runTaskWithStandIns({
 }
 
 await describe({
-  name: 'image:build task',
+  name: 'the program behind image:build',
   children: [
     it({
       name: 'starts main\'s podman build command line except for the staged build folder',
       fn: async () => {
         await using tools = await makeStandIns();
-        const run = await runTaskWithStandIns({ tools, },);
+        const run = await runImageBuildWithStandIns({ tools, },);
         expect(run.status,).toBe(0,);
         expect(run.sudoCalls.length,).toBe(1,);
         expect(run.podmanCalls.length,).toBe(1,);
@@ -310,20 +301,6 @@ await describe({
         expect(recordedCore,).toEqual(mainCore,);
         expect(podmanArgs.at(-1,),).not.toBe(REPO_ROOT,);
         expect(podmanArgs.at(-1,),).toContain(join('node_modules', '.monochromatic', 'vm-builder-image', 'vm-builder-image-',),);
-      },
-    },),
-    it({
-      name: 'refuses forwarded words before sudo or podman runs',
-      fn: async () => {
-        await using tools = await makeStandIns();
-        const run = await runTaskWithStandIns({
-          tools,
-          extraWords: ['unexpected'],
-        },);
-        expect(run.status,).not.toBe(0,);
-        expect(run.output,).toContain('takes no arguments',);
-        expect(run.sudoCalls,).toEqual([],);
-        expect(run.podmanCalls,).toEqual([],);
       },
     },),
   ],
