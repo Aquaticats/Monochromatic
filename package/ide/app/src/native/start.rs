@@ -27,10 +27,7 @@ use super::{
     render,
 };
 /// Source-open errors identify their input instead of exposing an unlabelled I/O failure.
-use anyhow::{
-    Context,
-    bail,
-};
+use anyhow::Context;
 /// The Language module's handle,
 ///  and its startup rule.
 use ide_app::language::{
@@ -82,7 +79,7 @@ fn servers_wanted() -> anyhow::Result<()> {
     // `var_os` reads the variable without requiring UTF-8; `is_some` asks whether it is set.
     #[cfg(debug_assertions)]
     if std::env::var_os("IDE_INSPECT_ANNOTATIONS").is_some() {
-        bail!(
+        anyhow::bail!(
             "this window shows the annotations of IDE_INSPECT_ANNOTATIONS and starts no language server"
         );
     }
