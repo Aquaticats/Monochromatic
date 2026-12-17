@@ -3204,8 +3204,7 @@ tokei package/git-policy/cli --types Rust --exclude '*_tests.rs' --exclude '*_te
 ```
 
 The owner also said that this cutting follows the repository's rules on sizing a remedy to its state
-(`SZ1`,
-`SZ2` and `SZ3` in `AGENTS.md`).
+(`SZ1` and `SZ2` in `AGENTS.md`).
 So a change that touches an area cuts there by the same sizes:
 code that nothing uses goes;
 code built for a state nobody has met that loses nothing goes too,

@@ -10810,7 +10810,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   a spread wider than the arms' difference sizes nothing,
   so that reading left the value as it was.
   The disk weight is 1 rather than the scratch script's 30,
-  because a per-command control group never carries more than 10 (rule `RXS`).
+  because a per-command control group never carries more than 10 (rule `RXI`).
   `--unit-cpu-quota`,
   `--unit-memory-max`,
   `--unit-tasks-max`

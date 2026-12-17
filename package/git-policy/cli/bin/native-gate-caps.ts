@@ -48,7 +48,7 @@ export type GateCaps = {
 /**
  Highest `IOWeight` a gate unit may carry.
 
- The owner's rule (`AGENTS.md`, rule `RXS`) is that a per-command cgroup never sets `IOWeight` above ten, and a unit left
+ The owner's rule (`AGENTS.md`, rule `RXI`) is that a per-command cgroup never sets `IOWeight` above ten, and a unit left
  without the property gets systemd's default of a hundred.
  */
 export const maximumUnitIoWeight = 10;
@@ -73,7 +73,7 @@ export const defaultGateCaps: GateCaps = {
   // sized from (`doc/handover/git-policy-cli-on-tokio.md`, "Step T11": both suites ran "with the run's own control
   // group at TasksMax=4000, because a smaller one refused `git-lfs`'s filter process to two LFS controls").
   unitTasksMax: 4_000,
-  // The lowest disk weight every other capped unit of the repository uses (`AGENTS.md`, rule `RXS`).
+  // The lowest disk weight every other capped unit of the repository uses (`AGENTS.md`, rule `RXI`).
   unitIoWeight: 10,
   // Measured 2026-11-09 inside the gate's own image and settings: the run peaked at 192 tasks against `pids.max` 8192,
   // and "`--pids-limit 512` stays what it is: 192 measured leaves it 2.7 times the room"
@@ -207,7 +207,7 @@ export function gateCapsProblems({ caps }: { readonly caps: GateCaps; }): readon
       name: '--container-pids-limit',
     }),
     ...(caps.unitIoWeight > maximumUnitIoWeight
-      ? [`--unit-io-weight ${String(caps.unitIoWeight)} is above ${String(maximumUnitIoWeight)}, the highest disk weight a per-command control group may carry (rule RXS).`]
+      ? [`--unit-io-weight ${String(caps.unitIoWeight)} is above ${String(maximumUnitIoWeight)}, the highest disk weight a per-command control group may carry (rule RXI).`]
       : wholeCapProblem({
         value: caps.unitIoWeight,
         name: '--unit-io-weight',

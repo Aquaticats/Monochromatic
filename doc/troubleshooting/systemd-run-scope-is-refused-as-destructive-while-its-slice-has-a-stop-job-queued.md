@@ -538,7 +538,7 @@ That accounting is what this repository's runs rest on:
 `--slice=agent-work.slice` is where agent work is counted in one place
 (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 "Rules that bind the run"),
-and `AGENTS.md` rule `RXS` sizes every command's own scope.
+and `AGENTS.md` rule `RXI` sizes every command's own scope.
 
 ## What does not work
 
