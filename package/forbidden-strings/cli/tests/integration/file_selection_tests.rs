@@ -269,7 +269,7 @@ fn all_mode_skips_configured_rules_file() {
 #[test]
 fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
     let root = unique_tmp("root-resolution-default");
-    fs::create_dir(root.join(".git")).expect("create repository marker");
+    fs::create_dir_all(root.join(".git")).expect("create repository marker");
     fs::write(
         root.join("forbidden-strings.local.txt"),
         "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n",
@@ -317,7 +317,7 @@ fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
 #[test]
 fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
     let root = unique_tmp("root-resolution-rules");
-    fs::create_dir(root.join(".git")).expect("create repository marker");
+    fs::create_dir_all(root.join(".git")).expect("create repository marker");
     fs::write(root.join("rules.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
     let sub = root.join("sub");
     fs::create_dir(&sub).expect("create subdirectory");
@@ -347,7 +347,7 @@ fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
 #[test]
 fn compile_rules_resolves_relative_rules_from_repository_root_from_a_subdirectory() {
     let root = unique_tmp("root-resolution-compile");
-    fs::create_dir(root.join(".git")).expect("create repository marker");
+    fs::create_dir_all(root.join(".git")).expect("create repository marker");
     fs::write(root.join("rules.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
     let sub = root.join("sub");
     fs::create_dir(&sub).expect("create subdirectory");
