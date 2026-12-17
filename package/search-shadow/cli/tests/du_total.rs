@@ -8,7 +8,8 @@
 //! that its standard error says where the size came from,
 //! and that the other `du` commands keep their old output.
 //! The mount-based nested-root case and the small-file-system measurement run in a container
-//! (`mise run //package/search-shadow/cli:test:container`), because a test on this host cannot mount its own file
+//! (`mise run //package/search-shadow/cli:test:container`),
+//! because a test on this host cannot mount its own file
 //! system without privilege.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,7 +39,8 @@ use std::process::{
 /// What:
 /// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` is the freshly built binary under test.
 /// Why:
-/// The test must run the real shadow, not a copy from another tree.
+/// The test must run the real shadow,
+/// not a copy from another tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,12 +66,14 @@ struct World {
     shadow_directory: PathBuf,
     /// The folder holding the stand-in real `du` script.
     real_directory: PathBuf,
-    /// A home folder of the test's own, so no account folder is read.
+    /// A home folder of the test's own,
+    /// so no account folder is read.
     home: PathBuf,
 }
 
 /// What:
-/// `fn make_world() -> World` makes the scratch folders, the `du` shadow link and a stand-in real `du` that prints
+/// `fn make_world() -> World` makes the scratch folders,
+/// the `du` shadow link and a stand-in real `du` that prints
 /// `WALKED` and exits 99 if the shadow ever starts it.
 /// Why:
 /// A marker on standard output proves at a glance whether the real tool ran,
@@ -211,7 +215,8 @@ fn a_plain_folder_keeps_the_real_du_output() {
     );
 }
 
-/// A plain folder's run still reaches the stand-in real `du`, proving the shortcut declined before starting anything.
+/// A plain folder's run still reaches the stand-in real `du`,
+/// proving the shortcut declined before starting anything.
 #[test]
 fn a_plain_folder_reaches_the_real_du() {
     let world: World = make_world();

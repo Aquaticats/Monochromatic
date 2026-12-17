@@ -23,6 +23,7 @@ import {
   NON_OBJECT_SCHEMA,
   ROOT_SCHEMA_WITH_PROPERTIES,
   SEED_VERSION,
+  TRUNCATED_FRAMED_GCM_CIPHERTEXT,
   UNSUPPORTED_ALGORITHM,
   ensure,
   seedMigrationStep,
@@ -151,6 +152,14 @@ export function exerciseEncryption(): void {
     GARBAGE_CIPHERTEXT,
   );
   swallow(function decryptionFailure() {
+    encrypted.get('theme',);
+  },);
+  // oxlint-disable-next-line no-restricted-syntax/no-sync -- deterministic synchronous fixture writes a truncated framed gcm payload before invoking the synchronous conf API (package/upstream-fork/conf/DECISION.sync-api.md).
+  writeFileSync(
+    encrypted.path,
+    TRUNCATED_FRAMED_GCM_CIPHERTEXT,
+  );
+  swallow(function truncatedAuthenticationTagFailure() {
     encrypted.get('theme',);
   },);
   /**

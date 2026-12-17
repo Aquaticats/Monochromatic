@@ -73,7 +73,7 @@ fn a_shared_set_carries_shared_and_is_not_private() {
     let set: MountPropagation =
         MountPropagation::of_the_kernel_set(libc::MS_SHARED).expect("a shared mount's set");
     assert_eq!(set.word(), SHARED_WORD);
-    assert!(set.carries_shared(), "the step sets this set private");
+    assert!(set.carries_shared(), "the step sets this set shared");
     assert!(!set.is_private(), "a shared mount is not private");
 }
 
@@ -111,7 +111,7 @@ fn a_slave_set_and_an_unbindable_set_are_left_alone() {
     );
     assert!(
         !slave.is_private(),
-        "a slave is not the step's already-private answer"
+        "a slave is not a shared answer"
     );
     assert!(
         !unbindable.is_private(),

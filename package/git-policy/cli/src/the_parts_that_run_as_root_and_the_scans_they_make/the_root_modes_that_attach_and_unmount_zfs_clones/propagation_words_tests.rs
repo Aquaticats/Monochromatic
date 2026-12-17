@@ -23,7 +23,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// in the order the record lists them.
 const OUTCOMES: [PropagationOutcome; 4] = [
     PropagationOutcome::Applied,
-    PropagationOutcome::AlreadyPrivate,
+    PropagationOutcome::AlreadyShared,
     PropagationOutcome::Left,
     PropagationOutcome::Refused,
 ];

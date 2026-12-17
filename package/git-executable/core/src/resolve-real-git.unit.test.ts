@@ -178,9 +178,11 @@ const SELF_SHIM_CASES: readonly {
 async function resolveRealGitInChild({
   pathEnv,
   commonGitPaths,
+  verbose = true,
 }: {
   readonly pathEnv: string;
   readonly commonGitPaths: readonly string[];
+  readonly verbose?: boolean;
 },): Promise<{
   readonly resolvedPath: string;
   readonly diagnostics: string;
@@ -209,6 +211,14 @@ async function resolveRealGitInChild({
    */
   const childSource = `import { resolveRealGit } from ${JSON.stringify(moduleUrl,)};\nprocess.stdout.write(await resolveRealGit(${serializedOptions}));\n`;
   /**
+   Child environment, verbose only when the caller asked for debug diagnostics.
+   */
+  const childEnvironment: NodeJS.ProcessEnv = { ...process.env, };
+  if (verbose)
+    childEnvironment.MONOCHROMATIC_VERBOSE = 'true';
+  else
+    Reflect.deleteProperty(childEnvironment, 'MONOCHROMATIC_VERBOSE',);
+  /**
    Isolated resolver output.
    */
   const {
@@ -223,10 +233,7 @@ async function resolveRealGitInChild({
     ],
     {
       timeout: RESOLVER_CHILD_TIMEOUT_MS,
-      env: {
-        ...process.env,
-        MONOCHROMATIC_VERBOSE: 'true',
-      },
+      env: childEnvironment,
     },
   );
   return {
@@ -1152,6 +1159,90 @@ await describe({
         expect(caught,).toBeInstanceOf(RealGitNotFoundError,);
         expect((caught as Error).message,).toContain(nonRegularGit,);
         expect((caught as Error).message,).toContain('not regular files',);
+      },
+    },),
+
+    it({
+      name: 'names a candidate denied execute permission and its remediation',
+      skip: process.platform === 'win32',
+      fn: async function namesAccessDeniedCandidate(): Promise<void> {
+        await using tempDirectory = await createTempDirectory({ prefix: 'git-executable-', },);
+        /**
+         PATH directory containing the only, non-executable candidate.
+         */
+        const deniedBin = join(tempDirectory.path, 'denied-bin',);
+        await mkdir(deniedBin,);
+        /**
+         Candidate whose execute permission is denied.
+         */
+        const deniedGit = join(deniedBin, 'git',);
+        await writeFile(
+          deniedGit,
+          REAL_GIT_CONTENT,
+          { mode: NON_EXECUTABLE_MODE, },
+        );
+
+        /**
+         Failure recorded when the only candidate's execute permission is denied.
+         */
+        const caught = await captureResolutionError({
+          pathEnv: deniedBin,
+          commonGitPaths: [],
+        },);
+
+        expect(caught,).toBeInstanceOf(RealGitNotFoundError,);
+        expect((caught as Error).message,).toContain(deniedGit,);
+        expect((caught as Error).message,).toContain('execute permission was denied',);
+        expect((caught as Error).message,).toContain('noexec',);
+        expect((caught as Error).message,).not.toContain('Ensure Git is installed',);
+      },
+    },),
+    it({
+      name: 'reports an access-denied candidate at default verbosity before selecting later Git',
+      skip: process.platform === 'win32',
+      fn: async function reportsAccessDeniedAtDefaultVerbosity(): Promise<void> {
+        await using tempDirectory = await createTempDirectory({ prefix: 'git-executable-', },);
+        /**
+         Earlier PATH directory containing an executable without execute permission.
+         */
+        const deniedBin = join(tempDirectory.path, 'denied-bin',);
+        /**
+         Later PATH directory containing a usable executable.
+         */
+        const externalBin = join(tempDirectory.path, 'external-bin',);
+        await Promise.all([
+          mkdir(deniedBin,),
+          mkdir(externalBin,),
+        ],);
+        /**
+         Candidate rejected because execute permission was denied.
+         */
+        const deniedGit = join(deniedBin, 'git',);
+        /**
+         Later executable selected after the denial.
+         */
+        const externalGit = join(externalBin, 'git',);
+        await Promise.all([
+          writeFile(
+            deniedGit,
+            REAL_GIT_CONTENT,
+            { mode: NON_EXECUTABLE_MODE, },
+          ),
+          writeExecutable({ path: externalGit, content: REAL_GIT_CONTENT, },),
+        ],);
+
+        /**
+         Child result at default verbosity.
+         */
+        const result = await resolveRealGitInChild({
+          pathEnv: [deniedBin, externalBin,].join(delimiter,),
+          commonGitPaths: [],
+          verbose: false,
+        },);
+
+        expect(result.resolvedPath,).toBe(externalGit,);
+        expect(result.diagnostics,).toContain(deniedGit,);
+        expect(result.diagnostics,).toContain('cannot be executed',);
       },
     },),
 

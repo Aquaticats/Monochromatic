@@ -127,3 +127,55 @@ export async function runCli(
     stderr,
   };
 }
+
+/**
+ Runs built command with its standard-output read end closed before output is written.
+ 
+ @param args - Arguments passed after built command path.
+ 
+ @returns Exit code and exact standard error,
+ with an empty standard-output string because no reader remained.
+ 
+ @example
+ ```ts
+ await runCliWithClosedStdout({ args: [] });
+ ```
+ */
+export async function runCliWithClosedStdout(
+  { args, }: { readonly args: readonly string[]; },
+): Promise<CliResult> {
+  /**
+   Built command subprocess with its standard-output read end closed at once.
+   */
+  const subprocess = spawnChild(
+    'node',
+    [
+      BIN_PATH,
+      ...args,
+    ],
+    { stdio: 'pipe', },
+  );
+  subprocess.stdout
+    .destroy();
+  /**
+   Exact stderr and close event awaited concurrently.
+   */
+  const [stderr,] = await Promise.all([
+    text(subprocess.stderr,),
+    once(
+      subprocess,
+      'close',
+    ),
+  ],);
+  /**
+   Numeric process exit code established by close event.
+   */
+  const { exitCode, } = subprocess;
+  if (exitCode === null)
+    throw new ProcessExitError('Built CLI closed without a numeric exit code.',);
+  return {
+    exitCode,
+    stdout: '',
+    stderr,
+  };
+}

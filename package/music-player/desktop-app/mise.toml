@@ -205,6 +205,13 @@ runCargo(['check'])
 {{vars.forwarded_arguments_marker}}
 """
 
+[tasks."lint:types"]
+description = "Check the typed task definitions used by the release runner"
+run = "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:clippy"]
 description = "Run clippy with warnings denied (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
@@ -342,9 +349,11 @@ for (const sub of ['config', 'cache', 'data']) { mkdirSync(join(xdgRoot, sub), {
 process.env.XDG_CONFIG_HOME = join(xdgRoot, 'config')
 process.env.XDG_CACHE_HOME = join(xdgRoot, 'cache')
 process.env.XDG_DATA_HOME = join(xdgRoot, 'data')
-runCargo(['build', '--features', 'slint/mcp'])
+// Off the host build, the container builds with cargo-zigbuild for glibc 2.39 (issue #1814 tracks replacing Zig).
+const viaContainer = process.platform === 'linux' && !hostOk
+if (viaContainer) { containerCargo(['zigbuild', '--features', 'slint/mcp', '--target', 'x86_64-unknown-linux-gnu.2.39']) } else { runCargo(['build', '--features', 'slint/mcp']) }
 const extras = parseUsageArgs(usageArgWords())
-const bin = process.platform === 'win32' ? './target/debug/music-player.exe' : './target/debug/music-player'
+const bin = process.platform === 'win32' ? './target/debug/music-player.exe' : viaContainer ? './target/x86_64-unknown-linux-gnu/debug/music-player' : './target/debug/music-player'
 console.error(`music-player MCP server: http://127.0.0.1:${process.env.SLINT_MCP_PORT}/mcp (backend=${process.env.SLINT_BACKEND || 'default'})`)
 execFileSync(bin, extras, { stdio: 'inherit' })
 {{vars.forwarded_arguments_marker}}
@@ -635,12 +644,12 @@ execFileSync('ffmpeg', ['-y', '-i', 'fixture/tone.opus', '-c', 'copy', '-output_
 """
 
 [tasks."gen:icons"]
-description = "Regenerate the macOS .icns + Windows .ico from asset/icon.svg (run once, commit results)"
+description = "Regenerate macOS, Windows and legacy Android launcher icons from asset/icon.svg"
 # The host (immutable Fedora) carries none of the icon tools, so generation runs
 # in the Containerfile.icons image (built first; layer-cached after the first
 # run). rsvg-convert renders the SVG to PNG at each size; png2icns packs the macOS
 # set, icotool packs the Windows set. The PNGs are throwaway (under dist/,
-# gitignored); the committed outputs are asset/music-player.{icns,ico}.
+# gitignored). Commit the two icon containers and Android's density-specific launcher PNGs.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}

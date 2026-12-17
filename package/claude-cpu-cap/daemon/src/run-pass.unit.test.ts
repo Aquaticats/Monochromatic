@@ -5,7 +5,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
+import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, SAMPLE_HEADER, } from './constants.ts';
 import { discoverSensors, } from './hwmon.ts';
 import {
   describeHardware,
@@ -161,7 +161,10 @@ await describe({
          */
         const files = await readdir(inputs.paths.sampleDir,);
         expect(files,).toHaveLength(1,);
-        expect((await readFile(join(inputs.paths.sampleDir, files[0] ?? '',), 'utf8',)).trimEnd().split('\n',),).toHaveLength(2,);
+        const sampleLines = (await readFile(join(inputs.paths.sampleDir, files[0] ?? '',), 'utf8',)).trimEnd().split('\n',);
+        expect(sampleLines,).toHaveLength(2,);
+        const cpuPressureColumn = SAMPLE_HEADER.trimEnd().split(',',).indexOf('cpu_pressure_some_avg10',);
+        expect(sampleLines[1]?.split(',',)[cpuPressureColumn],).toBe('0.0',);
       },
     },),
     it({

@@ -1,6 +1,15 @@
-import { readFile, } from 'node:fs/promises';
+import { execFile, } from 'node:child_process';
+import {
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createRequire, } from 'node:module';
+import { dirname, join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
+import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -8,10 +17,52 @@ import {
   expectTypeOf,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import stub from './index.cjs';
 
 //region Fixtures
+
+/**
+ Folder holding this test and the entry point it loads.
+ */
+const packageFolder = import.meta.dirname;
+
+/**
+ Repository root: this package sits at `package/pnpm-override/stub-silent`, three folders below it.
+ */
+const repositoryRoot = join(
+  packageFolder,
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ Ceiling for a child that starts the workspace compiler, so a hang fails this
+ case instead of the suite.
+ */
+const COMPILER_DEADLINE_MS = 60_000;
+
+/**
+ Workspace compiler, so the fixture is checked by the version the package
+ declares.
+ */
+const COMPILER_PATH = join(
+  dirname(createRequire(import.meta.url,).resolve('typescript/package.json',),),
+  'bin',
+  'tsc',
+);
+
+/**
+ Adapter keeping Node's declared `execFile` promise contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Promised `execFile`, so one case awaits the compiler instead of a callback.
+ */
+const execFileAsync = promisifyExecFile(execFile,);
 
 /**
  CommonJS loader anchored at this test, so a case can compare against what a consumer's `require` of the published
@@ -125,6 +176,64 @@ function describeStubValue(value: unknown,): string {
 
 //endregion Fixtures
 
+/**
+ Fixture folder and its async dispose for the declaration-gate probe.
+ */
+type DeclarationGateFixture = {
+  readonly path: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Creates a disposable copy of this package's tsconfig with a broken declaration
+ appended, so a compiler run proves whether the config checks declarations.
+
+ @returns fixture folder and its async dispose
+ */
+async function makeBrokenDeclarationFixture(): Promise<DeclarationGateFixture> {
+  const path = await mkdtemp(join(scratchRoot(), 'stub-silent-declaration-gate-',),);
+  const declaration = await readFile(join(packageFolder, 'index.d.cts',), 'utf8',);
+  await Promise.all([
+    symlink(join(repositoryRoot, 'node_modules',), join(path, 'node_modules',), 'dir',),
+    writeFile(
+      join(path, 'tsconfig.json',),
+      `${JSON.stringify({
+        extends: join(packageFolder, 'tsconfig.json',),
+        compilerOptions: { noEmit: true, },
+        include: ['index.d.cts',],
+      }, undefined, 2,)}\n`,
+      'utf8',
+    ),
+    writeFile(
+      join(path, 'index.d.cts',),
+      `${declaration}\ndeclare const probeBad: string = 42;\n`,
+      'utf8',
+    ),
+  ],);
+  return {
+    path,
+    async [Symbol.asyncDispose]() {
+      await rm(path, { force: true, recursive: true, },);
+    },
+  };
+}
+
+/**
+ Compiler diagnostic streams a rejected child process carries.
+
+ @param caught - error the child process rejection handed back
+
+ @returns combined standard output and standard error text
+ */
+function compilerOutput(caught: unknown,): string {
+  if (((typeof caught) !== 'object') || (caught === null)) return '';
+  const stdout = ('stdout' in caught) ? caught.stdout : undefined;
+  const stderr = ('stderr' in caught) ? caught.stderr : undefined;
+  const stdoutText = ((typeof stdout) === 'string') ? stdout : '';
+  const stderrText = ((typeof stderr) === 'string') ? stderr : '';
+  return `${stdoutText}${stderrText}`;
+}
+
 await describe({
   name: '',
   children: [
@@ -161,6 +270,38 @@ await describe({
       ],
     },),
     //endregion Declaration
+
+    //region Declaration gate
+
+    describe({
+      name: 'declaration gate',
+      children: [
+        it({
+          name: 'fails on a broken declaration under the package tsconfig',
+          fn: async () => {
+            await using fixture = await makeBrokenDeclarationFixture();
+            let caught: unknown;
+            try {
+              await execFileAsync(
+                process.execPath,
+                [COMPILER_PATH, '--noEmit', '--project', join(fixture.path, 'tsconfig.json',), '--pretty', 'false',],
+                { cwd: fixture.path, timeout: COMPILER_DEADLINE_MS, },
+              );
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            const output = compilerOutput(caught,);
+            expect(output,).toContain('index.d.cts',);
+            expect(output,).toContain('TS2322',);
+          },
+          timeout: COMPILER_DEADLINE_MS,
+        },),
+      ],
+    },),
+
+    //endregion Declaration gate
 
     //region Has checks
 

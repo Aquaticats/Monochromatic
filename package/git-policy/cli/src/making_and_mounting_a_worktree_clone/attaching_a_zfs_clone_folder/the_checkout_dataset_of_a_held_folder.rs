@@ -31,13 +31,11 @@ use std::path::Path;
 
 /// A shared peer group in the kernel's mount table.
 const SHARED: &str = "shared:";
-/// A mount that still receives changes from another peer group.
-const MASTER: &str = "master:";
 /// A mount the kernel forbids binding elsewhere.
 const UNBINDABLE: &str = "unbindable";
 
 /// What:
-///  Require the whole checkout at its canonical path on a private ZFS mount.
+///  Require the whole checkout at its canonical path on a shared ZFS mount.
 /// Why:
 ///  A bind of a subtree exposes other folders under the same dataset GUID.
 ///  A checkout on another filesystem keeps the original comparison of device numbers.
@@ -54,12 +52,11 @@ fn source_of_checkout<'mount>(
         return Ok(None);
     }
     if mount.root != Path::new("/")
-        || mount.optional_field(SHARED).is_some()
-        || mount.optional_field(MASTER).is_some()
+        || mount.optional_field(SHARED).is_none()
         || mount.optional_field(UNBINDABLE).is_some()
     {
         return Err(Error::other(format!(
-            "the checkout must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Have the administrator verify the mounted dataset and restore a private mount of its root at the checkout before restarting the service. Keep the recorded folder identities.",
+            "the checkout must be a whole shared ZFS mount. Mount {} has root {} and propagation fields {:?}. Have the administrator verify the mounted dataset and make its root shared at the checkout (`mount --make-shared`) before restarting the service. Keep the recorded folder identities.",
             mount.mount_id,
             mount.root.display(),
             mount.optional_fields
@@ -147,7 +144,7 @@ fn refused_mount(
 }
 
 /// What:
-///  Return a GUID only for a whole private ZFS checkout.
+///  Return a GUID only for a whole shared ZFS checkout.
 ///
 /// Why:
 ///  A non-ZFS folder still uses the device comparison while a failed proof must stop the walk.

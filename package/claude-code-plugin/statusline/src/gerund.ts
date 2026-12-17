@@ -12,6 +12,8 @@
  @module
  */
 
+import wordnetNouns from './wordnet-nouns.json' with { type: 'json' };
+
 //region Character classes
 
 /**
@@ -403,9 +405,34 @@ const NOISE_GERUNDS = new Set([
 ],);
 
 /**
+ Words WordNet counts more often as nouns than as verbs, such as "evening" and "ceiling".
+ */
+const WORDNET_NOUN_SET: ReadonlySet<string> = new Set(wordnetNouns,);
+
+/**
  Minimum word length to consider as a gerund candidate.
  */
 const MIN_GERUND_LENGTH = 5;
+
+/**
+ Checks whether one match is a noun by WordNet's counts, judging a compound by its last part.
+
+ The last part decides what a compound names: `commit-ceiling` is a ceiling.
+ Only WordNet's nouns are looked up this way, because a word the hand-typed list calls noise can still
+ say what is happening at the end of a compound, as in `re-running`.
+
+ @param word - lowercased match of the scanner
+
+ @returns whether the letters after the hyphen, or the whole word when it has none, are such a noun
+
+ @example
+ ```ts
+ endsInWordnetNoun('commit-ceiling'); // true
+ ```
+ */
+function endsInWordnetNoun(word: string,): boolean {
+  return WORDNET_NOUN_SET.has(word.slice(word.lastIndexOf(COMPOUND_HYPHEN,) + 1,),);
+}
 
 /**
  Finds the last meaningful gerund in text.
@@ -436,7 +463,7 @@ export function findGerundInText(value: string,): string {
       return word.length >= MIN_GERUND_LENGTH;
     },)
     .filter(function isNotNoise(word,): boolean {
-      return !NOISE_GERUNDS.has(word,);
+      return (!NOISE_GERUNDS.has(word,)) && (!endsInWordnetNoun(word,));
     },);
 
   /**

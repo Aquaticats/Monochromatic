@@ -256,8 +256,8 @@ fn one_state(
     let instance_after: u64 = instance_of(checkout);
     let record: PropagationRecord = read_the_record(&places);
     let expected: (&str, &str) = match state {
-        "shared" => ("applied", "private"),
-        "private" => ("already-private", "private"),
+        "shared" => ("already-shared", "shared"),
+        "private" => ("applied", "shared"),
         _ => ("left", "unbindable"),
     };
     assert_eq!(
@@ -440,16 +440,19 @@ fn one_delivered_copy(fixture: &Fixture) -> String {
         run_the_step(&places, &resolution(fixture), &TheKernelsCalls);
     assert!(
         answer.is_ok(),
-        "the step the mode would run did not set the delivered copy private: {answer:?}"
+        "the step the mode would run refused the delivered copy: {answer:?}"
     );
     let after: String = propagation_of(fixture, checkout);
     let record: PropagationRecord = read_the_record(&places);
-    assert_eq!(record.outcome.word(), "applied");
+    assert_eq!(record.outcome.word(), "already-shared");
     assert!(
         record.master.is_some(),
-        "the master the set detached is recorded, which is the cost the project stated with this answer"
+        "the master the checkout keeps is recorded"
     );
-    assert_eq!(after, "private", "the copy reads private after the step");
+    assert_eq!(
+        after, "shared+slave",
+        "the copy stays shared and slave after the step"
+    );
     return format!(
         "state=shared+slave before={before} outcome={} after={after} master={}",
         record.outcome.word(),
@@ -561,8 +564,8 @@ fn the_trigger_measurement(fixture: &Fixture) -> String {
         );
         assert_eq!(
             propagation_of(fixture, checkout),
-            "private",
-            "the checkout reads private once the reconcile's step has run"
+            "shared",
+            "the checkout reads shared once the reconcile's step has run"
         );
     }
     let quiet: String = watch_the_quiet_interval(fixture);

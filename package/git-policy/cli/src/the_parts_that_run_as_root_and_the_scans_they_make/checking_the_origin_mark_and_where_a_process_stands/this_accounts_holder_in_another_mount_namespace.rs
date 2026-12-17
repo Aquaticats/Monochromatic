@@ -15,6 +15,10 @@
 //!  A mount table this account cannot read,
 //!  a task that ended while it was read,
 //!  and a source spelled only as a prefix of this one are not holders here.
+//!  A namespace whose clone mounts all follow the host's unmount
+//!  (`shared:` or `master:`) is no holder either:
+//!  an unmount at the slot under a shared parent takes those copies with it,
+//!  and the add goes on to ask for that unmount.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +28,10 @@ use super::worktree_process_mount_namespace::{
     shares_a_mount,
     the_table_the_kernel_wrote,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::zfs_source_mounts::mounts_of_source;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::zfs_source_mounts::{
+    a_copy_follows_the_host_unmount,
+    mounts_of_source,
+};
 use std::ffi::OsStr;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt as _;
@@ -35,7 +42,8 @@ use std::path::Path;
 /// Why:
 ///  A mount is held in another namespace only when a task of this account
 ///  stands in a table that shares no mount number with this command's table
-///  and that table holds a mount of this exact ZFS source.
+///  and that table holds a mount of this exact ZFS source
+///  that does not follow the host's unmount.
 ///  A table that cannot be read proves nothing and is skipped,
 ///  so only a holder the kernel shows stops the question early.
 ///
@@ -43,7 +51,8 @@ use std::path::Path;
 /// ```ts
 /// for (const task of tasksOfThisAccount(procRoot)) {
 ///   const theirs = table(task + '/mountinfo');
-///   if (theirs && !sharesMount(theirs, ours) && mountsOfSource(theirs, source).length) return true;
+///   const held = theirs ? mountsOfSource(theirs, source) : [];
+///   if (theirs && !sharesMount(theirs, ours) && held.some((facts) => !copyFollowsHostUnmount(facts))) return true;
 /// }
 /// return false;
 /// ```
@@ -89,7 +98,11 @@ pub(crate) fn a_holder_in_this_accounts_other_mount_namespace(
             if shares_a_mount(&their_table, &our_table) {
                 continue;
             }
-            if !mounts_of_source(their_table.mounts.as_slice(), source).is_empty() {
+            let held = mounts_of_source(their_table.mounts.as_slice(), source);
+            if held
+                .iter()
+                .any(|facts| return !a_copy_follows_the_host_unmount(facts))
+            {
                 return true;
             }
         }

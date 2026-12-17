@@ -31,6 +31,7 @@ import {
 } from './recall-packaging-probes.ts';
 
 import { runProbe, } from './recall-probe-run.ts';
+import { npmDir, } from './recall-tsc.ts';
 
 /**
  Characters of a failure's output kept when no line names an error.
@@ -81,6 +82,11 @@ const CONSUMER = [
  */
 async function installConsumer(version: string,): Promise<string> {
   /**
+   Extracted npm releases directory, validated before any consumer directory
+   is removed or copied into.
+   */
+  const npmRoot = npmDir();
+  /**
    Consumer directory.
    */
   const dir = join(
@@ -96,9 +102,7 @@ async function installConsumer(version: string,): Promise<string> {
   );
   await cp(
     join(
-      process.env
-        .RECALL_NPM_DIR
-        ?? '',
+      npmRoot,
       version,
       'package',
     ),
@@ -119,9 +123,7 @@ async function installConsumer(version: string,): Promise<string> {
   // 1.x releases depend on is-plain-object; its tarball sits under deps/.
   await cp(
     join(
-      process.env
-        .RECALL_NPM_DIR
-        ?? '',
+      npmRoot,
       'deps',
       'is-plain-object',
       'package',

@@ -94,13 +94,12 @@ pub fn pool_state(
 /// What:
 ///  Whether the checkout is there,
 ///  its `.claude/worktrees` folder walkable,
-///  and its own mount not shared.
+///  and its own mount shared.
 /// Why:
 ///  The walk the attach starts with is the only proof that the checkout is mounted and its parent folder reachable,
-///  and the design's measured move refused `EINVAL` while the checkout was shared and passed once only it was private
-///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-///  "Mounts held by other namespaces"),
-///  so a shared checkout is an unverified immediate parent and admits nothing.
+///  and an unmount at the slot reaches the copies other mount namespaces hold only when the checkout shares mounts with them
+///  (`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`),
+///  so a private checkout is not ready and admits nothing.
 ///  The state is the walk's own answer and the mount's own tag rather than a path check.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,12 +136,15 @@ pub fn checkout_state(
         Ok(mount) => mount,
         Err(refusal) => return (ReadyState::Unknown, refusal.message()),
     };
-    if mount.is_shared() {
+    if !mount.is_shared() {
+        let operand: String =
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(
+                checkout.as_os_str().as_encoded_bytes(),
+            );
         return (
             ReadyState::NotReady,
             format!(
-                "the checkout's own mount is `{}`, so a mount made on it reaches another namespace. Have the administrator restore private propagation on the checkout before retrying",
-                mount.shared.as_deref().unwrap_or("shared")
+                "the checkout's own mount is `private`, so a mount made on it reaches no other namespace. Have the administrator make the checkout shared with `mount --make-shared {operand}` before retrying",
             ),
         );
     }

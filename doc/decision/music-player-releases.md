@@ -229,11 +229,10 @@ with `<version>` filled in:
   `share/icons/hicolor/scalable/apps/music-player.svg`,
   an `INSTALL.txt` and the license,
   in a reproducible tar stream.
-  The icon is the repository's `asset/icon.svg`,
-  which calls itself a placeholder;
-  no designed icon exists,
-  and none was invented.
-  The human ruled on 2026-10-15 that a placeholder icon is fine.
+  The placeholder accepted on 2026-10-15 was superseded on 2026-12-16.
+  The owner requested a hollow white equilateral triangle pointing right,
+  centered on transparency with black where an opaque background is required.
+  The [application icons](../../package/music-player/README.md#application-icons) share that design.
   No AppImage is shipped,
   and the human ruled on 2026-10-15 that none is needed while the program ships as a
   single executable application (one `bin/music-player` file):

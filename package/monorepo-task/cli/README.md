@@ -65,12 +65,13 @@ and explicit inherited environment.
 A separate CLI invocation starts fresh.
 Dependencies run before body steps.
 Template children run concurrently through the same invocation,
-bounded to available parallelism,
+bounded to the processors this process's cgroup allows,
 so shared prerequisites execute once.
 Pending dependency cycles fail with their task path.
 A completed task cannot start more dependencies through its old callback.
 A valued option followed by another option is rejected at the boundary as missing its value.
-When a Cargo host probe fails, the runner reports the failing probe and its reason
+When a Cargo host probe fails,
+the runner reports the failing probe and its reason
 before taking the container path.
 
 Task function bodies receive their working directory,
@@ -87,6 +88,16 @@ Shell and Node-inline command bodies retain their existing subprocess behavior.
 - `src/load.ts` loads definitions and merges inherited templates.
 - `src/task-invocation.ts` owns shared completion and pending dependency checks.
 - `src/task-locations.ts` locates workspace and package task files.
+- `src/processor-allowance.ts` reads the smallest finite `cpu.max` quota of the
+  process's own cgroup and every cgroup above it,
+  treats `max` as no limit,
+  caps it at `availableParallelism()`,
+  and keeps that answer when no cgroup v2 hierarchy is readable.
+  The root `task.ts`,
+  the shared prelude,
+  `src/task-dispatch.ts`,
+  `src/task-execution.ts` and the root `mise.toml` fanout and test-file vars call it,
+  so a task in a `CPUQuota` scope starts no more children than the quota allows.
 - `src/usage-declarations.ts` scans quoted flag and argument declarations.
 - `src/task-arguments.ts` maps argument words into the usage environment.
 - `src/task-script-prelude.ts` provides helpers for legacy Node-inline bodies.

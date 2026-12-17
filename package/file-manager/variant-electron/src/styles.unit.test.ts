@@ -68,6 +68,16 @@ const FOCUS_RING = 'outline: 2px solid var(--color-focus);';
 const FOCUS_RING_OFFSET = 'outline-offset: 2px;';
 
 /**
+ Active-pane inset outline, the non-color channel beside the accent border.
+ */
+const ACTIVE_PANE_BOUNDARY = 'outline: 0.125rem solid var(--color-accent);';
+
+/**
+ Selected-entry weight, the non-color channel beside its background/text color.
+ */
+const SELECTED_ENTRY_WEIGHT = 'font-weight: 600;';
+
+/**
  Stylesheet text under test.
  */
 const stylesheet = await readFile(STYLESHEET_URL, 'utf8',);
@@ -188,6 +198,25 @@ await describe({
             expect(body,).toContain(`min-block-size: ${MINIMUM_TOUCH_TARGET};`,);
             expect(focusBody,).toContain(FOCUS_RING,);
             expect(focusBody,).toContain(FOCUS_RING_OFFSET,);
+          },
+        },),
+        it({
+          name: 'marks the active pane with a boundary thickness beside its color',
+          fn: async (): Promise<void> => {
+            const body = ruleBodyOf({ selector: '.pane[data-active]', },);
+
+            expect(body,).toContain('border-color: var(--color-accent);',);
+            expect(body,).toContain(ACTIVE_PANE_BOUNDARY,);
+            expect(body,).toContain('outline-offset: -0.125rem;',);
+          },
+        },),
+        it({
+          name: 'marks the selected entry with a weight beside its colors',
+          fn: async (): Promise<void> => {
+            const body = ruleBodyOf({ selector: '.entry[data-selected]', },);
+
+            expect(body,).toContain('background-color: var(--color-selection-background);',);
+            expect(body,).toContain(SELECTED_ENTRY_WEIGHT,);
           },
         },),
         it({

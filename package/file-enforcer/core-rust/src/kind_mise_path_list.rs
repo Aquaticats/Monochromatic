@@ -60,7 +60,8 @@ pub struct MisePathListRule {
 /// What:
 ///  Quote a path as a TOML basic string.
 /// Why:
-///  Paths with a quote, a backslash or any control character must not break the generated file;
+///  Paths with a quote,
+///  a backslash or any control character must not break the generated file;
 /// a TOML basic string forbids raw control characters other than tab.
 ///
 /// In TS you'd write (pseudocode):

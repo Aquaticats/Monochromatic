@@ -29,7 +29,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     AHolderOfAHeldWorktree,
     record_held_worktree,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
@@ -105,8 +104,12 @@ fn refuse_the_holders_with_record(
         &plan.facts.unmount_nonce,
         plan.facts.clone_dataset.as_str(),
     ) {
-        if let Ok(scan) =
-            ScanFile::live().read_the_scan_file(plan.facts.clone_guid, &plan.facts.unmount_nonce)
+        // Record only holders a fresh scan sees now, not every mount a stale pre-unmount scan
+        // named: a copy that follows the host's unmount is gone after the unmount and is no
+        // holder that should keep this worktree's automatic removal away.
+        if let Ok(scan) = input
+            .holders
+            .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)
         {
             let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
             remember_held_holders(input, plan, holders.as_slice());

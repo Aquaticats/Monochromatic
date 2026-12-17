@@ -16,7 +16,9 @@
 /// Imports the owned operating-system text type for argument lists.
 use std::ffi::OsString;
 
-/// Imports the parser, its options type, the block-size reader and the size mode.
+/// Imports the parser,
+/// its options type,
+/// the block-size reader and the size mode.
 use super::{
     DuOptions,
     parse_block_size,
@@ -69,7 +71,8 @@ fn summarized_spellings_are_accepted() {
     assert_eq!(no_operand.operands, words(&["."]));
 }
 
-/// The last size option decides the presentation, as GNU `du` does.
+/// The last size option decides the presentation,
+/// as GNU `du` does.
 #[test]
 fn the_last_size_option_wins() {
     let bytes_last: DuOptions =

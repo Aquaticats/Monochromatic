@@ -4,5 +4,11 @@
     "folder": "the_settings_file_cli_git_config_jsonc",
     "file": "checking_the_worktree_place_policy_options",
     "why": "It reads the worktree-place settings of the wrapper's configuration file, which the settings readers of this folder share."
+  },
+  "native/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/built_files_settings.rs": {
+    "crate": "cli",
+    "file": "built_files_settings",
+    "folder": "the_settings_file_cli_git_config_jsonc",
+    "why": "The `builtFiles` section of `monochromatic-git-policy-cli.config.jsonc`: which files are built outputs, matched by gitignore-syntax pattern, and which task rebuilds each set."
   }
 }

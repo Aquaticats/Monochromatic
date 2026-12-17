@@ -28,7 +28,8 @@ use std::fs;
 use std::io;
 
 /// Imports `Path` (borrowed) and `PathBuf` (owned) path types.
-/// `Path` is right for a folder we only inspect; `PathBuf` owns a resolved mount point we keep in a list.
+/// `Path` is right for a folder we only inspect;
+/// `PathBuf` owns a resolved mount point we keep in a list.
 use std::path::{
     Path,
     PathBuf,
@@ -53,7 +54,8 @@ pub(crate) use crate::du_total::filesystem_usage::used_bytes;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Place {
-    /// The operand path after resolving `.`, `..` and symbolic links.
+    /// The operand path after resolving `.`,
+    /// `..` and symbolic links.
     pub canonical: PathBuf,
     /// The device number the resolved path lives on.
     pub device: u64,
@@ -171,7 +173,8 @@ pub(crate) fn nested_mount_points(
 
 /// What:
 /// `pub(crate) fn is_partial_mount(place, mounts) -> io::Result<bool>` answers whether the place itself is a mount
-/// whose own root is below `/` (a bind mount of a subfolder), not the root of a whole file system.
+/// whose own root is below `/` (a bind mount of a subfolder),
+/// not the root of a whole file system.
 /// Why:
 /// Reporting the whole file system's used bytes for such a subfolder would overcount it.
 ///
@@ -204,7 +207,8 @@ pub(crate) fn is_partial_mount(
 /// `pub(crate) fn has_partial_mount_below(place, mounts) -> io::Result<bool>` answers whether any bind mount of a
 /// subfolder lies strictly below the place.
 /// Why:
-/// A root operand is answered without walking, so it would miss such a mount's entries;
+/// A root operand is answered without walking,
+/// so it would miss such a mount's entries;
 /// the caller declines to the real `du` when this is true.
 ///
 /// In TS you'd write (pseudocode):

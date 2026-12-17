@@ -26,6 +26,66 @@ use clap::{
     Command,
 };
 
+/// Lowest `--app-cpu-weight` systemd's `CPUWeight` accepts.
+///
+/// What:
+///      `pub(super) const CPU_WEIGHT_MIN: u32 = 1;`.
+///  `u32` is an unsigned 32-bit whole number (the siblings are `u64` and `i32`).
+/// Why:
+///      Clap must refuse 0 before the compositor starts, as systemd refuses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CPU_WEIGHT_MIN = 1;
+/// ```
+pub(super) const CPU_WEIGHT_MIN: u32 = 1;
+
+/// Highest `--app-cpu-weight` systemd's `CPUWeight` accepts.
+///
+/// What:
+///      `pub(super) const CPU_WEIGHT_MAX: u32 = 10000;`.
+///  systemd's documented `CPUWeight` range is 1 to 10000.
+/// Why:
+///      Clap must refuse 10001 and above before the compositor starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CPU_WEIGHT_MAX = 10000;
+/// ```
+pub(super) const CPU_WEIGHT_MAX: u32 = 10000;
+
+/// Lowest `--app-cpu-quota` percentage systemd accepts.
+///
+/// What:
+///      `pub(super) const CPU_QUOTA_MIN_PERCENT: u32 = 1;`.
+///  systemd rejects a zero percentage (`parse_percent_unbounded` returns 0 and
+///  `bus_append_parse_cpu_quota` refuses `r == 0`).
+/// Why:
+///      Clap must refuse 0 before the compositor starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CPU_QUOTA_MIN_PERCENT = 1;
+/// ```
+pub(super) const CPU_QUOTA_MIN_PERCENT: u32 = 1;
+
+/// Highest `--app-cpu-quota` percentage systemd-run accepts.
+///
+/// What:
+///      `pub(super) const CPU_QUOTA_MAX_PERCENT: u32 = 21_474_836;`.
+///  It is the largest whole percent whose permyriad value (`percent * 100`) fits
+///  systemd 262's `int` in `parse_permyriad_unbounded` (`src/basic/percent-util.c`).
+/// Why:
+///      Clap must refuse a value systemd-run would refuse after the compositor is up;
+///  values above 100% are valid for multi-core quotas, so this limit is not 10000.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CPU_QUOTA_MAX_PERCENT = 21_474_836;
+/// ```
+pub(super) const CPU_QUOTA_MAX_PERCENT: u32 = 21_474_836;
+
+/// Construct the CLI independently of process arguments or a display server.
 /// Construct the CLI independently of process arguments or a display server.
 pub(super) fn command() -> Command {
     // What: Command::new starts a mutable parser definition, not a running compositor.
@@ -126,14 +186,36 @@ pub(super) fn command() -> Command {
     // ```ts
     // quota.valueParser(parseUint32);
     // ```
-    quota = quota.value_parser(RangedU64ValueParser::<u32>::new());
-    quota = quota.help("App CPU cap under --isolate, as percent of one core");
+    // What: `.range(u64::from(CPU_QUOTA_MIN_PERCENT)..=u64::from(CPU_QUOTA_MAX_PERCENT))`
+    //       narrows clap's unsigned parser to the positive range systemd-run accepts.
+    // Why:  An out-of-range value must fail before Wayland starts, not inside systemd-run later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // quota.valueParser(uint32Parser().range(MIN_CPU_QUOTA_PERCENT, MAX_CPU_QUOTA_PERCENT));
+    // ```
+    quota = quota.value_parser(
+        RangedU64ValueParser::<u32>::new()
+            .range(u64::from(CPU_QUOTA_MIN_PERCENT)..=u64::from(CPU_QUOTA_MAX_PERCENT))
+    );
+    quota = quota.help("App CPU cap under --isolate, as percent of one core (1 to 21474836)");
     command = command.arg(quota);
 
     let mut weight = Arg::new("app-cpu-weight");
     weight = weight.long("app-cpu-weight").value_name("WEIGHT");
-    weight = weight.value_parser(RangedU64ValueParser::<u32>::new());
-    weight = weight.help("Relative systemd CPU weight for the isolated app");
+    // What: `.range(u64::from(CPU_WEIGHT_MIN)..=u64::from(CPU_WEIGHT_MAX))` narrows clap's
+    //       unsigned parser to systemd's documented `CPUWeight` range.
+    // Why:  A value systemd refuses must fail before the compositor is up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // weight.valueParser(uint32Parser().range(MIN_CPU_WEIGHT, MAX_CPU_WEIGHT));
+    // ```
+    weight = weight.value_parser(
+        RangedU64ValueParser::<u32>::new()
+            .range(u64::from(CPU_WEIGHT_MIN)..=u64::from(CPU_WEIGHT_MAX))
+    );
+    weight = weight.help("Relative systemd CPU weight (1 to 10000) for the isolated app");
     command = command.arg(weight);
 
     let mut memory = Arg::new("app-memory-max");

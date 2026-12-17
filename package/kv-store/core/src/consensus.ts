@@ -102,7 +102,7 @@ export function pickMajority<TBackend = unknown,>({
  
  @returns canonical serialized value (can be {@link ABSENT} when consensus is absence)
  
- @throws Error when no majority in highest tier
+ @throws Error when no majority in highest tier, naming the key and the ways to reconcile
  
  @example
  ```ts
@@ -127,7 +127,9 @@ export function computeFromHighestTier<TBackend = unknown,>({
   },);
   if (!highestTier.hasMajority) {
     throw new Error(
-      `(maybe sync) store.get consensus failure for key "${key}" -- no majority in highest tier`,
+      `store.get cannot resolve key "${key}": the highest-priority backends hold different values with no majority, `
+        + 'so no backend was healed and every value is kept. Write the key again with set() to reconcile the backends, '
+        + 'remove it with delete(), or give the backends distinct priorities so the highest tier decides.',
     );
   }
   return highestTier.value;

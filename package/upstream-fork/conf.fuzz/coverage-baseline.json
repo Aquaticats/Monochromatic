@@ -7,7 +7,7 @@
   "config-dir.ts": 1,
   "debounce.ts": 1,
   "encryption.ts": 6,
-  "errors.ts": 15,
+  "errors.ts": 16,
   "file-io.ts": 6,
   "index.ts": 1,
   "internal-key.ts": 4,

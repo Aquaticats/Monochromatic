@@ -9,10 +9,12 @@ every Beam machine `mvm` makes now carries `--idle-action pause`,
 `--auto-resume` and an idle limit of fifteen minutes,
 so an idle machine pauses with its memory,
 releases compute,
-wakes by itself for the next `mvm exec`, `mvm push` and `mvm pull`,
+wakes by itself for the next `mvm exec`,
+`mvm push` and `mvm pull`,
 and is removed whole by `mvm destroy`.
 What is checked:
-real `beam` invocations against a 1 vCPU, 1 GiB spot machine of the round's
+real `beam` invocations against a 1 vCPU,
+1 GiB spot machine of the round's
 `qb` prefix with `beam-client` 0.2.245,
 the installed `beam-client` source,
 Beam's Lifecycle page and price page read on 2026-12-16,
@@ -24,10 +26,12 @@ and how a machine behaves when its connection is gone for longer than the idle l
 
 ## What the machine did while idle (2026-12-16T20:45:00-05:00)
 
-A 1 vCPU, 1 GiB spot machine made with
+A 1 vCPU,
+1 GiB spot machine made with
 `beam vm new --cpu 1 --memory 1024 --cpu-tier spot --no-desktop --no-ssh --ttl 60
 --idle-action pause --auto-resume` answered in 3.4 s with
-`spec.idle_timeout: 60`, `spec.idle_action: "pause"` and `spec.auto_resume: true`.
+`spec.idle_timeout: 60`,
+`spec.idle_action: "pause"` and `spec.auto_resume: true`.
 A machine `mvm --backend beam create` made carried the same three values,
 with the idle limit `mvm` asked for.
 
@@ -47,8 +51,10 @@ while that process was still running inside the guest.
 
 ## What counts as use (2026-12-16T20:50:00-05:00)
 
-`mvm exec`, `mvm push` and `mvm pull` run `beam vm exec --json`.
-In the installed `beam-client` 0.2.245, the exec command's JSON branch wraps the
+`mvm exec`,
+`mvm push` and `mvm pull` run `beam vm exec --json`.
+In the installed `beam-client` 0.2.245,
+the exec command's JSON branch wraps the
 guest command in `keep_alive` (`beta9/abstractions/vm/__init__.py:866`),
 which sends a touch every `ttl / 3` seconds (`:880`)
 with a 3 s timeout on each touch (`:888`),
@@ -62,15 +68,22 @@ even when it prints nothing.
 A command that prints nothing for ten minutes through `mvm --backend beam exec`
 was measured at the idle limits below:
 
-- `--ttl 2`: a 90 s silent command paused the machine at 3.2 s into the command
+- `--ttl 2`:
+  a 90 s silent command paused the machine at 3.2 s into the command
   and the client exited 1.
-- `--ttl 3`: a 90 s silent command paused the machine at 3.9 s into the command
+- `--ttl 3`:
+  a 90 s silent command paused the machine at 3.9 s into the command
   and the client exited 1.
-- `--ttl 4`: a 90 s silent command held, and a ten-minute silent command held
+- `--ttl 4`:
+  a 90 s silent command held,
+  and a ten-minute silent command held
   through 195 status reads in 606.8 s and exited 0.
-- `--ttl 5`: a 90 s silent command held, and a ten-minute silent command held
+- `--ttl 5`:
+  a 90 s silent command held,
+  and a ten-minute silent command held
   through 202 status reads in 608.5 s and exited 0.
-- `--ttl 10`: a 120 s silent command held through 52 status reads in 124.2 s and
+- `--ttl 10`:
+  a 120 s silent command held through 52 status reads in 124.2 s and
   exited 0.
 
 Each ten-minute run started from a paused machine:
@@ -88,15 +101,18 @@ so a short limit freezes it as well.
 
 Since 2026-12-16T16:50:16-05:00 the default is fifteen minutes.
 The owner decided that day:
-"Protection: prefer allow when something useful has to be blocked too."
+"Protection:
+prefer allow when something useful has to be blocked too."
 An idle machine costs a quarter of an hour at most before it pauses,
 where the limit before this page was twelve hours.
 
 ## What a wake kept and how long it took (2026-12-16T20:50:00-05:00)
 
-A paused machine woke with its memory, its disk and its running process:
+A paused machine woke with its memory,
+its disk and its running process:
 after a pause held 45 s,
-`sha256sum --check` over a build folder of a hundred files, a 32 MiB random file,
+`sha256sum --check` over a build folder of a hundred files,
+a 32 MiB random file,
 a symlink and a mode-755 script reported every checksum intact,
 the symlink still pointed at its target,
 the script still had mode 755,
@@ -115,10 +131,20 @@ including client startup and the wake.
 
 The next `mvm` command woke a paused machine by itself:
 
-- `mvm --backend beam exec`: exit 0, 3.6 s from paused, machine `running` after.
-- `mvm --backend beam push`: exit 0, 2.7 s from paused, machine `running` after.
-- `mvm --backend beam pull`: exit 0, 5.9 s from paused, bytes matched the pushed
-  file, machine `running` after.
+- `mvm --backend beam exec`:
+  exit 0,
+  3.6 s from paused,
+  machine `running` after.
+- `mvm --backend beam push`:
+  exit 0,
+  2.7 s from paused,
+  machine `running` after.
+- `mvm --backend beam pull`:
+  exit 0,
+  5.9 s from paused,
+  bytes matched the pushed
+  file,
+  machine `running` after.
 
 `mvm --backend beam list` printed a paused machine as `paused` and left it
 paused.
@@ -130,15 +156,26 @@ and neither the machine nor a machine folder on the host was left.
 
 Beam's price page read on 2026-12-16 says:
 
-- "Virtual Machines: Persistent Linux VMs for agents. Billed per second while
-  running, with no compute charges while stopped."
+- "Virtual Machines:
+  Persistent Linux VMs for agents.
+  Billed per second while
+  running,
+  with no compute charges while stopped."
 - "Paused and stopped VMs have no compute charge."
-- "Concurrent vCPUs is the total CPU running at once across VMs, sandboxes, and
-  serverless apps, not a count of containers. ... Paused and stopped VMs don't
+- "Concurrent vCPUs is the total CPU running at once across VMs,
+  sandboxes,
+  and serverless apps,
+  not a count of containers.
+  ... Paused and stopped VMs don't
   count."
-- "Storage is not billed yet. Planned: $0.0001 per GB-hour of data stored, with
-  no free allowance. Planned billing covers retained VM disk, volume, and
-  snapshot data, including while compute is stopped".
+- "Storage is not billed yet.
+  Planned:
+  $0.0001 per GB-hour of data stored,
+  with no free allowance.
+  Planned billing covers retained VM disk,
+  volume,
+  and snapshot data,
+  including while compute is stopped".
 
 So a paused machine costs no compute now,
 and a running idle machine still pays its hourly tier rate while it waits for
@@ -153,5 +190,6 @@ with `DEFAULT_TTL_SECONDS = 900` in
 `MVM_BEAM_TTL_SECONDS` overriding it.
 `beam vm exec` wakes a paused machine on its own while that machine carries
 `auto_resume`,
-so `mvm exec`, `mvm push` and `mvm pull` need no separate start call,
+so `mvm exec`,
+`mvm push` and `mvm pull` need no separate start call,
 and `mvm destroy` removes a paused machine whole as it does a running one.
