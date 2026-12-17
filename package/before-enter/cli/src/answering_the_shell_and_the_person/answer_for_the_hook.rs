@@ -9,12 +9,28 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function answerText(hold: boolean, messages: string[], line: string): string;
+//! function answerText(word: AnswerWord, messages: string[], line: string): string;
 //! ```
 
 /// What:
+/// What the shell should do with the line behind the messages.
+/// Why:
+/// There is nothing in between:
+/// whatever the person was asked has been answered by now.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AnswerWord {
+    /// Run it.
+    Run,
+    /// Put it at the prompt and wait.
+    Edit,
+    /// Forget what was typed.
+    Drop,
+}
+
+/// What:
 /// Builds the whole answer:
-/// `run 1` or `hold 1`,
+/// a word such as `run`,
+/// the number 1,
 /// one message line here,
 /// then the line to use,
 /// each ended by a newline.
@@ -25,10 +41,10 @@
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const lines = messages.flatMap((message) => message.split('\n'));
-/// return [`${hold ? 'hold' : 'run'} ${lines.length}`, ...lines, line, ''].join('\n');
+/// return [`${word} ${lines.length}`, ...lines, line, ''].join('\n');
 /// ```
 pub fn answer_text(
-    hold: bool,
+    word: AnswerWord,
     messages: &[String],
     line: &str,
 ) -> String {
@@ -46,8 +62,12 @@ pub fn answer_text(
         }
     }
     // A hook runs the line as typed when it finds any other word here.
-    let decision: &str = if hold { "hold" } else { "run" };
-    return format!("{decision} {count}\n{body}{line}\n");
+    let word: &str = match word {
+        AnswerWord::Run => "run",
+        AnswerWord::Edit => "edit",
+        AnswerWord::Drop => "drop",
+    };
+    return format!("{word} {count}\n{body}{line}\n");
 }
 
 /// What:
