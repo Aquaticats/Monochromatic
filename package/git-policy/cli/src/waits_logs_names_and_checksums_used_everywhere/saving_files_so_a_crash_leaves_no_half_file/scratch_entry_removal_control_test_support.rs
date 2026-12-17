@@ -1,12 +1,15 @@
 //! What:
 //!  The instant before a removal's thread starts deleting,
 //!  which a control fills with whatever the finding needs:
-//!  a claim taken in that instant, or a writer that goes on after the caller stopped waiting.
+//!  a claim taken in that instant,
+//!  or a writer that goes on after the caller stopped waiting.
 //! Why:
 //!  `remove_within_keeping` asks for its removal on a thread and stops waiting at the ceiling,
 //!  so a control of what happens to the tree afterwards has to hold that thread at one known point:
-//!  this seam holds it before the first entry is deleted, until the control releases it.
-//!  A seam of the test build only, so no release executable carries it.
+//!  this seam holds it before the first entry is deleted,
+//!  until the control releases it.
+//!  A seam of the test build only,
+//!  so no release executable carries it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,7 +31,8 @@ use std::time::Duration;
 /// Whether the next removal waits before it deletes.
 static HELD: AtomicBool = AtomicBool::new(false);
 
-/// The release of the removal that is waiting, once one is.
+/// The release of the removal that is waiting,
+/// once one is.
 static WAITING: Mutex<Option<Receiver<()>>> = Mutex::new(None);
 
 /// How long the waiting removal waits when a control never releases it,
@@ -56,9 +60,11 @@ pub(crate) fn hold_the_next_removal_for_a_control() -> Sender<()> {
 }
 
 /// What:
-///  Waits where a control holds this removal, and returns at once when none does.
+///  Waits where a control holds this removal,
+///  and returns at once when none does.
 /// Why:
-///  It is called by the removal's own thread, before the first entry goes.
+///  It is called by the removal's own thread,
+///  before the first entry goes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

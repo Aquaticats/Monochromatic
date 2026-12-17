@@ -476,6 +476,48 @@ await describe({
             expect(diagnostics,).toEqual([],);
           },
         },),
+        it({
+          name: 'indentation valid fixture leaves its demonstrated try and do blocks reachable',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'eslint(',
+              configFlag: '--config',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: resolveFixtureTarget({
+                fixtureSourceRoot: FIXTURES,
+                fixturePath: 'valid/indentation.ts',
+              },),
+              requireEmptyStderr: true,
+            },);
+            expect(diagnostics.filter(function isUnreachable(diagnostic,): boolean {
+              return diagnostic.code === 'eslint(no-unreachable)';
+            },).map(function describeDiagnostic(diagnostic,) {
+              return {
+                file: diagnostic.filename,
+                code: diagnostic.code,
+              };
+            },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'every valid fixture file produces no stylistic diagnostics except its documented siblings',
+          fn: async () => {
+            const diagnostics = await lint('valid',);
+            const unexpected = diagnostics
+              .filter(function isOutsideDocumentedSiblingReport(diagnostic,): boolean {
+                if (!diagnostic.filename.endsWith('valid/invocation-depth-per-line.ts',))
+                  return true;
+                return diagnostic.code === 'stylistic(invocation-depth-per-line)';
+              },)
+              .map(function describeDiagnostic(diagnostic,) {
+                return {
+                  file: diagnostic.filename,
+                  code: diagnostic.code,
+                };
+              },);
+            expect(unexpected,).toEqual([],);
+          },
+        },),
       ],
     },),
 

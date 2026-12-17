@@ -153,6 +153,11 @@ A configuration is an ordered JSONC array of blocks with `files`,
 and `rules`.
 Every block whose patterns select a file contributes its rule settings,
 merged in order.
+An `ignores`-only block excludes matching files from linting entirely.
+A pattern naming a directory subtree (`dir/`,
+`dir/**` or `**`) also keeps the walk from entering that directory,
+so a configuration file placed beneath an ignored directory is not read.
+The configuration nearest each walk root decides which directories that walk prunes.
 
 The merge is handwritten for ordered JSONC rule settings.
 Records merge by decoded key,

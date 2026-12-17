@@ -5,7 +5,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  deleteLinkVerified,
   teardownKeepingTunnelOnFailure,
   type TeardownSteps,
 } from '../dist/final/node/tunnel-teardown.mjs';
@@ -429,25 +428,6 @@ await describe({
         expect(script,).toContain('forward counter drop\n',);
         expect(script.endsWith('\n',),).toBe(true,);
         expect(trafficBlockTable({ interfaceName: 'wgtest', },),).not.toBe('wg-quicker-kill-wgtest',);
-      },
-    },),
-  ],
-},);
-
-await describe({
-  name: deleteLinkVerified.name,
-  children: [
-    it({
-      name: 'resolves for an interface that does not exist and rejects, naming the interface, for one that is still there after the delete: the loopback cannot be deleted',
-      fn: async () => {
-        await deleteLinkVerified({ config: configWith({ interfaceName: 'wgtest-no-such-link', },), },);
-        /**
-         What the delete of the loopback led to.
-         */
-        const refusal = await thrownBy({
-          call: () => deleteLinkVerified({ config: configWith({ interfaceName: 'lo', },), },),
-        },);
-        expect(String(refusal,),).toContain('the interface lo still exists after `ip link delete`',);
       },
     },),
   ],

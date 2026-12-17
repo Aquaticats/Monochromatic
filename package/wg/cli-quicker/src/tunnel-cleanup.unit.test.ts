@@ -21,6 +21,11 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { cleanup, } from '../dist/final/node/tunnel-cleanup.mjs';
 import type { WireguardConfig, } from '../dist/final/node/config.mjs';
 import { bypassStatePath, } from '../dist/final/node/tunnel-bypass-path.mjs';
+import {
+  FLOCK_STAND_IN_SOURCE,
+  standInProgram,
+  writeStandInProgram,
+} from './fixture.stand-in-programs.ts';
 
 /**
  Interface name this file's fixtures use.
@@ -32,7 +37,7 @@ const INTERFACE = 'wgcleanupfix';
  It reports the link absent, answers a delete of something that is not there with the
  diagnostic `ip` itself prints, and succeeds at everything else.
  */
-const ABSENT_LINK_PROGRAM = `#!/usr/bin/env node
+const ABSENT_LINK_PROGRAM = `#!${process.execPath}
 const words = process.argv.slice(2);
 if (words.includes('link') && words.includes('show'))
   process.exit(1);
@@ -46,7 +51,7 @@ process.exit(0);
 /**
  Text of a program standing in for a tool that succeeds.
  */
-const SUCCEEDING_PROGRAM = '#!/usr/bin/env node\nprocess.exit(0,);\n';
+const SUCCEEDING_PROGRAM = `#!${process.execPath}\nprocess.exit(0,);\n`;
 
 /**
  Builds a config for one interface.
@@ -161,6 +166,7 @@ await describe({
         await mkdir(join(scratch, 'run',),);
         await Promise.all(
           ([
+            ['flock', standInProgram({ source: FLOCK_STAND_IN_SOURCE, },),],
             ['ip', ABSENT_LINK_PROGRAM,],
             ['nft', SUCCEEDING_PROGRAM,],
             ['systemd-cat', SUCCEEDING_PROGRAM,],
@@ -175,7 +181,7 @@ await describe({
          The search path the cleanup and the programs it runs see.
          */
         const previousPath = process.env.PATH;
-        process.env.PATH = `${bin}:${previousPath ?? ''}`;
+        process.env.PATH = bin;
         await using restore = {
           async [Symbol.asyncDispose](): Promise<void> {
             if (previousPath === undefined)
@@ -211,7 +217,7 @@ await describe({
             const path = join(bin, name,);
             await writeFile(
               path,
-              `#!/usr/bin/env node
+              `#!${process.execPath}
 const fs = require('node:fs');
 const words = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(calls,)}, ${JSON.stringify(`${name} `,)} + words.join(' ') + '\\n',);
@@ -229,11 +235,12 @@ process.exit(0);
             await chmod(path, 0o700,);
           }),
         );
+        await writeStandInProgram({ directory: bin, name: 'flock', source: FLOCK_STAND_IN_SOURCE, },);
         /**
          The search path the cleanup and the programs it runs see.
          */
         const previousPath = process.env.PATH;
-        process.env.PATH = `${bin}:${previousPath ?? ''}`;
+        process.env.PATH = bin;
         await using restore = {
           async [Symbol.asyncDispose](): Promise<void> {
             if (previousPath === undefined)

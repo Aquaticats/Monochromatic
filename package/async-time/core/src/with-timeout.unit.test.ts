@@ -10,7 +10,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { withTimeout, } from '../dist/final/neutral/index.mjs';
+import {
+  TimeoutError,
+  withTimeout,
+} from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: withTimeout.name,
@@ -37,7 +40,7 @@ await describe({
     },),
 
     it({
-      name: 'rejects with descriptive message on timeout',
+      name: 'rejects with a TimeoutError carrying ms, label and descriptive message on timeout',
       fn: async () => {
         const DELAY = 300;
         const TIMEOUT = 10;
@@ -50,11 +53,36 @@ await describe({
           label: 'timeout-label',
         },);
 
+        await expect(rejection,).rejects.toBeInstanceOf(TimeoutError,);
         await expect(rejection,).rejects.toBeInstanceOf(Error,);
+        await expect(rejection,).rejects.toHaveProperty('ms', TIMEOUT,);
+        await expect(rejection,).rejects.toHaveProperty('label', 'timeout-label',);
         await expect(rejection,).rejects.toHaveProperty(
           'message',
           `Timed out after ${String(TIMEOUT,)}ms: timeout-label`,
         );
+      },
+    },),
+
+    it({
+      name: 'propagates the promise\'s own rejection unchanged',
+      fn: async () => {
+        const failure = new Error('real failure',);
+
+        let caught: unknown;
+        try {
+          await withTimeout({
+            promise: Promise.reject(failure,),
+            ms: 100,
+            label: 'fast failure',
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+
+        expect(caught,).toBe(failure,);
+        expect(caught,).not.toBeInstanceOf(TimeoutError,);
       },
     },),
   ],

@@ -10,6 +10,14 @@
       ".out-of-scope/",
       // The fuzz seeds break rules on purpose, so the fuzzer can test the linter on them (owner approval 2026-11-07).
       "package/linter/monochromatic-lint.fuzz/seed/",
+      // Local tool state that holds no linted source and is not Git-ignored (issue 1862).
+      ".idea/",
+      ".cargo/",
+      ".factory/",
+      ".fallow/",
+      ".mise/",
+      ".rumdl_cache/",
+      ".serena/",
     ],
   },
   {

@@ -9,6 +9,8 @@
  @module
  */
 
+import { dirname, } from 'node:path';
+
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import type { CommitSource, } from './commit-source.ts';
 
@@ -74,6 +76,14 @@ export function runCommitScriptOf({
    */
   const dir = posixQuotedWord(repositoryDir,);
   /**
+   Quoted lock file path beside the repository, held with flock while the checkout and command run.
+   */
+  const lockPath = posixQuotedWord(`${repositoryDir}.lock`,);
+  /**
+   Quoted parent folder of the checkout, which exists before the lock file is opened.
+   */
+  const lockDirectory = posixQuotedWord(dirname(repositoryDir,),);
+  /**
    Quoted full commit hash.
    */
   const commit = posixQuotedWord(source.commit,);
@@ -90,6 +100,12 @@ export function runCommitScriptOf({
   },);
   return [
     'set -eu',
+    `mkdir --parents ${lockDirectory}`,
+    `exec 9>${lockPath}`,
+    'if ! flock --nonblock 9; then',
+    `  printf '%s\\n' 'mvm run-commit: another command is running in this checkout; wait for it to finish, or run this command with another --name' >&2`,
+    '  exit 75',
+    'fi',
     `export GIT_ASKPASS=${posixQuotedWord('',)}`,
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',

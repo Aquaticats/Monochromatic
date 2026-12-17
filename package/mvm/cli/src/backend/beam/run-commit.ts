@@ -3,19 +3,20 @@
  commit.
 
  The command streams its own output while it runs and ends with its own exit
- code. A named machine keeps its checkout and ignored build folders across runs;
- a run that names no machine makes an ephemeral one and destroys it when done.
+ code. A machine named with `--name` is created when absent and kept standing;
+ a call without `--name` derives a stable name from the worktree's canonical
+ path, so the same worktree finds its warm machine again and another worktree
+ never does. A per-machine lock keeps two local callers out of one checkout, and
+ the guest script locks it with `flock` as well.
 
  @module
  */
 
 import { spawn as startProcess, } from 'node:child_process';
-import { randomBytes, } from 'node:crypto';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
 import {
   ExecutableNotFoundError,
   isMissingExecutable,
@@ -31,8 +32,9 @@ import {
   validateBeamName,
 } from './config.ts';
 import { beamCreate, } from './create.ts';
-import { beamDestroy, } from './destroy-and-list.ts';
 import { listBeamMachines, } from './machine-presence.ts';
+import { acquireRunCommitLock, } from './run-commit-lock.ts';
+import { worktreeMachineNameOf, } from './run-commit-machine-name.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -40,11 +42,6 @@ import { listBeamMachines, } from './machine-presence.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //region Constants
-
-/**
- Random bytes in an ephemeral machine's name suffix.
- */
-const EPHEMERAL_NAME_RANDOM_BYTES = 4;
 
 /**
  Longest one streaming `beam vm exec` may run before mvm stops it.
@@ -156,7 +153,7 @@ async function streamBeamCommand({
   /**
    Refusal the kernel gave when the command could not start, if it did.
    */
-  const {startError} = state;
+  const { startError, } = state;
   if (startError !== undefined) {
     if (isMissingExecutable(startError,))
       throw new ExecutableNotFoundError({
@@ -203,11 +200,13 @@ async function machineStandsOnBeam({ fullName, }: { readonly fullName: string; }
 
  Refuses before any machine is made when the worktree has uncommitted changes or
  the commit is not pushed. Streams the command's output unchanged and answers its
- exit code. An ephemeral machine is destroyed even when the command fails; a
- machine the caller named is left standing with its checkout and ignored build
- folders.
+ exit code. A machine created by this call is left standing with its checkout
+ and ignored build folders, and no machine is removed when a create's answer is
+ uncertain.
 
- @param name - machine name without mvm's prefix, or omitted for an ephemeral machine
+ @param name - machine name without mvm's prefix, or omitted for the worktree's derived name
+
+ @param prefix - two-letter prefix for the derived name, ignored when `--name` is given
 
  @param vcpus - least virtual CPUs a fresh machine may have
 
@@ -215,9 +214,9 @@ async function machineStandsOnBeam({ fullName, }: { readonly fullName: string; }
 
  @param words - command line words after `--`
 
- @returns the command's exit code and whether the ephemeral machine is confirmed gone
+ @returns the command's exit code and that no ephemeral machine cleanup is pending
 
- @throws Error when the worktree cannot run, the machine cannot be made, the command cannot start, or a teardown failed
+ @throws Error when the worktree cannot run, the machine cannot be made, the command cannot start, the machine is busy with another caller, or a teardown failed
 
  @example
  ```ts
@@ -226,11 +225,13 @@ async function machineStandsOnBeam({ fullName, }: { readonly fullName: string; }
  */
 export async function beamRunCommit({
   name,
+  prefix,
   vcpus,
   memoryGiB,
   words,
 }: {
   readonly name?: string;
+  readonly prefix?: string;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly words: readonly string[];
@@ -253,6 +254,14 @@ export async function beamRunCommit({
    */
   const source = await commitSourceOf({ root: process.cwd(), },);
   /**
+   Unprefixed machine name this run uses.
+   */
+  const machineName = name ?? await worktreeMachineNameOf({
+    root: process.cwd(),
+    ...(prefix === undefined ? {} : { prefix, }),
+  },);
+  validateBeamName(machineName,);
+  /**
    Guest script checking out that commit and running the command line.
    */
   const script = runCommitScriptOf({
@@ -260,29 +269,20 @@ export async function beamRunCommit({
     words,
   },);
   /**
-   Whether this run makes an ephemeral machine it must destroy.
-   */
-  const ephemeral = name === undefined;
-  /**
-   Unprefixed machine name this run uses.
-   */
-  const machineName = name
-    ?? `ephemeral-${randomBytes(EPHEMERAL_NAME_RANDOM_BYTES,)
-      .toString('hex',)}`;
-  validateBeamName(machineName,);
-  /**
    Full machine name Beam knows the machine by.
    */
   const fullName = fullBeamNameOf(machineName,);
   /**
+   Local lock held for this machine, so two callers do not write its checkout at once.
+   */
+  await using _machineLock = await acquireRunCommitLock({
+    name: machineName,
+  },);
+  /**
    Whether the named machine already stands.
    */
-  const present = ephemeral ? false : await machineStandsOnBeam({ fullName, },);
-  /**
-   Whether this run made the machine itself, so it destroys what it made.
-   */
-  const madeHere = !present;
-  if (madeHere) {
+  const present = await machineStandsOnBeam({ fullName, },);
+  if (!present) {
     rl.info(`making ${fullName}`,);
     await beamCreate({
       name: machineName,
@@ -294,85 +294,6 @@ export async function beamRunCommit({
     rl.info(`using the standing machine ${fullName}`,);
   }
   /**
-   What this run has to clean up: destroys the ephemeral machine once.
-   */
-  const teardown: {
-    started?: Promise<void>;
-    failure?: unknown;
-  } = {};
-  /**
-   Destroys the ephemeral machine, reporting a failure that leaves it standing.
-   */
-  async function cleanup(): Promise<void> {
-    if ((!ephemeral) || (!madeHere))
-      return;
-    try {
-      await beamDestroy({ word: machineName, },);
-    }
-    catch (error: unknown) {
-      process.stderr
-        .write(`${machineMayStillStandSentence({
-        kind: 'beam',
-        name: machineName,
-      },)}
-`,);
-      teardown.failure = error;
-    }
-  }
-  /**
-   Starts the one teardown, or answers the one already running.
-   */
-  function teardownOnce(): Promise<void> {
-    teardown.started ??= cleanup();
-    return teardown.started;
-  }
-  /**
-   Handler that ends the ephemeral machine then re-raises the signal.
-
-   @param signal - signal that ended the run
-   */
-  function onSignal(signal: NodeJS.Signals,): void {
-    process.removeListener(
-      'SIGINT',
-      onSignal,
-    );
-    process.removeListener(
-      'SIGTERM',
-      onSignal,
-    );
-    void (async function cleanUpThenReraise(): Promise<void> {
-      await teardownOnce();
-      process.kill(
-        process.pid,
-        signal,
-      );
-    })();
-  }
-  process.on(
-    'SIGINT',
-    onSignal,
-  );
-  process.on(
-    'SIGTERM',
-    onSignal,
-  );
-  /**
-   Guard that detaches signal handlers and destroys the ephemeral machine on scope exit.
-   */
-  await using _guard = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      process.removeListener(
-        'SIGINT',
-        onSignal,
-      );
-      process.removeListener(
-        'SIGTERM',
-        onSignal,
-      );
-      await teardownOnce();
-    },
-  };
-  /**
    The command's own exit code.
    */
   const exitCode = await streamBeamCommand({
@@ -383,12 +304,9 @@ export async function beamRunCommit({
       script,
     ],
   },);
-  await teardownOnce();
-  if (teardown.failure !== undefined)
-    rl.info(`the ephemeral machine's destroy failed: ${caughtValueText(teardown.failure,)}`,);
   return {
     exitCode,
-    machineGone: teardown.failure === undefined,
+    machineGone: true,
   };
 }
 

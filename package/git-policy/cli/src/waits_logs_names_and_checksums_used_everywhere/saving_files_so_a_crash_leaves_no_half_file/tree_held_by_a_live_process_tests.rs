@@ -2,7 +2,8 @@
 //! and for the question a sweep asks of it:
 //!  a claimed tree answers that a live process holds it until the claim ends,
 //!  a tree that is not there is neither claimed nor held,
-//!  and a claim is the kernel's one exclusive lock, given to no second holder.
+//!  and a claim is the kernel's one exclusive lock,
+//! given to no second holder.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -67,8 +68,10 @@ fn a_tree_that_is_not_there_is_neither_claimed_nor_held() {
 ///  A claim a descriptor already holds is not given to a second one,
 ///  and both the second claim and the sweep's question say a live process holds the tree.
 /// Why:
-///  The claim is what a sweep reads, so a second holder must never take it from the first;
-///  the kernel gives one exclusive `flock`, and the question goes through the same call the claim does.
+///  The claim is what a sweep reads,
+///  so a second holder must never take it from the first;
+///  the kernel gives one exclusive `flock`,
+///  and the question goes through the same call the claim does.
 #[test]
 fn a_claim_one_descriptor_holds_is_given_to_no_second() {
     let root: PathBuf = fixture("tree-claim-twice");
@@ -93,12 +96,15 @@ fn a_claim_one_descriptor_holds_is_given_to_no_second() {
 }
 
 /// What:
-///  A tree whose removal has not finished is still the removal's, and no maker may claim it.
+///  A tree whose removal has not finished is still the removal's,
+///  and no maker may claim it.
 /// Why:
 ///  `remove_within_keeping` stops waiting at its ceiling while its thread goes on deleting the tree,
 ///  so a claim released at the ceiling would let a commit build in a tree that is being emptied under it
-///  (`remove_as_a_sweep`, `scratch_entry_removal.rs`).
-///  The claim lives as long as the thread that deletes, not as long as the wait for it.
+///  (`remove_as_a_sweep`,
+///  `scratch_entry_removal.rs`).
+///  The claim lives as long as the thread that deletes,
+///  not as long as the wait for it.
 #[test]
 fn a_tree_whose_removal_has_not_finished_is_still_claimed() {
     let root: PathBuf = fixture("tree-claim-unfinished-removal");
@@ -150,13 +156,16 @@ fn a_tree_whose_removal_has_not_finished_is_still_claimed() {
 }
 
 /// What:
-///  The claim is asked on a thread with a ceiling, so a file system that never answers cannot hold the caller.
+///  The claim is asked on a thread with a ceiling,
+///  so a file system that never answers cannot hold the caller.
 /// Why:
 ///  `open` and `flock` of a tree are synchronous kernel calls,
 ///  and a directory on a mount whose server stopped answering never returns them;
 ///  `O_NONBLOCK` and `LOCK_NB` limit neither.
-///  The package draws that line once, in `work_awaited_within_a_ceiling.rs`,
-///  and the claim goes through it: a system that refuses the thread takes no claim and says the volume cannot be asked.
+///  The package draws that line once,
+///  in `work_awaited_within_a_ceiling.rs`,
+///  and the claim goes through it:
+///  a system that refuses the thread takes no claim and says the volume cannot be asked.
 #[test]
 fn the_claim_is_asked_within_a_ceiling() {
     let root: PathBuf = fixture("tree-claim-within-a-ceiling");

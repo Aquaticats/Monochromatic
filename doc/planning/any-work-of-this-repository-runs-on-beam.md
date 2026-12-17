@@ -19,12 +19,12 @@ and the machine listings the run ended with.
 What is open:
 the owner's decision on the recommended shape,
 named result files,
-shared-machine locking,
+pruning persistent worktree machines when their worktrees disappear,
 and the remaining toolchain preparation for Android and ZFS/Btrfs guests.
 
 ## What the command does
 
-`mvm --backend beam run-commit [--name NAME] [--vcpus N] [--memory GIB] -- COMMAND...`
+`mvm --backend beam run-commit [--name NAME] [--prefix LETTERS] [--vcpus N] [--memory GIB] -- COMMAND...`
 lives in `package/mvm/cli/src/backend/beam/`.
 It reads the worktree's `HEAD`,
 its configured remote and the anonymous URL
@@ -41,9 +41,22 @@ The command streams the guest command's output unchanged and exits with its
 status;
 its own progress goes to standard error.
 It brings back no named files.
-An unnamed run makes an ephemeral machine and destroys it;
-a named run creates
-the machine only when its listing lacks it and leaves it standing.
+A run without `--name` derives its machine name from the canonical path of its
+worktree as a twelve-character hash under `wt-` or the two-letter `--prefix`:
+the same worktree finds its warm machine again and another worktree never does,
+and the name shows no account or folder path.
+A run with `--name` uses that name;
+either way a machine is created only when
+its listing lacks it and is left standing.
+A failed,
+interrupted or unreadable create removes no machine because it cannot
+know whether a machine of that name is its own;
+its message names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
+A second local caller on one machine is refused before it writes the checkout,
+with a message saying to wait or use another `--name`;
+the guest script also holds `flock` on the checkout,
+and a caller killed in the
+middle leaves only a lock the next caller clears when the old owner is gone.
 
 ## Which work runs there
 
@@ -222,35 +235,51 @@ anonymous checkout.
 
 ## Many callers at once
 
-Two simultaneous ephemeral calls with different names both succeeded,
-each on its own machine,
-in about 49 s each including a 5 s sleep and a fresh
-checkout;
-Beam accepted both 4 vCPU machines and no account limit was hit.
-Two simultaneous calls with the same name raced before either machine was
-listed:
-one made the machine,
-the other got Beam's `name already exists`
-refusal,
-and the existing removal path then removed the first caller's machine;
-both calls exited 1 (`Deadline Exceeded` and process-manager unavailable).
-Two simultaneous commands on one standing named machine raced on the shared
-checkout:
-one failed with `fatal: Unable to create .git/index.lock: File
-exists`,
-exit 128,
-while the other ran.
-Recommendation:
-one machine per worktree,
-named from the worktree and round
-prefix,
-never one machine shared by two live calls;
-serialise or refuse a
-second live call on one name,
-and do not remove a machine that a name-conflict
-refusal did not create.
-`run-commit` currently leaves both to the caller and
-its name check is not a lock.
+A call without `--name` gets a stable worktree name:
+a hash of the canonical
+worktree path under `wt-` or the two-letter prefix (`--prefix qd` gives
+`qd-` plus twelve hexadecimal characters,
+short enough for Beam's machine-name
+limit and hiding the account and folder).
+Two real calls in one worktree used the same name,
+the first creating it in
+47.007 s and the second reusing the standing machine in 6.028 s;
+a real call from another clean worktree used a different name and created its
+own machine in 37.524 s.
+The derived name is 12 hexadecimal characters rather than the first trial's 32:
+Beam refused a 40-character full name with its 24-character name limit,
+so the name length was shortened until real calls succeeded.
+
+The name-conflict fault measured on 2026-12-16 is fixed:
+a real pair of simultaneous `mvm --backend beam create` calls for one name had
+one succeed in 2.729 s and the other refuse in 1.947 s with `name already
+exists` and the list/destroy commands;
+the listing taken before cleanup still held the successful machine,
+so the refused caller no longer removed another caller's machine.
+The stand-in control `leaves a standing machine alone when a same-name create
+is refused` failed without the fix (`expected undefined not to be undefined`
+for the standing machine) and passes with it.
+
+Two real callers on one standing machine no longer write its checkout at once:
+one caller running a command held the per-machine lock;
+the second was refused
+in 1.463 s with `already running another command` and the message naming wait
+and another `--name`;
+the first finished in 15.439 s and the next call then
+succeeded in 6.415 s.
+After a caller was killed with SIGKILL while holding the lock,
+the next call
+cleared the dead owner's lock and succeeded in 42.334 s (the normal guest
+checkout/reset cost),
+so the lock did not stand in the way for good.
+The guest script also holds `flock --nonblock 9` around the checkout and
+command,
+so a caller on another host is kept out by the kernel lock,
+which is released when the guest process ends.
+The stand-in controls for the local lock and the guest script failed without
+the change (`expected +0 to not equal +0` for the second caller and the script
+without `exec 9>`/`flock`),
+and pass with it.
 
 Beam's own account limit is a plan limit on concurrent vCPUs,
 the total CPU
@@ -325,22 +354,22 @@ rather than guessing one.
 
 ## Steps from here to the whole, smallest first
 
-1. Give `run-commit` a per-worktree machine name or prefix and a refusal or lock
-   for a live second caller,
-   and stop a name-conflict refusal from deleting
-   another caller's machine.
-2. Add named result files through one binary transport (a Beam volume,
+1. Add named result files through one binary transport (a Beam volume,
    a raw stream,
    or a file upload/download API) rather than base64 over exec;
    a 1 MB pull cost 11.684 s and a 100 MB pull 22.667 s here,
    while a 1 MB push
    cost 7.143 s and a 100 MB push 162.312 s.
+2. Decide how persistent worktree machines are pruned when their worktree
+   disappears,
+   and make the second caller's message name the machine a person
+   can inspect or remove.
 3. Build prepared machine images or volumes once per toolchain (Node/pnpm,
    Rust/nextest,
    podman,
    browser,
    Android SDK/NDK) and restore from them,
-   so a fresh ephemeral run does not repeat the 21 s,
+   so a first run does not repeat the 21 s,
    156 s and longer setup steps.
 4. Choose the machine kind per task from a measured capability table,
    keeping the VM as the default and the sandbox only for independently verified jobs.

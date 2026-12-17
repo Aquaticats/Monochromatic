@@ -28,7 +28,10 @@ use crate::{
         LayoutOutcome,
         run_layout_step,
     },
-    path_inputs::collect_inputs,
+    path_inputs::{
+        collect_inputs,
+        walk_roots,
+    },
     run_file::FileOutcome,
     run_finish::{
         PROGRAM,
@@ -137,11 +140,18 @@ fn run_paths(
         // Ignore files resolve against the invocation directory, not the process's own.
         ignore_paths.push(cwd.join(path));
     }
+    let excluded_directories = match store.walk_exclusions(
+        walk_roots(options.paths.as_slice(), cwd).as_slice(),
+    ) {
+        Ok(value) => value,
+        Err(error) => return Err(SetupError::from_display(&error)),
+    };
     let discovery: DiscoveryOptions = DiscoveryOptions {
         cwd: cwd.to_path_buf(),
         no_ignore: options.no_ignore,
         ignore_patterns: options.ignore_patterns.clone(),
         ignore_paths,
+        excluded_directories,
     };
     let files: Vec<PathBuf> = match collect_inputs(
         options.paths.as_slice(),

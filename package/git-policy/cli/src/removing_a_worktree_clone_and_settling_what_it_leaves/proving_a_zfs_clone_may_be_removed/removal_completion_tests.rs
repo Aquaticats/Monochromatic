@@ -1763,7 +1763,6 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
     assert!(device.sent.borrow().is_empty() && head.sent.borrow().is_empty());
 }
 
-
 /// A scan file that names a following copy does not keep the worktree recorded as held when
 /// the fresh scan after the unmount sees no holder.
 #[test]

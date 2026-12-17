@@ -55,6 +55,8 @@ import { sha256, } from '../lib/cache-hash.ts';
 
 import {
   insertHash,
+  isFingerprintedName,
+  isZstdFingerprintedName,
   sha256Buffer,
 } from './fingerprint-naming.ts';
 import { isLeafExcluded, } from './postprocess-excludes.ts';
@@ -69,20 +71,6 @@ const l = tagged({
   tag: 'postprocess',
   l: logger,
 },);
-
-/* oxlint-disable no-restricted-syntax/no-regex -- fingerprinted-filename anchored suffix matchers; the input is a basename (bounded by filesystem name length) and both patterns anchor at `$`. `{10}` is a constant repetition count and `[^.]+` is linear with no nesting; no backtracking risk. */
-/**
- Regex matching a previously fingerprinted filename.
- Matches `name.{10 hex chars}.ext` patterns.
- */
-const STALE_HASH_PATTERN = /\.[0-9a-f]{10}\.[^.]+$/u;
-
-/**
- Regex matching a previously fingerprinted filename with zstd compression.
- Matches `name.{10 hex chars}.ext.zst` patterns.
- */
-const STALE_HASH_ZST_PATTERN = /\.[0-9a-f]{10}\.[^.]+\.zst$/u;
-/* oxlint-enable no-restricted-syntax/no-regex */
 
 /**
  Sentinel returned by {@link fingerprintCss} when no `styles.css` exists to
@@ -470,9 +458,8 @@ const staleFiles = fullScan
    Basename used for the stale-fingerprint pattern check, regardless of subdirectory depth.
    */
     const name = basename(filePath,);
-    return STALE_HASH_PATTERN.test(name,)
-      || STALE_HASH_ZST_PATTERN
-        .test(name,);
+    return isFingerprintedName({ name, },)
+      || isZstdFingerprintedName({ name, },);
   },);
 
 await cleanStaleFingerprints({ staleFiles, },);
@@ -487,9 +474,8 @@ const leafAssetFiles = fullScan
    Basename used for the stale-fingerprint pattern check independent of the full path.
    */
     const name = basename(filePath,);
-    if (STALE_HASH_PATTERN.test(name,)
-      || STALE_HASH_ZST_PATTERN
-        .test(name,))
+    if (isFingerprintedName({ name, },)
+      || isZstdFingerprintedName({ name, },))
       return false;
     return !isLeafExcluded(filePath,);
   },);

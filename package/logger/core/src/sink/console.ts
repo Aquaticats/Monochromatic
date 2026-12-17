@@ -52,7 +52,7 @@ const SILENT_LEVELS: ReadonlySet<string> = new Set([
  detectVerbose(); // true
  ```
  */
-function detectVerbose(): boolean {
+export function detectVerbose(): boolean {
   try {
     if (((typeof process) !== 'undefined') && (process.env
       .MONOCHROMATIC_VERBOSE
@@ -118,7 +118,7 @@ function detectVerbose(): boolean {
  isWarnSuppressed(); // true
  ```
  */
-function isWarnSuppressed(): boolean {
+export function isWarnSuppressed(): boolean {
   try {
     return ((typeof process) !== 'undefined') && (process.env
       .MONOCHROMATIC_WARN
@@ -210,7 +210,7 @@ const LEVEL_TO_CONSOLE_METHOD: Record<Level,
  // => '[info] [1970-01-01T00:00:00.000Z] hi'
  ```
  */
-function formatRecord(record: LogRecord,): string {
+export function formatRecord(record: LogRecord,): string {
   return `[${record.level}] [${
     new Date(record.timestamp,)
       .toISOString()
@@ -230,7 +230,7 @@ function formatRecord(record: LogRecord,): string {
  // => true in Node.js and Bun processes
  ```
  */
-function hasProcessStderr(): boolean {
+export function hasProcessStderr(): boolean {
   try {
     if ((typeof process) === 'undefined')
       return false;
@@ -263,7 +263,7 @@ function hasProcessStderr(): boolean {
  // => true when process.stderr.write is available
  ```
  */
-function writeRunToProcessStderr(text: string,): boolean {
+export function writeRunToProcessStderr(text: string,): boolean {
   try {
     if (!hasProcessStderr())
       return false;

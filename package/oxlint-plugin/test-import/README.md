@@ -139,6 +139,14 @@ export default defineConfig({
 });
 ```
 
+## Fixture expectations
+
+Each fixture import under `package/test-fixture/oxlint-test-import/case` carries a
+`// expect:` marker naming either `allowed` or `test-import(require-eventual-artifact)`.
+`src/oxlint-test-import.unit.test.ts` derives its expected `(code, line, specifier)`
+set from those markers and compares it with a real oxlint run,
+so adding an import without stating its verdict fails the test.
+
 ## Design record
 
 `doc/planning/oxlint-test-import-eventual-artifact.md` holds the decisions behind this rule,

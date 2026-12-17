@@ -28,6 +28,7 @@ export const base: OxlintConfig = {
   },
 
   options: {
+    // Warning-level findings fail lint too: warn changes presentation, not exit status.
     denyWarnings: true,
     reportUnusedDisableDirectives: 'warn',
     typeAware: true,
@@ -73,8 +74,32 @@ export const base: OxlintConfig = {
     '**/logs',
     '**/coverage',
     '**/bak',
-    '**/*.js',
-    '**/*.cjs',
+    // Handwritten JavaScript and CommonJS are linted by path, never excluded by
+    // extension. These path-scoped exclusions cover files whose runtime or role
+    // puts them outside the Oxlint ruleset.
+    // Compatibility shims and stubs are minimal CommonJS adapters for third-party packages.
+    '**/pnpm-override/shim-*/**/*.cjs',
+    '**/pnpm-override/stub-*/**/*.cjs',
+    // DeepSeek Harness plugin entry points are JSDoc-typed JavaScript loaded by the harness.
+    '**/dsh-plugin/cost-dismissal/*.js',
+    '**/dsh-plugin/cost-dismissal/*.cjs',
+    // The IDE confinement probe is CommonJS loaded by require inside a confined process tree.
+    '**/ide/app/bin/*.cjs',
+    // KWin runs this script in its Plasma JavaScript runtime with KWin globals
+    // (workspace, callDBus, registerShortcut) and no TypeScript project; the
+    // daemon half in src/ is linted. See package/kwin/key-helper/README.md.
+    '**/kwin/key-helper/kwin-script/contents/code/main.js',
+    // The music player design pages load these browser scripts directly;
+    // support.js is generated and vendor/ holds third-party minified bundles.
+    '**/music-player/design/support.js',
+    '**/music-player/design/candidates/support.js',
+    '**/music-player/design/candidates/artists.js',
+    '**/music-player/design/candidates/buckets.js',
+    '**/music-player/design/vendor/**',
+    // CloudFront Functions and the Fastly Compute app run in their provider
+    // JavaScript runtimes, with runtime globals and no TypeScript project.
+    '**/ssg/aquati.cat/cloudfront/*.js',
+    '**/ssg/aquati.cat/fastly-serve/**/*.js',
     '**/deprecated.*',
     '**/deprecated/**',
     // Paused and deprecated package trees are out of the lint/format scope; one
@@ -95,7 +120,7 @@ export const base: OxlintConfig = {
     '**/teto-generated/**',
     '**/sudoku-puzzles*',
     '**/perf-expected-output*',
-    '**/*.astro',
+    // Astro files are linted through the astro override in overrides.ts; do not add `**/*.astro` here.
     '**/i18n/i18n-types.ts',
     '**/i18n/i18n-util.ts',
     '**/i18n/i18n-util.sync.ts',

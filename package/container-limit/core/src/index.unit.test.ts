@@ -1,11 +1,20 @@
 import { execFileSync, } from 'node:child_process';
-import { join, } from 'node:path';
+import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   CFS_PERIOD_MICROSECONDS,
@@ -26,6 +35,23 @@ const fixtureLimits = {
   pidsLimit: 64,
 };
 
+/**
+ Made-up rootful cgroup hierarchy where the kernel exposes `io.weight`.
+ */
+await using weightFixture = await mkdtempDisposable(join(scratchRoot(), 'shared-container-limits-',),);
+await Promise.all(Object.entries({
+  'cgroup.controllers': 'cpuset cpu io memory pids\n',
+  'cgroup.subtree_control': 'cpuset cpu io memory pids\n',
+  'io.cost.model': '',
+},).map(async function writeFixture([relative, content,],) {
+  /**
+   Path of one fixture file.
+   */
+  const destination = join(weightFixture.path, relative,);
+  await mkdir(dirname(destination,), { recursive: true, },);
+  await writeFile(destination, content, 'utf8',);
+},),);
+
 await describe({
   name: 'the shared container limits',
   children: [
@@ -41,7 +67,11 @@ await describe({
         it({
           name: 'sets both block-layer weight files from the one named weight',
           fn: async () => {
-            expect(diskWeightArguments(),).toEqual([
+            expect(diskWeightArguments({
+              environment: {},
+              controlGroupRoot: weightFixture.path,
+              rootful: true,
+            },),).toEqual([
               `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
               `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
             ],);
@@ -70,7 +100,11 @@ await describe({
         it({
           name: 'keeps the weight when the switch is absent',
           fn: async () => {
-            expect(diskWeightArguments({ environment: {}, },),).toEqual([
+            expect(diskWeightArguments({
+              environment: {},
+              controlGroupRoot: weightFixture.path,
+              rootful: true,
+            },),).toEqual([
               `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
               `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
             ],);

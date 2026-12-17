@@ -26,7 +26,10 @@ so not an independent review).
 The owner confirmed it at 2026-12-16T20:48:12-05:00:
 "Yes,
 build it (Recommended)".
-Nothing is built yet.
+The program and the hooks for bash,
+zsh and fish are built on the branch `feat/before-enter-cli-the-hooks`.
+A gate review,
+the merge and the first release are still open.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
@@ -473,9 +476,12 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 - `before-enter init bash|zsh|fish` prints the hook for the shell's start file.
 - `before-enter check --shell=<shell>` is what the hook runs:
   the text on standard input,
-  and on standard output one line saying `run` or `hold`,
+  and on standard output one line with `run` or `hold` and how many lines of messages follow,
+  then the messages,
   then the line to use.
-  Warnings go to standard error.
+  The messages are part of the answer because zsh and fish draw over anything
+  that is printed while their line editor is active,
+  so only the hook can show them in the right place.
   Any exit code but 0 means the line runs as typed.
 - `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
   their joined patterns,
