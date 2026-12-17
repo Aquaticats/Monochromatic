@@ -20,6 +20,8 @@ import spawn from 'nano-spawn';
 
 import { scratchParent, } from '../scratch-parent.ts';
 
+//region Recipe paths
+
 /**
  Containerfile path relative to the repository root.
  */
@@ -29,6 +31,10 @@ export const RUNTIME_IMAGE_CONTAINERFILE = 'package/mutation-test/cli/runtime/Co
  Build-context ignore file path relative to the repository root.
  */
 export const RUNTIME_IMAGE_CONTAINER_IGNOREFILE = 'package/mutation-test/cli/runtime/containerignore';
+
+//endregion Recipe paths
+
+//region Exclude patterns
 
 /**
  Converts one `containerignore` pattern into the equivalent rsync exclude.
@@ -80,6 +86,10 @@ export async function rsyncExcludes(ignorefilePath: string,): Promise<readonly s
       return rsyncExcludeFromIgnorefile(pattern,);
     },);
 }
+
+//endregion Exclude patterns
+
+//region Build context
 
 /**
  Copies the checkout into a disposable build-context folder.
@@ -149,3 +159,5 @@ export async function createRuntimeImageContext({
   }
   return context;
 }
+
+//endregion Build context
