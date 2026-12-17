@@ -4,7 +4,13 @@
 // Why: a window not yet drawn is one flat color, so a frame counts as drawn when the sampled colors exceed eight.
 // Reading the filtered scanline bytes without undoing the filter counts deltas instead of pixels, and a flat or nearly
 // flat picture can pass as drawn when its per-row filters vary. Tested in png-sampled-colors.test.ts.
-import { inflateSync } from 'node:zlib';
+import { inflate } from 'node:zlib';
+import { promisify } from 'node:util';
+
+/**
+ The asynchronous inflate function.
+ */
+const inflateAsync = promisify(inflate);
 
 /**
  The columns sampled are every 61st pixel of a row, shifted by the row number.
@@ -144,7 +150,7 @@ function paethPredictor(
 
  @internal
  */
-export function sampledColors(png: Buffer): number {
+export async function sampledColors(png: Buffer): Promise<number> {
   if ((png.length < minimumPngLength) || (!png.subarray(
     0,
     pngSignature.length
@@ -223,7 +229,7 @@ export function sampledColors(png: Buffer): number {
   /**
    The decompressed scanline bytes.
    */
-  const inflated = inflateSync(Buffer.concat(compressed));
+  const inflated = await inflateAsync(Buffer.concat(compressed));
   /**
    The byte length of one unfiltered pixel row.
    */
