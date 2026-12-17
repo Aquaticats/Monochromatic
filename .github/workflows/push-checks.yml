@@ -770,7 +770,8 @@ jobs:
           path: .cache/cargo-shadow
           key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
       - name: Install tmux for the bash-poke terminal suite
-# Ubuntu 24.04's runner image installed-package list (actions/runner-images Ubuntu2404-Readme.md, read 2026-12-17) has no tmux.
+# Ubuntu 26.04's runner image installed-package list (actions/runner-images Ubuntu2604-Readme.md, read 2026-12-17) has no tmux.
+# The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
 # The apt-get update of the earlier prerequisites step already refreshed the package lists in this job.
         if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
         run: sudo apt-get install -y --no-install-recommends tmux

@@ -1226,8 +1226,8 @@ no reviewer from another vendor has read it.
   Then the frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
   The `tsc-filter` check runs the real-`tsc` integration suite as its own step,
-  and the `bash-poke-tui` check installs `tmux` (Ubuntu 24.04's runner image has none)
-  and runs the bash-poke terminal suite as its own step,
+  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
+  list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.
   The Oxlint package check is its own job,
   `oxlint-packages`,
