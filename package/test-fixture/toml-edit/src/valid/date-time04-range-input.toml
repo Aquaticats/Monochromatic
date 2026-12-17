@@ -1,0 +1,7 @@
+[datetime-list]
+first-date = 0000-01-01
+first-local = 0000-01-01T00:00:00
+first-offset = 0000-01-01T00:00:00Z
+last-date = 9999-12-31
+last-local = 9999-12-31T23:59:59
+last-offset = 9999-12-31T23:59:59Z
