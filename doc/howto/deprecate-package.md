@@ -39,10 +39,17 @@ giving users an unambiguous signal.
 ## Mental model
 
 The `package-deprecated/<category>/<name>/` directory mirrors `package/<category>/<name>/`.
-Both globs (`package-deprecated/*/*` and `package/*/*`) appear in
-`pnpm-workspace.yaml` (so workspace dep resolution still works) and in
-`mise.toml#monorepo.config_roots` (so the package's mise tasks are still discoverable
-for a one-time rebuild).
+It is deliberately outside the active workspace:
+`pnpm-workspace.yaml` lists only active package globs,
+and `mise.toml` `[monorepo] config_roots` lists only `package/*/*`,
+with `package-deprecated/` excluded on purpose.
+So a deprecated package is not a pnpm workspace member,
+its mise tasks are not discoverable,
+and it is not reached by the root build,
+lint or test fan-out.
+It stays installable through npm and stays in the repository for reference;
+outside consumers install the published package from npm,
+not through a workspace link.
 The deprecation signal is the directory name plus the npm-registry deprecation marker.
 
 The published bundle is fully self-contained:
@@ -187,29 +194,30 @@ git mv package/<cat>/<name> package-deprecated/<cat>/<name>
 
 The `rm` is so git's rename detection isn't confused by stale node_modules symlinks and dist artifacts.
 
-### 3. Wire the deprecated glob into workspace and task discovery
+### 3. Keep the deprecated package out of workspace and task discovery
 
-`pnpm-workspace.yaml`:
-
-```yaml
-packages:
-- 'package/*/*'
-- 'package-deprecated/*/*'
-```
-
-`mise.toml#monorepo.config_roots`:
+No workspace or task glob edit is needed,
+and adding one would contradict the workspace policy.
+`pnpm-workspace.yaml` and `mise.toml` keep `package-deprecated/` excluded:
 
 ```toml
 [monorepo]
 config_roots = [
   "package/*/*",
-  "package-deprecated/*/*",
 ]
 ```
 
-`mise.toml` is hand-written and committed,
-so the edit above is the whole change;
-nothing regenerates it.
+Do not add the deprecated tree to `pnpm-workspace.yaml` `packages`,
+to `mise.toml` `[monorepo] config_roots`,
+or to any root fan-out task.
+Confirm the exclusion from the repository root:
+
+```sh
+rg -n "package-deprecated" pnpm-workspace.yaml mise.toml
+```
+
+The only matches are comments explaining the exclusion,
+never a `packages` entry or a `config_roots` entry.
 
 ### 4. Mark the package for publish
 
@@ -239,14 +247,23 @@ Prepend a deprecation block before any other content:
 Update the "Configuration" or "Installation" section to document the `npm install` path for outside consumers,
 alongside the original clone-the-monorepo path.
 
-### 6. Install, rebuild, commit
+### 6. Verify the moved bundle, then commit
+
+The bundle built in step 1 moved with the source.
+Because the deprecated tree is not a workspace member and has no mise config root,
+no `pnpm install` or `mise run` task exists under the deprecated tree;
+verify the moved bundle directly:
 
 ```sh
-pnpm install
-mise run //package-deprecated/<cat>/<name>:build
+cd package-deprecated/<cat>/<name>
+head -1 dist/final/node/index.mjs
+grep -oE 'from"[^"]*"' dist/final/node/index.mjs | sort -u
+timeout 3 node dist/final/node/index.mjs </dev/null; echo "exit=$?"
 ```
 
-Verify the bundle from the new location is identical in shape to the old.
+The first line is the `#!/usr/bin/env node` shebang,
+the imports list only `node:*` (or expected external deps),
+and the smoke test exits cleanly.
 Commit (single cohesive `feat(<pkg>): deprecate to package-deprecated/` commit;
 the cleanups from step 7 below go in a follow-up).
 
@@ -449,7 +466,8 @@ worth flagging if the deprecated package is supposed to stay tiny.
 - [ ] Registry HTTP returns the published version
 - [ ] Registry HTTP returns the deprecation message on the published version
 - [ ] README's DEPRECATED block is present and correct
-- [ ] `mise run //package-deprecated/<cat>/<name>:build` still works
-      from the repo root (regression check on the move + glob updates)
+- [ ] the moved bundle passes the step 6 shebang,
+      import and smoke-test checks
+- [ ] `package-deprecated/` remains excluded from `pnpm-workspace.yaml` and `mise.toml` `config_roots`
 - [ ] Any other workspace packages that depended on this package via
       `workspace:*` were updated or accept the deprecation
