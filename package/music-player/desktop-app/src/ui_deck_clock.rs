@@ -3,6 +3,7 @@
 //! Replace this adapter with the OpenType feature when Slint supports it.
 //! See `doc/troubleshooting/slint-tabular-clock-digits.md`.
 
+/// Slint passes formatted times and receives the glyph string in this type.
 use slint::SharedString;
 
 /// Map a formatted time to the private characters assigned to Inter's `tnum` glyphs.
