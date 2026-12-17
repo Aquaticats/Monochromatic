@@ -30,7 +30,7 @@ test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure', ()
 });
 
 test('a process receiving SIGTERM runs cleanup and exits through the thrown error', async () => {
-  const moduleUrl = pathToFileURL(new URL('./stress-native-signals.ts', import.meta.url).pathname).href;
+  const moduleUrl = pathToFileURL(new URL('stress-native-signals.ts', import.meta.url).pathname).href;
   const child = spawn(process.execPath, ['--input-type=module-typescript', '-e', `const { registerStopHandlers } = await import(${JSON.stringify(moduleUrl)}); registerStopHandlers(() => console.log('CLEANED')); console.log('READY'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '';
   let stderr = '';

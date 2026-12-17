@@ -31,7 +31,7 @@ import {
   withExclusiveLock,
 } from './runtime-publish.ts';
 
-const modulePath = fileURLToPath(new URL('./runtime-publish.ts', import.meta.url));
+const modulePath = fileURLToPath(new URL('runtime-publish.ts', import.meta.url));
 
 // Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.
 const scratchBase = join(import.meta.dirname, '..', 'node_modules', '.monochromatic', 'ide');
