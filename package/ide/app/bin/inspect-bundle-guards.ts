@@ -27,7 +27,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Guard scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 const executable = realpathSync(resolve(process.env
   .usage_file
   || 'dist/monochromatic-ide'));
@@ -40,21 +40,21 @@ const artifact = realpathSync(
     'ide-bundle-guard-'
   )),
 );
-console.log('BUNDLE_GUARD_ARTIFACT=' + artifact);
+console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
 
 // Change one byte in the middle of an embedded file's only occurrence in the copy.
 function flipInside(sourceFile: string) { return (copy: string): void => {
   const bytes = readFileSync(copy);
   const needle = readFileSync(sourceFile);
   const at = bytes.indexOf(needle);
-  if (at < 0) throw new Error(sourceFile + ' is not embedded in '
-    + copy);
+  if (at < 0) throw new Error(`${sourceFile  } is not embedded in ${
+     copy}`);
   if (bytes.indexOf(
     needle,
     at + 1
-  ) >= 0) throw new Error(sourceFile + ' occurs twice in '
-    + copy
-    + '; damaging one occurrence would be ambiguous');
+  ) >= 0) throw new Error(`${sourceFile  } occurs twice in ${
+     copy
+     }; damaging one occurrence would be ambiguous`);
   const middle = at + Math.floor(needle.length / 2);
   bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
   writeFileSync(
@@ -172,9 +172,9 @@ const only = process.env
     .usage_only
     .split(',')) : undefined;
 const selected = only ? cases.filter(item => only.has(item.name)) : cases;
-if (only && (selected.length !== only.size)) throw new Error('Unknown guard name in: '
-  + process.env
-    .usage_only);
+if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
+   process.env
+    .usage_only}`);
 
 type CheckRecord = {
   name: string;
@@ -206,20 +206,20 @@ function inspect({
   );
   const output = (run.stdout ?? '') + (run.stderr ?? '');
   writeFileSync(
-    join(artifact, name + '.log'),
+    join(artifact, `${name  }.log`),
     output
   );
   if (run.error) throw run.error;
   const records = output.split('\n')
     .filter(line => line.startsWith('{"name":'))
     .map(line => JSON.parse(line));
-  if (records.length !== checks.length) throw new Error('Expected ' + checks.length
-    + ' check records for '
-    + name
-    + ', saw '
-    + records.length
-    + '; inspect '
-    + artifact);
+  if (records.length !== checks.length) throw new Error(`Expected ${  checks.length
+     } check records for ${
+     name
+     }, saw ${
+     records.length
+     }; inspect ${
+     artifact}`);
   return {
     status: run.status,
     records
@@ -246,12 +246,12 @@ note({
   checks: used,
   accepted: baselinePassed
 });
-if (!baselinePassed) throw new Error('The intact executable does not pass its checks; inspect ' + artifact);
+if (!baselinePassed) throw new Error(`The intact executable does not pass its checks; inspect ${  artifact}`);
 
 for (const item of selected) {
   const copy = join(
     artifact,
-    item.name + '-monochromatic-ide'
+    `${item.name  }-monochromatic-ide`
   );
   copyFileSync(
     executable,
@@ -277,7 +277,7 @@ for (const item of selected) {
         .includes(phrase);
     return {
       check: record.name,
-      expected: phrase === undefined ? 'pass' : 'fail: ' + phrase,
+      expected: phrase === undefined ? 'pass' : `fail: ${  phrase}`,
       passed: record.passed,
       asExpected,
       detail: record.passed ? undefined : String(record.detail)
@@ -295,13 +295,13 @@ for (const item of selected) {
     accepted,
     verdicts
   });
-  if (!accepted) throw new Error('Unexpected result for ' + item.name
-    + '; inspect '
-    + artifact);
+  if (!accepted) throw new Error(`Unexpected result for ${  item.name
+     }; inspect ${
+     artifact}`);
 }
-console.log('Bundle guard controls passed: ' + artifact
-  + ' ('
-  + selected.length
-  + ' of '
-  + cases.length
-  + ' cases)');
+console.log(`Bundle guard controls passed: ${  artifact
+   } (${
+   selected.length
+   } of ${
+   cases.length
+   } cases)`);

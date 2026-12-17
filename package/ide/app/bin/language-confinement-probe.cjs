@@ -43,7 +43,7 @@ function statusField(
   status,
   name
 ) {
-  const label = name + ':';
+  const label = `${name  }:`;
   for (let start = 0; start <= status.length; start++) {
     if ((start > 0) && (!isLineTerminator(status[start - 1]))) continue;
     if (!status.startsWith(

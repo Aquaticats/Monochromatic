@@ -64,20 +64,20 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
-  .isDirectory())) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
+  .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
   cargoHome = realpathSync(process.env
     .usage_cargo);
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
-    .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
+    .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 const profile = process.env
   .usage_profile
@@ -90,8 +90,8 @@ function positive({
   name: string;
   fallback: string
 }): number {
-  const value = Number(process.env['usage_' + name] ?? fallback);
-  if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
+  const value = Number(process.env[`usage_${  name}`] ?? fallback);
+  if ((!Number.isInteger(value)) || (value < 1)) throw new Error(`${name  } must be a positive integer`);
   return value;
 }
 const compare = positive({
@@ -160,9 +160,9 @@ bringWhatTheBuildEmbeds({
   cache,
   profile
 });
-console.log('IDLE_COST_ARTIFACT=' + artifact
-  + ' profile='
-  + profile);
+console.log(`IDLE_COST_ARTIFACT=${  artifact
+   } profile=${
+   profile}`);
 
 // Build the shipped interval first, then the comparison interval from the same copy.
 const policyPath = join(
@@ -174,7 +174,7 @@ const policy = readFileSync(
   'utf8'
 );
 const shipped = safetySweepDeclaration(policy);
-if (!shipped) throw new Error('Cannot find the SAFETY_SWEEP constant in ' + policyPath);
+if (!shipped) throw new Error(`Cannot find the SAFETY_SWEEP constant in ${  policyPath}`);
 if (seconds < (3
   * Math.max(
     shipped.seconds,
@@ -191,11 +191,11 @@ function build(label: string): string {
       '--security-opt',
       'label=disable',
       '--volume',
-      source + ':/work',
+      `${source  }:/work`,
       '--volume',
-      cache + ':/work/target',
+      `${cache  }:/work/target`,
       '--volume',
-      cargoHome + ':/cargo',
+      `${cargoHome  }:/cargo`,
       '--workdir',
       '/work',
       ...containerLimits.environmentArguments,
@@ -214,17 +214,17 @@ function build(label: string): string {
     }
   );
   writeFileSync(
-    join(artifact, 'build-' + label
-      + '.log'),
+    join(artifact, `build-${  label
+       }.log`),
     (result.stdout ?? '') + (result.stderr ?? '')
   );
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error('Build ' + label
-    + ' failed; inspect '
-    + artifact);
+  if (result.status !== 0) throw new Error(`Build ${  label
+     } failed; inspect ${
+     artifact}`);
   const binary = join(
     artifact,
-    'ide-sweep-' + label
+    `ide-sweep-${  label}`
   );
   copyFileSync(
     join(cache, profile, 'monochromatic-ide'),
@@ -240,18 +240,18 @@ type Variant = {
 const shippedText = String(shipped.seconds);
 const shippedVariant: Variant = {
   sweep: shipped.seconds,
-  binary: build(shippedText + 's')
+  binary: build(`${shippedText  }s`)
 };
 const variants: Variant[] = [shippedVariant];
 if (compare !== shippedVariant.sweep) {
   writeFileSync(
     policyPath,
-    policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare
-      + ');')
+    policy.replace(shipped.text, `pub const SAFETY_SWEEP: Duration = Duration::from_secs(${  compare
+       });`)
   );
   variants.push({
     sweep: compare,
-    binary: build(compare + 's')
+    binary: build(`${compare  }s`)
   });
   writeFileSync(
     policyPath,
@@ -267,22 +267,22 @@ function fixture(count: number): {
 } {
   const project = join(
     artifact,
-    'project-' + count
+    `project-${  count}`
   );
   for (let index = 0; index < count; index++) {
     const folder = join(
       project,
-      'folder-'
-        + String(index)
-          .padStart(3, '0')
+      `folder-${
+         String(index)
+          .padStart(3, '0')}`
     );
     mkdirSync(
       folder,
       { recursive: true }
     );
     for (let entry = 0; entry < 8; entry++) writeFileSync(
-      join(folder, 'file-' + entry
-        + '.txt'),
+      join(folder, `file-${  entry
+         }.txt`),
       'idle fixture\n'
     );
   }
@@ -349,8 +349,8 @@ if (runtime) environment.HELIX_RUNTIME = runtime;
 
 function cpuTicks(pid: string): number {
   const stat = readFileSync(
-    '/proc/' + pid
-      + '/stat',
+    `/proc/${  pid
+       }/stat`,
     'utf8'
   );
   const fields = stat.slice(stat.lastIndexOf(')') + 2)
@@ -358,15 +358,15 @@ function cpuTicks(pid: string): number {
   return Number(fields[11]) + Number(fields[12]);
 }
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
-function inotifyWatches(pid: string): number { return readdirSync('/proc/' + pid + '/fd')
+function inotifyWatches(pid: string): number { return readdirSync(`/proc/${  pid  }/fd`)
   .filter(fd => {
-    try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
+    try { return readlinkSync(`/proc/${  pid  }/fd/${  fd}`) === 'anon_inode:inotify'; } catch { return false; }
   })
   .reduce(
   (
     total,
     fd
-  ) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
+  ) => total + inotifyWatchCount({ fdinfo: readFileSync(`/proc/${  pid  }/fdinfo/${  fd}`, 'utf8') }),
   0
   ) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
@@ -375,7 +375,7 @@ type ProcessIo = {
   rchar: number
 }
 function io(pid: string): ProcessIo { return Object.fromEntries(readFileSync(
-  '/proc/' + pid + '/io',
+  `/proc/${  pid  }/io`,
   'utf8'
 )
   .trim()
@@ -399,7 +399,7 @@ function pressure(): Record<string, number> { return [
 ].map(resource => pressureShares({
   resource,
   text: readFileSync(
-    '/proc/pressure/' + resource,
+    `/proc/pressure/${  resource}`,
     'utf8'
   )
 }))
@@ -425,7 +425,7 @@ async function control({
     socket,
     'connect'
   );
-  socket.write(line + '\n');
+  socket.write(`${line  }\n`);
   const [response] = await once(
     socket,
     'data'
@@ -447,10 +447,10 @@ function differences(values: number[]): number[] { return values.slice(1)
     value,
     index
   ) => value - (values[index] ?? value)) }
-function stampOf(line: string): number { return Date.parse(line.slice(
+function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
-) + 'Z') }
+)  }Z`) }
 
 // Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
 // to the tree, then Right expands a collapsed folder and Down moves on. Late listings shift rows under the
@@ -467,11 +467,11 @@ async function expandAll({
   const key = async (name: string): Promise<void> => {
     const response = await control({
       socketPath,
-      line: 'key ' + name
+      line: `key ${  name}`
     });
-    if (!response.startsWith('ok')) throw new Error('Key ' + name
-      + ' was refused: '
-      + response);
+    if (!response.startsWith('ok')) throw new Error(`Key ${  name
+       } was refused: ${
+       response}`);
     await wait(8);
   };
   const watching = () => withoutColourSequences(readFileSync(
@@ -493,11 +493,11 @@ async function expandAll({
     await wait(500);
   }
   if (watching() < (count
-    + 1)) throw new Error('Only ' + watching()
-      + ' of '
-      + (count + 1)
-      + ' folders became watched; inspect '
-      + logPath);
+    + 1)) throw new Error(`Only ${  watching()
+       } of ${
+       count + 1
+       } folders became watched; inspect ${
+       logPath}`);
 }
 
 // Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
@@ -529,18 +529,18 @@ async function session<Value>({
   } = fixture(count);
   const socketPath = join(
     artifact,
-    'control-' + tag
-      + '.sock'
+    `control-${  tag
+       }.sock`
   );
   const livePath = join(
     live,
-    'ide-' + tag
-      + '.log'
+    `ide-${  tag
+       }.log`
   );
   const logPath = join(
     artifact,
-    'ide-' + tag
-      + '.log'
+    `ide-${  tag
+       }.log`
   );
   const log = openSync(
     livePath,
@@ -579,8 +579,8 @@ async function session<Value>({
     const deadline = performance.now() + 120_000;
     let pid: string | undefined;
     while (true) {
-      if (host.exitCode !== null) throw new Error('The compositor exited early; inspect ' + logPath);
-      if (performance.now() > deadline) throw new Error('The IDE did not start watching its root in 120 s; inspect ' + logPath);
+      if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  logPath}`);
+      if (performance.now() > deadline) throw new Error(`The IDE did not start watching its root in 120 s; inspect ${  logPath}`);
       // The compositor also starts helpers, and a child that has not replaced itself yet still carries the
       // compositor's own command line, so only a child whose program is exactly the IDE binary counts.
       pid ??= spawnSync(
@@ -598,7 +598,7 @@ async function session<Value>({
         .find(child => {
           try {
             return readFileSync(
-              '/proc/' + child + '/cmdline',
+              `/proc/${  child  }/cmdline`,
               'utf8'
             ).split('\0')[0] === variant.binary;
           } catch (error) {
@@ -771,13 +771,13 @@ function sample(sweep: number) { return async (
     pressure_before: before.pressure,
     pressure_after: after.pressure,
     ...(silence > (sweep
-      + 1) ? { rejected: 'the IDE logged nothing for ' + round({
+      + 1) ? { rejected: `the IDE logged nothing for ${  round({
         value: silence,
         digits: 1
       })
-        + ' s, longer than one '
-        + sweep
-        + ' s sweep plus 1 s' } : {}),
+         } s, longer than one ${
+         sweep
+         } s sweep plus 1 s` } : {}),
   };
 } }
 
@@ -808,11 +808,11 @@ try {
     for (let run = 1; run <= runs; run++) {
       for (const variant of variants) {
         for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-          const tag = variant.sweep + 's-'
-            + count
-            + '-run'
-            + run
-            + (attempt === 1 ? '' : '-try' + attempt);
+          const tag = `${variant.sweep  }s-${
+             count
+             }-run${
+             run
+             }${attempt === 1 ? '' : '-try' + attempt}`;
           const {
             value,
             forced_close
@@ -840,13 +840,13 @@ try {
     }
     for (const variant of variants) {
       // One further run under strace counts every system call; its CPU time is not comparable and not recorded.
-      const tag = variant.sweep + 's-'
-        + count
-        + '-strace';
+      const tag = `${variant.sweep  }s-${
+         count
+         }-strace`;
       const summaryPath = join(
         artifact,
-        'strace-' + tag
-          + '.txt'
+        `strace-${  tag
+           }.txt`
       );
       const { value: calls } = await session({
         variant,
@@ -858,8 +858,8 @@ try {
             [
               '--follow-forks',
               '--summary-only',
-              '--attach=' + pid,
-              '--output=' + summaryPath
+              `--attach=${  pid}`,
+              `--output=${  summaryPath}`
             ],
             { stdio: 'ignore' }
           );
@@ -906,14 +906,14 @@ try {
         'write',
         'futex',
         'total'
-      ].map(name => name + '=' + (calls[name] ?? 0))
+      ].map(name => `${name  }=${  calls[name] ?? 0}`)
         .join(' ');
-      console.log(JSON.stringify({
+      console.log(`${JSON.stringify({
         sweep_s: variant.sweep,
         folders: count,
         run: 'strace'
-      }) + ' '
-        + shown);
+      })  } ${
+         shown}`);
     }
   }
 } finally {
@@ -946,17 +946,17 @@ for (const count of folderCounts) {
     const kept = all.filter(row => !row.rejected);
     console.log([
       'SUMMARY',
-      'folders=' + count,
-      'sweep=' + variant.sweep
-        + 's',
-      'accepted=' + kept.length,
-      'rejected=' + (all.length - kept.length),
-      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => name + '='
-        + spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]]))))
+      `folders=${  count}`,
+      `sweep=${  variant.sweep
+         }s`,
+      `accepted=${  kept.length}`,
+      `rejected=${  all.length - kept.length}`,
+      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => `${name  }=${
+         spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]])))}`)
     ].join(' '));
   }
 }
-console.log('Idle cost results: ' + join(
+console.log(`Idle cost results: ${  join(
   artifact,
   'results.json'
-));
+)}`);

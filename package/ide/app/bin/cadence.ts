@@ -260,27 +260,27 @@ export function formatCadenceReport({
   readonly cadence: Cadence;
   readonly run: CadenceReportRun
 }): readonly string[] {
-  if (hashes.length === 0) throw new Error('The recording holds no frame; read ' + run.failureLog);
+  if (hashes.length === 0) throw new Error(`The recording holds no frame; read ${  run.failureLog}`);
   return [
-    'scenario ' + run.scenario
-      + ', '
-      + run.profile
-      + ' build, window '
-      + run.size
-      + ', file '
-      + run.sourceFile,
-    'command: ' + run.command
-      + ' -> '
-      + run.commandReply
-      + ' ('
-      + String(run.inputMs)
-      + ' ms)',
-    'record: ' + run.record
-      + '; stop: '
-      + run.recordStop,
+    `scenario ${  run.scenario
+       }, ${
+       run.profile
+       } build, window ${
+       run.size
+       }, file ${
+       run.sourceFile}`,
+    `command: ${  run.command
+       } -> ${
+       run.commandReply
+       } (${
+       String(run.inputMs)
+       } ms)`,
+    `record: ${  run.record
+       }; stop: ${
+       run.recordStop}`,
     ...formatCadence(cadence),
-    'artifact: ' + run.artifact,
-    'CADENCE ' + JSON.stringify({
+    `artifact: ${  run.artifact}`,
+    `CADENCE ${  JSON.stringify({
       scenario: run.scenario,
       profile: run.profile,
       ...cadence,
@@ -288,6 +288,6 @@ export function formatCadenceReport({
       command: run.command,
       inputMs: run.inputMs,
       recordStop: run.recordStop
-    }),
+    })}`,
   ];
 }

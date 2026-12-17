@@ -16,7 +16,7 @@ const notices = [
 test('reads the copyright line of each shipped font notice', () => {
   for (const notice of notices) {
     assert.equal(hasProjectAuthorsCopyrightLine(notice), true);
-    assert.equal(hasProjectAuthorsCopyrightLine('Some title\n\n' + notice + '\n\nSIL OPEN FONT LICENSE\n'), true);
+    assert.equal(hasProjectAuthorsCopyrightLine(`Some title\n\n${  notice  }\n\nSIL OPEN FONT LICENSE\n`), true);
   }
 });
 

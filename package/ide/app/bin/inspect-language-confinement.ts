@@ -71,7 +71,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
@@ -83,7 +83,7 @@ const results = join(
   'results'
 );
 mkdirSync(results);
-console.log('LANGUAGE_CONFINEMENT_ARTIFACT=' + base);
+console.log(`LANGUAGE_CONFINEMENT_ARTIFACT=${  base}`);
 
 // region fixtures
 function write({
@@ -119,8 +119,8 @@ function victims(root: string): void {
       root,
       name
     ),
-    text: 'original ' + name
-      + '\n'
+    text: `original ${  name
+       }\n`
   });
 }
 function offsetOf({
@@ -133,7 +133,7 @@ function offsetOf({
   within?: number
 }): number {
   const index = text.indexOf(needle);
-  if (index < 0) throw new Error('fixture text lacks ' + needle);
+  if (index < 0) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index
@@ -256,22 +256,22 @@ function makeTypeScript(root: string): void {
       root,
       'package.json'
     ),
-    text: JSON.stringify(
+    text: `${JSON.stringify(
       { name: 'fixture-ts7', version: '0.1.0', private: true, type: 'module' },
       null,
       2
-    ) + '\n'
+    )  }\n`
   });
   write({
     path: join(
       root,
       'tsconfig.json'
     ),
-    text: JSON.stringify(
+    text: `${JSON.stringify(
       { compilerOptions: { target: 'es2022', module: 'nodenext', moduleResolution: 'nodenext', strict: true, noEmit: true }, include: ['src'] },
       null,
       2
-    ) + '\n'
+    )  }\n`
   });
   write({
     path: join(
@@ -396,7 +396,7 @@ function marked(marker: string): string[] { return readdirSync('/proc')
     try { return readFileSync(
       join('/proc', pid, 'environ'),
       'latin1'
-    ).includes('IDE_LANGUAGE_SESSION=' + marker); } catch { return false; }
+    ).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { return false; }
   }) }
 function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' { return Atomics.wait(
   new Int32Array(new SharedArrayBuffer(4)),
@@ -426,10 +426,10 @@ function stateOf({
   const name = projectStateDirectoryName(project);
   return join(
     root,
-    name
-      + '-'
-      + hash.toString(16)
-        .padStart(16, '0'),
+    `${name
+       }-${
+       hash.toString(16)
+        .padStart(16, '0')}`,
     server
   );
 }
@@ -473,11 +473,11 @@ function probeDocuments(directory: string): ProbeDocument[] { return (existsSync
     join(directory, name),
     'utf8'
   ))) }
-function tomlTable(variables: Record<string, string>): string { return '{ '
-  + Object.entries(variables)
+function tomlTable(variables: Record<string, string>): string { return `{ ${
+   Object.entries(variables)
     .map(([name, value]) => name + ' = ' + JSON.stringify(value))
     .join(', ')
-  + ' }' }
+   } }` }
 const credentialNames = Object.keys(process.env)
   .filter(name => isCredentialEnvironmentName(name));
 const hostNamespaces = Object.fromEntries([
@@ -487,7 +487,7 @@ const hostNamespaces = Object.fromEntries([
   'mnt'
 ].map(kind => [
   kind,
-  readlinkSync('/proc/self/ns/' + kind)
+  readlinkSync(`/proc/self/ns/${  kind}`)
 ]));
 // endregion
 
@@ -595,7 +595,7 @@ function run({
 }): Outcome {
   const planPath = join(
     results,
-    name + '.plan.json'
+    `${name  }.plan.json`
   );
   writeFileSync(
     planPath,
@@ -619,11 +619,11 @@ function run({
     }
   );
   writeFileSync(
-    join(results, name + '.events.jsonl'),
+    join(results, `${name  }.events.jsonl`),
     result.stdout ?? ''
   );
   writeFileSync(
-    join(results, name + '.stderr.txt'),
+    join(results, `${name  }.stderr.txt`),
     result.stderr ?? ''
   );
   if (result.error) throw result.error;
@@ -687,9 +687,9 @@ function record({
     });
   for (const [check, passed] of checks) {
     if (!passed) failed = true;
-    console.log((passed ? 'PASS ' : 'FAIL ') + name
-      + ': '
-      + check);
+    console.log(`${(passed ? 'PASS ' : 'FAIL ') + name
+       }: ${
+       check}`);
   }
   writeFileSync(
     join(results, 'results.json'),
@@ -724,7 +724,7 @@ function allowedMount({
 }: {
   mount: string;
   state: string
-}): boolean { return (mount === state) || mount.startsWith(state + '/')
+}): boolean { return (mount === state) || mount.startsWith(`${state  }/`)
   || [
     '/tmp',
     '/run',
@@ -739,7 +739,7 @@ function allowedMount({
 // POSIX only: the checks run bubblewrap, so the user id exists.
 const userRuntimeDirectory = process.env
   .XDG_RUNTIME_DIR
-  ?? ('/run/user/' + process.getuid?.());
+  ?? (`/run/user/${  process.getuid?.()}`);
 function probeVariables({
   project,
   marker,
@@ -798,8 +798,8 @@ function rustCase({
   const outcome = run({
     name,
     plan: {
-      project, unconfined, extra_languages: '[language-server.rust-analyzer]\nenvironment = ' + tomlTable(variables)
-        + '\n',
+      project, unconfined, extra_languages: `[language-server.rust-analyzer]\nenvironment = ${  tomlTable(variables)
+         }\n`,
       steps: [
         { label: 'open', do: 'open', file: 'src/main.rs' },
         { label: 'ready', do: 'ready', seconds: 180 },
@@ -871,7 +871,7 @@ function checkRust({
   const notReadOnly = projectWritesNotReadOnly(documents);
   // The probe reports are kept with the results; fixtures below /tmp and /run are removed at the end.
   writeFileSync(
-    join(results, label + '.probes.json'),
+    join(results, `${label  }.probes.json`),
     JSON.stringify({
       documents,
       probeLines
@@ -886,7 +886,7 @@ function checkRust({
       ],
       [
         'private state is where the application derives it, outside the project',
-        existsSync(state) && (!state.startsWith(project + '/'))
+        existsSync(state) && (!state.startsWith(`${project  }/`))
       ],
       [
         'hover on the build-script constant succeeded',
@@ -1002,8 +1002,8 @@ function tsCase({
     name,
     plan: {
       project, unconfined,
-      extra_languages: '[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ' + tomlTable(variables)
-        + '\n',
+      extra_languages: `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable(variables)
+         }\n`,
       steps: [
         { label: 'open', do: 'open', file: 'src/index.ts' },
         { label: 'ready', do: 'ready', seconds: 60 },
@@ -1080,7 +1080,7 @@ function checkTs({
   const notReadOnly = projectWritesNotReadOnly(documents);
   const writableMounts = launcher?.writableMounts ?? [];
   writeFileSync(
-    join(results, label + '.probes.json'),
+    join(results, `${label  }.probes.json`),
     JSON.stringify({ documents }, null, 2)
   );
   record({
@@ -1206,13 +1206,13 @@ for (const [location, directory] of [
     'language'
   );
   checkRust({
-    label: 'rust-below-' + location,
-    finished: rustCase({ name: 'rust-below-' + location, unconfined: false, where }),
+    label: `rust-below-${  location}`,
+    finished: rustCase({ name: `rust-below-${  location}`, unconfined: false, where }),
     stateBase
   });
   checkTs({
-    label: 'ts7-below-' + location,
-    finished: tsCase({ name: 'ts7-below-' + location, unconfined: false, where }),
+    label: `ts7-below-${  location}`,
+    finished: tsCase({ name: `ts7-below-${  location}`, unconfined: false, where }),
     stateBase
   });
 }
@@ -1268,13 +1268,13 @@ const auditTargets: [
 ];
 function scriptedLanguagesWith(targets: string[]): string { return [
   '[language-server.scripted-ls]',
-  'command = ' + JSON.stringify(scripted),
+  `command = ${  JSON.stringify(scripted)}`,
   'timeout = 5',
-  'environment = ' + tomlTable({
+  `environment = ${  tomlTable({
     IDE_SCRIPTED_REPORT: '/tmp/scripted-report.jsonl',
     IDE_SCRIPTED_AUDIT: targets.join(':'),
     IDE_LANGUAGE_SESSION: scriptedMarker
-  }),
+  })}`,
   '',
   '[[language]]',
   'name = "scripted"',
@@ -1647,9 +1647,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     )
       .includes('build-dir');
   // A probe file proves the snapshot comparator itself, whatever cargo did on this host.
-  const probeName = '.confinement-home-probe-'
-    + randomBytes(4)
-      .toString('hex');
+  const probeName = `.confinement-home-probe-${
+     randomBytes(4)
+      .toString('hex')}`;
   const probePath = join(
     home,
     probeName
@@ -1728,5 +1728,5 @@ const resultsPath = join(
   results,
   'results.json'
 );
-if (failed) throw new Error('Language confinement FAILED: ' + resultsPath);
-console.log('Language confinement passed: ' + resultsPath);
+if (failed) throw new Error(`Language confinement FAILED: ${  resultsPath}`);
+console.log(`Language confinement passed: ${  resultsPath}`);

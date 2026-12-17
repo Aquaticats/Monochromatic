@@ -43,7 +43,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
@@ -61,7 +61,7 @@ const results = join(
   'results'
 );
 mkdirSync(results);
-console.log('LANGUAGE_TOOLCHAIN_ARTIFACT=' + base);
+console.log(`LANGUAGE_TOOLCHAIN_ARTIFACT=${  base}`);
 
 function write({
   root,
@@ -95,7 +95,7 @@ function offsetOf({
   within?: number
 }): number {
   const index = text.indexOf(needle);
-  if (index < 0) throw new Error('fixture text lacks ' + needle);
+  if (index < 0) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index
@@ -123,12 +123,12 @@ const programGiven = join(
   '.cache/toolchain-bin',
   names.program
 );
-if (!existsSync(programGiven)) throw new Error('This check needs the installed ' + names.program
-  + ' link at '
-  + programGiven
-  + '; run `mise run '
-  + names.install
-  + '` first');
+if (!existsSync(programGiven)) throw new Error(`This check needs the installed ${  names.program
+   } link at ${
+   programGiven
+   }; run \`mise run ${
+   names.install
+   }\` first`);
 const planText = readFileSync(
   join(repoRoot, names.plan),
   'utf8'
@@ -149,7 +149,7 @@ function answerOf(program: string): {
       cwd: repoRoot
     }
   );
-  if (run.status !== 0) throw new Error('the bin lookup failed: ' + (run.stderr || run.stdout));
+  if (run.status !== 0) throw new Error(`the bin lookup failed: ${  run.stderr || run.stdout}`);
   return JSON.parse(run.stdout);
 }
 const provisioned = answerOf(programGiven)
@@ -161,10 +161,10 @@ const wanted = [
   'bash-language-server'
 ];
 for (const name of wanted) {
-  if (!provisioned[name]) throw new Error('the provisioned toolchain has no ' + name
-    + '; run `mise run '
-    + names.install
-    + '` first; this check never installs anything');
+  if (!provisioned[name]) throw new Error(`the provisioned toolchain has no ${  name
+     }; run \`mise run ${
+     names.install
+     }\` first; this check never installs anything`);
 }
 
 // What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
@@ -184,9 +184,9 @@ const sessionPath = (() => {
   if (found === undefined) throw new Error('Neither the systemd user session nor this process has a PATH');
   return found;
 })();
-console.log('launcher-like PATH entries: '
-  + sessionPath.split(':')
-    .length);
+console.log(`launcher-like PATH entries: ${
+   sessionPath.split(':')
+    .length}`);
 
 const script = [
   '#!/bin/sh',
@@ -233,7 +233,7 @@ function worktree({
   );
   for (const name of tools) {
     const target = provisioned[name];
-    if (target === undefined) throw new Error('the provisioned toolchain has no ' + name);
+    if (target === undefined) throw new Error(`the provisioned toolchain has no ${  name}`);
     symlinkSync(
       target,
       join(root, '.cache/toolchain-bin', name)
@@ -298,10 +298,10 @@ const broken = join(
 );
 worktree({
   root: broken,
-  program: { text: '#!/bin/sh\necho "' + names.program
-    + ': '
-    + names.lock
-    + ' is unreadable" >&2\nexit 1\n' }
+  program: { text: `#!/bin/sh\necho "${  names.program
+     }: ${
+     names.lock
+     } is unreadable" >&2\nexit 1\n` }
 });
 const hung = join(
   base,
@@ -543,7 +543,7 @@ function leftovers() { return readdirSync('/proc')
         'utf8'
       ).split('\0').join(' ').trim();
       const inside = cwd.startsWith(base) || cwd.startsWith(outside);
-      return inside ? [pid + ' ' + cwd + ' ' + command] : [];
+      return inside ? [`${pid  } ${  cwd  } ${  command}`] : [];
     } catch { return []; }
   }) }
 
@@ -600,7 +600,7 @@ function noticeText(events: LookupEvent[]): string { return events.flatMap(event
 for (const item of cases) {
   const planPath = join(
     results,
-    item.name + '.plan.json'
+    `${item.name  }.plan.json`
   );
   writeFileSync(
     planPath,
@@ -624,11 +624,11 @@ for (const item of cases) {
     after: snapshot(item.root)
   });
   writeFileSync(
-    join(results, item.name + '.events.jsonl'),
+    join(results, `${item.name  }.events.jsonl`),
     run.stdout ?? ''
   );
   writeFileSync(
-    join(results, item.name + '.stderr.txt'),
+    join(results, `${item.name  }.stderr.txt`),
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
@@ -723,7 +723,7 @@ for (const item of cases) {
   if (item.name === 'uninstalled-project') {
     checks.push([
       'the notice says the toolchain is not installed and names the install task',
-      notice.includes('mise run ' + names.install)
+      notice.includes(`mise run ${  names.install}`)
     ]);
     checks.push([
       'the server falls back to PATH',
@@ -778,8 +778,8 @@ for (const item of cases) {
       checks: checks.map(([name, passed]) => ({ name, passed }))
     });
   for (const [name, passed] of checks) report({
-    name: item.name + ': '
-      + name,
+    name: `${item.name  }: ${
+       name}`,
     passed
   });
 }
@@ -838,5 +838,5 @@ writeFileSync(
   resultsPath,
   JSON.stringify(summary, null, 2)
 );
-if (failed) throw new Error('Language toolchain inspection FAILED: ' + resultsPath);
-console.log('Language toolchain inspection passed: ' + resultsPath);
+if (failed) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
+console.log(`Language toolchain inspection passed: ${  resultsPath}`);

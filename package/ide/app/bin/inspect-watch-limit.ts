@@ -57,20 +57,20 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
-  .isDirectory())) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
+  .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
   cargoHome = realpathSync(process.env
     .usage_cargo);
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
-    .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
+    .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 function positive({
   name,
@@ -79,8 +79,8 @@ function positive({
   name: string;
   fallback: string
 }): number {
-  const value = Number(process.env['usage_' + name] ?? fallback);
-  if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
+  const value = Number(process.env[`usage_${  name}`] ?? fallback);
+  if ((!Number.isInteger(value)) || (value < 1)) throw new Error(`${name  } must be a positive integer`);
   return value;
 }
 const folders = positive({
@@ -115,7 +115,7 @@ for (const tool of [
     { stdio: 'ignore' }
   )
     .status
-    !== 0) throw new Error('This control needs ' + tool);
+    !== 0) throw new Error(`This control needs ${  tool}`);
 }
 
 const origin = process.cwd();
@@ -151,7 +151,7 @@ bringWhatTheBuildEmbeds({
   cache,
   profile: 'debug'
 });
-console.log('WATCH_LIMIT_ARTIFACT=' + artifact);
+console.log(`WATCH_LIMIT_ARTIFACT=${  artifact}`);
 const built = spawnSync(
   'podman',
   [
@@ -162,11 +162,11 @@ const built = spawnSync(
     '--security-opt',
     'label=disable',
     '--volume',
-    source + ':/work',
+    `${source  }:/work`,
     '--volume',
-    cache + ':/work/target',
+    `${cache  }:/work/target`,
     '--volume',
-    cargoHome + ':/cargo',
+    `${cargoHome  }:/cargo`,
     '--workdir',
     '/work',
     ...containerLimits.environmentArguments,
@@ -190,10 +190,10 @@ writeFileSync(
   (built.stdout ?? '') + (built.stderr ?? '')
 );
 if (built.error) throw built.error;
-if (built.status !== 0) throw new Error('Build failed; inspect ' + join(
+if (built.status !== 0) throw new Error(`Build failed; inspect ${  join(
   artifact,
   'build.log'
-));
+)}`);
 const binary = join(
   artifact,
   'monochromatic-ide'
@@ -211,17 +211,17 @@ const project = join(
 for (let index = 0; index < folders; index++) {
   const folder = join(
     project,
-    'folder-'
-      + String(index)
-        .padStart(3, '0')
+    `folder-${
+       String(index)
+        .padStart(3, '0')}`
   );
   mkdirSync(
     folder,
     { recursive: true }
   );
   for (let entry = 0; entry < 8; entry++) writeFileSync(
-    join(folder, 'file-' + entry
-      + '.txt'),
+    join(folder, `file-${  entry
+       }.txt`),
     'limit fixture\n'
   );
 }
@@ -281,7 +281,7 @@ async function control({
     socket,
     'connect'
   );
-  socket.write(line + '\n');
+  socket.write(`${line  }\n`);
   const [response] = await once(
     socket,
     'data'
@@ -301,11 +301,11 @@ async function key({
 }): Promise<void> {
   const response = await control({
     socketPath,
-    line: 'key ' + name
+    line: `key ${  name}`
   });
-  if (!response.startsWith('ok')) throw new Error('Key ' + name
-    + ' was refused: '
-    + response);
+  if (!response.startsWith('ok')) throw new Error(`Key ${  name
+     } was refused: ${
+     response}`);
   await wait(8);
 }
 const live = mkdtempSync(join(
@@ -324,10 +324,10 @@ function lines(): string[] { return withoutColourSequences(readFileSync(
   .filter(Boolean) }
 function own(): string[] { return lines()
   .filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::')) }
-function stampOf(line: string): number { return Date.parse(line.slice(
+function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
-) + 'Z') }
+)  }Z`) }
 const socketPath = join(
   artifact,
   'control.sock'
@@ -337,8 +337,8 @@ const log = openSync(
   'w'
 );
 // The namespace's root writes the namespace's own limit, then becomes the IDE; the host limit is not touched.
-const inner = 'echo ' + limit
-  + ' > /proc/sys/user/max_inotify_watches && exec "$0" "$@"';
+const inner = `echo ${  limit
+   } > /proc/sys/user/max_inotify_watches && exec "$0" "$@"`;
 const host = spawn(
   compositor,
   [
@@ -409,7 +409,7 @@ try {
   const deadline = performance.now() + 120_000;
   let pid: string | undefined;
   while (!pid) {
-    if (host.exitCode !== null) throw new Error('The compositor exited early; inspect ' + livePath);
+    if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  livePath}`);
     if (performance.now() > deadline) throw new Error('The IDE did not start in 120 s');
     const children = spawnSync(
       'pgrep',
@@ -425,7 +425,7 @@ try {
       .filter(Boolean);
     pid = children.find(child => {
       try { return readFileSync(
-        '/proc/' + child + '/cmdline',
+        `/proc/${  child  }/cmdline`,
         'utf8'
       )
         .split('\0')[0]
@@ -468,11 +468,11 @@ try {
     }
     await wait(500);
   }
-  if (listed() < folders) throw new Error('Only ' + listed()
-    + ' of '
-    + folders
-    + ' folders were expanded; inspect '
-    + livePath);
+  if (listed() < folders) throw new Error(`Only ${  listed()
+     } of ${
+     folders
+     } folders were expanded; inspect ${
+     livePath}`);
   await wait(2_000);
   const tracePath = join(
     artifact,
@@ -484,8 +484,8 @@ try {
     [
       '--follow-forks',
       '--trace=inotify_add_watch',
-      '--output=' + tracePath,
-      '--attach=' + pid
+      `--output=${  tracePath}`,
+      `--attach=${  pid}`
     ],
     { stdio: 'ignore' }
   );
@@ -502,9 +502,9 @@ try {
   // so the log is searched by the canonical folder path.
   const unwatched = join(
     realpathSync(project),
-    'folder-'
-      + String(folders - 1)
-        .padStart(3, '0')
+    `folder-${
+       String(folders - 1)
+        .padStart(3, '0')}`
   );
   const createdAt = Date.now();
   writeFileSync(
@@ -558,8 +558,8 @@ try {
       '--follow-forks',
       '--timestamps=format:unix,precision:ms',
       '--trace=inotify_add_watch',
-      '--output=' + scrollTrace,
-      '--attach=' + pid
+      `--output=${  scrollTrace}`,
+      `--attach=${  pid}`
     ],
     { stdio: 'ignore' }
   );
@@ -656,15 +656,15 @@ console.log(JSON.stringify(
   2
 ));
 const failures: string[] = [];
-if (results.limit_warnings !== 1) failures.push('expected one limit warning, saw ' + results.limit_warnings);
-if (results.directory_failure_warnings !== 0) failures.push('per-directory failure warnings: ' + results.directory_failure_warnings);
+if (results.limit_warnings !== 1) failures.push(`expected one limit warning, saw ${  results.limit_warnings}`);
+if (results.directory_failure_warnings !== 0) failures.push(`per-directory failure warnings: ${  results.directory_failure_warnings}`);
 if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > 2_500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
-if ((results.failed_watch_calls_in_window ?? 0) > 10) failures.push('too many failing watch calls: ' + results.failed_watch_calls_in_window);
+if ((results.failed_watch_calls_in_window ?? 0) > 10) failures.push(`too many failing watch calls: ${  results.failed_watch_calls_in_window}`);
 if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_scroll_ms === null)
   || ((results.first_watch_call_after_scroll_ms ?? 0) > 1_000)) failures.push('scrolling did not retry the watches within a second');
-if (results.watch_calls_before_scroll !== 0) failures.push('watch calls in the 1.5 s before the scroll: ' + results.watch_calls_before_scroll);
-if (results.available_again_lines !== 1) failures.push('expected one line when watches became available, saw ' + results.available_again_lines);
-if (failures.length) throw new Error('Watch-limit control failed: ' + failures.join('; ')
-  + '; inspect '
-  + artifact);
-console.log('Watch-limit control passed: ' + artifact);
+if (results.watch_calls_before_scroll !== 0) failures.push(`watch calls in the 1.5 s before the scroll: ${  results.watch_calls_before_scroll}`);
+if (results.available_again_lines !== 1) failures.push(`expected one line when watches became available, saw ${  results.available_again_lines}`);
+if (failures.length) throw new Error(`Watch-limit control failed: ${  failures.join('; ')
+   }; inspect ${
+   artifact}`);
+console.log(`Watch-limit control passed: ${  artifact}`);

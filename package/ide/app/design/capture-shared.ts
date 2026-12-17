@@ -136,13 +136,13 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     );
     connection.on(
       'close',
-      () => reject(new Error('the compositor closed the control connection without replying to ' + line))
+      () => reject(new Error(`the compositor closed the control connection without replying to ${  line}`))
     );
     connection.on(
       'data',
       chunk => { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } }
     );
-    connection.write(line + '\n');
+    connection.write(`${line  }\n`);
   });
 }
 
@@ -171,7 +171,7 @@ export async function waitForCompositor(
       // keep the transport failure so the deadline report names what went wrong.
       failure = Error.isError(error,) ? error.message : String(error);
     }
-    if (Date.now() > deadline) throw new Error('the compositor did not answer: ' + failure);
+    if (Date.now() > deadline) throw new Error(`the compositor did not answer: ${  failure}`);
     await wait(READY_INTERVAL_MS);
   }
 }
@@ -204,14 +204,14 @@ export async function settleScreenshot({
 }): Promise<void> {
   let previous: Buffer | undefined;
   for (let attempt = 0; attempt < attempts; attempt++) {
-    await control('screenshot ' + path);
+    await control(`screenshot ${  path}`);
     const bytes = readFileSync(path);
     if ((previous?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
       && (!flat(bytes))) return;
     previous = bytes;
     await wait(intervalMs);
   }
-  throw new Error('frame never settled: ' + path);
+  throw new Error(`frame never settled: ${  path}`);
 }
 
 /**

@@ -65,7 +65,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 function disposable({
   value,
   what
@@ -75,8 +75,8 @@ function disposable({
 }): string {
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
-    .isDirectory())) throw new Error(what + ' must be a disposable directory below '
-      + privateRoot);
+    .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${
+       privateRoot}`);
   return resolved;
 }
 if (!process.env
@@ -143,14 +143,14 @@ bringWhatTheBuildEmbeds({
   cache,
   profile: 'debug'
 });
-console.log('LOG_STALL_ARTIFACT='
-  + artifact
-  + ' load='
-  + readFileSync(
+console.log(`LOG_STALL_ARTIFACT=${
+   artifact
+   } load=${
+   readFileSync(
     '/proc/loadavg',
     'utf8'
   )
-    .trim());
+    .trim()}`);
 
 // region builds
 function build(label: string): string {
@@ -164,11 +164,11 @@ function build(label: string): string {
       '--security-opt',
       'label=disable',
       '--volume',
-      source + ':/work',
+      `${source  }:/work`,
       '--volume',
-      cache + ':/work/target',
+      `${cache  }:/work/target`,
       '--volume',
-      cargoHome + ':/cargo',
+      `${cargoHome  }:/cargo`,
       '--workdir',
       '/work',
       ...containerLimits.environmentArguments,
@@ -188,17 +188,17 @@ function build(label: string): string {
     }
   );
   writeFileSync(
-    join(artifact, 'build-' + label
-      + '.log'),
+    join(artifact, `build-${  label
+       }.log`),
     (result.stdout ?? '') + (result.stderr ?? '')
   );
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error('Build ' + label
-    + ' failed; inspect '
-    + artifact);
+  if (result.status !== 0) throw new Error(`Build ${  label
+     } failed; inspect ${
+     artifact}`);
   const binary = join(
     artifact,
-    'ide-' + label
+    `ide-${  label}`
   );
   copyFileSync(
     join(cache, 'debug', 'monochromatic-ide'),
@@ -216,11 +216,11 @@ function replaceOne({
   after: string
 }): string {
   const start = text.indexOf(before);
-  if (start < 0) throw new Error('Mutation source anchor is absent: ' + before);
+  if (start < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.indexOf(
     before,
     start + before.length
-  ) >= 0) throw new Error('Mutation source anchor is ambiguous: ' + before);
+  ) >= 0) throw new Error(`Mutation source anchor is ambiguous: ${  before}`);
   return text.slice(
     0,
     start
@@ -301,12 +301,12 @@ const file = join(
 );
 writeFileSync(
   file,
-  Array.from({ length: 400 }, (
+  `${Array.from({ length: 400 }, (
     _,
     index
   ) => 'line ' + index + ' of a file whose caret moves while the log is not read')
     .join('\n')
-    + '\n'
+     }\n`
 );
 const fontConfig = join(
   artifact,
@@ -349,7 +349,7 @@ const fontWarmup = spawnSync(
     encoding: 'utf8'
   }
 );
-if (fontWarmup.status !== 0) throw new Error('fc-list failed while building the private font cache: ' + fontWarmup.stderr);
+if (fontWarmup.status !== 0) throw new Error(`fc-list failed while building the private font cache: ${  fontWarmup.stderr}`);
 // One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
 // come in 10 s is a failure of the compositor, not a stall of the IDE.
 async function control({
@@ -367,7 +367,7 @@ async function control({
       'connect',
       bound
     );
-    socket.write(line + '\n');
+    socket.write(`${line  }\n`);
     const [response] = await once(
       socket,
       'data',
@@ -389,9 +389,9 @@ async function pictureHash({
 }): Promise<string> {
   const response = await control({
     socketPath,
-    line: 'screenshot ' + path
+    line: `screenshot ${  path}`
   });
-  if (!response.startsWith('ok')) throw new Error('screenshot was refused: ' + response);
+  if (!response.startsWith('ok')) throw new Error(`screenshot was refused: ${  response}`);
   return createHash('sha256')
     .update(readFileSync(path))
     .digest('hex');
@@ -414,8 +414,8 @@ async function session(variant: Variant): Promise<Variant> {
   // would stall the compositor's own logging and blur what is measured. They are copied to the artifact after.
   const live = mkdtempSync(join(
     liveRoot,
-    'ide-log-stall-' + variant.name
-      + '-'
+    `ide-log-stall-${  variant.name
+       }-`
   ));
   const fifo = join(
     live,
@@ -429,7 +429,7 @@ async function session(variant: Variant): Promise<Variant> {
     ]
   )
     .status
-    !== 0) throw new Error('mkfifo failed for ' + fifo);
+    !== 0) throw new Error(`mkfifo failed for ${  fifo}`);
   // Opened for reading and writing so the open does not wait for a writer; nothing is read until the drain.
   const unread = openSync(
     fifo,
@@ -534,8 +534,8 @@ async function session(variant: Variant): Promise<Variant> {
     const ready = performance.now() + 120_000;
     variant.windowShown = false;
     while (performance.now() < ready) {
-      if (host.exitCode !== null) throw new Error(variant.name + ': the compositor exited early; inspect '
-        + directory);
+      if (host.exitCode !== null) throw new Error(`${variant.name  }: the compositor exited early; inspect ${
+         directory}`);
       try {
         const windows = await control({
           socketPath,
@@ -564,7 +564,7 @@ async function session(variant: Variant): Promise<Variant> {
       while (variant.windowShown && (performance.now() < end)) {
         const response = await control({
           socketPath,
-          line: 'key ' + (down ? 'down' : 'up')
+          line: `key ${  down ? 'down' : 'up'}`
         });
         if (response.startsWith('ok')) keys += 1;
         if ((keys % 40)
@@ -646,7 +646,7 @@ async function session(variant: Variant): Promise<Variant> {
       });
     } catch (error) {
       // The session cannot be asked to quit; a signal is the only way to end it.
-      console.error('the session did not accept its quit request: ' + (Error.isError(error,) ? error.message : String(error)));
+      console.error(`the session did not accept its quit request: ${  Error.isError(error,) ? error.message : String(error)}`);
       host.kill('SIGTERM');
     }
     // The compositor gets time to stop its private bus; a forced kill leaves that bus behind.
@@ -677,7 +677,7 @@ async function session(variant: Variant): Promise<Variant> {
       'pgrep',
       [
         '--full',
-        'monochromatic-nested-wayland-session-' + host.pid + '-'
+        `monochromatic-nested-wayland-session-${  host.pid  }-`
       ],
       { encoding: 'utf8' }
     )
@@ -779,15 +779,15 @@ if ((current === undefined) || (synchronous === undefined)) throw new Error('The
 // stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
 // moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
 // so a stall needs 5 s, and slower answers are recorded in results.json but do not decide the check.
-function describe(item: Variant): string { return item.keysHandled + ' keys handled, longest pause '
-  + item.longestInputPauseMs
-  + ' ms; window shown: '
-  + item.windowShown }
-function describePicture(item: Variant): string { return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : item.pictureChanges + ' picture changes in '
-  + item.photographs
-  + ' photographs, longest still '
-  + item.longestStillMs
-  + ' ms' }
+function describe(item: Variant): string { return `${item.keysHandled  } keys handled, longest pause ${
+   item.longestInputPauseMs
+   } ms; window shown: ${
+   item.windowShown}` }
+function describePicture(item: Variant): string { return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
+   item.photographs
+   } photographs, longest still ${
+   item.longestStillMs
+   } ms` }
 function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
   || ((item.longestInputPauseMs ?? 0) >= 5_000) }
 function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
@@ -797,23 +797,23 @@ const checks: [
   boolean
 ][] = [
   [
-    'with the background writer, the window kept handling input (' + describe(current)
-      + ')',
+    `with the background writer, the window kept handling input (${  describe(current)
+       })`,
     !stalled(current)
   ],
   [
-    'with the background writer, the picture kept changing (' + describePicture(current)
-      + ')',
+    `with the background writer, the picture kept changing (${  describePicture(current)
+       })`,
     !stillPicture(current)
   ],
   [
-    'with the synchronous writer, the window stopped handling input (' + describe(synchronous)
-      + ')',
+    `with the synchronous writer, the window stopped handling input (${  describe(synchronous)
+       })`,
     stalled(synchronous)
   ],
   [
-    'with the synchronous writer, the picture stood still (' + describePicture(synchronous)
-      + ')',
+    `with the synchronous writer, the picture stood still (${  describePicture(synchronous)
+       })`,
     stillPicture(synchronous)
   ],
   [
@@ -837,5 +837,5 @@ writeFileSync(
     checks
   }, null, 2)
 );
-if (!checks.every(([, passed]) => passed)) throw new Error('Log stall check FAILED: ' + resultsPath);
-console.log('Log stall check passed: ' + resultsPath);
+if (!checks.every(([, passed]) => passed)) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
+console.log(`Log stall check passed: ${  resultsPath}`);

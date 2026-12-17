@@ -51,9 +51,9 @@ test(
 test(
   'shortens the name to the length the application keeps',
   () => {
-    assert.equal(projectStateDirectoryName('/agent/' + 'a'.repeat(40)), 'a'.repeat(40));
-    assert.equal(projectStateDirectoryName('/agent/' + 'a'.repeat(41)), 'a'.repeat(40));
-    assert.equal(projectStateDirectoryName('/agent/' + 'a b '.repeat(20)), 'a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_');
+    assert.equal(projectStateDirectoryName(`/agent/${  'a'.repeat(40)}`), 'a'.repeat(40));
+    assert.equal(projectStateDirectoryName(`/agent/${  'a'.repeat(41)}`), 'a'.repeat(40));
+    assert.equal(projectStateDirectoryName(`/agent/${  'a b '.repeat(20)}`), 'a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_');
   }
 );
 

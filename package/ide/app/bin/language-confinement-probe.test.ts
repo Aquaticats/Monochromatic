@@ -50,6 +50,6 @@ test('skips whitespace after the colon, across a newline too', () => {
 
 test('reads a line start after each line terminator the anchored pattern reaches', () => {
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) {
-    assert.equal(statusField('Name:\tx' + terminator + 'Seccomp:\t2' + terminator, 'Seccomp'), '2', JSON.stringify(terminator));
+    assert.equal(statusField(`Name:\tx${  terminator  }Seccomp:\t2${  terminator}`, 'Seccomp'), '2', JSON.stringify(terminator));
   }
 });

@@ -73,7 +73,7 @@ test('staging paths of one output differ between calls and match the sweep patte
   const second = stagingPathFor({ output: '/x/awk.so' });
   assert.notEqual(first, second);
   assert.match(first, stagingSuffix);
-  assert.ok(first.startsWith('/x/awk.so.' + process.pid + '.'));
+  assert.ok(first.startsWith(`/x/awk.so.${  process.pid  }.`));
 });
 
 test('publishBytes writes a new file, replaces a different one, and leaves no staging file', () => {
@@ -226,8 +226,8 @@ test('the lock admits one holder at a time and returns the result of its work', 
   assert.equal(lines.length, 6);
   for (let index = 0; index < lines.length; index += 2) {
     const label = lines[index]!.slice('start '.length);
-    assert.equal(lines[index], 'start ' + label);
-    assert.equal(lines[index + 1], 'end ' + label, 'a holder ends before the next one starts');
+    assert.equal(lines[index], `start ${  label}`);
+    assert.equal(lines[index + 1], `end ${  label}`, 'a holder ends before the next one starts');
   }
   assert.equal(await withExclusiveLock({ lockFile, work: () => 42 }), 42);
   await assert.rejects(withExclusiveLock({ lockFile, work: () => Promise.reject(new Error('work failed')) }), /work failed/);

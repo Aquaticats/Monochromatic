@@ -41,8 +41,8 @@ export function bringWhatTheBuildEmbeds({
       part
     );
     if (!existsSync(prepared)) {
-      throw new Error('The editor build embeds ' + prepared
-        + ', which is not there. Run `mise run //package/ide/app:runtime` and `mise run //package/ide/app:notices` first.');
+      throw new Error(`The editor build embeds ${  prepared
+         }, which is not there. Run \`mise run //package/ide/app:runtime\` and \`mise run //package/ide/app:notices\` first.`);
     }
     cpSync(
       prepared,

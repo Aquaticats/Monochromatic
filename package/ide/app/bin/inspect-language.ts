@@ -47,7 +47,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 // Language servers report resolved paths, so the fixture root is resolved up front.
 const base = realpathSync(
   mkdtempSync(join(
@@ -60,7 +60,7 @@ const results = join(
   'results'
 );
 mkdirSync(results);
-console.log('LANGUAGE_INSPECT_ARTIFACT=' + base);
+console.log(`LANGUAGE_INSPECT_ARTIFACT=${  base}`);
 
 function write({
   root,
@@ -95,7 +95,7 @@ function offsetOf({
   within?: number
 }): number {
   const index = text.indexOf(needle);
-  if (index < 0) throw new Error('fixture text lacks ' + needle);
+  if (index < 0) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index
@@ -111,23 +111,23 @@ const ts = join(
 write({
   root: ts,
   relative: 'package.json',
-  text: JSON.stringify(
+  text: `${JSON.stringify(
     { name: 'inspect-ts', private: true, type: 'module' },
     null,
     2
-  ) + '\n'
+  )  }\n`
 });
 write({
   root: ts,
   relative: 'tsconfig.json',
-  text: JSON.stringify(
+  text: `${JSON.stringify(
     {
       compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
       include: ['src'],
     },
     null,
     2
-  ) + '\n'
+  )  }\n`
 });
 write({
   root: ts,
@@ -261,11 +261,11 @@ function plan({
   warm: number;
   settle: number;
 }): LanguagePlan {
-  const fixed = '// reloaded\n' + text.replace(
+  const fixed = `// reloaded\n${  text.replace(
     wrong,
     right
-  );
-  const broken = '// reloaded twice\n' + text;
+  )}`;
+  const broken = `// reloaded twice\n${  text}`;
   return {
     project,
     steps: [
@@ -447,10 +447,10 @@ function leftovers() { return readdirSync('/proc')
         pid,
         'cwd'
       ));
-      return cwd.startsWith(base) ? [pid + ' ' + cwd + ' ' + readFileSync(
+      return cwd.startsWith(base) ? [`${pid  } ${  cwd  } ${  readFileSync(
         join('/proc', pid, 'comm'),
         'utf8'
-      ).trim()] : [];
+      ).trim()}`] : [];
     } catch { return []; }
   }) }
 
@@ -582,7 +582,7 @@ let failed = false;
 for (const item of cases) {
   const planPath = join(
     results,
-    item.name + '.plan.json'
+    `${item.name  }.plan.json`
   );
   writeFileSync(
     planPath,
@@ -612,11 +612,11 @@ for (const item of cases) {
       .filter(key => (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key]))),
   };
   writeFileSync(
-    join(results, item.name + '.events.jsonl'),
+    join(results, `${item.name  }.events.jsonl`),
     run.stdout ?? ''
   );
   writeFileSync(
-    join(results, item.name + '.stderr.txt'),
+    join(results, `${item.name  }.stderr.txt`),
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
@@ -703,7 +703,7 @@ for (const item of cases) {
           .some(target => target.path?.endsWith(item.definition))
     ],
     [
-      'dependency definition is ' + (item.externalOutside ? 'flagged outside project' : 'inside the project'),
+      `dependency definition is ${  item.externalOutside ? 'flagged outside project' : 'inside the project'}`,
       targets('external')
         .some(target => target.path?.endsWith(item.external) && (target.outsideProject === item.externalOutside))
     ],
@@ -805,7 +805,7 @@ for (const item of cases) {
     []
     );
   if (item.compilerSource) checks.push([
-    'compiler diagnostics arrived from ' + item.compilerSource,
+    `compiler diagnostics arrived from ${  item.compilerSource}`,
     compilerItems.length > 0
   ]);
   const record = {
@@ -829,9 +829,9 @@ for (const item of cases) {
     .push(record);
   for (const [name, passed] of checks) {
     if (!passed) failed = true;
-    console.log((passed ? 'PASS ' : 'FAIL ') + item.name
-      + ': '
-      + name);
+    console.log(`${(passed ? 'PASS ' : 'FAIL ') + item.name
+       }: ${
+       name}`);
   }
 }
 const resultsPath = join(
@@ -842,5 +842,5 @@ writeFileSync(
   resultsPath,
   JSON.stringify(summary, null, 2)
 );
-if (failed) throw new Error('Language inspection FAILED: ' + resultsPath);
-console.log('Language inspection passed: ' + resultsPath);
+if (failed) throw new Error(`Language inspection FAILED: ${  resultsPath}`);
+console.log(`Language inspection passed: ${  resultsPath}`);

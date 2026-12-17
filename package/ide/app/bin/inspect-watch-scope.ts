@@ -34,7 +34,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 function disposable({
   name,
   value
@@ -42,11 +42,11 @@ function disposable({
   name: string;
   value: string | undefined
 }): string {
-  if (!value) throw new Error('Provide ' + name);
+  if (!value) throw new Error(`Provide ${  name}`);
   const path = realpathSync(value);
   if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
-    .isDirectory())) throw new Error(name + ' must be a disposable directory below '
-      + privateRoot);
+    .isDirectory())) throw new Error(`${name  } must be a disposable directory below ${
+       privateRoot}`);
   return path;
 }
 const caches = {
@@ -72,7 +72,7 @@ const artifact = mkdtempSync(join(
   privateRoot,
   'ide-watch-scope-'
 ));
-console.log('WATCH_SCOPE_ARTIFACT=' + artifact);
+console.log(`WATCH_SCOPE_ARTIFACT=${  artifact}`);
 function copy(name: string): string {
   const target = join(
     artifact,
@@ -119,9 +119,9 @@ function replaceOne({
   if ((start < 0) || (text.indexOf(
     before,
     start + before.length
-  ) >= 0)) throw new Error('Patch anchor missing or ambiguous in ' + path
-    + ': '
-    + before);
+  ) >= 0)) throw new Error(`Patch anchor missing or ambiguous in ${  path
+     }: ${
+     before}`);
   writeFileSync(
     path,
     text.slice(0, start) + after
@@ -142,7 +142,7 @@ replaceOne({
 });
 writeFileSync(
   watchFile,
-  readFileSync(watchFile, 'utf8') + `
+  `${readFileSync(watchFile, 'utf8')  }
 /// Viewport scope, measurement copy only.
 pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navigation: &mut Navigation) {
     let first = ((-window.get_tree_scroll_y()) / 48.0).floor().max(0.0) as usize;
@@ -215,11 +215,11 @@ for (let run = 1; run <= runs; run++) {
         '--security-opt',
         'label=disable',
         '--volume',
-        sources[scope] + ':/work',
+        `${sources[scope]  }:/work`,
         '--volume',
-        caches[scope] + ':/work/target',
+        `${caches[scope]  }:/work/target`,
         '--volume',
-        cargoHome + ':/cargo',
+        `${cargoHome  }:/cargo`,
         '--workdir',
         '/work',
         ...containerLimits.environmentArguments,
@@ -249,30 +249,30 @@ for (let run = 1; run <= runs; run++) {
     );
     const output = (result.stdout ?? '') + (result.stderr ?? '');
     writeFileSync(
-      join(artifact, scope + '-run-'
-        + run
-        + '.log'),
+      join(artifact, `${scope  }-run-${
+         run
+         }.log`),
       output
     );
     if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error('Run ' + run
-      + ' of the '
-      + scope
-      + ' scope failed; inspect '
-      + join(
+    if (result.status !== 0) throw new Error(`Run ${  run
+       } of the ${
+       scope
+       } scope failed; inspect ${
+       join(
         artifact,
         scope + '-run-' + run + '.log'
-      ));
+      )}`);
     const line = output.split('\n')
       .find(text => text.startsWith('{"case":"watch-scope"'));
-    if (line === undefined) throw new Error('Run ' + run
-      + ' of the '
-      + scope
-      + ' scope printed no watch-scope record; inspect '
-      + join(
+    if (line === undefined) throw new Error(`Run ${  run
+       } of the ${
+       scope
+       } scope printed no watch-scope record; inspect ${
+       join(
         artifact,
         scope + '-run-' + run + '.log'
-      ));
+      )}`);
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms
       .filter(value => value > 0)
@@ -294,17 +294,17 @@ for (let run = 1; run <= runs; run++) {
     console.log([
       run,
       scope,
-      'load=' + load,
-      'watches=' + measured.kernel_watches,
-      'fresh=' + measured.fresh_at_reveal
-        + '/'
-        + measured.trials,
-      'stale_median=' + staleMedian,
-      'stale_max=' + (stale.at(-1) ?? 0)
+      `load=${  load}`,
+      `watches=${  measured.kernel_watches}`,
+      `fresh=${  measured.fresh_at_reveal
+         }/${
+         measured.trials}`,
+      `stale_median=${  staleMedian}`,
+      `stale_max=${  stale.at(-1) ?? 0}`
     ].join(' '));
   }
 }
-console.log('Watch scope results: ' + join(
+console.log(`Watch scope results: ${  join(
   artifact,
   'results.json'
-));
+)}`);

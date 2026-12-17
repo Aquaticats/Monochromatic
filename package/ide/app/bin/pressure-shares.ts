@@ -47,9 +47,9 @@ export function pressureShares({
   for (const line of text.trim()
     .split('\n')) {
     const average = tenSecondAverage(line);
-    if (average === undefined) throw new PressureLineError('The pressure line has no avg10 value: ' + line);
-    shares[resource + '_'
-      + line.split(' ')[0]] = average;
+    if (average === undefined) throw new PressureLineError(`The pressure line has no avg10 value: ${  line}`);
+    shares[`${resource  }_${
+       line.split(' ')[0]}`] = average;
   }
   return shares;
 }

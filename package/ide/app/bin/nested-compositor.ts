@@ -119,19 +119,19 @@ export function demandCurrentCompositor(): void {
     { encoding: 'utf8' }
   );
   if (result.error) {
-    throw new Error('The nested compositor is not on PATH ('
-      + result.error
+    throw new Error(`The nested compositor is not on PATH (${
+       result.error
         .message
-      + '). Run `mise run chromapm:install`'
-      + ' so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through `mise run`.');
+       }). Run \`mise run chromapm:install\``
+      + ` so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through \`mise run\`.`);
   }
   const version = readVersion(result.stdout);
-  if (version === null) throw new Error('Could not read a version from `' + compositor
-    + ' --version` (status '
-    + result.status
-    + '): '
-    + result.stdout
-    + result.stderr);
+  if (version === null) throw new Error(`Could not read a version from \`${  compositor
+     } --version\` (status ${
+     result.status
+     }): ${
+     result.stdout
+     }${result.stderr}`);
   const older = oldestCompositor.reduce<boolean | null>(
     (
       verdict,
@@ -141,10 +141,10 @@ export function demandCurrentCompositor(): void {
     null
   );
   if (older === true) {
-    throw new Error('The nested compositor on PATH is ' + version.join('.')
-      + ', older than '
-      + oldestCompositor.join('.')
-      + '. Older builds open a visible window on the host desktop. Run `mise run chromapm:install` to provision the locked tool version.');
+    throw new Error(`The nested compositor on PATH is ${  version.join('.')
+       }, older than ${
+       oldestCompositor.join('.')
+       }. Older builds open a visible window on the host desktop. Run \`mise run chromapm:install\` to provision the locked tool version.`);
   }
 }
 
@@ -222,7 +222,7 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
   try {
     return await ask();
   } catch (error) {
-    console.error('the compositor did not reply: ' + (Error.isError(error,) ? error.message : String(error)));
+    console.error(`the compositor did not reply: ${  Error.isError(error,) ? error.message : String(error)}`);
     return undefined;
   }
 }
@@ -268,8 +268,8 @@ export function sweepSessionLeftovers({
     .XDG_RUNTIME_DIR,
 }: SessionLeftovers): string[] {
   if ((runtimeDirectory === undefined) || (runtimeDirectory === '')) throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
-  const prefix = compositorProcess === undefined ? undefined : 'monochromatic-nested-wayland-session-' + String(compositorProcess)
-    + '-';
+  const prefix = compositorProcess === undefined ? undefined : `monochromatic-nested-wayland-session-${  String(compositorProcess)
+     }-`;
   const directories = (prefix === undefined) || (!existsSync(runtimeDirectory))
     ? []
     : readdirSync(runtimeDirectory)
@@ -287,10 +287,10 @@ export function sweepSessionLeftovers({
     let exe: string;
     let command: string[];
     try {
-      exe = readlinkSync('/proc/' + entry
-        + '/exe');
+      exe = readlinkSync(`/proc/${  entry
+         }/exe`);
       command = readFileSync(
-        '/proc/' + entry + '/cmdline',
+        `/proc/${  entry  }/cmdline`,
         'utf8'
       )
         .split('\0');
@@ -358,7 +358,7 @@ export async function endSession({
     await ask();
   } catch (error) {
     // The session cannot be asked to quit; a signal is the only way to end it.
-    console.error('the session did not accept its quit request: ' + (Error.isError(error,) ? error.message : String(error)));
+    console.error(`the session did not accept its quit request: ${  Error.isError(error,) ? error.message : String(error)}`);
     kill('SIGTERM');
   }
   if (!(await endedWithin(

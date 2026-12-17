@@ -8,14 +8,14 @@ import { test } from 'node:test';
 import { ranOneTest } from './nextest-run-summary.ts';
 
 /// A nextest summary line, as the run prints one.
-const summary = (counts: string): string => '     Summary [   0.039s] ' + counts + '\n';
+const summary = (counts: string): string => `     Summary [   0.039s] ${  counts  }\n`;
 
 test(
   'reads one passing test from the summary a run prints',
   () => {
     assert.equal(
-      ranOneTest('    Starting 1 test across 1 binary\n        PASS [   0.039s] ide_app::guards::the_guard\n--------\n'
-        + summary('1 test run: 1 passed, 0 skipped')),
+      ranOneTest(`    Starting 1 test across 1 binary\n        PASS [   0.039s] ide_app::guards::the_guard\n--------\n${
+         summary('1 test run: 1 passed, 0 skipped')}`),
       true
     );
   }

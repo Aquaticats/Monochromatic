@@ -62,7 +62,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
@@ -74,7 +74,7 @@ const results = join(
   'results'
 );
 mkdirSync(results);
-console.log('LANGUAGE_LIFECYCLE_ARTIFACT=' + base);
+console.log(`LANGUAGE_LIFECYCLE_ARTIFACT=${  base}`);
 
 // region fixtures
 function write({
@@ -110,7 +110,7 @@ function offsetOf({
   within?: number
 }): number {
   const index = text.indexOf(needle);
-  if (index < 0) throw new Error('fixture text lacks ' + needle);
+  if (index < 0) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index
@@ -123,20 +123,20 @@ const ts = join(
 write({
   root: ts,
   relative: 'package.json',
-  text: JSON.stringify(
+  text: `${JSON.stringify(
     { name: 'lifecycle-ts', private: true, type: 'module' },
     null,
     2
-  ) + '\n'
+  )  }\n`
 });
 write({
   root: ts,
   relative: 'tsconfig.json',
-  text: JSON.stringify(
+  text: `${JSON.stringify(
     { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
     null,
     2
-  ) + '\n'
+  )  }\n`
 });
 write({
   root: ts,
@@ -284,16 +284,16 @@ function marked(marker: string): string[] { return readdirSync('/proc')
     try { found = readFileSync(
       join('/proc', pid, 'environ'),
       'latin1'
-    ).includes('IDE_LANGUAGE_SESSION=' + marker); } catch { /* another user's process, or it ended */ }
+    ).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
     try { found ||= readlinkSync(join(
       '/proc',
       pid,
       'cwd'
     )).startsWith(base); } catch { /* as above */ }
-    try { return found ? [pid + ' ' + readFileSync(
+    try { return found ? [`${pid  } ${  readFileSync(
       join('/proc', pid, 'comm'),
       'utf8'
-    ).trim()] : []; } catch { return []; }
+    ).trim()}`] : []; } catch { return []; }
   }) }
 // One record of the application log per line; ANSI color sequences removed.
 function logRecords(text: string): string[] { return withoutColourSequences(text)
@@ -324,11 +324,11 @@ const helixShapes: [
     isMootErrorAnswer
   ],
 ];
-function tomlTable(variables: Record<string, string>): string { return '{ '
-  + Object.entries(variables)
+function tomlTable(variables: Record<string, string>): string { return `{ ${
+   Object.entries(variables)
     .map(([name, value]) => name + ' = ' + JSON.stringify(value))
     .join(', ')
-  + ' }' }
+   } }` }
 // endregion
 
 // The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
@@ -362,8 +362,8 @@ const cases: LifecycleCase[] = [
     at: offsetOf({ text: tsMain, needle: 'greet("world")', within: 1 }),
     warm: 60,
     hover: 'greet',
-    definition: (marker: string) => '[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ' + tomlTable({ IDE_LANGUAGE_SESSION: marker })
-      + '\n'
+    definition: (marker: string) => `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+       }\n`
   },
   {
     name: 'rust',
@@ -373,8 +373,8 @@ const cases: LifecycleCase[] = [
     at: offsetOf({ text: rustMain, needle: 'area(2, 3)', within: 1 }),
     warm: 120,
     hover: 'area',
-    definition: (marker: string) => '[language-server.rust-analyzer]\nenvironment = ' + tomlTable({ IDE_LANGUAGE_SESSION: marker })
-      + '\n'
+    definition: (marker: string) => `[language-server.rust-analyzer]\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+       }\n`
   },
 ];
 const summary: {
@@ -405,9 +405,9 @@ function record({
     });
   for (const [check, passed] of checks) {
     if (!passed) failed = true;
-    console.log((passed ? 'PASS ' : 'FAIL ') + name
-      + ': '
-      + check);
+    console.log(`${(passed ? 'PASS ' : 'FAIL ') + name
+       }: ${
+       check}`);
   }
   writeFileSync(
     join(results, 'results.json'),
@@ -423,9 +423,9 @@ type LifecycleEvent = {
   reply?: { outcome: { text?: string } };
 }
 for (const item of cases) {
-  const marker = 'quiet-' + item.name
-    + '-'
-    + process.pid;
+  const marker = `quiet-${  item.name
+     }-${
+     process.pid}`;
   const plan = {
     project: item.project,
     extra_languages: item.definition(marker),
@@ -438,7 +438,7 @@ for (const item of cases) {
   };
   const planPath = join(
     results,
-    item.name + '.quiet.plan.json'
+    `${item.name  }.quiet.plan.json`
   );
   writeFileSync(
     planPath,
@@ -455,11 +455,11 @@ for (const item of cases) {
     }
   );
   writeFileSync(
-    join(results, item.name + '.quiet.events.jsonl'),
+    join(results, `${item.name  }.quiet.events.jsonl`),
     run.stdout ?? ''
   );
   writeFileSync(
-    join(results, item.name + '.quiet.log.txt'),
+    join(results, `${item.name  }.quiet.log.txt`),
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
@@ -505,7 +505,7 @@ for (const item of cases) {
       .some(path => path.endsWith(item.server));
   const left = marked(marker);
   record({
-    name: item.name + ' quiet shutdown',
+    name: `${item.name  } quiet shutdown`,
     checks: [
       [
         'the application process exited with status 0',
@@ -526,20 +526,20 @@ for (const item of cases) {
         confined
       ],
       [
-        'the log has no ERROR-level record (' + errors.length
-          + ' found)',
+        `the log has no ERROR-level record (${  errors.length
+           } found)`,
         errors.length === 0
       ],
       [
-        'the log has no bare shutdown error (' + bare.length
-          + ' found)',
+        `the log has no bare shutdown error (${  bare.length
+           } found)`,
         bare.length === 0
       ],
       [
-        'helix-lsp\'s healthy-server records are in the log below WARN (' + relabelled.length
-          + ' found, '
-          + loud.length
-          + ' at WARN or above)',
+        `helix-lsp's healthy-server records are in the log below WARN (${  relabelled.length
+           } found, ${
+           loud.length
+           } at WARN or above)`,
         (relabelled.length > 0) && (loud.length === 0)
       ],
       [
@@ -557,19 +557,19 @@ for (const item of cases) {
     ...errors,
     ...bare,
     ...loud.map(entry => entry.line)
-  ])) console.log('     ' + line.slice(
+  ])) console.log(`     ${  line.slice(
     0,
     300
-  ));
-  console.log('     helix-lsp healthy-server records by shape, with their levels: ' + JSON.stringify(shapes));
+  )}`);
+  console.log(`     helix-lsp healthy-server records by shape, with their levels: ${  JSON.stringify(shapes)}`);
 }
 // endregion
 
 // region part 2: SIGKILL of the application process while a server is ready and has answered.
 for (const item of cases) {
-  const marker = 'killed-' + item.name
-    + '-'
-    + process.pid;
+  const marker = `killed-${  item.name
+     }-${
+     process.pid}`;
   const plan = {
     project: item.project,
     extra_languages: item.definition(marker),
@@ -583,7 +583,7 @@ for (const item of cases) {
   };
   const planPath = join(
     results,
-    item.name + '.killed.plan.json'
+    `${item.name  }.killed.plan.json`
   );
   writeFileSync(
     planPath,
@@ -660,16 +660,16 @@ for (const item of cases) {
     ticks.push({
       second,
       descendants: surviving(before)
-        .map(entry => entry.pid + ' ' + entry.name),
+        .map(entry => `${entry.pid  } ${  entry.name}`),
       marked: marked(marker)
     });
   }
   writeFileSync(
-    join(results, item.name + '.killed.events.jsonl'),
+    join(results, `${item.name  }.killed.events.jsonl`),
     output
   );
   writeFileSync(
-    join(results, item.name + '.killed.log.txt'),
+    join(results, `${item.name  }.killed.log.txt`),
     log
   );
   const last = ticks.at(-1);
@@ -677,7 +677,7 @@ for (const item of cases) {
   const firstEmpty = ticks.find(tick => (tick.descendants.length === 0) && (tick.marked.length === 0))
     ?.second;
   record({
-    name: item.name + ' SIGKILL of the application',
+    name: `${item.name  } SIGKILL of the application`,
     checks: [
       [
         'the server answered a hover before the application was ended',
@@ -705,17 +705,17 @@ for (const item of cases) {
           === 0
       ],
     ],
-    extra: { before: before.map(entry => entry.pid + ' '
-      + entry.name
-      + ' parent '
-      + entry.parent), markedBefore, ticks, firstEmptySecond: firstEmpty }
+    extra: { before: before.map(entry => `${entry.pid  } ${
+       entry.name
+       } parent ${
+       entry.parent}`), markedBefore, ticks, firstEmptySecond: firstEmpty }
   });
-  console.log('     processes before: '
-    + before.map(entry => entry.name)
+  console.log(`     processes before: ${
+     before.map(entry => entry.name)
       .join(', ')
-    + '; first empty tick: '
-    + (firstEmpty ?? 'none')
-    + ' s');
+     }; first empty tick: ${
+     firstEmpty ?? 'none'
+     } s`);
 }
 // endregion
 
@@ -727,5 +727,5 @@ writeFileSync(
   resultsPath,
   JSON.stringify(summary, null, 2)
 );
-if (failed) throw new Error('Language lifecycle FAILED: ' + resultsPath);
-console.log('Language lifecycle passed: ' + resultsPath);
+if (failed) throw new Error(`Language lifecycle FAILED: ${  resultsPath}`);
+console.log(`Language lifecycle passed: ${  resultsPath}`);

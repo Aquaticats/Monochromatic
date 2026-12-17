@@ -299,7 +299,7 @@ function readSection(
   );
   if (afterTextLine === undefined) return undefined;
   if (!printed.startsWith(
-    SECTION_RULE + '\n\n',
+    `${SECTION_RULE  }\n\n`,
     afterTextLine
   )) return undefined;
   const end = afterTextLine + SECTION_RULE_LENGTH

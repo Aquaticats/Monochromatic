@@ -34,7 +34,7 @@ test('reads a run of separators as one and drops the empty words it leaves', () 
 
 test('splits on every character the pattern reached', () => {
   for (const separator of ['\t', '\n', '\v', '\f', '\r', '\u00a0', '\u1680', '\u2000', '\u200a', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff']) {
-    assert.deepEqual(whitespaceSeparatedTokens('a' + separator + 'b'), ['a', 'b'], 'the separator ' + JSON.stringify(separator));
+    assert.deepEqual(whitespaceSeparatedTokens(`a${  separator  }b`), ['a', 'b'], `the separator ${  JSON.stringify(separator)}`);
   }
 });
 

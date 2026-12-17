@@ -45,7 +45,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 function disposable({
   value,
   what
@@ -55,8 +55,8 @@ function disposable({
 }): string {
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
-    .isDirectory())) throw new Error(what + ' must be a disposable directory below '
-      + privateRoot);
+    .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${
+       privateRoot}`);
   return resolved;
 }
 if (!process.env
@@ -113,7 +113,7 @@ mkdirSync(
   join(source, 'target'),
   { recursive: true }
 );
-console.log('LANGUAGE_REAP_RATE_ARTIFACT=' + artifact);
+console.log(`LANGUAGE_REAP_RATE_ARTIFACT=${  artifact}`);
 
 function bounded({
   volumes,
@@ -131,9 +131,9 @@ function bounded({
     '--security-opt',
     'label=disable',
     '--volume',
-    source + ':/work',
+    `${source  }:/work`,
     '--volume',
-    cache + ':/work/target',
+    `${cache  }:/work/target`,
     ...volumes,
     '--workdir',
     '/work',
@@ -169,7 +169,7 @@ function measure(label: string): void {
   const build = bounded({
     volumes: [
       '--volume',
-      cargoHome + ':/cargo'
+      `${cargoHome  }:/cargo`
     ],
     command: [
       'cargo',
@@ -182,44 +182,44 @@ function measure(label: string): void {
     ]
   });
   writeFileSync(
-    join(artifact, label + '-build.log'),
+    join(artifact, `${label  }-build.log`),
     (build.stdout ?? '') + (build.stderr ?? '')
   );
-  if (build.status !== 0) throw new Error('The test binary did not build for ' + label
-    + '; inspect '
-    + artifact);
+  if (build.status !== 0) throw new Error(`The test binary did not build for ${  label
+     }; inspect ${
+     artifact}`);
   // Cargo names the executable it just built in its last "Executable" line.
   const binary = cargoLanguageTestExecutable(build.stderr ?? '');
-  if (!binary) throw new Error('Cargo did not name the language test executable for ' + label);
+  if (!binary) throw new Error(`Cargo did not name the language test executable for ${  label}`);
   for (const test of tests) {
     const out = join(
       artifact,
-      label + '-'
-        + test.split('::')[1]
+      `${label  }-${
+         test.split('::')[1]}`
     );
     mkdirSync(
       join(out, 'runs'),
       { recursive: true }
     );
     // xargs replaces {} with the run number; a failed run leaves a marker beside its log.
-    const one = '/work/' + binary
-      + ' '
-      + test
-      + ' --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed';
+    const one = `/work/${  binary
+       } ${
+       test
+       } --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed`;
     const loop = bounded({
       volumes: [
         '--volume',
-        out + ':/out'
+        `${out  }:/out`
       ],
       command: [
         'bash',
         '-c',
-        'seq ' + runs
-          + ' | xargs --max-procs='
-          + parallel
-          + " -I{} bash -c '"
-          + one
-          + "'"
+        `seq ${  runs
+           } | xargs --max-procs=${
+           parallel
+           } -I{} bash -c '${
+           one
+           }'`
       ]
     });
     if (loop.error) throw loop.error;
@@ -243,7 +243,7 @@ function measure(label: string): void {
     };
     for (const run of failed) {
       const left = reportedLeftoverChildren(readFileSync(
-        join(out, 'runs', run + '.log'),
+        join(out, 'runs', `${run  }.log`),
         'utf8'
       ));
       kinds[left === undefined ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
@@ -282,11 +282,11 @@ function replaceOne({
   after: string
 }): string {
   const start = text.indexOf(before);
-  if (start < 0) throw new Error('Mutation source anchor is absent: ' + before);
+  if (start < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.indexOf(
     before,
     start + before.length
-  ) >= 0) throw new Error('Mutation source anchor is ambiguous: ' + before);
+  ) >= 0) throw new Error(`Mutation source anchor is ambiguous: ${  before}`);
   return text.slice(
     0,
     start
@@ -317,12 +317,12 @@ try {
       worker,
       current
     );
-    measure('reaping-' + round);
+    measure(`reaping-${  round}`);
     writeFileSync(
       worker,
       former
     );
-    measure('fixed-pause-' + round);
+    measure(`fixed-pause-${  round}`);
   }
 } finally { writeFileSync(
   worker,
@@ -348,14 +348,14 @@ for (const test of tests) {
   for (const variant of [
     'fixed-pause',
     'reaping'
-  ]) console.log(test
-    + ' with '
-    + variant
-    + ', of '
-    + (runs
-      * rounds)
-    + ' runs: '
-    + ([
+  ]) console.log(`${test
+     } with ${
+     variant
+     }, of ${
+     runs
+      * rounds
+     } runs: ${
+     ([
       'zombie',
       'running',
       'other'
@@ -364,9 +364,9 @@ for (const test of tests) {
       test,
       kind
     }) + ' ' + kind)
-      .join(', '));
+      .join(', ')}`);
 }
-console.log('Language reap rates: ' + join(
+console.log(`Language reap rates: ${  join(
   artifact,
   'results.json'
-));
+)}`);

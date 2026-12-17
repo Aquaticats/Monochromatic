@@ -46,7 +46,7 @@ const sample = lines.join('\n');
 // Character offsets of the injected places, from the sample itself.
 function at(needle: string): number {
   const index = sample.indexOf(needle);
-  if (index < 0) throw new Error('missing ' + needle);
+  if (index < 0) throw new Error(`missing ${  needle}`);
   return [...sample.slice(
     0,
     index
@@ -124,9 +124,9 @@ for (const scheme of [
   for (const [name, size] of sizes) {
     const directory = join(
       output,
-      'work-' + scheme
-        + '-'
-        + name
+      `work-${  scheme
+         }-${
+         name}`
     );
     const project = disposableProject({
       directory,
@@ -153,20 +153,20 @@ for (const scheme of [
         size,
         directory,
         env,
-        logPath: join(output, 'session-' + scheme
-          + '-'
-          + name
-          + '.log'),
+        logPath: join(output, `session-${  scheme
+           }-${
+           name
+           }.log`),
         ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
       },
       async control => {
         await wait(5_000);
         await settleScreenshot({
           control,
-          path: join(output, 'wrap-annotations-' + scheme
-            + '-'
-            + name
-            + '.png')
+          path: join(output, `wrap-annotations-${  scheme
+             }-${
+             name
+             }.png`)
         });
       }
     );

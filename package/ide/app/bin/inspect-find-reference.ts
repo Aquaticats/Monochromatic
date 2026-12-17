@@ -97,7 +97,7 @@ function call(args: readonly string[]): { result?: FindOutput } {
     }
   );
   const result = JSON.parse(output);
-  if (!result.success) throw new Error('Browser reference command failed: ' + JSON.stringify(result));
+  if (!result.success) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
   return result.data;
 }
 const cases = [
@@ -282,7 +282,7 @@ try {
   function rowNamed(name: string): FindRow {
     const row = result.results
       .find(item => item.name === name);
-    if (row === undefined) throw new Error('The browser reported no result for ' + name);
+    if (row === undefined) throw new Error(`The browser reported no result for ${  name}`);
     return row;
   }
   assert.equal(

@@ -25,8 +25,8 @@ export function stopForSignal({
 }): never {
   cleanUp();
   process.exitCode = signal === 'SIGINT' ? 130 : 143;
-  throw new Error('stopped by ' + signal
-    + '; the stress containers were removed');
+  throw new Error(`stopped by ${  signal
+     }; the stress containers were removed`);
 }
 
 /**

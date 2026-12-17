@@ -8,7 +8,7 @@ import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
 
 // The record the application prints, as a line among the session's other output.
 const record = ({ path, count }: { path: string; count: string }): string =>
-  'debug: source syntax prepared path=' + path + ' spans=' + count + '\nstarting window\n';
+  `debug: source syntax prepared path=${  path  } spans=${  count  }\nstarting window\n`;
 
 test('reads the count a session printed for the opened file', () => {
   assert.equal(preparedSyntaxSpanCount(record({ path: '/home/cat/project/fixture.sql', count: '42' })), 42);
@@ -23,8 +23,8 @@ test('reads a record of no prepared spans as the count zero', () => {
 test('reads the record wherever the line stands in the session output', () => {
   const line = record({ path: '/a/b/fixture.sql', count: '9' });
   assert.equal(preparedSyntaxSpanCount(line), 9);
-  assert.equal(preparedSyntaxSpanCount('first line\n' + line + 'last line\n'), 9);
-  assert.equal(preparedSyntaxSpanCount('preamble ' + line), 9);
+  assert.equal(preparedSyntaxSpanCount(`first line\n${  line  }last line\n`), 9);
+  assert.equal(preparedSyntaxSpanCount(`preamble ${  line}`), 9);
 });
 
 test('reads the record of the opened file when another file was recorded first', () => {

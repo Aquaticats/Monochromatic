@@ -40,7 +40,7 @@ test('a process receiving SIGTERM runs cleanup and exits through the thrown erro
   try {
     const readyDeadline = Date.now() + 10_000;
     while (!stdout.includes('READY')) {
-      if (Date.now() > readyDeadline) throw new Error('child did not become ready: ' + stderr);
+      if (Date.now() > readyDeadline) throw new Error(`child did not become ready: ${  stderr}`);
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     child.kill('SIGTERM');

@@ -222,7 +222,7 @@ const leftoverSession = async () => {
   const project = join(root, 'project');
   mkdirSync(project);
   const compositorProcess = 2_000_000_000;
-  const busDirectory = join(runtimeDirectory, 'monochromatic-nested-wayland-session-' + String(compositorProcess) + '-0');
+  const busDirectory = join(runtimeDirectory, `monochromatic-nested-wayland-session-${  String(compositorProcess)  }-0`);
   mkdirSync(busDirectory);
   writeFileSync(join(busDirectory, 'bus.conf'), '');
   const stay = 'setInterval(() => {}, 1000)';

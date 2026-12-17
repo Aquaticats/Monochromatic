@@ -49,11 +49,11 @@ import {
 // The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
 const scenario = process.env
   .usage_scenario;
-if ((scenario !== 'scroll') && (scenario !== 'drag')) throw new Error('scenario must be scroll or drag, not ' + String(scenario));
+if ((scenario !== 'scroll') && (scenario !== 'drag')) throw new Error(`scenario must be scroll or drag, not ${  String(scenario)}`);
 const profile = process.env
   .usage_profile
   ?? 'debug';
-if ((profile !== 'debug') && (profile !== 'release')) throw new Error('profile must be debug or release, not ' + profile);
+if ((profile !== 'debug') && (profile !== 'release')) throw new Error(`profile must be debug or release, not ${  profile}`);
 const size = process.env
   .usage_size
   ?? '1100x660';
@@ -71,10 +71,10 @@ function whole({
   minimum?: number
 }): number {
   const value = Number(text);
-  if ((!Number.isInteger(value)) || (value < minimum)) throw new Error(name + ' must be a whole number of at least '
-    + String(minimum)
-    + ', not '
-    + String(text));
+  if ((!Number.isInteger(value)) || (value < minimum)) throw new Error(`${name  } must be a whole number of at least ${
+     String(minimum)
+     }, not ${
+     String(text)}`);
   return value;
 }
 const steps = whole({
@@ -138,7 +138,7 @@ mkdirSync(
 );
 const project = realpathSync(process.env
   .usage_project);
-if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error('The project must be a disposable directory below ' + disposableRoot);
+if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error(`The project must be a disposable directory below ${  disposableRoot}`);
 const sourceFile = realpathSync(resolve(
   project,
   process.env
@@ -150,8 +150,8 @@ const binary = resolve(
   profile,
   'monochromatic-ide'
 );
-if (!existsSync(binary)) throw new Error('Missing ' + binary
-  + '; the inspect:cadence task builds it');
+if (!existsSync(binary)) throw new Error(`Missing ${  binary
+   }; the inspect:cadence task builds it`);
 demandCurrentCompositor();
 const privateRoot = join(
   homedir(),
@@ -167,7 +167,7 @@ mkdirSync(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-cadence-'
@@ -211,7 +211,7 @@ function control(line: string): Promise<string> { return new Promise((
   );
   connection.on(
     'close',
-    () => reject(new Error('closed without a reply to ' + line))
+    () => reject(new Error(`closed without a reply to ${  line}`))
   );
   connection.on(
     'data',
@@ -223,7 +223,7 @@ function control(line: string): Promise<string> { return new Promise((
       }
     }
   );
-  connection.write(line + '\n');
+  connection.write(`${line  }\n`);
 }) }
 const log = openSync(
   join(artifact, 'run.log'),
@@ -307,45 +307,45 @@ try {
         failure = Error.isError(error,) ? error.message : String(error);
       }
     }
-    if (Date.now() > deadline) throw new Error('The compositor never answered ping: ' + failure);
-    if (host.exitCode !== null) throw new Error('The compositor ended early; read ' + join(
+    if (Date.now() > deadline) throw new Error(`The compositor never answered ping: ${  failure}`);
+    if (host.exitCode !== null) throw new Error(`The compositor ended early; read ${  join(
       artifact,
       'run.log'
-    ));
+    )}`);
     await wait(300);
   }
   await wait(settleMs);
-  await control('screenshot ' + join(
+  await control(`screenshot ${  join(
     artifact,
     'before.png'
-  ));
-  const record = await control('record ' + framesDirectory
-    + ' '
-    + String(recordFps)
-    + ' bmp');
+  )}`);
+  const record = await control(`record ${  framesDirectory
+     } ${
+     String(recordFps)
+     } bmp`);
   const recordStartedAt = Date.now();
   await wait(500);
   const command = scenario === 'scroll'
-    ? 'scroll ' + String(Math.round(width / 3))
-      + ' '
-      + String(Math.round(height / 2))
-      + ' 0 '
-      + String(scrollDelta)
-      + ' steps='
-      + String(steps)
-      + ' step-ms='
-      + String(stepMs)
-    : 'drag ' + String(width - 55)
-      + ' '
-      + String(grab)
-      + ' '
-      + String(width - 55)
-      + ' '
-      + String(dragEnd)
-      + ' left steps='
-      + String(steps)
-      + ' step-ms='
-      + String(stepMs);
+    ? `scroll ${  String(Math.round(width / 3))
+       } ${
+       String(Math.round(height / 2))
+       } 0 ${
+       String(scrollDelta)
+       } steps=${
+       String(steps)
+       } step-ms=${
+       String(stepMs)}`
+    : `drag ${  String(width - 55)
+       } ${
+       String(grab)
+       } ${
+       String(width - 55)
+       } ${
+       String(dragEnd)
+       } left steps=${
+       String(steps)
+       } step-ms=${
+       String(stepMs)}`;
   const sentAt = Date.now();
   const commandReply = await control(command);
   const inputMs = Date.now() - sentAt;
@@ -360,10 +360,10 @@ try {
     offsetMs,
     recordStop
   };
-  await control('screenshot ' + join(
+  await control(`screenshot ${  join(
     artifact,
     'after.png'
-  ));
+  )}`);
 } finally {
   await endSession({
     ask: () => control('quit'),

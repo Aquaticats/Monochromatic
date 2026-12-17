@@ -18,7 +18,7 @@ test('accepts text of the asked length over the digits and the letters a to f', 
 
 test('rejects text of another length, whatever it holds', () => {
   assert.equal(isHexadecimalText({ text: revision.slice(1), length: revisionLength }), false);
-  assert.equal(isHexadecimalText({ text: revision + '0', length: revisionLength }), false);
+  assert.equal(isHexadecimalText({ text: `${revision  }0`, length: revisionLength }), false);
   assert.equal(isHexadecimalText({ text: '', length: revisionLength }), false);
 });
 

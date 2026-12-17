@@ -12,7 +12,7 @@ const rule = '='.repeat(78);
 
 // One section as --licenses prints it, up to the blank line before the license text.
 const section = ({ heading, usedBy, textLine }: { heading: string; usedBy: string; textLine: string }): string =>
-  heading + '\n' + usedBy + '\n' + textLine + '\n' + rule + '\n\n';
+  `${heading  }\n${  usedBy  }\n${  textLine  }\n${  rule  }\n\n`;
 
 test('reads a printed section and each field it states', () => {
   const printed = section({
@@ -58,7 +58,7 @@ test('reads every section in order and takes each name from its last opening par
     usedBy: 'Used by: none 0.0.0',
     textLine: 'Text from the crate file none-0.0.0/LICENSE',
   });
-  const sections = crateLicenseSections('header text\n' + first + 'between\n' + second + 'tail\n');
+  const sections = crateLicenseSections(`header text\n${  first  }between\n${  second  }tail\n`);
   assert.deepEqual(sections.map(item => [item.name, item.id, item.count]), [
     ['Something (v1)', 'MIT', '1'],
     ['Apache License 2.0', 'Apache-2.0', '0'],
@@ -70,21 +70,21 @@ test('reads every section in order and takes each name from its last opening par
 
 test('reads a section that starts after a carriage return, line separator or paragraph separator', () => {
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) {
-    const printed = 'preamble' + terminator + section({
+    const printed = `preamble${  terminator  }${section({
       heading: 'Rust crates under MIT License (MIT): 1 crate',
       usedBy: 'Used by: leaf 1.0.0',
       textLine: 'Text from the crate file leaf-1.0.0/LICENSE',
-    });
+    })}`;
     assert.equal(crateLicenseSections(printed).length, 1, JSON.stringify(terminator));
   }
 });
 
 test('reads no section from a header that stands inside a line', () => {
-  const printed = 'x' + section({
+  const printed = `x${  section({
     heading: 'Rust crates under MIT License (MIT): 1 crate',
     usedBy: 'Used by: leaf 1.0.0',
     textLine: 'Text from the crate file leaf-1.0.0/LICENSE',
-  });
+  })}`;
   assert.deepEqual(crateLicenseSections(printed), []);
 });
 
@@ -95,9 +95,9 @@ test('reads no section whose text line, rule or blank line is missing or another
     textLine: 'Text from the crate file leaf-1.0.0/LICENSE',
   };
   const printed = section(base);
-  assert.deepEqual(crateLicenseSections(printed.replace(rule + '\n\n', rule + '\n')), []);
-  assert.deepEqual(crateLicenseSections(printed.replace(rule + '\n\n', '='.repeat(77) + '\n\n')), []);
-  assert.deepEqual(crateLicenseSections(printed.replace(rule + '\n\n', '='.repeat(79) + '\n\n')), []);
+  assert.deepEqual(crateLicenseSections(printed.replace(`${rule  }\n\n`, `${rule  }\n`)), []);
+  assert.deepEqual(crateLicenseSections(printed.replace(`${rule  }\n\n`, `${'='.repeat(77)  }\n\n`)), []);
+  assert.deepEqual(crateLicenseSections(printed.replace(`${rule  }\n\n`, `${'='.repeat(79)  }\n\n`)), []);
   assert.deepEqual(crateLicenseSections(printed.replace('Text from the crate file leaf-1.0.0/LICENSE', 'Text from the crate file ')), []);
   assert.deepEqual(crateLicenseSections(printed.replace('Used by: leaf 1.0.0', 'Used: leaf 1.0.0')), []);
   assert.deepEqual(crateLicenseSections(printed.replace('Used by: leaf 1.0.0', 'Used by: leaf 1.0.0\r')), []);

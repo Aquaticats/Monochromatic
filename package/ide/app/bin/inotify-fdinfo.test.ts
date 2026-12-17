@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { inotifyWatchCount, inotifyWatchInodes } from './inotify-fdinfo.ts';
 
 // One line per watch, as /proc/<pid>/fdinfo/<fd> of an inotify descriptor holds it.
-const watchLine = (watch: number): string => 'inotify wd:' + watch.toString(16) + ' ino:1a2b3c sdev:fd obj:monochromatic_ide\tmask:3ce owned:0';
+const watchLine = (watch: number): string => `inotify wd:${  watch.toString(16)  } ino:1a2b3c sdev:fd obj:monochromatic_ide\tmask:3ce owned:0`;
 
 test('counts one watch per line the descriptor reports', () => {
   const fdinfo = ['pos:\t0', watchLine(1), watchLine(2), watchLine(3), ''].join('\n');
@@ -31,8 +31,8 @@ test('counts a watch line after each line terminator a line start reaches', () =
 
 test('counts a watch line the text ends with, without a final line terminator', () => {
   assert.equal(inotifyWatchCount({ fdinfo: watchLine(1) }), 1);
-  assert.equal(inotifyWatchCount({ fdinfo: 'pos:\t0\n' + watchLine(7) }), 1);
-  assert.equal(inotifyWatchCount({ fdinfo: 'pos:\t0\n' + watchLine(7) + '\n' }), 1);
+  assert.equal(inotifyWatchCount({ fdinfo: `pos:\t0\n${  watchLine(7)}` }), 1);
+  assert.equal(inotifyWatchCount({ fdinfo: `pos:\t0\n${  watchLine(7)  }\n` }), 1);
 });
 
 test('reads the inode of every watch line and stops at the hex run the kernel prints', () => {
@@ -56,6 +56,6 @@ test('reads no inode from a line that is not the watch shape', () => {
 
 test('reads a watch line after each line terminator a line start reaches', () => {
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) {
-    assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:ab' + terminator + 'inotify wd:2 ino:cd' }), [0xab, 0xcd], JSON.stringify(terminator));
+    assert.deepEqual(inotifyWatchInodes({ fdinfo: `inotify wd:1 ino:ab${  terminator  }inotify wd:2 ino:cd` }), [0xab, 0xcd], JSON.stringify(terminator));
   }
 });

@@ -65,7 +65,7 @@ const privateRoot = join(
 );
 if ((statSync(privateRoot)
   .mode
-  & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
+  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
@@ -77,7 +77,7 @@ const results = join(
   'results'
 );
 mkdirSync(results);
-console.log('SERVER_WATCHES_ARTIFACT=' + base);
+console.log(`SERVER_WATCHES_ARTIFACT=${  base}`);
 // Production cases wait for the servers to register watchers and for the baseline diagnostics before this
 // pause, so it only has to cover the scan and the watches; an older build's rust-analyzer adds its own
 // watches only after loading and building compile-time dependencies, which took up to 60 s on a loaded host.
@@ -129,22 +129,22 @@ function folder({
 function filler(root: string): void {
   for (let index = 0; index < 3_000; index++) folder({
     root,
-    relative: 'target/debug/build/dep-'
-      + String(index)
+    relative: `target/debug/build/dep-${
+       String(index)
         .padStart(
         4,
         '0'
         )
-      + '/out'
+       }/out`
   });
   for (let index = 0; index < 256; index++) folder({
     root,
-    relative: '.git/objects/'
-      + index.toString(16)
+    relative: `.git/objects/${
+       index.toString(16)
         .padStart(
         2,
         '0'
-        )
+        )}`
   });
   folder({
     root,
@@ -159,21 +159,21 @@ const rust = join(
 );
 const crates: string[] = [];
 for (let crate = 0; crate < 40; crate++) {
-  const name = 'c'
-    + String(crate)
+  const name = `c${
+     String(crate)
       .padStart(
       3,
       '0'
-      );
+      )}`;
   crates.push(name);
   write({
     root: rust,
-    relative: 'crates/' + name
-      + '/Cargo.toml',
+    relative: `crates/${  name
+       }/Cargo.toml`,
     text: [
       '[package]',
-      'name = "' + name
-        + '"',
+      `name = "${  name
+         }"`,
       'version = "0.1.0"',
       'edition = "2024"',
       ''
@@ -181,22 +181,22 @@ for (let crate = 0; crate < 40; crate++) {
   });
   const modules: string[] = [];
   for (let module = 0; module < 25; module++) {
-    const moduleName = 'm'
-      + String(module)
+    const moduleName = `m${
+       String(module)
         .padStart(
         2,
         '0'
-        );
-    modules.push('pub mod ' + moduleName
-      + ';');
+        )}`;
+    modules.push(`pub mod ${  moduleName
+       };`);
     write({
       root: rust,
-      relative: 'crates/' + name
-        + '/src/'
-        + moduleName
-        + '/mod.rs',
-      text: 'pub fn value() -> u32 { ' + module
-        + ' }\n'
+      relative: `crates/${  name
+         }/src/${
+         moduleName
+         }/mod.rs`,
+      text: `pub fn value() -> u32 { ${  module
+         } }\n`
     });
     directories++;
   }
@@ -207,21 +207,21 @@ for (let crate = 0; crate < 40; crate++) {
   );
   write({
     root: rust,
-    relative: 'crates/' + name
-      + '/src/lib.rs',
-    text: modules.join('\n') + '\n'
+    relative: `crates/${  name
+       }/src/lib.rs`,
+    text: `${modules.join('\n')  }\n`
   });
 }
 // A package with both Cargo.toml and package.json keeps its JavaScript dependencies beside its sources.
 for (let pkg = 0; pkg < 1_000; pkg++) folder({
   root: rust,
-  relative: 'crates/c000/node_modules/pkg-'
-    + String(pkg)
+  relative: `crates/c000/node_modules/pkg-${
+     String(pkg)
       .padStart(
       4,
       '0'
       )
-    + '/lib'
+     }/lib`
 });
 write({
   root: rust,
@@ -229,10 +229,10 @@ write({
   text: [
     '[workspace]',
     'resolver = "3"',
-    'members = ['
-      + crates.map(name => '"crates/' + name + '"')
+    `members = [${
+       crates.map(name => '"crates/' + name + '"')
         .join(', ')
-      + ']',
+       }]`,
     ''
   ].join('\n')
 });
@@ -245,8 +245,8 @@ write({
     '# It is not intended for manual editing.',
     'version = 4',
     '',
-    ...crates.flatMap(name => ['[[package]]', 'name = "' + name
-      + '"', 'version = "0.1.0"', ''])
+    ...crates.flatMap(name => ['[[package]]', `name = "${  name
+       }"`, 'version = "0.1.0"', ''])
   ].join('\n')
 });
 filler(rust);
@@ -259,71 +259,71 @@ const ts = join(
 write({
   root: ts,
   relative: 'package.json',
-  text: JSON.stringify(
+  text: `${JSON.stringify(
     { name: 'watch-ts', private: true, type: 'module' },
     null,
     2
-  ) + '\n'
+  )  }\n`
 });
 write({
   root: ts,
   relative: 'tsconfig.json',
-  text: JSON.stringify(
+  text: `${JSON.stringify(
     { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
     null,
     2
-  ) + '\n'
+  )  }\n`
 });
 for (let pkg = 0; pkg < 3_000; pkg++) {
-  const name = 'pkg-'
-    + String(pkg)
+  const name = `pkg-${
+     String(pkg)
       .padStart(
       4,
       '0'
-      );
+      )}`;
   write({
     root: ts,
-    relative: 'node_modules/' + name
-      + '/package.json',
-    text: JSON.stringify({ name, version: '1.0.0', types: 'index.d.ts' }) + '\n'
+    relative: `node_modules/${  name
+       }/package.json`,
+    text: `${JSON.stringify({ name, version: '1.0.0', types: 'index.d.ts' })  }\n`
   });
   write({
     root: ts,
-    relative: 'node_modules/' + name
-      + '/index.d.ts',
+    relative: `node_modules/${  name
+       }/index.d.ts`,
     text: 'export declare const value: number;\n'
   });
   folder({
     root: ts,
-    relative: 'node_modules/' + name
-      + '/lib'
+    relative: `node_modules/${  name
+       }/lib`
   });
 }
 for (let group = 0; group < 40; group++) {
   for (let file = 0; file < 25; file++) {
-    const pkg = 'pkg-'
-      + String((group * 25) + file)
+    const pkg = `pkg-${
+       String((group * 25) + file)
         .padStart(
         4,
         '0'
-        );
+        )}`;
     write({
       root: ts,
-      relative: 'src/g'
-        + String(group)
+      relative: `src/g${
+         String(group)
           .padStart(
           2,
           '0'
           )
-        + '/f'
-        + String(file)
+         }/f${
+         String(file)
           .padStart(
           2,
           '0'
           )
-        + '.ts',
-      text: 'import { value } from "' + pkg
-        + '";\nexport const doubled: number = value * 2;\n'
+         }.ts`,
+      text: `import { value } from "${  pkg
+         }";\nexport const doubled: number = value * 2;\n`
     });
   }
   directories++;
@@ -385,8 +385,8 @@ function descendants(root: number | undefined): WatchRow[] {
     .filter(name => isProcessNumberName(name))) {
     try {
       const stat = readFileSync(
-        '/proc/' + pid
-          + '/stat',
+        `/proc/${  pid
+           }/stat`,
         'utf8'
       );
       parents.set(
@@ -413,26 +413,26 @@ function descendants(root: number | undefined): WatchRow[] {
     let fds: string[];
     try {
       comm = readFileSync(
-        '/proc/' + pid + '/comm',
+        `/proc/${  pid  }/comm`,
         'utf8'
       )
         .trim();
-      fds = readdirSync('/proc/' + pid
-        + '/fd');
+      fds = readdirSync(`/proc/${  pid
+         }/fd`);
     } catch { continue; }
     let instances = 0;
     let watches = 0;
     for (const fd of fds) {
       let target: string;
-      try { target = readlinkSync('/proc/' + pid
-        + '/fd/'
-        + fd); } catch { continue; }
+      try { target = readlinkSync(`/proc/${  pid
+         }/fd/${
+         fd}`); } catch { continue; }
       if (target !== 'anon_inode:inotify') continue;
       instances++;
       try { watches += inotifyWatchCount({ fdinfo: readFileSync(
-        '/proc/' + pid
-          + '/fdinfo/'
-          + fd,
+        `/proc/${  pid
+           }/fdinfo/${
+           fd}`,
         'utf8'
       ) }); } catch { /* closed */ }
     }
@@ -547,7 +547,7 @@ const cases = Array.from(
     round
   ) => chosen.map(item => ({
     ...item,
-    name: rounds > 1 ? item.name + '-' + (round + 1) : item.name
+    name: rounds > 1 ? `${item.name  }-${  round + 1}` : item.name
   }))
 )
   .flat();
@@ -601,19 +601,19 @@ const inodes = new Map<string, Map<number, string>>([
 function watchedInodes(pid: number): number[] {
   const found: number[] = [];
   let fds: string[] = [];
-  try { fds = readdirSync('/proc/' + pid
-    + '/fd'); } catch { return found; }
+  try { fds = readdirSync(`/proc/${  pid
+     }/fd`); } catch { return found; }
   for (const fd of fds) {
     let target: string;
-    try { target = readlinkSync('/proc/' + pid
-      + '/fd/'
-      + fd); } catch { continue; }
+    try { target = readlinkSync(`/proc/${  pid
+       }/fd/${
+       fd}`); } catch { continue; }
     if (target !== 'anon_inode:inotify') continue;
     let info = '';
     try { info = readFileSync(
-      '/proc/' + pid
-        + '/fdinfo/'
-        + fd,
+      `/proc/${  pid
+         }/fdinfo/${
+         fd}`,
       'utf8'
     ); } catch { continue; }
     found.push(...inotifyWatchInodes({ fdinfo: info }));
@@ -727,7 +727,7 @@ for (const item of cases) {
   };
   const planPath = join(
     results,
-    item.name + '.plan.json'
+    `${item.name  }.plan.json`
   );
   writeFileSync(
     planPath,
@@ -802,11 +802,11 @@ for (const item of cases) {
   }
   const [status] = await done;
   writeFileSync(
-    join(results, item.name + '.events.jsonl'),
+    join(results, `${item.name  }.events.jsonl`),
     stdout
   );
   writeFileSync(
-    join(results, item.name + '.stderr.txt'),
+    join(results, `${item.name  }.stderr.txt`),
     stderr
   );
   const events = stdout.split('\n')
@@ -868,7 +868,7 @@ for (const item of cases) {
     ready,
     total_watches: totalWatches,
     processes: processes.filter(row => row.instances > 0)
-      .map(row => row.comm + '=' + row.watches + ' watches/' + row.instances + ' instances')
+      .map(row => `${row.comm  }=${  row.watches  } watches/${  row.instances  } instances`)
       .join(', '),
     watched_kinds: kinds,
     folders: record.folders,
@@ -885,8 +885,8 @@ writeFileSync(
   join(results, 'results.json'),
   JSON.stringify(summary, null, 2)
 );
-console.log('directories: ' + JSON.stringify(summary.directories));
-console.log('Server watch results: ' + join(
+console.log(`directories: ${  JSON.stringify(summary.directories)}`);
+console.log(`Server watch results: ${  join(
   results,
   'results.json'
-));
+)}`);

@@ -122,7 +122,7 @@ test(
         attempts: 40,
         intervalMs: 0,
         control: async (line) => {
-          assert.equal(line, 'screenshot ' + path);
+          assert.equal(line, `screenshot ${  path}`);
           taken += 1;
           // The first draws are transitional, then the frame holds.
           writeFileSync(path, taken < 3 ? Buffer.concat([drawn, Buffer.from([taken])]) : drawn);
@@ -157,7 +157,7 @@ test(
             return 'ok';
           },
         }),
-        { message: 'frame never settled: ' + path }
+        { message: `frame never settled: ${  path}` }
       );
       assert.equal(taken, 6, 'every allowed attempt is spent before the loop gives up');
     } finally {
