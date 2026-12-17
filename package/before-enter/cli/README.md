@@ -206,11 +206,11 @@ a check took this many times as long as the same hook with the smallest program 
 with the lowest and the highest round in brackets:
 
 - bash:
-  2.2 (1.0 to 3.5).
+  1.6 (1.2 to 2.0).
 - zsh:
-  2.3 (1.4 to 6.5).
+  1.5 (0.9 to 2.1).
 - fish:
-  1.5 (0.8 to 1.8).
+  1.3 (0.7 to 1.7).
 
 That was a few milliseconds for each Enter.
 

@@ -509,7 +509,8 @@ pub fn variable_name(operation: &CompiledEnvOp) -> &str {
     // ```
     return match operation {
         CompiledEnvOp::Set {
-            name, ..
+            name,
+            ..
         }
         | CompiledEnvOp::Remove {
             name,

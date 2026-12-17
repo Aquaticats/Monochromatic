@@ -1030,9 +1030,7 @@ fn an_answer_with_missing_parts_lets_the_line_run_as_typed() {
         .enumerate()
         {
             let mut session = Session::start(shell, &[], &[]);
-            session.replace_program(&format!(
-                "#!/bin/sh\ncat > /dev/null\nprintf '{answer}'\n"
-            ));
+            session.replace_program(&format!("#!/bin/sh\ncat > /dev/null\nprintf '{answer}'\n"));
             let typed: PathBuf = session.home().join(format!("typed-{position}"));
             assert!(
                 session.type_line_until_file(&format!("touch typed-{position}"), &typed),
@@ -1153,10 +1151,7 @@ fn a_shell_without_a_person_loads_the_hook_in_silence() {
             .to_path_buf();
         let output: Output = Command::new(program)
             .args(["-c", hook_line(shell)])
-            .env(
-                "PATH",
-                format!("{}:/usr/bin:/bin", folder.display()),
-            )
+            .env("PATH", format!("{}:/usr/bin:/bin", folder.display()))
             .output()
             .expect("run the shell");
         assert_eq!(
@@ -1170,4 +1165,21 @@ fn a_shell_without_a_person_loads_the_hook_in_silence() {
             "shell {shell:?}"
         );
     }
+}
+
+/// fish draws only what it thinks has changed,
+/// so a message printed too early would leave two lines drawn over each other.
+#[test]
+fn fish_draws_the_new_line_before_the_message() {
+    if !shell_ready(Shell::Fish, "fish_draws_the_new_line_before_the_message") {
+        return;
+    }
+    let mut session = Session::start(Shell::Fish, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
+    let before: usize = session.output_len();
+    let changed: PathBuf = session.home().join("changed");
+    assert!(session.type_line_until_file("touch typed", &changed));
+    let output: String = session.output()[before..].to_string();
+    let line: Option<usize> = output.find("changed");
+    let message: Option<usize> = output.find("you typed");
+    assert!(line.is_some() && line < message, "{output}");
 }

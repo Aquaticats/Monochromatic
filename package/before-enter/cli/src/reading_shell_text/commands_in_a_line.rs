@@ -187,19 +187,19 @@ pub fn command_occurrences(
     let Some(tree) = parser.parse(&padded, None) else {
         return fallback_occurrence(line);
     };
-    let mut found: Vec<CommandOccurrence> = Vec::new();
+    let mut visited: Vec<CommandOccurrence> = Vec::new();
     // What:
     // `&padded` lends the text,
-    // and `&mut found` lends the list so that `visit` can add to it.
+    // and `&mut visited` lends the list so that `visit` can add to it.
     // Why:
     // Commands sit at any depth of the tree,
     // so one list is passed down all the way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // visit(tree.rootNode, shell, padded, found);
+    // visit(tree.rootNode, shell, padded, visited);
     // ```
-    visit(tree.root_node(), shell, &padded, &mut found);
+    visit(tree.root_node(), shell, &padded, &mut visited);
     // What:
     // `into_iter` hands out the entries one by one,
     // `map` makes a new one of each,
@@ -211,11 +211,11 @@ pub fn command_occurrences(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // found = found
+    // const found = visited
     //   .map((occurrence) => ({ ...occurrence, end: Math.min(occurrence.end, line.length) }))
     //   .filter((occurrence) => occurrence.start < occurrence.end);
     // ```
-    let mut found: Vec<CommandOccurrence> = found
+    let mut found: Vec<CommandOccurrence> = visited
         .into_iter()
         .map(|occurrence| {
             return CommandOccurrence {
