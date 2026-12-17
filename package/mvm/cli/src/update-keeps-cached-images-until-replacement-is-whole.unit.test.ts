@@ -391,7 +391,7 @@ function firstImage(): readonly [
   /**
    First registry entry, absent only if the registry became empty.
    */
-  const entry = Object.entries(IMAGES,)[0];
+  const [entry,] = Object.entries(IMAGES,);
   if (entry === undefined)
     throw new Error('the image registry is empty',);
   return entry;
@@ -444,24 +444,37 @@ await describe({
             }
             expect(Error.isError(caught,),).toBe(true,);
 
-            for (const [name, spec,] of Object.entries(IMAGES,)) {
-              expect(await contentOf(join(
-                IMAGES_DIR,
-                spec.templateFileName,
-              ),),).toBe(oldBytesOf(spec.templateFileName,),);
-              expect(await contentOf(join(
-                IMAGES_DIR,
-                spec.fileName,
-              ),),).toBe(
-                (name === failedName)
-                  ? newBytesOf(spec.fileName,)
-                  : oldBytesOf(spec.fileName,),
-              );
-            }
-            expect(await contentOf(join(
+            await Promise.all(Object.entries(IMAGES,)
+              .map(async function checkImage([name, spec,],): Promise<void> {
+                /**
+                 Bytes the cached template holds after the failed update.
+                 */
+                const templateText = await contentOf(join(
+                  IMAGES_DIR,
+                  spec.templateFileName,
+                ),);
+                expect(templateText,).toBe(oldBytesOf(spec.templateFileName,),);
+                /**
+                 Bytes the cached base image holds after the failed update.
+                 */
+                const baseText = await contentOf(join(
+                  IMAGES_DIR,
+                  spec.fileName,
+                ),);
+                expect(baseText,).toBe(
+                  (name === failedName)
+                    ? newBytesOf(spec.fileName,)
+                    : oldBytesOf(spec.fileName,),
+                );
+              },),);
+            /**
+             Bytes the refreshed virtio-win ISO holds after the failed update.
+             */
+            const virtioText = await contentOf(join(
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
-            ),),).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            ),);
+            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
             expect((await namesIn(IMAGES_DIR,))
               .filter(function isHidden(name,): boolean {
                 return name.startsWith('.',);
@@ -493,20 +506,33 @@ await describe({
             }
             expect(Error.isError(caught,),).toBe(true,);
 
-            for (const spec of Object.values(IMAGES,)) {
-              expect(await contentOf(join(
-                IMAGES_DIR,
-                spec.templateFileName,
-              ),),).toBe(oldBytesOf(spec.templateFileName,),);
-              expect(await contentOf(join(
-                IMAGES_DIR,
-                spec.fileName,
-              ),),).toBe(oldBytesOf(spec.fileName,),);
-            }
-            expect(await contentOf(join(
+            await Promise.all(Object.values(IMAGES,)
+              .map(async function checkImage(spec,): Promise<void> {
+                /**
+                 Bytes the cached template holds after the failed update.
+                 */
+                const templateText = await contentOf(join(
+                  IMAGES_DIR,
+                  spec.templateFileName,
+                ),);
+                expect(templateText,).toBe(oldBytesOf(spec.templateFileName,),);
+                /**
+                 Bytes the cached base image holds after the failed update.
+                 */
+                const baseText = await contentOf(join(
+                  IMAGES_DIR,
+                  spec.fileName,
+                ),);
+                expect(baseText,).toBe(oldBytesOf(spec.fileName,),);
+              },),);
+            /**
+             Bytes the refreshed virtio-win ISO holds after the failed update.
+             */
+            const virtioText = await contentOf(join(
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
-            ),),).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            ),);
+            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
           },
         },),
       ],
@@ -565,11 +591,19 @@ await describe({
               IMAGES_DIR,
               REFRESH_SPEC.templateFileName,
             ),);
-            expect(await contentOf(templatePath,),).toBe(WHOLE_TEMPLATE,);
-            expect(await contentOf(join(
+            /**
+             Bytes the refreshed template holds.
+             */
+            const templateText = await contentOf(templatePath,);
+            expect(templateText,).toBe(WHOLE_TEMPLATE,);
+            /**
+             Bytes the base image still holds, untouched by the template refresh.
+             */
+            const baseText = await contentOf(join(
               IMAGES_DIR,
               REFRESH_SPEC.fileName,
-            ),),).toBe(oldBytesOf(REFRESH_SPEC.fileName,),);
+            ),);
+            expect(baseText,).toBe(oldBytesOf(REFRESH_SPEC.fileName,),);
             expect(await namesIn(IMAGES_DIR,),).toEqual([
               REFRESH_SPEC.fileName,
               REFRESH_SPEC.templateFileName,
