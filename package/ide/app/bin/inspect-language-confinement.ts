@@ -1057,7 +1057,7 @@ function checkTs({
   const launcher = documents.find(document => document.who === 'ts7-launcher');
   // The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
   // clearing the environment (measured: `bwrap ... --clearenv -- /usr/bin/env` prints only PWD).
-  const allowedNames = [
+  const allowedNames = new Set([
     'PATH',
     'HOME',
     'USER',
@@ -1073,8 +1073,8 @@ function checkTs({
     'XDG_CACHE_HOME',
     'npm_config_cache',
     'PWD'
-  ];
-  const unexpectedNames = (launcher?.environment ?? []).filter(name => (!allowedNames.includes(name)) && (!name.startsWith('IDE_PROBE_'))
+  ]);
+  const unexpectedNames = (launcher?.environment ?? []).filter(name => (!allowedNames.has(name)) && (!name.startsWith('IDE_PROBE_'))
     && (name !== 'IDE_LANGUAGE_SESSION'));
   const violations = probeVerdicts(documents);
   const notReadOnly = projectWritesNotReadOnly(documents);
