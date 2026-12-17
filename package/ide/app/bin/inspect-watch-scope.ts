@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Compare two watch scopes in disposable package copies, alternating runs of the ignored native measurement
 // `watch_scope_reveal_staleness`: the shipped scope, which watches every expanded folder, and a copy patched
 // to watch only the folders whose rows meet the tree's viewport, with the safety sweep covering the rest.
