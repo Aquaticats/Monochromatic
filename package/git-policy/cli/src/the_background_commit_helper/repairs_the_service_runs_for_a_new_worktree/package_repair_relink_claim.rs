@@ -188,14 +188,13 @@ impl RelinkClaimRunning {
     async fn give_back(&mut self) {
         if let Some(handle) = self.renewal.take() {
             handle.abort();
-            if let Err(error) = handle.await {
-                if !error.is_cancelled() {
-                    debug(
-                        TAG,
-                        format!("the renewal of the claim of {} ended with {error}", self.id)
-                            .as_str(),
-                    );
-                }
+            if let Err(error) = handle.await
+                && !error.is_cancelled()
+            {
+                debug(
+                    TAG,
+                    format!("the renewal of the claim of {} ended with {error}", self.id).as_str(),
+                );
             }
         }
         let state: (PathBuf, String) = (self.work_dir.clone(), self.id.clone());
