@@ -10,7 +10,7 @@ import { ranOneTest } from './nextest-run-summary.ts';
 /// A nextest summary line, as the run prints one.
 const summary = (counts: string): string => `     Summary [   0.039s] ${  counts  }\n`;
 
-test(
+void test(
   'reads one passing test from the summary a run prints',
   () => {
     assert.equal(
@@ -21,7 +21,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads either phrase the pattern reached',
   () => {
     assert.equal(ranOneTest('1 passed'), true);
@@ -29,14 +29,14 @@ test(
   }
 );
 
-test(
+void test(
   'answers yes to a run of more than one test that holds the phrase',
   () => {
     assert.equal(ranOneTest(summary('11 tests run: 11 passed, 0 skipped')), true);
   }
 );
 
-test(
+void test(
   'answers no to a run of several tests that holds neither phrase',
   () => {
     assert.equal(ranOneTest(summary('2 tests run: 2 passed, 0 skipped')), false);
@@ -44,7 +44,7 @@ test(
   }
 );
 
-test(
+void test(
   'answers no to output that holds no result',
   () => {
     assert.equal(ranOneTest('error[E0308]: mismatched types'), false);

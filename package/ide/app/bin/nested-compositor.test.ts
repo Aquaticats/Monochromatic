@@ -26,7 +26,7 @@ const signals = (): { sent: NodeJS.Signals[]; kill: (signal: NodeJS.Signals) => 
   };
 };
 
-test(
+void test(
   'reads the version line the compositor prints',
   () => {
     assert.deepEqual(
@@ -40,7 +40,7 @@ test(
   }
 );
 
-test(
+void test(
   'ignores a suffix after the patch number',
   () => {
     assert.deepEqual(
@@ -62,7 +62,7 @@ test(
   }
 );
 
-test(
+void test(
   'keeps the first three fields when a fourth follows',
   () => {
     assert.deepEqual(
@@ -84,7 +84,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads leading zeros as numbers',
   () => {
     assert.deepEqual(
@@ -98,7 +98,7 @@ test(
   }
 );
 
-test(
+void test(
   'resumes after a failed candidate',
   () => {
     assert.deepEqual(
@@ -120,7 +120,7 @@ test(
   }
 );
 
-test(
+void test(
   'returns null when no three fields exist',
   () => {
     assert.equal(
@@ -146,7 +146,7 @@ test(
   }
 );
 
-test(
+void test(
   'accepts only ASCII digits',
   () => {
     assert.equal(
@@ -156,21 +156,21 @@ test(
   }
 );
 
-test(
+void test(
   'a session that has ended is seen as ended at once',
   async () => {
     assert.equal(await endedWithin(Promise.resolve(), 60_000), true);
   }
 );
 
-test(
+void test(
   'a session that never ends is not seen as ended',
   async () => {
     assert.equal(await endedWithin(never(), 1), false);
   }
 );
 
-test(
+void test(
   'a session that ignores its quit request is killed after the patience',
   async () => {
     const log = signals();
@@ -184,7 +184,7 @@ test(
   }
 );
 
-test(
+void test(
   'a session that ends after its quit request is not killed',
   async () => {
     const log = signals();
@@ -198,7 +198,7 @@ test(
   }
 );
 
-test(
+void test(
   'a session that cannot be asked to quit is stopped by a signal first',
   async () => {
     const log = signals();
@@ -245,7 +245,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
   }
 };
 
-test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
+void test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
   const session = await leftoverSession();
   try {
     const found = sweepSessionLeftovers({
@@ -263,7 +263,7 @@ test('the session sweep removes the bus directory and stops the hosted applicati
   }
 });
 
-test('ending a session sweeps the leftovers it leaves when a signal had to stop it', async () => {
+void test('ending a session sweeps the leftovers it leaves when a signal had to stop it', async () => {
   const session = await leftoverSession();
   try {
     await endSession({
@@ -285,7 +285,7 @@ test('ending a session sweeps the leftovers it leaves when a signal had to stop 
   }
 });
 
-test('the compositor-driving scripts pass their session leftovers to the sweep', () => {
+void test('the compositor-driving scripts pass their session leftovers to the sweep', () => {
   const scripts = [
     '../bin/inspect-cadence.ts',
     '../bin/inspect-idle-cost.ts',

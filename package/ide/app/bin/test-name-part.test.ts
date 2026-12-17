@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isLowercaseTestNamePart } from './test-name-part.ts';
 
-test('reads a filter word of lowercase letters and underscores', () => {
+void test('reads a filter word of lowercase letters and underscores', () => {
   for (const word of ['a', 'z', '_', 'refresh_latency', '__', 'write_wait_pause']) {
     assert.equal(isLowercaseTestNamePart(word), true, word);
   }
 });
 
-test('refuses a word the filter pattern never reached', () => {
+void test('refuses a word the filter pattern never reached', () => {
   for (const word of ['', 'Refresh', 'a1', 'a-b', 'a b', 'a\nb', '\u00E9', 'a.b', ' a']) {
     assert.equal(isLowercaseTestNamePart(word), false, JSON.stringify(word));
   }

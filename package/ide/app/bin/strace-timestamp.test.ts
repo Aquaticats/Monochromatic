@@ -8,22 +8,22 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
 
-test('reads a timestamp from a line with no process number', () => {
+void test('reads a timestamp from a line with no process number', () => {
   assert.equal(straceLineMilliseconds('1.5 inotify_add_watch(4, "x") = 1'), 1_500);
   assert.equal(straceLineMilliseconds('12.345 inotify_add_watch(4, "x") = 1'), 12_345);
   assert.equal(straceLineMilliseconds('01.20 x'), 1_200);
 });
 
-test('reads the timestamp after the process number strace prints under follow-forks', () => {
+void test('reads the timestamp after the process number strace prints under follow-forks', () => {
   assert.equal(straceLineMilliseconds('1234 1.5 inotify_add_watch(4, "x") = 1'), 1_500);
   assert.equal(straceLineMilliseconds('7 \t 1.5 x'), 1_500);
 });
 
-test('reads the timestamp a line starts with when no number and whitespace open it', () => {
+void test('reads the timestamp a line starts with when no number and whitespace open it', () => {
   assert.equal(straceLineMilliseconds('1.5.6 x'), 1_500);
 });
 
-test('states no timestamp when no digits and fraction open the line', () => {
+void test('states no timestamp when no digits and fraction open the line', () => {
   assert.equal(Number.isNaN(straceLineMilliseconds('')), true);
   assert.equal(Number.isNaN(straceLineMilliseconds('x 1.5')), true);
   assert.equal(Number.isNaN(straceLineMilliseconds(' 1.5 x')), true);
@@ -32,7 +32,7 @@ test('states no timestamp when no digits and fraction open the line', () => {
   assert.equal(Number.isNaN(straceLineMilliseconds('12 34 56.7 x')), true);
 });
 
-test('reads nothing outside ASCII digits for either field', () => {
+void test('reads nothing outside ASCII digits for either field', () => {
   assert.equal(Number.isNaN(straceLineMilliseconds('\u0661.\u0662 x')), true);
   assert.equal(Number.isNaN(straceLineMilliseconds('1.\u0662 x')), true);
   assert.equal(Number.isNaN(straceLineMilliseconds('\u0661 1.5 x')), true);

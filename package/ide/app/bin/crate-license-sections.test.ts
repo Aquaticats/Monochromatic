@@ -14,7 +14,7 @@ const rule = '='.repeat(78);
 const section = ({ heading, usedBy, textLine }: { heading: string; usedBy: string; textLine: string }): string =>
   `${heading  }\n${  usedBy  }\n${  textLine  }\n${  rule  }\n\n`;
 
-test('reads a printed section and each field it states', () => {
+void test('reads a printed section and each field it states', () => {
   const printed = section({
     heading: 'Rust crates under Apache License 2.0 (Apache-2.0): 2 crates',
     usedBy: 'Used by: sonic-number 0.1.3, sonic-rs 0.5.10',
@@ -29,7 +29,7 @@ test('reads a printed section and each field it states', () => {
   }]);
 });
 
-test('reads a singular crate count and a section whose text is the standard text', () => {
+void test('reads a singular crate count and a section whose text is the standard text', () => {
   const printed = section({
     heading: 'Rust crates under MIT License (MIT): 1 crate',
     usedBy: 'Used by: leaf 1.0.0',
@@ -38,7 +38,7 @@ test('reads a singular crate count and a section whose text is the standard text
   assert.equal(crateLicenseSections(printed)[0]?.count, '1');
 });
 
-test('reads a crate list wrapped onto continuation lines', () => {
+void test('reads a crate list wrapped onto continuation lines', () => {
   const printed = section({
     heading: 'Rust crates under Apache License 2.0 (Apache-2.0): 3 crates',
     usedBy: 'Used by: sonic-number 0.1.3,\n         sonic-rs 0.5.10,\n         syn 2.0.87',
@@ -47,7 +47,7 @@ test('reads a crate list wrapped onto continuation lines', () => {
   assert.equal(crateLicenseSections(printed)[0]?.usedBy, 'Used by: sonic-number 0.1.3,\n         sonic-rs 0.5.10,\n         syn 2.0.87\n');
 });
 
-test('reads every section in order and takes each name from its last opening parenthesis', () => {
+void test('reads every section in order and takes each name from its last opening parenthesis', () => {
   const first = section({
     heading: 'Rust crates under Something (v1) (MIT): 1 crate',
     usedBy: '         one 1.0.0',
@@ -68,7 +68,7 @@ test('reads every section in order and takes each name from its last opening par
   assert.equal(sections[0]?.usedBy, '         one 1.0.0\n');
 });
 
-test('reads a section that starts after a carriage return, line separator or paragraph separator', () => {
+void test('reads a section that starts after a carriage return, line separator or paragraph separator', () => {
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) {
     const printed = `preamble${  terminator  }${section({
       heading: 'Rust crates under MIT License (MIT): 1 crate',
@@ -79,7 +79,7 @@ test('reads a section that starts after a carriage return, line separator or par
   }
 });
 
-test('reads no section from a header that stands inside a line', () => {
+void test('reads no section from a header that stands inside a line', () => {
   const printed = `x${  section({
     heading: 'Rust crates under MIT License (MIT): 1 crate',
     usedBy: 'Used by: leaf 1.0.0',
@@ -88,7 +88,7 @@ test('reads no section from a header that stands inside a line', () => {
   assert.deepEqual(crateLicenseSections(printed), []);
 });
 
-test('reads no section whose text line, rule or blank line is missing or another shape', () => {
+void test('reads no section whose text line, rule or blank line is missing or another shape', () => {
   const base = {
     heading: 'Rust crates under MIT License (MIT): 1 crate',
     usedBy: 'Used by: leaf 1.0.0',

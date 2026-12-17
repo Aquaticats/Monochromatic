@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 import { isCredentialEnvironmentName } from './credential-environment-name.ts';
 
-test(
+void test(
   'reads a variable name that holds a credential word',
   () => {
     assert.equal(isCredentialEnvironmentName('GITHUB_TOKEN'), true);
@@ -21,7 +21,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads a credential word in any case',
   () => {
     assert.equal(isCredentialEnvironmentName('api_key'), true);
@@ -32,7 +32,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads a credential word anywhere in a longer name',
   () => {
     assert.equal(isCredentialEnvironmentName('KEYBOARD_LAYOUT'), true);
@@ -43,7 +43,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no credential word from an ordinary variable name',
   () => {
     assert.equal(isCredentialEnvironmentName('PATH'), false);
@@ -54,7 +54,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no credential word from a name that spells one with a character above ASCII',
   () => {
     // The `i` flag leaves such a character unfolded when its uppercase form is an ASCII letter.
@@ -63,7 +63,7 @@ test(
   }
 );
 
-test(
+void test(
   'finds a phrase in a text whatever the case of either side',
   () => {
     assert.equal(holdsIgnoringAsciiCase('GITHUB_TOKEN', 'token'), true);

@@ -64,27 +64,27 @@ const buildLimits = (memory: string, cpus: number): string[] => [
 // The `--env` pairs that size cargo and the test runner to a whole CPU count, in the order the tasks pass them.
 const followingEnvironment = (cpus: number): string[] => ['--env', `CARGO_BUILD_JOBS=${String(cpus)}`, '--env', `NEXTEST_TEST_THREADS=${String(cpus)}`];
 
-test('the default is the host share of a 28 CPU, 64 GB host', () => {
+void test('the default is the host share of a 28 CPU, 64 GB host', () => {
   assert.deepEqual(hostBound(ownerHost), sharedBound(ownerHost));
 });
 
-test('a one CPU, 2 GB host keeps one CPU and the memory floor', () => {
+void test('a one CPU, 2 GB host keeps one CPU and the memory floor', () => {
   assert.deepEqual(hostBound({ cpus: 1, memoryBytes: 2e9 }), { cpus: 1, memoryGiB: minimumMemoryGiB });
   assert.deepEqual(hostBound(hostOf({ cpus: 1, memoryGiB: minimumMemoryGiB })), { cpus: 1, memoryGiB: minimumMemoryGiB });
 });
 
-test('the share is rounded down, never up', () => {
+void test('the share is rounded down, never up', () => {
   for (const cpus of [3, 5]) assert.equal(hostBound(hostOf({ cpus, memoryGiB: 8 })).cpus, Math.max(1, Math.floor(cpus * hostShare)));
   for (const memoryGiB of [5, 6]) {
     assert.equal(hostBound(hostOf({ cpus: 8, memoryGiB })).memoryGiB, Math.max(minimumMemoryGiB, Math.floor(memoryGiB * hostShare)));
   }
 });
 
-test('the process limit is the larger of its floor and its per-CPU count', () => {
+void test('the process limit is the larger of its floor and its per-CPU count', () => {
   for (const cpus of [1, 2, 3, 21]) assert.equal(pidsFor(cpus), Math.max(minimumPids, cpus * pidsPerCpu));
 });
 
-test('with nothing set, every value is computed from the host', () => {
+void test('with nothing set, every value is computed from the host', () => {
   const bound = sharedBound(ownerHost);
   const cpus = String(bound.cpus);
   const memory = `${String(bound.memoryGiB)}g`;
@@ -94,7 +94,7 @@ test('with nothing set, every value is computed from the host', () => {
   assert.deepEqual(bounds.imageBuildArguments, buildLimits(memory, bound.cpus));
 });
 
-test('a small host yields the conservative bound the repository used before', () => {
+void test('a small host yields the conservative bound the repository used before', () => {
   const host = hostOf({ cpus: 2, memoryGiB: 2 });
   const bound = sharedBound(host);
   const cpus = String(bound.cpus);
@@ -103,7 +103,7 @@ test('a small host yields the conservative bound the repository used before', ()
   assert.deepEqual(bounds.environmentArguments, followingEnvironment(bound.cpus));
 });
 
-test('setting the CPU count and memory reproduces the earlier fixed bound', () => {
+void test('setting the CPU count and memory reproduces the earlier fixed bound', () => {
   const cpus = 2;
   const memory = '2g';
   const bounds = containerBounds({
@@ -115,7 +115,7 @@ test('setting the CPU count and memory reproduces the earlier fixed bound', () =
   assert.deepEqual(bounds.imageBuildArguments, buildLimits(memory, cpus));
 });
 
-test('every started container gets the lowest disk weight in both forms, whatever the overrides', () => {
+void test('every started container gets the lowest disk weight in both forms, whatever the overrides', () => {
   assert.deepEqual(diskWeightArguments(), weightLimits);
   for (const environment of [{}, { IDE_CONTAINER_CPUS: '1', IDE_CONTAINER_MEMORY: '512m', IDE_CONTAINER_PIDS: '900' }]) {
     const { limitArguments, imageBuildArguments } = containerBounds({ environment, host: ownerHost });
@@ -127,7 +127,7 @@ test('every started container gets the lowest disk weight in both forms, whateve
   }
 });
 
-test('the image build uses the same CPU count and memory as the run', () => {
+void test('the image build uses the same CPU count and memory as the run', () => {
   const cpus = 6;
   const memory = '12g';
   const bounds = containerBounds({
@@ -140,7 +140,7 @@ test('the image build uses the same CPU count and memory as the run', () => {
   assert.ok(bounds.imageBuildArguments.includes(`--cpu-quota=${String(cpus * cpuPeriod)}`));
 });
 
-test('jobs and test threads follow the CPU limit as whole CPUs, at least one', () => {
+void test('jobs and test threads follow the CPU limit as whole CPUs, at least one', () => {
   const half = containerBounds({ environment: { IDE_CONTAINER_CPUS: '1.5' }, host: ownerHost });
   assert.equal(half.cpus, '1.5');
   assert.equal(half.jobs, '1');
@@ -151,7 +151,7 @@ test('jobs and test threads follow the CPU limit as whole CPUs, at least one', (
   assert.equal(fraction.testThreads, '1');
 });
 
-test('jobs, test threads, processes, and open files can each be overridden', () => {
+void test('jobs, test threads, processes, and open files can each be overridden', () => {
   const bounds = containerBounds({
     environment: {
       IDE_CONTAINER_CPUS: '4',
@@ -168,7 +168,7 @@ test('jobs, test threads, processes, and open files can each be overridden', () 
   assert.ok(bounds.limitArguments.includes('nofile=8192:8192'));
 });
 
-test('an empty variable counts as unset', () => {
+void test('an empty variable counts as unset', () => {
   const bound = sharedBound(ownerHost);
   const bounds = containerBounds({ environment: { IDE_CONTAINER_CPUS: '', IDE_CONTAINER_MEMORY: '' }, host: ownerHost });
   assert.equal(bounds.cpus, String(bound.cpus));
@@ -198,7 +198,7 @@ const malformed: [string, string][] = [
 ];
 
 for (const [name, value] of malformed) {
-  test(`${name}="${value}" is refused with the variable named`, () => {
+  void test(`${name}="${value}" is refused with the variable named`, () => {
     assert.throws(
       () => containerBounds({ environment: { [name]: value }, host: ownerHost }),
       error => (error instanceof ContainerBoundError) && error.message.includes(name) && error.message.includes(`"${value}"`) && error.message.includes('Use '),
@@ -206,21 +206,21 @@ for (const [name, value] of malformed) {
   });
 }
 
-test('the error for memory states the accepted form', () => {
+void test('the error for memory states the accepted form', () => {
   assert.throws(
     () => containerBounds({ environment: { IDE_CONTAINER_MEMORY: 'big' }, host: ownerHost }),
     /IDE_CONTAINER_MEMORY is "big".*a whole number with the unit k, m, or g, such as 512m or 8g/,
   );
 });
 
-test('the variables are the ones the README and mise.toml name', () => {
+void test('the variables are the ones the README and mise.toml name', () => {
   const accepted: string[] = Object.values(variableNames).sort();
   for (const file of ['README.md', 'mise.toml']) {
     assert.deepEqual(documentedVariableNames(file), accepted, `${file} names different IDE_CONTAINER_* variables than bin/container-bounds.ts`);
   }
 });
 
-test('this host yields a bound with whole, positive numbers', () => {
+void test('this host yields a bound with whole, positive numbers', () => {
   const host = currentHost();
   assert.ok(Number.isInteger(host.cpus) && (host.cpus >= 1));
   assert.ok(host.memoryBytes > 0);

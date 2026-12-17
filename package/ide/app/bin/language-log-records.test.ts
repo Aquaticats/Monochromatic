@@ -17,7 +17,7 @@ import {
   withoutColourSequences
 } from './language-log-records.ts';
 
-test(
+void test(
   'removes the colour sequence a tracing record carries',
   () => {
     // The application's log holds one tracing record per line, coloured for a terminal.
@@ -28,7 +28,7 @@ test(
   }
 );
 
-test(
+void test(
   'removes several sequences in one text and leaves the records apart',
   () => {
     assert.equal(
@@ -38,14 +38,14 @@ test(
   }
 );
 
-test(
+void test(
   'removes a sequence that names no parameter',
   () => {
     assert.equal(withoutColourSequences('\u001B[mbold'), 'bold');
   }
 );
 
-test(
+void test(
   'removes a sequence that carries several parameters',
   () => {
     assert.equal(withoutColourSequences('\u001B[38;5;208morange'), 'orange');
@@ -53,7 +53,7 @@ test(
   }
 );
 
-test(
+void test(
   'keeps an escape that starts no colour sequence',
   () => {
     // A cursor move (`\u001b[2K`) is another command, and the pattern reached the `m` command only.
@@ -62,7 +62,7 @@ test(
   }
 );
 
-test(
+void test(
   'keeps a sequence that ends nowhere',
   () => {
     assert.equal(withoutColourSequences('abc\u001B[1;32'), 'abc\u001B[1;32');
@@ -70,7 +70,7 @@ test(
   }
 );
 
-test(
+void test(
   'keeps an escape that is not followed by the introducer',
   () => {
     assert.equal(withoutColourSequences('\u001BXabc'), '\u001BXabc');
@@ -78,7 +78,7 @@ test(
   }
 );
 
-test(
+void test(
   'removes the sequence a record starts inside a rejected escape',
   () => {
     // The pattern retried one character later, so the second escape still matched.
@@ -86,7 +86,7 @@ test(
   }
 );
 
-test(
+void test(
   'removes a sequence that is only a parameter list',
   () => {
     assert.equal(withoutColourSequences('\u001B[;;;m'), '');
@@ -94,7 +94,7 @@ test(
   }
 );
 
-test(
+void test(
   'returns text that holds no escape unchanged',
   () => {
     const plain = 'Summary [ 0.039s] 1 test run: 1 passed, 0 skipped';
@@ -103,7 +103,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the level a tracing record states',
   () => {
     // One record of the application's log: a timestamp, a level, the target and the message.
@@ -115,7 +115,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the level of a record the worker wrote',
   () => {
     // The worker's own records carry a process name rather than a timestamp.
@@ -123,21 +123,21 @@ test(
   }
 );
 
-test(
+void test(
   'reads a level followed by a tab',
   () => {
     assert.equal(levelOf('2026-11-10T12:00:00Z  INFO\tide_app: started'), 'INFO');
   }
 );
 
-test(
+void test(
   'reads the first level of a line that states two',
   () => {
     assert.equal(levelOf('a INFO b WARN c'), 'INFO');
   }
 );
 
-test(
+void test(
   'reads the level a record states after the whitespace the pattern reached',
   () => {
     assert.equal(levelOf('2026-11-10T12:00:00Z\u00A0INFO ide_app: started'), 'INFO');
@@ -145,7 +145,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no level from a line that states none',
   () => {
     assert.equal(levelOf('no level here'), undefined);
@@ -156,7 +156,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no level from a line that states one where the pattern found no field',
   () => {
     // An anchored `\S+` needs a field before the level, and one whitespace character after it.
@@ -167,7 +167,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no level across a character the whitespace set never reached',
   () => {
     // A zero-width space is part of the field, so the level no longer follows a run of whitespace.
@@ -175,7 +175,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the phrase a server reports its own shutdown with',
   () => {
     // helix-lsp forwards each line a server writes to standard error into the log, so a server that reports its own
@@ -186,7 +186,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads a phrase in any case the pattern reached',
   () => {
     assert.equal(isBareShutdownError('CONTEXT CANCELED'), true);
@@ -198,7 +198,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads a phrase anywhere in a longer text',
   () => {
     assert.equal(isBareShutdownError('a context canceled b'), true);
@@ -206,7 +206,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no phrase from text that states one with something other than a space between its words',
   () => {
     assert.equal(isBareShutdownError('context  canceled'), false);
@@ -217,7 +217,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no phrase from text that states another word or nothing at all',
   () => {
     assert.equal(isBareShutdownError('context cancelled'), false);
@@ -227,7 +227,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no phrase across a character that uppercases to an ASCII letter',
   () => {
     // The `i` flag leaves a character above ASCII unfolded when its uppercase form is an ASCII letter, so a long s
@@ -237,7 +237,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the record helix-lsp writes for a line of a server standard error',
   () => {
     // The shapes are the ones doc/troubleshooting/helix-lsp-transport-error-level-records.md captured from real servers.
@@ -251,7 +251,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads a quoted line that holds quotation marks and no text',
   () => {
     assert.equal(isServerStandardErrorLine('helix_lsp::transport: scripted-ls err <- ""'), true);
@@ -259,7 +259,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no standard error line from a record that quotes nothing or never closes its quote',
   () => {
     assert.equal(isServerStandardErrorLine('helix_lsp::transport: scripted-ls err <- "unterminated'), false);
@@ -268,7 +268,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no standard error line from a record that carries a line terminator after the source name',
   () => {
     // What the pattern's `.` reached ends at a line terminator, so a quote after one closes nothing.
@@ -279,7 +279,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the standard error line of a record that carries its level in front of the module path',
   () => {
     // The pattern is anchored at the end of the record and not at its start, because a log line states its level and
@@ -289,7 +289,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the standard error line of a record that holds the module path twice',
   () => {
     // The first place the module path stands is followed by something else, so the scan has to read the second.
@@ -300,7 +300,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no standard error line from another transport record or another text',
   () => {
     assert.equal(isServerStandardErrorLine('helix_lsp::transport: typescript-native err: <- StreamClosed'), false);
@@ -311,7 +311,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the record helix-lsp writes when a server standard error ends',
   () => {
     // A real record of the shape doc/troubleshooting/helix-lsp-transport-error-level-records.md captured.
@@ -320,7 +320,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no end of a standard error from a record that says something else',
   () => {
     assert.equal(isServerStandardErrorEnd('helix_lsp::transport: scripted-ls err: <- StreamClosed '), false);
@@ -334,7 +334,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the end of a standard error from a record that holds the module path twice',
   () => {
     assert.equal(
@@ -344,7 +344,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the two answers helix-lsp treats as a moot error',
   () => {
     // src/logging/relabel.rs keeps these two codes as its MOOT_ANSWERS, and the records are the ones the troubleshooting
@@ -354,21 +354,21 @@ test(
   }
 );
 
-test(
+void test(
   'reads a moot error answer from a record that carries its level in front of the module path',
   () => {
     assert.equal(isMootErrorAnswer('ERROR helix_lsp::transport: scripted-ls <- ServerError(-32800): request cancelled'), true);
   }
 );
 
-test(
+void test(
   'reads a moot error answer that states no content',
   () => {
     assert.equal(isMootErrorAnswer('helix_lsp::transport: scripted-ls <- ServerError(-32801): '), true);
   }
 );
 
-test(
+void test(
   'reads no moot error answer from another code or another wording',
   () => {
     assert.equal(isMootErrorAnswer('helix_lsp::transport: scripted-ls <- ServerError(-32803): request failed'), false);
@@ -383,7 +383,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads a moot error answer from a record that holds the module path twice',
   () => {
     assert.equal(

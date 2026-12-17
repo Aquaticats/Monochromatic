@@ -13,7 +13,7 @@ const taskFiles = ['mise.toml', 'task.ts'];
 // The scratch folder names the four inspect tasks create below homedir/temp/agent.
 const scratchNames = ['ide-listview-algorithm-', 'ide-layout-constraints-', 'ide-search-accessibility-', 'monochromatic-ide-native-'];
 
-test('both task declarations place closure inspection scratch below homedir/temp/agent', () => {
+void test('both task declarations place closure inspection scratch below homedir/temp/agent', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
     assert.ok(!text.includes('tmpdir()'), `${file} still names tmpdir()`);
@@ -23,7 +23,7 @@ test('both task declarations place closure inspection scratch below homedir/temp
   }
 });
 
-test('both task declarations accept IDE_NATIVE_PROJECT below homedir/temp/agent', () => {
+void test('both task declarations accept IDE_NATIVE_PROJECT below homedir/temp/agent', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
     assert.ok(text.includes("realpathSync(join(homedir(), 'temp', 'agent')) + sep"), `${file} bounds IDE_NATIVE_PROJECT by another root`);

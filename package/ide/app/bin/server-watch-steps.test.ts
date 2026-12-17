@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readyFromEvents, stepEvent, stepOutcome } from './server-watch-steps.ts';
 
-test('the ready figure is read from the ready step when another step stands before it', () => {
+void test('the ready figure is read from the ready step when another step stands before it', () => {
   const steps = [{ label: 'open' }, { label: 'wait' }, { label: 'ready' }];
   const events = [
     { step: 0, ms: 10 },
@@ -18,14 +18,14 @@ test('the ready figure is read from the ready step when another step stands befo
   assert.equal(stepOutcome({ events, steps, label: 'ready' })?.ready, true);
 });
 
-test('a ready step with no ready result reads false and a missing ready step reads false', () => {
+void test('a ready step with no ready result reads false and a missing ready step reads false', () => {
   const steps = [{ label: 'open' }, { label: 'ready' }];
   assert.equal(readyFromEvents({ events: [{ step: 0, ms: 1 }], steps }), false);
   assert.equal(readyFromEvents({ events: [{ step: 1, ms: 1, result: { ready: false } }], steps }), false);
   assert.equal(readyFromEvents({ events: [{ step: 1, ms: 1, result: { ready: true } }], steps: [{ label: 'open' }] }), false);
 });
 
-test('a labelled figure reads the event at its step position for both plan shapes', () => {
+void test('a labelled figure reads the event at its step position for both plan shapes', () => {
   const withForward = [{ label: 'open' }, { label: 'ready' }, { label: 'folders' }, { label: 'baseline' }];
   const withoutForward = [{ label: 'open' }, { label: 'baseline' }, { label: 'ready' }];
   const withEvents = [

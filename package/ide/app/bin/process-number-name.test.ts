@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import { isProcessNumberName } from './process-number-name.ts';
 
-test(
+void test(
   'reads a process number',
   () => {
     assert.equal(isProcessNumberName('1'), true);
@@ -17,21 +17,21 @@ test(
   }
 );
 
-test(
+void test(
   'reads the number of a live process',
   () => {
     assert.equal(isProcessNumberName(String(process.pid)), true);
   }
 );
 
-test(
+void test(
   'reads no number from an empty name',
   () => {
     assert.equal(isProcessNumberName(''), false);
   }
 );
 
-test(
+void test(
   'reads no number from a kernel view',
   () => {
     assert.equal(isProcessNumberName('self'), false);
@@ -41,7 +41,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from a name that holds a digit and something else',
   () => {
     assert.equal(isProcessNumberName('1a'), false);
@@ -52,7 +52,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from a name with whitespace around it',
   () => {
     assert.equal(isProcessNumberName(' 1'), false);
@@ -62,7 +62,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from digits outside ASCII',
   () => {
     // `\d` without the `u` flag reaches the ten ASCII digits only, so the other decimal-digit scripts are other names.
@@ -72,7 +72,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from a name holding a zero-width joining character',
   () => {
     assert.equal(isProcessNumberName('1\u200B2'), false);

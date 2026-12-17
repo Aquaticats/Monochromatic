@@ -35,7 +35,7 @@ const storeHolding = (entries: { name: string; version: string }[]): string => {
   return store;
 };
 
-test(
+void test(
   'the compiler and its platform binary are read from the folders the store holds',
   () => {
     // The pair the workspace installs, as its store names them; the version and hash are the store's, not this check's.
@@ -55,7 +55,7 @@ test(
   }
 );
 
-test(
+void test(
   'a store holding two compiler versions names both instead of choosing one',
   () => {
     const store = storeHolding([
@@ -71,7 +71,7 @@ test(
   }
 );
 
-test(
+void test(
   'a store without the compiler is an error that names the store',
   () => {
     const store = storeHolding([{ name: 'typescript-eslint', version: '8.0.0' }]);
@@ -83,7 +83,7 @@ test(
   }
 );
 
-test('the inspection scripts read the compiler through the store helper instead of a pinned path', () => {
+void test('the inspection scripts read the compiler through the store helper instead of a pinned path', () => {
   const scripts = ['inspect-language.ts', 'inspect-language-lifecycle.ts', 'inspect-server-watches.ts', 'inspect-language-confinement.ts'];
   for (const script of scripts) {
     const text = readFileSync(join(import.meta.dirname, script), 'utf8');

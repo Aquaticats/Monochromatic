@@ -58,7 +58,7 @@ const scratch = (): string => {
   return mkdtempSync(join(root, 'ide-capture-shared-'));
 };
 
-test(
+void test(
   'the readiness wait returns once the compositor answers ok',
   async () => {
     let asked = 0;
@@ -73,7 +73,7 @@ test(
   }
 );
 
-test(
+void test(
   'a compositor that died at startup is reported with its socket error',
   async () => {
     // A compositor killed while it starts closes its socket instead of answering, which is not a slow compositor.
@@ -86,7 +86,7 @@ test(
   }
 );
 
-test(
+void test(
   'an undrawn window is one flat color',
   () => {
     assert.equal(
@@ -97,7 +97,7 @@ test(
   }
 );
 
-test(
+void test(
   'a drawn window holds more sampled colors than a flat one',
   () => {
     // The probe samples one pixel per row here, so each row carries its own color.
@@ -109,7 +109,7 @@ test(
   }
 );
 
-test(
+void test(
   'the settled-frame loop returns once two screenshots agree',
   async () => {
     const directory = scratch();
@@ -138,7 +138,7 @@ test(
   }
 );
 
-test(
+void test(
   'a frame that never settles fails the loop instead of recording a transitional screenshot',
   async () => {
     const directory = scratch();

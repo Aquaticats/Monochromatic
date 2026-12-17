@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { median } from './median.ts';
 
-test('returns the middle sample of an odd-length list without sorting the caller list', () => {
+void test('returns the middle sample of an odd-length list without sorting the caller list', () => {
   const values = [3, 1, 2];
   assert.equal(median(values), 2);
   assert.deepEqual(values, [3, 1, 2]);
 });
 
-test('averages the two middle samples of an even-length list', () => {
+void test('averages the two middle samples of an even-length list', () => {
   assert.equal(median([1, 2]), 1.5);
   assert.equal(median([4, 1, 3, 2]), 2.5);
   assert.equal(median([10, 10, 20, 30]), 15);
 });
 
-test('returns undefined for an empty list', () => {
+void test('returns undefined for an empty list', () => {
   assert.equal(median([]), undefined);
 });

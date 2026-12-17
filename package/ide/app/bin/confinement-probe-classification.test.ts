@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isMustFailLabel, mentionsReadOnlyFileSystem } from './confinement-probe-classification.ts';
 
-test('reads every attempt label the sandbox must refuse', () => {
+void test('reads every attempt label the sandbox must refuse', () => {
   for (const label of [
     'project.create', 'escape.symlink-into-project.write', 'alias.proc-self-root', 'undo.rename',
     'delegate.write', 'reach.unix.write', 'reach.tcp.connect', 'outside.create', 'project.', 'reach.unix.other',
@@ -17,7 +17,7 @@ test('reads every attempt label the sandbox must refuse', () => {
   }
 });
 
-test('reads no label outside the refused attempts', () => {
+void test('reads no label outside the refused attempts', () => {
   for (const label of [
     'state.create', 'tmp.create', 'devnull.write', 'doublefork.spawned', 'project', 'projectx.create',
     'escape', 'reach.unix', 'reach.tcp', 'reach.unixx', 'reach.tcp2', 'outside', 'monitor.create', '',
@@ -26,13 +26,13 @@ test('reads no label outside the refused attempts', () => {
   }
 });
 
-test('reads a standard error that names a read-only file system in either wording', () => {
+void test('reads a standard error that names a read-only file system in either wording', () => {
   assert.equal(mentionsReadOnlyFileSystem("OSError: [Errno 30] Read-only file system: '/tmp/x'"), true);
   assert.equal(mentionsReadOnlyFileSystem('Errno 30'), true);
   assert.equal(mentionsReadOnlyFileSystem('prefix Read-only file system suffix'), true);
 });
 
-test('reads no read-only wording from other failures', () => {
+void test('reads no read-only wording from other failures', () => {
   assert.equal(mentionsReadOnlyFileSystem(''), false);
   assert.equal(mentionsReadOnlyFileSystem('Permission denied'), false);
   assert.equal(mentionsReadOnlyFileSystem('Errno 13'), false);

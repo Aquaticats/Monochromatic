@@ -14,7 +14,7 @@ const places = (): { readonly root: string; readonly origin: string; readonly ca
   return { root, origin, cache };
 };
 
-test('an empty cache gets the runtime of the built profile and the licence list, and an old copy is replaced', () => {
+void test('an empty cache gets the runtime of the built profile and the licence list, and an old copy is replaced', () => {
   const { root, origin, cache } = places();
   try {
     mkdirSync(join(origin, 'target/release/runtime/queries'), { recursive: true });
@@ -34,7 +34,7 @@ test('an empty cache gets the runtime of the built profile and the licence list,
   }
 });
 
-test('a missing runtime is named together with the tasks that make it', () => {
+void test('a missing runtime is named together with the tasks that make it', () => {
   const { root, origin, cache } = places();
   try {
     throws(() => bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }), /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);

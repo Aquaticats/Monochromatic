@@ -68,7 +68,7 @@ const runChild = async ({ program, args }: { program: string; args: string[] }) 
   return { status: status as number | null, output: stdout + stderr };
 };
 
-test('staging paths of one output differ between calls and match the sweep pattern', () => {
+void test('staging paths of one output differ between calls and match the sweep pattern', () => {
   const first = stagingPathFor({ output: '/x/awk.so' });
   const second = stagingPathFor({ output: '/x/awk.so' });
   assert.notEqual(first, second);
@@ -76,7 +76,7 @@ test('staging paths of one output differ between calls and match the sweep patte
   assert.ok(first.startsWith(`/x/awk.so.${  process.pid  }.`));
 });
 
-test('publishBytes writes a new file, replaces a different one, and leaves no staging file', () => {
+void test('publishBytes writes a new file, replaces a different one, and leaves no staging file', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const output = join(root, 'manifest.json');
@@ -87,7 +87,7 @@ test('publishBytes writes a new file, replaces a different one, and leaves no st
   assert.deepEqual(namesBelow(root), ['manifest.json']);
 });
 
-test('publishFile leaves a file with equal bytes untouched and replaces one with other bytes', () => {
+void test('publishFile leaves a file with equal bytes untouched and replaces one with other bytes', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source.so');
@@ -104,7 +104,7 @@ test('publishFile leaves a file with equal bytes untouched and replaces one with
   assert.deepEqual(namesBelow(root), ['out.so', 'source.so']);
 });
 
-test('publishFile keeps the permission bits of its source', () => {
+void test('publishFile keeps the permission bits of its source', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'tool');
@@ -113,7 +113,7 @@ test('publishFile keeps the permission bits of its source', () => {
   assert.equal(statSync(join(root, 'copy')).mode & 0o777, statSync(source).mode & 0o777);
 });
 
-test('a failed publish removes its staging file and keeps the error', () => {
+void test('a failed publish removes its staging file and keeps the error', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source');
@@ -126,7 +126,7 @@ test('a failed publish removes its staging file and keeps the error', () => {
   assert.deepEqual(namesBelow(root), ['blocked', 'blocked/inside', 'source']);
 });
 
-test('publishTree copies nested directories and single files, and merges into an existing tree', () => {
+void test('publishTree copies nested directories and single files, and merges into an existing tree', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source');
@@ -142,7 +142,7 @@ test('publishTree copies nested directories and single files, and merges into an
   assert.equal(readFileSync(join(root, 'single.scm'), 'utf8'), 'top');
 });
 
-test('publishTree keeps a link a link and replaces a link that already exists', () => {
+void test('publishTree keeps a link a link and replaces a link that already exists', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   writeFileSync(join(root, 'real.txt'), 'real');
@@ -153,7 +153,7 @@ test('publishTree keeps a link a link and replaces a link that already exists', 
   assert.equal(readFileSync(join(root, 'copy'), 'utf8'), 'real');
 });
 
-test('removeStaging deletes only names the staging scheme produces', () => {
+void test('removeStaging deletes only names the staging scheme produces', () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   mkdirSync(join(root, 'queries'));
@@ -166,7 +166,7 @@ test('removeStaging deletes only names the staging scheme produces', () => {
   removeStaging({ root: join(root, 'missing') });
 });
 
-test('several processes publishing the same files at once all succeed and leave one complete tree', async () => {
+void test('several processes publishing the same files at once all succeed and leave one complete tree', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source');
@@ -201,7 +201,7 @@ test('several processes publishing the same files at once all succeed and leave 
   }
 });
 
-test('the lock admits one holder at a time and returns the result of its work', async () => {
+void test('the lock admits one holder at a time and returns the result of its work', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const lockFile = join(root, 'runtime.lock');
@@ -234,7 +234,7 @@ test('the lock admits one holder at a time and returns the result of its work', 
   assert.equal(await withExclusiveLock({ lockFile, work: () => 'released after a failure' }), 'released after a failure');
 });
 
-test('a lock whose holder is killed is released', async () => {
+void test('a lock whose holder is killed is released', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const lockFile = join(root, 'runtime.lock');

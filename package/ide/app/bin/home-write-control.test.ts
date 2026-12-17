@@ -6,18 +6,18 @@ import { homeWriteControl } from './home-write-control.ts';
 const empty = { added: [], removed: [], changed: [] };
 const probeSeen = { added: ['/.confinement-home-probe'], removed: [], changed: [] };
 
-test('a host without a cargo build-dir does not pass without a seen probe write', () => {
+void test('a host without a cargo build-dir does not pass without a seen probe write', () => {
   const result = homeWriteControl({ buildDirInHome: false, homeDifference: empty, probeDifference: empty });
   assert.equal(result.passed, false);
   assert.equal(result.check, 'the home check can see a file written into the disposable home');
 });
 
-test('a host without a cargo build-dir passes when the probe write is seen', () => {
+void test('a host without a cargo build-dir passes when the probe write is seen', () => {
   const result = homeWriteControl({ buildDirInHome: false, homeDifference: empty, probeDifference: probeSeen });
   assert.equal(result.passed, true);
 });
 
-test('a host with a cargo build-dir requires cargo to show its home difference', () => {
+void test('a host with a cargo build-dir requires cargo to show its home difference', () => {
   assert.equal(
     homeWriteControl({ buildDirInHome: true, homeDifference: empty, probeDifference: probeSeen }).passed,
     false,
