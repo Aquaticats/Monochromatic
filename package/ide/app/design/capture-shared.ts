@@ -98,7 +98,7 @@ export function wait(ms: number): Promise<void> {
  @internal
  */
 export async function flat(png: Buffer): Promise<boolean> {
-  return (await sampledColors(png)) < MINIMUM_DRAWN_SAMPLED_COLORS;
+  return sampledColors(png) < MINIMUM_DRAWN_SAMPLED_COLORS;
 }
 
 /**

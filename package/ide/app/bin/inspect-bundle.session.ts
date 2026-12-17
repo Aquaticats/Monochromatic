@@ -382,7 +382,7 @@ export async function session({
        The bytes value.
        */
       const bytes = (await readFile(frame));
-      colors = await sampledColors(bytes);
+      colors = sampledColors(bytes);
       if ((colors >= MINIMUM_DRAWN_SAMPLED_COLORS) && ((previous?.equals(bytes) === true))) break;
       previous = bytes;
       await wait(VALUE_250);
