@@ -992,7 +992,7 @@ function elapsed({
   const line = output.split('\n')
     .find(candidate => candidate.includes(phrase));
   const microseconds = line === undefined ? undefined : loggedElapsedMicroseconds(line);
-  return microseconds ?? NaN;
+  return microseconds ?? Number.NaN;
 }
 const unpackedPhrase = 'language parser unpacked into the private cache';
 const reusedPhrase = 'cached language parser matches the embedded one';
