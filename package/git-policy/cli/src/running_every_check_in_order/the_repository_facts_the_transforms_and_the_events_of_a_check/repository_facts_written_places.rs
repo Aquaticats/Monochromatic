@@ -226,7 +226,10 @@ pub(crate) fn entries_outside_the_worktree(places: &[PathBuf]) -> Result<Vec<Str
                     found.push(named.display().to_string());
                     break;
                 }
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Err(error)
+                    if error.kind() == std::io::ErrorKind::NotFound
+                        || error.kind() == std::io::ErrorKind::NotADirectory =>
+                {
                     current = named.parent();
                 }
                 Err(error) => {
@@ -287,3 +290,8 @@ fn os_string_of(bytes: &[u8]) -> OsString {
         return OsString::from(String::from_utf8_lossy(bytes).into_owned());
     }
 }
+
+/// The places and outside entries the reading answers against real Git.
+#[cfg(test)]
+#[path = "repository_facts_written_places_tests.rs"]
+mod tests;
