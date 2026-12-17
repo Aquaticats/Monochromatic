@@ -16,6 +16,35 @@ import {
   present,
   type ProgramRunner,
 } from './ci-push-checks-types.ts';
+import {
+  commitPathOf,
+  gitRead as gitReadOf,
+  recordsOf,
+} from './ci-push-checks-git-reads.ts';
+import {
+  fileTextOf as fileTextOfEntry,
+  fileTextsOf as fileTextsOfCommit,
+} from './ci-push-checks-git-file-texts.ts';
+
+export {
+  fileTextOf,
+  fileTextsOf,
+} from './ci-push-checks-git-file-texts.ts';
+
+/**
+ One Git read, run without a shell so a path a change list holds can never become syntax; defined in
+ `ci-push-checks-git-reads.ts`.
+
+ @param request - the runner and the Git arguments
+
+ @returns what Git wrote and what it answered
+
+ @example
+ ```ts
+ await gitRead({ runner, args: ['rev-parse', '--verify', 'HEAD^{commit}'], });
+ ```
+ */
+export const gitRead: typeof gitReadOf = gitReadOf;
 
 //region The statuses Git answers with
 
@@ -29,25 +58,9 @@ const NOT_AN_ANCESTOR = 1;
  */
 const MISSING_OBJECT = 128;
 /**
- The field separator of a NUL-delimited Git listing, which keeps a path holding a newline or a tab in one piece.
- */
-const RECORD_SEPARATOR = '\0';
-/**
- The character a commit's own path is joined to it with, as `git show <commit>:<path>` writes it.
- */
-const COMMIT_PATH_SEPARATOR = ':';
-/**
  The exit status that means the read succeeded.
  */
 const SUCCEEDED = 0;
-/**
- Which word of a `git cat-file --batch` header holds the object's size, after its object name and type.
- */
-const HEADER_SIZE_WORD = 2;
-/**
- How many words a header holds at its shortest: the object, its type and its size.
- */
-const HEADER_WORDS = 3;
 
 //endregion The statuses Git answers with
 
@@ -65,56 +78,6 @@ const HEADER_WORDS = 3;
  await gitRead({ runner, args: ['rev-parse', '--verify', 'HEAD^{commit}'] });
  ```
  */
-/**
- One Git read, run without a shell so a path a change list holds can never become syntax.
-
- @param runner - the program every read goes through
-
- @param args - the arguments after the program name, which no shell reads
-
- @returns what Git wrote and what it answered
-
- @example
- ```ts
- await gitRead({ runner, args: ['rev-parse', '--verify', 'HEAD^{commit}'] });
- ```
- */
-export function gitRead({
-  runner,
-  args,
-}: {
-  readonly runner: ProgramRunner;
-  readonly args: readonly string[];
-},): Promise<{
-  readonly code: number;
-  readonly stdout: string;
-  readonly stderr: string
-}> {
-  return runner({
-    program: 'git',
-    args,
-  },);
-}
-
-/**
- The lines of one NUL-delimited listing, with the empty tail dropped.
-
- @param listing - what Git wrote for a `-z` listing
-
- @returns each record, in the order Git wrote them
-
- @example
- ```ts
- recordsOf('a.ts\0b.ts\0'); // ['a.ts', 'b.ts']
- ```
- */
-function recordsOf(listing: string,): readonly string[] {
-  return listing.split(RECORD_SEPARATOR,)
-    .filter(function hasText(record: string,): boolean {
-      return record !== '';
-    },);
-}
-
 //endregion Reading through one program
 
 //region The reads the plan makes
@@ -525,44 +488,6 @@ export async function treePathsOf({
  ```
  */
 /**
- One file's text in one commit, which is how a manifest is read from the tree this run validates.
-
- @param runner - the program every read goes through
-
- @param commit - the commit whose own tree is read
-
- @param path - the repository-relative path or the API path read
-
- @returns the file's text, or {@link NOTHING_FOUND} when the commit holds no such file
-
- @example
- ```ts
- await fileTextOf({ runner, commit: head, path: 'package/logger/core/package.json' });
- ```
- */
-export async function fileTextOf({
-  runner,
-  commit,
-  path,
-}: {
-  readonly runner: ProgramRunner;
-  readonly commit: string;
-  readonly path: string;
-},): Promise<Absence<string>> {
-  /**
-   What Git wrote for the file, which is its text and nothing else.
-   */
-  const answer = await gitRead({
-    runner,
-    args: [
-      'show',
-      `${commit}${COMMIT_PATH_SEPARATOR}${path}`,
-    ],
-  },);
-  return answer.code === SUCCEEDED ? present(answer.stdout,) : NOTHING_FOUND;
-}
-
-/**
  Whether the checkout's own working tree differs from the commit under test under one folder.
 
  A clean checkout at that commit holds every tracked file exactly as the commit does, so a manifest can be read from the
@@ -616,129 +541,6 @@ export async function checkoutDiffersUnder({
   return answer.stdout
     .trim()
     !== '';
-}
-
-/**
- The git path of one file in one commit, which `git cat-file --batch` reads.
-
- @param commit - the commit the file is read from
-
- @param path - the file's repository-relative path
-
- @returns the path text the batch reads
-
- @example
- ```ts
- commitPathOf({ commit: head, path: 'package/logger/core/package.json' });
- ```
- */
-function commitPathOf({
-  commit,
-  path,
-}: {
-  readonly commit: string;
-  readonly path: string;
-},): string {
-  return `${commit}${COMMIT_PATH_SEPARATOR}${path}`;
-}
-
-/**
- Every file's text in one commit, read by one `git cat-file --batch` process.
-
- `--batch` answers each name with a header line, `<object> <type> <size>`, and then exactly that many bytes of the
- object's own content, so the reads are cut at the sizes the header states rather than at newlines a file may hold.
-
- @param runner - the program every read goes through
-
- @param commit - the commit the files are read from
-
- @param paths - every file's repository-relative path
-
- @returns each file's text by its repository-relative path, and no entry for a file this commit does not hold
-
- @throws {@link SelectionError} when the batch cannot be read, because a tree no reader could answer is not an empty tree
-
- @example
- ```ts
- await fileTextsOf({ runner, commit: head, paths: ['package/logger/core/package.json'] });
- ```
- */
-export async function fileTextsOf({
-  runner,
-  commit,
-  paths,
-}: {
-  readonly runner: ProgramRunner;
-  readonly commit: string;
-  readonly paths: readonly string[];
-},): Promise<ReadonlyMap<string, string>> {
-  /**
-   Every file's text, by the path it was asked for.
-   */
-  const texts = new Map<string, string>();
-  if (paths.length === 0) return texts;
-  /**
-   What one batch answered for every name, in the order the names were written.
-   */
-  const answer = await runner({
-    program: 'git',
-    args: [
-      'cat-file',
-      '--batch',
-    ],
-    input: `${paths.map(function nameOf(path: string,): string {
-      return commitPathOf({
-        commit,
-        path,
-      },);
-    },)
-      .join('\n',)}\n`,
-  },);
-  if (answer.code !== SUCCEEDED) {
-    throw new SelectionError(`the files of ${commit} could not be read: ${answer.stderr
-      .trim()}`,);
-  }
-  /**
-   How far into the answer the reader has got.
-   */
-  const walk = { at: 0, };
-  for (const path of paths) {
-    /**
-     Where the header line of this name ends.
-     */
-    const headerEnd = answer.stdout
-      .indexOf(
-      '\n',
-      walk.at,
-      );
-    if (headerEnd === (-1)) break;
-    /**
-     The header's own words, which are the object, its type and its size.
-     */
-    const header = answer.stdout
-      .slice(
-      walk.at,
-      headerEnd,
-      )
-      .split(' ',);
-    walk.at = headerEnd + 1;
-    if (header.length < HEADER_WORDS) continue;
-    /**
-     How many bytes of content follow the header, which a missing object reports as its own word.
-     */
-    const size = Math.trunc(Number(header[HEADER_SIZE_WORD],),);
-    if (!Number.isSafeInteger(size,)) continue;
-    texts.set(
-      path,
-      answer.stdout
-        .slice(
-        walk.at,
-        walk.at + size,
-        ),
-    );
-    walk.at += size + 1;
-  }
-  return texts;
 }
 
 /**

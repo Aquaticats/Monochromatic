@@ -26,12 +26,17 @@ import { writeBunPinFromLock, } from './playwright-dockerfile-bun-pin-write.ts';
 /**
  The repository root: mise names the monorepo root of the checkout it runs in.
  */
-const repository = process.env.MISE_MONOREPO_ROOT ?? process.cwd();
+const repository = process.env
+  .MISE_MONOREPO_ROOT
+  ?? process.cwd();
 
 /**
  Whether the file changed, and what it carries now.
  */
-const { outcome, pin, } = await writeBunPinFromLock({ repository, },);
+const {
+  outcome,
+  pin,
+} = await writeBunPinFromLock({ repository, },);
 
 console.log(
   `chromapm:playwright-dockerfile-bun-pin: ${outcome} ${PLAYWRIGHT_DOCKERFILE_PATH} (bun ${pin.version})`,

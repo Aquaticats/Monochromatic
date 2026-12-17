@@ -152,21 +152,38 @@ the test in `src/index.unit.test.ts` covers the command and the loop guard eithe
 ## The local generated files of the session's checkout
 
 The plugin's `session_start` handler also runs `file-enforcer write --outputs local` once for the checkout the session
-opened in, taken from the session context's `cwd`, walked up to the nearest folder holding both `.git` and
-`file-enforcer.config.jsonc`. A folder that is no such checkout, and a repository whose root holds no config, get
-nothing and no message. A session confined to a linked worktree writes in that worktree alone, because the walk stops
-at the worktree's own `.git` file. `--outputs local` keeps committed outputs out of what this writes.
+opened in,
+taken from the session context's `cwd`,
+walked up to the nearest folder holding both `.git` and
+`file-enforcer.config.jsonc`.
+A folder that is no such checkout,
+and a repository whose root holds no config,
+get
+nothing and no message.
+A session confined to a linked worktree writes in that worktree alone,
+because the walk stops
+at the worktree's own `.git` file.
+`--outputs local` keeps committed outputs out of what this writes.
 
-The write starts in the background like the plugin refresh and the handler returns before it answers, so the start
-does not wait. A configuration that cannot be read, a missing `file-enforcer` program and a write that fails each
-show one warning line in the session through `context.ui.notify`, naming the checkout and the first diagnostic. A
-healthy run shows nothing.
+The write starts in the background like the plugin refresh and the handler returns before it answers,
+so the start
+does not wait.
+A configuration that cannot be read,
+a missing `file-enforcer` program and a write that fails each
+show one warning line in the session through `context.ui.notify`,
+naming the checkout and the first diagnostic.
+A healthy run shows nothing.
 
-Measured in a disposable fixture checkout with a stand-in model endpoint and the installed Pi 1.10.0: with the
-plugin the first answer of both rounds read the old copy and the second answer read the new one, while without the
-plugin every answer of both rounds read the old copy; with a planted two-second delay in front of `file-enforcer`, the
-answers read the old copy through the third turn and the new one at the fourth. The turns are counts of real host
-turns; the write was the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
+Measured in a disposable fixture checkout with a stand-in model endpoint and the installed Pi 1.10.0:
+with the
+plugin the first answer of both rounds read the old copy and the second answer read the new one,
+while without the
+plugin every answer of both rounds read the old copy;
+with a planted two-second delay in front of `file-enforcer`,
+the answers read the old copy through the third turn and the new one at the fourth.
+The turns are counts of real host
+turns;
+the write was the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
 
 ## Where this plugin has to sit
 

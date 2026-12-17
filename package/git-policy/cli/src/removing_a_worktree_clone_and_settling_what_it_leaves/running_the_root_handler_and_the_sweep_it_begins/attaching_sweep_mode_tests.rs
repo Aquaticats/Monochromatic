@@ -186,7 +186,7 @@ fn a_boot_with_no_probe_record_is_refused_before_the_device() {
 fn a_shared_checkout_reaches_the_propagation_step_before_any_clone_is_read() {
     let mut step: TheStepAControlAnswers =
         TheStepAControlAnswers::new("attaching-sweep-shared-propagation");
-    step.answers_a_shared_mount();
+    step.answers_a_private_mount();
     let fixture: Fixture = Fixture::new("shared-propagation");
     let document: String = format!(
         r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,

@@ -441,7 +441,8 @@ fn reports_path_dependencies_without_a_versioned_target() {
     assert!(found[1].starts_with("dependencies.m: path"));
 }
 
-/// A path dependency that resolves to the declaring crate itself is reported, not version-stamped.
+/// A path dependency that resolves to the declaring crate itself is reported,
+/// not version-stamped.
 #[test]
 fn reports_path_dependencies_that_point_at_the_crate_itself() {
     let found: Vec<String> = problems(

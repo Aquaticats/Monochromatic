@@ -226,10 +226,10 @@ function guardChild({
    */
   const removeSignalHandlers = endSignalsFor({ child, },);
   return {
-    wasEnded() {
+    wasEnded(): boolean {
       return state.timedOut;
     },
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       clearTimeout(timer,);
       removeSignalHandlers();
     },

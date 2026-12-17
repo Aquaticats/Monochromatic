@@ -134,10 +134,11 @@ const WORK = join(
 /**
  Milliseconds one check this control starts may run before this control ends it and its group.
 
- The six checks of 2026-12-06 took 0.4 s to 2.5 s each when this control's own reading was first measured, so a minute is
- more than twenty times what one costs; a check still running then is one this control has to end rather than wait for.
+ It ends a check that hangs, and says nothing about a slow one. The six checks of 2026-12-06 took 0.4 s to 2.5 s each.
+ `bin/native-rented-commit-fetch.unit.test.ts` alone took 2 s and 48 s on 2026-12-16, by how busy the computer was, and was
+ ended at the 60 s that stood here, so this is about six times the longest one seen.
  */
-const ONE_CHECK_MILLISECONDS = 60_000;
+const ONE_CHECK_MILLISECONDS = 300_000;
 
 /**
  One check of this package that reaches a stand-in `mvm`, as the walk found it.

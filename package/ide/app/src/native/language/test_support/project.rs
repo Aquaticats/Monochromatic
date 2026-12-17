@@ -5,9 +5,6 @@
 /// Name of the scripted server definition,
 ///  which the definition written here refers to.
 use super::SERVER;
-/// A project in memory when the machine has one,
-///  beside the other window tests' fixtures.
-use crate::native::find_tests::memory_project;
 /// Fixture files,
 ///  and the paths the definition and the server addresses are built from.
 use std::{
@@ -31,18 +28,18 @@ use std::{
 /// ```ts
 /// type Project = { guard: TempDir; root: string; outside: string };
 /// ```
-pub(super) struct Project {
+pub(in crate::native::language) struct Project {
     /// Removes the directory when dropped.
     _guard: tempfile::TempDir,
     /// Canonical project root.
-    pub(super) root: PathBuf,
+    pub(in crate::native::language) root: PathBuf,
     /// Canonical directory beside the project,
     ///  outside it.
-    pub(super) outside: PathBuf,
+    pub(in crate::native::language) outside: PathBuf,
 }
 
 /// Create a disposable project with `files` (relative path and text) and an outside directory.
-pub(super) fn project(files: &[(&str, &str)]) -> Project {
+pub(in crate::native::language) fn project(files: &[(&str, &str)]) -> Project {
     // The project lives in memory when `/dev/shm` exists (see `memory_project`): on btrfs, the first
     // read of a fresh file and the creation of files wait for filesystem transactions, which took
     // longer than the waits of these tests while the machine flushed.
@@ -66,13 +63,13 @@ pub(super) fn project(files: &[(&str, &str)]) -> Project {
 
 /// The `file` address of a canonical path,
 ///  as a server names it.
-pub(super) fn address(path: &Path) -> String {
+pub(in crate::native::language) fn address(path: &Path) -> String {
     return format!("file://{}", path.display());
 }
 
 /// A JSON location for the scripted server:
 ///  an address and a zero-based line and column range.
-pub(super) fn location(
+pub(in crate::native::language) fn location(
     uri: &str,
     line: u32,
     start: u32,
@@ -94,21 +91,29 @@ pub(super) fn location(
 /// ```ts
 /// function definitions(variables: [string, string][], command?: string): string
 /// ```
-pub(super) fn definitions(
+pub(in crate::native::language) fn definitions(
     variables: &[(&str, &str)],
     command: Option<&str>,
 ) -> String {
-    // The scripted server is built beside the test binary's `deps` directory.
-    let program = std::env::current_exe()
-        .expect("test executable")
-        .parent()
-        .and_then(Path::parent)
-        .expect("target directory")
-        .join("ide-scripted-lsp");
+    // What: `ancestors()` yields the path itself, then each folder above it; `find` stops at the first that holds the server.
+    // Why: Cargo puts the server in the profile folder (`target/debug`), and the test binary some levels below it: in `deps`
+    //      until its build folder got a layout of its own, in `build/<package>/<hash>` and below since.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = foldersAbove(testBinary).map((folder) => join(folder, 'ide-scripted-lsp')).find(isFile) ?? 'ide-scripted-lsp';
+    // ```
+    let test_binary = std::env::current_exe().expect("test executable");
+    let program = test_binary
+        .ancestors()
+        .skip(1)
+        .map(|folder| folder.join("ide-scripted-lsp"))
+        .find(|candidate| candidate.is_file())
+        .unwrap_or_else(|| PathBuf::from("ide-scripted-lsp"));
     assert!(
         command.is_some() || program.is_file(),
-        "build ide-scripted-lsp before the native tests: {}",
-        program.display()
+        "build ide-scripted-lsp before the native tests: no folder above {} holds it",
+        test_binary.display()
     );
     let program_text = program.display().to_string();
     let chosen = command.unwrap_or(&program_text);

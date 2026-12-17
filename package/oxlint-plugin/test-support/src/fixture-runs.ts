@@ -163,6 +163,10 @@ export type RunOxlintFixtureParams = {
    */
   readonly environment?: Readonly<Record<string, string>>;
   /**
+   When true, a non-empty standard error fails the run, naming the target and the captured stderr.
+   */
+  readonly requireEmptyStderr?: boolean;
+  /**
    Longest the oxlint process may run, in milliseconds. Defaults to {@link OXLINT_FIXTURE_TIMEOUT_MS}.
    */
   readonly timeoutMs?: number;
@@ -324,6 +328,7 @@ export async function runOxlintFixture(
     threads,
     fix,
     environment,
+    requireEmptyStderr,
     timeoutMs = OXLINT_FIXTURE_TIMEOUT_MS,
   } = params;
   /**
@@ -375,12 +380,23 @@ export async function runOxlintFixture(
   }
 
   /**
+   Captured process output and command line of this fixture run.
+   */
+  const processOutput = await captureOutput();
+  /**
+   Standard error with surrounding whitespace removed, so a bare newline does not fail a check.
+   */
+  const stderrText = processOutput.stderr
+    .trim();
+  if ((requireEmptyStderr === true) && (stderrText.length > 0))
+    throw new Error(`oxlint wrote to standard error while linting ${target}:\n${processOutput.stderr}`,);
+  /**
    Parsed oxlint JSON output for the fixture run.
    */
   const output = parseOxlintOutput({
     target,
     fixtureConfig,
-    output: await captureOutput(),
+    output: processOutput,
   },);
   /**
    Diagnostics emitted by oxlint before plugin filtering.

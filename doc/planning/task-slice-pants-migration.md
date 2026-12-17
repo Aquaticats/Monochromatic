@@ -6,6 +6,80 @@ written 2026-10-29 and revised the same day after two corrections.
 No `doc/decision/` record yet,
 no task file changed.
 
+## Where the plan stands on 2026-12-16
+
+The migration is decided since 2026-12-16 ([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+The owner's answer of the same evening to the pilot,
+quoted next,
+came before it.
+
+The owner chose on 2026-12-16,
+recorded 2026-12-16T20:59:21-05:00:
+"Pilot now (Recommended)".
+Wave 0 starts;
+the migration itself is decided with its numbers,
+and nothing on `main` switches over before that.
+
+What moved since this plan was written:
+
+- The call sites grew from 2,422 to 4,511 matches of `mise run //...`,
+  and the `task.ts` mirrors from 21 to 158.
+- Pants 2.33.2 is the newest stable release of its line,
+  and 2.34.0 is a release candidate.
+- `mise run` costs about a third of the processor time it did
+  ([decision](../decision/mise-searches-for-packages-until-its-own-fault-is-mended.md)).
+
+What this plan and its comparison do not say:
+Pants keeps a background process,
+`pantsd`,
+that may use up to 4 GiB by its default
+(`src/python/pants/option/bootstrap_options.py`,
+`pantsd_max_memory_usage`).
+Many worktrees are in use at once here and memory is scarce,
+so the pilot measures that first:
+it can end the plan.
+
+The other side of that comparison,
+measured on this computer on 2026-12-16 and recorded 2026-12-16T21:24:33-05:00:
+a `mise` process stays for as long as its task runs and holds about 100 MiB
+(62 processes,
+median 99 MiB,
+largest 218 MiB).
+With 14 agents at work 72 of them held 7.1 GiB together,
+which was the second largest share of the memory after the compiler's 13.0 GiB.
+So the question for the pilot is what both hold with the same work running,
+not what Pants holds alone.
+
+What a start costs is the larger part,
+recorded 2026-12-16T21:45:55-05:00.
+Each `mise run` reads the tasks of the whole repository before it starts its own,
+and a task that calls `mise run` again pays for it again.
+With 14 agents at work 26 starting `mise` processes kept 76 threads ready to run on a computer of 32,
+and the busiest of them had waited ten to thirty-five seconds without having started their task.
+
+The same tasks through `mise run` and through `task-run`,
+which the push checks use,
+six times each in turns,
+with the processor time of everything they start:
+
+- `//package/const/core:build`:
+  6.5 s against 1.0 s,
+  a ratio of 6.6 (4.8 to 10.1);
+  waited for,
+  a ratio of 8.6 (5.6 to 29.5).
+- `//package/logger/core:build`:
+  9.3 s against 2.6 s,
+  a ratio of 3.6 (2.2 to 4.2);
+  waited for,
+  a ratio of 4.3 (3.4 to 5.0).
+- `//package/logger/core:lint:types`:
+  2.3 s against 1.0 s,
+  a ratio of 2.1 (2.0 to 2.5);
+  waited for,
+  a ratio of 2.0 (1.6 to 2.4).
+
+So the pilot compares Pants with both.
+
 ## Corrections applied 2026-10-29
 
 Two corrections from the user re-derived the decisions in this document.
@@ -177,6 +251,16 @@ that no workflow installs or invokes Mise,
 stands unchanged.
 That supersession is a `doc/decision/` edit
 and waits for explicit acceptance.
+
+Note added 2026-12-16T22:53:16-05:00:
+the owner confirmed on 2026-12-16 that `task-run` is dropped as soon as Pants runs the tasks
+([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+That is the acceptance the supersession waited for;
+the edit of `doc/decision/mise-free-ci.md` follows when Pants serves the push checks,
+which still start through `task-run`.
+The `task.ts` files are 158 by now,
+and most name only the tasks GitHub runs,
+so they are no whole mirror of the `mise.toml` files.
 
 ### `monorepo-task/core-exec`
 

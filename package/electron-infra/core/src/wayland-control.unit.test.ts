@@ -8,7 +8,9 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   mkdtemp,
+  readFile,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import {
   createServer,
@@ -26,6 +28,7 @@ import {
 import {
   expectOkControlCommand,
   sendControlCommand,
+  waitForPath,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -51,6 +54,60 @@ const pendingRequestCharacterCount = 1_000_000;
  below the control response deadline.
  */
 const splitResponseDelayMs = 20;
+
+/**
+ Deadline for the non-ENOENT path case: long enough that the fixed wait fails
+ at once, short enough that an unfixed wait's deadline ends the test quickly.
+ */
+const nonEnoentWaitDeadlineMs = 500;
+
+/**
+ Delay before the appearing-path fixture creates the path under test.
+ */
+const appearingPathDelayMs = 10;
+
+/**
+ Deadline for the appearing-path case, much longer than its creation delay.
+ */
+const appearingPathDeadlineMs = 1_000;
+
+/**
+ Disposable filesystem fixture root.
+ */
+type FilesystemFixture = {
+  /** Directory the fixture can create files and paths under. */
+  readonly root: string;
+  /** Removes the fixture directory recursively. */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Makes a disposable directory for filesystem path tests.
+
+ @returns fixture root and its disposer
+ */
+async function makeFilesystemFixture(): Promise<FilesystemFixture> {
+  /**
+   Fixture directory holding paths the test creates.
+   */
+  const root = await mkdtemp(join(
+    scratchRoot(),
+    'electron-infra-wayland-path-',
+  ),);
+
+  return {
+    root,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        root,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+}
 
 /**
  Control-socket fixture that answers every command with the split response.
@@ -134,6 +191,102 @@ async function makeSplitResponseServer(): Promise<SplitResponseServer> {
     },
   };
 }
+
+await describe({
+  name: waitForPath.name,
+  children: [
+    it({
+      name: 'throws a non-ENOENT access failure at once with the path and its cause',
+      fn: async () => {
+        await using fixture = await makeFilesystemFixture();
+        /**
+         Regular file where a directory is expected, so access fails with ENOTDIR.
+         */
+        const blockingFile = join(fixture.root, 'not-a-directory',);
+        await writeFile(blockingFile, 'blocks a path below it\n', 'utf8',);
+        /**
+         Path under the regular file whose access fails with ENOTDIR.
+         */
+        const path = join(blockingFile, 'socket',);
+        /**
+         Error raised by the wait.
+         */
+        let caught: unknown;
+        try {
+          await waitForPath({
+            path,
+            deadlineMs: nonEnoentWaitDeadlineMs,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain(path,);
+        expect((caught as Error).message,).toContain('failed before it appeared',);
+        expect((caught as { readonly cause?: unknown; }).cause,).toBeInstanceOf(Error,);
+        expect(((caught as { readonly cause?: NodeJS.ErrnoException; }).cause)?.code,).toBe('ENOTDIR',);
+      },
+    },),
+    it({
+      name: 'keeps waiting while the path is absent and resolves once it appears',
+      fn: async () => {
+        await using fixture = await makeFilesystemFixture();
+        /**
+         Path the fixture creates after the first missing read.
+         */
+        const path = join(fixture.root, 'socket',);
+        /**
+         Timer that creates the path while the wait polls.
+         */
+        const timer = setTimeout(function createPath() {
+          void writeFile(path, 'ready\n', 'utf8',);
+        }, appearingPathDelayMs,);
+        using _timerGuard = {
+          [Symbol.dispose](): void {
+            clearTimeout(timer,);
+          },
+        };
+
+        await waitForPath({
+          path,
+          deadlineMs: appearingPathDeadlineMs,
+        },);
+        expect(await readFile(path, 'utf8',),).toBe('ready\n',);
+      },
+    },),
+    it({
+      name: 'names the path and elapsed bound when the deadline ends the wait',
+      fn: async () => {
+        await using fixture = await makeFilesystemFixture();
+        /**
+         Path that never appears.
+         */
+        const path = join(fixture.root, 'never-appears',);
+        /**
+         Bound the wait is given, zero so the loop exits without polling.
+         */
+        const deadlineMs = 0;
+        /**
+         Error raised by the wait.
+         */
+        let caught: unknown;
+        try {
+          await waitForPath({
+            path,
+            deadlineMs,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect((caught as Error).message,).toBe(`Timed out waiting for ${path} after ${String(deadlineMs,)}ms`,);
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: expectOkControlCommand.name,

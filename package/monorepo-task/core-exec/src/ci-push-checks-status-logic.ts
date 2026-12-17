@@ -31,6 +31,10 @@ import {
   type Absence,
   type PushCheck,
 } from './ci-push-checks-types.ts';
+import {
+  answerFor,
+  quotedOf,
+} from './ci-push-checks-status-replacement-answers.ts';
 
 
 //region The words the answer is written in
@@ -293,52 +297,6 @@ export function cancelledJobsOf({ input, }: { readonly input: StatusInput; },): 
     cancelled.push(job.job,);
   }
   return cancelled;
-}
-
-/**
- One job's annotations as a reader sees them: the messages in one line, each quoted.
-
- @param messages - each annotation's own message
-
- @returns the messages, quoted and separated
-
- @example
- ```ts
- quotedOf({ messages: ['a', 'b'] }); // '"a"; "b"'
- ```
- */
-function quotedOf({ messages, }: { readonly messages: readonly string[]; },): string {
-  return messages.map(function quoted(message: string,): string {
-    return `"${message}"`;
-  },)
-    .join('; ',);
-}
-
-/**
- One job's own answer, out of the plan's input.
-
- @param input - the comparison's input
-
- @param job - the job's id, as the workflow spells it
-
- @returns the answer, or `present: false` when the workflow handed none
-
- @example
- ```ts
- answerFor({ input, job: 'heavy-linux' });
- ```
- */
-function answerFor({
-  input,
-  job,
-}: {
-  readonly input: StatusInput;
-  readonly job: string;
-},): Absence<JobAnswer> {
-  for (const candidate of input.jobs) {
-    if (candidate.job === job) return present(candidate,);
-  }
-  return NOTHING_FOUND;
 }
 
 /**
@@ -731,15 +689,20 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
     checks,
     failedJobs,
     planned: checks.filter(function isPlanned(report: CheckReport,): boolean {
-      return ((report.verdict === 'passed') || (report.verdict === 'failed') || (report.verdict === 'moved'));
-    },).length,
+      return ((report.verdict === 'passed') || (report.verdict === 'failed')
+        || (report.verdict === 'moved'));
+    },)
+      .length,
     notNeeded: checks.filter(function isNotNeeded(report: CheckReport,): boolean {
       return report.verdict === 'not-needed';
-    },).length,
+    },)
+      .length,
     moved: checks.filter(function isMoved(report: CheckReport,): boolean {
       return report.verdict === 'moved';
-    },).length,
-    passed: planRead && (failed.length === 0) && (failedJobs.length === 0),
+    },)
+      .length,
+    passed: planRead && (failed.length === 0)
+      && (failedJobs.length === 0),
     problem: planRead
       ? ''
       : 'The plan step wrote no checks-run line, so nothing says what this run had to prove. Read the quick job\'s log.',

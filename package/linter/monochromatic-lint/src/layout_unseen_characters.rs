@@ -148,9 +148,12 @@ fn is_default_ignorable(letter: char) -> bool {
     if letter.is_ascii() {
         return false;
     }
-    return DEFAULT_IGNORABLE_CODE_POINTS
-        .iter()
-        .any(|(from, to)| return *from <= letter && letter <= *to);
+    for (from, to) in DEFAULT_IGNORABLE_CODE_POINTS {
+        if *from <= letter && letter <= *to {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

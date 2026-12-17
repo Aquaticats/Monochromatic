@@ -21,6 +21,19 @@
 #[path = "raster_limit/clip_and_cap.rs"]
 mod clip_and_cap;
 
+/// What:
+///  `#[path = "..."]` names the file the shared texture-side guard is read from;
+///  every case holds it so the process-wide side belongs to one case at a time.
+/// Why:
+///  The test harness starts every case as a parallel thread of one process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serial from './raster_limit/serial';
+/// ```
+#[path = "raster_limit/serial.rs"]
+mod serial;
+
 /// The shaper's bin side,
 ///  the texture limits,
 ///  the rules under test,
@@ -42,6 +55,14 @@ use ide_app::shaped_text::{
     texture_heights,
     tile_cap,
     tile_texture_rows,
+};
+/// The channel,
+/// thread,
+/// and delay that show a reader waits while another case holds the side.
+use std::{
+    sync::mpsc,
+    thread,
+    time::Duration,
 };
 
 /// Display scales of ordinary and fractional displays.
@@ -76,6 +97,7 @@ fn colors() -> CodeColors {
 /// it is two textures that together hold the whole view with overscan.
 #[test]
 fn a_tile_at_scale_two_in_a_2000_px_window_is_two_textures_on_a_device_limited_to_8192() {
+    let _side = serial::TextureSideCase::reading();
     assert_eq!(
         texture_dimension(),
         8192,
@@ -112,7 +134,7 @@ fn a_tile_at_scale_two_in_a_2000_px_window_is_two_textures_on_a_device_limited_t
 fn the_texture_size_of_the_device_bounds_each_texture_of_the_stack() {
     let device_side: u32 = 4096;
     let device = u64::from(device_side);
-    set_texture_dimension(device_side);
+    let _side = serial::TextureSideCase::setting(device_side);
     // 200 columns are one bin wide: the bin count would allow more rows; the device allows `device`.
     assert_eq!(tile_texture_rows(200), device);
     assert!(texture_fits(200, device) && !texture_fits(200, device + 1));
@@ -145,7 +167,7 @@ fn the_texture_size_of_the_device_bounds_each_texture_of_the_stack() {
 fn a_stack_is_never_under_the_tallest_window_and_its_room() {
     let device_side: u32 = 16_384;
     let device = u64::from(device_side);
-    set_texture_dimension(device_side);
+    let _side = serial::TextureSideCase::setting(device_side);
     // A bin is BIN_SIDE squared pixels: the bin count bounds a texture this wide to that many bins' rows.
     let per_texture = MAX_BINS * BIN_SIDE * BIN_SIDE / device;
     assert_eq!(tile_texture_rows(device), per_texture);
@@ -155,5 +177,33 @@ fn a_stack_is_never_under_the_tallest_window_and_its_room() {
             && !stack_fits(device, device + STACK_VIEW_ROOM + 1)
     );
     assert!(!stack_fits(device + 1, 1));
-    set_texture_dimension(DEFAULT_TEXTURE_DIMENSION);
+}
+
+/// The shared side belongs to one case at a time:
+///  a reader that starts while a writer holds another side waits for the writer to restore it.
+#[test]
+fn the_texture_side_is_serialized_between_cases() {
+    let holding_writer = serial::TextureSideCase::setting(4096);
+    // A channel signal shows whether the reader finished while the writer still held the side.
+    let (finished, waiter) = mpsc::channel();
+    let reader = thread::spawn(move || {
+        let _side = serial::TextureSideCase::reading();
+        finished
+            .send(texture_dimension())
+            .expect("send the read texture side");
+    });
+    // The reader must still wait for the writer's guard.
+    assert!(
+        waiter.recv_timeout(Duration::from_millis(100)).is_err(),
+        "a reader finished while another case held the texture side"
+    );
+    drop(holding_writer);
+    // After the writer drops its guard, the reader sees the default side and finishes.
+    reader.join().expect("reader thread finished");
+    assert_eq!(
+        waiter
+            .recv_timeout(Duration::from_secs(1))
+            .expect("the reader answered"),
+        DEFAULT_TEXTURE_DIMENSION
+    );
 }

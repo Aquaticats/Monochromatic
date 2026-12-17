@@ -10,9 +10,21 @@ export default {
   'build': { extends: 'build', },
   'build:js': { extends: 'build:js', },
   'build:js:node': { extends: 'build:js:node', },
-  'lint': { extends: 'lint', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint': {
+    description: 'Type check this package and lint it, each after the build both read',
+    depends: [
+      'lint:types',
+      'lint:oxlint',
+    ],
+  },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:node',],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:node',],
+  },
   'lint:types': { extends: 'lint:types', },
   'test:unit': {
     extends: 'test:unit',

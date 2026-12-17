@@ -458,7 +458,8 @@ The classifier reaches zero misclassifications where the threshold baselines do 
 ## Ban-disable rules
 
 The plugin also includes `no-disable-*` rules that block broad or stale disable comments.
-Both `oxlint-disable*` and `eslint-disable*` directives are recognized, because oxlint honors
+Both `oxlint-disable*` and `eslint-disable*` directives are recognized,
+because oxlint honors
 `eslint-disable` directives by default.
 Use a tightly-scoped `oxlint-disable-next-line` with a justification when a rule cannot be satisfied structurally.
 

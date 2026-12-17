@@ -193,6 +193,58 @@ impl ThePreflightBeforeTheBind for ThePreflightTheUnmountTurnMakes<'_> {
     }
 }
 
+/// Whether every mount one holder namespace holds of the clone follows the host's unmount.
+/// Why:
+///  A mount under a shared parent carries `shared:` or `master:`,
+///  and the trial showed the host's unmount at the slot takes such a copy away,
+///  so the namespace is not a holder the removal must stop for.
+fn every_copy_follows(
+    rows: &[MountRow],
+    holder: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder,
+) -> bool {
+    let mut mounted: usize = 0;
+    for mount in &holder.mounts {
+        let Some(row) = rows
+            .iter()
+            .find(|row| return u64::from(row.mount_id) == mount.mount_id)
+        else {
+            return false;
+        };
+        mounted += 1;
+        if row.shared.is_empty() && row.master.is_none() {
+            return false;
+        }
+    }
+    return mounted > 0;
+}
+
+/// The holders the removal still stops for:
+/// every namespace whose clone mounts do not all follow the host's unmount,
+/// and every namespace whose table could not be read,
+/// because a read the handler cannot make is a blind spot and refuses.
+fn holders_that_stop_the_unmount(
+    scan: &HolderScan,
+    at: &TheSlotTheBindIsAbout<'_>,
+    inside: &dyn TheReadsInsideAHolderNamespace,
+) -> HolderScan {
+    let mut kept: Vec<crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder> = Vec::new();
+    for holder in &scan.holders {
+        match inside.the_table_in(holder, at.slot_path) {
+            Ok((table, _at)) => {
+                let rows: Vec<MountRow> = rows_of(table.as_str());
+                if !every_copy_follows(rows.as_slice(), holder) {
+                    kept.push(holder.clone());
+                }
+            }
+            Err(_) => kept.push(holder.clone()),
+        }
+    }
+    return HolderScan {
+        holders: kept,
+        ..scan.clone()
+    };
+}
+
 impl ThePreflightTheUnmountTurnMakes<'_> {
     /// What:
     ///  Scan the clone's dataset,
@@ -234,14 +286,29 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
                 .as_str(),
             );
         }
+        let the_child: TheChildThatEntersAHolderNamespace = TheChildThatEntersAHolderNamespace;
+        let inside: &dyn TheReadsInsideAHolderNamespace = self.inside.unwrap_or(&the_child);
+        let remaining: HolderScan = holders_that_stop_the_unmount(&scan, at, inside);
+        if remaining.holders.len() != scan.holders.len()
+            && let Err(error) = self.scan_file.publish_the_scan_file(&remaining)
+        {
+            return Some(refused(
+                ForcedRefusal::Blind {
+                    reads: vec![format!(
+                        "the holder scan's own text could not be published beside the receipt: {error:?}"
+                    )],
+                },
+                at.slot_path,
+            ));
+        }
         // Read every forced refusal before the generic holder report. The plan is read-only.
         // Even a task with no open path can keep a private mount after a successful preflight.
         if at.forced
-            && let Some(refusal) = self.the_preflight_of(&scan, at)
+            && let Some(refusal) = self.the_preflight_of(&remaining, at)
         {
             return Some(refusal);
         }
-        return the_mounts_the_preflight_still_sees(&scan, at, self.proc_root.as_path());
+        return the_mounts_the_preflight_still_sees(&remaining, at, self.proc_root.as_path());
     }
 
     /// What:
@@ -374,6 +441,9 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
                     }
                 };
             let rows: Vec<MountRow> = rows_of(table.as_str());
+            if every_copy_follows(rows.as_slice(), holder) {
+                continue;
+            }
             // What: one entry per holder namespace, which is what the weighing asks about, kept alive for the call
             //       that borrows it.
             // Why:  a slice of a temporary borrows a value the call would outlive, and the namespace is one entry.

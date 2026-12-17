@@ -51,6 +51,7 @@ pub const RULE_IDS: &[&str] = &[
     "markdown/no-bare-urls",
     "markdown/no-emphasis-as-heading",
     "markdown/fenced-code-language",
+    "markdown/non-closing-fence-delimiter",
     "markdown/link-image-reference-definitions",
     "markdown/link-image-style",
     "markdown/no-pipe-tables",

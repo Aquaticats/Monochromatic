@@ -176,14 +176,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[allow(clippy::result_large_err)]",
     ),
     (
-        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_record.rs",
-        "#[allow(clippy::result_large_err)]",
-    ),
-    (
-        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_record.rs",
-        "#[allow(clippy::result_large_err)]",
-    ),
-    (
         "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/user_cache_pin_record.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),

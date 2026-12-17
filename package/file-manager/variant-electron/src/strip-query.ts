@@ -36,7 +36,7 @@ import {
  sameLocation({ left: { kind: 'directory', path: '/a' }, right: { kind: 'preview', path: '/a' } });
  ```
  */
-function sameLocation(
+export function sameLocation(
   {
     left,
     right,

@@ -1280,7 +1280,10 @@ fn mode_segments_center_the_visible_content_without_recutting_the_name() {
                 let cells = segments(&deck);
                 assert_eq!(labels.len(), cells.len());
                 assert!(near(head.2, shuffle_label(&deck).2));
-                assert_eq!(tail.map(|part| part.2), shuffle_tail(&deck).map(|part| part.2));
+                assert_eq!(
+                    tail.map(|part| return part.2),
+                    shuffle_tail(&deck).map(|part| return part.2)
+                );
                 for (index, (label, cell)) in labels.iter().zip(&cells).enumerate() {
                     let text = box_of(label);
                     let end = if index == 2 {

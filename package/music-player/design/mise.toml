@@ -389,12 +389,13 @@ dir = "{{config_root}}"
 run = "node selected-search-question.mjs validate"
 
 [tasks."test:unit"]
-description = "Check the selected Fold Search artifact against its sanitized captures, the shared text and evidence scans, the offline completeness of every design page, then the package prose bans"
+description = "Check the selected Fold Search artifact against its sanitized captures, the shared text and evidence scans, the offline completeness of every design page, the candidate catalog and captions, then the package prose bans"
 dir = "{{config_root}}"
 run = [
   "node selected-search-question.mjs validate",
   "node text-scan-test.mjs",
   "node offline-design-pages-test.ts",
+  "node candidate-catalog-test.mjs",
   "node prose-dashes-test.mjs",
   "node prose-emphasis-test.mjs",
   "node crease-floor-question-test.mjs",
@@ -422,6 +423,11 @@ run = "node evidence-text-scan-test.mjs"
 description = "Exercise the shared evidence HTML scans on fixtures the removed patterns define"
 dir = "{{config_root}}"
 run = "node evidence-html-scan-test.mjs"
+
+[tasks."test:candidate-catalog"]
+description = "Hold the candidate catalog, captions and declared preview sizes to the rendered pages"
+dir = "{{config_root}}"
+run = "node candidate-catalog-test.mjs"
 
 [tasks."test:prose:dashes"]
 description = "Hold the package's authored prose to the AGENTS.md ban on em and en dashes in prose"

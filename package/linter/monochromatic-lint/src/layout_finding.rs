@@ -255,10 +255,13 @@ pub(crate) fn first_unseen_character(text: &str) -> Option<(char, usize)> {
 /// const unseenCount = (text) => [...text].filter((one) => printsAsNothing(one)).length;
 /// ```
 pub(crate) fn unseen_character_count(text: &str) -> usize {
-    return text
-        .chars()
-        .filter(|letter| return prints_as_nothing(*letter))
-        .count();
+    let mut count: usize = 0;
+    for letter in text.chars() {
+        if prints_as_nothing(letter) {
+            count += 1;
+        }
+    }
+    return count;
 }
 
 /// What:

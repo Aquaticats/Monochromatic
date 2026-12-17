@@ -347,6 +347,30 @@ async function exercise(): Promise<void> {
       nonMethod: 3,
     },
   },),);
+  /**
+   Symbol-keyed member selection, reaching the key filter's symbol identity
+   branch and proving the member wraps and settles.
+   */
+  /**
+   Proxy view over the symbol-keyed fixture module.
+   */
+  const symbolView = pify({
+    input: symbolModule,
+  },);
+  /**
+   Wrapped symbol-keyed member read through the view.
+   */
+  const symbolMember = symbolView[symbolKey];
+  if ((typeof symbolMember) !== 'function')
+    throw new Error('coverage driver symbol member missing; driver inputs are stale',);
+  /**
+   Settled value of the wrapped symbol-keyed member.
+   */
+  const symbolResult = await symbolMember({
+    args: [],
+  },);
+  if (symbolResult !== 'symbol')
+    throw new Error('coverage driver symbol member diverged; driver inputs are stale',);
 }
 
 //endregion Exercise

@@ -102,16 +102,46 @@ await describe({
     it({
       name: 'honors a configured fixturePatterns list rather than always using defaults',
       fn: async () => {
+        /**
+         Diagnostic messages for one standard-case file under a chosen config.
+         */
+        async function messagesFor({
+          fileName,
+          fixtureConfig,
+        }: {
+          readonly fileName: string;
+          readonly fixtureConfig?: string;
+        },): Promise<readonly string[]> {
+          return (await lintCase({
+            caseName: 'standard',
+            fileName,
+            ...fixtureConfig === undefined ? {} : { fixtureConfig, },
+          },)).map(function messageOf(diagnostic,): string {
+            return diagnostic.message;
+          },).toSorted();
+        }
+
         // Positive control. `allowed.test.ts` imports `./fixture.data.ts`, exempt only
-        // because `**/fixture.*` sits in the default glob list. Emptying the option must
-        // move that import from allowed to reported. A rule that reads `context.options`
-        // inside `createOnce`, where oxlint leaves it null, silently keeps the defaults
-        // and reports nothing here, which is the failure this case exists to catch.
-        expect((await lintCase({
-          caseName: 'standard',
+        // because `**/fixture.*` sits in the default glob list. The control config removes
+        // that one exemption while keeping `**/test-support.ts`, because fixturePatterns
+        // also selects which helper files the rule inspects. A rule that reads
+        // `context.options` inside `createOnce`, where oxlint leaves it null, silently
+        // keeps the defaults and reports nothing here, which is the failure this case
+        // exists to catch.
+        expect(await messagesFor({ fileName: 'allowed.test.ts', },),).toEqual([],);
+        const allowedWithControl = await messagesFor({
           fileName: 'allowed.test.ts',
           fixtureConfig: NO_FIXTURES_CONFIG,
-        },)).length,).toBe(1,);
+        },);
+        expect(allowedWithControl,).toHaveLength(1,);
+        expect(allowedWithControl[0],).toContain('`./fixture.data.ts`',);
+        // Losing the support module's own diagnostic would show only as a count that
+        // stayed the same while one exemption gained a finding and another disappeared.
+        expect(await messagesFor({
+          fileName: 'test-support.ts',
+          fixtureConfig: NO_FIXTURES_CONFIG,
+        },),).toEqual(await messagesFor({ fileName: 'test-support.ts', },),);
+        expect(await messagesFor({ fileName: 'test-support.ts', },),).toHaveLength(1,);
       },
     },),
     it({

@@ -350,7 +350,7 @@ function cancelledHeavyRunOf({
 
  @returns the check's own answer
 
- * @throws {@link Error} When the report holds no such check
+ @throws {@link Error} When the report holds no such check
 
  @example
  ```ts
@@ -639,14 +639,11 @@ await describe({
             // The quick job is read outside this list, under `QUICK_RESULT`, because its checks report through `PLAN`
             // and only its own conclusion tells the comparison that a step of that job failed.
             expect(allJobs(),).toStrictEqual([
-              'env-local-json-container',
-              'env-local-json-host',
-              'fs-id-linux',
               'fs-id-macos',
               'fs-id-windows',
               'heavy-linux',
+              'host-evidence-linux',
               'oxlint-packages',
-              'semantic-bridge-linux',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
             ],);

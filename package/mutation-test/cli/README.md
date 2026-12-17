@@ -95,8 +95,10 @@ default 2),
 `--memory`/`--cpus`/`--pids-limit`/`--work-tmpfs-size`/ `--session-timeout-seconds` (per-container caps),
 `--timeout-ms` (per-mutant floor) and `--timeout-factor` (multiple of baseline test time),
 `--selinux-relabel`
-(off by default, which turns SELinux label separation off with `--security-opt=label=disable`;
-on, it keeps label separation and adds `,z` to every mount so podman relabels them),
+(off by default,
+which turns SELinux label separation off with `--security-opt=label=disable`;
+on,
+it keeps label separation and adds `,z` to every mount so podman relabels them),
 `--skip-image-build`,
 `--report <file>`.
 
@@ -189,6 +191,12 @@ The regex family is a reduced-scope token mutator (quantifier swaps,
 anchor drops,
 escape-class negations),
 not a weapon-regex port.
+Conditional is likewise narrower than Stryker's ConditionalExpression mutator:
+it leaves out emptying non-fallthrough `switch` cases,
+inserting `test: false` into a `for (;;)` loop with no test,
+and trimming subsumed logical mutants such as `true || y`.
+Those omissions are deliberate for the packages this engine runs on;
+`src/engine/operator/conditional.ts` says what it covers.
 
 ## Design record
 

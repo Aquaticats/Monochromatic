@@ -9,6 +9,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  dirname,
   join,
   resolve,
 } from 'node:path';
@@ -20,6 +21,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import { availableProcessors, } from '../dist/final/node/index.mjs';
 
 //region The actual source entrypoint consumed by task-cli-setup
 
@@ -216,7 +219,7 @@ await describe({
     it({
       name: 'built command preserves literal arguments through a shell body',
       fn: async () => {
-        const argv = ['space inside', "quote'inside", 'line\nbreak', '$(printf unused)', '../path', '--literal',];
+        const argv = ['space inside', "quote'inside", 'line\nbreak', '$(printf unused)', '../path', '--literal', 'path/with space', '',];
         const tasks = {
           capture: {
             run: `node --input-type=module -e 'import { appendFileSync } from "node:fs"; if (!process.env.TASK_TEST_FIXTURE_ROOT) throw new Error("Missing fixture root"); appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + "/calls", JSON.stringify(process.argv.slice(1)) + "\\n");' --`,
@@ -226,6 +229,23 @@ await describe({
         expect(actual,).toEqual([argv,],);
       },
     },),
+    ...(['source', 'built',] as const).map(consumer => it({
+      name: `${consumer} passes paths, words with spaces and an empty word after -- to an inline Node body`,
+      fn: async () => {
+        const argv = ['path/with space', '', 'two words', 'a/b',];
+        const tasks = {
+          capture: {
+            run: {
+              shell: 'node --input-type=module-typescript -e',
+              run: `const { appendFileSync } = await import('node:fs');
+appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify(process.argv.slice(1)) + '\\n');`,
+            },
+          },
+        } satisfies FixtureTasks;
+        const actual = await recordedExecutions({ tasks, target: 'capture', consumer, argv, },);
+        expect(actual,).toEqual([argv,],);
+      },
+    },),),
     it({
       name: 'built command provides function bodies with explicit cwd, environment and arguments',
       fn: async () => {
@@ -307,6 +327,19 @@ await appendFile(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({
     },),),
     ...(['source', 'built',] as const).flatMap(consumer => [
       it({
+        name: `${consumer} passes paths, words with spaces and an empty word through a shell body`,
+        fn: async () => {
+          const argv = ['path/with space', '', 'two words', 'a/b',];
+          const tasks = {
+            capture: {
+              run: `node --input-type=module -e 'import { appendFileSync } from "node:fs"; if (!process.env.TASK_TEST_FIXTURE_ROOT) throw new Error("Missing fixture root"); appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + "/calls", JSON.stringify(process.argv.slice(1)) + "\\n");' --`,
+            },
+          } satisfies FixtureTasks;
+          const actual = await recordedExecutions({ tasks, target: 'capture', consumer, argv, },);
+          expect(actual,).toEqual([argv,],);
+        },
+      },),
+      it({
         name: `${consumer} refuses a valued flag whose next word is another flag`,
         fn: async () => {
           const usage = 'flag "--output <path>"\nflag "--all"';
@@ -353,12 +386,13 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ a
         },
       },),
       it({
-        name: `${consumer} bounds template child fanout to available parallelism`,
+        name: `${consumer} bounds template child fanout to the processors the cgroup allows`,
         fn: async () => {
           const extraChildren = 1;
-          const taskSource = `import { availableParallelism } from 'node:os';
-const { appendFileSync } = await import('node:fs');
-const limit = availableParallelism();
+          const taskSource = `const { appendFileSync } = await import('node:fs');
+const { join } = await import('node:path');
+const { availableProcessors } = await import(process.getBuiltinModule('node:url').pathToFileURL(join(process.env.TASK_TEST_FIXTURE_ROOT, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')).href);
+const limit = await availableProcessors();
 const childCount = limit + ${extraChildren};
 let active = 0;
 let peak = 0;
@@ -446,7 +480,14 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ h
       fn: async () => {
         let caught: unknown;
         try {
-          await recordedExecutions({ tasks: {}, target: 'constructor', consumer: 'built', rootTarget, },);
+          // Where mise is on PATH, a name task.ts lacks goes to mise, so this case keeps only Node's own folder on it.
+          await recordedExecutions({
+            tasks: {},
+            target: 'constructor',
+            consumer: 'built',
+            rootTarget,
+            environment: { PATH: dirname(process.execPath,), },
+          },);
         }
         catch (error) {
           caught = error;
@@ -573,6 +614,54 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ h
             packageFiles: { 'named.test.ts': recordingTest('named'), },
           },);
           expect(actual,).toEqual(['named',],);
+        },
+      },),
+      it({
+        name: `${consumer} bounds the shared prelude test-file runner to the processors the cgroup allows`,
+        fn: async () => {
+          const allowance = await availableProcessors();
+          const fileCount = allowance + 1;
+          const runnerFiles = Object.fromEntries(Array.from({ length: fileCount, }, (_, index) => {
+            const fileName = `runner-case-${String(index,)}.ts`;
+            const source = `import { appendFileSync } from 'node:fs';
+const events = process.env.TASK_TEST_FIXTURE_ROOT + '/runner-events';
+const id = ${String(index,)};
+appendFileSync(events, JSON.stringify({ event: 'start', id }) + '\\n');
+setTimeout(() => { appendFileSync(events, JSON.stringify({ event: 'end', id }) + '\\n'); }, 1000);
+`;
+            return [fileName, source,];
+          },),);
+          const taskSource = `const { appendFileSync, readFileSync } = await import('node:fs');
+const { join } = await import('node:path');
+const root = process.env.TASK_TEST_FIXTURE_ROOT;
+process.env.MONOCHROMATIC_LOG_DIRECTORY = join(root, 'logs');
+const files = Array.from({ length: ${String(fileCount,)} }, (_, index) => join(root, 'package', 'fixture', 'subject', 'runner-case-' + index + '.ts'));
+await runTestFiles(files, []);
+const events = readFileSync(join(root, 'runner-events'), 'utf8').split('\\n').filter((line) => line !== '').map((line) => JSON.parse(line));
+let active = 0;
+let peak = 0;
+for (const event of events) {
+  active += event.event === 'start' ? 1 : -1;
+  if (active > peak) { peak = active; }
+}
+appendFileSync(join(root, 'calls'), JSON.stringify({ peak, limit: ${String(allowance,)}, fileCount: files.length }) + '\\n');
+`;
+          const actual = await recordedExecutions({
+            tasks: {
+              probe: {
+                run: {
+                  shell: 'node --input-type=module-typescript -e',
+                  run: taskSource,
+                },
+              },
+            },
+            target: 'probe',
+            consumer,
+            packageFiles: runnerFiles,
+          },);
+          const [record,] = actual as readonly [{ readonly peak: number; readonly limit: number; readonly fileCount: number; },];
+          expect(record.fileCount,).toBe(allowance + 1,);
+          expect(record.peak,).toBeLessThanOrEqual(record.limit,);
         },
       },),
       it({

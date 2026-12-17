@@ -4,5 +4,11 @@
     "folder": "finishing_or_saving_a_merge_another_command_left",
     "file": "merge_isolation_save_behind_an_installing_merge",
     "why": "It saves a merge that met another merge installing in the same worktree, split out of the merge save file by role."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_the_merge_tree_made_again.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_the_merge_tree_made_again",
+    "why": "It computes the merge tree a later command makes again for a saved or parked merge, and rebuilds built files when a parked merge conflicts only on them, split out of the saved-merge file by role."
   }
 }

@@ -321,6 +321,27 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
       },
     },),
     it({
+      name: 'names unreadable same-named rule ownership as unknown instead of foreign',
+      fn: async () => {
+        await using fixture = await createRulesFixture();
+        /**
+         Same-stemmed allowance rule file whose truncated JSON cannot be parsed.
+         */
+        const rulePath = join(fixture.directory, `${INSTALL_ROOTS}.json`,);
+        await writeFile(rulePath, '{', { mode: 0o600, },);
+        /**
+         Failure text of the apply run.
+         */
+        const failure = await failureText({
+          call: () => applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),
+        },);
+        expect(failure,).toContain('could not be read or parsed',);
+        expect(failure,).toContain('whether wg-quicker wrote it is unknown',);
+        expect(failure,).not.toContain('was not written by wg-quicker',);
+        expect(await readFile(rulePath, 'utf8',),).toBe('{',);
+      },
+    },),
+    it({
       name: 'fails with a diagnostic when the rules directory is absent',
       fn: async () => {
         await using fixture = await createRulesFixture();
@@ -601,11 +622,34 @@ await describe({
           rustupHome: '/u',
           backupDirectory: '/k',
           dryRun: true,
+          programs: [],
+          commandLines: [],
         },);
         expect(parseOpenSnitchRulesArgs({ argv: ['apply',], },),).toEqual({
           action: 'apply',
           repositoryRoots: [],
           dryRun: false,
+          programs: [],
+          commandLines: [],
+        },);
+        expect(
+          parseOpenSnitchRulesArgs({
+            argv: [
+              'answer',
+              '--rules-directory',
+              '/r',
+              '/usr/bin/scp',
+              '--command-line',
+              'git status',
+            ],
+          },),
+        ).toEqual({
+          action: 'answer',
+          rulesDirectory: '/r',
+          repositoryRoots: [],
+          dryRun: false,
+          programs: ['/usr/bin/scp',],
+          commandLines: ['git status',],
         },);
       },
     },),
@@ -621,6 +665,10 @@ await describe({
             ['apply', '--rules-directory', 'relative',],
             ['apply', '--repository-root', 'relative',],
             ['apply', '--rules-directory',],
+            ['answer',],
+            ['answer', '--dry-run', '/usr/bin/scp',],
+            ['answer', '--repository-root', '/a', '/usr/bin/scp',],
+            ['apply', '--command-line', 'git status',],
           ].filter((argv,) => !usageFailure({ argv, },).includes('CliUsageError',)),
         ).toEqual([],);
       },

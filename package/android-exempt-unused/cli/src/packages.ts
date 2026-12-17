@@ -15,6 +15,7 @@ import {
 } from './constants.ts';
 import { AdbCommandError, } from './errors.ts';
 import {
+  parseExemptedGet,
   parseExemptedQuery,
   parsePackageList,
 } from './parse.ts';
@@ -134,29 +135,40 @@ async function isExemptedViaGet({
     tag: isExemptedViaGet.name,
     l,
   },);
-  try {
-    /**
-     Captured stdout from `cmd appops get <pkg> <op>`.
-     */
-    const stdout = await runAdb({
-      serial,
-      args: [
-        'shell',
-        'cmd',
-        'appops',
-        'get',
-        packageName,
-        AUTO_REVOKE_OP,
-      ],
-    },);
-    return stdout.includes(`: ${MODE_IGNORE}`,);
-  } catch (error) {
-    if (error instanceof AdbCommandError) {
-      fl.warn(`could not read appops for ${packageName}; treating as not exempted: ${error.message}`,);
-      return false;
+  /**
+   `cmd appops get <pkg> <op>` result: its stdout, or the command failure message.
+   */
+  const outcome = await (async function readGetOutput(): Promise<
+    | Readonly<{ stdout: string; }>
+      | Readonly<{ failure: string; }>
+    > {
+    try {
+      return {
+        stdout: await runAdb({
+          serial,
+          args: [
+            'shell',
+            'cmd',
+            'appops',
+            'get',
+            packageName,
+            AUTO_REVOKE_OP,
+          ],
+        },),
+      };
     }
-    throw error;
+    catch (error) {
+      if (error instanceof AdbCommandError) {
+        return { failure: error.message, };
+      }
+      throw error;
+    }
+  }());
+  if ('failure' in outcome) {
+    fl.warn(`could not read appops for ${packageName}; treating as not exempted: ${outcome.failure}`,);
+    return false;
   }
+  return parseExemptedGet({ stdout: outcome.stdout, },);
 }
 
 /**
@@ -288,7 +300,7 @@ export async function listExempted({
       },);
   } catch (error) {
     if (error instanceof AdbCommandError) {
-      fl.warn(`query-op unavailable; falling back to per-app appops get: ${error.message}`,);
+      fl.warn(`query-op failed or printed an unrecognised format; falling back to per-app appops get: ${error.message}`,);
       return getExemptedViaGet({
         serial,
         packages,

@@ -229,9 +229,12 @@ monochromatic-nested-wayland-session --list-gpus
   greedy app cannot starve the capture pipeline (see [60fps recording](#60fps-recording)).
   It degrades to a direct launch,
    with a warning,
-   when systemd is unavailable.
+   when `systemd-run` is missing or the user manager does not answer a scope probe.
 - `--app-cpu-quota PCT` overrides the app's CPU cap under `--isolate`,
    in percent of one core (`800` means eight cores' worth).
+   The accepted range is `1` to `21474836`,
+   the largest whole percent systemd 262's `CPUQuota` parser takes
+   (values over 100 are valid for more than one core).
    Default:
    leave roughly a quarter of the machine free for the compositor.
 - `--app-cpu-weight N` overrides the app's systemd `CPUWeight` (1 to 10000) under `--isolate`.
@@ -1890,6 +1893,12 @@ whenever the parent has presented nothing for 50 ms and no recording is running.
 The log records when this fallback starts and when the parent presents again.
 While a recording runs,
 the recorder's own timer sets the pace instead.
+The fallback timer is scheduled on an absolute 60 Hz grid:
+a tick the host runs late does not move the next tick,
+so its lateness does not stretch the frame after it.
+A tick whose deadline is already past when it runs skips the missed deadlines instead of firing a burst,
+and a client commit that lands after a tick found no pending callback is answered at that commit,
+so a late tick costs the client no frame after it.
 
 ### Headless pacing
 
@@ -1898,6 +1907,9 @@ so a timer is the only source of frame notices.
 It fires at the output's 60 Hz refresh (one tick every 16.666 ms) from the first tick on,
 with no stall threshold and no wait for a parent,
 and sends a frame callback on every tick to every surface that asked for one.
+The tick grid is absolute and drift-free like the fallback timer,
+and a client commit that arrives after a tick found no pending callback is answered at once,
+so a tick delayed by a busy host does not halve or stretch the client's frame rate.
 While a recording runs,
 the recorder's timer sends them at the capture rate instead,
 as in the nested window.
@@ -1957,7 +1969,8 @@ Three design choices make that possible:
   a `TasksMax` and an `IOWeight` of 10,
    reserving CPU for the capture pipeline and keeping a runaway app from exhausting memory,
   tasks or disk time.
-   When systemd is unavailable this degrades to a direct launch with a warning;
+   When `systemd-run` is missing or the user manager does not answer a scope probe,
+   this degrades to a direct launch with a warning;
    isolation is a robustness enhancement,
    never a hard requirement.
 

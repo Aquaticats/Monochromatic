@@ -54,6 +54,23 @@ struct FakeWalk {
 }
 
 impl SlotWalk for FakeWalk {
+    fn open_the_parent(
+        &self,
+        _checkout: &Path,
+    ) -> Result<std::fs::File, StagingCallRefusal> {
+        let parent: &Path = self
+            .slot
+            .parent()
+            .expect("the fixture slot hangs in a parent folder");
+        return std::fs::File::open(parent).map_err(|error| {
+            return StagingCallRefusal {
+                call: StagingCall::OpenSlot,
+                errno: error.raw_os_error().unwrap_or(0),
+                detail: error.to_string(),
+            };
+        });
+    }
+
     fn open_the_slot(
         &self,
         _checkout: &Path,

@@ -10,7 +10,7 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  Asserts that a value implements the async-iterable protocol, returning it
  intersected with `AsyncIterable<unknown>`.
  
- The runtime check accepts non-null objects and functions with a `Symbol.asyncIterator`
+ The runtime check accepts non-null objects and functions with a callable `Symbol.asyncIterator`
  method. Primitives (including strings), `null`, and `undefined` throw.
  Sync-iterable values that do not also implement `Symbol.asyncIterator`
  throw; use {@link maybeAsyncIterableOrThrow} to accept either.
@@ -40,9 +40,13 @@ export function asyncIterableOrThrow<T,>(value: T,): T & AsyncIterable<unknown> 
   if ((value === null) || (value === undefined)
     || (((typeof value) !== 'object') && ((typeof value) !== 'function')))
     throw new Error(`Expected async iterable, got ${typeof value} ${formatUnknownValue(value,)}`,);
-  if (!(Symbol.asyncIterator
-    in value))
-    throw new Error(`Expected async iterable, got object without Symbol.asyncIterator`,);
+  /**
+   Whether value carries a callable `Symbol.asyncIterator` method.
+   */
+  const hasCallableAsyncIterator = (Symbol.asyncIterator in value)
+    && ((typeof value[Symbol.asyncIterator]) === 'function');
+  if (!hasCallableAsyncIterator)
+    throw new Error(`Expected async iterable, got object without a callable Symbol.asyncIterator method`,);
   // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- Symbol.asyncIterator presence narrows the runtime shape; TypeScript does not propagate this
   return value as T & AsyncIterable<unknown>;
 }

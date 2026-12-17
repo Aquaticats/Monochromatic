@@ -144,6 +144,50 @@ pub(crate) fn scan_content(
 }
 
 /// What:
+///  Adds a first-line offset to every content finding so a chunked scan reports file-wide line numbers.
+/// Why:
+///  The streaming file scan calls the line scanner once per complete-line chunk,
+///  and each chunk's local line 1 is a later physical line of the same file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanContentFromLine(buf: Uint8Array, loaded: LoadedRules, firstLine: number): ScanFinding[];
+/// ```
+pub(crate) fn scan_content_from_line(
+    buf: &[u8],
+    loaded: &LoadedRules,
+    first_line: usize,
+) -> Vec<ScanFinding> {
+    // What: scan the chunk with its local one-based line numbers.
+    // Why: scan_content remains the one place that knows line splitting and rule attribution.
+    let findings: Vec<ScanFinding> = scan_content(buf, loaded);
+    // What: a first-line of one is already file-wide.
+    // Why: every small whole-buffer scan takes this path unchanged.
+    if first_line <= 1 {
+        return findings;
+    }
+    // What: the zero-based offset to add to each local content line.
+    // Why: local line 1 becomes first_line.
+    let offset: usize = first_line - 1;
+    let mut shifted: Vec<ScanFinding> = Vec::with_capacity(findings.len(),);
+    for finding in findings {
+        // What: shift only content findings; engine and name findings carry no line number.
+        // Why: ScanFinding::Content is the only variant with a physical line field.
+        shifted.push(match finding {
+            ScanFinding::Content {
+                line,
+                rule,
+            } => ScanFinding::Content {
+                line: line + offset,
+                rule,
+            },
+            other => other,
+        },);
+    }
+    return shifted;
+}
+
+/// What:
 ///  Preserve the standalone text protocol by rendering canonical content records.
 /// Why:
 ///  Embedded callers use scan_content directly,
@@ -158,9 +202,27 @@ pub fn scan_file(
     buf: &[u8],
     loaded: &LoadedRules,
 ) -> Vec<String> {
+    return scan_file_from_line(path, buf, loaded, 1);
+}
+
+/// What:
+///  Render one chunk's canonical content records with file-wide line numbers.
+/// Why:
+///  The streaming file scan scans complete-line chunks and must keep the terminal protocol's physical line numbers intact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanFileFromLine(path: string, bytes: Uint8Array, loaded: LoadedRules, firstLine: number): string[];
+/// ```
+pub(crate) fn scan_file_from_line(
+    path: &str,
+    buf: &[u8],
+    loaded: &LoadedRules,
+    first_line: usize,
+) -> Vec<String> {
     // Vec owns the variable-length terminal records, independently of the borrowed file bytes.
     let mut lines: Vec<String> = Vec::<String>::new();
-    for finding in scan_content(buf, loaded) {
+    for finding in scan_content_from_line(buf, loaded, first_line) {
         lines.push(finding.render(path));
     }
     return lines;

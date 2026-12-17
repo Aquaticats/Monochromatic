@@ -457,7 +457,7 @@ never given a planning round or a page of its own.
 LXO:
 Use local resources first,
 to save money.
-Once 75% or more of any one is in use,
+Once 60% or more of any one is in use,
 or when work cannot run locally,
 prefer external ones:
 work never waits for room.
@@ -864,7 +864,9 @@ A1T:
 One agent gets one thing:
 a brief holds a single task,
 and a different task goes to a fresh agent,
-never into a running or resumed one.
+never a running or resumed one.
+A task projected past one hour is not split enough:
+split it further.
 
 GPW:
 Before work runs unattended,
@@ -1197,24 +1199,22 @@ run that package's task,
 never reflexive repo-root `mise run test`.
 
 CM3:
-All tasks via `mise run`;
+Package tasks run by `task-run`,
+root tasks by `mise run`;
 never `pnpm exec`,
-package scripts,
-or raw tools (`tsc`,
-`tsdown`,
-`bun test`).
-No suitable task:
-add one to package `mise.toml`;
-tests may run via `node <file>` meanwhile.
+package scripts or raw tools (`tsc`).
+None fits:
+add one to `mise.toml` and `task.ts`;
+tests may run by `node <file>`.
 
 CM5:
 Find tasks in root + package `mise.toml`;
-run as `mise run //package/<path>:<task>`,
+run a package's as `task-run //package/<path>:<task>`,
 not `mise run --cd`.
 
 CM6:
 After editing TypeScript,
-run `mise run //package/<path>:lint:types`;
+run `task-run //package/<path>:lint:types`;
 nothing type-checks automatically.
 
 CM7:
@@ -1795,10 +1795,10 @@ rejection or requested edits,
 or say this report cites none.
 
 UQC:
-Close an issue only after verifying that users have used the fix in production.
-A merge,
-release,
-installation or agent test alone is insufficient.
+Close an issue only after verifying that users got the fix through the normal production channel and used it.
+For distributed software,
+verify publication.
+A one-off install alone is insufficient.
 
 ### Package completeness
 
