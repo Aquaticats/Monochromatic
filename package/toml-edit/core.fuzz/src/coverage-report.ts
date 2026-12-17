@@ -13,7 +13,10 @@ import { runLineCoverageGate, } from '@monochromatic-dev/fuzz-coverage-gate/ts';
 await runLineCoverageGate({
   subjectEntryUrl: import.meta.resolve('@monochromatic-dev/toml-edit-core/ts',),
   summaryTitle: 'toml-edit fuzz coverage (target src files, V8 line coverage):',
-  nonTargetFragments: ['/conformance/', '.test.',],
+  nonTargetFragments: [
+    '/conformance/',
+    '.test.',
+  ],
   argv: process.argv
     .slice(2,),
 },);
