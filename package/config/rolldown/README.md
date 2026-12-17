@@ -72,6 +72,10 @@ and this package as a devDependency.
 - Targets come from Browserslist through `browserslistTargets`,
   formatted as rolldown engine strings
   (rolldown rejects raw Browserslist queries).
+  When a consuming project has no Browserslist configuration,
+  the fallback asks Browserslist for current Chrome, ChromeAndroid, Android, Firefox ESR,
+  FirefoxAndroid and Node major targets,
+  because Browserslist's own defaults include browsers and version ranges rolldown cannot target.
 - A Node flavor build never deletes a file of its output directory before it has the file to put there.
   `nodeConfig` hands the bundler a staging directory beside the output directory
   (`<parent>/.<name>.building`) and `atomicOutputDirectoryPlugin` renames one staged file into place per emitted name,

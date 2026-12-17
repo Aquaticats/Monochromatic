@@ -1,4 +1,11 @@
 import {
+  mkdtempSync,
+  rmSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
   describe,
   expect,
   it,
@@ -9,6 +16,37 @@ import {
   type BrowserslistImport,
   type BrowserslistTargetsOptions,
 } from '../dist/final/node/index.node.mjs';
+
+/**
+ Disposable empty directory fixture.
+ */
+type EmptyDirectoryFixture = {
+  readonly path: string;
+  [Symbol.dispose]: () => void;
+};
+
+/**
+ Creates an empty directory outside the repository's Browserslist configuration.
+
+ @returns Disposable fixture.
+
+ @example
+ ```ts
+ using empty = createEmptyDirectory();
+ ```
+ */
+function createEmptyDirectory(): EmptyDirectoryFixture {
+  const path = mkdtempSync(join(scratchRoot(), 'browserslist-no-config-',),);
+  return {
+    path,
+    [Symbol.dispose]: function removeFixture(): void {
+      rmSync(path, {
+        force: true,
+        recursive: true,
+      },);
+    },
+  };
+}
 
 //region Fixtures: generated and fallback target sources
 
@@ -370,6 +408,34 @@ await describe({
         expect(targets.some(function isNodeTarget(target,): boolean {
           return target.startsWith('node',);
         },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'uses rolldown-compatible default queries when no Browserslist config exists',
+      fn: async function usesCompatibleDefaultsWithoutConfig(): Promise<void> {
+        using empty = createEmptyDirectory();
+        const browserTargets = await browserslistTargets({
+          exists: generatedMissing,
+          generatedFileUrl: GENERATED_URL,
+          importJson: importUnexpectedJson,
+          path: empty.path,
+        },);
+        const nodeTargets = await browserslistTargets({
+          exists: generatedMissing,
+          generatedFileUrl: GENERATED_URL,
+          importJson: importUnexpectedJson,
+          path: empty.path,
+          runtime: 'node',
+        },);
+
+        expect(browserTargets.length,).toBeGreaterThan(0,);
+        expect(browserTargets.some(function isNodeTarget(target,): boolean {
+          return target.startsWith('node',);
+        },),).toBe(false,);
+        expect(nodeTargets.length,).toBeGreaterThan(0,);
+        expect(nodeTargets.every(function isNodeTarget(target,): boolean {
+          return target.startsWith('node',);
+        },),).toBe(true,);
       },
     },),
 

@@ -1,5 +1,6 @@
 import type browserslist from 'browserslist';
 
+import { DEFAULT_BROWSERSLIST_QUERIES, } from './browserslist-default-queries.ts';
 import { generatedFileExists, } from './generated-file-exists.ts';
 
 //region Types: dependency import shapes and injectable IO
@@ -27,10 +28,16 @@ export type BrowserslistOptions = {
  const resolveBrowserslist: BrowserslistResolver = browserslist;
  ```
  */
-export type BrowserslistResolver = (
-  queries?: Parameters<typeof browserslist>[0],
-  opts?: BrowserslistOptions,
-) => string[];
+export type BrowserslistResolver = {
+  (
+    queries?: Parameters<typeof browserslist>[0],
+    opts?: BrowserslistOptions,
+  ): string[];
+  /**
+   Finds the Browserslist configuration a resolution would read, when the package exposes it.
+   */
+  readonly findConfig?: (path: string) => unknown;
+};
 
 /**
  Namespace shapes returned by importing Browserslist from ESM runtimes.
@@ -113,6 +120,10 @@ export type BrowserslistTargetsOptions = {
    Runtime family whose targets should be returned.
    */
   readonly runtime?: TargetRuntime;
+  /**
+   Directory Browserslist searches for configuration; defaults to the working directory.
+   */
+  readonly path?: string;
 };
 
 /**
@@ -895,6 +906,8 @@ function browserslistResolver(imported: BrowserslistImport,): BrowserslistResolv
  
  @param runtime - Runtime family whose targets should be returned.
  
+ @param path - Directory Browserslist searches for configuration; defaults to the working directory.
+
  @returns Resolved Browserslist target strings for rolldown.
  
  @example
@@ -908,6 +921,7 @@ export async function browserslistTargets({
   importJson = importGeneratedJson,
   importBrowserslist = importBrowserslistPackage,
   runtime = 'browser',
+  path = process.cwd(),
 }: BrowserslistTargetsOptions = {},): Promise<string[]> {
   if (await exists(generatedFileUrl,)) {
     /**
@@ -932,12 +946,16 @@ export async function browserslistTargets({
    Resolver extracted from runtime-specific dynamic import shape.
    */
   const resolveBrowserslist = browserslistResolver(importedBrowserslist,);
+  /**
+   Whether the resolver found no configuration and needs rolldown-compatible default queries.
+   */
+  const usesDefaultQueries = (resolveBrowserslist.findConfig !== undefined) && (resolveBrowserslist.findConfig(path,) === undefined);
 
   return normalizeBrowserslistTargets({
     runtime,
     targets: resolveBrowserslist(
-      undefined,
-      { path: process.cwd(), },
+      usesDefaultQueries ? [...DEFAULT_BROWSERSLIST_QUERIES,] : undefined,
+      { path, },
     ),
   },);
 }
