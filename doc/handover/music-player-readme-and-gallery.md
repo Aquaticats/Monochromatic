@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T00:59:03-05:00)
+## Current player work (2026-12-17T01:05:27-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
@@ -36,7 +36,8 @@ The fixed player selected song 12 at offset 720 and the repeated click paused it
 The keyboard controls and the regression passed in the 173 selected window tests.
 The review also found that returning to the player window after scrolling could reveal the old keyboard target.
 The window test reproduced the jump before the activation guard and passed after it.
-The release candidate passed 197 selected desktop tests and lint.
+The desktop candidate passed 197 selected tests and lint.
+The full Linux suite then passed 1745 tests and skipped the opt-in refresh cost measurement.
 Repeat the interaction on the published binary.
 
 ### Check the clock width and visual review process
@@ -61,8 +62,11 @@ The owner chose "Publish 0.1.16 after the checks pass".
 Run 49981931999 passed before the wheel and clock changes.
 The deck,
 animation and icon changes passed local checks.
-Codex cancelled the superseded runs 49986226529 and 49987235659.
-Run 49987990987 on `chore/music-player-release-0-1-16` includes both focus paths and the Inter clocks.
+Codex cancelled superseded runs 49986226529,
+49987235659 and 49987990987.
+After the daily update changed the Rust nightly,
+Codex merged `main` including the Android engine worker split into `chore/music-player-release-0-1-16`.
+Run 49988918125 at `6f3f1429888` includes both focus paths and the Inter clocks.
 The next checks are the combined rehearsal files,
 the production run on `main`,
 the public downloads,
