@@ -433,5 +433,10 @@ Q6 (watchexec parity):
 
 Spawn failure (`src/child-spawn-failure.unit.test.ts`):
 
-22. Missing command, file that may not be run, directory command, and a command removed between restarts each log one error line naming the command and reason, no spawn line, and return the child to idle so the next change retries;
+22. Missing command,
+     file that may not be run,
+     directory command,
+     and a command removed between restarts each log one error line naming the command and reason,
+     no spawn line,
+     and return the child to idle so the next change retries;
      a later error after a successful spawn logs the command failure and keeps the child tracked.
