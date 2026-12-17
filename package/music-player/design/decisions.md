@@ -400,7 +400,7 @@ playback walks down the flat list and the highlight follows.
 Deck subtitle counts across the whole folder ("6 of 10").
 
 ### D7. Track context menu = candidate ctx-b
-Eight items in three groups,
+Seven items in three groups,
 headed by the track name:
 ```text
 Play
