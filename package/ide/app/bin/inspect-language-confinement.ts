@@ -1699,8 +1699,14 @@ async function checkTs({
 const replacedParents: string[] = [];
 // The literal /tmp, not os.tmpdir(), which follows TMPDIR and could point elsewhere.
 for (const [location, directory] of [
-  ['tmp', '/tmp'],
-  ['run', userRuntimeDirectory]
+  [
+    'tmp',
+    '/tmp'
+  ],
+  [
+    'run',
+    userRuntimeDirectory
+  ]
 ] as [
   string,
   string
@@ -1986,7 +1992,12 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the server ran in its own user, pid, network, and mount namespaces',
-        (audit !== undefined) && ['user', 'pid', 'net', 'mnt'].every(function everyKind(kind) { return audit.namespaces[kind] !== hostNamespaces[kind]; })
+        (audit !== undefined) && [
+          'user',
+          'pid',
+          'net',
+          'mnt'
+        ].every(function everyKind(kind) { return audit.namespaces[kind] !== hostNamespaces[kind]; })
       ],
       [
         'the project file write failed with error 30',

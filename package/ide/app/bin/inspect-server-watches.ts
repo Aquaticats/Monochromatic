@@ -305,8 +305,13 @@ for (let pkg = 0; pkg < 1_000; pkg++) (await folder({
     '# It is not intended for manual editing.',
     'version = 4',
     '',
-    ...crates.flatMap(function flatMapName(name) { return ['[[package]]', `name = "${  name
-       }"`, 'version = "0.1.0"', '']; })
+    ...crates.flatMap(function flatMapName(name) { return [
+      '[[package]]',
+      `name = "${  name
+       }"`,
+      'version = "0.1.0"',
+      ''
+    ]; })
   ].join('\n')
 }));
 (await filler(rust));
@@ -783,8 +788,14 @@ async function classify(root: string): Promise< Map<number, string> > {
  The inodes value.
  */
 const inodes = new Map<string, Map<number, string>>([
-  [rust, (await classify(rust))],
-  [ts, (await classify(ts))]
+  [
+    rust,
+    await classify(rust)
+  ],
+  [
+    ts,
+    await classify(ts)
+  ]
 ]);
 /**
  Watched inodes of one process, read from its inotify descriptors.

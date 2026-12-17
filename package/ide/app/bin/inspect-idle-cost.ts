@@ -1341,7 +1341,13 @@ for (const count of folderCounts) {
          }s`,
       `accepted=${  kept.length}`,
       `rejected=${  all.length - kept.length}`,
-      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(function mapName(name) { return `${name  }=${
+      ...([
+        'inotify_watches',
+        'cpu_ms_per_s',
+        'read_calls_per_s',
+        'listings_per_s',
+        'log_lines_per_s'
+      ] as const).map(function mapName(name) { return `${name  }=${
          spread(kept.flatMap(function flatMapRow(row) { return (row[name] === undefined ? [] : [row[name]]); }))}`; })
     ].join(' '));
   }

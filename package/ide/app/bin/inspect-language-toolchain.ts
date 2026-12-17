@@ -1052,11 +1052,17 @@ for (const item of cases) {
     string,
     boolean
   ][] = [
-    ['process exited cleanly', run.status === 0],
-    ['every step was recorded', steps.length
+    [
+      'process exited cleanly',
+      run.status === 0
+    ],
+    [
+      'every step was recorded',
+      steps.length
       === item.plan
         .steps
-        .length]
+        .length
+    ]
   ];
   if (item.name === 'toolchain-project-node-server') {
     checks.push(

@@ -249,14 +249,20 @@ async function expectedFiles(): Promise<[ string, string ][]> {
     string,
     string
   ][] = [
-    ['runtime/manifest.json', join(
+    [
+      'runtime/manifest.json',
+      join(
       runtime,
       'manifest.json'
-    )],
-    ['runtime/Helix-LICENSE', join(
+    )
+    ],
+    [
+      'runtime/Helix-LICENSE',
+      join(
       runtime,
       'Helix-LICENSE'
-    )]
+    )
+    ]
   ];
   for (const relative of (await filesBelow(join(
     runtime,

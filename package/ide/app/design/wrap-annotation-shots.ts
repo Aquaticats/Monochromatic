@@ -141,8 +141,14 @@ const injected = {
  The sizes value.
  */
 const sizes = [
-  ['wide', '1100x660'],
-  ['narrow', '760x660']
+  [
+    'wide',
+    '1100x660'
+  ],
+  [
+    'narrow',
+    '760x660'
+  ]
 ] as const;
 for (const scheme of [
   'light',
