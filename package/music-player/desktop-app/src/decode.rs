@@ -1536,3 +1536,8 @@ impl Source for SymphoniaSource {
 #[cfg(test)]
 #[path = "decode_tests.rs"]
 mod tests;
+
+/// Integration checks for the optional desktop HE-AAC decoder.
+#[cfg(test)]
+#[path = "decode_he_aac_tests.rs"]
+mod he_aac_tests;
