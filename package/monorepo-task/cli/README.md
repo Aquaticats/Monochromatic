@@ -35,8 +35,8 @@ It never reads `dist/final/node/run.mjs`,
 so a checkout whose packages were never built starts without a build,
 a missing built file cannot fail with a module error,
 and an old built file cannot run silently.
-Running `src/run.ts` directly costs a median 1.62 times the processor time of the built file on a no-op task
-(0.115 s against 0.070 s),
+Running `src/run.ts` directly costs a median 1.64 times the processor time of the built file on a no-op task
+(0.127 s against 0.077 s),
 which is small beside a task build,
 so the checkout command uses the source.
 
