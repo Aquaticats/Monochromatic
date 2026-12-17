@@ -198,7 +198,7 @@ export const host: ChildProcess = spawn(
 /**
  The exited value.
  */
-export const exited: Promise<any[]> = once(
+export const exited: Promise<unknown> = once(
   host,
   'exit'
 );

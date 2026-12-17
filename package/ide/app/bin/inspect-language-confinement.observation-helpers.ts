@@ -325,13 +325,13 @@ export const credentialNames: string[] = Object.keys(process.env)
 /**
  The host namespaces value.
  */
-export const hostNamespaces: any = Object.fromEntries(
+export const hostNamespaces: Record<string, string> = Object.fromEntries(
   await Promise.all([
     'user',
     'pid',
     'net',
     'mnt'
-  ].map(async function mapKind(kind) { return [
+  ].map(async function mapKind(kind: string): Promise<[string, string]> { return [
     kind,
     (await readlink(`/proc/self/ns/${  kind}`))
   ]; })),
