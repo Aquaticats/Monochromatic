@@ -5437,7 +5437,11 @@ importers:
 
   package/test-fixture/oxlint-stylistic: {}
 
-  package/test-fixture/oxlint-test-import: {}
+  package/test-fixture/oxlint-test-import:
+    devDependencies:
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
 
   package/test-fixture/oxlint-tsdoc: {}
 

@@ -1,0 +1,163 @@
+// Checks of the sampled-color probe the drawn-window checks read PNG screenshots with.
+// What: every PNG scanline filter is undone before colors are sampled, a flat and a nearly flat picture stay undrawn
+// under any filter, and malformed PNGs are refused with a message naming the problem.
+// Why: reading filtered scanline bytes counts deltas rather than pixels, so an undrawn picture stored with filters can
+// present more than eight distinct values and pass as a drawn window.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { deflateSync } from 'node:zlib';
+import { MINIMUM_DRAWN_SAMPLED_COLORS, SAMPLE_COLUMN_SPACING, sampledColors } from './png-sampled-colors.ts';
+
+// A CRC32 of the chunk bytes, so each fixture is a PNG a decoder accepts rather than only the bytes `sampledColors` reads.
+const crcTable: number[] = [];
+for (let index = 0; index < 256; index++) {
+  let value = index;
+  for (let bit = 0; bit < 8; bit++) value = (value & 1) === 1 ? 0xEDB88320 ^ (value >>> 1) : value >>> 1;
+  crcTable.push(value >>> 0);
+}
+const crc32 = (bytes: Buffer): number => {
+  let crc = 0xFFFFFFFF;
+  for (const byte of bytes) crc = (crcTable[(crc ^ byte) & 0xFF] ?? 0) ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+};
+const chunk = (type: string, data: Buffer): Buffer => {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const typed = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(typed));
+  return Buffer.concat([length, typed, crc]);
+};
+
+const paeth = (left: number, up: number, upLeft: number): number => {
+  const estimate = left + up - upLeft;
+  const distances = [Math.abs(estimate - left), Math.abs(estimate - up), Math.abs(estimate - upLeft)];
+  return [left, up, upLeft][distances.indexOf(Math.min(...distances))] ?? 0;
+};
+
+// One 8-bit RGBA image whose pixel at (row, column) is `pixel(row, column)`, with one filter per row from `filters`.
+const png = (width: number, height: number, pixel: (row: number, column: number) => [number, number, number, number], filters: readonly number[]): Buffer => {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const stride = width * 4;
+  const raw: number[] = [];
+  let previous = Buffer.alloc(stride);
+  for (let row = 0; row < height; row++) {
+    const current = Buffer.alloc(stride);
+    for (let column = 0; column < width; column++) {
+      const values = pixel(row, column);
+      current[column * 4] = values[0];
+      current[column * 4 + 1] = values[1];
+      current[column * 4 + 2] = values[2];
+      current[column * 4 + 3] = values[3];
+    }
+    const filter = filters[row % filters.length] ?? 0;
+    raw.push(filter);
+    for (let index = 0; index < stride; index++) {
+      const left = index >= 4 ? current[index - 4] ?? 0 : 0;
+      const up = previous[index] ?? 0;
+      const upLeft = index >= 4 ? previous[index - 4] ?? 0 : 0;
+      let predicted = 0;
+      if (filter === 1) predicted = left;
+      else if (filter === 2) predicted = up;
+      else if (filter === 3) predicted = (left + up) >> 1;
+      else if (filter === 4) predicted = paeth(left, up, upLeft);
+      raw.push(((current[index] ?? 0) - predicted + 256) & 0xFF);
+    }
+    previous = current;
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.from(raw))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+};
+
+const flatPixel = (): [number, number, number, number] => [10, 20, 30, 255];
+const fourColors: readonly [number, number, number, number][] = [
+  [0, 0, 0, 255],
+  [255, 0, 0, 255],
+  [0, 255, 0, 255],
+  [0, 0, 255, 255],
+];
+const fourColorPixel = (row: number, column: number): [number, number, number, number] =>
+  fourColors[(column * 3 + row * 5 + Math.floor(row / 2)) % fourColors.length] ?? [0, 0, 0, 255];
+
+test('a flat picture has one sampled color under every scanline filter', () => {
+  for (const filter of [0, 1, 2, 3, 4]) {
+    assert.equal(sampledColors(png(62, 20, flatPixel, [filter])), 1, 'filter ' + String(filter));
+  }
+});
+
+test('every scanline filter reconstructs the same sampled colors as no filter', () => {
+  const unfiltered = sampledColors(png(62, 20, fourColorPixel, [0]));
+  assert.equal(unfiltered, fourColors.length);
+  for (const filter of [1, 2, 3, 4]) {
+    assert.equal(sampledColors(png(62, 20, fourColorPixel, [filter])), unfiltered, 'filter ' + String(filter));
+  }
+});
+
+test('an undrawn picture with mixed scanline filters stays below the drawn threshold', () => {
+  const picture = png(62, 20, fourColorPixel, [0, 1, 2, 3, 4]);
+  assert.ok(sampledColors(picture) < MINIMUM_DRAWN_SAMPLED_COLORS);
+  assert.equal(sampledColors(picture), fourColors.length);
+});
+
+test('a drawn picture exceeds the sampled-color threshold that leaves an undrawn one below it', () => {
+  const drawn = png(62, 20, (row, column) => [
+    (row * 17 + column * 3) % 256,
+    (row * 5 + column * 11) % 256,
+    (row * 23 + column * 7) % 256,
+    255,
+  ], [0, 1, 2, 3, 4]);
+  assert.ok(sampledColors(drawn) >= MINIMUM_DRAWN_SAMPLED_COLORS);
+});
+
+test('samples every spacing-th column from each row\'s own offset', () => {
+  const width = SAMPLE_COLUMN_SPACING + 1;
+  const height = 2;
+  const sampled = png(width, height, (row, column) => [row * 100 + column, 0, 0, 255], [0]);
+  const rowsWithOffset = new Set<number>();
+  for (let row = 0; row < height; row++) {
+    for (let column = row % SAMPLE_COLUMN_SPACING; column < width; column += SAMPLE_COLUMN_SPACING) {
+      rowsWithOffset.add(row * 100 + column);
+    }
+  }
+  assert.equal(sampledColors(sampled), rowsWithOffset.size);
+});
+
+test('refuses bytes that are not an 8-bit RGBA PNG', () => {
+  assert.throws(() => sampledColors(Buffer.alloc(0)), /not a PNG/);
+  assert.throws(() => sampledColors(Buffer.from('not a png at all, just bytes')), /not a PNG/);
+  const notRgba = Buffer.from(png(2, 2, flatPixel, [0]));
+  const ihdrData = 8 + 8;
+  notRgba[ihdrData + 9] = 2;
+  assert.throws(() => sampledColors(notRgba), /not an 8-bit RGBA PNG/);
+});
+
+test('refuses unknown scanline filters and truncated pixel data', () => {
+  const unknownFilterType = 5;
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(1, 0);
+  header.writeUInt32BE(1, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const invalidFilter = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.from([unknownFilterType, 0, 0, 0, 0]))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  assert.throws(() => sampledColors(invalidFilter), /unknown PNG scanline filter type 5/);
+  const shortPixels = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.from([0]))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  assert.throws(() => sampledColors(shortPixels), /shorter than its dimensions/);
+});

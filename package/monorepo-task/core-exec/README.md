@@ -2271,10 +2271,13 @@ and the id in the step's name is what tells their records apart:
   `bash-poke-tui`.
 - `ci-push-checks-tsc-filter-v1`:
   `tsc-filter`.
-- `ci-push-checks-semantic-bridge-v2`:
+- `ci-push-checks-semantic-bridge-v3`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
   a `v1` record was written while the plural misspelling selected nothing for that package.
+  `v3` is the bump that dropped `package/config/oxlint/` and `package/oxlint-plugin/no-restricted-syntax/`
+  from their reads,
+  because the host tasks those checks run never read either folder (issue 1845).
 - `ci-push-checks-fs-id-v1`:
   the three `fs-id-<platform>` checks.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
@@ -2301,6 +2304,8 @@ What it reads is the union of three things:
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
+The exception is `readonly-semantic-bridge.yml`'s `package/config/oxlint/**` and `package/oxlint-plugin/no-restricted-syntax/**`,
+which the test records as unread because the job never exercises those folders (issue 1845).
 
 `unit-container-limit-core` runs on every push,
 because the ledger it tests reads every tracked file.
