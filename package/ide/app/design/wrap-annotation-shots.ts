@@ -46,7 +46,7 @@ const sample = lines.join('\n');
 // Character offsets of the injected places, from the sample itself.
 function at(needle: string): number {
   const index = sample.indexOf(needle);
-  if (index < 0) throw new Error(`missing ${  needle}`);
+  if (index === -1) throw new Error(`missing ${  needle}`);
   return [...sample.slice(
     0,
     index

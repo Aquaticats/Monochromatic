@@ -338,7 +338,7 @@ export function crateLicenseSections(printed: string): CrateLicenseSection[] {
       SECTION_PREFIX,
       search
     );
-    if (at < 0) break;
+    if (at === -1) break;
     if ((at > 0) && (!isLineTerminator(printed[at - 1] ?? ''))) {
       search = at + 1;
       continue;

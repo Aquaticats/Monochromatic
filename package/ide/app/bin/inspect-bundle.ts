@@ -1375,7 +1375,7 @@ checks['damaged-embedded-part-reported'] = async () => {
   const library = sqlLibrary();
   const at = bytes.indexOf(library);
   demand({
-    condition: at >= 0,
+    condition: at !== -1,
     message: 'the executable does not embed sql.so; the inventory check names what is missing'
   });
   demand({

@@ -95,7 +95,7 @@ function offsetOf({
   within?: number
 }): number {
   const index = text.indexOf(needle);
-  if (index < 0) throw new Error(`fixture text lacks ${  needle}`);
+  if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index

@@ -223,7 +223,7 @@ function someHelixTransportTail(
       HELIX_TRANSPORT_PREFIX,
       searchFrom
     );
-    if (prefixAt < 0) return false;
+    if (prefixAt === -1) return false;
     let index = prefixAt + HELIX_TRANSPORT_PREFIX.length;
     const nameStart = index;
     while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;

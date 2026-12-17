@@ -208,7 +208,7 @@ export function registryCratesNamedIn(text: string): {
       REGISTRY_SOURCE_PREFIX,
       search
     );
-    if (prefixStart < 0) break;
+    if (prefixStart === -1) break;
     const crate = crateAt({
       text,
       hashStart: prefixStart + REGISTRY_SOURCE_PREFIX.length

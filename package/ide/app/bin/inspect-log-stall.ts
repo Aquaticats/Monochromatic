@@ -216,7 +216,7 @@ function replaceOne({
   after: string
 }): string {
   const start = text.indexOf(before);
-  if (start < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
+  if (start === -1) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.indexOf(
     before,
     start + before.length

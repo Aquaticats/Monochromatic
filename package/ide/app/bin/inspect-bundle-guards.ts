@@ -47,7 +47,7 @@ function flipInside(sourceFile: string) { return (copy: string): void => {
   const bytes = readFileSync(copy);
   const needle = readFileSync(sourceFile);
   const at = bytes.indexOf(needle);
-  if (at < 0) throw new Error(`${sourceFile  } is not embedded in ${
+  if (at === -1) throw new Error(`${sourceFile  } is not embedded in ${
      copy}`);
   if (bytes.indexOf(
     needle,

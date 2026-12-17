@@ -42,7 +42,7 @@ export function stepEvent({
   readonly label: string
 }): ServerEvent | undefined {
   const position = steps.findIndex(step => step.label === label);
-  return position < 0 ? undefined : events.find(event => event.step === position);
+  return position === -1 ? undefined : events.find(event => event.step === position);
 }
 
 /**

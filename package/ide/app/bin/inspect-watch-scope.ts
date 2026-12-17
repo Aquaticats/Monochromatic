@@ -116,7 +116,7 @@ function replaceOne({
     'utf8'
   );
   const start = text.indexOf(before);
-  if ((start < 0) || (text.indexOf(
+  if ((start === -1) || (text.indexOf(
     before,
     start + before.length
   ) >= 0)) throw new Error(`Patch anchor missing or ambiguous in ${  path
