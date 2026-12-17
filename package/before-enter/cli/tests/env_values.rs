@@ -17,7 +17,7 @@ use before_enter::engine::EvalResult;
 use before_enter::engine::evaluate;
 use before_enter::rule_compile::CompiledProgram;
 use before_enter::shell::Shell;
-use before_enter::shell::decode_shell_word;
+use before_enter::shell_quoting::decode_shell_word;
 use before_enter::shell::parse_assignment;
 use before_enter::shell::quote_value;
 

@@ -26,7 +26,7 @@ use crate::notify::send_notification;
 use crate::rule_ast::On;
 use crate::rule_compile::CompiledProgram;
 use crate::rule_compile::compile;
-use crate::rule_compile::format_mistake;
+use crate::rule_compile_report::format_mistake;
 use crate::rule_parse::config_directory;
 use crate::rule_parse::load_directory;
 use crate::shell::Shell;
