@@ -10949,8 +10949,7 @@ A missing result can follow a successful operation.
 
 NDG:
 Git,
-git-lfs or ssh commands this package's tests,
-scripts or agents start that may reach a login set `GIT_ASKPASS` to the empty string,
+git-lfs or ssh commands of this package that may reach a login set `GIT_ASKPASS` empty,
 `GIT_TERMINAL_PROMPT=0`,
 `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
 ([why][askpass-dialog]).

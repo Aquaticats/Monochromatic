@@ -286,17 +286,9 @@ await describe({
           },
         },),
         it({
-          name: 'runs the command with exit status 1 on a new violation and records the current known violations',
+          name: 'runs the command with exit status 1 on a violation and lets none pass as known',
           fn: async () => {
-            expect(KNOWN_VIOLATIONS.map(function keyOf(entry,) {
-              return `${entry.kind}:${entry.code}`;
-            },),).toEqual([
-              'duplicate-code:PJM',
-              'duplicate-code:PJN',
-              'duplicate-code:PJT',
-              'over-grapheme-limit:EMW',
-              'over-grapheme-limit:NDG',
-            ],);
+            expect(KNOWN_VIOLATIONS,).toEqual([],);
             await using directory = await mkdtempDisposable(join(scratchRoot(), 'agents-rules-fail-',),);
             await writeFixtureFile({
               root: directory.path,

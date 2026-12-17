@@ -149,41 +149,6 @@ export type ReservedCodes = {
 };
 
 /**
- The violations present on this tree when the check was written.
+ Violations the check lets pass until somebody corrects them. None today.
  */
-export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
-  {
-    kind: 'duplicate-code',
-    code: 'PJM',
-    files: [
-      'package/agent-harness-shared/neuralwatt-listing/README.md',
-      'package/agent-harness-shared/qwen-token-plan-individual-listing/README.md',
-    ],
-  },
-  {
-    kind: 'duplicate-code',
-    code: 'PJN',
-    files: [
-      'package/dsh-plugin/neuralwatt/README.md',
-      'package/dsh-plugin/qwen-token-plan-individual/README.md',
-    ],
-  },
-  {
-    kind: 'duplicate-code',
-    code: 'PJT',
-    files: [
-      'package/pi-plugin/neuralwatt/README.md',
-      'package/pi-plugin/qwen-token-plan-individual/README.md',
-    ],
-  },
-  {
-    kind: 'over-grapheme-limit',
-    code: 'EMW',
-    file: '.agents/skills/android-emulator/SKILL.md',
-  },
-  {
-    kind: 'over-grapheme-limit',
-    code: 'NDG',
-    file: 'package/git-policy/cli/README.md',
-  },
-];
+export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [];
