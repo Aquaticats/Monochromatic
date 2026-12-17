@@ -1462,7 +1462,7 @@ fn a_parked_merge_whose_branch_and_target_did_not_move_asks_nothing_again() {
     let before: String = std::fs::read_to_string(records_in(records.as_path())[0].as_path())
         .expect("the record");
     let mut command: Command = wrapped_in(&fixture, repo.as_path(), &["status", "--short"]);
-    command.env("MONOCHROMATIC_VERBOSE", "1");
+    command.env("MONOCHROMATIC_VERBOSE", "true");
     let observed: Observed = observe(&mut command, b"");
     let told: String = text(&observed.stderr);
     assert_eq!(observed.code, Some(0), "{told}");
