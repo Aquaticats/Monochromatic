@@ -412,14 +412,14 @@ async function lines(): Promise< string[] > { return withoutColourSequences((awa
   'utf8'
 )))
   .split('\n')
-  .filter(Boolean) }
+  .filter(Boolean); }
 /**
  The own function.
 
  @returns The own result.
  */
 async function own(): Promise<string[]> { return (await lines())
-  .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); }) }
+  .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); }); }
 /**
  The stampOf function.
 
@@ -430,7 +430,7 @@ async function own(): Promise<string[]> { return (await lines())
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
-)  }Z`) }
+)  }Z`); }
 /**
  The socket path value.
  */
@@ -513,7 +513,7 @@ type WatchLimitResults = {
   raise_error?: string;
   available_again_after_ms?: number | null;
   available_again_lines?: number;
-}
+};
 /**
  The results value.
  */
@@ -537,7 +537,7 @@ async function save() {  (await writeFile(
     null,
     2
   )
-)) }
+)); }
 try {
 /**
    The IDE is the child whose program is the IDE binary after `sh` replaced itself.
@@ -593,7 +593,7 @@ try {
  */
   async function listed() { return new Set((await own())
     .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
-    .map(function mapLine(line) { return listedDirectoryPath(line); })).size }
+    .map(function mapLine(line) { return listedDirectoryPath(line); })).size; }
   for (let attempt = 0; (attempt < 6) && ((await listed()) < folders); attempt++) {
     for (const name of [
       'tab',

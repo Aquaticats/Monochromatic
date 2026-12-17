@@ -288,14 +288,14 @@ type PlanStep = {
   do: string;
   file?: string;
   [field: string]: unknown;
-}
+};
 /**
  The LanguagePlan type.
  */
 type LanguagePlan = {
   project: string;
   steps: PlanStep[];
-}
+};
 /**
  The plan function.
 
@@ -520,7 +520,7 @@ type LanguageCase = {
   hover: string;
   diagnostic: string;
   compilerSource?: string;
-}
+};
 /**
  The cases value.
  */
@@ -592,7 +592,7 @@ async function leftovers() { return (await readdir('/proc'))
         'utf8'
       )).trim()}`] : [];
     } catch { return []; }
-  }) }
+  }); }
 
 /**
  The version function.
@@ -611,7 +611,7 @@ async function version({
   { encoding: 'utf8' }
 ))
   .stdout
-  ?? '').trim() }
+  ?? '').trim(); }
 /**
  The summary value.
  */
@@ -668,7 +668,7 @@ type SnapshotEntry = {
   ino: string;
   target?: string;
   sha256?: string;
-}
+};
 /**
  The snapshot function.
 
@@ -731,21 +731,21 @@ type LanguageTarget = {
   outsideProject?: boolean;
   range?: unknown;
   sameDocument?: boolean
-}
+};
 /**
  The LanguageReply type.
  */
 type LanguageReply = { outcome: {
   targets?: LanguageTarget[];
   text?: string
-} }
+} };
 /**
  The DiagnosticItem type.
  */
 type DiagnosticItem = {
   source?: string;
   code?: unknown
-}
+};
 /**
  The StepResult type.
  */
@@ -755,7 +755,7 @@ type StepResult = {
   enough?: boolean;
   within?: boolean;
   delivered?: boolean
-}
+};
 /**
  The LanguageEvent type.
  */
@@ -770,7 +770,7 @@ type LanguageEvent = {
   diagnostics?: { items?: DiagnosticItem[] };
   done?: unknown;
   fence?: unknown;
-}
+};
 /**
  The failed value.
  */
@@ -859,7 +859,7 @@ for (const item of cases) {
    */
   function indexOf(label: string): number { return item.plan
     .steps
-    .findIndex(function findIndexStep(step) { return step.label === label; }) }
+    .findIndex(function findIndexStep(step) { return step.label === label; }); }
   /**
    The result function.
   
@@ -869,7 +869,7 @@ for (const item of cases) {
    */
   function result(label: string): StepResult { return steps[indexOf(label)]
     ?.result
-    ?? {} }
+    ?? {}; }
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
  
@@ -877,7 +877,7 @@ for (const item of cases) {
  
  @returns The positionOf result.
  */
-  function positionOf(event: LanguageEvent | undefined): number { return event === undefined ? -1 : events.indexOf(event) }
+  function positionOf(event: LanguageEvent | undefined): number { return event === undefined ? -1 : events.indexOf(event); }
   /**
    The repliesOf function.
   
@@ -935,7 +935,7 @@ for (const item of cases) {
    @returns The targets result.
    */
   function targets(label: string): LanguageTarget[] { return repliesOf(label)
-    .flatMap(function flatMapReply(reply) { return reply.outcome.targets ?? []; }) }
+    .flatMap(function flatMapReply(reply) { return reply.outcome.targets ?? []; }); }
   /**
    The hoverText function.
   
@@ -945,7 +945,7 @@ for (const item of cases) {
    */
   function hoverText(label: string): string { return repliesOf(label)
     .map(function mapReply(reply) { return reply.outcome.text ?? ''; })
-    .join('\n') }
+    .join('\n'); }
   /**
    The checks value.
    */

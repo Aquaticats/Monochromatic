@@ -290,7 +290,7 @@ type ProcessInfo = {
   parent: number;
   start: string | undefined;
   name: string
-}
+};
 /**
  The processes function.
 
@@ -422,7 +422,7 @@ async function marked(marker: string): Promise< string[] > {
  */
 function logRecords(text: string): string[] { return withoutColourSequences(text)
   .split('\n')
-  .filter(Boolean) }
+  .filter(Boolean); }
 /**
  A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
  the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
@@ -463,7 +463,7 @@ function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
     .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
     .join(', ')
-   } }` }
+   } }`; }
 // endregion
 
 /**
@@ -492,7 +492,7 @@ type LifecycleCase = {
   warm: number;
   hover: string;
   definition: (marker: string) => string;
-}
+};
 /**
  The cases value.
  */
@@ -593,7 +593,7 @@ type LifecycleEvent = {
   step?: unknown;
   result?: { matched?: boolean };
   reply?: { outcome: { text?: string } };
-}
+};
 for (const item of cases) {
   /**
    The marker value.
@@ -943,7 +943,7 @@ for (const item of cases) {
       catch (error) {
         return false;
       }
-    }) }
+    }); }
   /**
    The deadline value.
    */

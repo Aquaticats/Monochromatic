@@ -184,7 +184,7 @@ async function bounded({
     maxBuffer: 64 * 1_024
       * 1_024
   }
-)) }
+)); }
 /**
  The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
  */
@@ -204,7 +204,7 @@ type ReapResult = {
   running: number;
   other: number;
   ioPressure: string
-}
+};
 /**
  The results value.
  */
@@ -453,7 +453,7 @@ function total({
     item
   ) { return sum + item[kind]; },
   0
-  ) }
+  ); }
 for (const test of tests) {
   for (const variant of [
     'fixed-pause',

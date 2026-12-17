@@ -184,7 +184,7 @@ async function filesBelow(directory: string): Promise< string[] > { return (awai
     entry.parentPath,
     entry.name
   ).slice(directory.length + 1); })
-  .sort() }
+  .sort(); }
 /**
  The grammar library names the manifest lists, validated the way the build script reads them.
  
@@ -324,7 +324,7 @@ let binaryBytes: Buffer | undefined;
 
  @returns The binary result.
  */
-async function binary(): Promise< Buffer > { return binaryBytes ??= (await readFile(executable)) }
+async function binary(): Promise< Buffer > { return binaryBytes ??= (await readFile(executable)); }
 /**
  The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
  
@@ -817,7 +817,7 @@ async function sweep({
   compositorProcess,
   application,
   project
-}) }
+}); }
 /**
  The unavailable value.
  */
@@ -829,7 +829,7 @@ const unavailable = 'highlighting unavailable; retaining readable source';
 
  @returns The settledOnSyntax result.
  */
-function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable) }
+function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable); }
 /**
  `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
  */
@@ -838,7 +838,7 @@ type SessionResult = {
   frame: string;
   settledAfter: number;
   ending: string | undefined
-}
+};
 /**
  The session function.
 
@@ -1322,7 +1322,7 @@ async function cachedSql(cache: string): Promise<string> { return join(
   (await keyFolder(cache)),
   'grammars',
   'sql.so'
-) }
+); }
 /**
  The sqlLibrary function.
 
@@ -1332,7 +1332,7 @@ async function sqlLibrary(): Promise< Buffer > { return (await readFile(join(
   runtime,
   'grammars',
   'sql.so'
-))) }
+))); }
 /**
  The partials function.
 
@@ -1344,7 +1344,7 @@ async function partials(cache: string): Promise< string[] > { return (await read
   (await keyFolder(cache)),
   'grammars'
 )))
-  .filter(function filterName(name) { return !name.endsWith('.so'); }) }
+  .filter(function filterName(name) { return !name.endsWith('.so'); }); }
 /**
  The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
  
@@ -1812,7 +1812,7 @@ checks['concurrent-first-starts'] = async function valueCallback() {
       home,
       'config'
     )
-  })) }
+  })); }
   /**
    The anonymous value.
    */

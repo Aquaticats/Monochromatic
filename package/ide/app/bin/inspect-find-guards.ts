@@ -105,7 +105,7 @@ type Guard = {
   native?: boolean;
   test: string;
   failure: string;
-}
+};
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
@@ -116,7 +116,7 @@ type RunResult = {
   test: string;
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  `text` with one occurrence of `before` replaced by `after`.

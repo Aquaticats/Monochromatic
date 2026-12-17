@@ -309,7 +309,7 @@ async function build(label: string): Promise< string > {
 type Variant = {
   sweep: number;
   binary: string
-}
+};
 /**
  The shipped text value.
  */
@@ -512,7 +512,7 @@ async function inotifyWatches(pid: string): Promise< number > {
 type ProcessIo = {
   syscr: number;
   rchar: number
-}
+};
 /**
  The io function.
 
@@ -530,7 +530,7 @@ async function io(pid: string): Promise< ProcessIo > { return Object.fromEntries
   .map(function mapKey([key, value]) { return [
     key,
     Number(value)
-  ]; })) as ProcessIo }
+  ]; })) as ProcessIo; }
 /**
  The ticks per second value.
  */
@@ -611,7 +611,7 @@ function round({
 }: {
   value: number;
   digits: number
-}): number { return Number(value.toFixed(digits)) }
+}): number { return Number(value.toFixed(digits)); }
 /**
  The distance from each value to the one before it.
  
@@ -623,7 +623,7 @@ function differences(values: number[]): number[] { return values.slice(1)
   .map(function mapValue(
     value,
     index
-  ) { return value - (values[index] ?? value); }) }
+  ) { return value - (values[index] ?? value); }); }
 /**
  The stampOf function.
 
@@ -634,7 +634,7 @@ function differences(values: number[]): number[] { return values.slice(1)
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
-)  }Z`) }
+)  }Z`); }
 
 /**
  Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
@@ -924,7 +924,7 @@ type IdleSample = {
   pressure_before: Record<string, number>;
   pressure_after: Record<string, number>;
   rejected?: string;
-}
+};
 /**
  The sample function.
 
@@ -1063,7 +1063,7 @@ function sample(sweep: number) { return async function pidCallback(
          sweep
          } s sweep plus 1 s` } : {}),
   };
-} }
+}; }
 
 /**
  The `ATTEMPTS` constant.
@@ -1079,7 +1079,7 @@ type IdleRow = {
   attempt?: number;
   forced_close?: boolean;
   calls_per_s?: Record<string, number>;
-} & Partial<IdleSample>
+} & Partial<IdleSample>;
 /**
  The results value.
  */
@@ -1105,7 +1105,7 @@ async function save() {  (await writeFile(
     null,
     2
   )
-)) }
+)); }
 try {
   for (const count of folderCounts) {
     // Builds alternate within each run, so slow drift of the host load affects both alike.

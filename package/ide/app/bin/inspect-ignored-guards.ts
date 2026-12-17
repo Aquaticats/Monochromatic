@@ -106,7 +106,7 @@ type GuardBase = {
   after: string;
   test: string;
   failure: string;
-}
+};
 
 /**
  A guard whose test is a unit test of the window binary, run by nextest.
@@ -115,7 +115,7 @@ type NativeGuard = {
   native: true;
   lib?: undefined;
   integration?: undefined;
-} & GuardBase
+} & GuardBase;
 
 /**
  A guard whose test is a unit test of the library.
@@ -124,7 +124,7 @@ type LibraryGuard = {
   native?: undefined;
   lib: true;
   integration?: undefined;
-} & GuardBase
+} & GuardBase;
 
 /**
  A guard whose test is in one integration test file.
@@ -133,7 +133,7 @@ type IntegrationGuard = {
   native?: undefined;
   lib?: undefined;
   integration: string;
-} & GuardBase
+} & GuardBase;
 
 /**
  A guard: the edit that removes it and the one test that must then fail.
@@ -149,7 +149,7 @@ type RunResult = {
   test: string;
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  `text` with the one occurrence of `before` replaced by `after`.

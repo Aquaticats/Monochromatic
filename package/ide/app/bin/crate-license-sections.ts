@@ -69,7 +69,7 @@ export type CrateLicenseSection = {
    The crate list block, its first line and continuation lines, with their line breaks.
    */
   readonly usedBy: string;
-}
+};
 
 /**
  One parsed section's header and the cursor after its header line.
@@ -79,7 +79,7 @@ type HeaderRead = {
   readonly id: string;
   readonly count: string;
   readonly next: number;
-}
+};
 
 /**
  The end of the first line at or below `from`, which is the index of the line terminator or the text's end.

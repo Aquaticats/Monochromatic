@@ -123,7 +123,7 @@ type Guard = {
   after: string;
   test: string;
   failure: string;
-}
+};
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
@@ -134,7 +134,7 @@ type RunResult = {
   test: string;
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  The cases value.

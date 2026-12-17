@@ -12,7 +12,7 @@ export type DirectoryDifference = {
   readonly added: readonly string[];
   readonly removed: readonly string[];
   readonly changed: readonly string[];
-}
+};
 
 /**
  Whether two directory snapshots have no difference.

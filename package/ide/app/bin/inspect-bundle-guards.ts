@@ -83,7 +83,7 @@ function flipInside(sourceFile: string) { return async function copyCallback(cop
     copy,
     bytes
   ));
-} }
+}; }
 /**
  `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
  Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
@@ -93,7 +93,7 @@ type GuardCase = {
   damage: (copy: string) => void | Promise<void>;
   checks: string[];
   fails: Record<string, string>;
-}
+};
 /**
  The cases value.
  */
@@ -241,7 +241,7 @@ type CheckRecord = {
   name: string;
   passed: boolean;
   detail?: unknown
-}
+};
 /**
  The results value.
  */

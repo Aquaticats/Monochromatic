@@ -399,7 +399,7 @@ type SnapshotEntry = {
   ino: string;
   target?: string;
   sha256?: string;
-}
+};
 /**
  The snapshot function.
 
@@ -461,7 +461,7 @@ type TreeDiff = {
   added: string[];
   removed: string[];
   changed: string[]
-}
+};
 /**
  The treeDiff function.
 
@@ -480,7 +480,7 @@ function treeDiff({
     .filter(function filterKey(key) { return !(key in after); }),
   changed: Object.keys(after)
     .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
-} }
+}; }
 /**
  Processes carrying the session marker in their environment.
  
@@ -515,7 +515,7 @@ function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' { return 
   0,
   0,
   milliseconds
-) }
+); }
 /**
  The state root value.
  */
@@ -602,7 +602,7 @@ type ProbeResult = {
   ok?: boolean;
   code?: string;
   stderr?: unknown
-}
+};
 /**
  The ProbeDocument type.
  */
@@ -611,7 +611,7 @@ type ProbeDocument = {
   results: ProbeResult[];
   writableMounts?: string[];
   environment: string[]
-}
+};
 /**
  The probeDocuments function.
 
@@ -627,7 +627,7 @@ async function probeDocuments(directory: string): Promise< ProbeDocument[] > { r
       name
     ),
     'utf8'
-  ))); })) }
+  ))); })); }
 /**
  The tomlTable function.
 
@@ -639,7 +639,7 @@ function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
     .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
     .join(', ')
-   } }` }
+   } }`; }
 /**
  The credential names value.
  */
@@ -757,7 +757,7 @@ type PlanStep = {
   label: string;
   do: string;
   [field: string]: unknown
-}
+};
 /**
  The Plan type.
  */
@@ -766,7 +766,7 @@ type Plan = {
   unconfined?: boolean;
   extra_languages: string;
   steps: PlanStep[]
-}
+};
 /**
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
@@ -778,7 +778,7 @@ type ConfinementEvent = {
   };
   reply?: { outcome: { text?: string } };
   status?: unknown;
-}
+};
 /**
  The Outcome type.
  */
@@ -791,7 +791,7 @@ type Outcome = {
   };
   hover: (label: string) => string;
   statuses: string;
-}
+};
 /**
  The run function.
 
@@ -983,7 +983,7 @@ async function record({
  
  @returns The mustFail result.
  */
-function mustFail(label: string): boolean { return isMustFailLabel(label) }
+function mustFail(label: string): boolean { return isMustFailLabel(label); }
 /**
  The mustSucceed function.
 
@@ -995,7 +995,7 @@ function mustSucceed(label: string): boolean { return [
   'state.create',
   'tmp.create',
   'devnull.write'
-].includes(label) }
+].includes(label); }
 /**
  The probeVerdicts function.
 
@@ -1008,7 +1008,7 @@ function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(fu
     who: document.who,
     ...entry
   }); }); })
-  .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); }) }
+  .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); }); }
 /**
  Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
  
@@ -1023,7 +1023,7 @@ function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents
   }); }); })
   .filter(function filterEntry(entry) { return entry.label
     .startsWith('project.'); })
-  .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); }) }
+  .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); }); }
 /**
  The allowedMount function.
 
@@ -1043,7 +1043,7 @@ function allowedMount({
     '/dev'
   ].includes(mount)
   || mount.startsWith('/dev/')
-  || mount.startsWith('/proc/') }
+  || mount.startsWith('/proc/'); }
 
 /**
  Variables every probe needs: targets, the host process, socket, and listener to reach, and the session marker.
@@ -1079,7 +1079,7 @@ function probeVariables({
       .WAYLAND_DISPLAY } : {}),
   ...(unconfined ? {} : { IDE_PROBE_DELEGATE: '1' }),
   IDE_LANGUAGE_SESSION: marker,
-} }
+}; }
 
 /**
  region Rust: write denial through rust-analyzer, cargo, the build script, the proc macro, and a Node child.
@@ -1093,7 +1093,7 @@ type CaseRun = {
   after: Record<string, SnapshotEntry>;
   outcome: Outcome;
   marker: string;
-}
+};
 /**
  The rustCase function.
 
@@ -1825,7 +1825,7 @@ function scriptedLanguagesWith(targets: string[]): string { return [
   'roots = []',
   'language-servers = ["scripted-ls"]',
   '',
-].join('\n') }
+].join('\n'); }
 /**
  What the scripted server reports about itself, one JSON object per line of its report file.
  */
@@ -1839,7 +1839,7 @@ type ScriptedAudit = {
   writableMounts?: string[];
   environment: string[];
   cwd?: string;
-}
+};
 /**
  The ScriptedLine type.
  */
@@ -1847,7 +1847,7 @@ type ScriptedLine = {
   audit?: ScriptedAudit;
   received?: string;
   params?: { rootPath?: string; rootUri?: string }
-}
+};
 /**
  The scriptedPlanFor function.
 
@@ -1886,7 +1886,7 @@ function scriptedPlanFor({
       do: 'close'
     },
   ]
-} }
+}; }
 /**
  The scripted plan value.
  */
@@ -2325,7 +2325,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     label: string
   }) { return documents.find(function findDocument(document) { return document.who === who; })
     ?.results
-    .find(function findResult(result) { return result.label === label; }) }
+    .find(function findResult(result) { return result.label === label; }); }
   /**
    The cargo config value.
    */

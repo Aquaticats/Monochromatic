@@ -469,7 +469,7 @@ type WatchRow = {
   comm: string;
   instances: number;
   watches: number
-}
+};
 /**
  The descendants function.
 
@@ -632,7 +632,7 @@ type WatchCase = {
   forward?: boolean;
   extra_languages?: string;
   binary?: string;
-}
+};
 /**
  The all cases value.
  */
@@ -840,7 +840,7 @@ const summary: {
 type PlanStepWithAction = {
   do: string;
   [field: string]: unknown
-} & PlanStep
+} & PlanStep;
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) (await writeFile(
@@ -1102,7 +1102,7 @@ for (const item of cases) {
     events,
     steps,
     label
-  }) }
+  }); }
 /**
    The change step records when the file was written; the updated step records when the wait ended.
    */

@@ -336,7 +336,7 @@ type Variant = {
   photographs?: number;
   pictureChanges?: number;
   longestStillMs?: number | null;
-}
+};
 /**
  The variants value.
  */
@@ -525,7 +525,7 @@ function longestGap(edges: number[]): number | null { return edges.length > 1 ? 
   .map(function mapAt(
     at,
     index
-  ) { return at - (edges[index] ?? at); })) : null }
+  ) { return at - (edges[index] ?? at); })) : null; }
 
 /**
  The session function.
@@ -1039,7 +1039,7 @@ if ((current === undefined) || (synchronous === undefined)) throw new Error('The
 function describe(item: Variant): string { return `${item.keysHandled  } keys handled, longest pause ${
    item.longestInputPauseMs
    } ms; window shown: ${
-   item.windowShown}` }
+   item.windowShown}`; }
 /**
  The describePicture function.
 
@@ -1051,7 +1051,7 @@ function describePicture(item: Variant): string { return !item.windowShown ? 'no
    item.photographs
    } photographs, longest still ${
    item.longestStillMs
-   } ms` }
+   } ms`; }
 /**
  The stalled function.
 
@@ -1060,7 +1060,7 @@ function describePicture(item: Variant): string { return !item.windowShown ? 'no
  @returns The stalled result.
  */
 function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
-  || ((item.longestInputPauseMs ?? 0) >= 5_000) }
+  || ((item.longestInputPauseMs ?? 0) >= 5_000); }
 /**
  The stillPicture function.
 
@@ -1069,7 +1069,7 @@ function stalled(item: Variant): boolean { return (!item.windowShown) || (item.k
  @returns The stillPicture result.
  */
 function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
-  || ((item.longestStillMs ?? 0) >= 5_000) }
+  || ((item.longestStillMs ?? 0) >= 5_000); }
 /**
  The checks value.
  */

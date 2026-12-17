@@ -17,7 +17,7 @@ const {
 function isLineTerminator(character) { return (character === '\n')
   || (character === '\r')
   || (character === '\u2028')
-  || (character === '\u2029') }
+  || (character === '\u2029'); }
 
 // The characters `\s` reaches, as the ranges ECMAScript spells them.
 function isPatternWhitespace(character) {
@@ -123,7 +123,7 @@ function connectProbe(
         )
     }); }
   );
-}) }
+}); }
 
 function run(
   label,
@@ -172,11 +172,11 @@ async function runProbe(who) {
   const hostPid = Number(env.IDE_PROBE_HOST_PID ?? 0);
   const tag = `${who}_${process.pid}`;
   const results = [];
-  function push(entry) { return results.push(entry) }
+  function push(entry) { return results.push(entry); }
   function victim(name) { return path.join(
     project,
     name
-  ) }
+  ); }
 
   // region plain writes: project must fail, private state must succeed.
   push(attempt(
@@ -578,7 +578,7 @@ async function runProbe(who) {
   function field(name) { return statusField(
     status,
     name
-  ) }
+  ); }
   // Read-write mount points, from the fifth and sixth mountinfo fields.
   const writableMounts = attempt(
     'mounts',

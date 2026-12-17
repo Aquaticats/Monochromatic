@@ -100,7 +100,7 @@ type Edit = {
   before: string;
   after: string;
   occurrence?: number | undefined;
-}
+};
 
 /**
  A guard: the edits that remove it and the native, library, or integration test that must then fail.
@@ -114,7 +114,7 @@ type Guard = {
   test: string;
   // Every message the test may fail with once the guard is removed; one list entry per assertion that can fire first.
   failure: string | readonly string[];
-} & Edit
+} & Edit;
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
@@ -125,7 +125,7 @@ type RunResult = {
   test: string;
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  `text` with one occurrence of `before` replaced by `after`.

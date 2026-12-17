@@ -72,7 +72,7 @@ export const QUIT_PATIENCE_MS = 2_000;
 export function wait(ms: number): Promise<void> { return new Promise<void>(function doneCallback(done) { setTimeout(
   done,
   ms
-); }) }
+); }); }
 
 /**
  What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.

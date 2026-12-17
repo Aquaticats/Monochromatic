@@ -420,7 +420,7 @@ type PlanStep = {
   label: string;
   do: string;
   [field: string]: unknown;
-}
+};
 /**
  The plan function.
 
@@ -438,7 +438,7 @@ function plan({
 } { return {
   project: root,
   steps
-} }
+}; }
 /**
  The bashHover function.
 
@@ -453,7 +453,7 @@ function bashHover(at: number): PlanStep { return {
   at,
   until: 'hover',
   seconds: 60
-} }
+}; }
 /**
  The LookupCase type.
  */
@@ -465,7 +465,7 @@ type LookupCase = {
     project: string;
     steps: PlanStep[]
   };
-}
+};
 /**
  The cases value.
  */
@@ -707,7 +707,7 @@ type SnapshotEntry = {
   ino: string;
   target?: string;
   sha256?: string;
-}
+};
 /**
  The snapshot function.
 
@@ -769,7 +769,7 @@ type TreeDifference = {
   added: string[];
   removed: string[];
   changed: string[]
-}
+};
 /**
  The difference function.
 
@@ -788,7 +788,7 @@ function difference({
     .filter(function filterKey(key) { return !(key in after); }),
   changed: Object.keys(after)
     .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
-} }
+}; }
 /**
  The unchanged function.
 
@@ -797,7 +797,7 @@ function difference({
  @returns The unchanged result.
  */
 function unchanged(tree: TreeDifference): boolean { return (tree.added.length === 0) && (tree.removed.length === 0)
-  && (tree.changed.length === 0) }
+  && (tree.changed.length === 0); }
 
 /**
  Processes of the fixtures: a working directory inside a fixture.
@@ -833,7 +833,7 @@ async function leftovers() { return (await readdir('/proc'))
       const inside = cwd.startsWith(base) || cwd.startsWith(outside);
       return inside ? [`${pid  } ${  cwd  } ${  command}`] : [];
     } catch { return []; }
-  }) }
+  }); }
 
 /**
  The summary value.
@@ -880,7 +880,7 @@ function environment(path: string): NodeJS.ProcessEnv { return {
     base,
     'app-cache'
   )
-} }
+}; }
 /**
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
@@ -895,7 +895,7 @@ type LookupEvent = {
     source?: string;
     message?: string
   }[] };
-}
+};
 /**
  The noticeText function.
 
@@ -907,7 +907,7 @@ function noticeText(events: LookupEvent[]): string { return events.flatMap(funct
   .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
   .filter(function filterItem(item) { return item.source === 'language support'; })
   .map(function mapItem(item) { return item.message; })
-  .join('\n') }
+  .join('\n'); }
 
 for (const item of cases) {
   /**
@@ -994,7 +994,7 @@ for (const item of cases) {
     matched?: boolean
   } { return steps[item.plan.steps.findIndex(function findIndexStep(step) { return step.label === label; })]
     ?.result
-    ?? {} }
+    ?? {}; }
   /**
    The replies value.
    */

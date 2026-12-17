@@ -95,14 +95,14 @@ type FindRow = {
   selected: string;
   startUtf16: number;
   endUtf16: number
-}
+};
 /**
  The FindOutput type.
  */
 type FindOutput = {
   userAgent: string;
   results: FindRow[]
-}
+};
 /**
  The call function.
 

@@ -252,7 +252,7 @@ type WatchScopeMeasurement = {
   kernel_watches: number;
   fresh_at_reveal: number;
   trials: number
-}
+};
 /**
  The results value.
  */

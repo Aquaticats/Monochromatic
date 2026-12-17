@@ -284,7 +284,7 @@ export type CadenceReportRun = {
   readonly recordStop: string;
   readonly artifact: string;
   readonly failureLog: string;
-}
+};
 
 /**
  Every line one cadence check prints, after refusing an empty recording.

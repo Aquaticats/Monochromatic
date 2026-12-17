@@ -10,7 +10,7 @@
  */
 export type PlanStep = {
   readonly label: string;
-}
+};
 
 /**
  One record of the inspection binary's event stream, with the fields read here.
@@ -23,7 +23,7 @@ export type ServerEvent = {
     readonly within?: boolean;
     readonly folders?: unknown;
   };
-}
+};
 
 /**
  The event a labelled plan step recorded.

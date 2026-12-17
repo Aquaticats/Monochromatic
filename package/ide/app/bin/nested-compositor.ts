@@ -71,7 +71,7 @@ export function readVersion(text: string): [
    @returns The isDigit result.
    */
   function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= 48)
-    && (text.charCodeAt(index) <= 57) }
+    && (text.charCodeAt(index) <= 57); }
   /**
    The runEnd function.
   
@@ -297,7 +297,7 @@ export type SessionLeftovers = {
   readonly application: string;
   readonly project?: string;
   readonly runtimeDirectory?: string;
-}
+};
 
 /**
  Stop and remove what a session stopped by signal may leave behind.

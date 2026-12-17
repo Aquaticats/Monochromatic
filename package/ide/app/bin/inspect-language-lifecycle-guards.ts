@@ -206,7 +206,7 @@ type RunResult = {
   expect: 'pass' | string[];
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  A guard: the edit that removes it and the test that must then fail with every one of the listed texts.
@@ -218,7 +218,7 @@ type Guard = {
   before: string;
   after: string;
   failure: string[];
-}
+};
 
 /**
  The results value.

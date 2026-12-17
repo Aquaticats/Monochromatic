@@ -100,7 +100,7 @@ type GuardBase = {
   native?: boolean;
   integration?: string;
   test: string;
-}
+};
 
 /**
  A guard that removes one anchored piece of source.
@@ -113,7 +113,7 @@ type ReplaceGuard = {
   alter?: undefined;
   control?: undefined;
   failure: string;
-} & GuardBase
+} & GuardBase;
 
 /**
  A guard whose removal is a function of the file text, for source that no single anchor describes.
@@ -123,7 +123,7 @@ type AlterGuard = {
   alter: (text: string) => string;
   control?: undefined;
   failure: string;
-} & GuardBase
+} & GuardBase;
 
 /**
  A lifecycle control: the unmodified test runs and nothing is removed.
@@ -131,7 +131,7 @@ type AlterGuard = {
 type ControlGuard = {
   control: true;
   failure?: undefined;
-} & GuardBase
+} & GuardBase;
 
 /**
  A search guard: a replacement, a computed alteration, or a control.
@@ -146,7 +146,7 @@ type RunResult = {
   phase: string;
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  `text` with one occurrence of `before` replaced by `after`.

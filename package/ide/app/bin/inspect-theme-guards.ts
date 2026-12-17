@@ -119,7 +119,7 @@ type Guard = {
   after: string;
   test: string;
   failure: string;
-}
+};
 
 /**
  What a run needs of a guard; the baseline and restored runs of a test have no edit and no expected failure.
@@ -128,7 +128,7 @@ type RunItem = {
   name: string;
   test: string;
   failure?: string;
-}
+};
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
@@ -139,7 +139,7 @@ type RunResult = {
   test: string;
   status: number | null;
   accepted: boolean;
-}
+};
 
 /**
  The cases value.

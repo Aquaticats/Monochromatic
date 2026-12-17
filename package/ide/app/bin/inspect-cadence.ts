@@ -293,7 +293,7 @@ function control(line: string): Promise<string> { return new Promise(function re
     }
   );
   connection.write(`${line  }\n`);
-}) }
+}); }
 /**
  The log value.
  */
@@ -378,7 +378,7 @@ type CadenceRun = {
   inputMs: number;
   offsetMs: number;
   recordStop: string;
-}
+};
 /**
  The run value.
  */
