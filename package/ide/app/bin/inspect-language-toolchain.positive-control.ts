@@ -26,6 +26,9 @@ import {
  @internal
  */
 export async function runPositiveControl(): Promise<void> {
+  /**
+   The disposable control project directory.
+   */
   const control = join(
     base,
     'control-project'
@@ -35,12 +38,18 @@ export async function runPositiveControl(): Promise<void> {
     control,
     { recursive: true }
   ));
+  /**
+   The control project tree before writing the note.
+   */
   const controlBefore = await snapshot(control);
   (await write({
     root: control,
     relative: 'scratch-note.txt',
     text: '# written by the control\n'
   }));
+  /**
+   The difference the control write produced.
+   */
   const controlTree = difference({
     before: controlBefore,
     after: await snapshot(control)

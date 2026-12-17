@@ -25,6 +25,9 @@ import {
 } from './inspect-bundle.setup.ts';
 import type { Check } from './inspect-bundle.check-type.ts';
 
+/**
+ The inventory check callback.
+ */
 export const inventoryCheck: Check = async function inventoryValue() {
   demand({
     condition: (await isFile(executable)),

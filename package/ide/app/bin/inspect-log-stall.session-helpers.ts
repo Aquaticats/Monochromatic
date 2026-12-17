@@ -229,6 +229,9 @@ export function finishSession({
   readonly measuredFrom: number | undefined;
   readonly measuredTo: number | undefined;
 }): Variant {
+  /**
+   The edges of the picture-stillness intervals.
+   */
   const stillEdges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [
     0,
     ...changes,

@@ -6,31 +6,49 @@
 // flat picture can pass as drawn when its per-row filters vary. Tested in png-sampled-colors.test.ts.
 import { inflateSync } from 'node:zlib';
 
-/// The columns sampled are every 61st pixel of a row, shifted by the row number.
+/**
+ The columns sampled are every 61st pixel of a row, shifted by the row number.
+ */
 export const SAMPLE_COLUMN_SPACING = 61;
 
-/// The number of distinct sampled colors a drawn window has; eight or fewer is an undrawn window.
+/**
+ The number of distinct sampled colors a drawn window has; eight or fewer is an undrawn window.
+ */
 export const MINIMUM_DRAWN_SAMPLED_COLORS = 9;
 
-/// The eight bytes every PNG starts with.
+/**
+ The eight bytes every PNG starts with.
+ */
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-/// The bytes per pixel of the 8-bit RGBA images the compositor writes.
+/**
+ The bytes per pixel of the 8-bit RGBA images the compositor writes.
+ */
 const rgbaChannels = 4;
 
-/// The PNG bit depth of the compositor's screenshots.
+/**
+ The PNG bit depth of the compositor's screenshots.
+ */
 const supportedBitDepth = 8;
 
-/// The PNG color type of 8-bit RGBA (truecolor with alpha).
+/**
+ The PNG color type of 8-bit RGBA (truecolor with alpha).
+ */
 const rgbaColorType = 6;
 
-/// The highest valid PNG scanline filter type.
+/**
+ The highest valid PNG scanline filter type.
+ */
 const highestFilterType = 4;
 
-/// The length of the IHDR data, which holds the image width and height.
+/**
+ The length of the IHDR data, which holds the image width and height.
+ */
 const ihdrLength = 13;
 
-/// The minimum PNG layout that carries the signature and one chunk header.
+/**
+ The minimum PNG layout that carries the signature and one chunk header.
+ */
 const minimumPngLength = pngSignature.length + 8;
 
 /**
@@ -42,9 +60,21 @@ const minimumPngLength = pngSignature.length + 8;
  @returns the byte the Paeth filter predicts
  */
 function paethPredictor(left: number, up: number, upLeft: number): number {
+  /**
+   The Paeth estimate from the left, up, and upper-left bytes.
+   */
   const estimate = left + up - upLeft;
+  /**
+   The distance of the estimate from the left byte.
+   */
   const leftDistance = Math.abs(estimate - left);
+  /**
+   The distance of the estimate from the up byte.
+   */
   const upDistance = Math.abs(estimate - up);
+  /**
+   The distance of the estimate from the upper-left byte.
+   */
   const upLeftDistance = Math.abs(estimate - upLeft);
   if (leftDistance <= upDistance && leftDistance <= upLeftDistance) return left;
   if (upDistance <= upLeftDistance) return up;
@@ -65,19 +95,49 @@ export function sampledColors(png: Buffer): number {
   if (png.length < minimumPngLength || !png.subarray(0, pngSignature.length).equals(pngSignature)) {
     throw new Error('the screenshot is not a PNG');
   }
+  /**
+   The image width in pixels.
+   */
   let width = 0;
+  /**
+   The image height in rows.
+   */
   let height = 0;
+  /**
+   The PNG header bit depth.
+   */
   let bitDepth = 0;
+  /**
+   The PNG header color type.
+   */
   let colorType = 0;
+  /**
+   The compressed image data chunks.
+   */
   const compressed: Buffer[] = [];
   for (let offset = pngSignature.length; offset + 8 <= png.length;) {
+    /**
+     The length of the current chunk data.
+     */
     const length = png.readUInt32BE(offset);
+    /**
+     The current chunk type.
+     */
     const type = png.toString('latin1', offset + 4, offset + 8);
+    /**
+     The start of the current chunk data.
+     */
     const dataStart = offset + 8;
+    /**
+     The end of the current chunk and its CRC.
+     */
     const chunkEnd = dataStart + length + 4;
     if (chunkEnd > png.length) throw new Error('a PNG chunk extends past the end of the screenshot');
     if (type === 'IHDR') {
       if (length < ihdrLength) throw new Error('the PNG IHDR chunk is too short');
+      /**
+       The IHDR header bytes.
+       */
       const header = png.subarray(dataStart, dataStart + length);
       width = header.readUInt32BE(0);
       height = header.readUInt32BE(4);
@@ -92,21 +152,57 @@ export function sampledColors(png: Buffer): number {
     throw new Error('the screenshot is not an 8-bit RGBA PNG');
   }
   if (width === 0 || height === 0) throw new Error('the PNG holds no pixels');
+  /**
+   The decompressed scanline bytes.
+   */
   const inflated = inflateSync(Buffer.concat(compressed));
+  /**
+   The byte length of one unfiltered pixel row.
+   */
   const stride = width * rgbaChannels;
+  /**
+   The encoded length of one scanline with its filter byte.
+   */
   const rowBytes = stride + 1;
   if (inflated.length < height * rowBytes) throw new Error('the PNG pixel data is shorter than its dimensions');
+  /**
+   The unfiltered RGBA pixel bytes.
+   */
   const pixels = Buffer.alloc(stride * height);
   for (let row = 0; row < height; row++) {
+    /**
+     The current scanline's PNG filter type.
+     */
     const filter = inflated[row * rowBytes] ?? 0;
     if (filter > highestFilterType) throw new Error('unknown PNG scanline filter type ' + String(filter));
+    /**
+     The start of the current unfiltered row.
+     */
     const rowStart = row * stride;
+    /**
+     The start of the current encoded scanline.
+     */
     const rawStart = row * rowBytes + 1;
     for (let index = 0; index < stride; index++) {
+      /**
+       The filtered byte at this pixel channel.
+       */
       const value = inflated[rawStart + index] ?? 0;
+      /**
+       The reconstructed byte to the left.
+       */
       const left = index >= rgbaChannels ? pixels[rowStart + index - rgbaChannels] ?? 0 : 0;
+      /**
+       The reconstructed byte above.
+       */
       const up = row > 0 ? pixels[rowStart - stride + index] ?? 0 : 0;
+      /**
+       The reconstructed byte above and to the left.
+       */
       const upLeft = row > 0 && index >= rgbaChannels ? pixels[rowStart - stride + index - rgbaChannels] ?? 0 : 0;
+      /**
+       The byte predicted by the scanline filter.
+       */
       let predicted = 0;
       if (filter === 1) predicted = left;
       else if (filter === 2) predicted = up;
@@ -115,6 +211,9 @@ export function sampledColors(png: Buffer): number {
       pixels[rowStart + index] = (value + predicted) & 0xff;
     }
   }
+  /**
+   The distinct sampled 32-bit RGBA colors.
+   */
   const colors = new Set<number>();
   for (let row = 0; row < height; row++) {
     for (let column = row % SAMPLE_COLUMN_SPACING; column < width; column += SAMPLE_COLUMN_SPACING) {

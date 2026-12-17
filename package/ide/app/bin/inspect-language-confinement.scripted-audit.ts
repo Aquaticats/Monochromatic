@@ -184,7 +184,13 @@ export async function scriptedReport(state: string): Promise<{
   readonly scratch: string;
   readonly lines: ScriptedLine[];
 }> {
+  /**
+   The scripted run's scratch directory.
+   */
   const scratch = (await scratchOf(state));
+  /**
+   The parsed scripted report lines.
+   */
   const lines: ScriptedLine[] = (await pathExists(join(
     scratch,
     'scripted-report.jsonl'

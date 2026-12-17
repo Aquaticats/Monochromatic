@@ -21,6 +21,9 @@ export async function writePlan({
   readonly name: string;
   readonly plan: LanguagePlan;
 }): Promise<string> {
+  /**
+   The path of the written plan.
+   */
   const planPath = join(
     results,
     `${name  }.plan.json`
@@ -54,6 +57,9 @@ export async function writeReport({
   readonly summary: { readonly cases: unknown[] };
   readonly failed: boolean;
 }): Promise<string> {
+  /**
+   The path of the written summary.
+   */
   const resultsPath = join(
     results,
     'results.json'

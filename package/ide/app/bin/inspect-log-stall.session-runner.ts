@@ -55,6 +55,9 @@ import { prepareSession } from './inspect-log-stall.session-preparation.ts';
  @internal
  */
 export async function session(variant: Variant): Promise<Variant> {
+  /**
+   The prepared session resources.
+   */
   const {
     directory,
     live,

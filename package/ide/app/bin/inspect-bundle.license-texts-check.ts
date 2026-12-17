@@ -29,6 +29,9 @@ import {
 } from './inspect-bundle.setup.ts';
 import type { Check } from './inspect-bundle.check-type.ts';
 
+/**
+ The license text check callback.
+ */
 export const licenseTextsCheck: Check = // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
   async function valueCallback() {
     /**

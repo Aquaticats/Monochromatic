@@ -47,6 +47,9 @@ export async function prepareSession({
 }: {
   readonly variant: { readonly name: string; readonly binary: string };
 }): Promise<SessionPreparation> {
+  /**
+   The session artifact directory.
+   */
   const directory = join(
     artifact,
     variant.name
@@ -61,6 +64,9 @@ export async function prepareSession({
     `ide-log-stall-${  variant.name
        }-`
   )));
+  /**
+   The FIFO the IDE writes its log to.
+   */
   const fifo = join(
     live,
     'stdout.fifo'
@@ -81,18 +87,30 @@ export async function prepareSession({
     fifo,
     'r+'
   );
+  /**
+   The control socket path.
+   */
   const socketPath = join(
     live,
     'control.sock'
   );
+  /**
+   The compositor log file path.
+   */
   const compositorLogPath = join(
     live,
     'compositor.log'
   );
+  /**
+   The open compositor log handle.
+   */
   const compositorLog = await open(
     compositorLogPath,
     'w'
   );
+  /**
+   The session environment handed to the compositor.
+   */
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     SLINT_BACKEND: 'winit',

@@ -198,6 +198,9 @@ const requestedLiveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!requestedLiveRoot) || (((await stat(requestedLiveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
   || ((await statfs(requestedLiveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
+/**
+ The validated memory-backed runtime directory.
+ */
 export const liveRoot: string = requestedLiveRoot;
 
 /**

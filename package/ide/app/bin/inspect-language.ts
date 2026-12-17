@@ -57,8 +57,14 @@ import {
 
 
 
+/**
+ Whether any plan check failed.
+ */
 let failed = false;
 for (const item of cases) {
+  /**
+   The path of the written plan.
+   */
   const planPath = await writePlan({
     results,
     name: item.name,
@@ -125,6 +131,9 @@ for (const item of cases) {
   const steps = events.filter(function filterEvent(event) {
     return event.step !== undefined; 
   });
+  /**
+   The event stream queries for this case.
+   */
   const { result, lastOf, targets, hoverText } = eventQueries({
     plan: item.plan,
     events,

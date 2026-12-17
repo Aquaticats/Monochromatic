@@ -60,6 +60,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    The state value.
    */
   const state = scriptedState;
+  /**
+   The scratch directory and parsed scripted report lines.
+   */
   const { scratch, lines } = await scriptedReport(state);
   /**
    The audit value.
@@ -296,6 +299,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     options: { env: { PWD: alias } }
   }));
   sleep(MILLISECONDS_PER_SECOND);
+  /**
+   The alias scratch directory and parsed scripted report lines.
+   */
   const { scratch: aliasScratch, lines } = await scriptedReport(scriptedState);
   /**
    The audit value.
