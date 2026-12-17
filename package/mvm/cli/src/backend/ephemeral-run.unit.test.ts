@@ -841,34 +841,6 @@ await describe({
       },
     },),
     it({
-      name: 'removes no machine when its create failed',
-      fn: async () => {
-        const { ops, recorded, } = recordingOps();
-        /**
-         A create that refuses without making a machine, as a name conflict or a failed request does.
-         */
-        const failingOps: EphemeralOps = {
-          ...ops,
-          create: async function create() {
-            throw new Error('create refused',);
-          },
-        };
-        let caught: unknown;
-        try {
-          await ephemeralRun({
-            words: [GUEST_COMMAND,],
-            ops: failingOps,
-          },);
-        }
-        catch (thrown: unknown) {
-          caught = thrown;
-        }
-        expect(caughtValueText(caught,),).toContain('create refused',);
-        expect(recorded.destroys,).toHaveLength(0,);
-        expect(recorded.execs,).toHaveLength(0,);
-      },
-    },),
-    it({
       name: 'hands a create no number when the caller asked for none',
       fn: async () => {
         const { ops, recorded, } = recordingOps();

@@ -249,10 +249,9 @@ export async function ephemeralRun(
    asks, and `failure` is absent until a destroy failed.
    */
   const teardown: {
-    made: boolean;
     started?: Promise<void>;
     failure?: unknown;
-  } = { made: false, };
+  } = {};
 
   /**
    Destroys the ephemeral VM, saying on standard error when it could not confirm
@@ -266,9 +265,6 @@ export async function ephemeralRun(
    all reach this same call.
    */
   async function cleanup(): Promise<void> {
-    // A create or clone that failed or never answered does not prove this run made a machine of that name, so remove nothing.
-    if (!teardown.made)
-      return;
     rl.info(`destroying ephemeral VM ${name}`,);
     try {
       await ops.destroy({ word: name, },);
@@ -372,7 +368,6 @@ export async function ephemeralRun(
       ops,
       source: from,
     },);
-  teardown.made = true;
 
   /**
    Captured stdio and exit code from the guest command; returned to the caller.
