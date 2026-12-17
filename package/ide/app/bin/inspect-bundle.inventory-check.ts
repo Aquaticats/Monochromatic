@@ -23,12 +23,10 @@ import {
   VALUE_8,
   runtime
 } from './inspect-bundle.setup.ts';
-import type { Check } from './inspect-bundle.check-type.ts';
-
 /**
  The inventory check callback.
  */
-export const inventoryCheck: Check = async function inventoryValue() {
+export async function inventoryCheck(): Promise<Record<string, unknown>> {
   demand({
     condition: (await isFile(executable)),
     message: `${executable  } is missing or not a regular file`
@@ -122,4 +120,4 @@ export const inventoryCheck: Check = async function inventoryValue() {
     highlightRules,
     helixRevision: revision
   };
-};
+}

@@ -27,13 +27,11 @@ import {
   VALUE_600,
   VALUE_78
 } from './inspect-bundle.setup.ts';
-import type { Check } from './inspect-bundle.check-type.ts';
-
 /**
  The license text check callback.
  */
-export const licenseTextsCheck: Check = // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
-  async function valueCallback() {
+export async function licenseTextsCheck(): Promise<Record<string, unknown>> {
+  // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
     /**
      The expected value.
      */
@@ -348,4 +346,4 @@ export const licenseTextsCheck: Check = // The application's licenses, the font 
       listingBytes: listing.stdout
         .length
     };
-  };
+}
