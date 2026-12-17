@@ -526,7 +526,7 @@ $ claude --yolo
   before-enter: rule "claude-yolo": this skips every permission check
 > 1  claude --dangerously-skip-permissions
   0  claude --yolo                             as you typed it
-  Enter or number run   Up/Down choose   Tab edit   Esc drop
+  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop
 ```
 
 - The changed lines count from 1 and stand first,

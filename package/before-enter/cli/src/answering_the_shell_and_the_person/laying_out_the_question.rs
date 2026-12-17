@@ -277,7 +277,7 @@ fn key_rows(
         String::from("Enter or number run"),
         arrows,
         String::from("Tab edit"),
-        String::from("Esc drop"),
+        String::from("Esc/Ctrl+C drop"),
     ];
     return rows_of_pieces(&keys, GAP, columns.saturating_sub(2))
         .iter()

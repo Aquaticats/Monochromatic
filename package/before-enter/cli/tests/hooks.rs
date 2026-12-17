@@ -1453,7 +1453,7 @@ fn a_key_counts_as_soon_as_the_question_stands() {
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
             session.write_text("touch typed\r");
             assert!(
-                session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+                session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
                 "shell {shell:?}: {}",
                 session.output()
             );
@@ -1476,7 +1476,7 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1501,12 +1501,12 @@ fn a_text_pasted_into_the_question_answers_nothing() {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
             "shell {shell:?}: {}",
             session.output()
         );
         let output: String = session.output();
-        let question: usize = output.find("Esc drop").expect("the question");
+        let question: usize = output.find("Esc/Ctrl+C drop").expect("the question");
         let (on, off): (Option<usize>, Option<usize>) = (
             output[..question].rfind("\x1b[?2004h"),
             output[..question].rfind("\x1b[?2004l"),
@@ -1601,7 +1601,7 @@ fn session_with_open_question(shell: Shell) -> Session {
     let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
         "shell {shell:?}: {}",
         session.output()
     );

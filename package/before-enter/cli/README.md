@@ -35,7 +35,7 @@ $ claude --yolo
   before-enter: rule "claude-yolo" held the line
 > 1  claude --dangerously-skip-permissions   claude-yolo
   0  claude --yolo   as you typed it
-  Enter or number run   Up/Down choose   Tab edit   Esc drop
+  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop
 ```
 
 - Enter runs the marked line,
