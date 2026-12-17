@@ -293,10 +293,8 @@ await describe({
         it({
           name: 'holds no platform list of its own any more, so the program is the one source of a runner label',
           fn: async function noInlineLegs() {
-            for (const job of ['build-desktop',]) {
-              expect(flattened(job,),).not.toContain('include: -',);
-              expect(flattened(job,),).not.toContain('ubuntu-24.04-arm arch',);
-            }
+            expect(flattened('build-desktop',),).not.toContain('include: -',);
+            expect(flattened('build-desktop',),).not.toContain('ubuntu-24.04-arm arch',);
           },
         },),
         it({
@@ -391,7 +389,9 @@ await describe({
             const create = lines.indexOf('Create the GitHub pre-release',);
             expect(check,).toBeGreaterThan(-1,);
             expect(create,).toBeGreaterThan(-1,);
-            expect(check,).toBeLessThan(create,);
+            const verify = lines.indexOf('sha256sum -- music-player-* | cmp -- - SHA256SUMS',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(create,);
             expect(lines,).toContain('needs.checksums.result == \'success\'',);
           },
         },),

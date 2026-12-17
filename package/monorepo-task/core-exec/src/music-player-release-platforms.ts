@@ -407,13 +407,21 @@ export function platformsOf(ids: readonly string[],): readonly Platform[] {
  The action inputs are JSON strings, omitted when the corresponding target was not selected.
  */
 export type DesktopHost = {
-  /** Native OS and CPU. */
+  /**
+   Native OS and CPU.
+   */
   readonly runner: string;
-  /** Native glibc, Apple or MSVC target. */
+  /**
+   Native glibc, Apple or MSVC target.
+   */
   readonly primary?: string;
-  /** MinGW runs after MSVC so its PATH cannot influence the MSVC checks. */
+  /**
+   MinGW runs after MSVC so its PATH cannot influence the MSVC checks.
+   */
   readonly gnu?: string;
-  /** Alpine runs in containers on the matching Linux CPU. */
+  /**
+   Alpine runs in containers on the matching Linux CPU.
+   */
   readonly alpine?: string;
 };
 
@@ -432,19 +440,48 @@ export type DesktopHost = {
  ```
  */
 export function desktopHosts(platforms: readonly Platform[],): readonly DesktopHost[] {
+  /**
+   Partial selections sharing the same host, in platform table order.
+   */
   const hosts = new Map<string, DesktopHost>();
   for (const platform of platforms) {
     if (platform.family === 'android')
       continue;
+    /**
+     The runner label identifies one OS and CPU in the platform table.
+     */
     const { runner, } = platform.leg;
+    /**
+     Preserve any other toolchain already selected on this runner.
+     */
     const host: DesktopHost = hosts.get(runner,) ?? { runner, };
-    const slot = platform.family === 'musl' ? 'alpine' : platform.windowsTest?.flavor === 'gnu' ? 'gnu' : 'primary';
+    /**
+     The workflow runs the primary toolchain before GNU can change the Windows search path.
+     */
+    const slot = platform.family === 'musl' ? 'alpine' : platform.windowsTest
+      ?.flavor === 'gnu' ? 'gnu' : 'primary';
     if (host[slot] !== undefined)
       throw new Error(`Two Music Player targets require ${slot} on ${runner}.`,);
+    /**
+     Carry only the checks that belong to this target into its composite action.
+     */
     const target = platform.family === 'musl'
-      ? { ...platform.leg, smoke_arch: platform.alpineTest.arch, }
-      : { ...platform.windowsTest, ...platform.leg, };
-    hosts.set(runner, { ...host, [slot]: JSON.stringify(target,), },);
+      ? {
+        ...platform.leg,
+        smoke_arch: platform.alpineTest
+          .arch,
+      }
+      : {
+        ...platform.windowsTest,
+        ...platform.leg,
+      };
+    hosts.set(
+      runner,
+      {
+        ...host,
+        [slot]: JSON.stringify(target,),
+      },
+    );
   }
   return [...hosts.values(),];
 }

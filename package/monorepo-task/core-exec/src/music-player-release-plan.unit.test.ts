@@ -605,15 +605,16 @@ await describe({
           fn: async function groupsPlatforms() {
             const run = await runPlan({ platforms: 'all', dryRun: true, ref: BRANCH_REF, },);
             const legs = matrixOf(run, 'desktop_matrix',);
-            expect(legs.map(function describeHost(leg,) {
+            expect(legs.length,).toBe(5,);
+            expect(Object.fromEntries(legs.map(function describeHost(leg,) {
               return [leg.runner, Object.keys(leg,).toSorted(),];
-            },).toSorted(),).toEqual([
-              ['macos-15', ['primary', 'runner',],],
-              ['ubuntu-24.04', ['alpine', 'primary', 'runner',],],
-              ['ubuntu-24.04-arm', ['alpine', 'primary', 'runner',],],
-              ['windows-11-arm', ['primary', 'runner',],],
-              ['windows-2025', ['gnu', 'primary', 'runner',],],
-            ],);
+            },),),).toEqual({
+              'macos-15': ['primary', 'runner',],
+              'ubuntu-24.04': ['alpine', 'primary', 'runner',],
+              'ubuntu-24.04-arm': ['alpine', 'primary', 'runner',],
+              'windows-11-arm': ['primary', 'runner',],
+              'windows-2025': ['gnu', 'primary', 'runner',],
+            },);
           },
         },),
         it({
