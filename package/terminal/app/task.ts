@@ -515,7 +515,7 @@ const containerCargo = (cargoArgs) => {
 }
 const runCargo = (cargoArgs) => { if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) } else { containerCargo(cargoArgs) } }
 
-containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 ` },
   },
   "test:container": {
@@ -589,7 +589,7 @@ const runCargo = (cargoArgs) => { if (hostOk) { execFileSync('cargo', cargoArgs,
 
 execFileSync('task-run', ['image'], { stdio: 'inherit' })
 containerCargo(['build', '--release'])
-containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 containerCargo(['nextest', 'run', '--release'])
 ` },
   },

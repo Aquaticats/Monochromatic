@@ -143,7 +143,7 @@ run = "node bin/fetch-ghostty-offline-inputs.ts"
 
 [tasks."test:bin"]
 description = "Check the pure rules of the offline-inputs fetch and clang resource directory choice with node:test"
-run = "node --test bin/ghostty-offline-inputs.test.ts bin/clang-resource-directory.test.ts"
+run = "node --test bin/ghostty-offline-inputs.test.ts bin/clang-resource-directory.test.ts bin/container-clippy-targets.test.ts"
 
 [tasks.image]
 description = "Build the CachyOS build/run container image"
@@ -332,7 +332,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
-containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 {{vars.forwarded_arguments_marker}}
 """
 
@@ -356,7 +356,7 @@ run = """
 {{vars.cargo_dispatch}}
 execFileSync('mise', ['run', 'image'], { stdio: 'inherit' })
 containerCargo(['build', '--release'])
-containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 containerCargo(['nextest', 'run', '--release'])
 {{vars.forwarded_arguments_marker}}
 """
