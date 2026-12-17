@@ -444,8 +444,6 @@ async function registryFilesMissing({
     registryName,
     packageName,
   );
-  if (await statOf(sourceFolder,) === NO_STAT)
-    return NO_REASON;
   /**
    What `marker` holds at this step.
    */
@@ -453,8 +451,11 @@ async function registryFilesMissing({
     sourceFolder,
     REGISTRY_UNPACK_MARKER,
   ),);
-  if (marker === NO_TEXT)
-    return `${packageName} is unpacking or half unpacked`;
+  if (marker === NO_TEXT) {
+    return await statOf(sourceFolder,) === NO_STAT
+      ? NO_REASON
+      : `${packageName} is unpacking or half unpacked`;
+  }
   return marker.trim() === REGISTRY_UNPACK_MARKER_CONTENT
     ? NO_REASON
     : `${packageName} has an unpack marker this reader does not know`;

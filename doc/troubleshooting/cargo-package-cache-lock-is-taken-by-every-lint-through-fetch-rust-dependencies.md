@@ -3,8 +3,8 @@
 ## Status
 
 Moved on 2026-11-23 from the old handover,
-verbatim;
-not yet edited into a record of its own.
+then edited into a record of its own on 2026-12-16;
+the sections before "Established and changed on 2026-12-16" stay verbatim.
 
 ## Moved from the old handover
 
@@ -204,3 +204,41 @@ Upstream filing decision:
 nothing to file.
 Cargo's shared-home lock is by design,
 and the fix is at this repository's boundary.
+
+### The private-namespace way is parked, not in use
+
+The private-namespace way is implemented on branch `feat/cargo-shadow-a-private-lock-for-each-agents-build`,
+not on this landing branch.
+A run of the agent driver sets `CARGO_SHADOW_PRIVATE_CARGO_STATE` to a folder inside the run's own folder;
+`cargo-shadow`, which sits first on the agent's `PATH`, sees each cargo command and re-executes the
+build-like verbs inside a user and mount namespace.
+There the shared Cargo home path stays the same,
+so the shared build folder's fingerprints do not change,
+while `.package-cache`, `.package-cache-mutate` and `.global-cache` are private empty files and
+`registry` and `git` are copy-on-write overlays over the shared directories.
+Online and registry-writing verbs such as `fetch`, `update` and `add` stay on the shared home.
+The runs shown on 2026-12-16:
+holding the shared lock on purpose for two seconds made the shared path wait
+2.007 to 2.029 s with `Blocking waiting for file lock on package cache`,
+while the private path finished in 0.075 to 0.120 s with no wait line;
+two private runs sharing one build folder compiled a dependency once,
+the second finishing in 0.03 s;
+a private command whose shared source folder was moved aside unpacked into its overlay,
+succeeded,
+and left the shared source folder absent.
+
+The private-namespace way is not in use for three reasons recorded on 2026-12-17:
+
+- `--propagation private` copies every mount,
+  including worktree clones.
+  A clone with a copy elsewhere cannot be destroyed,
+  which is issue 6992;
+  with many agents one always holds a copy,
+  and following the host's unmounts would need the shared checkout the next alpha brings.
+- Its tests run inside a user namespace with one account mapped,
+  where rootless containers,
+  ZFS commands and reads by other processes behave differently.
+  A whole `git-policy/cli` suite would have to pass inside that namespace as it does outside before the way could be trusted.
+- Whether it is needed at all is known once waits are counted again without the 44 package-cache locks each lint used to take.
+  The fetch judgment already removes those holds,
+  so waiting measurements after that change decide whether any lock conflict remains to solve.

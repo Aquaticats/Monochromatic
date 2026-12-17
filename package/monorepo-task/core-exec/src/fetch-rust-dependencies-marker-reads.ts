@@ -277,10 +277,7 @@ export async function firstByteOf(path: string,): Promise<number | typeof NO_BYT
     /**
      What `handle` holds at this step.
      */
-    const handle = await open(
-      path,
-      'r',
-    );
+    const handle = await open(path,);
     try {
       /**
        What `buffer` holds at this step.
