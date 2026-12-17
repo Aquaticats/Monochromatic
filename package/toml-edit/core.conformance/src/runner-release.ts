@@ -94,6 +94,13 @@ const EXECUTABLE_MODE = 0o755;
 const COMPRESSED_ASSET_SUFFIX = '.gz';
 
 /**
+ Deadline for one release API or asset request in milliseconds.
+ A release asset is about 2.7 MB and mise installed the same asset in 3.6 s
+ on 2026-12-17; 60 s leaves room for a slower network without waiting forever.
+ */
+const REQUEST_TIMEOUT_MILLISECONDS = 60_000;
+
+/**
  Absence signal for a release asset entry missing a required string field.
  */
 const NOT_A_SELECTED_ASSET: unique symbol = Symbol('release asset lacks required string fields');
@@ -315,6 +322,7 @@ async function fetchLatestRelease(): Promise<unknown> {
         accept: GITHUB_API_ACCEPT,
         'user-agent': GITHUB_USER_AGENT,
       },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS,),
     },
   );
   if (!response.ok)
@@ -353,7 +361,10 @@ async function ensureRunnerBinary({ asset, }: { readonly asset: RunnerAsset; },)
    */
   const response = await fetch(
     asset.compressedUrl,
-    { headers: { 'user-agent': GITHUB_USER_AGENT, }, },
+    {
+      headers: { 'user-agent': GITHUB_USER_AGENT, },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS,),
+    },
   );
   if (!response.ok)
     throw new Error(`toml-test conformance: runner download answered ${String(response.status,)}`,);

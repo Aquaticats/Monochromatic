@@ -91,6 +91,13 @@ const TOML_VERSIONS: readonly {
 const RUNNER_CASE_TIMEOUT = '30s';
 
 /**
+ Deadline for one child program run in milliseconds.
+ A full TOML 1.0 and 1.1 conformance run took 50 s locally on 2026-12-17;
+ ten minutes leaves room for a slower runner without waiting forever.
+ */
+const PROGRAM_TIMEOUT_MILLISECONDS = 600_000;
+
+/**
  Environment shared by every runner call: silence the package's CRLF warning
  and any mise shim warning so clean adapter runs keep standard error empty.
  */
@@ -138,6 +145,7 @@ async function runProgram({
     {
       stdio: 'inherit',
       env: environment,
+      timeout: PROGRAM_TIMEOUT_MILLISECONDS,
     },
   );
   /**
