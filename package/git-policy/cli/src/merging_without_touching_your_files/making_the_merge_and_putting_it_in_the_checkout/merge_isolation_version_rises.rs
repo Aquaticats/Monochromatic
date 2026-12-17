@@ -615,6 +615,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     common_dir: &Path,
     head: &str,
     tree: &str,
+    touched: &[Vec<u8>],
 ) -> Result<String, String> {
     if !checkout_is_main(git_dir) {
         return Ok(String::from(tree));
@@ -673,7 +674,12 @@ pub(crate) fn raise_changed_versions_on_merge(
         );
         let (candidate, base): (Rc<CandidateVersion>, Rc<CandidateVersion>) =
             workspace_for(&mut store, &tree_oid, &base_commit)?;
-        let paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
+        let mut paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
+        for path in touched {
+            if !paths.iter().any(|known: &Vec<u8>| return known == path) {
+                paths.push(path.clone());
+            }
+        }
         if !touches_package(paths.as_slice()) {
             return Ok(String::from(tree));
         }

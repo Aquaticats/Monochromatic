@@ -389,22 +389,6 @@ pub(crate) fn attempt_round(
         !staged_work && !carrying && open_merge.is_none(),
         main_checkout,
     )?;
-    let tree: String = match raise_changed_versions_on_merge(
-        &session,
-        root,
-        git_dir,
-        common_dir,
-        head,
-        tree.as_str(),
-    ) {
-        Ok(rewritten) => rewritten,
-        Err(message) => {
-            return Err(refused(
-                1,
-                format!("monochromatic-git-policy-cli: git merge {reference}: {message}\n"),
-            ));
-        }
-    };
     let incoming: Vec<Vec<u8>> = diff_paths(
         session
             .run(&[
@@ -429,10 +413,69 @@ pub(crate) fn attempt_round(
     {
         return Err(refused(2, line));
     }
-    let overlap: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), incoming.as_slice());
     // A named pipe, a socket or a device at a path this merge writes or deletes holds no bytes for the carry, and Git's update
     //  of the checkout would remove it without a copy; reading one could wait for a writer that never comes, so the merge stops
     //  before the first write and names what it kept (`SPEC.md`, "Merges and commits never fail").
+    let special: Vec<Vec<u8>> = a_special_file_the_merge_changes(root, incoming.as_slice());
+    if !special.is_empty() {
+        return Err(refused(
+            1,
+            a_special_file_line(reference.as_str(), special.as_slice()),
+        ));
+    }
+    // A merge on main raises changed registry package versions in its tree before the merge commit is made,
+    // and the manifest paths it changes join the dirtiness, overlap and special-file judgment as the merge's own paths.
+    let tree: String = match raise_changed_versions_on_merge(
+        &session,
+        root,
+        git_dir,
+        common_dir,
+        head,
+        tree.as_str(),
+        touched.as_slice(),
+    ) {
+        Ok(rewritten) => rewritten,
+        Err(message) => {
+            return Err(refused(
+                1,
+                format!("monochromatic-git-policy-cli: git merge {reference}: {message}\n"),
+            ));
+        }
+    };
+    let incoming: Vec<Vec<u8>> = diff_paths(
+        session
+            .run(&[
+                "diff-tree",
+                "-r",
+                "--name-only",
+                "-z",
+                "--no-renames",
+                head,
+                tree.as_str(),
+            ])?
+            .stdout
+            .as_slice(),
+    );
+    if let Some(found) = a_directory_the_merge_would_replace(
+        &session.context,
+        root,
+        head,
+        tree.as_str(),
+        incoming.as_slice(),
+    )
+    .map_err(Bail::from)?
+    {
+        return Err(refused(1, the_line(reference.as_str(), &found)));
+    }
+    let mut final_dirty: Vec<Vec<u8>> =
+        dirty_paths(&session, root, incoming.as_slice(), repository.as_slice())?;
+    final_dirty.extend(paths_the_status_hides(
+        &session.context,
+        root,
+        incoming.as_slice(),
+    )?);
+    let overlap: Vec<Vec<u8>> =
+        overlapping_paths(final_dirty.as_slice(), incoming.as_slice());
     let special: Vec<Vec<u8>> = a_special_file_the_merge_changes(root, incoming.as_slice());
     if !special.is_empty() {
         return Err(refused(
