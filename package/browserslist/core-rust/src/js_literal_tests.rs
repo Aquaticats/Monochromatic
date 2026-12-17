@@ -140,14 +140,36 @@ fn rejects_unsafe_strings() {
     assert_rejected("\"abc", 5);
 }
 
-/// Number forms other than non-negative integers and plain decimals are rejected.
+/// Negative integers and decimals parse with their sign kept in the text.
+#[test]
+fn accepts_negative_numbers() {
+    assert_eq!(
+        parse("[-1,-15,-2.5]").expect("negative numbers are in the subset"),
+        JsValue::Array(vec![
+            JsValue::Number("-1".to_string()),
+            JsValue::Number("-15".to_string()),
+            JsValue::Number("-2.5".to_string()),
+        ])
+    );
+    assert_eq!(
+        parse("[-0]").expect("minus zero parses"),
+        JsValue::Array(vec![JsValue::Number("-0".to_string())])
+    );
+}
+
+/// Number forms other than signed integers and plain decimals are rejected.
 #[test]
 fn rejects_number_deviations() {
     assert_rejected("01", 1);
     assert_rejected("1.", 2);
     assert_rejected("1.5.2", 3);
     assert_rejected("1e5", 1);
-    assert_rejected("-1", 0);
+    assert_rejected("-", 1);
+    assert_rejected("-.5", 1);
+    assert_rejected("-01", 2);
+    assert_rejected("-1.", 3);
+    assert_rejected("--1", 1);
+    assert_rejected("+1", 0);
     assert_rejected(".5", 0);
     assert_rejected("1x", 1);
 }

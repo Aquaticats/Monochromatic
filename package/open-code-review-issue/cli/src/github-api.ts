@@ -21,7 +21,7 @@ import {
   type IncludedResponse,
 } from './github-response.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 /**
  HTTP methods used by adapter GitHub boundary.
  */
@@ -147,7 +147,7 @@ async function executeBodyRequest({
    Private disposable directory owning request file cleanup.
    */
   await using directory = await mkdtempDisposable(join(
-    await scratchParent(),
+    await scratchParent({ name: 'open-code-review-issue', },),
     'ocr-issue-gh-',
   ),);
   /**

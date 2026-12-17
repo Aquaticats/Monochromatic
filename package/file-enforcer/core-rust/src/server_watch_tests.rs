@@ -745,3 +745,48 @@ fn a_per_user_watch_request_naming_an_outputs_scope_is_refused() {
     assert!(event.message.contains("no outputs member"), "{}", event.message);
     assert_eq!(code, 1, "a refused per-user watch request exits 1");
 }
+
+
+/// What:
+///  Replacing a watched folder makes the watch forget its registrations and read everything again.
+/// Why:
+///  The kernel drops the watch on the old inode;
+/// without a full rescan the new folder's source would never be picked up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('rereads after a watched folder is replaced', () => { ... });
+/// ```
+#[test]
+fn watch_rereads_after_a_watched_folder_is_replaced() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "pkg/in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[
+            ("file-enforcer.config.jsonc", text),
+            ("pkg/in.txt", "old
+"),
+        ],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started", 10);
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "old
+");
+    let staged = dir.path().join("pkg-next");
+    std::fs::create_dir(&staged).expect("stage the replacement folder");
+    std::fs::write(staged.join("in.txt"), "replaced
+").expect("write the new source");
+    std::fs::rename(dir.path().join("pkg"), dir.path().join("pkg-old"))
+        .expect("move the watched folder away");
+    std::fs::rename(&staged, dir.path().join("pkg")).expect("move the new folder in");
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "replaced
+");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}

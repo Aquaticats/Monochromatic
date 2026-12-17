@@ -124,6 +124,69 @@ fn literal_errors_name_the_file() {
     );
 }
 
+/// The newer packed shape uses numeric empty-slot counts and space-separated version names.
+/// What:
+///  Each number in `C` becomes that many empty slots and each string becomes one slot per space-separated name.
+/// Why:
+///  `caniuse-lite` has shipped this shape since 1.0.30001827 and its own unpacker reads it this way.
+#[test]
+fn decodes_the_new_packed_shape() {
+    let new_agents = "module.exports={A:{A:[0.1],C:[2,\"5.5 6\",1]},B:{A:[0.2],C:[1,\"100 101 102 103 104\"]}};\n";
+    let table = parse_agents(new_agents, BROWSERS, VERSIONS).expect("new shape parses");
+    let ie = table.get("ie").expect("ie present");
+    assert_eq!(ie.slots.len(), 5);
+    assert_eq!(ie.versions(), vec!["5.5", "6"]);
+    assert_eq!(ie.released(), Vec::<&str>::new());
+    let chrome = table.get("chrome").expect("chrome present");
+    assert_eq!(chrome.slots.len(), 6);
+    assert_eq!(chrome.versions(), vec!["100", "101", "102", "103", "104"]);
+    assert_eq!(chrome.released(), vec!["100", "101"]);
+}
+
+/// Malformed slots in the new shape are refused instead of guessed.
+#[test]
+fn rejects_malformed_new_shape_slots() {
+    for (agents, wanted) in [
+        (
+            "module.exports={A:{A:[0],C:[1.5,\"1\"]}};\n",
+            "not a non-negative whole number",
+        ),
+        (
+            "module.exports={A:{A:[0],C:[-1]}};\n",
+            "not a non-negative whole number",
+        ),
+        (
+            "module.exports={A:{A:[0],C:[999999]}};\n",
+            "exceed the bytes of agents.js",
+        ),
+        (
+            "module.exports={A:{A:[0],C:[\"\"]}};\n",
+            "empty version list",
+        ),
+        (
+            "module.exports={A:{A:[0],C:[\"1  2\"]}};\n",
+            "empty version token",
+        ),
+        (
+            "module.exports={A:{A:[0],C:[null]}};\n",
+            "neither a string nor a count",
+        ),
+        (
+            "module.exports={A:{A:\"x\",C:[\"1\"]}};\n",
+            "neither an array nor an object",
+        ),
+        (
+            "module.exports={A:{C:[1]}};\n",
+            "numeric version slot without an array usage field A",
+        ),
+    ] {
+        let message = parse_agents(agents, BROWSERS, VERSIONS)
+            .expect_err("rejected")
+            .to_string();
+        assert!(message.contains(wanted), "{agents}: {message}");
+    }
+}
+
 /// The committed real revision decodes,
 /// and the facts the spec records hold for it.
 #[test]
@@ -141,13 +204,13 @@ fn decodes_the_committed_revision() {
             .released()
             .last()
             .copied(),
-        Some("156")
+        Some("159")
     );
     assert_eq!(
         table.get("and_chr").expect("and_chr").released(),
-        vec!["156"]
+        vec!["159"]
     );
-    assert_eq!(table.get("and_ff").expect("and_ff").released(), vec!["159"]);
+    assert_eq!(table.get("and_ff").expect("and_ff").released(), vec!["162"]);
     assert_eq!(
         table
             .get("android")
@@ -155,8 +218,8 @@ fn decodes_the_committed_revision() {
             .released()
             .last()
             .copied(),
-        Some("156")
+        Some("159")
     );
-    assert_eq!(table.get("chrome").expect("chrome").slots.len(), 163);
+    assert_eq!(table.get("chrome").expect("chrome").slots.len(), 166);
     assert_eq!(table.get("ie").expect("ie").released().len(), 7);
 }

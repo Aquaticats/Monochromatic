@@ -270,6 +270,11 @@ pub fn run_program(
 /// export function runShim(args: Buffer[]): number
 /// ```
 pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
+    // The marker that kept this re-executed process in shadow mode must reach no real Cargo or its children.
+    crate::private_build_home::clear_reexecuted_marker();
+    if let Some(stage) = crate::private_build_home::stage_from_environment() {
+        return crate::private_build_home::run_stage(&arguments, &stage);
+    }
     // The loop guard (`guard.rs`): a value an earlier shadow instance left for the process its candidate started. It counts
     // only when it was left for this very process, so a script that the real cargo runs never inherits it.
     let mut skipped: Vec<PathBuf> = Vec::new();
@@ -328,6 +333,12 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             )
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
+    }
+
+    // A Pi run's local Cargo command gets a package-cache lock of its own and a copy-on-write view of the shared Cargo
+    // home (`private_build_home.rs`), so it never waits behind another agent's fetch or resolution.
+    if crate::private_build_home::requested(&arguments) {
+        return crate::private_build_home::enter(&arguments);
     }
 
     // The treatment of the command line (`verb.rs`). Only the first instance acts: an instance started by an earlier one

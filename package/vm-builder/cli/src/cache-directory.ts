@@ -8,13 +8,11 @@
 
  The cache home is resolved the way the XDG Base Directory Specification states it and the way this repository's
  other tools place theirs: `$XDG_CACHE_HOME` when it names an absolute path, `<home>/.cache` when it is unset,
- empty, or relative. The four sibling tools that keep a cache folder for themselves
- (`package/wg/cli-quicker/src/scratch-parent.ts`, `package/config/pnpr/src/scratch-parent.ts`,
- `package/mutation-test/cli/src/scratch-parent.ts`, `package/git-clone-size/cli/src/temp-dir.ts`) resolve the same
- home and accept a relative value, so only their shape is followed here and their code is not reused.
+ empty, or relative. The tools that keep a scratch parent resolve the same home through
+ `@monochromatic-dev/scratch-parent`, and this builder adopts the same folder shape.
 
- The folder names follow those same four tools: a folder named for the repository family, then one named for the
- tool, which is why the family name is a segment and not a prefix of the tool's name.
+ The folder names follow those tools: a folder named for the repository family, then one named for the tool,
+ which is why the family name is a segment and not a prefix of the tool's name.
  */
 import {
   isAbsolute,
@@ -26,8 +24,8 @@ import {
 /**
  Family folder this repository's tools keep their caches under, the segment right below the cache home.
 
- The four sibling tools above use the same name for the same purpose, so a person who finds one of their cache
- folders recognises this one too.
+ The tools that keep a scratch parent use the same name for the same purpose, so a person who finds one of their
+ cache folders recognises this one too.
  */
 export const CACHE_FAMILY_FOLDER_NAME = 'monochromatic-dev';
 

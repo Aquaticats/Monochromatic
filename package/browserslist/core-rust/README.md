@@ -128,7 +128,7 @@ so the call works inside or outside an async runtime.
 at the repository root so that the file-enforcer `browserslist` rule names it
 as its `lock` path,
 pins `caniuse-lite` and `node-releases` by version and npm `dist.integrity` (sha-512),
-and the Firefox ESR value from Mozilla product-details (for example `153.6.0esr`).
+and the Firefox ESR value from Mozilla product-details (for example `153.9.0esr`).
 The library only reads the lock;
 it never picks versions.
 
@@ -163,18 +163,27 @@ The task then runs `conformance:regenerate`,
 so review the lock,
 fixture and expectation diff afterwards.
 
-The binary `monochromatic-browserslist` has three commands:
+The binary `monochromatic-browserslist` has four commands:
 
 - `update` rewrites the lock.
 - `export --out DIR` writes the verified pinned tarballs,
   which the conformance harness uses.
 - `resolve --config PATH` prints the rendered resolved JSON for a config file.
+- `check` asks the registry for the newest published `caniuse-lite` and `node-releases`,
+  reads Mozilla's Firefox ESR,
+  and proves the downloaded tarballs decode without writing the lock.
+  When the network is down (a connection failure,
+  timeout or non-200 answer),
+  it prints a `live data check skipped: ...` line and exits 0;
+  a reachable registry whose data this parser refuses exits 1 with the file and byte offset.
 
-Each takes `--lock PATH`
+Each takes `--cache-dir DIR` and `--registry URL`;
+`update`,
+`export` and `resolve` take `--lock PATH`
 (default `browserslist-data.lock.json`,
 which is the repository-root lock when the command runs from the repository root;
 the Mise tasks pass `../../../browserslist-data.lock.json`),
-`--cache-dir DIR` and `--registry URL`.
+and `update` and `check` take `--mozilla URL`.
 
 ## Data files read
 
@@ -182,7 +191,25 @@ The parser for the packed `caniuse-lite` files (`data/agents.js`,
 `data/browsers.js`,
 `data/browserVersions.js`) is owned by this crate and accepts exactly the JavaScript literal subset those files use,
 in one linear pass with a bounded nesting depth.
+Numbers may be signed integers or plain decimals.
 Anything outside the subset is an error naming the file and the byte offset.
+
+`caniuse-lite` 1.0.30001827 introduced a second packed shape for `agents.js`,
+and the parser reads both shapes:
+
+- In the older shape,
+  `A` is an object and every non-empty string in `C` is a `browserVersions.js` code.
+- In the newer shape,
+  `A` is an array,
+  `C` holds numbers (counts of empty slots) and space-separated version names,
+  and `F` holds release dates as deltas in days,
+  including negative numbers.
+  Numeric slot counts are bounded by the size of the file,
+  and a malformed count,
+  version list or shape is refused instead of guessed.
+
+The other files of the package (feature and region tables) use the same compressed encoding in newer releases,
+but this crate reads only the three packed files above and `node-releases`'s `data/processed/envs.json`.
 From `node-releases`,
 only the `version` field of `data/processed/envs.json` is read,
 in file order.
@@ -203,9 +230,22 @@ in file order.
   The cases where that differs from plain npm are checked to differ only in the pre-release node entries.
 - `mise run //package/browserslist/core-rust:test:live` runs the opt-in live test against the real registry and Mozilla,
   comparing the answer with the same pre-release-filtered,
-  locked-ESR reference the conformance suite uses.
+  locked-ESR reference the conformance suite uses,
+  and also decodes the newest published tarballs.
+  Only a person running that task starts it;
+  no timer or CI job does.
+- `mise run //package/browserslist/core-rust:lint:clippy` runs Clippy and then the `check` command against the live
+  registry and Mozilla.
+  The daily update discovers and runs this package task,
+  so a publisher's packed-file change is reported there before anyone runs `update` by hand;
+  when the network is down the command prints its skip line and exits 0,
+  so it does not turn a push or the daily check red for an npm outage.
 - `mise run //package/browserslist/core-rust:conformance:regenerate` rebuilds `fixtures/data` and
   `conformance/expected.json` from the locked data with a bounded `podman` container (`--memory=2g --cpus=2`).
+  The committed `fixtures/data` files are cut from `caniuse-lite` 1.0.30001835 and `node-releases` 2.0.69;
+  `browsers.js` is unchanged from the previous fixture,
+  and the other three files are byte copies of the tarball members `package/data/agents.js`,
+  `package/data/browserVersions.js` and `package/data/processed/envs.json`.
   The container mounts `bin` and the `caught-value/core` package at `/repo/...` paths,
   with a symlink for the workspace import,
   because Node.js strips types only from files outside `node_modules`.

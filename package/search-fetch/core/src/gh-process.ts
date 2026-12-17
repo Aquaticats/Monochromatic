@@ -9,6 +9,7 @@ import { promisify, } from 'node:util';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
@@ -21,7 +22,6 @@ import type {
   GhCommandRunnerOptions,
 } from './github-fetch-types.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 /**
  Logger root for pi-search-fetch after removing the package log shim.
  
@@ -193,7 +193,7 @@ function createGhCommandRunner(
     /**
      Working directory keeping gh away from ambient repository context.
      */
-    const workingDirectory = runnerOptions.cwd ?? await scratchParent();
+    const workingDirectory = runnerOptions.cwd ?? await scratchParent({ name: 'search-fetch', },);
     /**
      Logger tagged for this child invocation.
      */

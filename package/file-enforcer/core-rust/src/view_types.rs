@@ -15,6 +15,11 @@ use crate::real_fs::{
     RealState,
     sha256_hex,
 };
+/// Imports `Arc` from `std::sync`,
+/// a shared reference-counted pointer (siblings:
+/// `Rc`,
+/// `Box`).
+use std::sync::Arc;
 
 /// What:
 ///  A planned state of one path,
@@ -31,11 +36,15 @@ use crate::real_fs::{
 pub enum Planned {
     /// The path will hold these bytes (and this mode when one is set).
     File {
-        /// Planned content.
-        content: Vec<u8>,
+        /// Planned content,
+        /// shared so handing one plan from round to round copies a pointer rather than every byte.
+        content: Arc<Vec<u8>>,
         /// Planned permission bits,
         /// when the rule sets them.
         mode: Option<u32>,
+        /// SHA-256 of the content,
+        /// kept so drift compares digests without reading or hashing unchanged bytes again.
+        digest: String,
     },
     /// The path will not exist.
     Removed,

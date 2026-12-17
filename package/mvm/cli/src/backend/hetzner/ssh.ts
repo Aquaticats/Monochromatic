@@ -21,6 +21,7 @@ import { join, } from 'node:path';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import nanoSpawn from 'nano-spawn';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import type { ExecResult, } from '../../exec.ts';
 import {
@@ -35,7 +36,6 @@ import {
 } from './config.ts';
 import { privateKeyPath, } from './ssh-key.ts';
 
-import { scratchParent, } from '../../scratch-parent.ts';
 /**
  Logger root for mvm after removing the package log shim.
  
@@ -530,7 +530,7 @@ export async function scpPull(
    Throwaway directory holding the downloaded file; removed on scope exit.
    */
   const dir = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'mvm', },),
     'mvm-pull-',
   ),);
   /**

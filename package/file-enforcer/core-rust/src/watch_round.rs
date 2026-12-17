@@ -26,14 +26,12 @@ use crate::real_fs::read_real;
 /// Imports `EXIT_CLEAN`,
 /// `RunMode`,
 /// `RunRequest`,
-/// `WatchPaths`,
-/// `run_detailed` from `crate::run`.
+/// `WatchPaths` from `crate::run`.
 use crate::run::{
     EXIT_CLEAN,
     RunMode,
     RunRequest,
     WatchPaths,
-    run_detailed,
 };
 /// Imports `Shared` from `crate::server`.
 use crate::server::Shared;
@@ -45,8 +43,12 @@ use crate::view_types::{
     Observed,
     observed_of,
 };
+/// Imports `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::WatchCache;
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
+/// Imports `run_watch_detailed` from `crate::watch_run`.
+use crate::watch_run::run_watch_detailed;
 /// Imports `RecommendedWatcher`,
 /// `RecursiveMode`,
 /// `Watcher` from `notify`.
@@ -168,6 +170,28 @@ pub(crate) fn sync_watches(
 }
 
 /// What:
+///  Drop every watch registration so the next sync re-adds them.
+/// Why:
+///  After a lost event or a replaced folder the old registrations may describe inodes no longer at these paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetWatches(watcher: Watcher, current: Set<string>): void {
+///   for (const path of [...current]) { watcher.unwatch(path); }
+///   current.clear();
+/// }
+/// ```
+pub(crate) fn forget_watches(
+    watcher: &mut RecommendedWatcher,
+    current: &mut BTreeSet<PathBuf>,
+) {
+    for path in current.iter().cloned().collect::<Vec<PathBuf>>() {
+        let _ = watcher.unwatch(&path);
+    }
+    current.clear();
+}
+
+/// What:
 ///  Render one path as display text.
 /// Why:
 ///  The configuration path outside the watched root is dropped,
@@ -220,9 +244,10 @@ fn run_locked(
     request: &RunRequest,
     sink: &mut dyn EventSink,
     paths: &mut WatchPaths,
+    cache: &mut WatchCache,
 ) -> i32 {
     let _guard = shared.run_lock.lock();
-    return run_detailed(request, &shared.registry, sink, paths);
+    return run_watch_detailed(request, &shared.registry, sink, paths, cache);
 }
 
 /// What:
@@ -280,6 +305,7 @@ pub(crate) fn cycle(
     paths: &mut WatchPaths,
     notifier: &mut WatchNotifier,
     last_written: &mut BTreeMap<String, Observed>,
+    cache: &mut WatchCache,
 ) {
     notifier.finish();
     let mut collected = CollectingSink::default();
@@ -290,7 +316,7 @@ pub(crate) fn cycle(
         ..base.clone()
     };
     let mut seen = WatchPaths::default();
-    let code = run_locked(shared, &check, &mut collected, &mut seen);
+    let code = run_locked(shared, &check, &mut collected, &mut seen, cache);
     let unsettled = seen.unsettled_sources.clone();
     if !seen.files.is_empty() || !seen.directories.is_empty() {
         *paths = seen;
@@ -338,7 +364,7 @@ pub(crate) fn cycle(
         ..base.clone()
     };
     let mut after = WatchPaths::default();
-    let write_code = run_locked(shared, &write, sink, &mut after);
+    let write_code = run_locked(shared, &write, sink, &mut after, cache);
     // What: Take the written states out before the rest of `after` may replace `paths`.
     // Why: Every successful write updates the watch's record even when no new path was read.
     let written_states = std::mem::take(&mut after.written_states);

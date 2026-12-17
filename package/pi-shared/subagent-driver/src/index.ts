@@ -107,6 +107,11 @@ export {
   answerModelError,
   type RetryWaiting,
 } from './answer-a-model-error.ts';
+export {
+  CARGO_SHADOW_PRIVATE_CARGO_STATE_FOLDER_NAME,
+  CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE,
+  cargoShadowPrivateCargoStateOfARun,
+} from './cargo-shadow-private-state-of-a-run.ts';
 
 /**
  The driver of one run: its starts, the watch that follows the prompt, and what the run is put away with. Kept in a file of its own
@@ -140,6 +145,29 @@ export {
   type OverdueLookRequest,
   lookAtPiRuns,
 } from './look-at-pi-runs.ts';
+export {
+  BUSY_COMMAND_CHARACTERS,
+  NO_BUSY_PROGRAM,
+  averageProcessorsTextOf,
+  busyProgramLineOf,
+} from './busy-program-line.ts';
+export {
+  BUSY_PROCESSOR_AVERAGE,
+  BUSY_PROCESSOR_AVERAGE_VARIABLE,
+  BUSY_PROCESSOR_SECONDS,
+  BUSY_PROCESSOR_SECONDS_VARIABLE,
+  type BusyProcessBars,
+  busyProcessBarsOf,
+} from './busy-process-constants.ts';
+export {
+  type ProgramUnderARun,
+  programsUnderARun,
+} from './programs-under-a-pi-run.ts';
+export {
+  averageProcessorsOf,
+  cpuSecondsInStat,
+  programOfCommand,
+} from './process-records-of-a-run.ts';
 export {
   LOOK_INTERVAL_MILLISECONDS,
   MILLISECONDS_PER_MINUTE,

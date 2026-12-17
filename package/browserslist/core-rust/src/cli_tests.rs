@@ -37,7 +37,7 @@ fn updating_registry() -> FakeRegistry {
     let lock = fixture_lock();
     let document = |integrity: &str| -> Vec<u8> {
         return format!(
-            "{{\"version\":\"1.0.30001820\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}"
+            "{{\"version\":\"1.0.30001835\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}"
         )
         .into_bytes();
     };
@@ -50,7 +50,7 @@ fn updating_registry() -> FakeRegistry {
         "/node-releases/latest",
         200,
         format!(
-            "{{\"version\":\"2.0.61\",\"dist\":{{\"integrity\":\"{}\"}}}}",
+            "{{\"version\":\"2.0.69\",\"dist\":{{\"integrity\":\"{}\"}}}}",
             lock.node_releases.integrity
         )
         .into_bytes(),
@@ -58,7 +58,7 @@ fn updating_registry() -> FakeRegistry {
     registry.set_route(
         "/mozilla.json",
         200,
-        b"{\"FIREFOX_ESR\":\"153.6.0esr\"}".to_vec(),
+        b"{\"FIREFOX_ESR\":\"153.9.0esr\"}".to_vec(),
     );
     assert!(!caniuse_tgz().is_empty());
     return registry;
@@ -85,7 +85,7 @@ fn update_writes_the_lock() {
     ]))
     .expect("updates");
     assert!(
-        output.contains("caniuse-lite 1.0.30001820, node-releases 2.0.61, Firefox ESR 153.6.0esr"),
+        output.contains("caniuse-lite 1.0.30001835, node-releases 2.0.69, Firefox ESR 153.9.0esr"),
         "{output}"
     );
     let lock = DataLock::from_json(&fs::read_to_string(&lock_file).expect("lock written"))
@@ -115,10 +115,10 @@ fn export_writes_the_tarballs() {
     ]))
     .expect("exports");
     assert_eq!(
-        fs::read(out.join("caniuse-lite-1.0.30001820.tgz")).expect("caniuse"),
+        fs::read(out.join("caniuse-lite-1.0.30001835.tgz")).expect("caniuse"),
         caniuse_tgz()
     );
-    assert!(out.join("node-releases-2.0.61.tgz").is_file());
+    assert!(out.join("node-releases-2.0.69.tgz").is_file());
 }
 
 /// `resolve` prints the rendered file for a config path.
@@ -143,7 +143,7 @@ fn resolve_prints_the_rendered_file() {
         &registry.url(),
     ]))
     .expect("resolves");
-    assert_eq!(output, "[\n  \"chrome 156\"\n]\n");
+    assert_eq!(output, "[\n  \"chrome 159\"\n]\n");
 }
 
 /// Missing commands,
@@ -161,6 +161,8 @@ fn rejects_bad_invocations() {
         args(&["export"]),
         args(&["resolve"]),
         args(&["resolve", "--out", "x"]),
+        args(&["check", "--lock", "x"]),
+        args(&["check", "--bogus", "x"]),
     ] {
         let message = run(&invocation).expect_err("rejected").to_string();
         assert!(
@@ -180,4 +182,109 @@ fn rejects_bad_invocations() {
     .expect_err("no lock")
     .to_string();
     assert!(message.contains("missing.json"), "{message}");
+}
+
+/// `check` reads the newest fixture data and says so.
+#[test]
+fn check_reads_the_live_registry() {
+    let registry = updating_registry();
+    let directory = scratch();
+    let cache = directory.path().join("cache");
+    let mozilla = format!("{}/mozilla.json", registry.url());
+    let output = run(&args(&[
+        "check",
+        "--cache-dir",
+        cache.to_str().expect("utf8"),
+        "--registry",
+        &registry.url(),
+        "--mozilla",
+        &mozilla,
+    ]))
+    .expect("checks");
+    assert_eq!(
+        output,
+        "read caniuse-lite 1.0.30001835 and node-releases 2.0.69 from the live registry\n"
+    );
+}
+
+/// `check` succeeds with a skip line when the registry cannot be reached.
+#[test]
+fn check_skips_when_the_registry_is_down() {
+    let registry = FakeRegistry::start(Vec::new());
+    let directory = scratch();
+    let cache = directory.path().join("cache");
+    let output = run(&args(&[
+        "check",
+        "--cache-dir",
+        cache.to_str().expect("utf8"),
+        "--registry",
+        &registry.url(),
+        "--mozilla",
+        &format!("{}/mozilla.json", registry.url()),
+    ]))
+    .expect("a network failure is a skip");
+    assert!(output.starts_with("live data check skipped: request to "), "{output}");
+    assert!(output.contains("/caniuse-lite/latest"), "{output}");
+}
+
+/// `check` fails on data the parser refuses, naming the file and byte offset.
+#[test]
+fn check_fails_on_unreadable_data() {
+    let registry = fixture_registry();
+    let broken = crate::fixture::build_tgz(&[
+        ("package/data/agents.js", b"module.exports={A:{A:[0],C:[1],B:true}};\n".as_slice()),
+        (
+            "package/data/browsers.js",
+            crate::fixture::BROWSERS_JS.as_bytes(),
+        ),
+        (
+            "package/data/browserVersions.js",
+            crate::fixture::BROWSER_VERSIONS_JS.as_bytes(),
+        ),
+    ]);
+    let integrity = crate::integrity::integrity_of(&broken);
+    registry.set_route(
+        "/caniuse-lite/latest",
+        200,
+        format!(
+            "{{\"version\":\"1.0.30009999\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}"
+        )
+        .into_bytes(),
+    );
+    registry.set_route(
+        "/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz",
+        200,
+        broken,
+    );
+    let lock = fixture_lock();
+    registry.set_route(
+        "/node-releases/latest",
+        200,
+        format!(
+            "{{\"version\":\"2.0.69\",\"dist\":{{\"integrity\":\"{}\"}}}}",
+            lock.node_releases.integrity
+        )
+        .into_bytes(),
+    );
+    registry.set_route(
+        "/mozilla.json",
+        200,
+        b"{\"FIREFOX_ESR\":\"153.9.0esr\"}".to_vec(),
+    );
+    let directory = scratch();
+    let cache = directory.path().join("cache");
+    let mozilla = format!("{}/mozilla.json", registry.url());
+    let message = run(&args(&[
+        "check",
+        "--cache-dir",
+        cache.to_str().expect("utf8"),
+        "--registry",
+        &registry.url(),
+        "--mozilla",
+        &mozilla,
+    ]))
+    .expect_err("refused")
+    .to_string();
+    assert!(message.contains("caniuse-lite data/agents.js"), "{message}");
+    assert!(message.contains("byte offset"), "{message}");
 }

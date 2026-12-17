@@ -1,0 +1,41 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/scratch-parent",
+  "description": "Directory one monochromatic tool keeps its scratch files under, below the nearest project node_modules or the user cache directory.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "module": "dist/final/node/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "dependencies": {
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "files": [
+    "dist/final",
+    "src",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/scratch/parent"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/scratch/parent",
+  "engines": {
+    "node": ">=24"
+  }
+}

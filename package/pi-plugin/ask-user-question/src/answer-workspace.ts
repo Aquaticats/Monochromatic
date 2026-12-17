@@ -9,10 +9,10 @@ import { join, } from 'node:path';
 
 import { withFileMutationQueue, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import type { HelperRequest, } from './helper-request.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 //region Constants
 
 /**
@@ -90,7 +90,7 @@ export async function createAnswerWorkspace(): Promise<AnswerWorkspace> {
    Unique directory hidden from other operating-system users.
    */
   const directory = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'ask-user-question', },),
     WORKSPACE_PREFIX,
   ),);
   await chmod(
