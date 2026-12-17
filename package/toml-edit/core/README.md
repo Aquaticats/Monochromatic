@@ -41,7 +41,9 @@ mise run //package/toml-edit/core:test:mutation -- src/toml-has.ts
 ## Sidecars
 
 - [`core.fuzz`](../core.fuzz/README.md):
-  fast-check properties, corpus loader, coverage driver and gate
+  fast-check properties,
+  corpus loader,
+  coverage driver and gate
 - [`core.conformance`](../core.conformance/README.md):
   upstream `toml-test` decoder and encoder adapters plus encoder boundary tests
 

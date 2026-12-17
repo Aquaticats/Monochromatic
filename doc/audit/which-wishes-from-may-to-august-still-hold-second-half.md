@@ -254,13 +254,13 @@ the explicit-return pass then spans the remaining crates.
 
 ## Issue 398: define the repository idiom for .conformance sidecar packages
 
-**holds and large, with sidecar placement settled.**
+**holds and large,
+with sidecar placement settled.**
 The three conformance arrangements now all sit in sidecar packages:
 `package/css/core-edit.conformance`,
 `package/jsonc-edit/core-ts.conformance`
 and `package/toml-edit/core.conformance`,
-the last created on 2026-12-17 when the TOML adapters moved out of
-`package/toml-edit/core/src/conformance`.
+the last created on 2026-12-17 when the TOML adapters moved out of `package/toml-edit/core/src/conformance`.
 Rule `SBS` settles the sidecar place;
 `doc/planning/conformance-sidecars-today-and-what-to-equalize.md`
 records what each package does today and what to equalize.
