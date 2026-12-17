@@ -3767,6 +3767,206 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
 }
 
 /// What:
+///  A written path that leaves the worktree,
+///  reaches outside through a symbolic link,
+///  or sits below a `git read-tree --prefix` is refused where a person's file stands there,
+///  and the same command runs where nothing stands there.
+/// Why:
+///  The guard asked Git about the written paths as names inside the worktree,
+///  so a prefix such as `../outside/` or a link to a directory outside was never looked at,
+///  and `read-tree --prefix=out/` asked about the tree's paths without the prefix.
+///  Real Git 2.56.1 in a throwaway repository overwrote the person's file in each case,
+///  and the opt-out still runs Git as Git runs it.
+#[test]
+fn a_written_path_outside_the_worktree_or_through_a_link_is_refused() {
+    let fixture: Fixture = fixture("discard-written-path-outside");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), b"from-the-index\n").expect("tracked file");
+    std::fs::write(repo.join(".gitignore"), b"out/\n").expect("ignore rules");
+    let outside_folder: PathBuf = fixture.root.join("outside");
+    std::fs::create_dir_all(outside_folder.as_path()).expect("outside folder");
+    std::os::unix::fs::symlink("../outside", repo.join("link-out")).expect("link outside");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", ".gitignore", "link-out"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=files"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    let person: &[u8] = b"the person wrote this outside\n";
+    let outside: PathBuf = outside_folder.join("a.txt");
+    // A prefix that climbs out of the worktree writes beside it, where no status looks.
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let checked: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=../outside/", "-a"],
+    );
+    assert!(
+        rejected_by_policy(&checked),
+        "a checkout-index whose prefix leaves the worktree was not refused: {}",
+        stderr_of(&checked)
+    );
+    assert!(
+        stderr_of(&checked).contains("outside/a.txt"),
+        "the refusal names the file outside the worktree: {}",
+        stderr_of(&checked)
+    );
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("person file outside"),
+        person,
+        "the refused checkout-index wrote over the file outside the worktree"
+    );
+    // With nothing standing outside, the same command runs.
+    std::fs::remove_file(outside.as_path()).expect("drop the person's file");
+    let free: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=../outside/", "-a"],
+    );
+    assert!(!rejected_by_policy(&free), "{}", stderr_of(&free));
+    assert_eq!(free.code, Some(0), "{}", stderr_of(&free));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("written file outside"),
+        b"from-the-index\n",
+        "the allowed checkout-index did not write outside"
+    );
+    // The opt-out still runs the command as real Git runs it.
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let opted_out: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "checkout-index",
+            WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
+            "-f",
+            "--prefix=../outside/",
+            "-a",
+        ],
+    );
+    assert!(!rejected_by_policy(&opted_out), "{}", stderr_of(&opted_out));
+    assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("overwritten file outside"),
+        b"from-the-index\n",
+        "the opt-out did not run the command as Git runs it"
+    );
+    // A prefix through a tracked link to a directory outside writes at the link's target.
+    std::fs::write(outside.as_path(), person).expect("person file outside");
+    let through_link: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=link-out/", "-a"],
+    );
+    assert!(
+        rejected_by_policy(&through_link),
+        "a checkout-index whose prefix reaches outside through a link was not refused: {}",
+        stderr_of(&through_link)
+    );
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("person file outside"),
+        person,
+        "the refused checkout-index wrote through the link over the file outside"
+    );
+    // And with nothing standing at the link's target, the same command runs.
+    std::fs::remove_file(outside.as_path()).expect("drop the person's file");
+    let free_link: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=link-out/", "-a"],
+    );
+    assert!(!rejected_by_policy(&free_link), "{}", stderr_of(&free_link));
+    assert_eq!(free_link.code, Some(0), "{}", stderr_of(&free_link));
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("written file outside"),
+        b"from-the-index\n",
+        "the allowed checkout-index did not write at the link's target"
+    );
+    std::fs::remove_file(outside.as_path()).expect("drop the written file");
+    // `read-tree --prefix` writes the tree below that prefix, and Git replaces an ignored file there.
+    std::fs::create_dir_all(linked.join("out")).expect("ignored prefix folder");
+    std::fs::write(linked.join("out/a.txt"), person).expect("person file in ignored folder");
+    let read_tree: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["read-tree", "-u", "--prefix=out/", "HEAD"],
+    );
+    assert!(
+        rejected_by_policy(&read_tree),
+        "a read-tree whose prefix writes over an ignored file was not refused: {}",
+        stderr_of(&read_tree)
+    );
+    assert!(
+        stderr_of(&read_tree).contains("out/a.txt"),
+        "the refusal names the file under the prefix: {}",
+        stderr_of(&read_tree)
+    );
+    assert_eq!(
+        std::fs::read(linked.join("out/a.txt")).expect("person file in ignored folder"),
+        person,
+        "the refused read-tree wrote over the ignored file under its prefix"
+    );
+    // With nothing at that path, the same read runs.
+    std::fs::remove_file(linked.join("out/a.txt")).expect("drop the person's file");
+    let free_read: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["read-tree", "-u", "--prefix=out/", "HEAD"],
+    );
+    assert!(!rejected_by_policy(&free_read), "{}", stderr_of(&free_read));
+    assert_eq!(free_read.code, Some(0), "{}", stderr_of(&free_read));
+    assert_eq!(
+        std::fs::read(linked.join("out/a.txt")).expect("written file under prefix"),
+        b"from-the-index\n",
+        "the allowed read-tree did not write under its prefix"
+    );
+    // The opt-out still runs the read as real Git runs it.
+    git(
+        &fixture,
+        linked.as_path(),
+        &["read-tree", "--reset", "HEAD"],
+    );
+    std::fs::write(linked.join("out/a.txt"), person).expect("person file in ignored folder");
+    let opted_out_read: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "read-tree",
+            WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
+            "-u",
+            "--prefix=out/",
+            "HEAD",
+        ],
+    );
+    assert!(
+        !rejected_by_policy(&opted_out_read),
+        "{}",
+        stderr_of(&opted_out_read)
+    );
+    assert_eq!(
+        opted_out_read.code,
+        Some(0),
+        "{}",
+        stderr_of(&opted_out_read)
+    );
+    assert_eq!(
+        std::fs::read(linked.join("out/a.txt")).expect("overwritten file under prefix"),
+        b"from-the-index\n",
+        "the opt-out did not run the read as Git runs it"
+    );
+    remove(&fixture);
+}
+
+/// What:
 ///  A repository whose `main` tracks `a.txt`,
 ///  `marked.txt` and `sub/tracked.txt`,
 ///  whose branch `topic` adds `outside.txt` at the top and `sub/inside.txt`,
