@@ -210,13 +210,17 @@ and the fix is at this repository's boundary.
 The private-namespace way is implemented on branch `feat/cargo-shadow-a-private-lock-for-each-agents-build`,
 not on this landing branch.
 A run of the agent driver sets `CARGO_SHADOW_PRIVATE_CARGO_STATE` to a folder inside the run's own folder;
-`cargo-shadow`, which sits first on the agent's `PATH`, sees each cargo command and re-executes the
+`cargo-shadow`,
+which sits first on the agent's `PATH`,
+sees each cargo command and re-executes the
 build-like verbs inside a user and mount namespace.
 There the shared Cargo home path stays the same,
 so the shared build folder's fingerprints do not change,
-while `.package-cache`, `.package-cache-mutate` and `.global-cache` are private empty files and
+while `.package-cache`,
+`.package-cache-mutate` and `.global-cache` are private empty files and
 `registry` and `git` are copy-on-write overlays over the shared directories.
-Online and registry-writing verbs such as `fetch`, `update` and `add` stay on the shared home.
+Online and registry-writing verbs such as `fetch`,
+`update` and `add` stay on the shared home.
 The runs shown on 2026-12-16:
 holding the shared lock on purpose for two seconds made the shared path wait
 2.007 to 2.029 s with `Blocking waiting for file lock on package cache`,
