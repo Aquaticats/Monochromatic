@@ -33,7 +33,7 @@ const summary: {
 /**
  The failed value.
  */
-export let failed = false;
+export const failed = { happened: false };
 /**
  The record function.
 
@@ -61,7 +61,7 @@ export async function record({
       ...extra
     });
   for (const [check, passed] of checks) {
-    if (!passed) failed = true;
+    if (!passed) failed.happened = true;
     console.log(`${(passed ? 'PASS ' : 'FAIL ') + name
        }: ${
        check}`);

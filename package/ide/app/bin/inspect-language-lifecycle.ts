@@ -73,5 +73,5 @@ const resultsPath = join(
     2
   )
 ));
-if (failed) throw new Error(`Language lifecycle FAILED: ${  resultsPath}`);
+if (failed.happened) throw new Error(`Language lifecycle FAILED: ${  resultsPath}`);
 console.log(`Language lifecycle passed: ${  resultsPath}`);

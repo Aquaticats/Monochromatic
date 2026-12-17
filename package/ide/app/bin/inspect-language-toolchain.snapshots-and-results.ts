@@ -193,7 +193,7 @@ export const summary: {
 /**
  The failed value.
  */
-export let failed = false;
+export const failed = { happened: false };
 /**
  The report function.
 
@@ -206,7 +206,7 @@ export function report({
   readonly name: string;
   readonly passed: boolean
 }): void {
-  if (!passed) failed = true;
+  if (!passed) failed.happened = true;
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
 }
 /**

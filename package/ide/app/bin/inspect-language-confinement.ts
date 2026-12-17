@@ -86,5 +86,5 @@ const resultsPath = join(
   results,
   'results.json'
 );
-if (failed) throw new Error(`Language confinement FAILED: ${  resultsPath}`);
+if (failed.happened) throw new Error(`Language confinement FAILED: ${  resultsPath}`);
 console.log(`Language confinement passed: ${  resultsPath}`);

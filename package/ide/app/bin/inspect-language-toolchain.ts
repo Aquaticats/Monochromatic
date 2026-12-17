@@ -373,7 +373,7 @@ const resultsPath = join(
     2
   )
 ));
-if (failed) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
+if (failed.happened) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
 console.log(`Language toolchain inspection passed: ${  resultsPath}`);
 /* oxlint-enable eslint/no-await-in-loop */
 /* oxlint-enable no-restricted-syntax/no-regex */
