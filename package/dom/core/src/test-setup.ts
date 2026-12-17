@@ -53,6 +53,11 @@ const BUNDLE_PATH: string = join(
 );
 
 /**
+ Task command that writes {@link BUNDLE_PATH}.
+ */
+const BUILD_COMMAND = 'mise run //package/dom/core:build:js:browser';
+
+/**
  Single-entry cache for the rewritten bundle source so each test does
  not re-read the dist file. `let` at module root is banned by
  `no-module-root-let`; a `Map` keyed on the bundle path is the
@@ -275,6 +280,47 @@ export function namedExportsAsObjectLiteral(
 }
 
 /**
+ Reads the built bundle text, naming the build command in the error when the
+ bundle has not been built yet.
+ 
+ @param bundlePath - absolute path of the built browser bundle
+ 
+ @returns bundle source text
+ 
+ @throws Error when the bundle is missing, naming the build command to run
+ 
+ @example
+ ```ts
+ await readBundleSource({ bundlePath: '/fixture/dist/final/neutral/index.mjs' });
+ ```
+ */
+async function readBundleSource({
+  bundlePath,
+}: {
+  readonly bundlePath: string;
+},): Promise<string> {
+  try {
+    return await readFile(
+      bundlePath,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    ) {
+      throw new Error(
+        `test setup: browser bundle at ${bundlePath} is missing. Run \`${BUILD_COMMAND}\` to build it.`,
+        { cause: error, },
+      );
+    }
+    throw error;
+  }
+}
+
+/**
  Reads the built bundle, locates the trailing `export ` ... ` ` clause via
  {@link parseTrailingExportClause} (throwing below on {@link NO_CLAUSE}),
  rewrites it into a `globalThis.domCore = ` ... ` ` assignment, and
@@ -292,21 +338,22 @@ export function namedExportsAsObjectLiteral(
  await page.addScriptTag({ content, type: 'module', },);
  ```
  */
-async function bundleAsGlobalAssignment(): Promise<string> {
+export async function bundleAsGlobalAssignment({
+  bundlePath,
+}: {
+  readonly bundlePath: string;
+},): Promise<string> {
   /**
    Previously-computed rewritten bundle; reused across calls in the same Playwright run.
    */
-  const cached = bundleSourceCache.get(BUNDLE_PATH,);
+  const cached = bundleSourceCache.get(bundlePath,);
   if (cached !== undefined)
     return cached;
 
   /**
    Raw bundle contents read from disk before the trailing `export { ... }` rewrite.
    */
-  const source = await readFile(
-    BUNDLE_PATH,
-    'utf8',
-  );
+  const source = await readBundleSource({ bundlePath, },);
   /**
    Parsed trailing `export { ... }` clause; throws when the bundle shape is unexpected.
    */
@@ -331,7 +378,7 @@ async function bundleAsGlobalAssignment(): Promise<string> {
     namedExportsAsObjectLiteral({ namedExports: clause.namedExports, },)
   } };`;
   bundleSourceCache.set(
-    BUNDLE_PATH,
+    bundlePath,
     rewritten,
   );
   return rewritten;
@@ -385,9 +432,11 @@ export async function loadHarness(
   {
     page,
     query,
+    bundlePath = BUNDLE_PATH,
   }: ForeignBorrowed<Readonly<{
     page: HarnessPage;
     query?: string;
+    bundlePath?: string;
   }>>,
 ): Promise<void> {
   /**
@@ -401,7 +450,7 @@ export async function loadHarness(
   /**
    Bundle text where the named exports are rewritten as a `globalThis.domCore` assignment for inline injection.
    */
-  const content = await bundleAsGlobalAssignment();
+  const content = await bundleAsGlobalAssignment({ bundlePath, },);
   await page.addScriptTag({
     content,
     type: 'module',
