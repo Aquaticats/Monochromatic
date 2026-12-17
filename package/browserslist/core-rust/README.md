@@ -172,12 +172,14 @@ The binary `monochromatic-browserslist` has four commands:
 - `check` asks the registry for the newest published `caniuse-lite` and `node-releases`,
   reads Mozilla's Firefox ESR,
   and proves the downloaded tarballs decode without writing the lock.
-  When the network is down (a connection failure, timeout or non-200 answer),
+  When the network is down (a connection failure,
+  timeout or non-200 answer),
   it prints a `live data check skipped: ...` line and exits 0;
   a reachable registry whose data this parser refuses exits 1 with the file and byte offset.
 
 Each takes `--cache-dir DIR` and `--registry URL`;
-`update`, `export` and `resolve` take `--lock PATH`
+`update`,
+`export` and `resolve` take `--lock PATH`
 (default `browserslist-data.lock.json`,
 which is the repository-root lock when the command runs from the repository root;
 the Mise tasks pass `../../../browserslist-data.lock.json`),
@@ -195,11 +197,16 @@ Anything outside the subset is an error naming the file and the byte offset.
 `caniuse-lite` 1.0.30001827 introduced a second packed shape for `agents.js`,
 and the parser reads both shapes:
 
-- In the older shape, `A` is an object and every non-empty string in `C` is a `browserVersions.js` code.
-- In the newer shape, `A` is an array, `C` holds numbers (counts of empty slots) and space-separated version names,
-  and `F` holds release dates as deltas in days, including negative numbers.
+- In the older shape,
+  `A` is an object and every non-empty string in `C` is a `browserVersions.js` code.
+- In the newer shape,
+  `A` is an array,
+  `C` holds numbers (counts of empty slots) and space-separated version names,
+  and `F` holds release dates as deltas in days,
+  including negative numbers.
   Numeric slot counts are bounded by the size of the file,
-  and a malformed count, version list or shape is refused instead of guessed.
+  and a malformed count,
+  version list or shape is refused instead of guessed.
 
 The other files of the package (feature and region tables) use the same compressed encoding in newer releases,
 but this crate reads only the three packed files above and `node-releases`'s `data/processed/envs.json`.
@@ -225,7 +232,8 @@ in file order.
   comparing the answer with the same pre-release-filtered,
   locked-ESR reference the conformance suite uses,
   and also decodes the newest published tarballs.
-  Only a person running that task starts it; no timer or CI job does.
+  Only a person running that task starts it;
+  no timer or CI job does.
 - `mise run //package/browserslist/core-rust:lint:clippy` runs Clippy and then the `check` command against the live
   registry and Mozilla.
   The daily update discovers and runs this package task,

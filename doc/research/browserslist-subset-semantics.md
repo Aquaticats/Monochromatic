@@ -42,8 +42,11 @@ Citation paths are relative to a package directory.
 
 Two installs exist and they carry different data.
 
-Note (2026-12-17): the packed encoding of `caniuse-lite` changed in 1.0.30001827
-(`agents.js` array usage and gap counts, negative release-date deltas, compressed feature and region tables).
+Note (2026-12-17):
+the packed encoding of `caniuse-lite` changed in 1.0.30001827
+(`agents.js` array usage and gap counts,
+negative release-date deltas,
+compressed feature and region tables).
 The measurements below describe the 1.0.30001820 install this report was written against;
 the newer encoding and the crate's support for both shapes are recorded in
 [the caniuse-lite packed format troubleshooting doc](../troubleshooting/caniuse-lite-packed-agents-format.md).

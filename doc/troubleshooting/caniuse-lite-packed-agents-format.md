@@ -175,8 +175,11 @@ and `mise run //package/browserslist/core-rust:test:live`:
   `-15`,
   `-2` and `-0`.
 - The real 1.0.30001835 files decode and resolve the repository config to
-  `and_chr 159`, `and_ff 162`, `android 159`, `chrome 159`, `firefox 153`
-  and the `node 26.x` list.
+  `and_chr 159`,
+  `and_ff 162`,
+  `android 159`,
+  `chrome 159`,
+  `firefox 153` and the `node 26.x` list.
 - `resolve` over npm `browserslist` 4.29.5 with the same tarballs matches on the repository config,
   the seven lines alone,
   comments,
@@ -242,7 +245,8 @@ The check command and the skip on network failure are tested by
 - Keeping the old decoder and only changing the error message would leave `update` and cold-cache `resolve` unable to
   read every release since 1.0.30001827.
 - Reading the compressed feature and region files is unnecessary for these seven query lines;
-  `agents.js`, `browsers.js` and `browserVersions.js` carry all version data the subset uses.
+  `agents.js`,
+  `browsers.js` and `browserVersions.js` carry all version data the subset uses.
 
 ## Upstream filing decision
 
@@ -281,8 +285,10 @@ so there is no poster-risk decision to record.
 
 The external source links in `Root cause` were loaded in `agent-browser` on 2026-12-17:
 the unpacker page at commit `2192e0ac` showed lines 1 to 69 and contained
-`packed[index] === null`, `item.split` and `unpackUsage`;
-the data page showed the packed `A` arrays, `C` counts and space-separated version strings.
+`packed[index] === null`,
+`item.split` and `unpackUsage`;
+the data page showed the packed `A` arrays,
+`C` counts and space-separated version strings.
 The runner's `conformance:regenerate` podman step was attempted on 2026-12-17 and failed because the container could not
 change into the linked worktree path (`No such file or directory`);
 the fixtures and `conformance/expected.json` were generated with the same npm `browserslist` 4.29.5 and the locked
