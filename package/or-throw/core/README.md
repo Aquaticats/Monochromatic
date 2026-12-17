@@ -103,7 +103,7 @@ because their own keys are internal state rather than elements.
 </table>
 
 Strings count as sync-iterable.
-Objects and functions must carry `Symbol.iterator` or `Symbol.asyncIterator` to pass.
+Objects and functions must carry a callable `Symbol.iterator` or `Symbol.asyncIterator` method to pass.
 
 ### Container instances
 

@@ -127,6 +127,21 @@ await describe({
     },),
 
     it({
+      name: 'rejects undefined with InvalidConcurrencyError and the upstream concurrency message',
+      fn: async () => {
+        let caught: unknown;
+        try {
+          pLimit(undefined as never,);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(InvalidConcurrencyError,);
+        expect((caught as Error).message,).toBe('Expected `concurrency` to be a number from 1 and up',);
+      },
+    },),
+
+    it({
       name: 'throws a plain TypeError for a non-object, non-number constructor input',
       fn: async () => {
         let caught: unknown;

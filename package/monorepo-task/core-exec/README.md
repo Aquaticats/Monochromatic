@@ -1983,8 +1983,10 @@ and the id in the step's name is what tells their records apart:
   `toml-edit-fuzz`.
 - `ci-push-checks-git-policy-fuzz-v1`:
   `git-policy-cli-fuzz`.
-- `ci-push-checks-semantic-bridge-v1`:
+- `ci-push-checks-semantic-bridge-v2`:
   the three `semantic-bridge-<platform>` checks.
+  `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
+  a `v1` record was written while the plural misspelling selected nothing for that package.
 - `ci-push-checks-fs-id-v1`:
   the three `fs-id-<platform>` checks.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
