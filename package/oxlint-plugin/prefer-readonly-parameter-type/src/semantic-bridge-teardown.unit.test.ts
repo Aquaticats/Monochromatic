@@ -34,7 +34,7 @@ const DIST_HREF = pathToFileURL(DIST_PATH,).href;
 
 /** Source fixture resolved through configured package project. */
 const FIXTURE_PATH = fileURLToPath(new URL(
-  '../../../test-fixture/oxlint-no-restricted-syntax/src/valid/typescript-sync-adapter.ts',
+  '../../../test-fixture/oxlint-no-restricted-syntax/src/typescript-sync-adapter.ts',
   import.meta.url,
 ),);
 
