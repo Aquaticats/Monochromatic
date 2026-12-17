@@ -9,6 +9,7 @@ import {
   listBlockedInboxTasks,
   listInboxUnblockedTasks,
 } from '../../lib/db/tasks-queries.ts';
+import { inboxPageData, } from './inbox-page-data.ts';
 import { renderPage, } from './layout.ts';
 
 /**
@@ -26,7 +27,7 @@ import { renderPage, } from './layout.ts';
  */
 export async function inboxPage(basePath: string,): Promise<Response> {
   /**
-   Unblocked inbox tasks; surface row for both `suggestedTasks` and `allTasks`.
+   Unblocked inbox tasks; the surface row for `allTasks`.
    */
   const inboxTasks = await listInboxUnblockedTasks();
   /**
@@ -48,10 +49,9 @@ export async function inboxPage(basePath: string,): Promise<Response> {
     heading: 'Inbox',
     basePath,
     entryScriptPath: 'dist/client/inbox.js',
-    pageData: {
-      suggestedTasks: inboxTasks,
-      allTasks: inboxTasks,
+    pageData: inboxPageData({
+      inboxTasks,
       blockedTasksByBlocker,
-    },
+    },),
   },);
 }
