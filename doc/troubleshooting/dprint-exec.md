@@ -4,6 +4,11 @@ This file groups three independent dprint-plugin-exec quirks
 that bit this workspace's format pipeline.
 Each gets its own canonical section.
 
+**Rechecked 2026-12-17:** dprint 0.67.1 still returns one plugin from the
+extension fallback (`claiming_plugins` in `name_resolution.rs`), and no upstream
+issue tracks it. The repository no longer configures the exec plugin, so no
+`associations` workaround remains active.
+
 ---
 
 ## Bug 1: `exec` plugin silently does nothing because extension fallback returns the first-registered plugin only

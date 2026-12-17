@@ -6,6 +6,11 @@ Each gets its own canonical section.
 Upstream:
 [mgabor3141/yapp](https://github.com/mgabor3141/yapp).
 
+**Rechecked 2026-12-17:** `packages/safeguard/src/signals.ts` on yapp `main`
+still calls `isSystemPath(resolved)` after `isUnder(resolved, ctx.cwd)`, and the
+latest npm release is still 2.0.1. The repository carries no pi-safeguard
+workaround; wait for a yapp fix and a pi-safeguard release.
+
 ---
 
 ## Bug 1: `pathSignals` flags every file under `/var/home/` as a system path

@@ -74,6 +74,13 @@ The per-incident walks below record the reasons and the prototype status of each
 
 ## Bug 1: `mise watch` drops `--no-meta` and `-J` (filter-prog) flags
 
+**Resolved in mise v2026.10.5** (commit `152e140af5`, PR #14115):
+`mise watch` now forwards `--no-meta`, `-J`/`--filter-prog`, and every other
+advertised watchexec flag. Verified on the pinned mise 2026.12.8:
+`MISE_DEBUG=1 mise watch --once --no-meta -J @identity -w src x` logs
+`watchexec --watch src --filter-prog @identity --no-meta ...`. No active task
+carries the direct-`watchexec` workaround.
+
 ### Symptom
 
 `mise watch` advertises `--no-meta` and `-J`/`--filter-prog` in its `--help` output
