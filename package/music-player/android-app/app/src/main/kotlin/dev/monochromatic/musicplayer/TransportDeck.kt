@@ -23,7 +23,6 @@ import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
 import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
 import dev.monochromatic.musicplayer.core.shuffleLabelSlotWidthPx
 import dev.monochromatic.musicplayer.core.shuffleRoomHoldsReference
-import dev.monochromatic.musicplayer.core.titleLineBudget
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopRowHop
 
@@ -48,6 +47,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -862,9 +862,8 @@ private fun deckContainerColor(): Color = deckContainerColorOf(LocalThemeRoles.c
 /**
  * Draws the centered folder and title line above the subtitle, with each tappable part as its own button.
  *
- * Each part reserves the same number of lines for every name (one at ordinary text sizes, two from 150 percent), so
- * the deck keeps its height while tracks change. The folder part sits against the separator and the title part starts
- * at it, so the 48 dp minimum cells put their spare width on the outer sides and the separator never floats in a gap.
+ * At large text the folder and title can each wrap once. Center their actual lines against the separator
+ * inside a row tall enough for either to wrap, so a short name has no blank line underneath it.
  */
 @Composable
 private fun deckHeading(
@@ -874,8 +873,12 @@ private fun deckHeading(
     onRevealFolder: (() -> Unit)?,
     onRevealPlaying: (() -> Unit)?,
 ) {
-    /** Lines each heading part reserves, from the text size. */
+    /** Both parts share the same line budget, independent of the playing track. */
     val lines: Int = headingLineBudget(LocalDensity.current.fontScale)
+    /** A compact Material title still follows the user's text scale. */
+    val style = if (lines > 1) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+    /** Scale one line before multiplying. Android scales different sp sizes by different amounts. */
+    val headingHeight = with(LocalDensity.current) { style.lineHeight.toDp() * lines }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -884,14 +887,14 @@ private fun deckHeading(
             /** Widest the folder part may be: the fixed share of the heading width, and half of it at large text. */
             val folderMaxWidth: Dp = maxWidth * if (lines > 1) LARGE_TEXT_FOLDER_FRACTION else FOLDER_MAX_WIDTH_FRACTION
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = headingHeight),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
                 if (folder.isNotEmpty()) {
                     deckHeadingPart(
                         text = folder,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                        style = style.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onRevealFolder,
                         clickLabel = "Show folder of playing track",
@@ -904,19 +907,19 @@ private fun deckHeading(
                         text = "/",
                         modifier = Modifier.padding(horizontal = HEADING_SEPARATOR_PADDING),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = style,
                         maxLines = 1,
                     )
                 }
                 deckHeadingPart(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = style,
                     color = Color.Unspecified,
                     // An idle deck has no title, so its part must not be an unlabeled button (M5).
                     onClick = if (title.isEmpty()) null else onRevealPlaying,
                     clickLabel = "Show playing track",
                     modifier = Modifier.weight(1f, fill = false),
-                    lines = titleLineBudget(LocalDensity.current.fontScale),
+                    lines = lines,
                     alignment = if (folder.isNotEmpty()) Alignment.CenterStart else Alignment.Center,
                     textAlign = if (folder.isNotEmpty()) TextAlign.Start else TextAlign.Center,
                 )
@@ -978,7 +981,6 @@ private fun deckHeadingPart(
             style = style,
             textAlign = textAlign,
             maxLines = lines,
-            minLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
     }
