@@ -1,241 +1,41 @@
 ---
 trigger: always_on
-description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part 1 of 2)."
+description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part 1 of 1)."
 ---
 
 Generated from `AGENTS.md` by file-enforcer.
 
-NQH:
-Never wait for a quiet host or clean checkout:
-other sessions load one and dirty the other.
-Design and measure for both as found,
-alternating arms with a same-binary control;
-report counts.
-
-NHR:
-High CPU load,
-memory pressure and swap,
-slow SSD or I/O,
-near-full disk or GPU memory and process or descriptor limits near exhaustion are normal.
-Possible causes,
-never excuses or reasons to wait.
-
-SLW:
-Slower under host pressure is our defect:
-measure,
-under that pressure,
-what we add over the baseline (native tool,
-last release);
-remove it,
-make it cheaper,
-or move it off the waiting path.
-
-SUF:
-A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise;
-report the measured cause,
-never host load.
-
-NHP:
-Normal here,
-never excuses:
-a process killed at any instruction,
-a closed terminal or broken pipe,
-slow fsync,
-unusual filesystems,
-DNS or mirror trouble.
-
-RBT:
-A reboot can make data on this machine's garbage SSD permanently unreadable:
-commit and push before any reboot,
-and never count on uncommitted files,
-scratch,
-or caches surviving one.
-
-MXA:
-Before starting a Pi run or subagent,
-count every agent going on the machine,
-all sessions;
-start none past the cap in `doc/handover/agents-at-once-on-this-machine.md`.
-
-FHU:
-Real jobs may use almost the whole host:
-size `CPUQuota` near `nproc` minus a few threads,
-`MemoryMax` near available memory;
-run independent jobs in parallel.
-Synthetic load stays banned.
-
-BOX:
-Third-party benchmarks run mount-free,
-inputs baked into the image.
-
-DCB:
-Never run or have agents run catastrophic commands (`sudo rm -rf /`,
-`mkfs`,
-`dd of=/dev/sda`,
-fork bombs),
-even as guardrail tests;
-test guardrails with moderately dangerous ones.
-
-FDL:
-`find` deletions:
-list matches with `-print`,
-then delete exactly those paths in a separate command;
-`-delete` implies `-depth`,
-which turns `-prune` into a no-op.
-
-RLW:
-Deletions as issued (`rm`,
-`rmdir`,
-`unlink`,
-`shred`,
-`find -delete`) never contain variables (`$HOME`,
-`${DIR}`):
-write every path literally;
-an empty variable widens what gets deleted.
-
-VKI:
-Synthetic key input:
-nested compositor or caller-independent broker only;
-never `ydotool` from an agent command (key-down can cancel the caller before key-up,
-wedging desktop input).
-
-### Essential commands
-
-CM1:
-Narrow package work:
-run that package's task,
-never reflexive repo-root `mise run test`.
-
-CM3:
-Package tasks run by `task-run`,
-root tasks by `mise run`;
-never `pnpm exec`,
-package scripts or raw tools (`tsc`).
-None fits:
-add one to `mise.toml` and `task.ts`;
-tests may run by `node <file>`.
-
-CM5:
-Find tasks in root + package `mise.toml`;
-run a package's as `task-run //package/<path>:<task>`,
-not `mise run --cd`.
-
-CM6:
-After editing TypeScript,
-run `task-run //package/<path>:lint:types`;
-nothing type-checks automatically.
-
-CM7:
-Install tools via `mise run chromapm:install` only (CI and containers use locked archive and sha256).
-Never compile locked tools we ship.
-chromapm may build third-party tools if no archive fits.
-
-## Before editing code
-
-### Match action scope to the request verb
-
-VRB:
-Decision verbs ("decide",
-"review",
-"audit",
-"investigate",
-"propose"...) want an answer + required docs,
-no fixes;
-action verbs ("fix",
-"implement",
-"update"...) authorize action.
-
-DRR:
-Recommendations,
-even delegated:
-brief evidence,
-ranking,
-risks;
-proposals in `doc/planning/`;
-only explicit acceptance (not review or sub-question answers) unlocks `doc/decision/` or dependent work.
-
-IWT:
-Deliberation requests ("review",
-"audit",
-"investigate"...):
-main worktree gets doc/report writes only;
-experiment in `git worktree add <path> HEAD`,
-removed after.
-
-AUT:
-Auto mode's "prefer action over planning" covers executing the requested action,
-never expanding scope or acting on adjacent undecided choices.
-
-YSC:
-An owner's yes covers only what the option's text stated.
-Whatever the option named by a label alone ("encrypted",
-"cached") is undecided:
-say how it works,
-then get a yes before building it.
-
-VR2:
-Request or answer with one clear reading:
-act.
-Readings differing in what to do:
-confirm first.
-Readings differing only in how far to go:
-do the narrower,
-propose the broader explicitly.
-
-ANN:
-Put changes where they belong immediately (other file,
-new file,
-gitignore entry);
-unsure:
-propose the concrete edit + location.
-
-EC4:
-Never implement features that can't achieve their intended effect;
-explain the limitation instead of writing non-functional code.
-
-### Cross-runtime and scripts
-
-XRT:
-Prefer cross-runtime patterns over Bun-specific APIs.
-
-HOM:
-Derive current-user paths from injected home or runtime homedir,
-never a hardcoded username or `/home`;
-environment-sensitive tests inject disposable homes.
-
 SCR:
-Never write bash/powershell scripts or `mise.<action>.ts` files;
-put task logic inline via `shell = "node --input-type=module-typescript -e"` or in a package bin.
+Never write bash or PowerShell scripts or `mise.<action>.ts` files.
+Put task logic in a package bin or inline with `shell = "node --input-type=module-typescript -e"`.
 
 NMJ:
 Write scripts as `.ts`,
-never `.mjs`:
-node runs TypeScript directly by stripping types,
-so `.mjs` has no advantage,
-and autofix runs have corrupted it.
+never `.mjs`.
 
 PIN:
-Pin tool versions only with a comment explaining why,
-never tools this repository publishes;
-test on current releases only:
-an older one's failures are no defect.
+Pin a tool version only with a comment saying why,
+and never a tool this repository publishes.
+Test on current releases only:
+a failure on an older one is no defect.
 
 SPG:
-Automation that spawns agent sessions needs explicit recursion guards (env var flag,
+Automation that spawns agent sessions needs an explicit recursion guard (environment variable flag,
 session type filter,
 transcript size check).
 
 CM2:
-`mise.toml` tasks:
-sequence with `run = ["a", "b"]`,
-never `;` or `:::` chaining;
-`shell = "node --input-type=module-typescript -e"` only for logic.
+In `mise.toml`,
+sequence tasks with `run = ["a", "b"]`.
+Use `shell = "node --input-type=module-typescript -e"` only for logic.
 
 WC2:
-Check `file-enforcer.config.jsonc` before adding or editing root files or package `Cargo.toml`.
-For managed files,
+Before adding or editing a root file or a package `Cargo.toml`,
+check [`file-enforcer.config.jsonc`](file-enforcer.config.jsonc).
+Managed files:
 edit the source,
-run `file-enforcer write` and commit the output as-is.
+run `file-enforcer write`,
+and commit the output as it is.
 
 ### Simplification
 
@@ -243,46 +43,48 @@ IMM:
 Prefer immutable patterns.
 
 UTL:
-Reuse existing repo utilities (e.g. `wait()` from `@monochromatic-dev/async-time-core`) before writing helpers.
+Reuse an existing repo utility,
+such as `wait()` from `@monochromatic-dev/async-time-core`,
+before writing a helper.
 
 LCR:
-Use a library already in the relevant catalog whenever it reduces total project-owned lines of code.
-Include integration code.
-Exclude comments and tests from both sides.
+Use a library already in the relevant catalog whenever that leaves fewer project-owned lines of code,
+counting integration code but not comments or tests on either side.
 
 XNC:
-Name extracted concepts by role and boundary behavior,
-revealing sentinel and fallback semantics;
-start simple,
+Name an extracted piece of code for its role and how it behaves at its edges,
+so special values and fallbacks show.
+Start simple;
 refactor only when needed.
 
 ITR:
-Linear input (strings,
-flat arrays):
-iterate;
-never recurse or rebuild accumulators (`acc + c`).
-Recurse only bounded structural walks;
-flatten spines with a work stack.
+Iterate over linear input,
+including strings and flat arrays.
+Never recurse over it or rebuild accumulators (`acc + c`).
+Bound recursive walks.
+Flatten chains of nested nodes with a work stack.
 
 MXL:
 Over max-lines (TS,
-Rust):
-split into sibling files/modules (constants,
+Rust),
+split into sibling files or modules (constants,
 types,
 helpers),
-re-exporting from `index.ts`;
-never strip docs/`//region` or reformat to fit.
+re-exporting TypeScript from `index.ts`.
+Never strip docs or `//region`,
+or reformat,
+to fit.
 
 ### File and folder layout
 
 MKY:
-Name every file and folder so someone who knows only `git commit` and `git push` understands it alone;
-long names are fine;
-jargon nothing can replace is explained in that file's top doc.
+Name every file and folder so that someone who knows only `git commit` and `git push` understands it alone.
+Long names are fine;
+explain unavoidable jargon in that file's top doc.
 
 VGW:
-Each file and folder name says what its contents do;
-a word that fits any code (`native`,
+A file or folder name says what its contents do.
+A word that fits any code (`native`,
 `core`,
 `helpers`) never stands alone:
 `helpers_for_git_push`,
@@ -290,53 +92,45 @@ not `helpers`.
 Package folders are exempt.
 
 LYD:
-Show who depends on whom in the tree:
-every source folder inside a crate holds a `uses/` folder of links to the folders its code uses.
+In a crate,
+give each source folder a `uses/` folder with links to the folders its code uses.
 
 LYL:
 Two source folders never use each other,
-and the package's lint fails when a folder's `uses/` folder of links and its code disagree.
+and the package's lint fails when a folder's `uses/` links and its code disagree.
 
 LYC:
-A crate lists the crates it uses in its `Cargo.toml` dependencies,
-never in a `uses/` folder;
-cargo refuses loops between crates.
+List the crates a crate uses in its `Cargo.toml` dependencies.
 
 LYF:
-Files inside one folder never use each other in a loop;
-the folder's top doc lists them in dependency order,
-and the package's lint fails any loop.
+Files inside one folder never use each other in a loop.
+The folder's top doc lists them in dependency order,
+and the package's lint fails on any loop.
 
 ### Concurrency
 
 NLK:
 Concurrency is lock-free first (atomic rename,
 `O_EXCL`,
-one owner per item);
-an unavoidable lock covers the smallest unit,
-never a whole repository,
+one owner per item).
+An unavoidable lock covers the smallest unit,
 with its reason written beside it.
 
 ### Linting
 
-LN1:
-Lint rules in apparent conflict:
-restructure (split,
-extract,
-rename);
+LN2:
+For each lint finding,
+name the rule's intent and write code that satisfies it and suits the codebase.
+If rules seem to conflict,
+restructure;
 never violate one or reformat to silence another.
 
-LN2:
-Each lint finding is a design signal:
-name the rule's intent,
-then write the best code shape satisfying it and the codebase.
-
 LN3:
-Before suppressing a lint rule:
-inspect linter source + linted value;
-try config/allow-list.
-Remaining suppression:
-justified disable comment plus `.md` doc citing both,
+Before suppressing a lint rule,
+inspect the linter source and linted value,
+and try config or an allow-list.
+Still needed:
+a justified disable comment and a `.md` citing both,
 proving config fails.
 
 LN6:
@@ -344,11 +138,11 @@ Suppressing a documented declaration:
 `/* oxlint-disable rule */`,
 TSDoc,
 declaration,
-`/* oxlint-enable rule */` on the very next line;
+then `/* oxlint-enable rule */` on the very next line;
 never `disable-next-line` between TSDoc and declaration.
 
 LN7:
-Never loosen lint rules without prior approval.
+Never loosen a lint rule without prior approval.
 
 ### Logging and diagnostics
 
@@ -357,58 +151,59 @@ Log entry points,
 branches,
 errors,
 and async lifecycle.
-Decision logs retain correlated inputs,
-clause/source references,
+To let a verdict be reconstructed,
+link it to its inputs,
+clause or source references,
 model scores,
-and fallback reasons sufficient to reconstruct a verdict.
+and fallback reasons.
 
 TLG:
 Production code logs only via tagged loggers from `@monochromatic-dev/logger-core`;
 raw `console` only for exact terminal output.
-Logs stay off protocol channels (hook stdout,
+Keep logs off protocol channels (hook stdout,
 RPC);
 use stderr.
 
 LG1:
-Tag loggers at every module + function boundary with `myFn.name`,
-re-wrapping with an added tag when passing to a sub-function;
-never embed tags in message strings.
+Tag loggers with `myFn.name` at module and function boundaries.
+When passing a logger to a sub-function,
+wrap it again with an added tag.
+Never put tags in message strings.
 
 LG2:
-Every `catch (error)` uses its binding:
-log the caught value (even expected) or rethrow.
+Every `catch (error)` logs the caught value,
+even an expected one,
+or rethrows it.
 
 DGT:
-User-facing diagnostics:
-name the affected input and calls plainly;
-explain uncertainty and every valid remediation path;
-no unexplained implementation terms;
-length is unconstrained.
+User-facing diagnostics name the affected input and calls plainly and explain uncertainty and every valid way to fix it,
+with no unexplained implementation terms,
+at any length.
 
 DNL:
-Diagnostic names and messages use neutral operation or evidence terms,
-never moral judgments of code,
+Describe operations or evidence neutrally in diagnostic names and messages.
+Never make moral judgments about code,
 types,
 or authors.
 
 ### Security
 
 BKU:
-Protections (guards,
-sandboxes,
-hooks,
-permissions):
-when keeping harm out would keep something useful out too,
-prefer to allow it;
-narrow the protection later.
+If a protection (guard,
+sandbox,
+hook,
+permission) blocks a useful action along with the harm it prevents,
+prefer allowing the useful action.
+Narrow the protection later.
 
 SYB:
-Text crossing syntax boundaries obeys destination grammar:
-encode at final interpolation.
-Never invent comment-string DSLs for relations the type system or AST can express or infer.
+When text crosses a syntax boundary (into a shell,
+HTML or a string literal),
+encode it for the destination at final interpolation.
+Never invent comment syntax for what types or the AST can express.
 
 STB:
-Tests for code emitting another syntax include adversarial boundary cases:
+Tests for code that emits another syntax cover hostile boundary cases:
 delimiters,
 escapes,
 quotes,
@@ -418,21 +213,19 @@ command separators,
 source-escaped variants.
 
 PRV:
-Before sharing media or data externally:
+Before sharing media or data outside,
 inspect every region in dense samples;
 mask status bars,
 notifications,
 paths,
 titles,
-accounts,
-identifiers;
-strip metadata + unintended audio.
+accounts and identifiers;
+strip metadata and unintended audio.
 
 ### User interfaces
 
 CXD:
-Any UI or state output:
-mark states and action prominence with two visible channels (color,
+Show each state and the relative prominence of actions in two visible ways (color,
 weight,
 icon,
 label,
@@ -442,64 +235,58 @@ never color or shape alone;
 preserve content space.
 
 HDM:
-Agent-authored HTML follows the viewer's system color scheme:
-build + verify light and dark;
-open it in current system mode.
+HTML you write follows the viewer's system color scheme:
+build and verify light and dark,
+and open it in the current system mode.
 
 ### TSDoc comments
 
 TSD:
-Non-async wrappers document via `{@inheritDoc originalFn}`.
+Document non-async wrappers with `{@inheritDoc originalFn}`.
 
 TD1:
-Comments inside template literals:
-`${ // comment \n '' }`,
-never target-language comments or moving the comment outside.
+Inside a template literal,
+comment with `${ // comment \n '' }`,
+never with a target-language comment or by moving the comment outside.
 
 TD2:
-TSDoc (`/** */`) only directly before declarations;
+Use TSDoc (`/** */`) only directly before declarations;
 `//` or `/* */` for statements,
 control flow,
 imports,
 returns.
 
 TD4:
-Comments go on their own line above code,
-never trailing it.
+Put a comment on its own line above the code.
 
 TD5:
 Escape `*/` as `*\/` inside TSDoc blocks.
 
 TD6:
-`@param`/`@returns`:
-no articles;
-explain why,
+`@param` and `@returns` use no articles and explain why,
 not what.
 
 TD7:
-Async function docs never mention Promise wrapping.
+Never mention Promise wrapping in async function docs.
 
 JCH:
-Never write `@mutates` for absent effects:
-move work to an ownership-known boundary,
+`@mutates` describes possible runtime effects.
+Never add it just to satisfy the linter.
+If the effect is absent,
+move work to where ownership is known,
 pass its primitive result,
-or improve the proof;
-contracts describe possible runtime effects,
-not analyzer gaps.
+or improve the proof.
 
 ### TypeScript
 
 #### Standards
 
 ST2:
-Mark logical sections with `//region`/`//endregion`,
-stating purpose + explanation.
+Mark logical sections with `//region` and `//endregion`,
+stating their purpose and explanation.
 
 ST3:
-Cross-package workspace imports use the package's `/ts` subpath (TypeScript source),
-never built output;
-rationale:
-`doc/decision/workspace-ts-source-imports.md`.
+Import across workspace packages by the package's [`/ts` subpath](doc/decision/workspace-ts-source-imports.md) (TypeScript source).
 
 ST5:
 Prefer named imports;
@@ -511,237 +298,224 @@ HTML,
 CSS,
 SQL):
 `import ... with { type: 'text' }`,
-not `readFile`;
-build tooling resolves them.
+not `readFile`.
 
 ST8:
-Declare functions before calling them in source order,
+Declare a function above the code that calls it,
 despite hoisting.
 
 ST9:
-Functions with 2+ parameters take one destructured object,
-except callbacks with externally dictated signatures.
+For two or more inputs,
+take one destructured object,
+except in callbacks whose signature is dictated from outside.
 
 TQ2:
-Export at declaration,
+Export at the declaration,
 not in a trailing `export { }`;
-never extend typed objects via `Object.assign`.
+never extend a typed object with `Object.assign`.
 
 TQ3:
-Throw + return early.
+Throw or return early.
 
 XPT:
-Exporting small helpers through the package API so built-artifact tests reach them is allowed.
+A small helper may be exported through the package API so built-artifact tests can reach it.
 
 #### Type system
 
 TY2:
-Write `Generator<T>`/`AsyncGenerator<T>` without unused or optional type arguments.
+Use `Generator<T>` and `AsyncGenerator<T>`;
+omit unused or optional type arguments.
 
 TY3:
-`as const` for literals;
-branded types for domain primitives.
+Use `as const` for literals and branded types for domain primitives.
 
 TY5:
-`const` generic parameters with meaningful constraint names.
+Use `const` generic parameters with meaningful constraint names.
 
 TY6:
 Avoid deeply nested conditional types.
 
 TY7:
-Runtime narrowing:
-type guards or assertion functions (`asserts value is T`).
+Narrow at run time with type guards or assertion functions (`asserts value is T`).
 
 TY8:
-`const` narrowing doesn't reach function declarations:
+When a function declaration uses an outer `const` narrowed by a null check,
 use a helper returning non-null,
-or a new explicitly typed `const` after the null check.
+or a new explicitly typed `const` after the check.
 
 TY9:
-Generator overload signatures omit `*`/`async *`;
+Generator overload signatures leave out `*` and `async *`;
 only the implementation has them.
 
 #### Variables and values
 
 VA5:
-`satisfies` checks types without widening;
+`satisfies` checks a type without widening the value;
 destructure dependent values in separate statements.
 
 #### Programming patterns
 
 PP1:
-`async`/`await` only:
-no promise chains or `new Promise` except a callback-API boundary bridge that resolves or rejects once.
+Use `async`/`await` only:
+no promise chains,
+and no `new Promise` except to bridge a callback API,
+resolving or rejecting once.
 
 PP2:
-Concurrent async work:
-`Promise.all`,
+Run concurrent async work with `Promise.all`,
 or `Promise.allSettled` when failures must not discard other results;
-cancel via `AbortController`.
+cancel with `AbortController`.
 
 PP4:
-Signal failure by throwing custom error classes,
-never error codes,
+Signal failure by throwing a custom error,
+never by returning an error code,
 null,
-or result types;
-document with `@throws`.
+or a result type;
+document it with `@throws`.
 
 PP5:
-Replace `!` with `nonNullishOrThrow` (`@monochromatic-dev/or-throw-core`);
-build multi-line error messages with `dedent` (`string-dedent`).
+Replace non-null `!` with `nonNullishOrThrow` from `@monochromatic-dev/or-throw-core`.
+Build multi-line error messages with `dedent` from `string-dedent`.
 
 PP6:
-Put error text in the thrown error,
-not a preceding `console.log`/`console.error`;
-set `process.exitCode` only for non-standard exit codes.
+Put the message in the thrown error,
+never in a `console.log` or `console.error` before it.
+Set `process.exitCode` only for non-standard exit codes.
 
 PP8:
 Throw on unreachable branches;
-never silently discard unexpected states.
+never silently discard an unexpected state.
 
 PPX:
-Class members default to `#private`.
+Make class members `#private` by default.
 
 #### Unbounded input
 
 RG2:
-Code consuming unbounded input
-(regex replacement included) makes one linear pass (O(n) time,
-O(1) stack),
-proven O(n) for unbounded input.
+Code consuming unbounded input (regex replacement included) makes one linear pass:
+O(1) stack,
+and time proven O(n).
 
 ### Third-party libraries
 
 TP1:
-Third-party APIs and CLIs:
-read the installed type definitions before calling;
-on an undefined-method error,
-fetch current docs immediately;
-test the simplest invocation first.
+Read installed type definitions before calling a third-party API or CLI.
+Test the simplest invocation first.
+On an undefined-method error,
+fetch current docs immediately.
 
 TPF:
 Facade packages:
-probe every exports-map subpath and confirm the runtime binding with `typeof`;
-the root export and type definitions alone never prove a binding exists.
+probe every exports-map subpath and confirm the runtime binding with `typeof`,
+never by the root export or type definitions alone.
 
 ### Dependency management
 
 DM1:
 Internal dependencies use `workspace:*`;
 external ones use `catalog:`,
-with versions in the `pnpm-workspace.yaml` catalog.
+with versions in the [`pnpm-workspace.yaml`](pnpm-workspace.yaml) catalog.
 
 LFW:
-Never hand-edit lockfiles:
-regenerate via the owning package manager or repo task,
-inspect the generated diff,
-report unrelated drift separately.
+Never hand-edit a lockfile:
+regenerate it with its package manager or repo task,
+inspect the diff,
+and report unrelated drift separately.
 
 RCI:
 Before proposing a new owner for a responsibility,
-inspect existing repo-owned generators and managers;
-extend one that already owns it.
+inspect the repo's own generators and managers,
+and extend one that already has it.
 A stopgap for a misbehaving tool is not an owner.
 
 FOT:
-Fix defects in their owning tool:
+Fix a defect in the tool that owns it,
+not in its output:
 failing test,
 source fix,
 rerun.
-Never hand-correct output.
-Label workarounds and record their limits and removal condition.
+Label a workaround and record its limits and when to remove it.
 
 BXD:
 Containers use the newest CachyOS `latest` image the host CPU runs,
 via `ARG CACHYOS_IMAGE`;
 Alpine on non-x86-64.
-Resolver,
-release-floor split:
-`doc/decision/container-base-distro.md`.
+Image choice and minimum release:
+[container base distro](doc/decision/container-base-distro.md).
 
 ### Adding new packages
 
 AP1:
-New packages go under `package/<category>/<name>`.
-
-AP2:
-New packages get a `mise.toml` with tasks mirroring sibling packages.
+New packages go under `package/<category>/<name>`,
+with a `mise.toml` whose tasks mirror sibling packages.
 
 AP4:
-CLI packages with `bin`:
-`#!/usr/bin/env node` as the first line,
-or Unix falls back to `/bin/sh` and hangs;
-`#!/usr/bin/env bun` only in documented Bun islands.
+Start CLI `bin` files with `#!/usr/bin/env node`.
+Use `#!/usr/bin/env bun` only in places documented as Bun-only.
 
 SGD:
-Dir segments singular;
-package name = `@monochromatic-dev/` + path under `package/`,
-`/` -> `-`.
-Rename dir + name + consumers together.
-Exemptions:
-`doc/planning/singular-dir-name-invariant.md`.
+Use singular folder names.
+A package is `@monochromatic-dev/` plus its path under `package/`,
+`/` as `-`.
+Rename both and consumers together.
+See the [exceptions](doc/planning/singular-dir-name-invariant.md).
 
 SBS:
 Sidecars (`.fuzz`,
 `.bench`,
-`.conformance`) sit beside their subject package as `<pkg>.<kind>`,
-never under a per-kind top-level dir;
-move dir,
-name,
-and consumers together.
+`.conformance`) sit beside their package as `<pkg>.<kind>`;
+move folder,
+name and consumers together.
 
 ## Before declaring work complete
 
 ### Who declares completion
 
 SGO:
-Docs and reports must name who did and checked each task,
-results and steps left.
+Docs and reports name who did and who checked each task,
+its results and steps left.
 For each revision,
 quote the owner's acceptance,
 rejection or requested edits,
-or say this report cites none.
+or say the report cites none.
 
 UQC:
-Close an issue only after verifying that users got the fix through the normal production channel and used it.
+Close an issue only after verifying that users got the fix through the normal production channel and used it;
+a one-off install is not enough.
 For distributed software,
 verify publication.
-A one-off install alone is insufficient.
 
 ### Package completeness
 
 RNQ:
-Rust packages use Rust tests through nextest,
-never TypeScript tests.
-Use nextest's default build and test concurrency unless the user specifies otherwise.
+Test Rust packages only with Rust tests through nextest.
+Keep nextest's default build and test concurrency unless the user asks for another.
 
 PKG:
-A package is complete only with `README.md`,
+A package is complete only with a `README.md`,
 zero lint errors,
-and passing tests covering every exported code path.
+and passing tests that cover every exported code path.
 
 TCV:
 Tests cover every implementation branch (sync/async,
 string/object,
 direct/delegated),
-not just the happy path;
-passing tests show completeness only after comparing test names against branches.
+not just the happy path.
+Passing tests show completeness only once test names are compared with branches.
 
 TRV:
-A green test run counts only when its output contains the expected suite and test names;
-an unawaited lazy suite exits 0 while running nothing.
+A green test run counts only when its output contains the expected suite and test names.
 
 MGN:
 Tests,
 code and docs never use magic numbers,
-magic lists or ordinal labels;
+magic lists or numbers as labels;
 derive values from the named constant,
 the input,
-or the relation under test,
-so a legitimate change breaks nothing.
+or the relation under test.
 
 MGH:
-Hex and base64 strings (commit hashes,
+Hex and base64 strings (hashes,
 ids,
 digests) are magic numbers too:
 living docs name what finds one (a ref,
@@ -750,16 +524,16 @@ never the string;
 records of a past moment may quote one.
 
 LQM:
-Shipped resource limits (unit caps,
-timeouts,
-size bounds) cite a workload measurement or owner decision beside the value;
+A shipped resource limit (unit cap,
+timeout,
+size bound) cites a workload measurement or owner decision beside the value;
 agent-command cgroup rules never size shipped code.
 
 OLR:
-A limit someone else owns (a model's context window,
+A limit someone else owns (a context window,
 a provider's quota,
-a tool's maximum) is read from its owner at build or run time
-or learned from its refusal;
+a tool's maximum) is read from its owner at build or run time,
+or learned from its refusal,
 never typed as a number.
 
 GFP:
@@ -767,88 +541,81 @@ A guard test proves nothing until shown to fail:
 commit it,
 remove the guard,
 rebuild,
-run,
-restore;
-restoring discards uncommitted work on that file.
+and run.
+Then restore only the guard,
+keeping other uncommitted edits in that file.
 
 CXL:
-Plugin and process cleanup must not emit bare shutdown errors (e.g. `context canceled`):
-capture stderr in lifecycle tests and fix hook ordering;
+Plugin and process cleanup never emits a bare shutdown error (e.g.
+`context canceled`):
+capture stderr in lifecycle tests and fix the hook order;
 never filter the noise.
 
 ### Verify at the user boundary
 
 VUB:
-After build,
-deployment,
-or install,
-verify the consumer with configured extensions,
-skills,
-tool catalogs,
-and the reported interaction's preceding turns;
-compilation alone is insufficient.
+After a build,
+deployment or install,
+test what the user runs,
+with its configured extensions,
+skills and tool catalogs,
+replaying the turns before the reported problem;
+compiling is not enough.
 
 VB1:
 Servers:
 check responses,
 not startup.
 CLIs:
-run the real command,
-check output.
-Hooks/plugins:
-trigger via the host app.
+run the real command and check its output.
+Hooks and plugins:
+trigger them through the host app.
 Libraries:
-import and call from a consumer.
+import and call them from a consumer.
 
 VB5:
-Web pages/HTML artifacts:
-load in `agent-browser`,
+Load web pages and HTML artifacts in `agent-browser`:
 confirm no console errors,
-exercise every interactive element,
-read rendered state via `agent-browser eval`;
-drive each rewritten JS path.
+exercise every interactive element and rewritten JS path,
+and read rendered state with `agent-browser eval`.
 
 VB7:
-Markdown ships only after a rendered check (live page or renderer output);
-lint misses CommonMark emphasis edge cases.
+Markdown ships only after a rendered check (live page or renderer output).
 
 SCF:
-Verify the window and settled state.
-For visual bugs,
-reproduce the interaction and check every reported feature in before and after renders at matching scale.
-Layout bounds alone are insufficient.
+Verify the window and its settled state.
+For a visual bug,
+reproduce the interaction and check every reported feature in before and after renders at matching scale;
+layout bounds alone are not enough.
 
 ABR:
-End browser verification with `agent-browser close`:
-open pages keep animating,
-and WebAudio unlocked by scripted clicks plays on system speakers.
+End browser verification with `agent-browser close`.
 
 URF:
-A user-provided resource (keys,
+Use a resource the user provides (keys,
 a provider,
-a machine) is used first:
+a machine) first:
 verify it,
 then move the work it can carry onto it,
-before other work;
-scope growth or a design question never defers this.
+before other work.
+Scope growth or a design question never defers this.
 
 ### Verify on a throwaway, not against real state
 
 THR:
-State-mutating verification uses disposable fixtures,
-including temporary `HOME` and browser profiles,
-never real/shared state,
-even when idempotent;
-guard tests need allowed and rejected fixtures.
+For state-changing checks,
+use disposable fixtures,
+temporary `HOME` and browser profiles included,
+never real or shared state,
+even if idempotent.
+Test guards with allowed and rejected fixtures.
 
 TAE:
-Before prescribing tool/API behavior in prompts,
-docs,
-configs,
-CI scripts
-or test fixtures,
-take it from a real invocation
-or the producer's source,
+Before writing a tool's or API's behavior into a prompt,
+doc,
+config,
+CI script or test fixture,
+take it from a real invocation or the producer's source,
 never from how it should work.
 
 ## When committing or documenting
@@ -859,76 +626,68 @@ never from how it should work.
 
 WR2:
 Prose never uses em-dashes,
-en-dashes,
-or ASCII substitutes for them:
-use paired commas/parentheses,
+en-dashes or ASCII substitutes:
+use paired commas,
+parentheses,
 colon,
-semicolon,
-or period;
-"to" for ranges.
+semicolon or period,
+and "to" for ranges.
 Hyphenated compounds and CLI `--flags` are fine.
 
 WR3:
-Emphasis:
-**bold** inline only;
-never italics or ALL CAPS.
+For emphasis use only **bold**,
+inline.
 
 WR4:
-Numerals only where the exact value is the claim
-or the reader acts on it
-(versions,
+Write a numeral only where the exact value is the claim or the reader acts on it (versions,
 IDs,
 a measured result being compared);
-otherwise count-neutral words;
-never list lengths.
+otherwise use words that give no count.
+Never state list lengths.
 
 WHN:
 Label an iteration,
-section or record by what it covers plus a second-precise ISO 8601 timestamp with offset
-(`git log --format=%cI` for a commit),
-never a round number or a bare date.
+section or record by what it covers plus an ISO 8601 timestamp to the second with offset (`git log --format=%cI` for a commit).
 
 WR5:
-Never point by relative position ("above",
+In prose,
+TSDoc and comments,
+never point by relative position ("above",
 "below",
 "earlier");
 name the tag,
 heading,
 path,
-or symbol,
-in prose,
-TSDoc,
-and comments.
+or symbol.
 
 WR6:
 A moved identifier (URL,
 host,
 path,
-name) in a historical record keeps its original text
-plus an in-place note giving the current value and the move date;
-never leave it pointing nowhere.
+name) in a historical record keeps its original text,
+with a note in place giving the current value and the move date.
 
 #### Markdown syntax
 
 MD1:
 Break lines at semantic boundaries,
-under 120 chars,
-so text reads without editor wrapping.
+under 120 chars.
 
 GLB:
 GitHub issue,
-pull-request and comment text turns each newline into a line break:
+pull-request and comment text:
 post every paragraph on one line;
 semantic line breaks stay in repository files.
 
 MD2:
-`-` for unordered lists;
-pad numbered markers so digits,
-dot and spaces fill four columns,
-as `1.` then two spaces and `10.` then one.
+Use `-` for unordered lists.
+Pad numbered markers so digits,
+dot and spaces fill four columns:
+two spaces after `1.`,
+one after `10.`.
 
 MD3:
-Fenced code blocks with language tags and file-path comments.
+Give fenced code blocks a language tag and a file-path comment.
 
 MD4:
 Link the subject directly.
@@ -939,103 +698,216 @@ No tables (pipe or HTML);
 use headings or lists.
 
 MD6:
-Headings:
-ATX,
+Headings are ATX (`#`),
 sentence case,
-max 4 levels,
-blank line before.
-Standalone titles and labeled points become headings plus prose,
-never bold lines or bold-label bullets.
+at most 4 levels,
+after a blank line.
+Standalone titles and labeled points become headings with prose.
 
 MD8:
-Hard wraps fall only between whole inline spans;
+Hard wraps fall only between whole inline spans:
 keep code spans,
 emphasis,
-and link syntax on one line,
-or the closing delimiter renders literally.
+and link syntax on one line.
 
 WRP:
-Backtick file names,
+In Markdown prose,
+backtick file names,
 identifiers,
 commands,
-and code tokens in Markdown prose.
+and code tokens.
 
 ### Doc placement
 
 DPL:
-Repo-wide docs live in `doc/`;
-community-health files go in `.github/`;
-root docs are only `README.md`,
+Repo-wide docs live in `doc/`,
+community-health files in `.github/`,
+package docs beside code.
+Root docs are only `README.md`,
 `SECURITY.md`,
 `AGENTS.md`,
 `CLAUDE.md`,
 `LICENSE`,
 `LICENSES/`.
-Package docs stay beside code.
 
 PLK:
-A rule or fact about one package goes in that package's docs,
-never `AGENTS.md` or a repo-wide doc.
+A rule or fact about one package goes in that package's docs.
 
 HZH:
-A read hotspot is anything read often,
-whatever and wherever it is:
-it says only what holds now.
+Anything read often,
+whatever and wherever it is,
+says only what holds now.
 History (who decided,
 when,
 what went wrong) goes where someone asks why,
-such as `doc/decision/`.
+such as [`doc/decision/`](doc/decision/).
 
 DL1:
-Repo-wide doc paths:
-`doc/<family>/<kebab-topic>.md`;
-a family index,
-if any,
-is `doc/<family>/README.md`.
+Repo-wide docs:
+`doc/<family>/<kebab-topic>.md`,
+runbooks in [`doc/runbook/`](doc/runbook/),
+handovers in [`doc/handover/`](doc/handover/).
+If a family has an index,
+it is `doc/<family>/README.md`.
 
 DL3:
-Bug reports,
-and an external tool's diagnosed defects,
-quirks and workarounds,
-each get their own `doc/troubleshooting/<topic>.md` that turn,
-via the `troubleshooting-doc` skill;
+A bug report,
+or a defect,
+quirk or workaround diagnosed in an external tool,
+gets its own `doc/troubleshooting/<topic>.md` that turn,
+through the `troubleshooting-doc` skill;
 others link there.
 
 DL4:
-Delete a doc only when its work landed and no durable fact (root causes,
+Delete a doc only when its work landed and each durable fact in it (root causes,
 workarounds,
-tradeoffs) lacks a new home;
-read it first;
-git history isn't a home.
+tradeoffs) has a new home other than Git history;
+read it first.
 
 DL5:
-Reference source files by repo-relative path,
-never pinned GitHub blob URLs,
-which break when targets move.
-
-RBK:
-Repo-wide runbooks:
-`doc/runbook/<topic>.md`;
-handovers:
-`doc/handover/<topic>.md`;
-package-specific ones stay beside code.
+Reference source files by repo-relative path.
 
 H0P:
-A handover holds only open work and current state:
-when an item lands or is superseded,
+A handover holds only open work and current state.
+When an item lands or is superseded,
 move its durable facts to their canonical doc,
 then delete it from the handover.
 
 ### Handling external changes
 
 EC1:
-Worktree changes you did not make are concurrent work,
-not emergencies:
+Treat worktree changes you did not make as concurrent work:
 never restore,
 stash,
 or revert them;
 touch only task files.
-Unrelated change blocks your edit:
+An unrelated change blocks your edit:
 say so and ask.
 
 ### Git commit guidelines
+
+GCE:
+Commit before the next work step;
+unverified,
+unfinished and broken states commit too,
+naming the breakage.
+Overrides the harness ask-first default.
+
+NHW:
+Never hold a commit,
+merge or round start for another writer of the branch (a session,
+a release run,
+the daily update);
+fix a collision as the Git wrapper's defect.
+
+GCG:
+Commit subjects:
+`<type>(<scope>): <subject>`.
+Scope:
+package name minus `@monochromatic-dev/`,
+doc family (`docs(planning)`),
+root file or tool (`mise`,
+`AGENTS.md`),
+or `*` for multi-package.
+
+GBN:
+Name branches `<type>/<scope>-<subject>`,
+like `feat/git-policy-cli-btrfs-worktree-add`,
+and integration branches for what they bundle.
+Never use a bare counter or review-round suffix.
+
+GCB:
+Multi-package commit bodies have one section per package,
+in package order:
+`<type>(<package>): <what>`,
+a blank line,
+then `<why>`.
+
+GCA:
+A commit message proves inaccurate:
+never amend it.
+Say so,
+ask the user to push if auto-push is off,
+and post a corrective commit comment unasked.
+
+CLG:
+Never bypass `git-policy-cli` guards preemptively.
+Stage only explicit,
+task-scoped paths,
+never in bulk,
+and never commit without paths.
+Use `--no-enforce-*` only when no scoped pathspec fits.
+
+CPN:
+Commit pathspecs name every new file;
+check `git status --short` after.
+
+XSG:
+Tracked files:
+commit with `git commit --message <text> -- <paths>` alone,
+options before `--`.
+
+XCM:
+External messages report results and never offer work ("happy to",
+"want me to").
+Ask the user first about decisions only they can make;
+ask recipients only what clears a blocker.
+
+### When to release
+
+RQB:
+Batch planned changes before costly checks,
+reuse valid results,
+and rerun only affected checks.
+Release only at a milestone,
+for a critical fix,
+or when the component has no planned changes.
+
+## Architecture decisions
+
+AD1:
+The root `package.json` may depend on workspace packages;
+root configs import them by package name.
+
+AD2:
+A config that needs logic (`if`,
+`map`,
+`await`) becomes TypeScript instead of data.
+
+AD3:
+Run async work directly;
+never describe operations as data for another part of the program to interpret and run.
+
+AD4:
+Prefer nested calls (`b(a())`) to method chaining;
+split more than two nested calls across lines,
+never stacking `)))`.
+
+OCG:
+Never infer how often a CLI option may occur from output count.
+Sketch exact arguments before asserting it repeats,
+takes a delimited list,
+or takes several values after one flag.
+
+OWK:
+When designing,
+briefing or merging,
+keep shared behavior in the component the user named or approved (none:
+ask).
+No other component detects,
+decides,
+or adapts it.
+
+## Agent skills
+
+SK1:
+"Resolve issue N" authorizes a fix and commit.
+Use `Refs #N` in commits and pull requests.
+See [issue tracker](doc/agent/issue-tracker.md).
+
+SK2:
+Use the canonical roles and default label strings in [triage labels](doc/agent/triage-labels.md).
+
+SK3:
+Keep no [domain context files](doc/agent/domain.md);
+read the current code on every probe.

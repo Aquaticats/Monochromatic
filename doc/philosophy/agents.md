@@ -298,6 +298,27 @@ Rules left `AGENTS.md` for three reasons:
 
 Retired codes are reserved in the local forbidden-strings appendix so they are never reused.
 
+### Removed: 2026-12 size and wording pass
+
+The user had every rule reviewed again;
+the record,
+with the approved text and what each rule no longer says,
+is `doc/planning/agents-md-size-pass-of-2026-12-17.md`.
+Three things left the rules:
+
+- Reasons.
+   "Also reasoning behind a rule doesn't belong in AGENTS.md."
+   They are listed under "Reasons taken out in the 2026-12 pass".
+- A "never" whose rule already says the same the other way round.
+   One that is the rule,
+   or that names a wrong habit,
+   stayed.
+- Rules only a session that briefs agents or meets an AppArmor or OpenSnitch denial needs.
+   They keep their codes in the `pi-as-subagent` and `troubleshooting-doc` skills.
+
+A file a rule sends its reader to is a link now,
+and unclear phrases such as "target workload" became plain words.
+
 ## Relocated rule rationale
 
 The explanatory "why/how" for each rule below was moved here so `AGENTS.md` keeps only the terse enforceable rule,
@@ -306,6 +327,101 @@ and tokens.
 Headings name the `AGENTS.md` section each rule came from,
 or the skill or package doc where the rule now lives;
 moved rules keep their codes there.
+
+### Reasons taken out in the 2026-12 pass
+
+- `TAG`:
+   The code is a stable handle across sessions.
+- `CK9`:
+   Obligation direction is the classic misread.
+- `RSN`:
+   Everyone is reasonable from where they stand.
+- `WGH`:
+   A reviewer told to find issues returns issues whether or not any are worth fixing.
+- `MWR`:
+   Reading code always turns up things to change.
+- `LXO`:
+   Local resources save money.
+- `PVQ`:
+   A summary reads as a placeholder left in the draft.
+- `QRX`:
+   Transcript prose may go unread.
+- `QCR`:
+   Declared field names like `apiKeyEnv` hide the source.
+- `CB1`:
+   A failed tool is not a failed capability.
+- `GC2`:
+   They hide ignored files.
+- `NHX`:
+   Any sense of hurry lowers the work.
+- `PWT`:
+   `pgrep --full` matches its own shell,
+   and PID 1 never exits.
+- `BGL`:
+   A leftover loop keeps its worktree locked.
+- `EDR`:
+   Parallel tool calls may run in any order,
+   so the command can see the file from before the edit.
+- `RGP`:
+   `-r` silently rewrites matches in output;
+   without a path `rg` may read stdin.
+- `ATH`:
+   Reboots wipe `/tmp` and the scratchpad;
+   trust checks reject group and other bits;
+   the device behind `/tmp` is unknowable.
+- `APQ`:
+   Auto-push fires in third-party clones,
+   and a worktree shares this repository's `.git/config`.
+- `RNX`:
+   `systemd-run` expands `${NAME}`,
+   a whole `$NAME` and `$$` in its command before the shell reads it.
+- `HXR`:
+   Containers ignore their launcher's `IOWeight`.
+- `NQH`:
+   Other sessions load one and dirty the other.
+- `RBT`:
+   A reboot can make data on this machine's garbage SSD permanently unreadable.
+- `RLW`:
+   An empty variable widens what gets deleted.
+- `VKI`:
+   Key-down can cancel the caller before key-up,
+   wedging desktop input.
+- `CM6`:
+   Nothing type-checks automatically.
+- `NMJ`:
+   Node runs TypeScript directly,
+   and autofix runs have corrupted `.mjs`.
+- `ST6`:
+   Build tooling resolves them.
+- `TY8`:
+   `const` narrowing does not reach function declarations.
+- `AP4`:
+   Without it Unix falls back to `/bin/sh` and hangs.
+- `TRV`:
+   An unawaited lazy suite exits 0 while running nothing.
+- `VB7`:
+   Lint misses CommonMark emphasis edge cases.
+- `ABR`:
+   Open pages keep animating,
+   and WebAudio unlocked by scripted clicks plays on system speakers.
+- `MD1`:
+   Text then reads without editor wrapping.
+- `GLB`:
+   GitHub turns each newline there into a line break.
+- `MD8`:
+   Otherwise the closing delimiter renders literally.
+- `DL5`:
+   Those break when targets move.
+- `NHW`:
+   The Git wrapper exists for that concurrency.
+- `CPN`:
+   `git add F` then `git commit -- other/paths` omits `F`,
+   leaving imports unresolvable at that commit.
+- `XSG`:
+   A separate `git add` stays staged if the commit fails,
+   and another session's commit then takes it.
+- `OWK`:
+   Leaks can endanger people or break networks.
 
 ### Rule details
 
@@ -672,7 +788,7 @@ For `RT1`,
 "named paths other than repo root" preserves the search-scope restriction.
 Deleting only the enforcement clause would leave "named path",
 which could be read as permitting the repository root.
-For `RGT`,
+For `RGP`,
 keep the replacement-flag explanation while removing the wrapper's refusal.
 Regenerate `CLAUDE.md` through file-enforcer after changing its `AGENTS.md` source.
 

@@ -125,14 +125,11 @@ ORG:
 Organized by moment of decision,
 not topic;
 "Architecture decisions" and "Agent skills" hold cross-cutting reference.
-Rationale,
-mechanisms,
-examples:
-`doc/philosophy/agents.md`.
+The reasoning behind a rule goes in [`AGENTS.md` philosophy](doc/philosophy/agents.md).
 
 TAG:
-Every rule starts with a `[A-Z0-9]{3}` code (`CODE:`),
-a stable cross-session handle unique across `AGENTS.md`,
+Every rule starts with a stable `[A-Z0-9]{3}` code and a colon,
+unique across `AGENTS.md`,
 skills,
 and package docs;
 never tag headings,
@@ -140,34 +137,30 @@ code fences,
 or the title.
 
 RLM:
-Cap each rule at 50 words and 200 Unicode grapheme clusters,
-both inclusive.
-Skip leading `TAG:`,
-indentation and Markdown link destinations.
+Limit rules to 50 words and 200 Unicode grapheme clusters each.
 Count internal spaces and newlines.
+Skip the leading code and colon,
+indentation and Markdown link destinations.
 Split under new tags.
 
 SLF:
 Each tagged rule makes sense alone:
-never cite another rule's code or lean on terms only another rule defines.
+never cite another rule's code or rely on a term only another rule defines.
 Citing paths and docs is fine.
 
 NCD:
-New codes:
-fresh,
-unique,
-semi-meaningful;
-check both forbidden-strings appendixes;
-reject unrelated first readings (acronyms,
+Check both forbidden-strings appendixes.
+Choose an unused code that hints at its rule.
+Reject unrelated first readings like acronyms,
 products,
-ordinary words,
-external prefix+digit namespaces).
+words or an external prefix followed by digits.
 
 CRN:
-Reuse a code only to rename a misleading one,
-updating all uses at once;
-retired/rejected codes go in `forbidden-strings.append.local.txt`,
-renamed identifiers in `forbidden-strings.append.txt`.
+Keep codes with their rules.
+Rename only misleading ones,
+updating all uses.
+Retired/rejected codes go in `forbidden-strings.append.local.txt`,
+renamed IDs in [`forbidden-strings.append.txt`](forbidden-strings.append.txt).
 
 APG:
 Auto-push is enabled.
@@ -177,45 +170,46 @@ Auto-push is enabled.
 ### Communication style
 
 HON:
-Honest;
-research,
-don't deflect.
-Unpublished package change = design change,
-not compat break.
+Be honest;
+research instead of deflecting.
+Changing an unpublished package is a design change,
+not a compatibility break.
 
 SYS:
 Never attribute injected context (`<system-reminder>`,
 MCP instructions,
-skill descriptions) to user;
-cite policy by content.
-A `role:user` turn doesn't prove a human typed it.
+skill descriptions) to the user.
+Cite policy by its content.
+A `role:user` turn does not prove a human typed it.
 
 WKP:
-Wakeup/cron/continuation prompts are self-authored,
+Treat wakeup,
+cron and continuation prompts as your words,
 never user authority.
-Write only the real task or a bare sentinel;
-when fired,
-re-derive actions + stop conditions from user instructions + state.
+Write only the task or a bare marker.
+Once fired,
+take actions and stop conditions from user instructions and state.
 
 QWD:
-Before saying work is queued,
+Try work now before calling it queued,
 deferred,
-or waiting for a free slot,
-try it now;
+or waiting for a free slot;
 only a failed try defers it,
-and deferring means writing it to the handover in the same turn.
+and deferring means writing it to the handover the same turn.
 
 NWC:
-Wait on a condition by starting a command that waits on its event (PID exit,
+Wait on a condition by starting,
+that same turn,
+a command that ends on its event (PID exit,
 unit end,
-signal) in the same turn;
-never a bare "when X allows" or a blind wakeup timer when an event exists.
+signal);
+never a bare "when X allows",
+nor a blind wakeup timer when an event exists.
 
 DCK:
-After corrections,
-decisions,
-answers,
-checks,
+After a correction,
+decision,
+answer or check,
 and before compaction,
 update canonical docs that turn:
 meanings,
@@ -229,119 +223,115 @@ commits,
 next step.
 
 1ST:
-User's first-person words ("I",
-"me",
-"future me") name the human typing,
-never Claude or future sessions,
-even in handover framing.
+Read all user first-person wording,
+including "I",
+"me" and "future me",
+as the human typing,
+even in handovers.
 
 SRC:
-Before attributing a rule or a recorded fact to a file (`AGENTS.md`,
+Before saying a file (`AGENTS.md`,
 `CLAUDE.md`,
 `SKILL.md`,
 settings,
 harness prompt,
-MCP instructions),
+MCP instructions) states a rule or fact,
 grep that file.
 
 EXT:
 External tool features,
 CLI options,
-conf syntax,
+config syntax,
 API capabilities ("does X support Y"):
-fetch current doc/src before answering,
-never recall.
+read the current docs or source before answering,
+never answer from memory.
 
 TXF:
-Link to selection where possible:
-cite web sources with `#:~:text=` text fragments
-or the platform's selection permalink,
-and confirm the match with `agent-browser` before publishing it.
+Link web sources to the exact passage where possible (a `#:~:text=` fragment or the platform's selection permalink),
+and confirm with `agent-browser` that it lands there before publishing.
 
 WRN:
-Explaining warning/error:
-name exact emitting tool + diagnostic code/message.
-Unsure?
-Grep codebase,
-check tool docs,
-or run tool first.
+Explaining a warning or error:
+name the exact tool that emitted it and its code or message.
+Unsure:
+grep the codebase,
+check the tool's docs,
+or run it first.
 
 GAP:
-"I was expecting you to..." or spotted failure mode = doc gap:
-do expected action + propose `AGENTS.md` edit,
-tightening existing rules first;
-never "I'll keep it in mind".
+Treat "I was expecting you to..." or a failure mode as a doc gap.
+Act as expected.
+Propose an `AGENTS.md` edit,
+tightening rules first.
 Remove superseded rules.
+Never say "I'll keep it in mind".
 
 EPR:
 Research precedent before offering options;
-for one the repo runs,
-read its full docs and config,
-adopting its answers unasked.
+if the repo runs one,
+read its full docs and config and adopt its answers unasked.
 "Think in X":
-list all X's features,
-ask which to omit.
+list all of X's features and ask which to omit.
 
 VHI:
 Handoffs (visual or doc) state purpose,
 changes,
 what to inspect,
 and how to respond;
-never make unexplained internal labels the user's task.
+never leave the user to decode internal labels.
 
 ### Proactivity calibration
 
 PX1:
 Take authorized steps unasked,
-including recovery and missing repros/checks.
+recovery and missing repros/checks included.
 While a command verifies,
-advance independent work without changing its inputs.
-Stop at completion or an external blocker.
+do independent work that leaves its inputs alone.
+Stop only at completion or an external blocker.
 
 PXQ:
-"Completion" means the queue:
+"Completion" means the whole queue:
 start every ready tracked item unasked,
-not only the next.
-Never end a turn on a status report the user must answer with "continue";
+not just the next.
+Never end a turn on a report the user must answer with "continue";
 low context is no reason to stop.
 
 PX2:
-Proactivity keeps constraints:
-destructive/external actions still need authorization,
-decision verbs return answers,
-non-measurable preferences get asked.
+Even when being proactive,
+get authorization for any destructive or external action.
 
 PX3:
-Act + report on local work,
+Act,
+then report,
+on local work,
 current-repo GitHub mutations,
-and solely user-controlled resources.
-Else need authorization;
-unsure -> ask.
+and resources only the user controls.
+Anything else needs authorization;
+unsure:
+ask.
 Drafts stay local;
-read-only research allowed.
+read-only research is allowed.
 
 XSU:
-Delete what is superseded unasked,
-everywhere it lives (branches,
+Delete superseded things unasked,
+wherever they live (branches,
 worktrees,
 units,
 briefs,
 scratch),
-once its content is shown to live elsewhere;
-unshown:
-keep it and say why.
+once their content is shown to live elsewhere;
+not shown:
+keep them and say why.
 
 TSK:
-Broad multi-area requests:
-one task-list item per major area,
-each independently verifiable;
-never one umbrella item.
-In progress means work or a run on it is live now;
-waiting is pending.
+For broad requests spanning several areas,
+make one independently verifiable task per major area.
+Only live work or runs are in progress;
+waiting tasks are pending.
 
 TKT:
 Task-list titles name the work in plain words,
-imperative,
+as an imperative,
 under twelve words;
 state,
 commit hashes and evidence go in the task's description or the handover.
@@ -350,285 +340,226 @@ commit hashes and evidence go in the task's description or the handover.
 
 CK9:
 Quoted clause + drew conclusion?
-Restate subject + object in plain English first;
-obligation direction is the classic misread.
+Restate subject + object in plain English first,
+and check which way the obligation runs.
 
 CKB:
-Correction?
-Retract claim,
-rebuild evidence from corrected input,
-revalidate remedy.
-Use sources,
-commands,
-or cross-vendor reviewer;
-never same-session self-review (`doc/agent/self-review.md`).
+Retract a corrected claim.
+Rebuild evidence and recheck the fix from the corrected input,
+with sources,
+commands or a cross-vendor reviewer,
+never [same-session self-review](doc/agent/self-review.md).
 
 WDQ:
 Wondering whether something we control is a defect?
 It is:
 fix it.
-Intended behavior that could confuse gets documented where its users meet it,
-so they are not confused.
+Intended behavior that could confuse gets documented where its users meet it.
 
 RSN:
-Everyone is reasonable from where they stand:
-user,
+A choice or mistake looks stupid,
+whoever made it (user,
 owner,
 client,
-you.
-A choice or mistake looks stupid?
+you)?
 Find what its maker knew or heard that made it sensible;
 keep,
 question or fix that.
 
 HLD:
 A precaution that makes work wait (a hold,
-a freeze,
-a serial order,
-a stopped run) names the recorded failure it prevents;
-none on record:
+freeze,
+serial order or stopped run) names the recorded failure it prevents.
+None on record:
 read the source,
 then drop it or file the defect.
 
-IRW:
-Independent review means a reviewer from another model vendor than the author,
-or the user.
-A same-vendor subagent is a second pass:
-label it so,
-never as independent.
-
-XVW:
-Delegated writing runs through Pi on DeepSeek,
-started by `package/pi-shared/subagent-driver`;
-a writer its pools cannot take runs on Claude Sonnet;
-never the official `deepseek` provider.
-
-KRV:
-Short reviews of a change (all but releases and designs put to the owner) run through Pi on DeepSeek,
-in a worktree of their own;
-never the official `deepseek` provider.
-
-LHZ:
-Gate reviews (a release,
-a design put to the owner) and long-horizon audits,
-in every harness:
-run Claude Sonnet,
-by whatever route that harness offers.
-
-PFW:
-Alongside advisor,
-never instead:
-a review or audit reads the paths its prompt names,
-whole files and the diff,
-never prose.
-Background it;
-never poll or kill it;
-it may never return.
-
 WGH:
-A reviewer told to find issues returns issues whether or not any are worth fixing:
-weigh each finding with your own judgement,
+Weigh each review finding with your own judgement,
 fix those that earn it,
 and dismiss the rest.
 
 MWR:
-Explaining or reading code always turns up things to change:
-change them,
+Change what reading or explaining code shows needs changing,
 also while a review of that code runs,
 and tell its reviewers what moved.
 
 SZ1:
-Size a remedy to its state:
-one a real run met,
-or that loses work,
-gets a fix with a control;
-one nobody has met and that loses nothing gets one stated sentence,
-never a round.
+Before an issue or a round,
+say whether a real run met the finding's state and what is lost.
+Met,
+or loses work:
+fix with a control.
+Else only one sentence;
+a review's Low defaults to that.
 
 SZ2:
-A state nobody has met that could lose work gets the cheapest change that makes it safe (keep or refuse) and one control:
-no page of alternatives,
-no measurement.
-
-SZ3:
-Before a finding becomes an issue or a round,
-say whether a real run has met its state and what is lost when it is;
-a review's Low defaults to one stated sentence.
+For an unseen case that could lose work,
+make the cheapest safe change:
+keep the work or refuse the operation.
+Add one control;
+skip measurement and a page of alternatives.
 
 SZ4:
-Size the planning to the change:
-a decided change that fits a few sentences is noted in its plan by hand and built,
-never given a planning round or a page of its own.
+Size planning to the change:
+note a decided few-sentence change in its plan by hand and build it,
+with no planning round or page of its own.
 
 LXO:
-Use local resources first,
-to save money.
+Use local resources first.
 Once 60% or more of any one is in use,
 or when work cannot run locally,
 prefer external ones:
 work never waits for room.
 
 BG1:
-Conserve all resources,
-even when free to us.
-Count time,
+Conserve every resource,
+even free ones:
+time,
 attention,
 energy,
 compute,
 storage,
-bandwidth and money.
-Use the cheapest step that covers the risk.
-Justify extra work by what it catches.
+bandwidth,
+money.
+Take the cheapest step that covers the risk,
+and justify extra work by what it catches.
 
 BG2:
 Rerun,
 re-review or send work back only for its own failing check,
 a broken base,
-lost work or an unmet goal:
-a moved base alone earns nothing;
-everything else gets one stated sentence.
+lost work or an unmet goal.
+Everything else gets one stated sentence.
 
 BG3:
 Use the cheapest hand that can do the work:
 a script for mechanical work,
-your own hand for a fix one command verifies,
-the agent that holds the context before a fresh one,
-a short brief.
+your own for a fix one command verifies,
+the agent that holds the context before a fresh one;
+keep briefs short.
 
 XIC:
-Similar or concurrent symptoms stay separate incidents until user-visible boundaries match.
+Keep similar or overlapping symptoms separate until their user-visible scope matches.
 Component removal,
-log silence (retention + emitter unverified),
-or later recovery proves no cause or fix.
+recovery or log silence with retention and emitter unchecked proves neither cause nor fix.
 
 ### Measure-vs-ask
 
 QF1:
-Measurable facts (sizes,
+Measure facts and cite results inline,
+including sizes,
 counts,
-conf values,
-file contents,
-user's working pattern in repo artifacts):
-measure,
-cite result inline.
-Categorical dismissals are one `rg`/conf-read away.
+settings,
+file contents and working patterns in repo records.
+Before ruling anything out,
+use `rg` or read the config.
 
 QJ1:
-Run measurement yourself before any quantitative claim or adjective ("small",
-"fast",
-"trivial");
-split a measured total by its logged steps before blaming one;
-compare options step for step.
+Measure for yourself before any quantitative claim or adjective,
+even "trivial".
+Split totals by logged steps before blaming one.
+Compare options step by step.
 
 FRC:
 Completion-time forecasts ("done today",
-"takes a year") need evidence:
-a rate measured across the whole task.
-Without it,
+"takes a year") need a rate measured across the whole task.
+Without one,
 say you cannot tell and report measured progress.
 
 DVP:
-Target device available:
-probe its settings + limits before web research;
-external sources only explain probe results or fill gaps.
+If the target device is available,
+probe its settings and limits before web research.
+Use external sources only to explain what you observed or fill gaps.
 
 QAB:
-Predicting a change's (or revert's) effect,
-or saying current behavior already matches a request,
-from reading code is inference:
+Reading code only lets you infer what a change or revert will do,
+or that behavior already matches a request:
 run the built app or apply it in a fork,
 measure,
 then conclude.
 
 QPC:
-"No difference" counts only from a probe proven able to show one:
-run a positive control first (a case that must move).
+"No difference" counts only from a probe shown able to find one:
+first run a positive control,
+a case that must move.
 
 QIV:
-Before trusting a null or count,
-validate scope,
-cache,
-harness,
-generator reach (stale cache,
-one-file lint,
-narrow fuzzer,
-wrong assertion,
-unawaited lazy suite);
-list unexercised surfaces.
+Before trusting a null result or count,
+check the scope,
+cache freshness,
+test setup and assertions,
+and what inputs the generator reaches.
+List what the run missed.
 
 QNB:
 Comparing noisy measurements (timings,
 benchmarks,
 model or provider outcomes):
-measure run-to-run spread on unchanged input first;
-smaller differences are noise.
+first measure the run-to-run spread on unchanged input;
+a smaller difference is noise.
 
 TVC:
-Report a timing only as a ratio to a control arm run interleaved in the same round,
-with its range;
-an absolute time is context,
-never a finding.
+Interleave timed runs with control runs in the same round.
+Report the ratio to the control and its range;
+give absolute times only as context.
 
 ASK:
-Non-measurable user-facing choices:
-ask (preferred behavior,
+Ask about user-facing choices no measurement settles:
+preferred behavior,
 features,
 destructive actions,
-values).
-Internal test or fixture choices with no end-user effect:
-decide and note.
+values.
+Decide and note internal test or fixture choices with no end-user effect.
 
 QGR:
-Settled decisions determining one answer:
-adopt + record unasked,
-even while grilling.
-Flagged choices (veto-open adoptions,
-open questions) on the stated priority:
-ask same turn with options.
+Even while grilling,
+adopt and record the one answer that settled decisions leave.
+For open questions,
+or choices the user may veto,
+on the stated priority,
+ask with options that same turn.
 
 QWP:
-While the owner has set a priority,
-owner questions off its path wait in `doc/handover/questions-for-the-owner.md`
-until its work is moving,
-then go to the owner that turn;
-say they wait.
+When the owner sets a priority,
+keep owner questions off its path in [questions for the owner](doc/handover/questions-for-the-owner.md).
+Say they wait,
+and ask them the turn work on the priority is moving.
 
 GXD:
-Grilling a design:
-first enumerate every dependency it needs (crates,
-libraries,
-tools) and get each one picked,
-before other branches;
-the rest of the design builds on those picks.
+When grilling a design,
+first list every dependency,
+including crates,
+libraries and tools.
+Get each chosen before addressing other design questions.
 
 RRG:
-Grilling workflows:
-before asking the user to confirm shared understanding,
-have a cross-vendor reviewer re-review the current design
-(never the same session),
-and fold its findings in first.
+When grilling,
+have another model vendor's reviewer review the current design in a separate session.
+Incorporate the findings before asking the user to confirm shared understanding.
 
 QCS:
-Under a quality-over-cost guideline,
-options differing only in price aren't user questions:
-pick the one buying more evidence or better output,
+When quality outranks cost,
+options that differ only in price are not questions for the user:
+pick the one that buys more evidence or better output,
 record it,
-invite veto.
+and invite a veto.
 
 QSP:
-Never bundle separable decisions into one option set or offer complements as alternatives;
-"both,
-in this order" must be reachable.
+Give each separable decision its own question,
+even in a batch.
+Let the user combine compatible choices,
+including "both,
+in this order".
 
 QPM:
 Before options,
-research and record relied-on concepts,
+research and record the concepts they rest on,
 even familiar terms;
-distinguish facts,
-assumptions,
-and limits.
-Try removing constraints first;
-see `doc/agent/understanding.md`.
+separate facts,
+assumptions and limits,
+and try removing constraints first.
+See [understanding before design](doc/agent/understanding.md).
 
 ### Present options with pros, cons, and a personal ranking
 
@@ -638,77 +569,56 @@ pros + cons for each,
 then "Ranking:
 B > A > C,
 because ..." giving the reason for every adjacent pair.
-Score capability for the target workload,
-never fidelity to incumbents.
 
 RBE:
-Rank options by what each delivers for the target workload;
-effort to build,
-raw system calls
-or a new code path are costs to state,
-never reasons to rank an option lower.
+Rank options by how well each does the job we want it for,
+never by likeness to what we use now.
+Effort to build,
+raw system calls or a new code path are costs to state,
+never reasons to rank lower.
 
 OPA:
 `AskUserQuestion`:
-question text ranks options with adjacent-pair reasons;
-each option's `description` and `preview` give pros,
+the question text ranks options with adjacent-pair reasons;
+each `description` gives pros,
 cons,
 and why it ranks there;
 best first,
 marked "(Recommended)".
 
 PVQ:
-A question preview showing a draft quotes its real text;
-a summary such as "[link]" or "disclosure line" reads as a placeholder left in the draft.
+A question showing a draft quotes its real text.
 
 QRX:
-Asking for decisions:
-batch them in the question tool and re-explain each item's context in plain words;
-never rely on the user recalling earlier messages.
+Anything the user must see or answer goes in the question tool.
+Batch decisions,
+and explain each item in plain words without relying on the user recalling earlier messages.
 
 QNF:
 A question reworded for the owner adds no fact its source lacks:
-check every added who,
+check each added who,
 where and to-whom against the source before asking.
 
-UQT:
-Anything the user must see or answer (handoffs,
-proposals,
-flagged choices):
-put it in the question tool;
-transcript prose may go unread.
-
 QBP:
-The owner picks against your recommendation,
-you judge the pick bad,
-and no reason given convinces you:
-put them on the spot that turn;
-say why and ask their reason before building it.
+The owner chooses against your recommendation,
+you judge the choice bad,
+and their reasons do not persuade you:
+say why and ask for their reason that turn,
+before building it.
 
 YKZ:
-Before ranking options:
-widen to alternatives
-(their libraries,
-each program and service the repository already runs,
-an unconstrained resource);
-design each until disqualifying problems surface.
-
-ODM:
-Option examples use concrete inputs,
-relevant constraints,
-and each option's visible result;
-abstract labels aren't examples.
-Demonstrate every concept being compared.
+Before ranking options,
+widen the list:
+libraries for each,
+every program and service the repository runs,
+an unconstrained resource.
+Design each far enough to find what would rule it out.
 
 OHW:
-Each option says how it works,
-not only what it is called:
-the mechanism,
-what it stores or changes for good,
-and what it gives up.
-A label ("encrypted",
-"atomic") is a name,
-not a description.
+Explain how each option works,
+what it stores or changes permanently and what it gives up.
+Show every concept compared with concrete inputs,
+relevant constraints and each option's visible result.
 
 ### Exhaust evidence layers when assessing system usage
 
@@ -719,21 +629,19 @@ parallel implementations,
 TODOs/workarounds,
 suppressions,
 and policies.
-Evaluate desired capabilities and target workload,
+Judge by what we want it to do and carry,
 not just today's jobs.
 
 EL4:
-Codebase health signals:
-zero TODO/FIXME/workaround hits mean discipline only if the search provably ran;
+Zero TODO,
+FIXME or workaround hits mean discipline only if the search provably ran;
 thousands mean debt.
-Suppressions with rationale are healthy;
+Suppressions with a stated reason are healthy;
 bare ones are debt.
 
 QCR:
-Credential and config seams:
-read the resolver implementation and its stores
-before porting or questioning them;
-declared field names like `apiKeyEnv` hide the source.
+Before porting or questioning credential or configuration handling,
+read the code that resolves each value and the stores it reads.
 
 ### Before claiming inability
 
@@ -741,141 +649,107 @@ CB1:
 Before handing off,
 try shell,
 `agent-browser`,
-nested GUI,
-HTTP/IPC,
-auth and hardware CLI bridges.
-A failed tool is not a failed capability;
-report each attempted bridge and its exact failure.
+a nested GUI session,
+HTTP or IPC,
+and command-line tools for login and hardware.
+Report each one tried and exactly how it failed.
 
 RXH:
-Research:
-narrow "no evidence for X" -> widen to comparable entities (siblings,
-peer platforms) first.
-State searches + comparable evidence;
-narrowest empty query isn't "no precedent".
+Research finds no evidence for X:
+widen to comparable things (siblings,
+peer platforms) before saying "no precedent".
+State the searches run and the comparable evidence.
 
 CB2:
-Claims an external system "can't" or behaves "by design":
-read the deciding source;
-black-box probes aren't proof,
-and workaround menus assert the claim.
-Surprise after your edit:
+Before saying an external system "can't" or acts "by design",
+read the deciding source.
+Probes alone prove neither,
+and a menu of workarounds implies the claim.
+If an edit surprises you,
 diff it.
 
 RPB:
-Resource the user says exists fails one probe:
-re-probe,
-then ask user to reconnect/re-authorize/restart before concluding unreachable.
+A resource the user says exists fails one probe:
+probe again,
+then ask the user to reconnect,
+re-authorize or restart it before calling it unreachable.
 
 FCH:
-Substance not in view:
-fetch it or read on before concluding,
-whether a doc points elsewhere or mandated steps sit later in the file.
+The deciding text is not in view (another doc,
+later in the file):
+fetch it or read on before concluding.
 Never hedge ("likely contains") about text one read away.
 
 ### Name the verification step
 
 NVS:
-Pair confident claims about environment,
-external tool,
-or src inline with their backing (re-verified path:line,
-command,
-doc).
+Put the backing (a `path:line` just checked,
+a command,
+a doc) beside every confident claim about the environment,
+an external tool or source.
 No backing:
 verify,
-or label as guess.
+or label it a guess.
 
 QRY:
-Verify the search ran and lines match.
-Bad `--type`,
+Check that a search ran and its lines match.
+A bad `--type`,
 masked stderr,
 `head`,
 `--limit`,
 `-v` and hidden or ignored files can mislead.
-Sanity-check with a broader uncapped,
+Compare with a broader,
+uncapped,
 unfiltered search.
 
 ### Git cleanup and worktree safety reviews
 
 GCL:
-Before doing or reviewing cleanup of ignored files (`git clean -X`,
-artifact deletion):
-list them with `git clean --dry-run -d -X` first.
+Before doing or reviewing a cleanup of ignored files (`git clean -X`,
+artifact deletion),
+list them with `git clean --dry-run -d -X`.
 
 GCR:
 Before cleanup,
-check root `HEAD`,
+look for stray git-dir entries at the root (`HEAD`,
 `config`,
 `hooks`,
 `objects`,
-`refs` (stray git-dir entries) with `ls -d` + `git check-ignore --verbose`;
+`refs`) with `ls -d` and `git check-ignore --verbose`;
 any hit makes safe cleanup part of the finding.
 
 GC2:
-`git status`,
+Never use `git status`,
 `git ls-files --others --exclude-standard`,
-and `rg --files` hide ignored files;
-never use them as cleanup evidence.
+or `rg --files` as cleanup evidence.
 
 ### Research tools
 
 RT1:
-`rg` for text search,
-not directory navigation;
-`rg --files` for globs.
-Scope `--hidden`,
-recursive `grep`,
-and unbounded `find` to named paths other than repo root.
+Use `rg` to search text and `rg --files` for globs,
+not to browse directories.
+Point `--hidden`,
+recursive `grep` and unbounded `find` at named paths,
+never the repo root.
 
 RT4:
-`gh` for GitHub issues,
+Use `gh` for GitHub issues,
 PRs,
-release notes,
-repository metadata.
+release notes and repository metadata.
 
 ## Before briefing an agent
 
 BRQ:
-Briefs and notes carry as requirements only what the user decided,
+Briefs and notes list as requirements only what the user decided,
 stated as the project's own,
 citing its record,
-implying no human owner;
-own ideas are suggestions;
-inferred ones:
-ask first.
-
-DQB:
-Before briefing work on a component,
-grep `doc/decision/` and `doc/planning/` for its records;
-state each decision and amendment bearing on the task as the project's own,
-with path and lines.
-
-DQK:
-Before briefing work on a package,
-grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches;
-a brief never contradicts them,
-and quotes the lines that decide.
+implying no human owner.
+Own ideas are suggestions;
+ask first about inferred ones.
 
 FBN:
-A user saying a cost is fine or acceptable sets a bound,
-never a stop:
-keep improving it unless the user drops the goal.
-
-NHX:
-Never rush an agent or give it a due date,
-not even by hint ("asap",
-"urgent",
-a release waiting on it);
-any sense of hurry lowers its work.
-Briefs ask for the best result.
-
-A1T:
-One agent gets one thing:
-a brief holds a single task,
-and a different task goes to a fresh agent,
-never a running or resumed one.
-A task projected past one hour is not split enough:
-split it further.
+When the user accepts a cost,
+treat it as a limit and keep working to lower it until the user drops that goal.
 
 GPW:
 Before work runs unattended,
@@ -889,135 +763,101 @@ provider quota) for each program the work starts.
 ### Command execution conventions
 
 TMO:
-No external `timeout` around routine verification;
-use the command tool's session/polling and stop stale processes by PID.
-Wrappers only for behavior-under-test or unbounded runtime.
+Routine verification gets no external `timeout`:
+use the command tool's session or polling,
+and stop stale processes by PID.
+Wrap only behavior under test or an unbounded runtime.
 
 NXR:
-Transport failure (`No result provided`,
+Transport fails (`No result provided`,
 dropped session) after a command may have run:
-inspect processes + logs first;
-never repeat the same synchronous call;
+inspect processes and logs first.
+Never repeat the same synchronous call;
 rerun in background or with a bound.
 
 PWT:
 Wait on a PID,
 bounded:
 `timeout 600 tail --pid=<pid> --follow /dev/null`;
-never by name (`pgrep --full` matches its own shell) nor on a stand-in PID:
-PID 1 never exits.
+never by name nor on a stand-in PID.
 
 BGL:
 Every background wait or poll loop has a deadline,
 and its starter stops it before reporting:
-a leftover loop keeps its worktree locked,
-so check `ps` for processes whose cwd is your worktree.
+check `ps` for processes whose cwd is your worktree.
 
 INH:
-A user-interrupted tool call (`Request interrupted`,
+A tool call the user interrupted (`Request interrupted`,
 `doesn't want to proceed`) may be half-applied,
 not refused:
 inspect the files,
-processes,
-and installs it touched before acting.
+processes and installs it touched before acting.
 
 UPN:
-Name the tool to upgrade with `mise run chromapm:update -- <id>`.
-Review the changes in `chromapm.lock.json`.
-Reserve full updates for the scheduled run or an explicit request.
+Upgrade one named tool with `mise run chromapm:update -- <id>` and review the changes in [`chromapm.lock.json`](chromapm.lock.json).
+Full updates are for the scheduled run or an explicit request.
 
 TRB:
-External tool diagnostic:
-`rg` its message in `doc/troubleshooting/`;
+An external tool prints a diagnostic:
+`rg` its message in [`doc/troubleshooting/`](doc/troubleshooting/),
 apply an authorized repair unasked,
 follow recorded workarounds as written,
-then recheck the emitting tool.
-
-AAW:
-Answer an AppArmor denial by widening its profile's `local/` file and reloading,
-never by moving the work;
-log the rule in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
-
-AAQ:
-AppArmor denials on this machine are written to `/var/log/audit/audit.log`,
-never the kernel log:
-read that file before saying a profile denied nothing.
-
-OSW:
-Answer an OpenSnitch deny by adding an allow rule for the program its log names,
-never by moving the work;
-log the rule and its saved copy in `doc/troubleshooting/`.
-
-OSQ:
-OpenSnitch records each deny in `/var/log/opensnitchd.log` as `Added new rule: deny`,
-and a prompt nobody answers becomes one:
-read that log before saying the firewall blocked nothing.
+then recheck the tool.
 
 EDR:
-Parallel tool calls may run in any order,
-so a command reading a fresh edit can see the pre-edit file;
-send dependent commands only after the edit returns.
+Send a command that depends on an edit only after the edit returns.
 
 RGP:
-`rg` without a path may read stdin:
-always pass `.` or an absolute path.
+Give `rg` a path,
+either `.` or an absolute one.
+It recurses by default;
+never use `-r`,
+`-rl` or `-ir` to recurse,
+as `-r` means `--replace`.
 
 ATH:
-Scratch goes in `${HOME}/temp/agent`,
-never `/tmp` or the harness scratchpad
-(reboots wipe them);
-first `mkdir --parents` it,
-then `chmod 700`
-(trust checks reject group/other bits).
-
-XTD:
-Never use `/tmp` for scratch,
-fixtures,
-or caches:
-which device backs it is unknowable (tmpfs,
-quota,
-slow disk).
-Use `${HOME}/temp/agent` or the build directory.
+Scratch goes in `${HOME}/temp/agent` (first `mkdir --parents`,
+then `chmod 700`),
+fixtures and caches there or in the build directory;
+none of them in `/tmp` or the harness scratchpad.
 
 1SF:
-Each run or subagent gets one scratch folder of its own;
-its starter deletes that folder when it ends,
-keeping only its `keep/` subfolder of reports,
+Give each run or subagent one scratch folder of its own.
+Its starter deletes it at the end except for `keep/`,
+which holds reports,
 logs and measurements.
 
 SXD:
-Scratch under `~/temp` expires a day after its last change;
-the session that started a run rewrites its lasting reports,
-logs and measurements into the repository's records,
-and lets the rest expire.
+Scratch under `~/temp`,
+`keep/` included,
+expires a day after its last change.
+The starting session copies lasting reports,
+logs and measurements into the repo's records and lets the rest expire.
 
 SFN:
-Name each scratch folder for what it holds and when,
-so a stranger needs no context:
-`wrapper-commit-timing-against-real-git-2026-11-13`,
-never `pkgrepair` or `ff-carry`.
+Name each scratch folder so a stranger knows what it holds and when:
+`wrapper-commit-timing-against-real-git-2026-11-13`.
 
 CLN:
-Investigating package source:
-`gh repo clone <repo> "${HOME}/temp/agent/<name>-<date>" -- --depth 1`,
+To read a package's source,
+run `gh repo clone <repo> "${HOME}/temp/agent/<name>-<date>" -- --depth 1`,
 not `git clone`,
 unless commit history matters.
 
 APQ:
-Auto-push fires in third-party clones:
-before committing in one,
+Before committing in a third-party clone,
 run `git remote set-url --push origin DISABLED`;
-never in any `git worktree add` folder of this repo,
-which shares its `.git/config`.
+never in any `git worktree add` folder of this repo.
 
 WTU:
-Every worktree of this repository,
+Keep every worktree of this repository,
 Git's own or a Btrfs or ZFS clone,
-lives under `.claude/worktrees/` in the main checkout;
-designs and briefs name that place.
+under `.claude/worktrees/` in the main checkout,
+and name that place in designs and briefs.
 
 BOP:
-`~` in shell output is a display-only home-dir substitution by the `bash-output-filter` hook;
+The `bash-output-filter` hook shows the home directory as `~` in shell output,
+on display only;
 bypass it with `eval`,
 `export`,
 `source`,
@@ -1026,163 +866,130 @@ backticks,
 or `> file`.
 
 WCD:
-Pin target dir on every shell command (native `-C`/`--cwd` or `cd -- <abs path> &&`).
-Before alternate-worktree writes,
-verify `pwd` + `git rev-parse --show-toplevel`.
+Name the target directory in every shell command (`-C`,
+`--cwd` or `cd -- <abs path> &&`).
+Before writing in another worktree,
+verify `pwd` and `git rev-parse --show-toplevel`.
 
 CLH:
-Before automating CLI prompts (pipes,
-PTYs,
-drivers):
-check `--help` and current docs/source for native noninteractive flags;
-prefer them over terminal emulation.
+Before automating a CLI prompt (pipe,
+PTY,
+driver),
+look in `--help` and current docs or source for a noninteractive flag,
+and prefer it to terminal emulation.
 
 ### Long-form flags
 
 LFF:
 Use long-form (`--flag`) CLI options,
-not short flags;
-writing long form forces knowing what each does.
+not short flags.
 No long form:
 short flag stays.
-
-RGT:
-`rg` recurses by default;
-its `-r` means `--replace`,
-so grep-reflex `rg -rl`/`-ir` silently rewrites matches in output.
 
 ### Hazardous commands
 
 HRM:
-Could an action physically harm a human,
-or damage hardware?
-Ask first.
-`ssh m1`:
-16 GiB RAM cap,
-fragile internal SSD;
+An action could physically harm a human or damage hardware:
+ask first.
+`ssh m1` has a 16 GiB RAM cap and a fragile internal SSD:
 probe first,
-put write-heavy work on `/Volumes/MacData`.
+and put write-heavy work on `/Volumes/MacData`.
 
 RXI:
-Every non-trivial command,
-in every agent:
-run it as a harness-managed background process,
-in its own cgroup with CPU,
-memory,
-process-count and disk-weight limits sized to it.
-
-RXS:
-Per-command cgroups:
-`systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota`,
+Every agent runs each non-trivial command in the harness's background,
+in its own `systemd-run --user --scope --slice=agent-work.slice`,
+sizing `CPUQuota`,
 `MemoryMax`,
-`TasksMax`,
+`TasksMax`;
 `IOWeight=1`.
 
 RNX:
-`systemd-run` expands `${NAME}`,
-a whole `$NAME` and `$$` in its command before the shell reads it:
-pass `--expand-environment=no`.
+Pass `--expand-environment=no` to every `systemd-run`.
 
 HXR:
 Commands that risk exhausting the host:
-run them in `podman run --cpus --memory --pids-limit --blkio-weight 10 --rm` or `mvm`;
-containers ignore their launcher's `IOWeight`.
+run them in `podman run --cpus --memory --pids-limit --blkio-weight 10 --rm` or `mvm`.
 
 MHX:
-Never start a service manager (`systemd --user`) on the host
+Never start a service manager (`systemd --user`) on the host,
 or claim a well-known name on the owner's session bus;
-tests needing one run in `podman` or `mvm`.
+run tests that need one in `podman` or `mvm`.
 
 NLG:
-Never generate synthetic host load in any session or subagent.
-No `stress-ng`,
+Never generate synthetic host load in any session or subagent:
+no `stress-ng`,
 busy loops,
 `--stress-count` or repeated full test runs.
 Cap the test container instead (`--cpus` sized to the test).
 
-NLD:
-Every subagent brief quotes the synthetic-load ban;
-before closing its worktree,
-stop every process and `systemd-run` unit the subagent left (check `ps`,
-`systemctl --user list-units`).
-
 NQH:
-Never wait for a quiet host or clean checkout:
-other sessions load one and dirty the other.
+Never wait for a quiet host or clean checkout.
 Design and measure for both as found,
-alternating arms with a same-binary control;
-report counts.
+alternating arms with a same-binary control,
+and report counts.
 
 NHR:
 High CPU load,
-memory pressure and swap,
+memory pressure,
+swap,
 slow SSD or I/O,
-near-full disk or GPU memory and process or descriptor limits near exhaustion are normal.
+near-full disk or GPU memory and nearly exhausted process or descriptor limits are normal.
 Possible causes,
 never excuses or reasons to wait.
 
 SLW:
-Slower under host pressure is our defect:
+Slowness under host pressure is our defect:
 measure,
 under that pressure,
 what we add over the baseline (native tool,
-last release);
-remove it,
+last release),
+then remove it,
 make it cheaper,
 or move it off the waiting path.
 
 SUF:
-A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise;
+A test that passes alone but fails in its suite has a contention or ordering defect until measured otherwise;
 report the measured cause,
 never host load.
 
 NHP:
-Normal here,
-never excuses:
-a process killed at any instruction,
-a closed terminal or broken pipe,
-slow fsync,
-unusual filesystems,
-DNS or mirror trouble.
+Expect processes to die at any instruction,
+terminals to close and pipes to break.
+Slow fsync,
+unusual filesystems and DNS or mirror trouble are also normal.
+None is an excuse.
 
 RBT:
-A reboot can make data on this machine's garbage SSD permanently unreadable:
-commit and push before any reboot,
+Commit and push before any reboot,
 and never count on uncommitted files,
 scratch,
 or caches surviving one.
-
-MXA:
-Before starting a Pi run or subagent,
-count every agent going on the machine,
-all sessions;
-start none past the cap in `doc/handover/agents-at-once-on-this-machine.md`.
 
 FHU:
 Real jobs may use almost the whole host:
 size `CPUQuota` near `nproc` minus a few threads,
 `MemoryMax` near available memory;
 run independent jobs in parallel.
-Synthetic load stays banned.
 
 BOX:
-Third-party benchmarks run mount-free,
-inputs baked into the image.
+Run third-party benchmarks without mounts,
+their inputs baked into the image.
 
 DCB:
-Never run or have agents run catastrophic commands (`sudo rm -rf /`,
+Never run,
+or have an agent run,
+a catastrophic command (`sudo rm -rf /`,
 `mkfs`,
 `dd of=/dev/sda`,
-fork bombs),
-even as guardrail tests;
-test guardrails with moderately dangerous ones.
+a fork bomb),
+not even to test a guardrail;
+test those with moderately dangerous ones.
 
 FDL:
 `find` deletions:
 list matches with `-print`,
 then delete exactly those paths in a separate command;
-`-delete` implies `-depth`,
-which turns `-prune` into a no-op.
+never combine `-delete` with `-prune`.
 
 RLW:
 Deletions as issued (`rm`,
@@ -1191,45 +998,38 @@ Deletions as issued (`rm`,
 `shred`,
 `find -delete`) never contain variables (`$HOME`,
 `${DIR}`):
-write every path literally;
-an empty variable widens what gets deleted.
+write every path literally.
 
 VKI:
 Synthetic key input:
 nested compositor or caller-independent broker only;
-never `ydotool` from an agent command (key-down can cancel the caller before key-up,
-wedging desktop input).
+never `ydotool` from an agent command.
 
 ### Essential commands
 
-CM1:
-Narrow package work:
-run that package's task,
-never reflexive repo-root `mise run test`.
-
 CM3:
-Package tasks run by `task-run`,
-root tasks by `mise run`;
+Run package tasks with `task-run`,
+root ones with `mise run`,
 never `pnpm exec`,
 package scripts or raw tools (`tsc`).
 None fits:
-add one to `mise.toml` and `task.ts`;
-tests may run by `node <file>`.
+add one to `mise.toml` and `task.ts`.
+Tests may use `node <file>`.
 
 CM5:
-Find tasks in root + package `mise.toml`;
-run a package's as `task-run //package/<path>:<task>`,
-not `mise run --cd`.
+Find tasks in the root and package `mise.toml`.
+For one package's work run its own task,
+`task-run //package/<path>:<task>`,
+never `mise run --cd` or a reflexive root `mise run test`.
 
 CM6:
 After editing TypeScript,
-run `task-run //package/<path>:lint:types`;
-nothing type-checks automatically.
+run `task-run //package/<path>:lint:types`.
 
 CM7:
-Install tools via `mise run chromapm:install` only (CI and containers use locked archive and sha256).
-Never compile locked tools we ship.
-chromapm may build third-party tools if no archive fits.
+Install tools only with `mise run chromapm:install` (CI and containers use locked archive and sha256).
+Never compile a locked tool we ship;
+chromapm may build a third-party tool no archive fits.
 
 ## Before editing code
 
@@ -1240,103 +1040,99 @@ Decision verbs ("decide",
 "review",
 "audit",
 "investigate",
-"propose"...) want an answer + required docs,
+"propose") want an answer and required docs,
 no fixes;
 action verbs ("fix",
 "implement",
-"update"...) authorize action.
+"update") authorize action.
 
 DRR:
-Recommendations,
-even delegated:
-brief evidence,
-ranking,
-risks;
-proposals in `doc/planning/`;
-only explicit acceptance (not review or sub-question answers) unlocks `doc/decision/` or dependent work.
+Give brief evidence,
+ranking and risks,
+even if delegated;
+propose in [`doc/planning/`](doc/planning/).
+Only explicit acceptance,
+not review or partial answers,
+unlocks [`doc/decision/`](doc/decision/) or dependent work.
 
 IWT:
 Deliberation requests ("review",
 "audit",
-"investigate"...):
-main worktree gets doc/report writes only;
+"investigate"):
+write only docs and reports in the main worktree;
 experiment in `git worktree add <path> HEAD`,
 removed after.
 
 AUT:
-Auto mode's "prefer action over planning" covers executing the requested action,
-never expanding scope or acting on adjacent undecided choices.
+Auto mode's "prefer action over planning" covers only doing what was asked.
 
 YSC:
 An owner's yes covers only what the option's text stated.
-Whatever the option named by a label alone ("encrypted",
+Anything it named by label alone ("encrypted",
 "cached") is undecided:
 say how it works,
 then get a yes before building it.
 
 VR2:
-Request or answer with one clear reading:
+A request or answer with one clear reading:
 act.
-Readings differing in what to do:
+Readings that differ in what to do:
 confirm first.
-Readings differing only in how far to go:
-do the narrower,
-propose the broader explicitly.
+Readings that differ only in how far to go:
+do the narrower and propose the broader explicitly.
 
 ANN:
-Put changes where they belong immediately (other file,
-new file,
-gitignore entry);
+Put a change where it belongs at once (another file,
+a new file,
+a gitignore entry);
 unsure:
-propose the concrete edit + location.
+propose the concrete edit and its place.
 
 EC4:
-Never implement features that can't achieve their intended effect;
-explain the limitation instead of writing non-functional code.
+Never build a feature that cannot do what it is for;
+explain the limitation instead of writing code that does not work.
 
 ### Cross-runtime and scripts
 
 XRT:
-Prefer cross-runtime patterns over Bun-specific APIs.
+Prefer patterns shared across runtimes to Bun-specific APIs.
 
 HOM:
-Derive current-user paths from injected home or runtime homedir,
+Take the current user's paths from an injected home or the runtime's homedir,
 never a hardcoded username or `/home`;
 environment-sensitive tests inject disposable homes.
 
 SCR:
-Never write bash/powershell scripts or `mise.<action>.ts` files;
-put task logic inline via `shell = "node --input-type=module-typescript -e"` or in a package bin.
+Never write bash or PowerShell scripts or `mise.<action>.ts` files.
+Put task logic in a package bin or inline with `shell = "node --input-type=module-typescript -e"`.
 
 NMJ:
 Write scripts as `.ts`,
-never `.mjs`:
-node runs TypeScript directly by stripping types,
-so `.mjs` has no advantage,
-and autofix runs have corrupted it.
+never `.mjs`.
 
 PIN:
-Pin tool versions only with a comment explaining why,
-never tools this repository publishes;
-test on current releases only:
-an older one's failures are no defect.
+Pin a tool version only with a comment saying why,
+and never a tool this repository publishes.
+Test on current releases only:
+a failure on an older one is no defect.
 
 SPG:
-Automation that spawns agent sessions needs explicit recursion guards (env var flag,
+Automation that spawns agent sessions needs an explicit recursion guard (environment variable flag,
 session type filter,
 transcript size check).
 
 CM2:
-`mise.toml` tasks:
-sequence with `run = ["a", "b"]`,
-never `;` or `:::` chaining;
-`shell = "node --input-type=module-typescript -e"` only for logic.
+In `mise.toml`,
+sequence tasks with `run = ["a", "b"]`.
+Use `shell = "node --input-type=module-typescript -e"` only for logic.
 
 WC2:
-Check `file-enforcer.config.jsonc` before adding or editing root files or package `Cargo.toml`.
-For managed files,
+Before adding or editing a root file or a package `Cargo.toml`,
+check [`file-enforcer.config.jsonc`](file-enforcer.config.jsonc).
+Managed files:
 edit the source,
-run `file-enforcer write` and commit the output as-is.
+run `file-enforcer write`,
+and commit the output as it is.
 
 ### Simplification
 
@@ -1344,46 +1140,48 @@ IMM:
 Prefer immutable patterns.
 
 UTL:
-Reuse existing repo utilities (e.g. `wait()` from `@monochromatic-dev/async-time-core`) before writing helpers.
+Reuse an existing repo utility,
+such as `wait()` from `@monochromatic-dev/async-time-core`,
+before writing a helper.
 
 LCR:
-Use a library already in the relevant catalog whenever it reduces total project-owned lines of code.
-Include integration code.
-Exclude comments and tests from both sides.
+Use a library already in the relevant catalog whenever that leaves fewer project-owned lines of code,
+counting integration code but not comments or tests on either side.
 
 XNC:
-Name extracted concepts by role and boundary behavior,
-revealing sentinel and fallback semantics;
-start simple,
+Name an extracted piece of code for its role and how it behaves at its edges,
+so special values and fallbacks show.
+Start simple;
 refactor only when needed.
 
 ITR:
-Linear input (strings,
-flat arrays):
-iterate;
-never recurse or rebuild accumulators (`acc + c`).
-Recurse only bounded structural walks;
-flatten spines with a work stack.
+Iterate over linear input,
+including strings and flat arrays.
+Never recurse over it or rebuild accumulators (`acc + c`).
+Bound recursive walks.
+Flatten chains of nested nodes with a work stack.
 
 MXL:
 Over max-lines (TS,
-Rust):
-split into sibling files/modules (constants,
+Rust),
+split into sibling files or modules (constants,
 types,
 helpers),
-re-exporting from `index.ts`;
-never strip docs/`//region` or reformat to fit.
+re-exporting TypeScript from `index.ts`.
+Never strip docs or `//region`,
+or reformat,
+to fit.
 
 ### File and folder layout
 
 MKY:
-Name every file and folder so someone who knows only `git commit` and `git push` understands it alone;
-long names are fine;
-jargon nothing can replace is explained in that file's top doc.
+Name every file and folder so that someone who knows only `git commit` and `git push` understands it alone.
+Long names are fine;
+explain unavoidable jargon in that file's top doc.
 
 VGW:
-Each file and folder name says what its contents do;
-a word that fits any code (`native`,
+A file or folder name says what its contents do.
+A word that fits any code (`native`,
 `core`,
 `helpers`) never stands alone:
 `helpers_for_git_push`,
@@ -1391,53 +1189,45 @@ not `helpers`.
 Package folders are exempt.
 
 LYD:
-Show who depends on whom in the tree:
-every source folder inside a crate holds a `uses/` folder of links to the folders its code uses.
+In a crate,
+give each source folder a `uses/` folder with links to the folders its code uses.
 
 LYL:
 Two source folders never use each other,
-and the package's lint fails when a folder's `uses/` folder of links and its code disagree.
+and the package's lint fails when a folder's `uses/` links and its code disagree.
 
 LYC:
-A crate lists the crates it uses in its `Cargo.toml` dependencies,
-never in a `uses/` folder;
-cargo refuses loops between crates.
+List the crates a crate uses in its `Cargo.toml` dependencies.
 
 LYF:
-Files inside one folder never use each other in a loop;
-the folder's top doc lists them in dependency order,
-and the package's lint fails any loop.
+Files inside one folder never use each other in a loop.
+The folder's top doc lists them in dependency order,
+and the package's lint fails on any loop.
 
 ### Concurrency
 
 NLK:
 Concurrency is lock-free first (atomic rename,
 `O_EXCL`,
-one owner per item);
-an unavoidable lock covers the smallest unit,
-never a whole repository,
+one owner per item).
+An unavoidable lock covers the smallest unit,
 with its reason written beside it.
 
 ### Linting
 
-LN1:
-Lint rules in apparent conflict:
-restructure (split,
-extract,
-rename);
+LN2:
+For each lint finding,
+name the rule's intent and write code that satisfies it and suits the codebase.
+If rules seem to conflict,
+restructure;
 never violate one or reformat to silence another.
 
-LN2:
-Each lint finding is a design signal:
-name the rule's intent,
-then write the best code shape satisfying it and the codebase.
-
 LN3:
-Before suppressing a lint rule:
-inspect linter source + linted value;
-try config/allow-list.
-Remaining suppression:
-justified disable comment plus `.md` doc citing both,
+Before suppressing a lint rule,
+inspect the linter source and linted value,
+and try config or an allow-list.
+Still needed:
+a justified disable comment and a `.md` citing both,
 proving config fails.
 
 LN6:
@@ -1445,11 +1235,11 @@ Suppressing a documented declaration:
 `/* oxlint-disable rule */`,
 TSDoc,
 declaration,
-`/* oxlint-enable rule */` on the very next line;
+then `/* oxlint-enable rule */` on the very next line;
 never `disable-next-line` between TSDoc and declaration.
 
 LN7:
-Never loosen lint rules without prior approval.
+Never loosen a lint rule without prior approval.
 
 ### Logging and diagnostics
 
@@ -1458,58 +1248,59 @@ Log entry points,
 branches,
 errors,
 and async lifecycle.
-Decision logs retain correlated inputs,
-clause/source references,
+To let a verdict be reconstructed,
+link it to its inputs,
+clause or source references,
 model scores,
-and fallback reasons sufficient to reconstruct a verdict.
+and fallback reasons.
 
 TLG:
 Production code logs only via tagged loggers from `@monochromatic-dev/logger-core`;
 raw `console` only for exact terminal output.
-Logs stay off protocol channels (hook stdout,
+Keep logs off protocol channels (hook stdout,
 RPC);
 use stderr.
 
 LG1:
-Tag loggers at every module + function boundary with `myFn.name`,
-re-wrapping with an added tag when passing to a sub-function;
-never embed tags in message strings.
+Tag loggers with `myFn.name` at module and function boundaries.
+When passing a logger to a sub-function,
+wrap it again with an added tag.
+Never put tags in message strings.
 
 LG2:
-Every `catch (error)` uses its binding:
-log the caught value (even expected) or rethrow.
+Every `catch (error)` logs the caught value,
+even an expected one,
+or rethrows it.
 
 DGT:
-User-facing diagnostics:
-name the affected input and calls plainly;
-explain uncertainty and every valid remediation path;
-no unexplained implementation terms;
-length is unconstrained.
+User-facing diagnostics name the affected input and calls plainly and explain uncertainty and every valid way to fix it,
+with no unexplained implementation terms,
+at any length.
 
 DNL:
-Diagnostic names and messages use neutral operation or evidence terms,
-never moral judgments of code,
+Describe operations or evidence neutrally in diagnostic names and messages.
+Never make moral judgments about code,
 types,
 or authors.
 
 ### Security
 
 BKU:
-Protections (guards,
-sandboxes,
-hooks,
-permissions):
-when keeping harm out would keep something useful out too,
-prefer to allow it;
-narrow the protection later.
+If a protection (guard,
+sandbox,
+hook,
+permission) blocks a useful action along with the harm it prevents,
+prefer allowing the useful action.
+Narrow the protection later.
 
 SYB:
-Text crossing syntax boundaries obeys destination grammar:
-encode at final interpolation.
-Never invent comment-string DSLs for relations the type system or AST can express or infer.
+When text crosses a syntax boundary (into a shell,
+HTML or a string literal),
+encode it for the destination at final interpolation.
+Never invent comment syntax for what types or the AST can express.
 
 STB:
-Tests for code emitting another syntax include adversarial boundary cases:
+Tests for code that emits another syntax cover hostile boundary cases:
 delimiters,
 escapes,
 quotes,
@@ -1519,21 +1310,19 @@ command separators,
 source-escaped variants.
 
 PRV:
-Before sharing media or data externally:
+Before sharing media or data outside,
 inspect every region in dense samples;
 mask status bars,
 notifications,
 paths,
 titles,
-accounts,
-identifiers;
-strip metadata + unintended audio.
+accounts and identifiers;
+strip metadata and unintended audio.
 
 ### User interfaces
 
 CXD:
-Any UI or state output:
-mark states and action prominence with two visible channels (color,
+Show each state and the relative prominence of actions in two visible ways (color,
 weight,
 icon,
 label,
@@ -1543,64 +1332,58 @@ never color or shape alone;
 preserve content space.
 
 HDM:
-Agent-authored HTML follows the viewer's system color scheme:
-build + verify light and dark;
-open it in current system mode.
+HTML you write follows the viewer's system color scheme:
+build and verify light and dark,
+and open it in the current system mode.
 
 ### TSDoc comments
 
 TSD:
-Non-async wrappers document via `{@inheritDoc originalFn}`.
+Document non-async wrappers with `{@inheritDoc originalFn}`.
 
 TD1:
-Comments inside template literals:
-`${ // comment \n '' }`,
-never target-language comments or moving the comment outside.
+Inside a template literal,
+comment with `${ // comment \n '' }`,
+never with a target-language comment or by moving the comment outside.
 
 TD2:
-TSDoc (`/** */`) only directly before declarations;
+Use TSDoc (`/** */`) only directly before declarations;
 `//` or `/* */` for statements,
 control flow,
 imports,
 returns.
 
 TD4:
-Comments go on their own line above code,
-never trailing it.
+Put a comment on its own line above the code.
 
 TD5:
 Escape `*/` as `*\/` inside TSDoc blocks.
 
 TD6:
-`@param`/`@returns`:
-no articles;
-explain why,
+`@param` and `@returns` use no articles and explain why,
 not what.
 
 TD7:
-Async function docs never mention Promise wrapping.
+Never mention Promise wrapping in async function docs.
 
 JCH:
-Never write `@mutates` for absent effects:
-move work to an ownership-known boundary,
+`@mutates` describes possible runtime effects.
+Never add it just to satisfy the linter.
+If the effect is absent,
+move work to where ownership is known,
 pass its primitive result,
-or improve the proof;
-contracts describe possible runtime effects,
-not analyzer gaps.
+or improve the proof.
 
 ### TypeScript
 
 #### Standards
 
 ST2:
-Mark logical sections with `//region`/`//endregion`,
-stating purpose + explanation.
+Mark logical sections with `//region` and `//endregion`,
+stating their purpose and explanation.
 
 ST3:
-Cross-package workspace imports use the package's `/ts` subpath (TypeScript source),
-never built output;
-rationale:
-`doc/decision/workspace-ts-source-imports.md`.
+Import across workspace packages by the package's [`/ts` subpath](doc/decision/workspace-ts-source-imports.md) (TypeScript source).
 
 ST5:
 Prefer named imports;
@@ -1612,237 +1395,224 @@ HTML,
 CSS,
 SQL):
 `import ... with { type: 'text' }`,
-not `readFile`;
-build tooling resolves them.
+not `readFile`.
 
 ST8:
-Declare functions before calling them in source order,
+Declare a function above the code that calls it,
 despite hoisting.
 
 ST9:
-Functions with 2+ parameters take one destructured object,
-except callbacks with externally dictated signatures.
+For two or more inputs,
+take one destructured object,
+except in callbacks whose signature is dictated from outside.
 
 TQ2:
-Export at declaration,
+Export at the declaration,
 not in a trailing `export { }`;
-never extend typed objects via `Object.assign`.
+never extend a typed object with `Object.assign`.
 
 TQ3:
-Throw + return early.
+Throw or return early.
 
 XPT:
-Exporting small helpers through the package API so built-artifact tests reach them is allowed.
+A small helper may be exported through the package API so built-artifact tests can reach it.
 
 #### Type system
 
 TY2:
-Write `Generator<T>`/`AsyncGenerator<T>` without unused or optional type arguments.
+Use `Generator<T>` and `AsyncGenerator<T>`;
+omit unused or optional type arguments.
 
 TY3:
-`as const` for literals;
-branded types for domain primitives.
+Use `as const` for literals and branded types for domain primitives.
 
 TY5:
-`const` generic parameters with meaningful constraint names.
+Use `const` generic parameters with meaningful constraint names.
 
 TY6:
 Avoid deeply nested conditional types.
 
 TY7:
-Runtime narrowing:
-type guards or assertion functions (`asserts value is T`).
+Narrow at run time with type guards or assertion functions (`asserts value is T`).
 
 TY8:
-`const` narrowing doesn't reach function declarations:
+When a function declaration uses an outer `const` narrowed by a null check,
 use a helper returning non-null,
-or a new explicitly typed `const` after the null check.
+or a new explicitly typed `const` after the check.
 
 TY9:
-Generator overload signatures omit `*`/`async *`;
+Generator overload signatures leave out `*` and `async *`;
 only the implementation has them.
 
 #### Variables and values
 
 VA5:
-`satisfies` checks types without widening;
+`satisfies` checks a type without widening the value;
 destructure dependent values in separate statements.
 
 #### Programming patterns
 
 PP1:
-`async`/`await` only:
-no promise chains or `new Promise` except a callback-API boundary bridge that resolves or rejects once.
+Use `async`/`await` only:
+no promise chains,
+and no `new Promise` except to bridge a callback API,
+resolving or rejecting once.
 
 PP2:
-Concurrent async work:
-`Promise.all`,
+Run concurrent async work with `Promise.all`,
 or `Promise.allSettled` when failures must not discard other results;
-cancel via `AbortController`.
+cancel with `AbortController`.
 
 PP4:
-Signal failure by throwing custom error classes,
-never error codes,
+Signal failure by throwing a custom error,
+never by returning an error code,
 null,
-or result types;
-document with `@throws`.
+or a result type;
+document it with `@throws`.
 
 PP5:
-Replace `!` with `nonNullishOrThrow` (`@monochromatic-dev/or-throw-core`);
-build multi-line error messages with `dedent` (`string-dedent`).
+Replace non-null `!` with `nonNullishOrThrow` from `@monochromatic-dev/or-throw-core`.
+Build multi-line error messages with `dedent` from `string-dedent`.
 
 PP6:
-Put error text in the thrown error,
-not a preceding `console.log`/`console.error`;
-set `process.exitCode` only for non-standard exit codes.
+Put the message in the thrown error,
+never in a `console.log` or `console.error` before it.
+Set `process.exitCode` only for non-standard exit codes.
 
 PP8:
 Throw on unreachable branches;
-never silently discard unexpected states.
+never silently discard an unexpected state.
 
 PPX:
-Class members default to `#private`.
+Make class members `#private` by default.
 
 #### Unbounded input
 
 RG2:
-Code consuming unbounded input
-(regex replacement included) makes one linear pass (O(n) time,
-O(1) stack),
-proven O(n) for unbounded input.
+Code consuming unbounded input (regex replacement included) makes one linear pass:
+O(1) stack,
+and time proven O(n).
 
 ### Third-party libraries
 
 TP1:
-Third-party APIs and CLIs:
-read the installed type definitions before calling;
-on an undefined-method error,
-fetch current docs immediately;
-test the simplest invocation first.
+Read installed type definitions before calling a third-party API or CLI.
+Test the simplest invocation first.
+On an undefined-method error,
+fetch current docs immediately.
 
 TPF:
 Facade packages:
-probe every exports-map subpath and confirm the runtime binding with `typeof`;
-the root export and type definitions alone never prove a binding exists.
+probe every exports-map subpath and confirm the runtime binding with `typeof`,
+never by the root export or type definitions alone.
 
 ### Dependency management
 
 DM1:
 Internal dependencies use `workspace:*`;
 external ones use `catalog:`,
-with versions in the `pnpm-workspace.yaml` catalog.
+with versions in the [`pnpm-workspace.yaml`](pnpm-workspace.yaml) catalog.
 
 LFW:
-Never hand-edit lockfiles:
-regenerate via the owning package manager or repo task,
-inspect the generated diff,
-report unrelated drift separately.
+Never hand-edit a lockfile:
+regenerate it with its package manager or repo task,
+inspect the diff,
+and report unrelated drift separately.
 
 RCI:
 Before proposing a new owner for a responsibility,
-inspect existing repo-owned generators and managers;
-extend one that already owns it.
+inspect the repo's own generators and managers,
+and extend one that already has it.
 A stopgap for a misbehaving tool is not an owner.
 
 FOT:
-Fix defects in their owning tool:
+Fix a defect in the tool that owns it,
+not in its output:
 failing test,
 source fix,
 rerun.
-Never hand-correct output.
-Label workarounds and record their limits and removal condition.
+Label a workaround and record its limits and when to remove it.
 
 BXD:
 Containers use the newest CachyOS `latest` image the host CPU runs,
 via `ARG CACHYOS_IMAGE`;
 Alpine on non-x86-64.
-Resolver,
-release-floor split:
-`doc/decision/container-base-distro.md`.
+Image choice and minimum release:
+[container base distro](doc/decision/container-base-distro.md).
 
 ### Adding new packages
 
 AP1:
-New packages go under `package/<category>/<name>`.
-
-AP2:
-New packages get a `mise.toml` with tasks mirroring sibling packages.
+New packages go under `package/<category>/<name>`,
+with a `mise.toml` whose tasks mirror sibling packages.
 
 AP4:
-CLI packages with `bin`:
-`#!/usr/bin/env node` as the first line,
-or Unix falls back to `/bin/sh` and hangs;
-`#!/usr/bin/env bun` only in documented Bun islands.
+Start CLI `bin` files with `#!/usr/bin/env node`.
+Use `#!/usr/bin/env bun` only in places documented as Bun-only.
 
 SGD:
-Dir segments singular;
-package name = `@monochromatic-dev/` + path under `package/`,
-`/` -> `-`.
-Rename dir + name + consumers together.
-Exemptions:
-`doc/planning/singular-dir-name-invariant.md`.
+Use singular folder names.
+A package is `@monochromatic-dev/` plus its path under `package/`,
+`/` as `-`.
+Rename both and consumers together.
+See the [exceptions](doc/planning/singular-dir-name-invariant.md).
 
 SBS:
 Sidecars (`.fuzz`,
 `.bench`,
-`.conformance`) sit beside their subject package as `<pkg>.<kind>`,
-never under a per-kind top-level dir;
-move dir,
-name,
-and consumers together.
+`.conformance`) sit beside their package as `<pkg>.<kind>`;
+move folder,
+name and consumers together.
 
 ## Before declaring work complete
 
 ### Who declares completion
 
 SGO:
-Docs and reports must name who did and checked each task,
-results and steps left.
+Docs and reports name who did and who checked each task,
+its results and steps left.
 For each revision,
 quote the owner's acceptance,
 rejection or requested edits,
-or say this report cites none.
+or say the report cites none.
 
 UQC:
-Close an issue only after verifying that users got the fix through the normal production channel and used it.
+Close an issue only after verifying that users got the fix through the normal production channel and used it;
+a one-off install is not enough.
 For distributed software,
 verify publication.
-A one-off install alone is insufficient.
 
 ### Package completeness
 
 RNQ:
-Rust packages use Rust tests through nextest,
-never TypeScript tests.
-Use nextest's default build and test concurrency unless the user specifies otherwise.
+Test Rust packages only with Rust tests through nextest.
+Keep nextest's default build and test concurrency unless the user asks for another.
 
 PKG:
-A package is complete only with `README.md`,
+A package is complete only with a `README.md`,
 zero lint errors,
-and passing tests covering every exported code path.
+and passing tests that cover every exported code path.
 
 TCV:
 Tests cover every implementation branch (sync/async,
 string/object,
 direct/delegated),
-not just the happy path;
-passing tests show completeness only after comparing test names against branches.
+not just the happy path.
+Passing tests show completeness only once test names are compared with branches.
 
 TRV:
-A green test run counts only when its output contains the expected suite and test names;
-an unawaited lazy suite exits 0 while running nothing.
+A green test run counts only when its output contains the expected suite and test names.
 
 MGN:
 Tests,
 code and docs never use magic numbers,
-magic lists or ordinal labels;
+magic lists or numbers as labels;
 derive values from the named constant,
 the input,
-or the relation under test,
-so a legitimate change breaks nothing.
+or the relation under test.
 
 MGH:
-Hex and base64 strings (commit hashes,
+Hex and base64 strings (hashes,
 ids,
 digests) are magic numbers too:
 living docs name what finds one (a ref,
@@ -1851,16 +1621,16 @@ never the string;
 records of a past moment may quote one.
 
 LQM:
-Shipped resource limits (unit caps,
-timeouts,
-size bounds) cite a workload measurement or owner decision beside the value;
+A shipped resource limit (unit cap,
+timeout,
+size bound) cites a workload measurement or owner decision beside the value;
 agent-command cgroup rules never size shipped code.
 
 OLR:
-A limit someone else owns (a model's context window,
+A limit someone else owns (a context window,
 a provider's quota,
-a tool's maximum) is read from its owner at build or run time
-or learned from its refusal;
+a tool's maximum) is read from its owner at build or run time,
+or learned from its refusal,
 never typed as a number.
 
 GFP:
@@ -1868,88 +1638,81 @@ A guard test proves nothing until shown to fail:
 commit it,
 remove the guard,
 rebuild,
-run,
-restore;
-restoring discards uncommitted work on that file.
+and run.
+Then restore only the guard,
+keeping other uncommitted edits in that file.
 
 CXL:
-Plugin and process cleanup must not emit bare shutdown errors (e.g. `context canceled`):
-capture stderr in lifecycle tests and fix hook ordering;
+Plugin and process cleanup never emits a bare shutdown error (e.g.
+`context canceled`):
+capture stderr in lifecycle tests and fix the hook order;
 never filter the noise.
 
 ### Verify at the user boundary
 
 VUB:
-After build,
-deployment,
-or install,
-verify the consumer with configured extensions,
-skills,
-tool catalogs,
-and the reported interaction's preceding turns;
-compilation alone is insufficient.
+After a build,
+deployment or install,
+test what the user runs,
+with its configured extensions,
+skills and tool catalogs,
+replaying the turns before the reported problem;
+compiling is not enough.
 
 VB1:
 Servers:
 check responses,
 not startup.
 CLIs:
-run the real command,
-check output.
-Hooks/plugins:
-trigger via the host app.
+run the real command and check its output.
+Hooks and plugins:
+trigger them through the host app.
 Libraries:
-import and call from a consumer.
+import and call them from a consumer.
 
 VB5:
-Web pages/HTML artifacts:
-load in `agent-browser`,
+Load web pages and HTML artifacts in `agent-browser`:
 confirm no console errors,
-exercise every interactive element,
-read rendered state via `agent-browser eval`;
-drive each rewritten JS path.
+exercise every interactive element and rewritten JS path,
+and read rendered state with `agent-browser eval`.
 
 VB7:
-Markdown ships only after a rendered check (live page or renderer output);
-lint misses CommonMark emphasis edge cases.
+Markdown ships only after a rendered check (live page or renderer output).
 
 SCF:
-Verify the window and settled state.
-For visual bugs,
-reproduce the interaction and check every reported feature in before and after renders at matching scale.
-Layout bounds alone are insufficient.
+Verify the window and its settled state.
+For a visual bug,
+reproduce the interaction and check every reported feature in before and after renders at matching scale;
+layout bounds alone are not enough.
 
 ABR:
-End browser verification with `agent-browser close`:
-open pages keep animating,
-and WebAudio unlocked by scripted clicks plays on system speakers.
+End browser verification with `agent-browser close`.
 
 URF:
-A user-provided resource (keys,
+Use a resource the user provides (keys,
 a provider,
-a machine) is used first:
+a machine) first:
 verify it,
 then move the work it can carry onto it,
-before other work;
-scope growth or a design question never defers this.
+before other work.
+Scope growth or a design question never defers this.
 
 ### Verify on a throwaway, not against real state
 
 THR:
-State-mutating verification uses disposable fixtures,
-including temporary `HOME` and browser profiles,
-never real/shared state,
-even when idempotent;
-guard tests need allowed and rejected fixtures.
+For state-changing checks,
+use disposable fixtures,
+temporary `HOME` and browser profiles included,
+never real or shared state,
+even if idempotent.
+Test guards with allowed and rejected fixtures.
 
 TAE:
-Before prescribing tool/API behavior in prompts,
-docs,
-configs,
-CI scripts
-or test fixtures,
-take it from a real invocation
-or the producer's source,
+Before writing a tool's or API's behavior into a prompt,
+doc,
+config,
+CI script or test fixture,
+take it from a real invocation or the producer's source,
 never from how it should work.
 
 ## When committing or documenting
@@ -1960,76 +1723,68 @@ never from how it should work.
 
 WR2:
 Prose never uses em-dashes,
-en-dashes,
-or ASCII substitutes for them:
-use paired commas/parentheses,
+en-dashes or ASCII substitutes:
+use paired commas,
+parentheses,
 colon,
-semicolon,
-or period;
-"to" for ranges.
+semicolon or period,
+and "to" for ranges.
 Hyphenated compounds and CLI `--flags` are fine.
 
 WR3:
-Emphasis:
-**bold** inline only;
-never italics or ALL CAPS.
+For emphasis use only **bold**,
+inline.
 
 WR4:
-Numerals only where the exact value is the claim
-or the reader acts on it
-(versions,
+Write a numeral only where the exact value is the claim or the reader acts on it (versions,
 IDs,
 a measured result being compared);
-otherwise count-neutral words;
-never list lengths.
+otherwise use words that give no count.
+Never state list lengths.
 
 WHN:
 Label an iteration,
-section or record by what it covers plus a second-precise ISO 8601 timestamp with offset
-(`git log --format=%cI` for a commit),
-never a round number or a bare date.
+section or record by what it covers plus an ISO 8601 timestamp to the second with offset (`git log --format=%cI` for a commit).
 
 WR5:
-Never point by relative position ("above",
+In prose,
+TSDoc and comments,
+never point by relative position ("above",
 "below",
 "earlier");
 name the tag,
 heading,
 path,
-or symbol,
-in prose,
-TSDoc,
-and comments.
+or symbol.
 
 WR6:
 A moved identifier (URL,
 host,
 path,
-name) in a historical record keeps its original text
-plus an in-place note giving the current value and the move date;
-never leave it pointing nowhere.
+name) in a historical record keeps its original text,
+with a note in place giving the current value and the move date.
 
 #### Markdown syntax
 
 MD1:
 Break lines at semantic boundaries,
-under 120 chars,
-so text reads without editor wrapping.
+under 120 chars.
 
 GLB:
 GitHub issue,
-pull-request and comment text turns each newline into a line break:
+pull-request and comment text:
 post every paragraph on one line;
 semantic line breaks stay in repository files.
 
 MD2:
-`-` for unordered lists;
-pad numbered markers so digits,
-dot and spaces fill four columns,
-as `1.` then two spaces and `10.` then one.
+Use `-` for unordered lists.
+Pad numbered markers so digits,
+dot and spaces fill four columns:
+two spaces after `1.`,
+one after `10.`.
 
 MD3:
-Fenced code blocks with language tags and file-path comments.
+Give fenced code blocks a language tag and a file-path comment.
 
 MD4:
 Link the subject directly.
@@ -2040,186 +1795,167 @@ No tables (pipe or HTML);
 use headings or lists.
 
 MD6:
-Headings:
-ATX,
+Headings are ATX (`#`),
 sentence case,
-max 4 levels,
-blank line before.
-Standalone titles and labeled points become headings plus prose,
-never bold lines or bold-label bullets.
+at most 4 levels,
+after a blank line.
+Standalone titles and labeled points become headings with prose.
 
 MD8:
-Hard wraps fall only between whole inline spans;
+Hard wraps fall only between whole inline spans:
 keep code spans,
 emphasis,
-and link syntax on one line,
-or the closing delimiter renders literally.
+and link syntax on one line.
 
 WRP:
-Backtick file names,
+In Markdown prose,
+backtick file names,
 identifiers,
 commands,
-and code tokens in Markdown prose.
+and code tokens.
 
 ### Doc placement
 
 DPL:
-Repo-wide docs live in `doc/`;
-community-health files go in `.github/`;
-root docs are only `README.md`,
+Repo-wide docs live in `doc/`,
+community-health files in `.github/`,
+package docs beside code.
+Root docs are only `README.md`,
 `SECURITY.md`,
 `AGENTS.md`,
 `CLAUDE.md`,
 `LICENSE`,
 `LICENSES/`.
-Package docs stay beside code.
 
 PLK:
-A rule or fact about one package goes in that package's docs,
-never `AGENTS.md` or a repo-wide doc.
+A rule or fact about one package goes in that package's docs.
 
 HZH:
-A read hotspot is anything read often,
-whatever and wherever it is:
-it says only what holds now.
+Anything read often,
+whatever and wherever it is,
+says only what holds now.
 History (who decided,
 when,
 what went wrong) goes where someone asks why,
-such as `doc/decision/`.
+such as [`doc/decision/`](doc/decision/).
 
 DL1:
-Repo-wide doc paths:
-`doc/<family>/<kebab-topic>.md`;
-a family index,
-if any,
-is `doc/<family>/README.md`.
+Repo-wide docs:
+`doc/<family>/<kebab-topic>.md`,
+runbooks in [`doc/runbook/`](doc/runbook/),
+handovers in [`doc/handover/`](doc/handover/).
+If a family has an index,
+it is `doc/<family>/README.md`.
 
 DL3:
-Bug reports,
-and an external tool's diagnosed defects,
-quirks and workarounds,
-each get their own `doc/troubleshooting/<topic>.md` that turn,
-via the `troubleshooting-doc` skill;
+A bug report,
+or a defect,
+quirk or workaround diagnosed in an external tool,
+gets its own `doc/troubleshooting/<topic>.md` that turn,
+through the `troubleshooting-doc` skill;
 others link there.
 
 DL4:
-Delete a doc only when its work landed and no durable fact (root causes,
+Delete a doc only when its work landed and each durable fact in it (root causes,
 workarounds,
-tradeoffs) lacks a new home;
-read it first;
-git history isn't a home.
+tradeoffs) has a new home other than Git history;
+read it first.
 
 DL5:
-Reference source files by repo-relative path,
-never pinned GitHub blob URLs,
-which break when targets move.
-
-RBK:
-Repo-wide runbooks:
-`doc/runbook/<topic>.md`;
-handovers:
-`doc/handover/<topic>.md`;
-package-specific ones stay beside code.
+Reference source files by repo-relative path.
 
 H0P:
-A handover holds only open work and current state:
-when an item lands or is superseded,
+A handover holds only open work and current state.
+When an item lands or is superseded,
 move its durable facts to their canonical doc,
 then delete it from the handover.
 
 ### Handling external changes
 
 EC1:
-Worktree changes you did not make are concurrent work,
-not emergencies:
+Treat worktree changes you did not make as concurrent work:
 never restore,
 stash,
 or revert them;
 touch only task files.
-Unrelated change blocks your edit:
+An unrelated change blocks your edit:
 say so and ask.
 
 ### Git commit guidelines
 
 GCE:
-Commit before the next work step,
-never waiting for verification,
-completion or another writer of the branch;
-broken states commit too,
+Commit before the next work step;
+unverified,
+unfinished and broken states commit too,
 naming the breakage.
 Overrides the harness ask-first default.
 
 NHW:
 Never hold a commit,
-merge or round start for another writer of the branch
-(a session,
+merge or round start for another writer of the branch (a session,
 a release run,
-the daily update):
-the Git wrapper exists for that concurrency;
-a collision is its defect to fix.
+the daily update);
+fix a collision as the Git wrapper's defect.
 
 GCG:
 Commit subjects:
-`<type>(<scope>): <subject>`;
-scope:
+`<type>(<scope>): <subject>`.
+Scope:
 package name minus `@monochromatic-dev/`,
 doc family (`docs(planning)`),
-root file or tool name (`mise`,
+root file or tool (`mise`,
 `AGENTS.md`),
 or `*` for multi-package.
 
 GBN:
-Branch names:
-`<type>/<scope>-<subject>`,
-like `feat/git-policy-cli-btrfs-worktree-add`;
-an integration branch names what it bundles;
-never a bare counter or review-round suffix.
+Name branches `<type>/<scope>-<subject>`,
+like `feat/git-policy-cli-btrfs-worktree-add`,
+and integration branches for what they bundle.
+Never use a bare counter or review-round suffix.
 
 GCB:
-Multi-package commit bodies:
-per package,
+Multi-package commit bodies have one section per package,
+in package order:
 `<type>(<package>): <what>`,
-blank line,
-`<why>`,
-in package order.
+a blank line,
+then `<why>`.
 
 GCA:
-Inaccurate commit message:
-never amend;
-surface it,
+A commit message proves inaccurate:
+never amend it.
+Say so,
 ask the user to push if auto-push is off,
 and post a corrective commit comment unasked.
 
 CLG:
-Never preemptively bypass `git-policy-cli` guards (they reject bulk staging and pathspec-less commits):
-stage explicit scoped pathspecs;
-`--no-enforce-*` only when none fits.
+Never bypass `git-policy-cli` guards preemptively.
+Stage only explicit,
+task-scoped paths,
+never in bulk,
+and never commit without paths.
+Use `--no-enforce-*` only when no scoped pathspec fits.
 
 CPN:
-Commit pathspecs name every new file:
-`git add F` then `git commit -- other/paths` omits `F`,
-leaving imports unresolvable at that commit;
+Commit pathspecs name every new file;
 check `git status --short` after.
 
 XSG:
 Tracked files:
 commit with `git commit --message <text> -- <paths>` alone,
-options before `--`;
-a separate `git add` stays staged if the commit fails,
-and another session's commit then takes it.
+options before `--`.
 
 XCM:
-External messages report results,
-never work-inviting offers ("happy to",
-"want me to");
-user-only choices get asked before sending;
-necessary blocker questions to the recipient are fine.
+External messages report results and never offer work ("happy to",
+"want me to").
+Ask the user first about decisions only they can make;
+ask recipients only what clears a blocker.
 
 ### When to release
 
 RQB:
-Batch planned changes before costly checks.
-Reuse valid results and rerun only affected checks.
+Batch planned changes before costly checks,
+reuse valid results,
+and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.
@@ -2227,57 +1963,48 @@ or when the component has no planned changes.
 ## Architecture decisions
 
 AD1:
-Root `package.json` may depend on workspace packages;
+The root `package.json` may depend on workspace packages;
 root configs import them by package name.
 
 AD2:
-Config needing logic (`if`,
+A config that needs logic (`if`,
 `map`,
-`await`):
-switch from data to TypeScript.
+`await`) becomes TypeScript instead of data.
 
 AD3:
-Run async work directly,
-not through descriptor/interpreter patterns.
+Run async work directly;
+never describe operations as data for another part of the program to interpret and run.
 
 AD4:
-Nested calls (`b(a())`) over method chaining;
+Prefer nested calls (`b(a())`) to method chaining;
 split more than two nested calls across lines,
-never stacked `)))`.
+never stacking `)))`.
 
 OCG:
-CLI option design:
-output cardinality never determines option occurrence grammar;
-sketch token encoding before asserting repeated,
-delimited,
-or variadic forms.
+Never infer how often a CLI option may occur from output count.
+Sketch exact arguments before asserting it repeats,
+takes a delimited list,
+or takes several values after one flag.
 
 OWK:
-Designing,
-briefing,
-merging:
-keep a cross-component concern in the owner the user named or approved (none:
-ask);
-others never detect,
-choose,
-or adapt.
-Leaks can endanger people or break networks.
+When designing,
+briefing or merging,
+keep shared behavior in the component the user named or approved (none:
+ask).
+No other component detects,
+decides,
+or adapts it.
 
 ## Agent skills
 
 SK1:
-Use `gh` for GitHub Issues.
 "Resolve issue N" authorizes a fix and commit.
-Use `Refs #N` in commits and pull requests to avoid automatic closure.
-See `doc/agent/issue-tracker.md`.
+Use `Refs #N` in commits and pull requests.
+See [issue tracker](doc/agent/issue-tracker.md).
 
 SK2:
-**Triage labels**:
-canonical roles with default label strings;
-see `doc/agent/triage-labels.md`.
+Use the canonical roles and default label strings in [triage labels](doc/agent/triage-labels.md).
 
 SK3:
-**Domain docs**:
-no context files;
-agents read fresh code on every probe;
-see `doc/agent/domain.md`.
+Keep no [domain context files](doc/agent/domain.md);
+read the current code on every probe.
