@@ -449,7 +449,8 @@ export component TransportDeck inherits Rectangle {
         font-family: root.font-family;
         font-weight: 700;
         color: Theme.on-surface;
-        horizontal-alignment: left;
+        // A cut can leave almost one glyph unused. Put it beside the slash, keeping the ellipsis on the right edge.
+        horizontal-alignment: root.folder != "" && root.title-w < m-title.preferred-width ? right : left;
         wrap: no-wrap;
         overflow: elide;
     }
