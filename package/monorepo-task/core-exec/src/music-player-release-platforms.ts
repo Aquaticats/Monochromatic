@@ -458,8 +458,11 @@ export function desktopHosts(platforms: readonly Platform[],): readonly DesktopH
     /**
      The workflow runs the primary toolchain before GNU can change the Windows search path.
      */
-    const slot = platform.family === 'musl' ? 'alpine' : platform.windowsTest
-      ?.flavor === 'gnu' ? 'gnu' : 'primary';
+    const slot = platform.family === 'musl'
+      ? 'alpine'
+      : platform
+        .windowsTest
+        ?.flavor === 'gnu' ? 'gnu' : 'primary';
     if (host[slot] !== undefined)
       throw new Error(`Two Music Player targets require ${slot} on ${runner}.`,);
     /**
