@@ -20,12 +20,20 @@ and output is canonical rather than byte-preserving.
    Stacked comments merge in source order into a single `mixed` comment.
 - Edits are immutable:
    each operation returns a new state and leaves the previous state usable.
-- Numbers compare by exact mathematical value,
-   so `1`,
-   `1.0` and `1e0` are equal,
-   while an unedited literal keeps the spelling it was written with.
-- Escaped unpaired UTF-16 surrogates survive as code units,
-   with a fallible conversion to Rust `String` for values that UTF-8 cannot express.
+- A text is a `JsoncText` and a number a `JsoncNumber`.
+   Both keep the spelling they were written with and nothing else,
+   and work out what it means when asked:
+   `JsoncText::decoded` gives the Rust text,
+   which is lent from the document when there are no escapes in it,
+   `JsoncText::units` the UTF-16 code units,
+   `JsoncText::is` compares without decoding,
+   and `JsoncNumber::identity` the exact value.
+- The exact values of `1`,
+   `1.0` and `1e0` are equal.
+   Two values of a document are equal when their spelling and comments are.
+- Escaped unpaired UTF-16 surrogates survive in the spelling and in the code units.
+   `decoded` is an error for them,
+   because no Rust `String` can hold one.
 - Container nesting is bounded:
    512 open containers are accepted and a 513th is rejected before deeper state is built.
 - Line comments terminate at CR,
