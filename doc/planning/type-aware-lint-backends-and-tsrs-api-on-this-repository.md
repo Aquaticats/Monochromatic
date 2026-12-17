@@ -17,9 +17,21 @@ I searched `doc/decision/`,
 `doc/handover/questions-for-the-owner.md`
 and `package/**/README.md`
 for the issue numbers
-`6965`, `1067`, `1035`, `1278`, `1379` and `6268`,
-and for `tsrs`, `type-aware lint`, `oxlint-tsgolint`, `tsgolint`, `tsgo`,
-`no-deprecated`, `TS5114`, `TS2589`, `tanstack`, `vue` and `defineComponent`.
+`6965`,
+`1067`,
+`1035`,
+`1278`,
+`1379` and `6268`,
+and for `tsrs`,
+`type-aware lint`,
+`oxlint-tsgolint`,
+`tsgolint`,
+`tsgo`,
+`no-deprecated`,
+`TS5114`,
+`TS2589`,
+`tanstack`,
+`vue` and `defineComponent`.
 No owner decision or hold on any of those issues was found.
 The only mention of issue 6268 in those places is descriptive:
 `package/pi-shared/subagent-driver/README.md:7967`
@@ -68,7 +80,10 @@ the wrapper skips its default format injection for an explicit format.
 ### Findings
 
 Every completed run reported 64,368 diagnostics.
-Comparing `code`, `filename`, first label line and column, severity,
+Comparing `code`,
+`filename`,
+first label line and column,
+severity,
 and the first line of `message` gives the same set in every run of both backends.
 No finding appeared for one backend alone,
 and every rule's total was equal.
@@ -79,16 +94,26 @@ with no crash line and no `Unexpected EOF` in either backend.
 
 The only difference is in 18 diagnostics whose `message` has additional
 related-information continuation lines under `tsrs`:
-seven TS2345, three TS2349, three TS2322, two TS2344,
-and one each of TS6307, TS2769 and TS7053.
-The finding code, file, line, column and primary message are the same in each pair.
+seven TS2345,
+three TS2349,
+three TS2322,
+two TS2344,
+and one each of TS6307,
+TS2769 and TS7053.
+The finding code,
+file,
+line,
+column and primary message are the same in each pair.
 `tsrs` is the right one about the wording:
 on a small `string | undefined` argument fixture both `tsc` and `tsrs --noEmit --pretty false`
 print the second line `Type 'undefined' is not assignable to type 'string'.`,
 while `tsgolint` prints only the primary line.
 The other seventeen differences are the same kind of standard TypeScript related
-information, for example `The file is in the program because:`,
-`has no call signatures`, the property that does not exist, and the subtype line;
+information,
+for example `The file is in the program because:`,
+`has no call signatures`,
+the property that does not exist,
+and the subtype line;
 `tsgolint` drops those lines and `tsrs` keeps them.
 No backend was wrong about a finding.
 
@@ -100,31 +125,61 @@ Five runs completed after baseline run r1 was stopped by a 1800 s timeout
 before it wrote a result;
 that stopped run is retained as a failed measurement.
 
-- `tsgolint`, run r2, partial persistent plugin cache:
-  exit 1, wall 1194.8 s, CPU 715.7 s, peak 9,523,580,928 bytes (8.87 GiB).
-- `tsrs`, run r1, full warm plugin cache:
-  exit 1, wall 404.6 s, CPU 432.9 s, peak 8,759,631,872 bytes (8.16 GiB).
-- `tsgolint`, run r3, full warm plugin cache:
-  exit 1, wall 428.0 s, CPU 453.1 s, peak 8,439,435,264 bytes (7.86 GiB).
-- `tsrs`, run r2, full warm plugin cache:
-  exit 1, wall 320.8 s, CPU 402.1 s, peak 8,771,981,312 bytes (8.17 GiB).
-- `tsgolint`, run r4, full warm plugin cache:
-  exit 1, wall 396.3 s, CPU 448.9 s, peak 8,775,667,712 bytes (8.17 GiB).
+- `tsgolint`,
+  run r2,
+  partial persistent plugin cache:
+  exit 1,
+  wall 1194.8 s,
+  CPU 715.7 s,
+  peak 9,523,580,928 bytes (8.87 GiB).
+- `tsrs`,
+  run r1,
+  full warm plugin cache:
+  exit 1,
+  wall 404.6 s,
+  CPU 432.9 s,
+  peak 8,759,631,872 bytes (8.16 GiB).
+- `tsgolint`,
+  run r3,
+  full warm plugin cache:
+  exit 1,
+  wall 428.0 s,
+  CPU 453.1 s,
+  peak 8,439,435,264 bytes (7.86 GiB).
+- `tsrs`,
+  run r2,
+  full warm plugin cache:
+  exit 1,
+  wall 320.8 s,
+  CPU 402.1 s,
+  peak 8,771,981,312 bytes (8.17 GiB).
+- `tsgolint`,
+  run r4,
+  full warm plugin cache:
+  exit 1,
+  wall 396.3 s,
+  CPU 448.9 s,
+  peak 8,775,667,712 bytes (8.17 GiB).
 
 The first stopped baseline run reached 1768.95 s CPU and 9,315,098,624 bytes
 peak before the 1800 s timeout,
 with 50 persistent cache project directories written;
 the completed r2 used that partial cache,
 and the full-cache runs used the completed warm cache.
-That cache state difference, not the linter backend, explains r2's longer time.
+That cache state difference,
+not the linter backend,
+explains r2's longer time.
 
 With full warm cache,
 the adjacent `tsgolint` then `tsrs` pair r3 then r2 gave
-ratios 0.750 for wall time, 0.887 for CPU time and 1.039 for peak memory.
+ratios 0.750 for wall time,
+0.887 for CPU time and 1.039 for peak memory.
 The reversed adjacency r2 then r4 gave
-0.810, 0.896 and 0.9996;
+0.810,
+0.896 and 0.9996;
 the full-cache `tsrs` run r1 against r3 gave
-0.945, 0.955 and 1.038.
+0.945,
+0.955 and 1.038.
 The within-arm control spread was
 1.080 for `tsgolint` wall and 1.009 for its CPU,
 1.261 for `tsrs` wall and 1.077 for its CPU.
@@ -153,7 +208,8 @@ The trigger file described by the issue does not exist here.
 ### Issue #1035
 
 This repository does not meet it today.
-The whole-repository `tsrs-lint` runs, which enable the fast preset by default,
+The whole-repository `tsrs-lint` runs,
+which enable the fast preset by default,
 reported no TS5114 and gave the same findings across both `tsrs` runs.
 The issue's own fixture does reproduce the compiler defect on this release:
 `tsrs --fast` reported
@@ -166,7 +222,8 @@ The repository has no finite recursive instantiation of that shape in its linted
 ### Issue #1278
 
 This repository does not meet it today.
-The issue's reproduction, run in scratch with `typescript/no-deprecated` enabled,
+The issue's reproduction,
+run in scratch with `typescript/no-deprecated` enabled,
 gave two `typescript(no-deprecated)` errors under `tsrs-lint`
 and none under `tsgolint`,
 confirming the regression exists in this release.
@@ -190,7 +247,8 @@ Neither whole-repository run reported `typescript(no-deprecated)`.
 The two plugins are
 `package/oxlint-plugin/prefer-readonly-parameter-type`
 and `package/oxlint-plugin/no-restricted-syntax`.
-In the scratch clone, 137 source and test files had 278 import specifiers changed:
+In the scratch clone,
+137 source and test files had 278 import specifiers changed:
 101 from `typescript/sync`,
 99 from `typescript/ast`,
 70 from `typescript/ast/is`,
@@ -214,7 +272,8 @@ At test time the bundled `tsrs` launcher resolved its package manifest relative 
 its own bundled module path and threw:
 `ENOENT: no such file or directory, open '<package>/dist/final/package.json'`.
 Both `test:unit` suites failed:
-`no-restricted-syntax` failed across its spread rule, bridge start and bridge failure suites,
+`no-restricted-syntax` failed across its spread rule,
+bridge start and bridge failure suites,
 and `prefer-readonly-parameter-type` failed its bridge-backed tests,
 with `SemanticBridgeError: TypeScript 7.1.0-rc.5 synchronous API failed to start`
 wrapped around that missing manifest.
@@ -241,7 +300,9 @@ and `No catalog entry 'tsrs' was found for catalog 'default'.`
 Changing that fixture's catalog key and manifest assertion to `tsrs`
 made `test:external-consumer-host` and the full `test:unit` suite pass.
 The test suites exercised `tsrs/sync`,
-`tsrs/ast`, `tsrs/ast/is`, `tsrs/ast/scanner` and `tsrs/fs`
+`tsrs/ast`,
+`tsrs/ast/is`,
+`tsrs/ast/scanner` and `tsrs/fs`
 through the partial checker methods listed by
 `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`
 without an unsupported-method error or a failed assertion.
@@ -259,10 +320,12 @@ and a `composite: true` tsconfig with an opened `./x.ts` outside its `include`.
 A clean layout with `{"include":["src"]}` and an opened `./src/a.ts` was the control.
 
 With `typescript/sync` both panicking layouts printed the Go panic frames
-(`syncmap.go:128`, `addr=0x8`) and failed with
+(`syncmap.go:128`,
+`addr=0x8`) and failed with
 `Unexpected EOF while reading from child process`,
 while the clean layout printed `snapshot created` and exited 0.
-With `tsrs/sync` all three layouts, including the composite one,
+With `tsrs/sync` all three layouts,
+including the composite one,
 printed `snapshot created` and exited 0.
 No panic and no dead-channel error appeared from `tsrs --api`.
 Issue 6268 was not met on the tsrs server by the reproductions known on this repository.
@@ -278,7 +341,8 @@ Issue 6268 was not met on the tsrs server by the reproductions known on this rep
   and its measurement supports moving the linter backend and both plugins.
 - Issue #1067:
   not met here;
-  no TanStack Form dependency or use, no TS2589 or TS5114 finding,
+  no TanStack Form dependency or use,
+  no TS2589 or TS5114 finding,
   and no extra `no-unsafe-*` finding on either backend.
 - Issue #1035:
   not met here;
@@ -290,7 +354,8 @@ Issue 6268 was not met on the tsrs server by the reproductions known on this rep
   and neither whole-repository run reports a `no-deprecated` finding.
 - Issue #1379:
   not met here;
-  the repository has no `vue` dependency, no `defineComponent` call and no `.vue` file.
+  the repository has no `vue` dependency,
+  no `defineComponent` call and no `.vue` file.
 - Issue #6268:
   not met on `tsrs --api`;
   both layouts that panic the TypeScript 7.1.0-beta server and the clean layout
@@ -317,7 +382,9 @@ I would move it in this order:
     because its current detector recognizes only Go panic and goroutine lines.
 3.  Rerun the same whole-repository comparison and a cold-cache round
     after the backend change,
-    then move the compiler wrapper, `watch:lint:types`, direct `tsc` tasks,
+    then move the compiler wrapper,
+    `watch:lint:types`,
+    direct `tsc` tasks,
     the mutation-test container and the IDE language server path
     as listed in issue 6965 and
     `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`,
