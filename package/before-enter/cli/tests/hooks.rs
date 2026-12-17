@@ -142,7 +142,7 @@ use crate::common::hooks::shell_path;
 /// ```
 use crate::common::hooks::skip_message;
 
-/// The three shells the hooks cover.
+/// The shells that have a hook.
 fn all_shells() -> [Shell; 3] {
     return [Shell::Bash, Shell::Zsh, Shell::Fish];
 }

@@ -4,7 +4,8 @@
 //! exit codes,
 //! mistake memory and notifications.
 //! Why:
-//! The hook depends on the two output lines and on every failure meaning the line runs as typed.
+//! The hook depends on the exact layout of the answer,
+//! and on every failure meaning that the line runs as typed.
 
 mod common;
 
