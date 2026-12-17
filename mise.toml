@@ -1460,9 +1460,8 @@ arg "[directories]" var=#true help="Package directories to fetch (default: every
 """
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const { execFileSync, spawn } = await import('node:child_process')
-const { basename, dirname } = await import('node:path')
 const hostOnlyFlag = '--host-only'
 const requestedWords = parseUsageArgs(process.env.usage_directories ?? forwardedArgumentWords())
 // mise's usage parser lifts a declared flag into usage_host_only, and pastes the words into the script instead when it
@@ -1470,66 +1469,12 @@ const requestedWords = parseUsageArgs(process.env.usage_directories ?? forwarded
 // it would be fetched as `--host-only/Cargo.toml`, which no package has.
 const hostOnly = (process.env.usage_host_only ?? '').trim() === 'true' || requestedWords.includes(hostOnlyFlag)
 const requested = requestedWords.filter((word) => word !== hostOnlyFlag)
-const targetFlags = hostOnly ? ['--target', 'host-tuple'] : []
-// The pathspec also matches captured fixtures such as `no-lockfile-generated.Cargo.lock`, which sit in folders with no
-// `Cargo.toml`, so only files named exactly `Cargo.lock` count as a package's lock.
-const lockFiles = execFileSync('git', ['ls-files', '*Cargo.lock'], { encoding: 'utf8' }).split('\\n').filter((line) => line !== '' && basename(line) === 'Cargo.lock')
-const directories = requested.length > 0 ? requested : lockFiles.map((lockFile) => dirname(lockFile))
-// Four at once is the widest overlap measured to help: four independent fetches on one shared Cargo home took 0.519 of
-// the serial elapsed time in seven interleaved warm runs (0.425 to 0.551), and 0.437 (0.424 to 0.462) under
-// `--host-only`. That is a warm cache, and online index checks add work Cargo holds the package-cache lock for, so it is
-// the best case the measurement covers; the record and its limits are the "Fetching locked Rust dependencies together"
-// section of package/monorepo-task/core-exec/README.md.
-const fetchesAtOnce = 4
-// A start error is text to add to a directory's name, and a fetch cargo ran and failed itself is an empty text: its own
-// stderr, inherited here, already said why. Either is recorded against its own index, so no directory's report depends
-// on when its fetch ended or on whether another one failed.
-const failures: (string | null)[] = directories.map(() => null)
-let nextDirectory = 0
-const fetchDirectory = async (directory: string, index: number) => {
-  await new Promise<void>((settle) => {
-    let child
-    try {
-      child = spawn('cargo', ['fetch', '--locked', ...targetFlags, '--manifest-path', directory + '/Cargo.toml'], { stdio: 'inherit' })
-    } catch (error) {
-      // `spawn` throws a few of its own errors instead of reporting them, and an unhandled one would end the task before
-      // the other directories had been fetched.
-      failures[index] = 'could not start cargo: ' + (error instanceof Error ? error.message : String(error))
-      settle()
-      return
-    }
-    let reported = false
-    const report = (failure: string | null) => {
-      if (reported) return
-      reported = true
-      failures[index] = failure
-      settle()
-    }
-    // A program that cannot start is reported on `error`, followed by the `close` that would otherwise record the same
-    // fetch twice, so whichever arrives first settles it.
-    child.on('error', (error) => { report('could not start cargo: ' + error.message) })
-    child.on('close', (status) => { report(status === 0 ? null : '') })
-  })
-}
-// One worker per allowed fetch takes the next selected directory each time it finishes, so the bound holds without
-// waiting for a whole group's slowest fetch, and the directories start in the order they were selected.
-const fetchUntilExhausted = async () => {
-  while (nextDirectory < directories.length) {
-    const index = nextDirectory
-    nextDirectory += 1
-    await fetchDirectory(directories[index], index)
-  }
-}
-await Promise.all(Array.from({ length: Math.min(fetchesAtOnce, directories.length) }, fetchUntilExhausted))
-const failed = directories.flatMap((directory, index) => {
-  const failure = failures[index]
-  if (failure === null) return []
-  return [failure === '' ? directory : directory + ' (' + failure + ')']
-})
-if (failed.length > 0) { throw new Error('cargo fetch --locked failed in: ' + failed.join(', ')) }
+runWorkspaceNode('package/monorepo-task/core-exec', 'fetch-rust-dependencies-that-are-missing', [
+  ...(hostOnly ? [hostOnlyFlag] : []),
+  ...requested,
+])
 {{vars.forwarded_arguments_marker}}
 """
-
 # `depends` runs the fetch first (owner decision of 2026-11-07, "Fetch then warn"): the closure check reads the Cargo
 # cache offline, and a package whose crates are missing is reported as a warning finding naming the fix, so the fetch
 # keeps that warning from appearing on a cold cache. Unlike a `run` array entry, `depends` takes none of the post-`--`
