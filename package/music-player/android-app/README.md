@@ -373,7 +373,7 @@ Dark keeps a pure-black canvas under every root (D41) and light keeps a white ca
 Every other gray,
 the dark deck included,
 carries the root's hue unless the root is completely neutral (D118),
-so the deck is `#0A0A0D` only at the baseline root,
+with the dark deck at `#151518` for the baseline root,
 and no accent is grayer than the grays of its scheme (D121).
 The track menu card is the canvas color itself,
 with a 1 dp `outline-variant` outline (D119),
