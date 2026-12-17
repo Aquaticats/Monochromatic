@@ -20,6 +20,13 @@ fn every_tree_path_lands_in_one_chunk_in_order() {
 }
 
 #[test]
+fn paths_with_spaces_and_line_breaks_keep_their_bytes() {
+    let paths: &[u8] = b"a path\0line\nbreak\0";
+    let chunks: Vec<Vec<u8>> = split_tree_paths(paths, 4);
+    assert_eq!(chunks.concat().as_slice(), paths);
+}
+
+#[test]
 fn an_empty_tree_gives_each_worker_no_paths() {
     let chunks: Vec<Vec<u8>> = split_tree_paths(&[], 4);
     assert_eq!(chunks.len(), 4);

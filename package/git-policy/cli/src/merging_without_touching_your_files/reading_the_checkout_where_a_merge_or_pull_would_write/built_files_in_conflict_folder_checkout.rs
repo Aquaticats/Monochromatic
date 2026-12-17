@@ -103,16 +103,6 @@ async fn run_worker(
     return Ok(());
 }
 
-fn timing(
-    started: std::time::Instant,
-    label: &str,
-) {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-        "builtFilesConflictTiming",
-        format!("{label}: {:.3} s", started.elapsed().as_secs_f64()).as_str(),
-    );
-}
-
 /// What:
 ///  Read `tree` into `index` and write every path of it below `root`
 ///  with up to four `git checkout-index` processes over disjoint path chunks.
@@ -131,7 +121,6 @@ pub(crate) async fn checkout_tree(
     index: &Path,
     state: &Path,
 ) -> Result<(), String> {
-    let started: std::time::Instant = std::time::Instant::now();
     let read: GitReply = match runner.run(&["read-tree", tree], None, Some(index)).await {
         Ok(found) => found,
         Err(error) => return Err(format!("git read-tree failed: {error}")),
@@ -142,8 +131,6 @@ pub(crate) async fn checkout_tree(
             String::from_utf8_lossy(read.stderr.as_slice()).trim()
         ));
     }
-    timing(started, "read-tree");
-    let checkout_started: std::time::Instant = std::time::Instant::now();
     let listed: GitReply = match runner
         .run(&["ls-tree", "-r", "-z", "--name-only", tree], None, None)
         .await
@@ -198,7 +185,6 @@ pub(crate) async fn checkout_tree(
         let _ = std::fs::remove_file(worker_index.as_path());
     }
     result?;
-    timing(checkout_started, "checkout-index");
     return Ok(());
 }
 

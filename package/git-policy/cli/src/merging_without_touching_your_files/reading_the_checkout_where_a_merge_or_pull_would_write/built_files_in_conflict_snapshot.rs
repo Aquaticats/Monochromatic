@@ -85,7 +85,7 @@ pub(crate) struct ChangedPath {
 }
 
 /// How far past the newest stamp in the build folder the wall clock must pass before the task starts.
-/// Measured on 2026-12-17 with `timestamp-control.ts` on this host:
+/// Measured on 2026-12-17 in a probe on this host:
 /// waiting only until the wall clock passed the newest stamp left 4 of 100 same-size rewrites on ZFS
 /// with the old modification and change times,
 /// while a margin of 1 ms left 0 of 60 on ZFS and 0 of 60 on Btrfs;

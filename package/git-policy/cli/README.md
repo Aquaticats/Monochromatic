@@ -8061,6 +8061,11 @@ and only entries whose patterns match a conflicted path are run,
 the wrapper checks out the merge tree in its private scratch folder,
 runs each matched task there with `mise run <task>`,
 and takes what the task built into the merge tree.
+The checkout runs in four private-index `git checkout-index` workers,
+and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
+A snapshot records each file's length, mode and timestamps instead of hashing every byte,
+and a task starts only after the wall clock has passed the newest recorded stamp by the measured margin,
+so a same-size rewrite outside the pattern is still a change.
 The main checkout is untouched until the merge lands.
 A task's process tree is stopped at 120 seconds,
 4 GiB of resident memory and 64 processes.
@@ -8080,6 +8085,8 @@ deletes a built file,
 leaves a conflicted built file unwritten,
 or cannot run because the folder cannot be made makes the merge a real conflict,
 and the message says why.
+The separate folder is removed when the attempt ends,
+with a finished folder's tree removed side by side.
 An empty pattern or task,
 a negated pattern,
 a repeated pattern,

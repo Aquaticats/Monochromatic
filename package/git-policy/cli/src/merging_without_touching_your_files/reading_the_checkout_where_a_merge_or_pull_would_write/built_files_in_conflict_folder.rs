@@ -39,17 +39,6 @@ use std::path::{
 use std::os::unix::fs::PermissionsExt;
 /// An owned OS text for the environment the scratch folder is resolved from.
 use std::ffi::OsString;
-use std::time::Instant;
-
-fn say_timing(
-    started: Instant,
-    label: &str,
-) {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-        "builtFilesConflictTiming",
-        format!("{label}: {:.3} s", started.elapsed().as_secs_f64()).as_str(),
-    );
-}
 
 /// The most bytes one built file may hold when its bytes are taken into the merge tree.
 /// Measured on 2026-12-16:
@@ -92,7 +81,6 @@ impl BuildFolder {
     /// Remove the build tree in parallel on the runtime,
     /// as the last step of a rebuild that has finished its work.
     pub(crate) async fn remove_root_now(&mut self) {
-        let started = Instant::now();
         match crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_removal::remove_tree_split_awaiting(
             self.root.as_path(),
         )
@@ -107,19 +95,16 @@ impl BuildFolder {
                 .as_str(),
             ),
         }
-        say_timing(started, "parallel-remove-root");
     }
 }
 
 impl Drop for BuildFolder {
     fn drop(&mut self) {
-        let drop_started = Instant::now();
         if !self.root_gone {
             let _root_removed = std::fs::remove_dir_all(self.root.as_path());
         }
         let _index_removed = std::fs::remove_file(self.index.as_path());
         let _state_removed = std::fs::remove_dir_all(self.state.as_path());
-        say_timing(drop_started, "drop-removal");
     }
 }
 
@@ -325,7 +310,6 @@ pub(crate) async fn materialize_build_folder(
     runner: &ContextRunner<'_>,
     main_root: &Path,
 ) -> Result<BuildFolder, String> {
-    let materialize_started = Instant::now();
     let owned_environment: Vec<(OsString, OsString)> = environment.to_vec();
     let scratch: PathBuf = match run_blocking_job_within_the_budget(move || {
         return scratch_directory(owned_environment);
@@ -359,7 +343,6 @@ pub(crate) async fn materialize_build_folder(
         Ok(Err(reason)) => return Err(reason),
         Err(refusal) => return Err(format!("the build folder could not be made: {refusal}")),
     }
-    say_timing(materialize_started, "folder-created");
     match crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder_checkout::checkout_tree(
         runner,
         tree,
@@ -372,7 +355,6 @@ pub(crate) async fn materialize_build_folder(
         Ok(()) => {}
         Err(reason) => return Err(reason),
     }
-    let copy_started = Instant::now();
     let source: PathBuf = main_root.to_path_buf();
     let destination: PathBuf = folder.root.clone();
     match run_blocking_job_within_the_budget(move || {
@@ -384,7 +366,6 @@ pub(crate) async fn materialize_build_folder(
         Ok(Err(reason)) => return Err(reason),
         Err(refusal) => return Err(format!("the dependencies could not be copied: {refusal}")),
     }
-    say_timing(copy_started, "copy-node-modules");
     return Ok(folder);
 }
 

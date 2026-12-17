@@ -681,6 +681,16 @@ the wrapper checks the merge tree out into the program's private per-user scratc
 copies the main checkout's dependency links there,
 runs each matched entry's task there in config order,
 and writes every file that task added or changed inside its pattern into the merge tree as a blob.
+The checkout runs as four `git checkout-index` workers,
+each with a private copy of the tree index and its own contiguous path chunk from `git ls-tree`,
+and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
+A folder snapshot records each file's length,
+mode and modification and change times instead of hashing every byte;
+before each task starts the wrapper waits until the wall clock has passed the newest recorded stamp by ten milliseconds,
+the margin measured on ZFS and Btrfs on 2026-12-17
+(waiting only until the clock passed the newest stamp left 4 of 100 same-size rewrites with unchanged stamps on ZFS,
+while a 1 ms margin left none of 60 on ZFS and none of 60 on Btrfs),
+so a same-size rewrite outside the pattern is still a change.
 Only entries whose pattern matches a conflicted path run.
 A task's process tree is bounded at 120 seconds of wall time,
 4 GiB of summed resident memory and 64 processes.
@@ -711,7 +721,8 @@ the task passes a bound,
 the task writes a path outside its pattern,
 deletes a built file,
 or leaves a conflicted built file unwritten.
-The separate folder is removed when the attempt ends.
+The separate folder is removed when the attempt ends,
+with a finished folder's tree removed side by side.
 
 ## Command facts and classification
 

@@ -7,6 +7,10 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
     snapshot_of,
     time_until_writes_are_newer,
 };
+use std::time::{
+    Duration,
+    SystemTime,
+};
 #[test]
 fn snapshot_reports_added_changed_and_deleted_files() {
     let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-snapshot");
@@ -36,6 +40,27 @@ fn snapshot_reports_added_changed_and_deleted_files() {
                 kind: ChangeKind::Added
             },
         ]
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+#[test]
+fn a_stamp_in_the_future_makes_a_task_wait_for_the_clock_to_pass_it() {
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-future-stamp");
+    let path = root.join("future.txt");
+    std::fs::write(path.as_path(), b"one\n").expect("future");
+    let file = std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .expect("open");
+    file.set_modified(SystemTime::now() + Duration::from_secs(5))
+        .expect("future modification time");
+    drop(file);
+    let before = snapshot_of(root.as_path()).expect("before");
+    let wait: Duration = time_until_writes_are_newer(&before);
+    assert!(
+        wait > Duration::from_secs(4),
+        "the task waits for a future stamp, got {wait:?}"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
