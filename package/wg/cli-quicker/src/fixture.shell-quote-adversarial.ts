@@ -18,7 +18,10 @@ export const ADVERSARIAL: readonly string[] = [
   'a & b',
   '$(touch injected)',
   '`touch injected`',
-  ['$', '{HOME}',].join('',),
+  [
+    '$',
+    '{HOME}',
+  ].join('',),
   '$HOME',
   '"double"',
   '\'single\'',

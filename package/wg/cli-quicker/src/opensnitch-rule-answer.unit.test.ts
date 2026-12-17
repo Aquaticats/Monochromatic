@@ -50,7 +50,7 @@ type NamedRule = FixtureRule & { readonly name: string; };
  @returns Escaped text.
  */
 function regexpText({ text, }: { readonly text: string; },): string {
-  const special = '.*+?^${}()|[]\\';
+  const special = ['.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\',].join('',);
   return Array.from(text,)
     .map(function escape(character,): string {
       return special.includes(character,) ? `\\${character}` : character;

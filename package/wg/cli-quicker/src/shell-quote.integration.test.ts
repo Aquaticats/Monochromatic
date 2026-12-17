@@ -14,17 +14,6 @@ import { ADVERSARIAL, } from './fixture.shell-quote-adversarial.ts';
 const NEEDED_SHELLS = ['bash', 'sh',] as const;
 
 /**
- Shells absent from this computer's search path.
- */
-const missing = await missingPrograms({ names: NEEDED_SHELLS, },);
-if (missing.length > 0)
-  endWithMissingPrograms({
-    what: 'shell quoting',
-    needed: NEEDED_SHELLS,
-    missing,
-  },);
-
-/**
  Runs a shell that prints the quoted value with `printf`,
  and returns what the shell printed.
 
@@ -50,19 +39,42 @@ async function printedBy({ shell, value, }: { readonly shell: string; readonly v
   return result.exitCode === 0 ? result.stdout : `shell failed with ${String(result.exitCode,)}: ${result.stderr}`;
 }
 
-for (const value of ADVERSARIAL) {
-  // oxlint-disable-next-line eslint/no-await-in-loop -- Each case starts its own shell.
-  assert.equal(await printedBy({ shell: 'bash', value, },), value,);
+/**
+ Runs the cases with the shells this computer has.
+
+ @example
+ ```ts
+ await runCases();
+ ```
+ */
+async function runCases(): Promise<void> {
+  for (const value of ADVERSARIAL) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Each case starts its own shell.
+    assert.equal(await printedBy({ shell: 'bash', value, },), value,);
+  }
+
+  for (const value of ADVERSARIAL.filter(function noControl(candidate,): boolean {
+    return !Array.from(candidate,).some(function control(character,): boolean {
+      const code = character.codePointAt(0,) ?? 0;
+      return (code < 0x20) || ((code >= 0x7F) && (code <= 0x9F));
+    },);
+  },)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Each case starts its own shell.
+    assert.equal(await printedBy({ shell: 'sh', value, },), value,);
+  }
+
+  console.log('wg-quicker shell-quote integration passed',);
 }
 
-for (const value of ADVERSARIAL.filter(function noControl(candidate,): boolean {
-  return !Array.from(candidate,).some(function control(character,): boolean {
-    const code = character.codePointAt(0,) ?? 0;
-    return (code < 0x20) || ((code >= 0x7F) && (code <= 0x9F));
+/**
+ Shells absent from this computer's search path.
+ */
+const missing = await missingPrograms({ names: NEEDED_SHELLS, },);
+if (missing.length > 0)
+  endWithMissingPrograms({
+    what: 'shell quoting',
+    needed: NEEDED_SHELLS,
+    missing,
   },);
-},)) {
-  // oxlint-disable-next-line eslint/no-await-in-loop -- Each case starts its own shell.
-  assert.equal(await printedBy({ shell: 'sh', value, },), value,);
-}
-
-console.log('wg-quicker shell-quote integration passed',);
+else
+  await runCases();

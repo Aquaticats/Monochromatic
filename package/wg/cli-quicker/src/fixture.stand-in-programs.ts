@@ -103,13 +103,19 @@ export async function writeStandInPrograms(
     readonly programs: Readonly<Record<string, string>>;
   },
 ): Promise<void> {
-  await Promise.all(Object.entries(programs,).map(async function writeOne([name, source,],): Promise<void> {
-    await writeStandInProgram({
-      directory,
-      name,
-      source,
-    },);
-  },),);
+  /**
+   Names of the programs to write.
+   */
+  const names = Object.keys(programs,);
+  await Promise.all(
+    names.map(async function writeOne(name,): Promise<void> {
+      await writeStandInProgram({
+        directory,
+        name,
+        source: programs[name] ?? '',
+      },);
+    },),
+  );
 }
 
 /**

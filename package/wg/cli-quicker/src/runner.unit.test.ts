@@ -262,7 +262,7 @@ await describe({
       fn: async () => {
         const result = await runAllowingFailure({
           command: process.execPath,
-          args: ['-e', "process.stdout.write('out\\n'); process.stderr.write('err\\n'); process.exitCode = 3;",],
+          args: ['-e', String.raw`process.stdout.write('out\n'); process.stderr.write('err\n'); process.exitCode = 3;`,],
         },);
         expect(result.exitCode,).toBe(3,);
         expect(result.stdout,).toBe('out\n',);
@@ -274,7 +274,7 @@ await describe({
       fn: async () => {
         const refusal = await refusalOf(() => run({
           command: process.execPath,
-          args: ['-e', "process.stderr.write('reason\\n'); process.exitCode = 4;",],
+          args: ['-e', String.raw`process.stderr.write('reason\n'); process.exitCode = 4;`,],
         },),);
         expect((refusal as Error).name,).toBe('CommandError',);
         expect((refusal as CommandError).exitCode,).toBe(4,);
@@ -419,7 +419,7 @@ await describe({
       fn: async () => {
         const result = await run({
           command: process.execPath,
-          args: ['-e', "process.stdout.write('out\\n'); process.stderr.write('err\\n');",],
+          args: ['-e', String.raw`process.stdout.write('out\n'); process.stderr.write('err\n');`,],
           deadlineMilliseconds: 30_000,
         },);
         expect(result.stdout,).toBe('out\n',);
@@ -433,7 +433,7 @@ await describe({
         const timers = ctx.sinon.spy(globalThis, 'setTimeout',);
         const result = await run({
           command: process.execPath,
-          args: ['-e', "process.stdout.write('out\\n'); process.stderr.write('err\\n');",],
+          args: ['-e', String.raw`process.stdout.write('out\n'); process.stderr.write('err\n');`,],
         },);
         expect(timers.calledWith(ctx.sinon.match.func, COMMAND_DEADLINE_MILLISECONDS,),).toBe(true,);
         expect(result.stdout,).toBe('out\n',);
@@ -457,7 +457,11 @@ await describe({
           `const fs = require('node:fs');\nconst stat = fs.readFileSync('/proc/self/stat', 'utf8');\nconst fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');\nfs.writeFileSync(${JSON.stringify(groupFile,)}, fields[2]);\n`,
         );
         await run({ command: process.execPath, args: [script,], },);
-        expect(Number(await readFile(groupFile, 'utf8',),),).toBe(await processGroupOf({ pid: process.pid, },),);
+        /**
+         Group the child reported for itself.
+         */
+        const childGroup = Number(await readFile(groupFile, 'utf8',),);
+        expect(childGroup,).toBe(await processGroupOf({ pid: process.pid, },),);
       },
     },),
   ],

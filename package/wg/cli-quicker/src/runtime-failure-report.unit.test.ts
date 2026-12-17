@@ -597,7 +597,11 @@ await describe({
         /**
          Environment of the child is only the secure path this call sets.
          */
-        expect(JSON.parse(await readFile(envFile, 'utf8',),),).toEqual({ PATH: SECURE_PATH, },);
+        /**
+         Environment the child received, read from the file it wrote.
+         */
+        const recordedEnvironment: unknown = JSON.parse(await readFile(envFile, 'utf8',),);
+        expect(recordedEnvironment,).toEqual({ PATH: SECURE_PATH, },);
         /**
          Fake client that fails.
          */

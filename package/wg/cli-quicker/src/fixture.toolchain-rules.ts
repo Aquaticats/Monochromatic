@@ -175,7 +175,12 @@ export async function withStandInSync<Result>(
   /**
    Scratch directory holding the stand-in program.
    */
-  const directory = await mkdtemp(join(scratchRoot(), 'wg-quicker-sync-',),);
+  const directory = await mkdtemp(
+    join(
+      scratchRoot(),
+      'wg-quicker-sync-',
+    ),
+  );
   await writeStandInProgram({
     directory,
     name: 'sync',
@@ -184,14 +189,21 @@ export async function withStandInSync<Result>(
   /**
    Search path the process had before this scope.
    */
-  const previousPath = process.env.PATH;
-  process.env.PATH = directory;
+  const previousPath = process.env
+    .PATH;
+  process.env
+    .PATH = directory;
+  /**
+   Restores the search path and removes the scratch directory when the scope ends.
+   */
   await using restore = {
     async [Symbol.asyncDispose](): Promise<void> {
       if (previousPath === undefined)
-        delete process.env.PATH;
+        delete process.env
+          .PATH;
       else
-        process.env.PATH = previousPath;
+        process.env
+          .PATH = previousPath;
       await rm(
         directory,
         {

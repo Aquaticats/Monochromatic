@@ -16,17 +16,6 @@ import {
 const NEEDED_SHELL = 'bash';
 
 /**
- Shell absent from this computer's search path.
- */
-const missing = await missingPrograms({ names: [NEEDED_SHELL,], },);
-if (missing.length > 0)
-  endWithMissingPrograms({
-    what: 'manual step quoting',
-    needed: [NEEDED_SHELL,],
-    missing,
-  },);
-
-/**
  Interface the steps are written for.
  */
 const INTERFACE_NAME = 'wgtest';
@@ -101,36 +90,59 @@ async function wordsOf({ line, }: { readonly line: string; },): Promise<string> 
   return result.exitCode === 0 ? result.stdout : `shell failed with ${String(result.exitCode,)}: ${result.stderr}`;
 }
 
-assert.equal(await wordsOf({ line: `  sudo cat x`, },), '<cat><x>\n',);
 /**
- The command lines for the hostile paths.
- */
-const commands = commandsOf({ lines: HOSTILE, },);
-for (const command of commands) {
-  // oxlint-disable-next-line eslint/no-await-in-loop -- Each command starts its own shell.
-  const printed = await wordsOf({ line: command, },);
-  assert.ok(printed.startsWith('<',),);
-  assert.ok(printed.endsWith('>\n',),);
-}
-assert.equal(
-  await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo nft ',) && (!line.includes(' delete ',)),) ?? '', },),
-  `<nft><${blockStatements({ interfaceName: INTERFACE_NAME, },)}>\n`,
-);
-assert.equal(
-  await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo mv ',),) ?? '', },),
-  `<mv><${HOSTILE_STATE_PATH}><${HOSTILE_STATE_PATH}.damaged>\n`,
-);
-assert.equal(
-  await wordsOf({ line: commands.find((line,) => line.includes(' watch-stop ',),) ?? '', },),
-  `<${HOSTILE_COMPANION_PATH}><watch-stop><${INTERFACE_NAME}>\n`,
-);
-assert.equal(
-  await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo cat ',) && line.includes('watcher',),) ?? '', },),
-  `<cat><${HOSTILE_STATE_PATH}.watcher.json>\n`,
-);
-assert.equal(
-  await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo rm ',),) ?? '', },),
-  `<rm><--force><${HOSTILE_STATE_PATH}><${HOSTILE_STATE_PATH}.watcher.json>\n`,
-);
+ Runs the quoting cases with the real bash.
 
-console.log('wg-quicker manual step quoting integration passed',);
+ @example
+ ```ts
+ await runCases();
+ ```
+ */
+async function runCases(): Promise<void> {
+  assert.equal(await wordsOf({ line: `  sudo cat x`, },), '<cat><x>\n',);
+  /**
+   The command lines for the hostile paths.
+   */
+  const commands = commandsOf({ lines: HOSTILE, },);
+  for (const command of commands) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Each command starts its own shell.
+    const printed = await wordsOf({ line: command, },);
+    assert.ok(printed.startsWith('<',),);
+    assert.ok(printed.endsWith('>\n',),);
+  }
+  assert.equal(
+    await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo nft ',) && (!line.includes(' delete ',)),) ?? '', },),
+    `<nft><${blockStatements({ interfaceName: INTERFACE_NAME, },)}>\n`,
+  );
+  assert.equal(
+    await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo mv ',),) ?? '', },),
+    `<mv><${HOSTILE_STATE_PATH}><${HOSTILE_STATE_PATH}.damaged>\n`,
+  );
+  assert.equal(
+    await wordsOf({ line: commands.find((line,) => line.includes(' watch-stop ',),) ?? '', },),
+    `<${HOSTILE_COMPANION_PATH}><watch-stop><${INTERFACE_NAME}>\n`,
+  );
+  assert.equal(
+    await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo cat ',) && line.includes('watcher',),) ?? '', },),
+    `<cat><${HOSTILE_STATE_PATH}.watcher.json>\n`,
+  );
+  assert.equal(
+    await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo rm ',),) ?? '', },),
+    `<rm><--force><${HOSTILE_STATE_PATH}><${HOSTILE_STATE_PATH}.watcher.json>\n`,
+  );
+
+  console.log('wg-quicker manual step quoting integration passed',);
+}
+
+/**
+ Shell absent from this computer's search path.
+ */
+const missing = await missingPrograms({ names: [NEEDED_SHELL,], },);
+if (missing.length > 0)
+  endWithMissingPrograms({
+    what: 'manual step quoting',
+    needed: [NEEDED_SHELL,],
+    missing,
+  },);
+else
+  await runCases();

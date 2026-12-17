@@ -18,6 +18,13 @@ import {
   resolve,
 } from 'node:path';
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+/**
+ Module logger for the required-program checks.
+ */
+const l = tagged({ tag: 'fixture.required-programs', },);
+
 /**
  Reports whether one path is an executable regular file.
 
@@ -32,11 +39,20 @@ import {
  */
 async function isExecutableFile({ path, }: { readonly path: string; },): Promise<boolean> {
   try {
+    /**
+     Metadata of the candidate file.
+     */
     const metadata = await stat(path,);
-    await access(path, constants.X_OK,);
-    return metadata.isFile();
+    if (!metadata.isFile())
+      return false;
+    await access(
+      path,
+      constants.X_OK,
+    );
+    return true;
   }
-  catch {
+  catch (error) {
+    l.debug(`candidate ${path} is not an executable regular file: ${String(error,)}`,);
     return false;
   }
 }
@@ -58,28 +74,64 @@ async function isExecutableFile({ path, }: { readonly path: string; },): Promise
  */
 export async function missingPrograms({ names, }: { readonly names: readonly string[]; },): Promise<readonly string[]> {
   /**
+   Search path of the process.
+   */
+  const searchPath = process.env
+    .PATH
+    ?? '';
+  /**
    Directories of the process's search path.
    */
-  const directories = (process.env.PATH ?? '').split(delimiter,)
+  const directories = searchPath
+    .split(delimiter,)
     .map(function directoryOf(entry,): string {
       return entry === '' ? process.cwd() : resolve(entry,);
     },);
-  const checks = await Promise.all(names.map(async function present(name,): Promise<{ readonly name: string; readonly found: boolean; }> {
-    const executable = await Promise.all(directories.map(function check(directory,): Promise<boolean> {
-      return isExecutableFile({ path: join(directory, name,), },);
-    },),);
-    return { name, found: executable.some(Boolean,), };
-  },),);
-  return checks.filter(function absent(check,): boolean {
-    return !check.found;
-  },)
+  /**
+   Whether each named program was found in one of those directories.
+   */
+  const checks = await Promise.all(
+    names.map(async function present(name,): Promise<{
+      readonly name: string;
+      readonly found: boolean;
+    }> {
+      /**
+       Whether this program is executable in at least one directory.
+       */
+      const executable = await Promise.all(
+        directories.map(function check(directory,): Promise<boolean> {
+          /**
+           Candidate path in this directory.
+           */
+          const candidate = join(
+            directory,
+            name,
+          );
+          return isExecutableFile({ path: candidate, },);
+        },),
+      );
+      return {
+        name,
+        found: executable.some(Boolean,),
+      };
+    },),
+  );
+  /**
+   Names whose program was found in no directory.
+   */
+  const absent = checks
+    .filter(function missing(check,): boolean {
+      return !check.found;
+    },)
     .map(function nameOf(check,): string {
       return check.name;
     },);
+  return absent;
 }
 
 /**
- Ends an integration test with one clear line naming the programs it needs and misses.
+ Names the programs an integration test needs and misses in one clear line,
+ and marks the run as failed so the caller does not run the cases.
 
  @param what - Name of the integration test.
 
@@ -102,9 +154,8 @@ export function endWithMissingPrograms(
     readonly needed: readonly string[];
     readonly missing: readonly string[];
   },
-): never {
-  process.stderr.write(
-    `wg-quicker ${what} integration needs ${needed.join(', ',)} on PATH; missing: ${missing.join(', ',)}\n`,
-  );
-  process.exit(1,);
+): void {
+  process.stderr
+    .write(`wg-quicker ${what} integration needs ${needed.join(', ',)} on PATH; missing: ${missing.join(', ',)}\n`,);
+  process.exitCode = 1;
 }
