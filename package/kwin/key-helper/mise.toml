@@ -22,6 +22,7 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 # Both lint children read the testing bundle's declarations, tsc directly and the
 # oxlint semantic bridge through them, so the node build runs once before the
@@ -37,9 +38,11 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
+depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]

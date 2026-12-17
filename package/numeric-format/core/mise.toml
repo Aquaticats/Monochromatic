@@ -17,12 +17,15 @@ extends = "watch:build:js"
 extends = "watch:build:js:browser"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:oxlint"]
+depends = ["build:js:browser"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build:js:browser"]
 extends = "format:oxlint"
 
 [tasks."lint:types"]
@@ -32,9 +35,11 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks.test]
+depends = ["build:js:browser"]
 extends = "test"
 
 [tasks."test:unit"]
+depends = ["build:js:browser"]
 extends = "test:unit"
 
 [tasks.buildAndTest]

@@ -36,6 +36,7 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."test:unit"]
+depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks.buildAndTest]

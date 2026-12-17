@@ -14,11 +14,20 @@ export default {
   'watch:build:js': { extends: 'watch:build:js', },
   'watch:build:js:browser': { extends: 'watch:build:js:browser', },
   'lint': { extends: 'lint', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:browser'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:browser'],
+  },
   'lint:types': { extends: 'lint:types', },
   'buildAndLint:types': { extends: 'buildAndLint:types', },
-  'test:unit': { extends: 'test:unit', },
+  'test:unit': {
+    extends: 'test:unit',
+    depends: ['build:js:browser'],
+  },
   'buildAndTest': {
     description: 'Build the neutral bundle, then run every *.unit.test.ts against the built dist',
     depends: [

@@ -16,10 +16,19 @@ export default {
   'watch:build:js:browser': { extends: 'watch:build:js:browser', },
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build'],
+  },
   'lint:types': { extends: 'lint:types', },
-  'test:unit': { extends: 'test:unit', },
+  'test:unit': {
+    extends: 'test:unit',
+    depends: ['build'],
+  },
   'buildAndTest': {
     description: 'Build the neutral bundle, then run unit tests against the built dist',
     depends: [

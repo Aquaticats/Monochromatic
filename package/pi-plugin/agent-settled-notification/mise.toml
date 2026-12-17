@@ -3,6 +3,7 @@ description = "Build the extension, then refuse a bundle that asks for anything 
 run = ["mise run build:js", "mise run check:bundle-imports"]
 
 [tasks."check:bundle-imports"]
+depends = ["build:js:node"]
 description = "Refuse a built bundle that asks for a package at run time, which Pi loads only where that package is beside it"
 shell = "node --input-type=module-typescript -e"
 run = """
@@ -36,6 +37,7 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -45,12 +47,15 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
+depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
+depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks."verify:extension"]

@@ -11,8 +11,14 @@ export default {
   'build:js': { extends: 'build:js', },
   'build:js:node': { extends: 'build:js:node', },
   'lint:types': { extends: 'lint:types', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:node'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:node'],
+  },
   'test:unit': {
     extends: 'test:unit',
     depends: ['build',],

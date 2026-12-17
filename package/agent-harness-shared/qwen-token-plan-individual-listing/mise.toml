@@ -27,6 +27,7 @@ run = ["mise run check:generated", "mise run watch:build:js:node"]
 extends = "watch:build:js:node"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -42,12 +43,15 @@ run = ["mise run build:generate", "mise run lint:types"]
 extends = "lint:types"
 
 [tasks."lint:oxlint"]
+depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
+depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks.buildAndTest]

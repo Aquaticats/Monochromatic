@@ -15,9 +15,18 @@ export default {
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
   'lint:types': { extends: 'lint:types', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
-  'test:unit': { extends: 'test:unit', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:node'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:node'],
+  },
+  'test:unit': {
+    extends: 'test:unit',
+    depends: ['build:js:node'],
+  },
   'test:container': {
     description: 'Run the reader container matrix in Ubuntu as root and non-root',
     run: 'node src/mise.container-test.ts',

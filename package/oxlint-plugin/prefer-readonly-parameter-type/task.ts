@@ -17,8 +17,14 @@ export default {
   'watch:build:js': { extends: 'watch:build:js', },
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:node'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:node'],
+  },
   'lint:types': { extends: 'lint:types', },
   'test:unit': {
     extends: 'test:unit',
@@ -26,6 +32,7 @@ export default {
   },
   'test:semantic-bridge-host': {
     description: 'Exercise built semantic bridge lifecycle on current host',
+    depends: ['build:js:node'],
     run: 'node src/typescript-sync-adapter.unit.test.ts',
   },
   'test:external-consumer-host': {
@@ -34,6 +41,7 @@ export default {
   },
   'test:external-channel-workers': {
     description: 'Exercise external channel worker paths',
+    depends: ['build:js:node'],
     run: 'node src/external-channel-workers.unit.test.ts',
   },
 } satisfies PackageTaskFile;

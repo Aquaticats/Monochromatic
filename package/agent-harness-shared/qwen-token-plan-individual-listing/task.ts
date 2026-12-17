@@ -49,9 +49,18 @@ export default {
     depends: ['lint:types:check',],
   },
   'lint:types:check': { extends: 'lint:types', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
-  'test:unit': { extends: 'test:unit', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:node'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:node'],
+  },
+  'test:unit': {
+    extends: 'test:unit',
+    depends: ['build:js:node'],
+  },
   'buildAndTest': {
     description: 'Build the Node bundle, then run unit tests against the built artifact',
     depends: [

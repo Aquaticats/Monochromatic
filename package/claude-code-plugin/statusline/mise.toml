@@ -24,6 +24,7 @@ usage = 'arg "<index_sense>" help="Absolute path of WordNet index.sense"'
 run = 'node src/generate-wordnet-nouns.ts "$usage_index_sense"'
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -33,12 +34,15 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
+depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
+depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks.buildAndTest]

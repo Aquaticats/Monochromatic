@@ -51,12 +51,15 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
+depends = ["build"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
+depends = ["build"]
 extends = "test:unit"
 
 [tasks."test:wayland"]

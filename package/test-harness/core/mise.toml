@@ -30,12 +30,15 @@ extends = "watch:build:js:browser"
 extends = "watch:build:js:node"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:oxlint"]
+depends = ["build"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build"]
 description = "Auto-fix this package or explicit package-relative paths"
 usage = 'arg "[args]" var=#true help="Package-relative files to auto-fix; omitted means the package"'
 shell = "node --input-type=module-typescript -e"
@@ -54,6 +57,7 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."test:unit"]
+depends = ["build"]
 extends = "test:unit"
 
 [tasks."test:browser"]

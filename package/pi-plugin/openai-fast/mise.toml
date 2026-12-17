@@ -8,6 +8,7 @@ extends = "build:js"
 extends = "build:js:node"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -17,9 +18,11 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
+depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
+depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."format:source"]
@@ -34,6 +37,7 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', 
 """
 
 [tasks."test:unit"]
+depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks."verify:extension"]
@@ -115,10 +119,12 @@ console.log('PASS global replacement: unrelated settings, defaults, model scope,
 '''
 
 [tasks."verify:installed"]
+depends = ["build:js:node"]
 description = "Verify the globally declared replacement through native package discovery in disposable state"
 run = "PI_OPENAI_FAST_VERIFY_INSTALLED=1 mise run //package/pi-plugin/openai-fast:verify:live"
 
 [tasks."verify:live"]
+depends = ["build:js:node"]
 description = "Verify normal and priority requests in disposable pi state using only the existing Codex access token"
 shell = "node --input-type=module-typescript -e"
 run = '''

@@ -23,9 +23,11 @@ extends = "watch:build:js:browser"
 extends = "watch:build:js:node"
 
 [tasks.lint]
+run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."test:unit"]
+depends = ["build"]
 extends = "test:unit"
 
 [tasks."lint:types"]
@@ -40,10 +42,13 @@ extends = "watch:lint:types"
 hide = true
 
 [tasks."lint:oxlint"]
+depends = ["build"]
 extends = "lint:oxlint"
 [tasks."format:oxlint"]
+depends = ["build"]
 extends = "format:oxlint"
 
 [tasks."test:burst-capacity"]
+depends = ["build:js:browser"]
 description = "Verify retained memory during synchronous logging bursts"
 run = "node --max-old-space-size=512 --expose-gc src/burst-capacity.test.ts"

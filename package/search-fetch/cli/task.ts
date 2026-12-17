@@ -16,9 +16,18 @@ export default {
   'lint': { extends: 'lint', },
   'lint:types': { extends: 'lint:types', },
   'buildAndLint:types': { extends: 'buildAndLint:types', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
-  'test:unit': { extends: 'test:unit', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['build:js:node'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['build:js:node'],
+  },
+  'test:unit': {
+    extends: 'test:unit',
+    depends: ['build:js:node'],
+  },
   'buildAndTest': {
     description: 'Build the node search-fetch CLI bin, then run unit tests against the built artifact',
     depends: [

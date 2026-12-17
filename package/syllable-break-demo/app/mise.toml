@@ -9,6 +9,7 @@ extends = "build:js:client"
 extends = "lint"
 
 [tasks."test:unit"]
+depends = ["build"]
 extends = "test:unit"
 
 [tasks."lint:types"]
