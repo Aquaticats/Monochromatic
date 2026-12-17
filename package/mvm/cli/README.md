@@ -158,6 +158,20 @@ Beam's refusal of the
 machine's size on shared tries performance,
 while a refusal for any other reason
 is reported with Beam's own masked words and asks for no dearer tier.
+Beam's processor limit is the account's,
+not a tier's:
+it counts the account's running vCPUs across every tier,
+sandbox and serverless app,
+and paused or stopped machines do not count.
+Beam's pricing page said so on 2026-12-16,
+and a real try on 2026-12-17 confirmed it:
+with 30 running spot vCPUs in the account,
+a one-vCPU shared create answered
+`Error: concurrency_limit_reached: cpu quota exceeded`.
+So that refusal is not a capacity refusal and mvm asks for no other tier:
+the error says the account's processors are all in use,
+how many running machines stand under the caller's prefix and under mvm's `mvm-` prefix,
+and that the call works again when one of them ends.
 No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
