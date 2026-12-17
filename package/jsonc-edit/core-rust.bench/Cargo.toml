@@ -1,12 +1,12 @@
-# Bench sidecar for monochromatic-jsonc-edit: the crate of this checkout against the released one,
-# in alternating rounds on the same documents. See README.md.
+# Bench sidecar for monochromatic-jsonc-edit: the crate against serde_json, in alternating rounds on the same data.
+# See README.md.
 [package]
 name = "jsonc-edit-bench"
 version = "0.0.0"
 edition = "2024"
 license = "LGPL-3.0-or-later"
 publish = false
-description = "Times the JSONC crate of this checkout against its last release, in alternating rounds on the same documents."
+description = "Times the JSONC crate against serde_json, in alternating rounds on the same data."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
@@ -18,11 +18,11 @@ shadow_same = "deny"
 shadow_unrelated = "deny"
 
 [dependencies]
-# The crate of this checkout. It has the other name, because the dependency catalog knows the released one by its own.
-here = { package = "monochromatic-jsonc-edit", path = "../core-rust" }
+# The crate that is timed.
+monochromatic-jsonc-edit = { path = "../core-rust", version = "=0.1.3" }
 
-# The released crate, which every round is compared with: the newest one that the lockfile was updated to.
-monochromatic-jsonc-edit = { workspace = true }
+# The usual JSON library of Rust, which every round is compared with.
+serde_json = { workspace = true }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 [workspace]

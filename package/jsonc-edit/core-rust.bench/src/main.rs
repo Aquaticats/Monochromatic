@@ -1,8 +1,8 @@
 //! What:
-//! Times the JSONC crate of this checkout against the released one.
+//! Times the JSONC crate against `serde_json`.
 //! Why:
 //! A change that should make the crate faster has to show it on a busy machine,
-//! so both versions run in turns and only their ratio counts.
+//! so both libraries run in turns and only their ratio counts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,7 +40,7 @@ use std::time::Instant;
 /// What:
 /// Import the documents.
 /// Why:
-/// Both versions read the same texts.
+/// Both libraries read the same data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,73 +63,65 @@ use documents::{
 const ROUNDS: usize = 41;
 
 /// What:
-/// One job in both versions.
+/// One job with both libraries.
 /// Why:
-/// The two versions are two crates to Rust,
-/// so each needs a function of its own.
+/// Only the ratio of the two is reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Job = { name: string; released: (text: string) => void; here: (text: string) => void };
+/// type Job = { name: string; reference: (json: string) => void; here: (jsonc: string) => void };
 /// ```
 struct Job {
     /// What the report calls it.
     name: &'static str,
-    /// The job with the released crate.
-    released: fn(&str),
-    /// The job with the crate of this checkout.
+    /// The job with `serde_json`.
+    reference: fn(&str),
+    /// The job with this crate.
     here: fn(&str),
 }
 
-/// Parses with the released crate.
-fn parse_released(text: &str) {
-    black_box(monochromatic_jsonc_edit::parse_jsonc(text).expect("valid document"));
+/// Reads with `serde_json`.
+fn parse_reference(json: &str) {
+    black_box(serde_json::from_str::<serde_json::Value>(json).expect("valid document"));
 }
 
-/// Parses with this checkout.
-fn parse_here(text: &str) {
-    black_box(here::parse_jsonc(text).expect("valid document"));
+/// Reads with this crate.
+fn parse_here(jsonc: &str) {
+    black_box(monochromatic_jsonc_edit::parse_jsonc(jsonc).expect("valid document"));
 }
 
-/// Parses with places,
-/// with the released crate.
-fn spans_released(text: &str) {
-    black_box(monochromatic_jsonc_edit::parse_jsonc_with_spans(text).expect("valid document"));
+/// Reads with this crate and notes the place of everything.
+fn parse_with_places(jsonc: &str) {
+    black_box(monochromatic_jsonc_edit::parse_jsonc_with_spans(jsonc).expect("valid document"));
 }
 
-/// Parses with places,
-/// with this checkout.
-fn spans_here(text: &str) {
-    black_box(here::parse_jsonc_with_spans(text).expect("valid document"));
+/// Reads and writes with `serde_json`.
+fn rewrite_reference(json: &str) {
+    let value: serde_json::Value = serde_json::from_str(json).expect("valid document");
+    black_box(serde_json::to_string_pretty(&value).expect("a value can be written"));
 }
 
-/// Parses and writes with the released crate.
-fn rewrite_released(text: &str) {
-    let value = monochromatic_jsonc_edit::parse_jsonc(text).expect("valid document");
+/// Reads and writes with this crate.
+fn rewrite_here(jsonc: &str) {
+    let value = monochromatic_jsonc_edit::parse_jsonc(jsonc).expect("valid document");
     black_box(monochromatic_jsonc_edit::emit_jsonc_value(&value));
-}
-
-/// Parses and writes with this checkout.
-fn rewrite_here(text: &str) {
-    let value = here::parse_jsonc(text).expect("valid document");
-    black_box(here::emit_jsonc_value(&value));
 }
 
 /// Everything that is timed.
 const JOBS: [Job; 3] = [
     Job {
         name: "parse",
-        released: parse_released,
+        reference: parse_reference,
         here: parse_here,
     },
     Job {
         name: "parse with places",
-        released: spans_released,
-        here: spans_here,
+        reference: parse_reference,
+        here: parse_with_places,
     },
     Job {
         name: "parse and write",
-        released: rewrite_released,
+        reference: rewrite_reference,
         here: rewrite_here,
     },
 ];
@@ -137,7 +129,7 @@ const JOBS: [Job; 3] = [
 /// What:
 /// Gives the seconds that a job takes on a text.
 /// Why:
-/// Both versions and the control are timed in the same way.
+/// Both libraries and the control are timed in the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,7 +168,7 @@ fn middle_and_range(ratios: &mut [f64]) -> String {
 /// What:
 /// Times one job on one document and prints a line.
 /// Why:
-/// The release is timed before and after this checkout,
+/// `serde_json` is timed before and after this crate,
 /// so a machine that gets busier in between shows up in the control.
 ///
 /// In TS you'd write (pseudocode):
@@ -191,14 +183,14 @@ fn report(
     let mut controls: Vec<f64> = Vec::with_capacity(ROUNDS);
     let mut fastest: f64 = f64::INFINITY;
     for _ in 0..ROUNDS {
-        let before: f64 = seconds(job.released, &document.text);
-        let here: f64 = seconds(job.here, &document.text);
-        let after: f64 = seconds(job.released, &document.text);
+        let before: f64 = seconds(job.reference, &document.json);
+        let here: f64 = seconds(job.here, &document.jsonc);
+        let after: f64 = seconds(job.reference, &document.json);
         ratios.push(here / before);
         controls.push(after / before);
         fastest = fastest.min(here);
     }
-    let megabytes: f64 = document.text.len() as f64 / 1e6;
+    let megabytes: f64 = document.jsonc.len() as f64 / 1e6;
     println!(
         "{:<18} {:<18} {:<24} control {:<24} best {:.0} MB/s",
         document.name,
@@ -209,19 +201,10 @@ fn report(
     );
 }
 
-/// Times every job on every document,
-/// and on every file named behind the command.
+/// Times every job on every document.
 fn main() {
-    let mut all: Vec<Document> = documents();
-    for path in std::env::args().skip(1) {
-        let text: String = std::fs::read_to_string(&path).expect("read the named file");
-        all.push(Document {
-            name: path,
-            text,
-        });
-    }
-    println!("time of this checkout / time of the release: middle (lowest to highest)");
-    for document in &all {
+    println!("time of this crate / time of serde_json: middle (lowest to highest)");
+    for document in &documents() {
         for job in &JOBS {
             report(document, job);
         }

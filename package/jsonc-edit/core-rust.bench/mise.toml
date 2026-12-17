@@ -3,8 +3,8 @@ description = "Build the jsonc-edit bench in release mode"
 run = "cargo build --release"
 
 [tasks.bench]
-description = "Time this checkout against the released crate: further files to read can follow after `--`"
-run = "cargo run --release --"
+description = "Time the crate against serde_json on documents that are each mostly one kind of thing"
+run = "cargo run --release"
 
 [tasks."lint:clippy"]
 description = "Run clippy with warnings denied"

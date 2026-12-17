@@ -6,24 +6,26 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Document = { name: string; text: string };
+//! type Document = { name: string; jsonc: string; json: string };
 //! function documents(): Document[];
 //! ```
 
 /// What:
-/// A text to parse and what to call it.
+/// The same data as JSONC and as plain JSON.
 /// Why:
-/// The name stands in the report.
+/// `serde_json` takes no comments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Document = { name: string; text: string };
+/// type Document = { name: string; jsonc: string; json: string };
 /// ```
 pub struct Document {
     /// What the report calls it.
-    pub name: String,
-    /// The JSONC text.
-    pub text: String,
+    pub name: &'static str,
+    /// What this crate reads.
+    pub jsonc: String,
+    /// What `serde_json` reads.
+    pub json: String,
 }
 
 /// What:
@@ -40,114 +42,118 @@ pub struct Document {
 const ENTRIES: usize = 2_000;
 
 /// What:
-/// Makes one object with many entries.
+/// Joins the entries of one object.
 /// `fn(usize) -> String` is a function that writes the entry with that number.
 /// Why:
 /// Every document has the same shape around a different content.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function object(name: string, entry: (index: number) => string): Document
+/// function object(entry: (index: number) => string): string
 /// ```
-fn object(
-    name: &str,
+fn object(entry: fn(usize) -> String) -> String {
+    let entries: Vec<String> = (0..ENTRIES).map(entry).collect();
+    return format!("{{\n{}\n}}\n", entries.join(",\n"));
+}
+
+/// What:
+/// Makes a document without comments.
+/// Why:
+/// Both libraries then read the same text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutComments(name: string, entry: (index: number) => string): Document
+/// ```
+fn without_comments(
+    name: &'static str,
     entry: fn(usize) -> String,
 ) -> Document {
-    let mut text: String = String::from("{\n");
-    for index in 0..ENTRIES {
-        text.push_str(&entry(index));
-        text.push('\n');
-    }
-    text.push_str("}\n");
+    let text: String = object(entry);
     return Document {
-        name: String::from(name),
-        text,
+        name,
+        jsonc: text.clone(),
+        json: text,
     };
 }
 
 /// Texts without anything special in them.
 fn plain_texts(index: usize) -> String {
-    return format!("  \"setting-{index}\": \"package/some/folder/with/a/name-{index}\",");
+    return format!("  \"setting-{index}\": \"package/some/folder/with/a/name-{index}\"");
 }
 
 /// Long texts,
 /// as in descriptions.
 fn long_texts(index: usize) -> String {
     let sentence: String = "The order decides which rule acts first. ".repeat(8);
-    return format!("  \"description-{index}\": \"{sentence}\",");
+    return format!("  \"description-{index}\": \"{sentence}\"");
 }
 
 /// Texts with escapes,
 /// as in patterns.
 fn escapes(index: usize) -> String {
-    return format!("  \"pattern-{index}\": \"^git\\\\s+push(?:\\\\s|$)\\n\\u00e9\\\"{index}\",");
+    return format!("  \"pattern-{index}\": \"^git\\\\s+push(?:\\\\s|$)\\n\\u00e9\\\"{index}\"");
 }
 
 /// Texts beyond ASCII.
 fn other_alphabets(index: usize) -> String {
-    return format!("  \"sm\u{f6}rg\u{e5}s-{index}\": \"\u{5bff}\u{53f8} \u{1f363} {index}\",");
+    return format!("  \"sm\u{f6}rg\u{e5}s-{index}\": \"\u{5bff}\u{53f8} \u{1f363} {index}\"");
 }
 
 /// Numbers in every spelling.
 fn numbers(index: usize) -> String {
-    return format!("  \"n{index}\": [{index}, -{index}.50, {index}e3, 0.000{index}],");
-}
-
-/// A comment line in front of each entry and one behind it.
-fn comments(index: usize) -> String {
-    return format!("  // Says what entry {index} is for.\n  \"c{index}\": true, // and more");
+    return format!("  \"n{index}\": [{index}, -{index}.50, {index}e3, 0.000{index}]");
 }
 
 /// Objects in lists in objects.
 fn nesting(index: usize) -> String {
-    return format!(
-        "  \"level-{index}\": {{ \"list\": [{{ \"inner\": [[], {{}}, [null]] }}, false] }},"
-    );
+    return format!("  \"level-{index}\": {{ \"list\": [{{ \"inner\": [[], {{}}, [null]] }}, false] }}");
 }
 
-/// What:
-/// Many comment lines directly below each other,
-/// as in a long explanation at the top of a file.
-/// Why:
-/// They are joined into one comment,
-/// and joining must not copy the earlier lines again for every new one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function oneLongComment(): Document
-/// ```
-fn one_long_comment() -> Document {
-    let mut text: String = String::new();
-    for index in 0..ENTRIES {
-        text.push_str(&format!(
-            "// Line {index} of an explanation at the top of the file.\n"
-        ));
-    }
-    text.push_str("[]\n");
-    return Document {
-        name: String::from("one long comment"),
-        text,
-    };
+/// Entries that hold next to nothing.
+fn switches(index: usize) -> String {
+    return format!("  \"c{index}\": true");
+}
+
+/// The same entries with an explanation in front of each.
+fn explained_switches(index: usize) -> String {
+    return format!("  // Says what entry {index} is for.\n{}", switches(index));
+}
+
+/// One line of a long explanation at the top of a file.
+fn line_of_an_explanation(index: usize) -> String {
+    return format!("// Line {index} of an explanation at the top of the file.\n");
 }
 
 /// What:
 /// Gives all documents.
 /// Why:
 /// The report has one line for each job on each of them.
+/// The long comment at the end is joined from many lines,
+/// and joining must not copy the earlier lines again for every new one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function documents(): Document[]
 /// ```
 pub fn documents() -> Vec<Document> {
+    let explanation: String = (0..ENTRIES).map(line_of_an_explanation).collect();
     return vec![
-        object("plain texts", plain_texts),
-        object("long texts", long_texts),
-        object("escapes", escapes),
-        object("other alphabets", other_alphabets),
-        object("numbers", numbers),
-        object("comments", comments),
-        object("nesting", nesting),
-        one_long_comment(),
+        without_comments("plain texts", plain_texts),
+        without_comments("long texts", long_texts),
+        without_comments("escapes", escapes),
+        without_comments("other alphabets", other_alphabets),
+        without_comments("numbers", numbers),
+        without_comments("nesting", nesting),
+        Document {
+            name: "comments",
+            jsonc: object(explained_switches),
+            json: object(switches),
+        },
+        Document {
+            name: "one long comment",
+            jsonc: format!("{explanation}{}", object(switches)),
+            json: object(switches),
+        },
     ];
 }
