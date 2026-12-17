@@ -29,6 +29,22 @@
 > `package/cli/terminal-exec` is now `package/terminal-exec/cli`;
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
+> Note 2026-12-16T23:47:00-05:00:
+> the package paths in this record that no longer resolve now have these values:
+> `package/dev-script/inference-canary` is now `package-paused/dev-script/inference-canary`
+> (moved 2026-06-06 in `db317e8506`);
+> `package/dev-script/inference-canary-viewer` is now `package-paused/dev-script/inference-canary-viewer`
+> (moved 2026-06-06 in `db317e8506`);
+> `package/desktop-daemon/editord` is now `package-paused/desktop-daemon/editord`
+> (moved 2026-05-25 in `e26035dbb2`);
+> `package/audit/oph-common-look-and-feel` is now `package-deprecated/audit/oph-common-look-and-feel`
+> (deprecated and moved 2026-06-19 in `89b5ce59643`);
+> `package/webapp-search/ai-tree` is now `package-paused/webapp-search/ai-tree`
+> (moved 2026-05-25 in `e26035dbb2`);
+> `package/webapp-productivity/done-h-css-test` was renamed to `package/webapp-productivity/done`
+> on 2026-05-14 (`cfb69fc859`),
+> and is now `package/done/app`.
+
 Generated 2026-04-05 from automated analysis of all 69 packages (across 19 categories)
 plus root-level documentation files.
 

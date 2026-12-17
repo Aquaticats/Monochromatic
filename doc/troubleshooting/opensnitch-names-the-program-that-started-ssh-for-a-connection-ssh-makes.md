@@ -1,5 +1,8 @@
 # OpenSnitch 1.9.0 asks about `scp` for a connection that `ssh` makes, and a prompt nobody answers is a deny
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/troubleshooting/opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh` left the tree on 2026-11-30 in `d96640bf11`.
+
 ## Status
 
 The patch of this record has been installed on the workstation since 2026-11-30T15:36:12-05:00:

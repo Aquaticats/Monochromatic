@@ -40,12 +40,9 @@ const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),)
 const lockText = await readFile(join(repositoryRoot, 'chromapm.lock.json',), 'utf8',);
 
 /**
- The committed toolchain file, or `null` when it is not there.
+ The committed toolchain file.
  */
-const fileText = await readFile(join(repositoryRoot, RUST_TOOLCHAIN_FILE_PATH,), 'utf8',)
-  .catch(function absent() {
-    return null;
-  },);
+const fileText = await readFile(join(repositoryRoot, RUST_TOOLCHAIN_FILE_PATH,), 'utf8',);
 
 /**
  The library's own manifest, which says the file sits in the Dylint library's directory and no parent.
@@ -68,15 +65,20 @@ await describe({
     it({
       name: 'is there, so a run of the closure rule names a compiler rather than rustup\'s default',
       fn: async function isThere() {
-        expect(fileText,).not.toBe(null,);
+        expect(fileText.length,).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'names the dated nightly `chromapm.lock.json` installs, so the driver\'s name and the linter\'s compiler '
         + 'probe agree without anyone exporting a toolchain',
       fn: async function namesTheLockedChannel() {
-        expect(lockedChannel,).toMatch(/^nightly-\d{4}-\d{2}-\d{2}$/u,);
-        expect(rustToolchainFileDrift({ lockText, fileText, },),).toBe(null,);
+        expect(lockedChannel.startsWith('nightly-',),).toBe(true,);
+        expect(lockedChannel.slice('nightly-'.length,)
+          .split('-',)
+          .map(function partLength(part,) {
+            return part.length;
+          },),).toEqual([4, 2, 2,],);
+        expect(rustToolchainFileDrift({ lockText, fileText, },).present,).toBe(false,);
       },
     },),
     it({
@@ -90,7 +92,7 @@ await describe({
         + 'both of them',
       fn: async function namesTheComponents() {
         expect(fileText,).toContain('components = ["llvm-tools-preview", "rustc-dev"]',);
-        expect(componentThePlanDoesNotInstall(lockText,),).toBe(null,);
+        expect(componentThePlanDoesNotInstall(lockText,).present,).toBe(false,);
         expect(rustComponentsFromLock(lockText,),).toContain('rustc-dev',);
       },
     },),
@@ -113,18 +115,20 @@ await describe({
       fn: async function refusesAnOlderChannel() {
         const stale = rustToolchainFileText({ channel: 'nightly-2026-11-16', },);
         const drift = rustToolchainFileDrift({ lockText, fileText: stale, },);
-        expect(drift,).not.toBe(null,);
-        expect(drift,).toContain(lockedChannel,);
-        expect(drift,).toContain('mise run chromapm:rust-toolchain-file',);
+        expect(drift.present,).toBe(true,);
+        if (!drift.present) throw new Error('expected a drift sentence',);
+        expect(drift.value,).toContain(lockedChannel,);
+        expect(drift.value,).toContain('mise run chromapm:rust-toolchain-file',);
       },
     },),
     it({
       name: 'fails when the file is absent, so a deleted file cannot read as agreement',
       fn: async function refusesAnAbsentFile() {
-        const drift = rustToolchainFileDrift({ lockText, fileText: null, },);
-        expect(drift,).not.toBe(null,);
-        expect(drift,).toContain('is missing',);
-        expect(drift,).toContain(lockedChannel,);
+        const drift = rustToolchainFileDrift({ lockText, },);
+        expect(drift.present,).toBe(true,);
+        if (!drift.present) throw new Error('expected a drift sentence',);
+        expect(drift.value,).toContain('is missing',);
+        expect(drift.value,).toContain(lockedChannel,);
       },
     },),
     it({
@@ -132,20 +136,24 @@ await describe({
       fn: async function refusesAMissingComponent() {
         const withoutRustcDev = lockText.replace('"rustc-dev",', '',);
         expect(withoutRustcDev,).not.toBe(lockText,);
-        expect(componentThePlanDoesNotInstall(withoutRustcDev,),).toBe('rustc-dev',);
+        const missing = componentThePlanDoesNotInstall(withoutRustcDev,);
+        expect(missing.present,).toBe(true,);
+        if (!missing.present) throw new Error('expected a missing component',);
+        expect(missing.value,).toBe('rustc-dev',);
         const drift = rustToolchainFileDrift({
           lockText: withoutRustcDev,
           fileText,
         },);
-        expect(drift,).not.toBe(null,);
-        expect(drift,).toContain('rustc-dev',);
+        expect(drift.present,).toBe(true,);
+        if (!drift.present) throw new Error('expected a drift sentence',);
+        expect(drift.value,).toContain('rustc-dev',);
       },
     },),
     it({
       name: 'reads the row\'s version and not the spelling of a component, which rustup knows under two names',
       fn: async function mapsThePlanSpelling() {
         expect(rustComponentsFromLock(lockText,),).toContain('llvm-tools',);
-        expect(componentThePlanDoesNotInstall(lockText,),).toBe(null,);
+        expect(componentThePlanDoesNotInstall(lockText,).present,).toBe(false,);
       },
     },),
   ],

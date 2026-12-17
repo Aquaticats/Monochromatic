@@ -22,6 +22,14 @@ import {
 const ca = defineCatalanLocale({ labels: caLabels, subjects: caSubjects, nouns: caNouns,
   verbs: caVerbs, },);
 
+/** Counts outside the non-negative-integer contract of `noun.counted` for boundary checks. */
+const INVALID_COUNTS = [
+  -1,
+  1.5,
+  Number.NaN,
+  Number.POSITIVE_INFINITY,
+] as const;
+
 await describe({
   name: 'render-ca',
   children: [
@@ -91,6 +99,78 @@ await describe({
             expect(ca.renderNounPhrase({ kind: 'noun.indefinite', noun: 'cat', },),).toBe(
               'un gat',
             );
+          },
+        },),
+
+        it({
+          name: 'definite and indefinite feminine nouns without article tables use la and una',
+          fn: async () => {
+            /** Catalan spec whose feminine noun relies on the gender article fallback. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: { ...caNouns,
+                cat: { surface: 'casa', plural: 'cases', gender: 'feminine', }, },
+              verbs: caVerbs,
+            },);
+            expect(
+              localSpec.renderNounPhrase({ kind: 'noun.definite', noun: 'cat', },),
+            ).toBe('la casa',);
+            expect(
+              localSpec.renderNounPhrase({ kind: 'noun.indefinite', noun: 'cat', },),
+            ).toBe('una casa',);
+          },
+        },),
+
+        it({
+          name: 'definite and indefinite masculine nouns without article tables keep el and un',
+          fn: async () => {
+            /** Catalan spec whose masculine noun relies on the gender article fallback. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: { ...caNouns,
+                cat: { surface: 'gat', plural: 'gats', gender: 'masculine', }, },
+              verbs: caVerbs,
+            },);
+            expect(
+              localSpec.renderNounPhrase({ kind: 'noun.definite', noun: 'cat', },),
+            ).toBe('el gat',);
+            expect(
+              localSpec.renderNounPhrase({ kind: 'noun.indefinite', noun: 'cat', },),
+            ).toBe('un gat',);
+          },
+        },),
+
+        it({
+          name: 'gender fallback applies when an article table omits the singular form',
+          fn: async () => {
+            /** Catalan spec whose feminine noun article table has only a plural form. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: { ...caNouns,
+                cat: { surface: 'casa', plural: 'cases', gender: 'feminine',
+                  articles: { definite: { plural: 'les', }, }, }, },
+              verbs: caVerbs,
+            },);
+            expect(
+              localSpec.renderNounPhrase({ kind: 'noun.definite', noun: 'cat', },),
+            ).toBe('la casa',);
+          },
+        },),
+
+        it({
+          name: 'rejects negative, fractional, NaN, and infinite counts',
+          fn: async () => {
+            for (const count of INVALID_COUNTS) {
+              expect(() =>
+                ca.renderNounPhrase({ kind: 'noun.counted', count, noun: 'cat', },)
+              )
+                .toThrow(
+                `Cannot count noun 'cat' with count ${String(count,)}; expected a non-negative integer`,
+                );
+            }
           },
         },),
 

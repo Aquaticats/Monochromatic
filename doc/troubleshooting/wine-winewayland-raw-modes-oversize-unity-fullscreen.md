@@ -400,44 +400,71 @@ monitor rects and mode positions from the zxdg logical geometry already kept in 
 
 Disclosure: this report and its diagnosis were prepared with an AI coding assistant and verified against
 the wine-11.0 source tree and live driver traces. No AI-generated code is attached, per the project FAQ.
-~~~md
+~~~
 
 ### Upstream filing decision
 
-1.  Is it really upstream's fault? Yes. Unity uses the standard Windows borderless fullscreen pattern,
+1.  Is it really upstream's fault?
+    Yes.
+    Unity uses the standard Windows borderless fullscreen pattern,
     and on Windows the mode list follows the output orientation and shares the window coordinate space.
-    winewayland hardcodes `DMDO_DEFAULT` (`display.c:230`), discards `wl_output.transform`
-    (`wayland_output.c:196`), and reports raw mode dimensions for both modes and monitor rects
-    (`display.c:213`, `display.c:233`) while its windows live in logical coordinates. The physical-mode
-    exposure for HiDPI games is a stated design choice, but ignoring rotation is a gap inside that
-    design, not the design itself.
-2.  Can upstream fix it? Yes. The change is localized to `dlls/winewayland.drv/display.c` and the empty
-    `output_handle_geometry` in `dlls/winewayland.drv/wayland_output.c`, and it does not touch the
-    win32u display device contract.
-3.  Are they supporting this use case? Yes, with a caveat. winewayland advertises multi-monitor and
-    HiDPI support and already reads `zxdg_output` logical geometry, and rotated outputs are ordinary
-    Wayland usage. The caveat is the quoted design statement that games should pick physical sizes and
-    let surface scaling convert them, so a fix must keep that path working for fullscreen surfaces.
-4.  Would the repo welcome our contribution? Not as code. Wine's developer FAQ answers "No." to
-    LLM-generated code ("The copyright and license status of LLM-generated code is not well defined, and
-    we cannot assume we are allowed to distribute this code under the Wine license"), and Alexandre
-    Julliard repeated the rule on wine-devel in April 2026 ("In order to ship any code, we need a proper
-    authorship record, and an LGPL-compatible license ... so we can't accept such code"). Text-only
-    reports are acceptable in kind: [WineHQ bug 60397][bug-60397] and [bug 60417][bug-60417] were filed
-    as analysis plus fix approach with no patch, exactly because the prototype was LLM-written. The kept
-    artifact follows that shape and attaches no code.
-5.  Will they likely fix it? No leaning-no signal. Nothing in the FAQ, tracker echoes, or maintainer
-    mail refuses orientation-aware mode reporting, and the fractional-scale work on master shows active
-    investment in the coordinate space story. The design statement constrains the shape of a fix rather
+    winewayland hardcodes `DMDO_DEFAULT` (`display.c:230`),
+    discards `wl_output.transform`
+    (`wayland_output.c:196`),
+    and reports raw mode dimensions for both modes and monitor rects
+    (`display.c:213`,
+    `display.c:233`) while its windows live in logical coordinates.
+    The physical-mode exposure for HiDPI games is a stated design choice,
+    but ignoring rotation is a gap inside that design,
+    not the design itself.
+2.  Can upstream fix it?
+    Yes.
+    The change is localized to `dlls/winewayland.drv/display.c` and the empty
+    `output_handle_geometry` in `dlls/winewayland.drv/wayland_output.c`,
+    and it does not touch the win32u display device contract.
+3.  Are they supporting this use case?
+    Yes,
+    with a caveat.
+    winewayland advertises multi-monitor and HiDPI support and already reads `zxdg_output` logical geometry,
+    and rotated outputs are ordinary Wayland usage.
+    The caveat is the quoted design statement that games should pick physical sizes and
+    let surface scaling convert them,
+    so a fix must keep that path working for fullscreen surfaces.
+4.  Would the repo welcome our contribution?
+    Not as code.
+    Wine's developer FAQ answers "No." to
+    LLM-generated code ("The copyright and license status of LLM-generated code is not well defined,
+    and we cannot assume we are allowed to distribute this code under the Wine license"),
+    and Alexandre Julliard repeated the rule on wine-devel in April 2026 ("In order to ship any code,
+    we need a proper authorship record,
+    and an LGPL-compatible license ... so we can't accept such code").
+    Text-only reports are acceptable in kind:
+    [WineHQ bug 60397][bug-60397] and [bug 60417][bug-60417] were filed
+    as analysis plus fix approach with no patch,
+    exactly because the prototype was LLM-written.
+    The kept artifact follows that shape and attaches no code.
+5.  Will they likely fix it?
+    No leaning-no signal.
+    Nothing in the FAQ,
+    tracker echoes,
+    or maintainer mail refuses orientation-aware mode reporting,
+    and the fractional-scale work on master shows active investment in the coordinate space story.
+    The design statement constrains the shape of a fix rather
     than declining one.
-6.  Have we prototyped a minimal fix compatible with their architecture? Yes. The prototype is recorded
-    in the prototype section of this doc, built and verified in a disposable `wine-mirror/wine` clone at
-    `db11d0fe6a1`.
+6.  Have we prototyped a minimal fix compatible with their architecture?
+    Yes.
+    The prototype is recorded in the prototype section of this doc,
+    built and verified in a disposable `wine-mirror/wine` clone at `db11d0fe6a1`.
 
-Outcome: do not file as-is. Two gates remain, both human-side: re-run the reproduction and the source
-citation checks so the disclosure can name a human verification, and re-check the tracker once
-`bugs.winehq.org` is reachable. Past those gates the kept text-only draft is fileable; the patch must
-stay out of the filing regardless, because Wine does not accept LLM-generated code.
+Outcome:
+do not file as-is.
+Two gates remain,
+both human-side:
+re-run the reproduction and the source citation checks so the disclosure can name a human verification,
+and re-check the tracker once `bugs.winehq.org` is reachable.
+Past those gates the kept text-only draft is fileable;
+the patch must stay out of the filing regardless,
+because Wine does not accept LLM-generated code.
 
 [mutter-4042]: https://gitlab.gnome.org/GNOME/mutter/-/work_items/4042
 [wine-mr-4947]: https://gitlab.winehq.org/wine/wine/-/merge_requests/4947

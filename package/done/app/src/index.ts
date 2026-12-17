@@ -130,6 +130,14 @@ export type { Task, } from './lib/types.ts';
 export { globalStyles, } from './client/styles.ts';
 
 /**
+ Inbox page-data builder, exported for built-artifact verification that the
+ Suggested list stays distinct from the unranked All list.
+
+ @internal
+ */
+export { inboxPageData, } from './server/page/inbox-page-data.ts';
+
+/**
  AI prompt builders, exported for built-artifact verification that user data
  stays inside its XML-style delimiters.
 

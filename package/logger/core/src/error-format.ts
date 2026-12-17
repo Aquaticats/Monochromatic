@@ -51,12 +51,12 @@ export function reportLoggerFallback({
 }
 
 /**
- Reports a logger-internal condition in plain words, with no caught value to
+ Reports a condition the logger reached in plain words, with no caught value to
  append.
  
- Use this for a state the logger reached rather than for a value it caught, so
- the reader gets one sentence naming the affected sink, what happened, and what
- to do next instead of a diagnostic built from an implementation label.
+ Use this for a state that is not an internal failure, such as a slow probe or
+ an elapsed deadline, so the reader gets one note naming the affected sink,
+ what happened, and what to do next rather than an error report.
  
  @param message - Sentence naming the affected sink, the outcome, and the next step.
  
@@ -80,7 +80,7 @@ export function reportLoggerCondition({ message, }: { readonly message: string; 
 
   report.call(
     console,
-    neutralizeControlCharacters(`logger internal error: ${message}`,),
+    neutralizeControlCharacters(`logger notice: ${message}`,),
   );
 }
 

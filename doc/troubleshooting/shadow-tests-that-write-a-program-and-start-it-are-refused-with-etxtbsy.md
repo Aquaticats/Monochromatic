@@ -1,5 +1,13 @@
 # A shadow test that writes a program and starts it is refused with ETXTBSY
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/fixture_programs.rs` is now `package/chromapm/cli/src/toolchain/fixture_programs.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/tests/written_programs/through_a_child_process.rs` is now `package/chromapm/cli/tests/written_programs/through_a_child_process.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 `package/mpm-shadow/cli` and `package/search-shadow/cli` run most of their tests as threads of one process
 under `cargo test`,
 while their own tasks (`mise run //package/mpm-shadow/cli:test`,

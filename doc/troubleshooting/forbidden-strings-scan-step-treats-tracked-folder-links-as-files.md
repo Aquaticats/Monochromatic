@@ -1,5 +1,11 @@
 # forbidden-strings 0.6.2 and the CI scan step: a tracked link to a folder reaches the scanner as a file, so every push to `main` failed from 2026-11-20
 
+Note 2026-12-16T23:25:58-05:00:
+`package/forbidden-strings/cli/tests/ci_scan_scope/folder_link_entry_tests.rs` left the tree on 2026-12-06 in `dfcba4ae0a`.
+`package/forbidden-strings/cli/tests/ci_scan_scope/left_out_entry_tests.rs` left the tree on 2026-12-06 in `dfcba4ae0a`.
+`package/forbidden-strings/cli/tests/ci_scan_scope/scan_step_command.rs` left the tree on 2026-12-06 in `dfcba4ae0a`.
+`package/git-policy/cli/src/native/checkout_boot_units/uses/testing` left the tree on 2026-12-08 in `0438c730a8`.
+
 Status:
 unapproved and non-final (2026-11-27T21:14:21-05:00).
 Three rounds wrote this record:

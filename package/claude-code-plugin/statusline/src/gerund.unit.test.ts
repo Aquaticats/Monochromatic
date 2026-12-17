@@ -273,6 +273,31 @@ const WORD_CASES: readonly WordCase[] = [
     expected: 'Compiling',
   },
   {
+    name: 'drops a compound whose last part is an adjective',
+    text: 'compiling the pre-existing code',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops a compound that describes a thing though its last part is a verb',
+    text: 'compiling the long-running task',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops words transcripts use for things although WordNet counts a verb',
+    text: 'compiling after the warning, the heading and the wording',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops names and identifiers no dictionary holds',
+    text: 'testing Syncthing with an OsString',
+    expected: 'Testing',
+  },
+  {
+    name: 'keeps activities WordNet counts as nouns',
+    text: 'compiling, then hunting',
+    expected: 'Hunting',
+  },
+  {
     name: 'keeps a compound whose last part is too vague only on its own',
     text: 'running then re-running',
     expected: 'Re-running',

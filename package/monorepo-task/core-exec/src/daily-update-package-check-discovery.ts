@@ -15,6 +15,11 @@ import {
   RUST_CHECK_TIMEOUT_MS,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from './daily-update-check-bounds.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 import type {
   CheckKind,
   ListedTask,
@@ -71,17 +76,20 @@ const BOUND_BY_KIND: Readonly<Record<CheckKind, number>> = {
  Words that name the Rust toolchain in what a task runs. `cargo` also covers `cargo-shadow`, `cargo nextest` and
  `cargo fuzz`, and `clippy` covers a dispatcher whose command names only the lint it runs.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and a fixed alternation of five tool names; a string scan would be longer and less clear.
 const RUST_TOOLCHAIN_IN_COMMAND = /\b(?:cargo|clippy|nextest|rustc|rustup)\b/iu;
 
 /**
  The TypeScript compiler's name in what a task runs: the repository's own wrapper is `tsc-filter`.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and the single fixed compiler name; a string scan would not carry the word boundary.
 const TYPESCRIPT_COMPILER_IN_COMMAND = /\btsc\b/iu;
 
 /**
  A task a command runs through `mise run`, with its name as the words after the verb.
  */
-const MISE_RUN_REFERENCE = /\bmise\s+run\s+([^\s'"]+)/gu;
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and a fixed `mise run` prefix; the pattern reads the task word after it with a bounded negated class.
+const MISE_RUN_REFERENCE = /\bmise\s+run\s+(?<task>[^\s'"]+)/gu;
 
 /**
  Every package task name starts with this: two slashes and the `package` folder.
@@ -139,16 +147,16 @@ const TASK_SEPARATOR = ':';
 
  @example
  ```ts
- kindFromCommand('cargo check --all-targets',); // 'rust'
- kindFromCommand("runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', [])",); // 'typescript'
+ kindFromCommand('cargo check --all-targets',); // { present: true, value: 'rust' }
+ kindFromCommand("runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', [])",); // { present: true, value: 'typescript' }
  ```
  */
-function kindFromCommand(command: string,): CheckKind | undefined {
+function kindFromCommand(command: string,): Absence<CheckKind> {
   if (RUST_TOOLCHAIN_IN_COMMAND.test(command,))
-    return 'rust';
+    return present('rust',);
   if (TYPESCRIPT_COMPILER_IN_COMMAND.test(command,))
-    return 'typescript';
-  return undefined;
+    return present('typescript',);
+  return NOTHING_FOUND;
 }
 
 /**
@@ -202,7 +210,7 @@ function commandChainOf({
     /**
      The task the command names.
      */
-    const reference = match[1];
+    const { task: reference, } = match.groups ?? {};
     if (reference === undefined)
       continue;
     parts.push(commandChainOf({
@@ -277,11 +285,15 @@ export function checksFromTasks({
       /**
        What the check compiles, which its command decides and its name answers for a command that names neither tool.
        */
-      const kind = kindFromCommand(commandChainOf({
+      const commandKind = kindFromCommand(commandChainOf({
         commands,
         taskName,
         read: new Set(),
-      },),) ?? nameKind;
+      },),);
+      /**
+       What kind the check is: its command's own answer, or its name's when the command names neither tool.
+       */
+      const kind = commandKind.present ? commandKind.value : nameKind;
       checks.push({
         package: directory,
         kind,
@@ -400,7 +412,7 @@ export function buildTaskOf({
     /**
      The task the test command runs.
      */
-    const reference = match[1];
+    const { task: reference, } = match.groups ?? {};
     if (reference === undefined)
       continue;
     /**

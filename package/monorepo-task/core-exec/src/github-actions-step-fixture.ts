@@ -39,10 +39,12 @@ import {
 } from './github-actions-step-fixture-process.ts';
 import type {
   ArchiveRequest,
+  ArchiveResult,
   CurlRule,
   ProgramFile,
   RunRequest,
   StepFixture,
+  StepRun,
 } from './github-actions-step-fixture-types.ts';
 
 export type {
@@ -173,13 +175,13 @@ export async function createStepFixture(): Promise<StepFixture> {
     records,
     served,
     root,
-    async answerCurl(rules: readonly CurlRule[],) {
+    async answerCurl(rules: readonly CurlRule[],): Promise<void> {
       await writeFile(
         scenario,
         JSON.stringify({ rules, },),
       );
     },
-    async writeLock(lock: unknown,) {
+    async writeLock(lock: unknown,): Promise<void> {
       await writeFile(
         join(
           checkout,
@@ -192,7 +194,7 @@ export async function createStepFixture(): Promise<StepFixture> {
       name,
       top,
       members,
-    }: ArchiveRequest,) {
+    }: ArchiveRequest,): Promise<ArchiveResult> {
       /**
        Folder that is packed.
        */
@@ -254,7 +256,7 @@ export async function createStepFixture(): Promise<StepFixture> {
     async writeProgram({
       name,
       source,
-    }: ProgramFile,) {
+    }: ProgramFile,): Promise<void> {
       await writeScript({
         path: join(
           programs,
@@ -267,7 +269,7 @@ export async function createStepFixture(): Promise<StepFixture> {
       command,
       env,
       cwd = checkout,
-    }: RunRequest,) {
+    }: RunRequest,): Promise<StepRun> {
       await Promise.all(Object.values(runnerFiles,)
         .map(async function empty(file: string,) {
           await writeFile(
@@ -306,7 +308,7 @@ export async function createStepFixture(): Promise<StepFixture> {
         githubSummary: await readIfPresent(runnerFiles.summary,),
       };
     },
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         root,
         {

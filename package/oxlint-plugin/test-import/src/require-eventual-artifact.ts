@@ -22,6 +22,8 @@ import type {
 } from '@oxlint/plugins';
 import { dirname, } from 'node:path';
 
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
+
 import {
   DEFAULT_FIXTURE_PATTERNS,
   isCheckedFile,
@@ -114,30 +116,6 @@ function locationSnapshot({ span, }: {
       column: end.column,
     },
   };
-}
-
-/**
- Narrows an unknown value to a read-only array view.
- 
- `Array.isArray` alone widens its subject to `any[]`, which presents the
- mutable `Array` interface at every later call. Landing on `ReadonlyArray`
- instead keeps traversal on the view TypeScript declares free of receiver
- mutation.
- 
- Takes a positional parameter because a type predicate cannot reference a
- destructured binding.
- 
- @param value - candidate array
- 
- @returns true when value is an array
- 
- @example
- ```ts
- isUnknownArray(['**\/fixture.*']);
- ```
- */
-function isUnknownArray(value: unknown,): value is readonly unknown[] {
-  return Array.isArray(value,);
 }
 
 /**

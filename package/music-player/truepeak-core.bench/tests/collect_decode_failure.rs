@@ -92,7 +92,8 @@ fn run_collect(
 ///  a failed ffmpeg decode counts in the failed total and writes no track row.
 /// Why:
 ///  a partial decode recorded as measured carries a wrong full peak into the
-///  corpus, which every search and evaluation then scores as truth.
+///  corpus,
+///  which every search and evaluation then scores as truth.
 #[test]
 fn a_failed_decode_is_counted_and_writes_no_row() {
     let directory = scratch("collect_decode_failure");

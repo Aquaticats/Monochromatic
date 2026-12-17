@@ -74,7 +74,8 @@ pub mod config_parts;
 
 /// What:
 ///  `config_reader` holds `Reader`,
-/// field-by-field accessors over a JSON value that record every problem with its `file:line:col` and pointer.
+/// field-by-field accessors over a JSON value that record every problem with its `file:line:col` and pointer,
+/// while `config_reader_value_expr` holds its value-expression decoder.
 /// Why:
 ///  A person fixing a config should see all the mistakes at once,
 /// so the readers return a harmless default after recording one and decoding carries on.
@@ -84,6 +85,20 @@ pub mod config_parts;
 /// export class Reader { errors: Diagnostic[]; text(object, key, pointer): string; array(object, key, pointer): unknown[] }
 /// ```
 pub mod config_reader;
+
+/// What:
+///  `config_reader_value_expr` holds the value-expression decoders of `Reader`:
+/// a literal,
+/// a list and the tagged objects `file`,
+/// `var` and `concat`.
+/// Why:
+///  The config's one expression language stays apart from the field-by-field readers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: Reader.prototype.valueExpr = function (value, pointer) { ... }
+/// ```
+mod config_reader_value_expr;
 
 /// What:
 ///  `config_decode_rules` decodes each rule kind's object into its `RuleConfig` variant;
@@ -100,14 +115,14 @@ pub mod config_reader;
 mod config_decode_rules;
 
 /// What:
-///  `config_decode_rules_built_in_kinds` decodes the eight kinds this crate implements itself:
+///  `config_decode_rules_built_in_kinds` decodes the eight kinds this crate implements itself whose fields fit beside one reader each:
 /// `concat`,
 /// `mode-only`,
-/// `package-licenses`,
 /// `mirror`,
 /// `toml-keys`,
 /// `json-keys`,
-/// `publish-exports` and `mise-path-list`;
+/// `publish-exports`,
+/// `mise-path-list` and `split-lines`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,
@@ -118,6 +133,20 @@ mod config_decode_rules;
 /// // private module: decodeConcat(...), decodeModeOnly(...), decodeTomlKeys(...)
 /// ```
 mod config_decode_rules_built_in_kinds;
+
+/// What:
+///  `config_decode_rules_package_licenses` decodes the `package-licenses` kind
+/// and checks the shared and per-package texts it names;
+/// it is private and split out of `config_decode_rules_built_in_kinds`.
+/// Why:
+///  Its checks read two license tables together,
+/// so they stay beside the decoder that fills them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: decodePackageLicenses(...), decodePackageTexts(...)
+/// ```
+mod config_decode_rules_package_licenses;
 
 /// What:
 ///  `config_decode_rules_kinds_from_other_crates` decodes the three kinds another crate supplies a builder for:

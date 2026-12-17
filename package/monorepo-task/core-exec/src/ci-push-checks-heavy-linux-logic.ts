@@ -19,7 +19,10 @@
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
-import { say, sayOnStandardError } from './github-actions-step-support.ts';
+import {
+  say,
+  sayOnStandardError
+} from './github-actions-step-support.ts';
 
 //region Which checks this loop runs
 
@@ -74,7 +77,8 @@ export function fastSubsetTasksOf({
   readonly checks?: readonly PushCheck[];
 } = {},): readonly SubsetTask[] {
   return checks.filter(function isLooped(check: PushCheck,): boolean {
-    return (check.tier === 'heavy') && (check.job === LOOP_JOB) && (check.marker === FAST_SUBSET_MARKER)
+    return (check.tier === 'heavy') && (check.job === LOOP_JOB)
+      && (check.marker === FAST_SUBSET_MARKER)
       && (check.task !== undefined);
   },)
     .map(function taskOf(check: PushCheck,): SubsetTask {

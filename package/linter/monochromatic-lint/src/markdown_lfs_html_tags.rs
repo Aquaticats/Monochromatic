@@ -204,10 +204,7 @@ fn raw_text_end(
                 // What: the byte after the element's name, which decides whether this names that element.
                 // Why: HTML ends a raw text element only at an end tag whose name ends there,
                 //  so `</scriptx>` inside a script is code and not the end of the script.
-                let boundary: Option<&u8> = after.get(wanted.len());
-                if boundary.is_none_or(|byte: &u8| {
-                    return is_html_whitespace(*byte) || matches!(*byte, b'/' | b'>');
-                }) {
+                if after.get(wanted.len()).is_none_or(boundary_ends_tag) {
                     return Some(at);
                 }
             }
@@ -303,9 +300,10 @@ fn read_start_tag(
                 // What: whether this name was already written on the tag.
                 // Why: a browser keeps the first of two attributes with one name,
                 //  so a later duplicate must not replace the value a fix would rewrite.
-                let duplicated: bool = attributes
-                    .iter()
-                    .any(|attribute: &HtmlAttribute| return attribute.name == attribute_name);
+                let mut duplicated: bool = false;
+                for attribute in &attributes {
+                    duplicated = duplicated || attribute.name == attribute_name;
+                }
                 if !duplicated {
                     attributes.push(HtmlAttribute {
                         name: attribute_name,
@@ -476,9 +474,7 @@ pub(crate) fn start_tags(
     let mut tags: Vec<HtmlStartTag> = Vec::<HtmlStartTag>::new();
     let mut at: usize = 0;
     while at < bytes.len() {
-        let Some(offset): Option<usize> = bytes[at..].iter().position(|byte: &u8| {
-            return *byte == b'<';
-        }) else {
+        let Some(offset): Option<usize> = bytes[at..].iter().position(is_open_angle) else {
             break;
         };
         at += offset;
@@ -516,7 +512,7 @@ pub(crate) fn start_tags(
         // What: the byte after `<`, which decides whether a tag name follows.
         // Why: `<3` and `<=` are text a reader reads, and a name begins with a letter.
         let following: Option<&u8> = after.get(1);
-        if !following.is_some_and(|byte: &u8| return byte.is_ascii_alphabetic()) {
+        if !following.is_some_and(byte_is_ascii_alphabetic) {
             // What: a `<` that starts no tag, as in `a < b`.
             // Why: stepping one byte keeps the walk linear and finds the next real tag.
             at += 1;
@@ -547,6 +543,50 @@ pub(crate) fn start_tags(
         tags.push(tag);
     }
     return tags;
+}
+
+/// What:
+///  Whether this byte ends a raw text element's name.
+/// Why:
+///  HTML ends such an element only at an end tag whose name ends there,
+///  so `</scriptx>` inside a script is code and not the end of the script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boundaryEndsTag(byte: number): boolean {
+///   return isHtmlWhitespace(byte) || byte === 0x2F || byte === 0x3E;
+/// }
+/// ```
+fn boundary_ends_tag(byte: &u8) -> bool {
+    return is_html_whitespace(*byte) || matches!(*byte, b'/' | b'>');
+}
+
+/// What:
+///  Whether this byte is a letter that can begin an HTML tag name.
+/// Why:
+///  `<3` and `<=` are text a reader reads,
+///  and a tag name begins with a letter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsAsciiAlphabetic(byte: number): boolean { return /[a-z]/i.test(String.fromCharCode(byte)); }
+/// ```
+fn byte_is_ascii_alphabetic(byte: &u8) -> bool {
+    return byte.is_ascii_alphabetic();
+}
+
+/// What:
+///  Whether this byte opens an HTML tag.
+/// Why:
+///  A tag begins where a `<` stands,
+///  so the scan steps straight to the next one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isOpenAngle(byte: number): boolean { return byte === 0x3C; }
+/// ```
+fn is_open_angle(byte: &u8) -> bool {
+    return *byte == b'<';
 }
 
 /// What:

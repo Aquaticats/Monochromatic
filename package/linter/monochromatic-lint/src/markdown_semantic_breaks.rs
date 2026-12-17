@@ -208,10 +208,10 @@ pub fn semantic_line_breaks(
             continue;
         };
         // A fragment starts past the whole separator the break replaces.
-        let fragments: Vec<usize> = breaks
-            .iter()
-            .map(|(at, separator)| return at + separator)
-            .collect::<Vec<usize>>();
+        let mut fragments: Vec<usize> = Vec::<usize>::new();
+        for (at, separator) in &breaks {
+            fragments.push(at + separator);
+        }
         let joins: Vec<Option<FragmentJoin>> = fragment_joins(
             context,
             &prose,

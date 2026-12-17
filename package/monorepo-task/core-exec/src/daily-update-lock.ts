@@ -109,7 +109,7 @@ async function createLockFile(lockPath: string,): Promise<boolean> {
 export function heldLock(lockPath: string,): RunLock {
   return {
     acquired: true,
-    [Symbol.asyncDispose]: async function releaseLock() {
+    [Symbol.asyncDispose]: async function releaseLock(): Promise<void> {
       await rm(
         lockPath,
         { force: true, },

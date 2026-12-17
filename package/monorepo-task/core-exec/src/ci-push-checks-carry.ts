@@ -75,7 +75,9 @@ export function carryTokenOf({
   }
   tokens.push(`passed=${record.commit}`,);
   if (record.observedAt !== undefined) {
-    tokens.push(`passedAt=${String(Math.floor(record.observedAt.getTime() / MILLISECONDS_PER_SECOND,),)}`,);
+    tokens.push(`passedAt=${String(Math.floor(record.observedAt
+      .getTime()
+      / MILLISECONDS_PER_SECOND,),)}`,);
   }
   return tokens.join(' ',);
 }

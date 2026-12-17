@@ -63,8 +63,14 @@ const DIGEST_ARGUMENTS: readonly {
   readonly argument: string;
   readonly artifact: string;
 }[] = [
-  { argument: BUN_SHA256_LINUX_X64_ARGUMENT, artifact: 'linux-x64', },
-  { argument: BUN_SHA256_LINUX_ARM64_ARGUMENT, artifact: 'linux-arm64', },
+  {
+    argument: BUN_SHA256_LINUX_X64_ARGUMENT,
+    artifact: 'linux-x64',
+  },
+  {
+    argument: BUN_SHA256_LINUX_ARM64_ARGUMENT,
+    artifact: 'linux-arm64',
+  },
 ];
 
 //endregion
@@ -149,7 +155,10 @@ export function bunPinFromLock(lockText: string,): BunPin {
   return {
     version: bunVersionOf({ row, },),
     digests: DIGEST_ARGUMENTS.map(function toDigest(entry,) {
-      return bunDigestOf({ row, ...entry, },);
+      return bunDigestOf({
+        row,
+        ...entry,
+      },);
     },),
   };
 }
@@ -177,7 +186,7 @@ function bunVersionOf({
    What the row records as the version.
    */
   const { version, } = row;
-  if ((typeof version !== 'string') || (version === '')) {
+  if (((typeof version) !== 'string') || (version === '')) {
     throw new Error(
       `chromapm.lock.json's tools.${BUN_TOOL_ID} row holds no version, so ${PLAYWRIGHT_DOCKERFILE_PATH}'s `
         + `ARG ${BUN_VERSION_ARGUMENT} has no value to carry`,
@@ -227,13 +236,17 @@ function bunDigestOf({
    What the archive's row records as its SHA-256.
    */
   const { sha256, } = archive;
-  if ((typeof sha256 !== 'string') || (sha256 === '')) {
+  if (((typeof sha256) !== 'string') || (sha256 === '')) {
     throw new Error(
       `chromapm.lock.json's tools.${BUN_TOOL_ID} row's ${artifact} artifact holds no sha256, so `
         + `${PLAYWRIGHT_DOCKERFILE_PATH}'s ARG ${argument} has no digest to carry`,
     );
   }
-  return { argument, artifact, sha256, };
+  return {
+    argument,
+    artifact,
+    sha256,
+  };
 }
 
 //endregion
@@ -272,14 +285,19 @@ type WantedLine = {
  */
 function wantedLines(pin: BunPin,): readonly WantedLine[] {
   return [
-    { argument: BUN_VERSION_ARGUMENT, value: pin.version, what: 'version', },
-    ...pin.digests.map(function toDigestLine(digest,) {
-      return {
-        argument: digest.argument,
-        value: digest.sha256,
-        what: `${digest.artifact} archive digest`,
-      };
-    },),
+    {
+      argument: BUN_VERSION_ARGUMENT,
+      value: pin.version,
+      what: 'version',
+    },
+    ...pin.digests
+      .map(function toDigestLine(digest,) {
+        return {
+          argument: digest.argument,
+          value: digest.sha256,
+          what: `${digest.artifact} archive digest`,
+        };
+      },),
   ];
 }
 
@@ -367,15 +385,25 @@ export function playwrightDockerfileWithBunPin({
        How many lines carried that argument before this one.
        */
       const counted = countOf.get(argument,) ?? 0;
-      countOf.set(argument, counted + 1,);
+      countOf.set(
+        argument,
+        counted + 1,
+      );
     }
   }
-  for (const { argument, what, } of wanted) {
+  for (const {
+    argument,
+    what,
+  } of wanted) {
     /**
      How many lines carry that argument, which one line has to be.
      */
     const count = countOf.get(argument,) ?? 0;
-    if (count !== 1) throw new Error(lineRefusal({ argument, what, count, },),);
+    if (count !== 1) throw new Error(lineRefusal({
+      argument,
+      what,
+      count,
+    },),);
   }
   return lines.map(function toWrittenLine(line,) {
     /**
@@ -385,7 +413,8 @@ export function playwrightDockerfileWithBunPin({
       return line.startsWith(argumentAssignment(entry.argument,),);
     },);
     return asked === undefined ? line : `${argumentAssignment(asked.argument,)}${asked.value}`;
-  },).join('\n',);
+  },)
+    .join('\n',);
 }
 
 //endregion

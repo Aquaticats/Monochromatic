@@ -18,10 +18,15 @@
 //! ```
 
 /// Import the reading of a line one edit would leave,
-///  which a dead line quotes as the answer a repair gives.
+///  which a dead line quotes as the answer a repair gives,
+///  and the shared slot and line-sharing checks beside it.
 use crate::layout_allow_list_dead_entry_edits::{
     DeadEdit,
     Reading,
+    dead_edit_from,
+    no_reading,
+    other_lines_with_the_same_edit,
+    reading_stands_alone,
     what_the_line_would_read_as,
 };
 /// Import the sentences a dead line earns,
@@ -112,7 +117,7 @@ pub fn dead_entry_findings(
     // What: what each dead key line's own edit would leave, one entry per line of the list.
     // Why: the message pass and the collision check both read it, and reading it twice per line is work the square of the list does not need.
     let mut readings: Vec<Option<Reading>> = Vec::<Option<Reading>>::new();
-    readings.resize_with(list.entries().len(), || return None);
+    readings.resize_with(list.entries().len(), no_reading);
     // What: the dead key lines whose own edit gives each line, one list per line the edits give.
     // Why: a list refuses two lines that hold one thing, so two edits that give one line cannot both be written,
     // and a sentence that names the edit of one such line has to say which others give the same line.
@@ -125,16 +130,13 @@ pub fn dead_entry_findings(
         }
         // What: the text this line's edit leaves, by the removal of each such character first and by a space in its place second.
         // Why: the sentence names the edit a person would make first, and a mark where a separator belongs reads only once a space stands there.
-        let edit: Option<Reading> = what_the_line_would_read_as(
-            entry.text.as_str(),
-            false,
-            &package,
-            list,
-            index,
-        )
-        .or_else(|| {
-            return what_the_line_would_read_as(entry.text.as_str(), true, &package, list, index);
-        });
+        let edit: Option<Reading> =
+            match what_the_line_would_read_as(entry.text.as_str(), false, &package, list, index) {
+                Some(reading) => Some(reading),
+                None => {
+                    what_the_line_would_read_as(entry.text.as_str(), true, &package, list, index)
+                }
+            };
         let Some(reading) = edit else {
             continue;
         };
@@ -187,22 +189,20 @@ pub fn dead_entry_findings(
             let spelled_text: String = spelled_unreadable(entry.text.as_str());
             // What: this line's own reading, while no other dead line's edit gives the same line.
             // Why: a text another line's edit also gives is refused as the repeat it is once both are written, so the sentence may not promise the line reads.
-            let reading: Option<&Reading> = readings[index].as_ref().filter(|one| {
-                return one.identity.as_ref().is_none_or(|identity| {
-                    return edits
-                        .get(identity)
-                        .is_none_or(|lines| return lines.len() == 1);
-                });
-            });
+            let reading: Option<&Reading> = match readings[index].as_ref() {
+                Some(one) if reading_stands_alone(one, &edits) => Some(one),
+                _ => None,
+            };
             // What: the character the edit would be about, what the edit changes, and its place among the entry's characters.
             // Why: taking a character out is the edit only where the edited name is one the tree does not hold,
             // and a line that spells a real module file's own name is dead for another reason.
             let edit: Option<(DeadEdit, char, usize)> = if reading.is_some() {
-                first_unseen_character(entry.text.as_str())
-                    .map(|(letter, position)| return (DeadEdit::Key, letter, position))
+                dead_edit_from(DeadEdit::Key, first_unseen_character(entry.text.as_str()))
             } else {
-                file_name_advice(entry, module_files, base)
-                    .map(|(letter, position)| return (DeadEdit::FileName, letter, position))
+                dead_edit_from(
+                    DeadEdit::FileName,
+                    file_name_advice(entry, module_files, base),
+                )
             };
             if let Some((what, letter, position)) = edit {
                 // What: the plain name of that character, or one that still names it by its code point.
@@ -229,14 +229,20 @@ pub fn dead_entry_findings(
                 // and the two edits differ because one removes a separator's stand-in and the other a name's extra character.
                 let (read_as, sentence, edit_sentence, help): (&str, &str, String, String) =
                     match what {
-                        DeadEdit::Key => (
-                            "the reader took it as part of the word beside it and the line was read as one finding's key; no finding of the rule prints that key, so the entry tolerates nothing any more.",
-                            reading
-                                .and_then(|one| return Some(one.sentence.as_str()))
-                                .unwrap_or_default(),
-                            take_out_what_a_reader_cannot_see(unseen),
-                            take_out_what_a_reader_cannot_see(unseen),
-                        ),
+                        DeadEdit::Key => {
+                            // What: this line's own reading sentence, or no sentence when it has no reading.
+                            // Why: a key line was read as a key, and a reading without one prints no sentence.
+                            let sentence: &str = match reading {
+                                Some(one) => one.sentence.as_str(),
+                                None => "",
+                            };
+                            (
+                                "the reader took it as part of the word beside it and the line was read as one finding's key; no finding of the rule prints that key, so the entry tolerates nothing any more.",
+                                sentence,
+                                take_out_what_a_reader_cannot_see(unseen),
+                                take_out_what_a_reader_cannot_see(unseen),
+                            )
+                        }
                         DeadEdit::FileName => (
                             "a file name is read exactly as the line writes it, and no module of this folder is called the name it holds, so the entry tolerates nothing any more.",
                             "",
@@ -281,31 +287,27 @@ pub fn dead_entry_findings(
                 // What: the other dead key lines whose own edit gives the same line as this one's, and the edit they share.
                 // Why: following each line's own edit is refused as a repeat, so the sentence has to say that one of them may be kept
                 // and that the edit is made there; deleting every one of them leaves none, and the next run says nothing of the one that could have stayed.
-                let shared: String = readings[index]
-                    .as_ref()
-                    .and_then(|one| return one.identity.as_ref())
-                    .and_then(|identity| return edits.get(identity))
-                    .map(|lines| {
-                        return lines
-                            .iter()
-                            .copied()
-                            .filter(|other| return *other != index)
-                            .collect::<Vec<usize>>();
-                    })
-                    .filter(|others| return !others.is_empty())
-                    .and_then(|others| {
-                        let shared_reading: &Reading = readings[index].as_ref()?;
-                        let listed: Vec<usize> = others
-                            .iter()
-                            .map(|other| return list.entries()[*other].line)
-                            .collect();
-                        return Some(format!(
-                            " The line's own edit, {}, gives the same line as {}: making that edit on one of them and deleting the rest keeps one of them.",
-                            shared_reading.edit,
-                            lines_listed(&listed)
-                        ));
-                    })
-                    .unwrap_or_default();
+                let others: Vec<usize> = other_lines_with_the_same_edit(&readings, &edits, index);
+                let shared: String = if others.is_empty() {
+                    String::new()
+                } else {
+                    match readings[index].as_ref() {
+                        Some(shared_reading) => {
+                            // What: the source line numbers of those other dead lines, in edit order.
+                            // Why: the sentence names them so a reader can find the line to keep.
+                            let mut listed: Vec<usize> = Vec::<usize>::new();
+                            for other in &others {
+                                listed.push(list.entries()[*other].line);
+                            }
+                            format!(
+                                " The line's own edit, {}, gives the same line as {}: making that edit on one of them and deleting the rest keeps one of them.",
+                                shared_reading.edit,
+                                lines_listed(&listed)
+                            )
+                        }
+                        None => String::new(),
+                    }
+                };
                 (
                     format!(
                         "The allow-list entry `{spelled_text}` in {} tolerates nothing any more. Delete the line so the list keeps shrinking.{note}{shared}",

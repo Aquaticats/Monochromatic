@@ -67,6 +67,28 @@ export type ToolchainLock = {
 };
 
 /**
+ Whether a parsed value is an object whose fields can be read by name.
+
+ @param value - the parsed value
+
+ @returns true when the value is an object whose fields can be read by name
+ */
+function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
+ Whether a parsed value has the lock's own row shape for the readers.
+
+ @param value - the parsed value
+
+ @returns true when the value is an object whose fields can be read by name
+ */
+function isToolchainLockRow(value: unknown,): value is ToolchainLockRow {
+  return isRecord(value,);
+}
+
+/**
  Reads one tool's row out of the lock's text, or refuses with the sentence the caller hands it.
 
  A lock without a reader's own row is the reader's failure to name, not this module's: the sentence says which tool is
@@ -105,11 +127,17 @@ export function toolchainLockRow({
   /**
    The parsed lock, whose shape the readers check field by field.
    */
-  const lock = JSON.parse(lockText,) as ToolchainLock;
+  const parsed: unknown = JSON.parse(lockText,);
+  if (!isRecord(parsed,)) throw new Error(absent,);
+  /**
+   The tools table the lock's rows sit in.
+   */
+  const { tools, } = parsed;
+  if (!isRecord(tools,)) throw new Error(absent,);
   /**
    The row the reader asked for.
    */
-  const row = lock.tools?.[tool];
-  if (row === undefined) throw new Error(absent,);
+  const row = tools[tool];
+  if (!isToolchainLockRow(row,)) throw new Error(absent,);
   return row;
 }

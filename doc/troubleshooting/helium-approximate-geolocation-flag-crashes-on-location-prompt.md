@@ -1,5 +1,8 @@
 # Helium 0.22 with the approximate-geolocation flag on crashes when Never allow is clicked on a location prompt
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/troubleshooting/helium-geolocation-never-allow-embedded-reprompt.md` left the tree on 2026-12-04 in `32e43627b9`.
+
 ## Status
 
 Recorded 2026-12-04T10:43:00-05:00 by an agent session;

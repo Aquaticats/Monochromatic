@@ -181,11 +181,9 @@ pub fn check_folder_links(
     let own_loops: BTreeMap<PathBuf, usize> = loop_membership(search_nodes.as_slice(), &search);
     let own_file_loops: Vec<OwnFileLoop> =
         group_own_loop_uses(&grouped, &search, &own_loops, &loops, &groups, base);
-    findings.extend(
-        own_file_loops
-            .iter()
-            .map(|item| return item.finding.clone()),
-    );
+    for item in &own_file_loops {
+        findings.push(item.finding.clone());
+    }
     // Every key names one finding before a line can tolerate it, so a second finding of one shape is reported.
     unique_keys(&mut findings);
     let Some(list) = listed else {
@@ -219,11 +217,10 @@ pub fn check_folder_links(
     ));
     // What: every module file of the package, so a dead line can tell a file name its folder holds from one it does not.
     // Why: a line that spells a real module file's own name is dead for another reason than a mistyped name.
-    let module_files: BTreeSet<PathBuf> = tree
-        .modules
-        .iter()
-        .map(|module| return module.file.clone())
-        .collect::<BTreeSet<PathBuf>>();
+    let mut module_files: BTreeSet<PathBuf> = BTreeSet::<PathBuf>::new();
+    for module in &tree.modules {
+        module_files.insert(module.file.clone());
+    }
     kept.extend(dead_entry_findings(
         list,
         &used,

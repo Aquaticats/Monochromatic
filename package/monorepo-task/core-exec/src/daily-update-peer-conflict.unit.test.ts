@@ -81,14 +81,14 @@ await describe({
              */
             const conflict = peerConflictOf(
               '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n'
-              + '✕ unmet peer a\n'
-              + '  Installed: 2.0.0\n'
-              + '  Wanted:\n'
-              + '    ~1.0.0:\n'
-              + '      b@1.0.0\n'
-              + 'hint: To disable failing on peer dependency issues, add the following to pnpm-workspace.yaml in your project root:\n'
-              + '\n'
-              + '  strictPeerDependencies: false\n',
+                + '✕ unmet peer a\n'
+                + '  Installed: 2.0.0\n'
+                + '  Wanted:\n'
+                + '    ~1.0.0:\n'
+                + '      b@1.0.0\n'
+                + 'hint: To disable failing on peer dependency issues, add the following to pnpm-workspace.yaml in your project root:\n'
+                + '\n'
+                + '  strictPeerDependencies: false\n',
             );
             if (conflict === NO_PEER_CONFLICT)
               throw new Error('the block was not read',);
@@ -142,7 +142,9 @@ await describe({
             /**
              The recorded block, read.
              */
-            expect(installedPackages(recordedConflict(),),).toEqual([{
+            expect(
+              installedPackages(recordedConflict(),),
+            ).toEqual([{
               name: '@luma.gl/engine',
               version: '10.0.0',
             },],);
@@ -161,17 +163,17 @@ await describe({
              */
             const conflict = peerConflictOf(
               '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n'
-              + '✕ unmet peer a\n'
-              + '  Installed: 2.0.0\n'
-              + '  Wanted:\n'
-              + '    ~1.0.0:\n'
-              + '      b@1.0.0\n'
-              + '✕ conflicting peer a\n'
-              + '  Wanted:\n'
-              + '    ~1.0.0:\n'
-              + '      c@1.0.0\n'
-              + '    ~2.0.0:\n'
-              + '      a@2.0.0\n',
+                + '✕ unmet peer a\n'
+                + '  Installed: 2.0.0\n'
+                + '  Wanted:\n'
+                + '    ~1.0.0:\n'
+                + '      b@1.0.0\n'
+                + '✕ conflicting peer a\n'
+                + '  Wanted:\n'
+                + '    ~1.0.0:\n'
+                + '      c@1.0.0\n'
+                + '    ~2.0.0:\n'
+                + '      a@2.0.0\n',
             );
             expect(conflict === NO_PEER_CONFLICT ? [] : wishes(conflict,),).toEqual([
               {

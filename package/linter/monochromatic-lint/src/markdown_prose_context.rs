@@ -210,7 +210,7 @@ pub(crate) fn continuation_indent(
     let indentation: usize = rest.len() - rest.trim_start_matches([' ', '\t']).len();
     let written: &str = &rest[..indentation];
     // A quote or list marker is written again by the paragraph's own depth, never copied from a later line.
-    if !base.chars().all(|character| return character == ' ') {
+    if !base.chars().all(is_space) {
         return base;
     }
     let Some(own): Option<&str> = written.strip_prefix(base.as_str()) else {
@@ -254,8 +254,36 @@ pub(crate) fn line_column(
     }
     return source[line_start..]
         .chars()
-        .take_while(|character| return *character == ' ' || *character == '\t')
+        .take_while(is_space_or_tab)
         .count();
+}
+
+/// What:
+///  Whether this character is a space.
+/// Why:
+///  A quote or list marker is rebuilt from spaces only,
+///  never copied from a later line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isSpace(character: string): boolean { return character === " "; }
+/// ```
+fn is_space(character: char) -> bool {
+    return character == ' ';
+}
+
+/// What:
+///  Whether this character is a space or a tab.
+/// Why:
+///  A paragraph continues its line after a run of horizontal whitespace,
+///  and the run ends at the first character that is neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isSpaceOrTab(character: string): boolean { return character === " " || character === "\t"; }
+/// ```
+fn is_space_or_tab(character: &char) -> bool {
+    return *character == ' ' || *character == '\t';
 }
 
 /// Container-prefix and paragraph-ancestry controls are test-only.

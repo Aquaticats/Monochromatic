@@ -105,6 +105,18 @@ and tests import the sources directly.
     such a release passes on the publish run and the crates.io line,
     or on the publish run alone when the version never goes to crates.io.
 
+A crate release's tag names the commit the `cargo-publish.yml` run was dispatched on,
+`github.sha`,
+not necessarily the release commit the push created.
+Every job of that run checks out that commit without another `ref`,
+so the archives it builds,
+the `.crate` it publishes when the version goes to crates.io,
+and their provenance attestations all come from that commit,
+and following the tag reaches exactly the source they were built from.
+When `main` moved harmlessly between the bump and the dispatch,
+the tag names the later commit;
+`cargo-publish.yml` refuses the run when a path the release depends on differs between the release commit and that one.
+
 A release therefore runs two workflows,
 and both matter to whoever waits for it:
 
@@ -874,6 +886,14 @@ and `could not check crates.io for <version>: <reason>`,
 never as an unpublished version;
 only the API's own error answer reads as `not found`,
 with its detail in the failure list.
+The GitHub release is read through `gh api`'s REST route,
+`repos/<owner>/<repo>/releases/tags/<tag>`,
+rather than `gh release view`,
+because `gh release view` reports a spent GitHub quota or server failure as `release not found`
+when its draft lookup also finds no draft,
+while `gh api` prints the REST answer's own HTTP status
+(`doc/troubleshooting/github-release-transfer-quota.md`).
+A 404 prints as `gh: Not Found (HTTP 404)` and a quota refusal as its HTTP 403 line.
 When no run appears it prints the bound that was waited,
 for example `within 15 minutes`,
 and the last answer it got.

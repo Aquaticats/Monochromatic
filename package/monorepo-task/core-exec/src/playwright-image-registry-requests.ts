@@ -339,7 +339,7 @@ async function readResponse(path: string,): Promise<unknown> {
   }
   catch (error) {
     // A body that is missing, empty or not JSON has no token and no error code, which is how both callers read it.
-    void error;
+    void String(error,);
     return undefined;
   }
 }

@@ -30,6 +30,10 @@ import {
   oxlintBuildNeeds,
   packageNeedsOwnBuild,
 } from './ci-push-checks-oxlint-build-needs.ts';
+import {
+  missingTaskFileReasonOf,
+  pathWithPackageBins,
+} from './ci-push-checks-oxlint-program-helpers.ts';
 
 //region The task declarations and answer shapes
 
@@ -269,80 +273,6 @@ export async function runOxlintTask({
 }
 
 /**
- The `PATH` one package's tools are found through: every `node_modules/.bin` from the package folder up to the root,
- then the inherited `PATH`.
-
- @param root - the checkout root
-
- @param cwd - the package folder
-
- @returns the `PATH` value
-
- @example
- ```ts
- pathWithPackageBins({ root: '/repo', cwd: '/repo/package/a/b' });
- ```
- */
-function pathWithPackageBins({
-  root,
-  cwd,
-}: {
-  readonly root: string;
-  readonly cwd: string;
-}): string {
-  /**
-   The path segments from the checkout root to the package folder.
-   */
-  const relativeParts = relative(
-    root,
-    cwd,
-  )
-    .split(sep,)
-    .filter(function nonEmpty(part: string,): boolean {
-      return part !== '';
-    },);
-  /**
-   The package bin folders from deepest to the one under the checkout root.
-   */
-  const directories = relativeParts
-    .map(function binFolderAtPart(
-      _part: string,
-      index: number,
-    ): string {
-      return join(
-        root,
-        ...relativeParts.slice(
-          0,
-          index + 1,
-        ),
-        'node_modules',
-        '.bin',
-      );
-    },)
-    .toReversed();
-  /**
-   The environment holding the inherited PATH.
-   */
-  const {
-    PATH,
-  } = process.env;
-  /**
-   The inherited PATH value, empty when it is unset.
-   */
-  const inheritedPath = PATH
-    ?? '';
-  directories.push(
-    join(
-      root,
-      'node_modules',
-      '.bin',
-    ),
-    inheritedPath,
-  );
-  return directories.join(delimiter,);
-}
-
-/**
  The build task one package needs before its lint can read its built output, or nothing when its Oxlint check needs
  no own build.
 
@@ -358,6 +288,11 @@ function pathWithPackageBins({
  @param useFullBuild - whether the package's lint needs generated source, which forces the full build task when declared
 
  @returns the task name, or nothing
+
+ @example
+ ```ts
+ await buildTaskNameOf({ folder: 'package/a/b', cwd: process.cwd(), });
+ ```
  */
 export async function buildTaskNameOf({
   folder,
@@ -419,53 +354,6 @@ export async function buildTaskNameOf({
 }
 
 /**
- Whether the package's `task.ts` declares one task name, which the mise-free `task-run` loads its tasks from.
-
- @param folder - repository-relative package directory
-
- @param cwd - the checkout root
-
- @param taskName - the task the check wants to run
-
- @returns why the task cannot run there, or nothing when it is declared
- */
-async function missingTaskFileReasonOf({
-  folder,
-  cwd,
-  taskName,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly taskName: string;
-},): Promise<string | undefined> {
-  /**
-   The package's CI task file, empty when it is missing.
-   */
-  const text = await readTextIfPresent(join(
-    cwd,
-    folder,
-    'task.ts',
-  ),);
-  if (text === '') {
-    return `it needs a build and has no task.ts, which CI's mise-free task-run loads tasks from`;
-  }
-  /**
-   The quoted spellings a task key can take in the task file.
-   */
-  const quoted = [
-    `'${taskName}'`,
-    `"${taskName}"`,
-    `\`${taskName}\``,
-  ];
-  if (!quoted.some(function isDeclared(spelling: string,): boolean {
-    return text.includes(spelling,);
-  },)) {
-    return `it needs a build and its task.ts declares no ${taskName} task for CI's mise-free task-run`;
-  }
-  return undefined;
-}
-
-/**
  Runs one package's build task through the `task-run` the workflow's setup put on `PATH`.
 
  @param folder - repository-relative package directory
@@ -513,11 +401,11 @@ export async function runBuildTask({
     cwd,
     taskName: taskName.value,
   },);
-  if (missingReason !== undefined) {
+  if (missingReason.present) {
     return {
       status: 1,
       stdout: '',
-      unavailable: missingReason,
+      unavailable: missingReason.value,
     };
   }
   return await capturedProgram({

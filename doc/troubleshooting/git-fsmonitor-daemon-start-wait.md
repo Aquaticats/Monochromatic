@@ -1,5 +1,10 @@
 # Git 2.56.0 on Linux: the first `core.fsmonitor = true` command after the daemon is gone blocks until the daemon has put an inotify watch on every directory
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/invocation/hooks_off.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
+
 ## Symptom
 
 No error is printed.

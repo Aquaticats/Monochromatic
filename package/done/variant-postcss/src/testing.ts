@@ -47,3 +47,30 @@ export {
   getTaskById,
   updateTask,
 } from './lib/db/tasks.ts';
+
+/**
+ Page loaders and AI autofill handlers, exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  handleAutofillWithReaders,
+} from './server/api/ai-autofill.ts';
+
+/**
+ Page loaders exported for built-artifact concurrency verification.
+
+ @internal
+ */
+export {
+  renderInboxPageWithReaders,
+} from './server/page/inbox.ts';
+
+/**
+ Search page loader exported for built-artifact concurrency verification.
+
+ @internal
+ */
+export {
+  searchPage,
+} from './server/page/search.ts';

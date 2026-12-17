@@ -13,6 +13,7 @@ import { access, } from 'node:fs/promises';
 import { createConnection, } from 'node:net';
 import { setTimeout as wait, } from 'node:timers/promises';
 
+import { isMissingPathError, } from './stage.js';
 import {
   controlResponseDeadlineMs,
   pollIntervalMs,
@@ -90,15 +91,19 @@ export async function waitForPath(
       return;
     }
     catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
+      if (!isMissingPathError({ error, },)) {
+        throw new Error(
+          `Waiting for ${path} failed before it appeared: ${String(error,)}`,
+          { cause: error, },
+        );
+      }
 
       // oxlint-disable-next-line eslint/no-await-in-loop -- sequential polling must delay between filesystem probes.
       await wait(pollIntervalMs,);
     }
   }
 
-  throw new Error(`Timed out waiting for ${path}`,
+  throw new Error(`Timed out waiting for ${path} after ${String(deadlineMs,)}ms`,
   );
 }
 

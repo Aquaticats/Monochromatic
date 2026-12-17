@@ -1,5 +1,8 @@
 # TOML edit fuzz workflow bootstrap and coverage failures
 
+Note 2026-12-16T23:25:58-05:00:
+`.github/workflows/toml-edit-fuzz.yml` left the tree on 2026-12-06 in `23344eba5e`.
+
 ## Scope
 
 Note 2026-12-06T15:44:00-05:00:

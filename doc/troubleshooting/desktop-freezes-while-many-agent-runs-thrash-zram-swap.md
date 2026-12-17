@@ -1,5 +1,8 @@
 # CachyOS on kernel 7.3.5: many agent runs push memory into compressed swap and the desktop freezes for minutes
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
+
 Status:
 the two kernel settings described under "Workarounds applied at runtime and measured once without verification"
 are in force,

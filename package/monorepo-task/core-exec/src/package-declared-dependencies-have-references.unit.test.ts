@@ -125,13 +125,13 @@ async function unreferencedDependencies(): Promise<ReferencedDependencyScan> {
     /** Peer dependency names this manifest declares as host contracts. */
     const peerNames = namesInFields({ manifest, fields: hostContractFields, },);
     /** Texts of every tracked file this manifest owns. */
-    const fileTexts: string[] = [];
-    for (const file of files) {
-      fileTexts.push(await readFile(
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each file of one package is read in parallel inside the outer package loop.
+    const fileTexts = await Promise.all(files.map(async function textOf(file,): Promise<string> {
+      return await readFile(
         `${repositoryRoot}/${file}`,
         'utf8',
-      ),);
-    }
+      );
+    },),);
     for (const field of installedDependencyFields) {
       for (const name of Object.keys(manifest[field],)) {
         if (name.startsWith('@types/',))
