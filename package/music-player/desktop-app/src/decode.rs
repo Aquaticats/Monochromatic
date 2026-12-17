@@ -1,13 +1,12 @@
 //! Decoding:
 //!  turn an audio file on disk into interleaved `f32` PCM samples.
 //!
-//! One demux path (symphonia probes the container and demuxes packets) feeds two decode paths:
-//!  symphonia's own decoders for FLAC/WAV/MP3/Vorbis/AAC/ALAC,
-//! and the `opus` crate (libopus) for Opus,
-//!  because the symphonia 0.6 meta-crate exposes no Opus decoder (the `symphonia-codec-opus` crate exists but is not
-//! wired into the `all` feature set).
-//!  `open()` picks the path;
-//!  both implement `Source`.
+//! Symphonia selects the audio track. Opus uses libopus. Other tracks use Symphonia first.
+//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
+//! Playback and both peak measurements use this same entry point.
+
+#[path = "decode_he_aac.rs"]
+mod he_aac;
 
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.
@@ -576,56 +575,17 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
         (track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())
     };
 
-    // What:     `if is_opus { ... } else { ... }`. Branch on the Opus flag computed above
-    //           (the `track`/`format` borrow has ended, so `format` can move).
-    // Why:      Opus needs the libopus path; everything else uses symphonia.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (isOpus) { ... } else { ... }
-    // ```
     if is_opus {
-        // What:     `OpusSource::new(format, track, track_id)?`. Calls the Opus source
-        //           constructor, MOVING `format` and the owned `track` into it. `?` unwraps
-        //           or returns the error.
-        // Why:      Build the libopus-backed source.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const source = OpusSource.create(format, track, trackId);
-        // ```
-        let source = OpusSource::new(format, track, track_id)?;
-
-        // What:     `Ok(Box::new(source))`. `Box::new(source)` heap-allocates and erases the
-        //           concrete type to `dyn Source`; `Ok(...)` wraps it as the success value.
-        //           Tail expression -> returned.
-        // Why:      Hand back the boxed trait object on success.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return source;
-        // ```
-        return Ok(Box::new(source));
-    } else {
-        // What:     `SymphoniaSource::new(format, track, track_id)?`. Builds the
-        //           symphonia-decoder source, moving `format`/`track` in.
-        // Why:      Decode FLAC/WAV/MP3/Vorbis/AAC/ALAC with symphonia.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const source = SymphoniaSource.create(format, track, trackId);
-        // ```
-        let source = SymphoniaSource::new(format, track, track_id)?;
-
-        // What:     `Ok(Box::new(source))`. Same boxing/wrapping as above.
-        // Why:      Return the boxed trait object.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return source;
-        // ```
-        return Ok(Box::new(source));
+        return Ok(Box::new(OpusSource::new(format, track, track_id)?));
     }
+    let candidate = he_aac::Candidate::from_track(&track);
+    return match (SymphoniaSource::new(format, track, track_id), candidate) {
+        (Ok(source), _) => Ok(Box::new(source)),
+        (Err(error @ PlayerError::Decode(Error::Unsupported(_))), Some(candidate)) => {
+            candidate.open(path, error)
+        }
+        (Err(error), _) => Err(error),
+    };
 }
 
 /// What:
