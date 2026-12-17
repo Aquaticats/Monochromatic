@@ -30,8 +30,9 @@ zsh and fish ask when Enter is pressed.
 It took the place of hand-written `codex` functions in `~/.bashrc` and `~/.config/fish/conf.d/`
 on 2026-12-17.
 
-> before-enter: rule "codex-shared-server": Codex started without --no-daemon.
-> A shared server restart can leave follow-ups queued.
+```text
+before-enter: rule "codex-shared-server": Codex started without --no-daemon. A shared server restart can leave follow-ups queued.
+```
 
 The rule looks for a standalone `--no-daemon` before a bare `--`.
 It prints the warning and lets the line run as it was typed,
