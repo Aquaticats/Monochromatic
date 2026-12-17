@@ -2267,7 +2267,8 @@ and the id in the step's name is what tells their records apart:
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
   a `v1` record was written while the plural misspelling selected nothing for that package.
   `v3` is the bump that dropped `package/config/oxlint/` and `package/oxlint-plugin/no-restricted-syntax/`
-  from their reads, because the host tasks those checks run never read either folder (issue 1845).
+  from their reads,
+  because the host tasks those checks run never read either folder (issue 1845).
 - `ci-push-checks-fs-id-v1`:
   the three `fs-id-<platform>` checks.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
