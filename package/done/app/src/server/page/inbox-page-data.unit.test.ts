@@ -1,7 +1,7 @@
 /**
  The inbox page data keeps Suggested distinct from the unranked All list.
- *
- * @module
+
+ @module
  */
 
 import {
@@ -10,22 +10,24 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type { Task, } from '../../../dist/final/node/index.mjs';
-import { inboxPageData, } from '../../../dist/final/node/index.mjs';
+import {
+  inboxPageData,
+  type Task,
+} from '../../../dist/final/node/index.mjs';
 
 /**
  Builds a minimal inbox task for the page-data cases.
- *
- * @param id - Task identifier
- *
- * @param title - Task title
- *
- * @returns Task shaped like a database row
- *
- * @example
- * ```ts
- * const task = inboxTask('task-1', 'Buy milk');
- * ```
+
+ @param id - Task identifier
+
+ @param title - Task title
+
+ @returns Task shaped like a database row
+
+ @example
+ ```ts
+ const task = inboxTask('task-1', 'Buy milk');
+ ```
  */
 function inboxTask(id: string, title: string,): Task {
   return {

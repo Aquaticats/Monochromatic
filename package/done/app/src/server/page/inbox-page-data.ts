@@ -1,7 +1,7 @@
 /**
  Builds the inbox page data embedded in the rendered HTML shell.
- *
- * @module
+
+ @module
  */
 
 import type { Task, } from '../../lib/types.ts';
