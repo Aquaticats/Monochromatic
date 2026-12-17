@@ -50,6 +50,17 @@ test('a sealed run keeps the network cut, and network or gpu change only their o
   assert.ok(!boundedArguments({ ...fixture, network: true, gpu: true })?.includes('--network=none'));
 });
 
+test('a bounded run returns the captured output its executor gives', () => {
+  const { runCargo } = createRunBounded({
+    ...fixture,
+    execute: () => 'captured output',
+  });
+  assert.equal(
+    runCargo(['metadata', '--format-version', '1'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }),
+    'captured output',
+  );
+});
+
 test('a cargo run is the bounded podman command with cargo in front', () => {
   const calls: {
     command: string;

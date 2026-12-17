@@ -1,0 +1,24 @@
+{
+  "status": 0,
+  "errorMessage": "",
+  "stdout": "",
+  "calls": [
+    [
+      "build",
+      "--http-proxy=false",
+      "--pull=never",
+      "--memory=4g",
+      "--cpu-period=100000",
+      "--cpu-quota=300000",
+      "--file",
+      "<FIXTURE>/made-up-image.Containerfile",
+      "--tag",
+      "localhost/made-up-test:golden",
+      "<WORK>/made-up-image-context"
+    ]
+  ],
+  "containerfiles": [
+    "# Made-up image for the golden image build adapter.\nFROM made-up-test-image\nWORKDIR /made-up\n"
+  ],
+  "evidenceFiles": []
+}

@@ -38,11 +38,13 @@ pub(crate) use crate::du_total::block_size::parse_block_size;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DuOptions {
-    /// How each total is printed: human-scaled or a count of blocks.
+    /// How each total is printed:
+    /// human-scaled or a count of blocks.
     pub output: OutputMode,
     /// Whether `-x` / `--one-file-system` asked the walk to stay on each operand's own file system.
     pub one_file_system: bool,
-    /// The folder operands, as the caller spelled them.
+    /// The folder operands,
+    /// as the caller spelled them.
     pub operands: Vec<OsString>,
 }
 

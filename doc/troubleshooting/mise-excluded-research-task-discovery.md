@@ -133,7 +133,9 @@ Mise `2026.10.23` emitted this diagnostic from the repository root:
 mise ERROR no task //doc/planning/browser-disk-responsiveness:verify:metrics-candidate found
 ```
 
-The current root `mise.toml` still sets `config_roots = ["package/*/*"]`.
+The root `mise.toml` set `config_roots = ["package/*/*"]` then.
+Since 2026-12-16 it searches three levels deep in place of that list,
+and `doc` is one of the folders it leaves out.
 The documentation configuration is outside that set.
 The recorded owning-directory workaround passed:
 with the command's working directory set to `doc/planning/browser-disk-responsiveness`,

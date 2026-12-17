@@ -253,6 +253,43 @@ fn remove_element_cleans_up_its_lines() {
     );
 }
 
+/// Check whitespace-only and empty CDATA do not count as text,
+/// while non-whitespace CDATA still refuses mixed-content insertion.
+#[test]
+fn cdata_text_visibility_matches_the_field_contract() {
+    let leaf: XmlElementSpec = XmlElementSpec::named("b");
+    for (source, expected) in [
+        ("<a><![CDATA[]]></a>", "<a>\n  <b />\n</a>"),
+        ("<a><![CDATA[ \t\r\n]]></a>", "<a>\r\n  <b />\r\n</a>"),
+    ] {
+        let document: XmlDocument = parsed(source);
+        let root: XmlElementId = document.root();
+        assert!(!document.elements[root.0].has_text);
+        assert_eq!(document.elements[root.0].last_content_end, None);
+        assert_eq!(
+            document
+                .append_child(root, &leaf)
+                .expect("edit applies")
+                .source(),
+            expected
+        );
+    }
+    let visible_source: &str = "<a><![CDATA[x]]></a>";
+    let visible: XmlDocument = parsed(visible_source);
+    let root: XmlElementId = visible.root();
+    assert!(visible.elements[root.0].has_text);
+    assert_eq!(
+        visible.elements[root.0].last_content_end,
+        Some(visible_source.find("</a>").expect("end tag"))
+    );
+    assert_eq!(
+        visible.append_child(root, &leaf),
+        Err(XmlEditError::MixedContent {
+            element: "a".to_string()
+        })
+    );
+}
+
 /// Check text edits on leaf,
 /// self-closing and CDATA-holding elements,
 /// and their refusals.

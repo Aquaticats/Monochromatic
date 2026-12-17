@@ -4636,7 +4636,8 @@ neighboring controls and the cut in a long folder name stay fixed.
 This replaces the requirement that every label keep its position.
 
 The owner approved animating the local shift and confirmed the result in the installed desktop player.
-"Nice, the animation works."
+"Nice,
+the animation works."
 The check fades while its label slides over 150 ms.
 A new selection during the slide continues from the current position.
 The selected state changes immediately.

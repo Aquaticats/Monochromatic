@@ -95,7 +95,7 @@ pub const MAXIMUM_BENEATH_PATH_BYTES: usize = MAXIMUM_CHECKOUT_PATH_BYTES * 4;
 pub const MAXIMUM_SET_WORD_BYTES: usize = LONGEST_WORD.len();
 
 /// The bound one outcome word may use,
-/// which is `already-private` and its terminator.
+/// which is `already-shared` and its terminator.
 pub const MAXIMUM_OUTCOME_BYTES: usize = 15;
 
 /// The bound one step word may use:
@@ -202,21 +202,21 @@ pub const MAXIMUM_PROPAGATION_BYTES: usize = PROPAGATION_VERSION.len()
 /// Why:
 ///  A reader acts on the outcome:
 ///  `applied` means the set changed,
-///  `already-private` and `left` mean the mount was already as the route wants it or was left alone,
+///  `already-shared` and `left` mean the mount was already as the route wants it or was left alone,
 ///  and `refused` means nothing was changed,
 ///  so the four are one type rather than one word among many.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PropagationOutcome = 'applied' | 'already-private' | 'left' | 'refused';
+/// type PropagationOutcome = 'applied' | 'already-shared' | 'left' | 'refused';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PropagationOutcome {
-    /// The step set the mount private and proved it.
+    /// The step set the mount shared and proved it.
     Applied,
-    /// The mount received and passed on nothing,
+    /// The mount already passed mounts on to its peers,
     /// so nothing was set.
-    AlreadyPrivate,
+    AlreadyShared,
     /// The mount was in a state the step reports and does not change.
     Left,
     /// The step refused,
@@ -234,7 +234,7 @@ impl PropagationOutcome {
     pub fn word(self) -> &'static str {
         return match self {
             PropagationOutcome::Applied => "applied",
-            PropagationOutcome::AlreadyPrivate => "already-private",
+            PropagationOutcome::AlreadyShared => "already-shared",
             PropagationOutcome::Left => "left",
             PropagationOutcome::Refused => "refused",
         };
@@ -249,7 +249,7 @@ impl PropagationOutcome {
     pub fn from_word(word: &str) -> Option<Self> {
         return match word {
             "applied" => Some(PropagationOutcome::Applied),
-            "already-private" => Some(PropagationOutcome::AlreadyPrivate),
+            "already-shared" | "already-private" => Some(PropagationOutcome::AlreadyShared),
             "left" => Some(PropagationOutcome::Left),
             "refused" => Some(PropagationOutcome::Refused),
             _ => {

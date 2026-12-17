@@ -1,6 +1,8 @@
 //! What:
 //! Parses the byte-size expression GNU `du` accepts after `-B` and `--block-size`,
-//! such as `1`, `2K`, `3KiB` or `4kB`.
+//! such as `1`,
+//! `2K`,
+//! `3KiB` or `4kB`.
 //! Why:
 //! The shortcut needs one output block's exact byte size to format a total,
 //! and an expression it cannot read makes the shortcut decline to the real tool.
@@ -14,7 +16,10 @@
 /// What:
 /// `fn block_multiplier(suffix: &str) -> Option<u64>` maps a `--block-size` suffix to its multiplier in bytes.
 /// Why:
-/// GNU `du` accepts both binary (`K`, `KiB`) and decimal (`kB`, `KB`, `MB`) suffixes,
+/// GNU `du` accepts both binary (`K`,
+/// `KiB`) and decimal (`kB`,
+/// `KB`,
+/// `MB`) suffixes,
 /// and an unknown suffix must make the shortcut decline rather than guess.
 ///
 /// In TS you'd write (pseudocode):

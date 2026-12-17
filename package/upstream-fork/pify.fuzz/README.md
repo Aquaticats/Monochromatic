@@ -35,7 +35,8 @@ Run one with `mise run //package/upstream-fork/pify.fuzz:<task>`.
 
 The run budget per property comes from `PIFY_FORK_FUZZ_RUNS`
 (`fuzz-budget.ts`),
-defaulting to `200` so the unit suite stays fast.
+defaulting to `200` when the variable is unset or empty so the unit suite stays fast;
+a malformed value or zero fails naming the variable.
 
 ### Coverage gate
 

@@ -280,6 +280,26 @@ function isExpectedCandidateMiss(error: unknown,): boolean {
 }
 
 /**
+ Reports whether a candidate failed because executing it was denied.
+ 
+ @param error - Caught candidate failure.
+ 
+ @returns Whether the filesystem refused the execute permission check.
+ 
+ @example
+ ```ts
+ isAccessDeniedCandidate({ code: 'EACCES' });
+ // => true
+ ```
+ */
+function isAccessDeniedCandidate(error: unknown,): boolean {
+  if (!isErrnoException(error,))
+    return false;
+  return (error.code === 'EACCES')
+    || (error.code === 'EPERM');
+}
+
+/**
  Scans ordered candidates and returns first executable outside Git policy wrapper.
  
  @param candidates - Absolute candidates in common-path-first order.
@@ -321,6 +341,10 @@ async function scanCandidateSequence({
    Non-native candidates rejected for exceeding the script inspection bound.
    */
   const skippedOversizedCandidatePaths: string[] = [];
+  /**
+   Candidates whose execute permission was denied.
+   */
+  const skippedAccessDeniedCandidatePaths: string[] = [];
 
   for (const candidate of candidates) {
     try {
@@ -365,6 +389,14 @@ async function scanCandidateSequence({
         continue;
       }
 
+      if (isAccessDeniedCandidate(error,)) {
+        skippedAccessDeniedCandidatePaths.push(candidate,);
+        rl.warn(
+          `Git candidate at ${candidate} cannot be executed: ${String(error,)}`,
+        );
+        continue;
+      }
+
       if (!isExpectedCandidateMiss(error,)) {
         rl.debug(
           `Git candidate inspection failed at ${candidate}: ${String(error,)}`,
@@ -378,13 +410,15 @@ async function scanCandidateSequence({
       + `promoted common platform paths: ${String(promotedCandidates.length,)}; `
       + `self shims skipped: ${String(skippedSelfShimPaths.length,)}; `
       + `non-regular files skipped: ${String(skippedNonRegularCandidatePaths.length,)}; `
-      + `oversized scripts skipped: ${String(skippedOversizedCandidatePaths.length,)}`,
+      + `oversized scripts skipped: ${String(skippedOversizedCandidatePaths.length,)}; `
+      + `access-denied candidates skipped: ${String(skippedAccessDeniedCandidatePaths.length,)}`,
   );
   throw new RealGitNotFoundError({
     candidateCount: candidates.length,
     skippedSelfShimCount: skippedSelfShimPaths.length,
     skippedNonRegularCandidatePaths,
     skippedOversizedCandidatePaths,
+    skippedAccessDeniedCandidatePaths,
   },);
 }
 

@@ -156,7 +156,8 @@ fn nested_document_nests_exactly() {
     }
 }
 
-/// A mutation must change at most one byte and must never produce invalid UTF-8.
+/// A mutation must move the byte length by at most one,
+/// and a byte edit that would split a multibyte character must fall back to the original source.
 #[test]
 fn mutation_stays_close_to_the_original() {
     let document = generated(&[
@@ -167,11 +168,27 @@ fn mutation_stays_close_to_the_original() {
         let candidate = mutated(&document.source, &mut unstructured).expect("mutation succeeds");
         let distance = candidate.len().abs_diff(document.source.len());
         assert!(distance <= 1, "mutation moved the length by {distance}");
-        assert!(
-            candidate.chars().count() > 0 || candidate.is_empty(),
-            "mutation produced no characters"
-        );
     }
+    let multibyte = "é";
+    let mut fell_back = false;
+    let mut edited = false;
+    for noise in 0u8..=255 {
+        let seed = [noise, noise, noise, noise];
+        let mut unstructured = Unstructured::new(&seed);
+        let candidate = mutated(multibyte, &mut unstructured).expect("mutation succeeds");
+        let distance = candidate.len().abs_diff(multibyte.len());
+        assert!(distance <= 1, "mutation moved the length by {distance}");
+        if candidate == multibyte {
+            fell_back = true;
+        } else {
+            edited = true;
+        }
+    }
+    assert!(
+        fell_back,
+        "no byte edit that splits a multibyte character fell back to the source"
+    );
+    assert!(edited, "every edit of the multibyte source fell back");
 }
 
 /// Replacement values must cover every scalar kind across seeds.

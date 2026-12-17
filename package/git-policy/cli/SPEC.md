@@ -4288,6 +4288,8 @@ namespace,
 mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
 and the one line says how many holders remain and names `git monochromatic-git-policy-cli doctor`,
 which lists each holder's details.
+A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
+a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 An automatic removal,
 from a landed sweep or the commit service,
 skips a worktree while a recorded holder with the recorded start time still runs,
@@ -5834,12 +5836,14 @@ and every step reads the state a kill at the step before it leaves:
   When the clone is mounted and answers the record's GUID,
   the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
   a task of this account in another mount namespace holding a mount of the exact clone dataset
+  that does not follow the host's unmount (a mount with neither `shared:` nor `master:`)
   answers that the clone is held before the add writes an unmount intent or asks the handler,
   and the digest just recorded is used for the fill without a second walk.
   A process of another account is skipped by that read,
   and its holder still reaches the handler's root scan and refusal.
-  The attempt then makes the staging folder and takes its claim before it writes the unmount intent,
-  through the same staged unmount protocol a removal uses,
+  The attempt then makes the wrapper's staging folder and takes its claim before it writes the unmount intent,
+  through the same protocol a removal uses;
+  the handler unmounts the clone at its slot,
   and cleans the repository's staging evidence after the attempt.
   On a proof refusal with an attempt left,
   it unmounts the clone through the handler and verifies its receipt and this command's mount view,
@@ -5880,7 +5884,7 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
+  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
   the add cannot put the clone away and does not wait for that process:
   it records or rechecks the tree digest for the fill,
   reusing a digest just recorded for a fresh held clone without a second walk,
@@ -9739,7 +9743,7 @@ The design's item 2 measured exactly that drift:
 an ACL change with the mode unchanged.
 
 For ZFS the gate also reads the source of the mount held open at the canonical checkout.
-The mount must expose the dataset root at the checkout path and must be private.
+The mount must expose the dataset root at the checkout path and must be shared.
 The worktrees parent and each uncovered slot must share that very mount.
 The reader asks OpenZFS for the dataset's GUID and checks the mount again.
 It refuses an empty GUID,
@@ -9786,7 +9790,7 @@ except `.parent`,
 which is the parent folder's record.
 
 Each record file has a versioned header and exactly one record line.
-For a whole private ZFS checkout the writer uses version 3.
+For a whole ZFS checkout the writer uses version 3.
 The permanent dataset GUID is the last colon-separated field,
 in nonzero unsigned decimal without a sign or leading zeros.
 The version 3 reader requires that proof on both the parent and each slot it compares across a change of device.
@@ -10590,7 +10594,7 @@ The sweep's state is recorded for an operator and gates no attach,
 because one running sweep does not make the pool or the checkout unready:
 the design's prerequisites are the ABI,
 the keys,
-the checkout and the private propagation,
+the checkout and the shared propagation,
 and the sweep is none of them,
 so a failed prerequisite authorizes no attachment,
 while a running sweep blocks none
@@ -10780,13 +10784,13 @@ The pool is `ready` when one identity read of the pinned parent answers,
 `not-ready` when the answer names a dataset that is not there,
 and `unknown` otherwise;
 the checkout is `ready` when the no-crossing walk reaches its
-`.claude/worktrees` folder and the checkout's own mount carries no `shared:` tag,
+`.claude/worktrees` folder and the checkout's own mount carries a `shared:` tag,
 `not-ready` when the folder is missing,
-the path is not canonical or the mount is shared,
+the path is not canonical or the mount is private,
 and `unknown` for every other walk refusal and for a mount that cannot be read.
 `unknown` admits nothing.
-The design measured the move refusing `EINVAL` under a shared checkout and passing once only the checkout was private,
-so a shared checkout is an unverified immediate parent.
+The removal unmounts at the slot and needs the checkout shared so its unmount reaches the copies
+other namespaces hold.
 One safety is this build's own and not the readiness record's:
 the pool and the checkout are checked live before every sweep,
 so a ZED event in a boot whose record is `running` still attaches on the
@@ -11022,7 +11026,7 @@ merged as `0a58781554`,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`;
 the owner chooses the moment of the migration and of any reboot.
 
-#### The private-propagation step, reached by both sweeps
+#### The shared-propagation step, reached by both sweeps
 
 Plan step 19's step lives in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 and the two modes that decide about attaches run it at their head:
@@ -11041,15 +11045,18 @@ The propagation service's reload reaches the step as well,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's
+mount is shared.
+A checkout an older boot made private is made shared here,
+so it changes over at the next root run or boot:
+
 - One mount's propagation is read as the kernel's three flags,
   by the descriptor's own unique mount number (`statx(2)`) and `statmount(2)`,
   and named `private`,
   `shared`,
   `slave`,
   `unbindable` or `shared+slave`.
-  A mount that is shared and slave at once counts as shared,
-  which is the project's answer of 2026-11-22,
-  and its master is recorded as the cost the set paid.
+  A mount that is shared and slave at once counts as shared and is reported `already-shared`.
 - The step changes the checkout's own mount and no mount beneath it,
   and only through the descriptor it verified:
   `mount_setattr(2)` with `AT_EMPTY_PATH`,
@@ -11064,11 +11071,10 @@ and the gate's `ExecReload=` runs `boot-reconcile`.
   (`mount_descriptor_read.rs`'s `STATMOUNT_MNT_NS_ID`),
   and nothing stands in for that check on a kernel that reports none;
   and the mount table's row found by the reused number describes the same mount.
-- A set is proved by a second read of the same unique number with no peer group
-  and no master,
+- A set is proved by a second read of the same unique number with a shared peer group,
   so a set that answers success and leaves the previous set standing is a refusal.
 - The states the project decided to report and leave are reported and left:
-  `already-private` for a private mount,
+  `already-shared` for a shared mount,
   `left` for a slave or an unbindable one.
 - The shared mounts beneath the checkout are counted exactly,
   four of them are named in the kernel's own spelling,
@@ -11077,7 +11083,7 @@ and the gate's `ExecReload=` runs `boot-reconcile`.
   a root-owned `0755` directory and a `0644` record published by one rename,
   carrying both mount numbers,
   the set before and after,
-  the master a set detached,
+  the master the set kept or detached,
   the outcome,
   the act that refused and the kernel's error number.
   A refusal files no receipt and still writes the record,
@@ -11450,58 +11456,16 @@ and no line was added to `layout-allow-list/folder-rule.txt`.
 
 ### Unmount, staging and reattach of a ZFS worktree clone
 
-This section states what plan step 9 builds for the unmount half of the ZFS worktree route
-(`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-"Step 9:
-Unmount from a fresh process,
-the staging folder and reattach";
-`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-"Answers of 2026-11-19" and "What a writer can settle without asking";
-`doc/decision/cli-git-zfs-staging-under-cache.md`,
-"Decision").
+This section states what plan step 9 builds for the unmount half of the ZFS worktree route,
+as changed by the slot-unmount proposal of 2026-12-16
+(`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`,
+resting on
+`doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md`),
+and what remains of the staging under the cache design
+(`doc/decision/cli-git-zfs-staging-under-cache.md`).
 The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/`,
 and the sweep reaches it through one dispatch arm in
 `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_one_clone_answers.rs`.
-
-#### The staging names and the record
-
-One removal's staging folder is `monochromatic-git-policy-cli-staging-<guid>` under the account's `~/.cache`,
-where `<guid>` is the clone's canonical numeric dataset GUID.
-The folder's staged-folder record is the same component with `.json`,
-and the repository's staging claim is `<guid>.staged` under
-`<common>/monochromatic-git-policy-cli-worktree-copy/staging/`.
-No request and no receipt carries any of these names,
-and no nonce is a file name.
-The claim also names the removal attempt that made it by a token of its own,
-and whether that attempt has ended.
-An attempt gives its claim back when it ends without removing the clone by marking it ended,
-and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.
-An active claim is taken over only when the process it names has ended,
-so a service killed at any instruction leaves a claim the next command can take,
-as before.
-A claim an earlier release wrote carries no attempt token or state,
-and this release reads it by its process owner alone.
-
-The record is one JSON object holding the folder's component,
-the clone's dataset and GUID,
-the folder's identity (device,
-inode,
-birth time,
-owner and mode),
-its file handle and handle type,
-the nonce of the intent it last served,
-the handler's mount-namespace device and inode,
-and the boot those belong to.
-The handler writes it atomically through the `~/.cache` descriptor before the first bind,
-by a temporary name created exclusively and renamed over the final name,
-and it is read bounded and without following a link.
-A reader tests the boot id first and on its own,
-then the handle:
-`ESTALE` with no row naming the folder path in the reader's mount table voids the record,
-`ESTALE` with such a row refuses rather than voiding,
-and any other handle failure refuses.
-Only a record that passes both tests reaches the identity comparison,
-where a mismatch refuses.
 
 #### The unmount turn
 
@@ -11519,100 +11483,129 @@ its parent mount ID,
 the source's live dataset GUID,
 and a second canonical lookup's mount ID.
 Every mismatch refuses before any mount call.
-It then opens the staging folder without crossing a mount,
-checks the `user-cache` pin,
-writes or replaces the record,
-binds the folder and makes the bind private,
-moves the clone onto it,
-and proves the topmost mount at the folder is the clone with the bind as its parent row.
-The slot descriptor is dropped before the unmount,
-because a descriptor on the clone holds it busy.
-The clone is unmounted through the held descriptor with no force and no lazy detach,
-then the bind,
-with a topmost check before each call and a transition check after it.
+The turn then holds the `.claude/worktrees` folder by the no-crossing walk,
+drops the slot descriptor so the clone is not held busy,
+reads the mount table,
+requires the topmost mount at the canonical slot to be the clone's own mount by mount ID and
+source,
+and unmounts the clone at its slot with
+`umount2("/proc/self/fd/<parent descriptor>/<slot>", 0)`.
+No force and no lazy detach are passed.
+It reads the table again and reports `done` only when the clone's mount ID is absent and no mount
+stands at the slot.
+A holder with an open file or a working directory in the clone or in a copy that follows the
+host's shared mounts makes the call answer `EBUSY`;
+the clone stays at its slot and the turn answers the checked busy reattach outcome,
+which files a `cancelled` receipt and cancels the removal.
+A mount the account stacks on the slot before the call does not match the expected mount ID and
+source and refuses without a call.
+A retried unmount whose slot record the earlier unmount ended answers `done` without another
+unmount when the clone's previous unmount receipt stands as `done` and the host table lists no
+mount of the clone or at the slot;
+it files a fresh clear holder scan for the new request nonce.
+A slot record missing with no earlier done receipt,
+or with such a mount still listed,
+refuses `slot-identity`.
 
-A mount the account stacks on the folder before the move receives the clone,
-so the clone's parent row is not the bind.
-The handler rolls the exact mount back once to its recorded slot:
-the slot is opened with `RESOLVE_NO_XDEV`,
-its identity and parent mount are checked against the record,
-one `move_mount` is issued,
-and the placement is proved by the clone's source and root at the slot's topmost row,
-that row's parent being the slot parent's mount,
-and a fresh walk finding the same mount at the canonical slot.
-A refused destination or a proof that cannot pass leaves the clone staged and reports the step,
-and nothing is retried.
-A mount the account stacks on the clone itself refuses without a rollback,
-because a move would carry that mount to the slot.
+A namespace whose copy follows the host's unmount is not a holder the preflight refuses for:
+the preflight reads the namespace's table and drops that namespace when every clone mount it holds
+carries `shared:` or `master:`.
+A namespace whose copy is private,
+detached or holds a file open still stops or refuses as
+before.
 
-A busy unmount (`EBUSY`) takes the same checked move back when the slot's proof passes,
-then unbinds the bind only where the recorded bind is topmost.
-Otherwise the clone and the bind stay and the receipt names the retained state.
-No other path remounts a clone:
-a failure,
-a restart or a sweep never moves a mount back implicitly.
+The staging folder,
+its record and its private bind no longer take part in a removal's unmount turn.
+They remain for the wrapper's claims,
+notices and cleanup and for recovering a staged clone an
+earlier release left under `~/.cache`:
+the sections below state that retained surface and the recovery calls it owns.
 
 #### Receipts an unmount files
 
-The accepted decisions give two unmount receipts.
 A successful unmount files `done` under its nonce,
 with `none` in every mount field,
 because the wrapper's cleanup reads that receipt.
-`done` means the clone and its bind are gone from the handler's own mount namespace only;
-a holder in another namespace can keep the dataset busy,
+`done` means the clone is gone from the handler's own mount namespace;
+a detached holder in another namespace can keep the dataset busy,
 which the all-namespace holder scan reports and a `zfs destroy` still refuses.
-A successful rollback of a clone that landed on a stacked mount files a
-`refused` receipt naming the outcome in `failed-step` as `misplaced-rolled-back`,
-which is the one refusal receipt the staging record gives
-(`doc/decision/cli-git-zfs-staging-under-cache.md`,
-"When the move lands on a mount the account stacked on the folder":
-"the removal writes a refusal receipt naming the outcome").
-Every other unmount refusal files no receipt,
-under step 8's decision
-(`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
-"Receipts for refusals":
-"a refusal files no receipt,
-except an unavailable key").
-A busy unmount that reattaches,
-a retained staged mount,
-and a refusal before the turn builds its request file a `cancelled` receipt whose `failed-step` names what refused,
+A busy unmount that leaves the clone at its slot,
+a retained mount,
+and a refusal before the turn's call file a `cancelled` receipt whose `failed-step` names what
+refused,
 which is the outcome `ReceiptOutcome::Cancelled` records
-(`clone_mount_receipt.rs`,
-"The unmount stopped short and the clone was put back at its slot,
-or the turn refused before it moved anything.").
-The one `cancelled` receipt that names a mount is the busy reattach's,
-which reports the clone's own identity at the slot it was put back to;
-a turn that moved nothing carries `none` in every mount field,
-because it names no mount to confirm.
+(`clone_mount_receipt.rs`).
+The one `cancelled` receipt that names a mount is the busy answer's,
+which reports the clone's own identity at its slot;
+a turn that called no unmount carries `none` in every mount field.
 The receipt's `failed-step` is the one channel a caller has for which reader refused,
 so a step word names its reader rather than a folder:
-`staged-record-absent` (no record stands),
-`staged-record-unreadable` (the record is malformed,
-oversized or another GUID's),
-`staged-record-another-boot` (the record names a boot that is not this one),
-`staged-record-folder-gone` (the handle answered `ESTALE` and no row of the
-handler's mount table names the folder path),
-`staged-record-describes-another-folder` (the handle reopens a folder whose identity differs from the record's),
-`open-handle`,
+`open-parent`,
 `mount-id` and `mount-table` (the call that refused),
-`staging-folder` (the folder's own name could not be opened,
-with everything else that reads or binds it),
+`pre-call-check`,
+`unmount`,
+`post-unmount`,
+and,
+for the retained staging recovery an earlier release left,
+`staged-record-absent`,
+`staged-record-unreadable`,
+`staged-record-another-boot`,
+`staged-record-folder-gone`,
+`staged-record-describes-another-folder`,
+`open-handle`,
+`staging-folder`,
 `user-cache-pin`,
 `staged-record`,
 `bind`,
 `make-private`,
 `move-mount`,
 `post-move-check`,
-`pre-call-check`,
-`unmount`,
 `post-call-check`
 and `misplaced-rolled-back`.
 The wrapper's own sentence over a refused receipt prints that word and the outcome,
 so a person learns which reader refused without a guest.
 
-#### A later run finishes an interrupted unmount
+#### The staging names and the record (retained for the wrapper and earlier releases)
 
-An `unmount` intent's sweep first reads the staged-folder record and finishes what an interrupted run left,
+One removal's staging folder is `monochromatic-git-policy-cli-staging-<guid>` under the account's `~/.cache`,
+where `<guid>` is the clone's canonical numeric dataset GUID.
+The wrapper still creates that empty folder and its claim before asking for an unmount and cleans
+them after the receipt,
+because the claim,
+notices and `doctor` already own that surface.
+The folder's staged-folder record is the same component with `.json`,
+and the repository's staging claim is `<guid>.staged` under
+`<common>/monochromatic-git-policy-cli-worktree-copy/staging/`.
+The claim names the removal attempt that made it by a token of its own and whether that attempt
+has ended.
+An attempt gives its claim back when it ends without removing the clone by marking it ended,
+and the next removal takes over a claim whose attempt ended even while the process that ran the
+attempt lives on.
+An active claim is taken over only when the process it names has ended.
+A claim an earlier release wrote carries no attempt token or state and is read by its process
+owner alone.
+
+The record is one JSON object holding the folder's component,
+the clone's dataset and GUID,
+the folder's identity (device,
+inode,
+birth time,
+owner and mode),
+its file handle and handle type,
+the nonce of the intent it last served,
+the handler's mount-namespace device and inode,
+and the boot those belong to.
+A later sweep reads it bounded and without following a link,
+tests the boot id first,
+then the handle;
+only a record that passes both reaches the identity comparison,
+where a mismatch refuses.
+The handler no longer writes this record in a removal's unmount turn.
+
+#### A later run finishes an interrupted staged unmount an earlier release left
+
+An unmount intent's sweep first reads a staged-folder record and finishes what an interrupted run of
+an earlier release left,
 before its own turn:
 a clone still staged on the folder is unmounted there,
 a bind left over the folder is unbound (and the turn then proceeds,
@@ -11624,22 +11617,9 @@ or no record at all,
 finishes nothing by itself;
 where a row of the handler's mount table names the folder path,
 something is staged and the record cannot prove it,
-so the recovery refuses and its step word names the reader that answered,
-which is the whole answer the receipt a person reads carries;
-where no row names the folder,
-nothing is staged and the turn proceeds exactly as it did before.
+so the recovery refuses and its step word names the reader that answered.
 The wrapper creates the folder and settles its claim.
-The handler owns the staging record and the mount operations.
-The record is written before the first bind of every turn,
-and on a later turn it is replaced under the same rule.
-
-The bind's own descriptor is taken from the mount table's row for the mount the bind call made:
-the cache mount's child,
-carrying the cache's source,
-with a mount id of its own.
-A mount stacked in the gap between the bind call and that open is refused,
-and the bind this call made is taken down again before the refusal returns,
-so a refused bind leaves no mount behind.
+The handler owns the staging record and the mount operations for that recovery.
 
 #### The interface later steps call
 
@@ -11649,27 +11629,25 @@ the folder's name and the clone's source,
 and unmounts the clone then the bind with the checks above.
 `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::recover_a_staged_unmount` is the call the
 `unmount` arm makes before its own turn,
-and it is what a later run uses to finish an interrupted one.
+and it is what a later run uses to finish a staged unmount an earlier release left.
 `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::finish_a_staged_unmount` takes the cache,
 its path,
 the GUID,
 this boot and the pin,
 opens the folder from the record's handle and makes the same calls.
-Steps 14,
-16 and 17 call the first where they hold a descriptor and the second where a fresh process must finish.
 Both return the step and words a report prints,
 and neither deletes a folder.
 
 #### The wrapper's side
 
-The wrapper creates the folder with mode `0700` only after the `user-cache` pin check,
+The wrapper creates the folder with mode `0700` and its claim before the unmount request,
 and it makes no second folder while one stands for the same GUID.
 The cache can pass its setgid bit to the folder.
 On creation or retry,
 clear that bit only on the account's empty directory of mode `2700`,
 using an open handle that crosses no link or mount.
-A populated folder or another mode is left for the handler to check.
-The pin that check reads is root's record at `/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
+A populated folder or another mode is left for the handler's recovery to check.
+The pin that recovery and `doctor` read is root's record at `/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
 one JSON object whose `version` is `v1`,
 whose `kind` is `user-cache-pin`,
 whose `source` is the dataset's own name,
@@ -11679,7 +11657,7 @@ The file belongs to root and has mode `0644`.
 No release ships the setup that writes it
 (plan step 19,
 and `zfs-root --help` says the same of the setup it names),
-so a removal on a pool stops at the folder step with that refusal until one does;
+so a staged recovery on a pool stops at the folder step with that refusal until one does;
 a person who needs one follows
 [the one-time cache setup](../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#record-the-checkout-accounts-cache-dataset-before-the-first-removal)
 as root before the removal.

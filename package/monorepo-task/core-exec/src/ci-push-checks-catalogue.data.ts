@@ -550,11 +550,11 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       title: `run the readonly semantic bridge host evidence on ${platform}`,
       tier: 'heavy',
       platform,
-      job: `semantic-bridge-${platform}`,
-      marker: `${MARKER_MASTHEAD}-semantic-bridge-v1`,
+      job: platform === 'linux' ? 'host-evidence-linux' : `semantic-bridge-${platform}`,
+      marker: `${MARKER_MASTHEAD}-semantic-bridge-v2`,
       reads: [
         'package/config/oxlint/',
-        'package/ownership-markers/foreign-borrowed/',
+        'package/ownership-marker/foreign-borrowed/',
         'package/oxlint-plugin/no-restricted-syntax/',
         'package/oxlint-plugin/prefer-readonly-parameter-type/',
         'package/oxlint-plugin/shared/',
@@ -576,7 +576,7 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       title: `run the filesystem identity host evidence on ${platform}`,
       tier: 'heavy',
       platform,
-      job: `fs-id-${platform}`,
+      job: platform === 'linux' ? 'host-evidence-linux' : `fs-id-${platform}`,
       marker: `${MARKER_MASTHEAD}-fs-id-v1`,
       reads: [
         'package/fs-id/core/',
@@ -591,8 +591,12 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
  The env-local-json checks: the host job and the container job `.github/workflows/env-local-json.yml` ran, before
  `.github/workflows/push-checks.yml` replaced them on 2026-12-06.
 
- The container job proves the same readers inside Ubuntu as root and as a non-root user, so it has its own record: a
- container-only failure must not force the host job to run again, and the other way round.
+ The container check proves the same readers inside Ubuntu as root and as a non-root user, so it has its own record: a
+ container-only failure must not force the host check to run again, and the other way round.
+
+ The four small Linux checks of the former host-evidence workflows share one job, `host-evidence-linux`, and keep one
+ record each: on 2026-12-16 their files still changed on 201 to 237 of 325 pushes, so each paid its own checkout and
+ setup on most pushes while sharing one job costs that once per push.
  */
 const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
   {
@@ -600,7 +604,7 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
     title: 'run the env-local-json reader tests against real sops and age',
     tier: 'heavy',
     platform: 'linux',
-    job: 'env-local-json-host',
+    job: 'host-evidence-linux',
     marker: `${MARKER_MASTHEAD}-env-local-json-host-v1`,
     reads: [
       'package/env-local-json/core/',
@@ -622,7 +626,7 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
     title: 'run the env-local-json reader container matrix',
     tier: 'heavy',
     platform: 'linux',
-    job: 'env-local-json-container',
+    job: 'host-evidence-linux',
     marker: `${MARKER_MASTHEAD}-env-local-json-container-v1`,
     reads: [
       'package/env-local-json/core/',
