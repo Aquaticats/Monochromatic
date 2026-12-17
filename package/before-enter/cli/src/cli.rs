@@ -31,6 +31,8 @@ use crate::engine::RuleReport;
 /// Imports a dependency this module uses.
 use crate::engine::evaluate;
 /// Imports a dependency this module uses.
+use crate::hook::hook_text;
+/// Imports a dependency this module uses.
 use crate::notify::send_notification;
 /// Imports a dependency this module uses.
 use crate::rule_ast::On;
@@ -54,6 +56,7 @@ use crate::state::new_mistakes;
 /// What:
 /// Builds the command grammar for `--help`,
 /// `--version`,
+/// `init`,
 /// `check` and `explain`.
 /// Why:
 /// The parser owns the usage text and exit codes for bad usage and help.
@@ -66,20 +69,39 @@ pub fn build_command() -> Command {
             .value_parser(["bash", "zsh", "fish"])
             .help("Shell the line runs in: bash, zsh or fish");
     };
+    let session_argument = || {
+        return Arg::new("session")
+            .long("session")
+            .value_name("token")
+            .help("Shell session token the hook passes so a new session reports mistakes again");
+    };
     return Command::new("before-enter")
         .about("Checks a typed command line against rules before it runs: warns, holds or rewrites it.")
         .version(env!("CARGO_PKG_VERSION"))
         .subcommand_required(true)
         .arg_required_else_help(true)
         .subcommand(
+            Command::new("init")
+                .about("Prints the shell hook for the shell's start file")
+                .arg(
+                    Arg::new("shell")
+                        .value_name("shell")
+                        .required(true)
+                        .value_parser(["bash", "zsh", "fish"])
+                        .help("Shell to print the hook for: bash, zsh or fish"),
+                ),
+        )
+        .subcommand(
             Command::new("check")
                 .about("Reads the typed line on standard input and prints run or hold, then the line to use")
-                .arg(shell_argument()),
+                .arg(shell_argument())
+                .arg(session_argument()),
         )
         .subcommand(
             Command::new("explain")
                 .about("Reads a typed line the same way and prints which rules matched, their patterns and what each did")
-                .arg(shell_argument()),
+                .arg(shell_argument())
+                .arg(session_argument()),
         );
 }
 
@@ -99,11 +121,23 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     let Some(shell) = shell_from_name(shell_name_value) else {
         return 2;
     };
+    let session: Option<&str> = sub_matches.get_one::<String>("session").map(|v| return v.as_str());
     return match name {
-        "check" => run_check(shell),
-        "explain" => run_explain(shell),
+        "init" => run_init(shell),
+        "check" => run_check(shell, session),
+        "explain" => run_explain(shell, session),
         _ => 2,
     };
+}
+
+/// What:
+/// Prints the hook text for the named shell.
+/// Why:
+/// The person's start file evaluates this output once when the shell starts.
+fn run_init(shell: Shell) -> i32 {
+    print!("{}", hook_text(shell));
+    let _ = std::io::stdout().flush();
+    return 0;
 }
 
 /// What:
@@ -151,11 +185,12 @@ fn edit_floor_for(
 fn prepare_and_evaluate(
     shell: Shell,
     text: &str,
+    session: Option<&str>,
 ) -> Result<(CompiledProgram, EvalResult), String> {
     let directory = config_directory()?;
     let parsed = load_directory(&directory)?;
     let program: CompiledProgram = compile(parsed);
-    let fresh = new_mistakes(&program, shell);
+    let fresh = new_mistakes(&program, shell, session);
     for mistake in fresh {
         eprintln!("{}", format_mistake(&program, &mistake));
     }
@@ -169,7 +204,10 @@ fn prepare_and_evaluate(
 /// The hook uses the decision line,
 /// the line to use and the warnings;
 /// any failure exits nonzero so the line runs as typed.
-fn run_check(shell: Shell) -> i32 {
+fn run_check(
+    shell: Shell,
+    session: Option<&str>,
+) -> i32 {
     let text: String = match read_line_input() {
         Ok(value) => value,
         Err(error) => {
@@ -182,8 +220,8 @@ fn run_check(shell: Shell) -> i32 {
         println!("{text}");
         return 0;
     }
-    let (program, result): (CompiledProgram, EvalResult) = match prepare_and_evaluate(shell, &text)
-    {
+    let (program, result): (CompiledProgram, EvalResult) =
+        match prepare_and_evaluate(shell, &text, session) {
         Ok(pair) => pair,
         Err(error) => {
             eprintln!("before-enter: {error}");
@@ -210,7 +248,10 @@ fn run_check(shell: Shell) -> i32 {
 /// Why:
 /// It prints matched rules,
 /// joined patterns and actions without running anything or sending notifications.
-fn run_explain(shell: Shell) -> i32 {
+fn run_explain(
+    shell: Shell,
+    session: Option<&str>,
+) -> i32 {
     let text: String = match read_line_input() {
         Ok(value) => value,
         Err(error) => {
@@ -223,8 +264,8 @@ fn run_explain(shell: Shell) -> i32 {
         println!("hold: no");
         return 0;
     }
-    let (_program, result): (CompiledProgram, EvalResult) = match prepare_and_evaluate(shell, &text)
-    {
+    let (_program, result): (CompiledProgram, EvalResult) =
+        match prepare_and_evaluate(shell, &text, session) {
         Ok(pair) => pair,
         Err(error) => {
             eprintln!("before-enter: {error}");

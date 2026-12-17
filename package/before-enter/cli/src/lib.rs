@@ -23,6 +23,8 @@ pub mod engine_rules;
 pub mod environment;
 /// The fish here-document masking module.
 pub mod fish_heredoc;
+/// The hook module.
+pub mod hook;
 /// The notify module.
 pub mod notify;
 /// The rule_ast module.
