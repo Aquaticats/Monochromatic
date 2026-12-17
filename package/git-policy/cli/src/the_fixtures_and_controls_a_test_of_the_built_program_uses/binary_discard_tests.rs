@@ -1344,24 +1344,16 @@ fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_it
             "topic",
         ],
     );
-    // A question Git cannot answer stops the command with this crate's own engine-failure report,
-    //  the answer every unreadable repository fact gets, and never a clean worktree (`README.md`,
-    //  "A status Git cannot read stops the command instead of reading as clean").
-    assert_eq!(
-        observed.code,
-        Some(ENGINE_FAILURE_EXIT_CODE),
-        "{}",
+    // The guard reads the tree the branch guess writes, finds the ignored file its tree tracks, and
+    //  refuses naming that file, never reading `HEAD`'s tree in its place.
+    assert!(
+        rejected_by_policy(&observed),
+        "{} was not refused by the policy: {}",
+        observed.code.unwrap_or_default(),
         stderr_of(&observed)
     );
     let said: String = stderr_of(&observed);
-    for named in [
-        "\"type\":\"engine-failure\"",
-        "\"code\":\"content-unavailable\"",
-        "`topic`",
-        "git ls-tree",
-        "`origin/topic`",
-        "--no-enforce-worktree",
-    ] {
+    for named in ["local.env", "--no-enforce-worktree"] {
         assert!(said.contains(named), "{named} missing from {said}");
     }
     assert_eq!(
@@ -2231,7 +2223,7 @@ fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
                 stderr_of(&observed)
             );
             assert_ne!(observed.code, Some(0), "{arguments:?} ran where Git refuses it");
-            let said: &str = stderr_of(&observed);
+            let said: String = stderr_of(&observed);
             assert!(
                 said.contains("non-commit") || said.contains("not a commit"),
                 "{arguments:?}: Git's own refusal did not reach the person: {said}"
