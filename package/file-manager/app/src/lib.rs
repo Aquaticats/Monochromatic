@@ -91,8 +91,9 @@ mod window;
 /// What:
 ///  the one-window activation slot for the GTK application.
 /// Why:
-///  repeated activations must reuse or drop the window's strip controller rather than pile up.
-mod window_slot;
+///  repeated activations must reuse or drop the window's strip controller rather than pile up,
+///  and sibling variants share this tested slot.
+pub mod window_slot;
 
 /// What:
 ///  filesystem reads producing sorted directory snapshots.

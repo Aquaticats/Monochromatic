@@ -41,10 +41,13 @@ use crate::strip::StripController;
 /// What:
 ///  build the top-level window over a strip rooted at the start directory,
 ///  present it,
-///  and return the controller so the caller keeps it (and the strip state) alive for the app.
+///  and return both the window and its controller so the caller keeps the
+///  controller alive with the window and can clear the one-window slot on close.
 /// Why:
-///  the controller must outlive this function because the pane activation closures hold only a weak reference.
-pub(crate) fn build_window(app: &Application) -> StripController {
+///  the controller must outlive this function because the pane activation
+///  closures hold only a weak reference, and the activation slot needs the
+///  window handle to connect its close request.
+pub(crate) fn build_window(app: &Application) -> (ApplicationWindow, StripController) {
     let start = start_directory();
     let controller = StripController::new(&start);
     let window = ApplicationWindow::builder()
@@ -57,7 +60,7 @@ pub(crate) fn build_window(app: &Application) -> StripController {
     controller.wire_window_map(&window);
     window.present();
     tracing::info!(path = %start.display(), "presented top-level window");
-    return controller;
+    return (window, controller);
 }
 
 /// What:
