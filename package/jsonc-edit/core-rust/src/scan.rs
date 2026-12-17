@@ -419,6 +419,29 @@ impl<'a> Scanner<'a> {
         }
         let mut units = Vec::new();
         loop {
+            // What: `is_some_and` is true when there is a byte and the small function says yes to it.
+            //       A byte of 0x80 or more belongs to a character beyond ASCII and stands for itself as well.
+            // Why: Most of a string has nothing special in it,
+            //      and a whole run is turned into code units much faster than one character after the other.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // while (offset < source.length && !'"\\'.includes(source[offset]) && source[offset] >= ' ') offset += 1;
+            // ```
+            let run = self.offset;
+            while self
+                .byte()
+                .is_some_and(|byte| return byte != b'"' && byte != b'\\' && byte >= 0x20)
+            {
+                self.offset += 1;
+            }
+            let plain = &self.source[run..self.offset];
+            if plain.is_ascii() {
+                // An ASCII character is the same number in UTF-8 and UTF-16.
+                units.extend(plain.bytes().map(u16::from));
+            } else {
+                units.extend(plain.encode_utf16());
+            }
             let Some(byte) = self.byte() else {
                 return Err(self.error("unterminated JSON string"));
             };
@@ -461,22 +484,9 @@ impl<'a> Scanner<'a> {
                 units.push(decoded);
                 continue;
             }
-            if byte < 0x20 {
-                return Err(self.error("unescaped JSON control character"));
-            }
-            // What: A valid UTF-8 source character can encode one or two UTF-16 code units.
-            // Why: Unescaped Unicode must agree with JavaScript string-value semantics.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // units.push(...utf16Encode(nextUnicodeScalar(source)));
-            // ```
-            let Some(ch) = self.source[self.offset..].chars().next() else {
-                return Err(self.error("unterminated JSON string"));
-            };
-            let mut buffer = [0u16; 2];
-            units.extend_from_slice(ch.encode_utf16(&mut buffer));
-            self.offset += ch.len_utf8();
+            // Everything that stands for itself is in the run,
+            // so only a control character is left.
+            return Err(self.error("unescaped JSON control character"));
         }
     }
 
