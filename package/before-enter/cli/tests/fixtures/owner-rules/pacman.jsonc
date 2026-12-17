@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      // pacman drops its table for a short list when it thinks the screen is too narrow. Zero means no limit.
+      "name": "pacman-upgrade-shows-every-column",
+      "when": "^(?:sudo\\s+)?pacman\\s+-S[a-z]*u[a-z]*(?:\\s|$)",
+      "env": { "COLUMNS": "0" },
+    },
+  ],
+}

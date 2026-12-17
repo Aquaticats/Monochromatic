@@ -1,0 +1,138 @@
+//! What:
+//! The owner's first wanted rules, copied from the design, checked against every stated match and non-match line.
+//! Why:
+//! These are the rules that must work in daily use; each stated line is a test fixture.
+
+mod common;
+
+use std::path::PathBuf;
+
+use before_enter::engine::EvalResult;
+use before_enter::engine::evaluate;
+use before_enter::rule_compile::CompiledProgram;
+use before_enter::shell::Shell;
+
+fn owner_rules() -> CompiledProgram {
+    let directory: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join("owner-rules");
+    return common::compile_rules(&directory);
+}
+
+fn shells() -> [Shell; 3] {
+    return [Shell::Bash, Shell::Zsh, Shell::Fish];
+}
+
+#[test]
+fn claude_yolo_lines_change() {
+    let program: CompiledProgram = owner_rules();
+    let cases: [(&str, &str); 4] = [
+        ("claude --yolo", "claude --dangerously-skip-permissions"),
+        (
+            "claude --yolo \"fix it\"",
+            "claude --dangerously-skip-permissions \"fix it\"",
+        ),
+        (
+            "claude -p \"explain --yolo to me\" --yolo",
+            "claude -p \"explain --yolo to me\" --dangerously-skip-permissions",
+        ),
+        (
+            "claude --model=opus --yolo -c",
+            "claude --model=opus --dangerously-skip-permissions -c",
+        ),
+    ];
+    for shell in shells() {
+        for (input, expected) in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            assert_eq!(result.line, expected, "shell {shell:?} input {input}");
+            assert!(!result.hold);
+        }
+    }
+}
+
+#[test]
+fn claude_yolo_lines_do_not_change() {
+    let program: CompiledProgram = owner_rules();
+    let cases: [&str; 5] = [
+        "claude \"explain --yolo to me\"",
+        "claude -- --yolo",
+        "claude --yolo-mode",
+        "claudette --yolo",
+        "claude -p 'it has --yolo in it'",
+    ];
+    for shell in shells() {
+        for input in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            assert_eq!(result.line, input, "shell {shell:?} input {input}");
+            assert!(result.warnings.is_empty());
+            assert!(!result.hold);
+        }
+    }
+}
+
+#[test]
+fn pacman_upgrade_lines_set_columns() {
+    let program: CompiledProgram = owner_rules();
+    let cases: [(&str, &str); 3] = [
+        ("sudo pacman -Syu", "sudo COLUMNS=0 pacman -Syu"),
+        ("pacman -Su", "COLUMNS=0 pacman -Su"),
+        (
+            "sudo pacman -Syyu --noconfirm",
+            "sudo COLUMNS=0 pacman -Syyu --noconfirm",
+        ),
+    ];
+    for shell in shells() {
+        for (input, expected) in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            assert_eq!(result.line, expected, "shell {shell:?} input {input}");
+            assert!(!result.hold);
+        }
+    }
+}
+
+#[test]
+fn pacman_non_upgrade_lines_do_not_change() {
+    let program: CompiledProgram = owner_rules();
+    let cases: [&str; 3] = [
+        "sudo pacman -S fish",
+        "sudo pacman -Ss sudo",
+        "pacman -Q",
+    ];
+    for shell in shells() {
+        for input in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            assert_eq!(result.line, input, "shell {shell:?} input {input}");
+            assert!(!result.hold);
+        }
+    }
+}
+
+#[test]
+fn atop_without_sudo_warns_and_holds() {
+    let program: CompiledProgram = owner_rules();
+    for shell in shells() {
+        let result: EvalResult = evaluate(&program, "atop", shell, None);
+        assert_eq!(result.line, "atop");
+        assert!(result.hold);
+        let combined: String = result
+            .warnings
+            .iter()
+            .filter_map(|warning| return warning.text.clone())
+            .collect::<Vec<String>>()
+            .join("\n");
+        assert!(combined.contains("atop-without-sudo"));
+        assert!(combined.contains("cannot show disk use per process without sudo"));
+    }
+}
+
+#[test]
+fn sudo_atop_does_not_match_atop_without_sudo() {
+    let program: CompiledProgram = owner_rules();
+    for shell in shells() {
+        let result: EvalResult = evaluate(&program, "sudo atop", shell, None);
+        assert_eq!(result.line, "sudo atop");
+        assert!(!result.hold);
+        assert!(result.warnings.is_empty());
+    }
+}

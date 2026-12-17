@@ -1,0 +1,131 @@
+//! What:
+//! Condition combinators, named rules, sequence and parallel groups, rewrites and their mistakes.
+//! Why:
+//! These are the core semantics the design states for how rules combine and act.
+
+mod common;
+
+use before_enter::engine::EvalResult;
+use before_enter::rule_compile::CompiledProgram;
+use before_enter::shell::Shell;
+
+fn bash(line: &str, rules: &str) -> EvalResult {
+    return common::evaluate_inline(&[("rules.jsonc", rules)], line, Shell::Bash, None);
+}
+
+#[test]
+fn condition_combinators_nest_all_any_not() {
+    let rules = r#"{"rules":[{"name":"nested","when":{"all":["^echo",{"any":["foo","bar"]},{"not":"baz"}]},"rewrite":{"replace":"^echo","with":"say"}}]}"#;
+    assert_eq!(bash("echo foo", rules).line, "say foo");
+    assert_eq!(bash("echo bar", rules).line, "say bar");
+    assert_eq!(bash("echo baz", rules).line, "echo baz");
+    assert_eq!(bash("ls foo", rules).line, "ls foo");
+}
+
+#[test]
+fn naming_a_rule_tests_its_when_without_needing_an_action() {
+    let rules = r#"{"rules":[{"name":"gate","when":"^echo"},{"name":"uses","when":{"rule":"gate"},"rewrite":{"replace":"^echo","with":"say"}}]}"#;
+    assert_eq!(bash("echo hi", rules).line, "say hi");
+    assert_eq!(bash("ls hi", rules).line, "ls hi");
+}
+
+#[test]
+fn sequence_lets_each_rule_see_the_previous_result() {
+    let rules = r#"{"rules":[{"sequence":[{"name":"one","when":"^one","rewrite":{"replace":"^one","with":"two"}},{"name":"two","when":"^two","rewrite":{"replace":"^two","with":"three"}}]}]}"#;
+    assert_eq!(bash("one x", rules).line, "three x");
+}
+
+#[test]
+fn parallel_group_merges_disjoint_changes() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"alpha","when":"^echo","rewrite":{"replace":"foo","with":"alpha"}},{"name":"beta","when":"^echo","rewrite":{"replace":"bar","with":"beta"}}]}]}"#;
+    let result = bash("echo foo bar", rules);
+    assert_eq!(result.line, "echo alpha beta");
+    assert!(!result.hold);
+}
+
+#[test]
+fn parallel_rules_setting_one_variable_differently_hold_and_warn_both() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"zero","when":"^printenv","env":{"COLUMNS":"0"}},{"name":"one","when":"^printenv","env":{"COLUMNS":"1"}}]}]}"#;
+    let result = bash("printenv X", rules);
+    assert!(result.hold);
+    let warnings: String = result
+        .warnings
+        .iter()
+        .filter_map(|warning| return warning.text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    assert!(warnings.contains("zero"), "{warnings}");
+    assert!(warnings.contains("one"), "{warnings}");
+    assert!(warnings.contains("changed the same text"), "{warnings}");
+}
+
+#[test]
+fn parallel_overlapping_rewrites_hold_and_warn_both() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"printf","when":"^echo","rewrite":{"replace":"^echo","with":"printf"}},{"name":"say","when":"^echo","rewrite":{"replace":"^echo","with":"say"}}]}]}"#;
+    let result = bash("echo hi", rules);
+    assert!(result.hold);
+    let warnings: String = result
+        .warnings
+        .iter()
+        .filter_map(|warning| return warning.text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    assert!(warnings.contains("printf"));
+    assert!(warnings.contains("say"));
+}
+
+#[test]
+fn rewrite_replaces_every_match_and_expands_named_and_numbered_groups() {
+    let rules = r#"{"rules":[{"name":"double","when":"^echo","rewrite":{"replace":"(?<digits>[0-9]+)","with":"${digits}-${1}$$"}}]}"#;
+    assert_eq!(bash("echo 1 2", rules).line, "echo 1-1$ 2-2$");
+}
+
+#[test]
+fn rewrite_whose_replace_matches_nothing_changes_nothing_and_warns_nothing() {
+    let rules = r#"{"rules":[{"name":"quiet","when":"^echo","rewrite":{"replace":"zzz","with":"yyy"},"warn":"should not print","hold":true}]}"#;
+    let result = bash("echo hi", rules);
+    assert_eq!(result.line, "echo hi");
+    assert!(result.warnings.is_empty());
+    assert!(!result.hold);
+}
+
+#[test]
+fn rewrite_without_when_acts_wherever_replace_matches() {
+    let rules = r#"{"rules":[{"name":"yolo","rewrite":{"replace":"--yolo","with":"--dangerously-skip-permissions"}}]}"#;
+    assert_eq!(bash("claude --yolo", rules).line, "claude --dangerously-skip-permissions");
+    assert_eq!(bash("claude --other", rules).line, "claude --other");
+}
+
+#[test]
+fn a_named_group_that_does_not_exist_turns_the_rule_off() {
+    let rules = r#"{"rules":[{"name":"bad-group","when":"^echo","rewrite":{"replace":"(a)","with":"$2"}}]}"#;
+    let (home, folder) = common::home_with_rules(&[("bad.jsonc", rules)]);
+    let program: CompiledProgram = common::compile_rules(&folder);
+    let joined: String = program
+        .mistakes
+        .iter()
+        .map(|mistake| return mistake.message.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    assert!(joined.contains("does not exist"), "{joined}");
+    assert!(joined.contains("\"2\""), "{joined}");
+    let result = bash("echo aa", rules);
+    assert_eq!(result.line, "echo aa");
+    drop(home);
+}
+
+#[test]
+fn a_joined_pattern_that_does_not_compile_is_reported_with_its_text() {
+    let rules = r#"{"rules":[{"name":"bad-pattern","when":{"concat":["^a","[unclosed"]},"warn":"x"}]}"#;
+    let (home, folder) = common::home_with_rules(&[("bad.jsonc", rules)]);
+    let program: CompiledProgram = common::compile_rules(&folder);
+    let joined: String = program
+        .mistakes
+        .iter()
+        .map(|mistake| return mistake.message.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    assert!(joined.contains("^a[unclosed"), "{joined}");
+    assert!(joined.contains("does not compile"), "{joined}");
+    drop(home);
+}
