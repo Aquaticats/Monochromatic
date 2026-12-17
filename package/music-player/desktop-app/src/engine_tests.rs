@@ -88,11 +88,7 @@ fn wait_for_len(
 #[test]
 fn idle_root_emits_no_extra_queue_updates() {
     // Dropping the engine sends Quit and writes a session even with the peak cache disabled.
-    let config = crate::identity::config_dir().expect("the test has a writable configuration directory");
-    assert!(
-        config.starts_with(crate::test_scratch::scratch_root()),
-        "the worker would overwrite the installed player's configuration",
-    );
+    crate::session::disposable_session_path();
     // What:     Build a unique suffix for the throwaway directory.
     // Why:      Isolate this run's scratch root (THR: verify on a throwaway).
     let nanos = SystemTime::now()

@@ -240,10 +240,9 @@ fn the_migration_rewrite_keeps_the_setting() {
 }
 
 /// The entry points the window and the shutdown use read and write the session file of the config home (D129).
-#[cfg(target_os = "linux")]
 #[test]
 fn the_real_entry_points_read_and_write_the_session_file_of_the_config_home() {
-    let path = use_disposable_config_home("entry_points");
+    let path = disposable_session_path();
     assert!(Session::load_auto_play_on_select(), "no file means on");
     let before = Session {
         position_secs: 5.0,
@@ -642,10 +641,9 @@ fn a_corrupt_size_in_a_file_on_disk_keeps_the_playback_fields() {
 
 /// The entry points the window uses read and write the sizes of the config home,
 /// and keep the other fields.
-#[cfg(target_os = "linux")]
 #[test]
 fn the_real_entry_points_read_and_write_the_sizes_of_the_config_home() {
-    let path = use_disposable_config_home("text_size_entry_points");
+    let path = disposable_session_path();
     assert!(
         Session::load_text_sizes().is_default(),
         "no file means the defaults"
