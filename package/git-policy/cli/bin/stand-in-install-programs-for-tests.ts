@@ -2,9 +2,10 @@
  Stand-in `mise`, `git` and `journalctl` for the install command's tests, with a throwaway checkout to install into.
 
  The install is a command that writes a real lockfile, makes a real commit and reads a real Git directory, so its fixture is
- a real checkout under the scratch parent: the stand-in `git` answers `--version` with the wrapper's own line, which is the
- one thing a throwaway checkout's real Git cannot say, and passes every other command to the first `git` after its own
- directory, so the commit, the diff and the Git directory queries are real.
+ a real checkout under the scratch parent: the stand-in `git` answers `--version` with Git's line on standard output and
+ the wrapper's own line on standard error, which is the one thing a throwaway checkout's real Git cannot say, and passes
+ every other command to the first `git` after its own directory, so the commit, the diff and the Git directory queries are
+ real.
 
  The questions a test asks of the checkout afterwards are in `install-fixture-checkout-reads-for-tests.ts`, which this file
  uses and which uses nothing of this one.
@@ -174,7 +175,8 @@ if (args.includes('--version')) {
     const done = runReal(['commit', '--message=chore(toolchain): monochromatic-git-policy-cli ' + version, '--', 'chromapm.lock.json']);
     if (done.status !== 0) process.exit(done.status === null ? 1 : done.status);
   }
-  process.stdout.write('git version 2.56.0\\nmonochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
+  process.stdout.write('git version 2.56.0\\n');
+  process.stderr.write('monochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
   process.exit(0);
 }
 const done = runReal(args);

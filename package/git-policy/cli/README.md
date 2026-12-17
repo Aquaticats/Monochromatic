@@ -5084,8 +5084,10 @@ for the top-level `--version`,
 `-v`,
 `--help` and `-h`,
 so Git's own output and exit status come first and are never changed.
-Only when Git exits with status 0 does the wrapper add plain text to standard output,
-so a person can tell that a policy wrapper sits in front of Git.
+Standard output is byte for byte Git's own.
+Only when Git exits with status 0 does the wrapper add plain text to standard error,
+so a person can tell that a policy wrapper sits in front of Git
+while a program that reads Git's version from standard output sees only Git's line.
 When Git exits with another status,
 or a signal ends it,
 nothing is added and the wrapper returns Git's status.
@@ -5102,14 +5104,14 @@ is untouched and so is every other query
 `--list-cmds=<group>`):
 the wrapper replaces itself with Git and their output is byte for byte Git's.
 
-`--version` and `-v` add exactly one line,
+`--version` and `-v` add exactly one line on standard error,
 where `<version>` is this crate's version and `<path>` is the real Git the wrapper resolved:
 
 ```text
 monochromatic-git-policy-cli <version>, shadowing git at <path>
 ```
 
-`--help` and `-h` add a blank line and a short section:
+`--help` and `-h` add on standard error a blank line and a short section:
 
 ```text
 monochromatic-git-policy-cli <version> sits in front of this git
@@ -5119,10 +5121,9 @@ and `git monochromatic-git-policy-cli doctor`, which lists the traditional hooks
 real git: <path>
 ```
 
-A script that compares the output of `git --version` with a fixed string should read the first line only,
-or call the real Git by its path.
+A script that reads `git --version` from standard output gets only Git's line.
 The wrapper's own findings stay JSON lines as described under "Output and exit status";
-this text appears only for these four spellings.
+this text appears on standard error only for these four spellings.
 
 ### Wrapper-only options
 
