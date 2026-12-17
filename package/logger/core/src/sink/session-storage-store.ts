@@ -7,6 +7,10 @@ import {
   type ParsedLogKey,
 } from './local-storage-key.ts';
 import { detectSessionStorageQuotaChars, } from './session-storage-quota.ts';
+import {
+  createWebStorageEvictionWalk,
+  type PriorLogEntry,
+} from './web-storage-eviction.ts';
 import { isQuotaExceededError, } from './web-storage-quota-error.ts';
 
 /**
@@ -33,19 +37,13 @@ const LEGACY_RUN_STAMP = 0;
 const LEGACY_RUN_NONCE = '';
 
 /**
- One adopted prior-run entry: its parsed identity plus the value length it
- occupies, captured once at adoption so eviction needs no re-read.
- */
-type PriorEntry = ParsedLogKey & { readonly chars: number; };
-
-/**
  Parses a legacy flat sessionStorage log key (`monochromatic.log.{n}`), or
  reports it foreign by leaving `parsed` absent. Only the sessionStorage
  engine recognizes this shape, because earlier releases wrote it there;
  localStorage treats it as foreign host data.
- 
+
  @param key - Candidate sessionStorage key.
- 
+
  @returns Wrapper whose `parsed` property is present only for a legacy key.
  */
 function parseLegacyFlatKey(key: string,): { readonly parsed?: ParsedLogKey; } {
@@ -78,9 +76,9 @@ function parseLegacyFlatKey(key: string,): { readonly parsed?: ParsedLogKey; } {
 /**
  Parses a sessionStorage log key into the identity eviction may adopt:
  run-scoped keys first, then legacy flat keys from earlier releases.
- 
+
  @param key - Candidate sessionStorage key.
- 
+
  @returns Wrapper whose `parsed` property is present only for an adoptable key.
  */
 function parseAdoptableKey(key: string,): { readonly parsed?: ParsedLogKey; } {
@@ -94,12 +92,22 @@ function parseAdoptableKey(key: string,): { readonly parsed?: ParsedLogKey; } {
 }
 
 /**
+ Resolves the live sessionStorage object lazily so a flagless Node process never
+ touches the getter at sink construction.
+
+ @returns The current global sessionStorage object.
+ */
+function currentSessionStorage(): Storage {
+  return globalThis.sessionStorage;
+}
+
+/**
  Builds the persistence engine behind the sessionStorage sink: each `persist`
  lands one already-serialized batch under a run-scoped counter-incremented
  key, with proactive and reactive quota eviction. Run identity and counters
  live in this instance's closure (no module-global state), so independent
  sinks in one tab never collide on a counter and tests need no reset hook.
- 
+
  sessionStorage survives reloads and tab restores, so a new sink instance
  faces leftover batches from the previous run in the same tab. On its first
  persist the engine adopts every strictly-parsed run-scoped entry left by
@@ -110,14 +118,14 @@ function parseAdoptableKey(key: string,): { readonly parsed?: ParsedLogKey; } {
  to first persist so building the default sink set touches no storage on
  runtimes where the sink never verifies. Foreign keys, including probe keys
  and malformed names, are never counted and never evicted.
- 
+
  The engine caps its own footprint (adopted entries included) at half the
  runtime's sessionStorage quota, proactively dropping oldest-first, and
  reactively drops again if the real store still overflows; see
  {@link createSessionStorageStore.persist}.
- 
+
  @returns Engine exposing `persist` for one batch value per call.
- 
+
  @example
  ```ts
  const store = createSessionStorageStore();
@@ -175,7 +183,7 @@ export function createSessionStorageStore(): { readonly persist: (batch: string,
    own, since they predate everything this run writes.
    */
   const prior: {
-    entries: readonly PriorEntry[];
+    entries: readonly PriorLogEntry[];
     cursor: number;
   } = {
     entries: [],
@@ -208,6 +216,20 @@ export function createSessionStorageStore(): { readonly persist: (batch: string,
   }
 
   /**
+   Oldest-first eviction walk shared with the localStorage engine,
+   parameterised by the live storage object and this engine's own-key builder.
+   */
+  const {
+    evictOldest,
+    hasEvictable,
+  } = createWebStorageEvictionWalk({
+    ownKey,
+    prior,
+    state,
+    storage: currentSessionStorage,
+  },);
+
+  /**
    Scans sessionStorage once for run-scoped entries left by other runs and
    legacy flat entries from earlier releases, sorts them oldest-first for
    eviction, and adds their lengths to the footprint tally. Entries another
@@ -224,7 +246,7 @@ export function createSessionStorageStore(): { readonly persist: (batch: string,
     /**
      Owned foreign-run entries found by the scan, unsorted.
      */
-    const found: PriorEntry[] = [];
+    const found: PriorLogEntry[] = [];
     for (let slot = 0; slot < total; slot++) {
       /**
        Key at this enumeration slot; `null` past the end under concurrent removal.
@@ -271,86 +293,6 @@ export function createSessionStorageStore(): { readonly persist: (batch: string,
       },
       0,
     );
-  }
-
-  /**
-   Reports whether anything remains this engine may evict: an adopted
-   prior-run entry past the cursor, or one of this run's own entries.
-   
-   @returns Whether an eviction call would reclaim something.
-   */
-  function hasEvictable(): boolean {
-    /**
-     Count of adopted prior-run entries; those before the cursor are gone.
-     */
-    const priorCount = prior.entries
-      .length;
-    return (prior.cursor < priorCount)
-      || (state.oldestIndex < state.lineCounter);
-  }
-
-  /**
-   Removes the oldest not-yet-evicted adopted prior-run entry, if one
-   remains. Its length leaves the tally from the adoption snapshot: prior
-   keys are never rewritten (counters only advance), so a re-read could only
-   observe the same value or a concurrent removal, and in both cases the
-   snapshot is what the tally counted.
-   
-   @returns Whether a prior-run entry was evicted.
-   */
-  function evictOldestPrior(): boolean {
-    /**
-     Oldest remaining adopted entry, or `undefined` when all are consumed.
-     */
-    const entry = prior.entries[prior.cursor];
-    if (entry === undefined)
-      return false;
-    prior.cursor++;
-    globalThis.sessionStorage
-      .removeItem(entry.key,);
-    state.usedChars = Math.max(
-      0,
-      state.usedChars - entry.chars,
-    );
-    return true;
-  }
-
-  /**
-   Removes this run's oldest still-present entry, advancing the watermark
-   and subtracting the reclaimed entry's code units from the running
-   footprint. Reading the value back before removal keeps `usedChars` honest
-   even if the entry drifted from what was written.
-   */
-  function evictOldestOwn(): void {
-    /**
-     Key of the oldest owned entry, removed to reclaim its slot and its space.
-     */
-    const key = ownKey(state.oldestIndex,);
-    /**
-     Value being evicted, read back so its length can leave the footprint tally.
-     */
-    const evicted = globalThis.sessionStorage
-      .getItem(key,);
-    globalThis.sessionStorage
-      .removeItem(key,);
-    state.oldestIndex++;
-    if (evicted !== null)
-      state.usedChars = Math.max(
-        0,
-        state.usedChars - evicted.length,
-      );
-  }
-
-  /**
-   Evicts the single oldest thing the engine still owns: adopted prior-run
-   entries first (they predate everything this run wrote), then this run's
-   own oldest. Callers guard with {@link hasEvictable}.
-   */
-  function evictOldest(): void {
-    if (evictOldestPrior())
-      return;
-    if (state.oldestIndex < state.lineCounter)
-      evictOldestOwn();
   }
 
   /**
