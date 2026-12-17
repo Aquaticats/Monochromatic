@@ -25,10 +25,12 @@ so a user service re-applies `cpu.max` to it.
 
 The service is `claude-cpu-watch.service` (enabled,
 linger on);
-its unit file in `~/.config/systemd/user/` is a symlink to
+its unit file in `~/.config/systemd/user/` is a regular copy of
 `package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`,
-which runs `package/claude-cpu-cap/daemon/src/cpu-watch.ts`.
-The package README has the install commands.
+which runs the installed bundle at `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs`
+with the toolchain node exposure link.
+The package README (`package/claude-cpu-cap/daemon/README.md`,
+"Installed copy" and "Install") has the install commands and the checks.
 It reads the thread count from `~/.config/claude-cpu-cap/threads` every 2 seconds
 and writes `<threads * 100000> 100000` into the cgroup's `cpu.max` when the value differs.
 
@@ -262,11 +264,14 @@ everything else in the journal stands.
 
 The unit is not restarted by a change to the package.
 After a merge that changes the watcher,
-restart it once:
+install the built copy and restart the unit once:
 
 ```bash
+mise run //package/claude-cpu-cap/daemon:install
 systemctl --user restart claude-cpu-watch.service
 ```
+The install task checks that the new copy starts before switching `current`;
+a failed check leaves the old copy running and prints why.
 
 To plant the positive control once,
 stop the unit and start one pass with a limit of 0,

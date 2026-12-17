@@ -11,16 +11,18 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { SAMPLE_HEADER, } from './constants.ts';
-import { discoverSensors, } from './hwmon.ts';
-import { samplePower, NO_READING, } from './power.ts';
 import {
+  SAMPLE_HEADER,
+  discoverSensors,
+  samplePower,
+  NO_READING,
   buildSampleFields,
   ensureHeader,
   fixedField,
   pruneSamples,
   writeSample,
-} from './samples.ts';
+} from '../dist/final/node/index.mjs';
+
 import { makeHost, } from './test-fixture.ts';
 
 /**

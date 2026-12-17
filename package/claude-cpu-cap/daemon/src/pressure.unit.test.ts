@@ -9,7 +9,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { readPressure, } from './pressure.ts';
+import {
+  readPressure,
+} from '../dist/final/node/index.mjs';
 
 /**
  A pressure file and the directory holding it, which removes itself when the
