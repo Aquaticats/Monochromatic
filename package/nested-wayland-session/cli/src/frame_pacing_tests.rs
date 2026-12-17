@@ -211,3 +211,53 @@ fn commit_after_a_missed_tick_is_answered_without_waiting_the_next_tick() {
     // One commit is answered at once; the next one waits for the timer again.
     assert!(!pacing.commit_should_answer(false, client_commit + draw_time));
 }
+
+/// A client whose draw takes slightly longer than one refresh must keep drawing near 60 Hz
+///  instead of losing every second tick (the 30.5-per-second failure).
+#[test]
+fn client_drawing_slightly_past_one_refresh_keeps_its_frame_rate() {
+    let start = Instant::now();
+    let mut pacing = FramePacing::for_backend(BackendKind::Headless, start);
+    let draw_time = Duration::from_millis(18);
+    let window = Duration::from_secs(4);
+    let end = start + window;
+    let mut pending_callbacks = false;
+    let mut commit_at: Option<Instant> = Some(start);
+    let mut answers = 0usize;
+    let mut next_tick = pacing.next_tick();
+    loop {
+        let tick_due = next_tick <= end;
+        let commit_due = match commit_at {
+            Some(moment) => moment <= end && (!tick_due || moment <= next_tick),
+            None => false,
+        };
+        if !tick_due && !commit_due {
+            break;
+        }
+        if commit_due {
+            let moment = commit_at.unwrap_or(next_tick);
+            commit_at = None;
+            pending_callbacks = true;
+            if pacing.commit_should_answer(false, moment) {
+                answers += 1;
+                pending_callbacks = false;
+                commit_at = Some(moment + draw_time);
+            }
+            continue;
+        }
+        let due = next_tick;
+        assert!(pacing.fallback_due(false, due));
+        let answered = if pending_callbacks { 2 } else { 0 };
+        if pending_callbacks {
+            answers += 1;
+            pending_callbacks = false;
+            commit_at = Some(due + draw_time);
+        }
+        next_tick = pacing.tick_completed(due, due, true, answered);
+    }
+    let rate = answers as f64 / window.as_secs_f64();
+    assert!(
+        (55.0..=62.0).contains(&rate),
+        "a client drawing for 18 ms got {rate:.1} frame callbacks per second; expected 55 to 62",
+    );
+}
