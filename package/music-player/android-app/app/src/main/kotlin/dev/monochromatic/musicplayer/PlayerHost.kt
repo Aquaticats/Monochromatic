@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` runs the feedback expiry keyed on the next expiry.
 // Why:      Expiry must wait for the next due message and restart when a message is shown or dismissed.
@@ -359,13 +360,11 @@ internal object PlayerRouteRules {
     // In TS you'd write (pseudocode):
     // ```ts
     // function backFromHost(route: PlayerRoute, wide: boolean): PlayerRoute {
-    //   if (route.kind === "licenses") return settings;
     //   return wide && route.kind !== "search" ? player : backFrom(route);
     // }
     // ```
     /** Returns the route that Back leads to from [route], given whether Settings is drawn in two panes. */
     fun backFromHost(route: PlayerRoute, settingsIsWide: Boolean): PlayerRoute = when {
-        route == PlayerRoute.Licenses -> PlayerRoute.Settings
         settingsIsWide && route != PlayerRoute.Search -> PlayerRoute.Player
         else -> backFrom(route)
     }
@@ -1761,8 +1760,7 @@ fun playerHost(
     }
 
     BackHandler(enabled = route != PlayerRoute.Player) {
-        // The wide Settings page shows the editor in place, so Back closes Settings from either route; the Licenses
-        // page returns to Settings.
+        // On wide screens the editor and Licenses share the Settings list and its Back action.
         go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
     }
 
@@ -1979,7 +1977,7 @@ fun playerHost(
                         )
                     }
                 }
-                PlayerRoute.Settings, is PlayerRoute.TemplateEditor -> {
+                PlayerRoute.Settings, is PlayerRoute.TemplateEditor, PlayerRoute.Licenses -> {
                     /** Template kind a restored editor route names, or null when the route is Settings itself. */
                     val routeKind: TemplateKind? = (route as? PlayerRoute.TemplateEditor)?.kind
                     /** Template whose editor is shown: the route's own, else the wide page's selection. */
@@ -2010,9 +2008,9 @@ fun playerHost(
                     if (settingsIsWide) {
                         settingsWidePage(
                             templateLines = editor.settingsLines,
-                            selected = shownKind,
+                            selected = if (route == PlayerRoute.Licenses) null else shownKind,
                             onSelect = { kind ->
-                                if (routeKind != null) {
+                                if (route != PlayerRoute.Settings) {
                                     go(PlayerRoute.Settings)
                                 }
                                 settingsSelection = kind
@@ -2024,15 +2022,28 @@ fun playerHost(
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
                             editor = { kind, startInset ->
-                                /** Editor view of the template this pane child shows. */
-                                val paneState: TemplateEditorState = openedOn(kind)
-                                templateEditor(
-                                    state = paneState,
-                                    actions = actionsFor(paneState),
-                                    embedded = true,
-                                    startInset = startInset,
-                                )
+                                if (kind == null) {
+                                    licensesPage(
+                                        readNotices = { readLicenseNotices(context) },
+                                        onBack = null,
+                                        modifier = Modifier.padding(start = startInset),
+                                    )
+                                } else {
+                                    /** Editor view of the template this pane child shows. */
+                                    val paneState: TemplateEditorState = openedOn(kind)
+                                    templateEditor(
+                                        state = paneState,
+                                        actions = actionsFor(paneState),
+                                        embedded = true,
+                                        startInset = startInset,
+                                    )
+                                }
                             },
+                        )
+                    } else if (route == PlayerRoute.Licenses) {
+                        licensesPage(
+                            readNotices = { readLicenseNotices(context) },
+                            onBack = { go(PlayerRoute.Settings) },
                         )
                     } else if (routeKind != null) {
                         /** Editor view of the route's template. */
@@ -2049,15 +2060,7 @@ fun playerHost(
                         )
                     }
                 }
-                PlayerRoute.Licenses -> {
-                    // On a creased unfolded screen the page sits in the right half, so no text crosses the fold.
-                    rightPaneOnCreasedScreen(keyLayout = keyLayout, creaseWidthPx = creaseWidthPx) {
-                        licensesPage(
-                            readNotices = { readLicenseNotices(context) },
-                            onBack = { go(PlayerRoute.Settings) },
-                        )
-                    }
-                }
+
             }
         }
     }

@@ -147,6 +147,9 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 /// that it lost focus,
 /// so the editor value and the focus zone are cleared of it.
 pub(crate) fn open_licenses(window: &AppWindow) {
+    if read_screen().route == Route::Licenses {
+        return;
+    }
     if read_screen().route != Route::Settings {
         tracing::warn!("the Licenses row was activated while Settings was not open; nothing opens");
         return;
@@ -185,6 +188,10 @@ pub(crate) fn open_licenses(window: &AppWindow) {
 /// with the keyboard on the Licenses row;
 /// the lines are dropped so a closed page holds no text.
 pub(crate) fn close_licenses(window: &AppWindow) {
+    if window.get_unfolded() {
+        crate::ui_settings::close_settings(window);
+        return;
+    }
     tracing::info!("closing the Licenses page");
     window.set_licenses_lines(ModelRc::default());
     window.set_settings_start_on_licenses(true);

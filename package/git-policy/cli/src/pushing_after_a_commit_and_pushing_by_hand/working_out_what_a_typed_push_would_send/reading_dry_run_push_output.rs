@@ -69,6 +69,9 @@ pub struct PorcelainBlock {
     /// The location Git printed after `To`,
     /// with any credentials removed.
     pub shown: String,
+    /// Every ref Git reported for this destination,
+    /// up-to-date ones and rejected ones included.
+    pub(crate) targets: Vec<String>,
     /// The reported updates of this destination,
     /// up-to-date refs left out.
     pub updates: Vec<PorcelainUpdate>,
@@ -123,6 +126,7 @@ pub fn parse_porcelain(output: &str) -> Result<Vec<PorcelainBlock>, String> {
         if let Some(shown) = line.strip_prefix("To ") {
             blocks.push(PorcelainBlock {
                 shown: shown.to_owned(),
+                targets: Vec::new(),
                 updates: Vec::new(),
             });
             continue;
@@ -146,6 +150,7 @@ pub fn parse_porcelain(output: &str) -> Result<Vec<PorcelainBlock>, String> {
         let Some(block) = blocks.last_mut() else {
             return Err(format!("Porcelain line before any destination: {line}"));
         };
+        block.targets.push(to.to_owned());
         if flag == "=" {
             continue;
         }

@@ -114,7 +114,8 @@ and the desktop build owns its own scrollbar (D22).
 ## B. Theme and colour
 
 ### B1. Theme follows the OS; dark is true black: standing rule (revised 2026-09-04)
-The app follows the system light/dark setting.
+The app follows the system light/dark setting by default.
+The Appearance switch can invert that preference while keeping it live.
 **The dark scheme's background is #000
 and this is a standing rule,
 not a preference**,
@@ -2943,7 +2944,8 @@ Tab and the list keys still reveal the keyboard target.
 The release review identified a second path when returning to the window after scrolling.
 Codex reproduced the same offset change in a window activation test.
 Window activation restores the focus zone without asking the track list to reveal a row.
-This record cites no user acceptance of the published fix.
+The owner reported that the published desktop build appeared to work.
+The wheel replay on that build was checked by Codex.
 
 ### D107. True-peak analysis progress is a system notification, never an in-app banner (2026-10-11)
 
@@ -3113,6 +3115,25 @@ no download and no network access at run time,
 the way the app already embeds its other icons;
 the Material Symbols license (Apache 2.0) text goes under `LICENSES/`
 and the README names the source.
+
+#### Appearance and Settings icon colors (2026-12-17T02:58:46-05:00)
+
+The owner requested "Use colorful settings row icons with predefined colors."
+and clarified "No, not white symbol. Oh right look at my phone for inspiration."
+Codex measured the Pixel 6 Settings icon pairs and assigned them by category.
+Keep the same circle and symbol colors on both platforms, in both themes and during selection.
+
+- Templates uses `#67D4FF` and `#004D68`.
+- Playback uses `#FFAEE4` and `#8D0053`.
+- Appearance uses `#FFB683` and `#753403`.
+- About uses `#A1C9FF` and `#04409F`.
+
+Only leading icons change. Selection still has its fill and bold title.
+Appearance follows Playback and precedes About.
+The owner chose "Keep Android on system sizing. Put only Invert theme under Appearance there
+and keep the expandable size controls on desktop."
+Both apps remember the Invert theme switch. It starts off and flips the active scheme when on.
+Desktop Text size starts collapsed and opens in place to show the existing controls and reset.
 
 ### D110. Settings is two panes of half the screen each when unfolded, and its text dodges the crease (2026-10-12)
 
@@ -3444,6 +3465,15 @@ This narrows D108's near-gray rule and D41's stable neutrals.
   the surfaces and the text variants are grays and take the tint,
   in both schemes and on both platforms,
   from the same derivation and the shared fixture.
+
+#### Raise the dark playback deck (2026-12-17T02:40:55-05:00)
+
+The owner requested "5% addition in oklch lightness" and confirmed
+"Leave light mode as it is. Only the dark deck gets more separation."
+On Android and desktop add 0.05 to the dark deck's OKLCH lightness, from 0.1463 to 0.1963.
+Keep the existing chroma and hue rules, black canvas and selected track color.
+Keep the light deck at 0.9669.
+[Issue 7018](https://github.com/Aquaticats/Monochromatic/issues/7018) tracks a future light mode review.
 
 ### D119. Context menus sit on the pure canvas color (2026-10-12)
 
@@ -4523,6 +4553,20 @@ open to a veto.
   measurements and the license reading:
   `doc/decision/music-player-third-party-licenses.md`.
 
+#### Keep Licenses beside the Settings list when it fits (2026-12-17T03:02:06-05:00)
+
+The owner said "I want it to display on the right side when it allows."
+and "This is where we deviate."
+Codex saw About tablet beside the Settings list on the Tab S4 and Credits in a separate full-screen HTML viewer.
+The player follows the layout of About tablet.
+This amends D132's full-screen rule on both platforms.
+
+Use D110's existing width decision and pane split.
+On wide screens keep the list and Back on the left, mark Licenses as selected and show notices on the right.
+Selecting a template brings its editor back. Back or Escape closes wide Settings.
+On narrow screens keep the separate detail view and return to the list with Back.
+The desktop attribution and the Android notice reader stay in the detail view.
+
 ### D133. Auto-play on select defaults to on on every platform (2026-10-22)
 
 The human asked:
@@ -4706,7 +4750,10 @@ The Compose test found the folder at 20 dp while the clock and mode button began
 Padding now stays on the separator side and the focus ring stays outside the target.
 All 1,556 Android unit tests passed,
 including the unmerged text bounds of both heading parts.
-This record cites the requested correction and no acceptance of the new build.
+The owner tried the published desktop build of 0.1.16 and reported "Nice.
+I'm trying it and I think everything works."
+Codex [closed issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942#issuecomment-7798660176)
+at 2026-12-17T02:31:38-05:00.
 
 #### Size the desktop clocks by track duration (2026-12-17T00:46:06-05:00)
 

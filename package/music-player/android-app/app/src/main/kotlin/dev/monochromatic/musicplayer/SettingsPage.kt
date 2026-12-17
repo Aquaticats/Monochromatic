@@ -52,7 +52,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -334,7 +333,7 @@ fun settingsPageContent(
         onOpenLicenses = onOpenLicenses,
         onBack = onBack,
         textEndExtra = 0.dp,
-        modifier = modifier.fillMaxSize().background(canvasColor(dark = isSystemInDarkTheme())),
+        modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
     )
 }
 
@@ -357,18 +356,18 @@ fun settingsPageContent(
 @Composable
 fun settingsWidePage(
     templateLines: Map<TemplateKind, String>,
-    selected: TemplateKind,
+    selected: TemplateKind?,
     onSelect: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
     creaseWidthPx: Float?,
-    editor: @Composable (kind: TemplateKind, startInset: Dp) -> Unit,
+    editor: @Composable (kind: TemplateKind?, startInset: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     /** Canvas color shared by both panes and the list. */
-    val canvas: Color = canvasColor(dark = isSystemInDarkTheme())
+    val canvas: Color = canvasColor(dark = isPlayerInDarkTheme())
     /** Physical pixels per dp of the current display, which converts the physical clearance to dp. */
     val density: Float = LocalDensity.current.density
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(canvas)) {
@@ -401,6 +400,7 @@ fun settingsWidePage(
                 settingsListPane(
                     templateLines = templateLines,
                     selected = selected,
+                    licensesSelected = selected == null,
                     onChoose = onSelect,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = onToggleAutoPlay,
@@ -472,7 +472,7 @@ private fun settingsPaneRow(listWidthPx: Int, list: @Composable () -> Unit, edit
 //   onBack(): void; textEndExtra: number; modifier?: Modifier }): UIElement;
 // ```
 /**
- * Draws the status bar spacer, the header and the scrolling Templates, Playback and About groups.
+ * Draws the status bar spacer, the header and the scrolling Templates, Playback, Appearance and About groups.
  * [selected] is the chosen row in the wide form and null in the single form;
  * [autoPlayOnSelect] and [onToggleAutoPlay] drive the Playback group's switch row, which toggles in place and never
  * changes [selected] (D129);
@@ -482,6 +482,7 @@ private fun settingsPaneRow(listWidthPx: Int, list: @Composable () -> Unit, edit
 private fun settingsListPane(
     templateLines: Map<TemplateKind, String>,
     selected: TemplateKind?,
+    licensesSelected: Boolean? = null,
     onChoose: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
@@ -549,8 +550,9 @@ private fun settingsListPane(
             val playbackHeadingChild: Int = templateChildAt(TemplateKind.entries.size - 1) + 1
             /** Child index of the Auto-play on select row, which follows the Playback heading. */
             val playbackRowChild: Int = playbackHeadingChild + 1
-            /** Child index of the About heading, which follows the Auto-play on select row. */
-            val aboutHeadingChild: Int = playbackRowChild + 1
+            val appearanceHeadingChild: Int = playbackRowChild + 1
+            val appearanceRowChild: Int = appearanceHeadingChild + 1
+            val aboutHeadingChild: Int = appearanceRowChild + 1
             /** Child index of the Licenses row, which follows the About heading. */
             val aboutRowChild: Int = aboutHeadingChild + 1
             SideEffect { textHop.retain(children = (templatesHeadingChild..aboutRowChild).toSet()) }
@@ -590,7 +592,7 @@ private fun settingsListPane(
                                     count = TemplateKind.entries.size,
                                     selected = selected == template,
                                 ),
-                                selected = selected?.let { chosen -> chosen == template },
+                                selected = licensesSelected?.let { selected == template },
                                 textEndExtra = textEndExtra,
                                 textBounds = Modifier.tabletopChildBounds(
                                     child = child,
@@ -603,52 +605,74 @@ private fun settingsListPane(
                     }
                 }
             }
-            // What:     `Column` with a heading and one `settingsSwitchRow` is the Playback group.
-            // Why:      A switch under the Templates heading would be mislabelled, so the setting is its own group
-            //           (D129) 16 dp below the templates, with the same row size and corner rounding.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <section><h2>Playback</h2><SwitchRow title="Auto-play on select" .../></section>
-            // ```
-            Column {
-                Box(modifier = Modifier.tabletopRowOffset(child = playbackHeadingChild, hop = hop)) {
-                    settingsSectionHeading(
-                        text = "Playback",
-                        textBounds = Modifier.tabletopChildBounds(
-                            child = playbackHeadingChild,
-                            hop = textHop,
-                            drawnUnder = hop,
-                        ),
-                    )
-                }
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
-                    Box(modifier = Modifier.tabletopRowOffset(child = playbackRowChild, hop = hop)) {
-                        settingsSwitchRow(
-                            icon = SETTINGS_AUTO_PLAY_ICON,
-                            title = AUTO_PLAY_ON_SELECT_TITLE,
-                            supportingText = autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect),
-                            checked = autoPlayOnSelect,
-                            radii = settingsRowRadii(index = 0, count = 1),
-                            textEndExtra = textEndExtra,
+            val inversion = LocalThemeInversion.current
+            // Use the same switch layout and hinge clearance for both settings.
+            @Composable
+            fun switchGroup(
+                heading: String,
+                headingChild: Int,
+                rowChild: Int,
+                icon: ImageVector,
+                title: String,
+                supportingText: String,
+                checked: Boolean,
+                switchTag: String,
+                onToggle: () -> Unit,
+            ) {
+                Column {
+                    Box(modifier = Modifier.tabletopRowOffset(child = headingChild, hop = hop)) {
+                        settingsSectionHeading(
+                            text = heading,
                             textBounds = Modifier.tabletopChildBounds(
-                                child = playbackRowChild,
+                                child = headingChild,
                                 hop = textHop,
                                 drawnUnder = hop,
                             ),
-                            onToggle = onToggleAutoPlay,
                         )
+                    }
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
+                        Box(modifier = Modifier.tabletopRowOffset(child = rowChild, hop = hop)) {
+                            settingsSwitchRow(
+                                icon = icon,
+                                title = title,
+                                supportingText = supportingText,
+                                checked = checked,
+                                switchTag = switchTag,
+                                radii = settingsRowRadii(index = 0, count = 1),
+                                textEndExtra = textEndExtra,
+                                textBounds = Modifier.tabletopChildBounds(
+                                    child = rowChild,
+                                    hop = textHop,
+                                    drawnUnder = hop,
+                                ),
+                                onToggle = onToggle,
+                            )
+                        }
                     }
                 }
             }
-            // What:     `Column` with a heading and one `settingsLinkRow` is the About group.
-            // Why:      The Licenses row opens a page of its own, so it is not a template and not a switch; it gets its
-            //           own group 16 dp below Playback, with the same row size and corner rounding.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // <section><h2>About</h2><LinkRow title="Licenses" onClick={openLicenses}/></section>
-            // ```
+            switchGroup(
+                heading = "Playback",
+                headingChild = playbackHeadingChild,
+                rowChild = playbackRowChild,
+                icon = SETTINGS_AUTO_PLAY_ICON,
+                title = AUTO_PLAY_ON_SELECT_TITLE,
+                supportingText = autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect),
+                checked = autoPlayOnSelect,
+                switchTag = AUTO_PLAY_SWITCH_TAG,
+                onToggle = onToggleAutoPlay,
+            )
+            switchGroup(
+                heading = "Appearance",
+                headingChild = appearanceHeadingChild,
+                rowChild = appearanceRowChild,
+                icon = SETTINGS_INVERT_THEME_ICON,
+                title = "Invert theme",
+                supportingText = if (inversion.enabled) "Opposite of system theme" else "Follow system theme",
+                checked = inversion.enabled,
+                switchTag = "invert-theme-switch",
+                onToggle = inversion.toggle,
+            )
             Column {
                 Box(modifier = Modifier.tabletopRowOffset(child = aboutHeadingChild, hop = hop)) {
                     settingsSectionHeading(
@@ -666,7 +690,8 @@ private fun settingsListPane(
                             icon = SETTINGS_LICENSES_ICON,
                             title = LICENSES_TITLE,
                             supportingText = LICENSES_ROW_SUPPORTING_TEXT,
-                            radii = settingsRowRadii(index = 0, count = 1),
+                            selected = licensesSelected,
+                            radii = settingsRowRadii(index = 0, count = 1, selected = licensesSelected == true),
                             textEndExtra = textEndExtra,
                             textBounds = Modifier.tabletopChildBounds(
                                 child = aboutRowChild,
@@ -702,6 +727,7 @@ private fun settingsLinkRow(
     title: String,
     supportingText: String,
     radii: SettingsRowRadii,
+    selected: Boolean?,
     textEndExtra: Dp,
     textBounds: Modifier = Modifier,
     onClick: () -> Unit,
@@ -713,11 +739,14 @@ private fun settingsLinkRow(
         bottomStart = radii.bottomDp.dp,
         bottomEnd = radii.bottomDp.dp,
     )
+    val chosen = selected == true
     Row(
         modifier = Modifier.fillMaxWidth()
             .defaultMinSize(minHeight = SETTINGS_ROW_HEIGHT_DP.dp)
             .focusRing(shape)
             .clip(shape)
+            .background(if (chosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .semantics { if (selected != null) this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = SETTINGS_ROW_INNER_PADDING_DP.dp,
@@ -727,7 +756,7 @@ private fun settingsLinkRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        settingsIconCircle(icon = icon, onChosenRow = false)
+        settingsIconCircle(icon = icon)
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
         Column(
             modifier = Modifier.weight(1f).then(textBounds),
@@ -735,14 +764,15 @@ private fun settingsLinkRow(
         ) {
             Text(
                 text = title,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (chosen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = SETTINGS_SWITCH_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = supportingText,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (chosen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = SETTINGS_SWITCH_SUPPORTING_LINES,
                 overflow = TextOverflow.Ellipsis,
@@ -773,6 +803,7 @@ private fun settingsSwitchRow(
     title: String,
     supportingText: String,
     checked: Boolean,
+    switchTag: String,
     radii: SettingsRowRadii,
     textEndExtra: Dp,
     textBounds: Modifier = Modifier,
@@ -802,7 +833,7 @@ private fun settingsSwitchRow(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            settingsIconCircle(icon = icon, onChosenRow = false)
+            settingsIconCircle(icon = icon)
             Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
             Column(
                 modifier = Modifier.weight(1f).then(textBounds),
@@ -824,18 +855,18 @@ private fun settingsSwitchRow(
                 )
                 if (stacked) {
                     Spacer(modifier = Modifier.height(SETTINGS_SWITCH_STACKED_GAP))
-                    settingsSwitchControl(checked = checked)
+                    settingsSwitchControl(checked = checked, switchTag = switchTag)
                 }
             }
             if (!stacked) {
                 Spacer(modifier = Modifier.width(SETTINGS_SWITCH_GAP))
-                settingsSwitchControl(checked = checked)
+                settingsSwitchControl(checked = checked, switchTag = switchTag)
             }
         }
     }
 }
 
-// What:     `@Composable private fun settingsSwitchControl(checked: Boolean)` draws the Material 3 switch of a row.
+// What:     `@Composable private fun settingsSwitchControl(checked: Boolean, switchTag: String)` draws the Material 3 switch of a row.
 // Why:      The row owns the toggle, so the switch only draws the state (thumb position, track fill and the mark in the
 //           thumb) and has no click or semantics of its own. One function serves the beside and the stacked place.
 //
@@ -845,9 +876,9 @@ private fun settingsSwitchRow(
 // ```
 /** Draws the switch for [checked] with the player's colors and a check or cross mark in the thumb. */
 @Composable
-private fun settingsSwitchControl(checked: Boolean) {
+private fun settingsSwitchControl(checked: Boolean, switchTag: String) {
     Switch(
-        modifier = Modifier.testTag(AUTO_PLAY_SWITCH_TAG),
+        modifier = Modifier.testTag(switchTag),
         checked = checked,
         onCheckedChange = null,
         thumbContent = {
@@ -1036,7 +1067,7 @@ private fun settingsTemplateRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        settingsIconCircle(icon = settingsIconOf(template), onChosenRow = isChosen)
+        settingsIconCircle(icon = settingsIconOf(template))
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
         Column(
             modifier = Modifier.weight(1f).then(textBounds),
@@ -1054,36 +1085,33 @@ private fun settingsTemplateRow(
     }
 }
 
-// What:     `@Composable private fun settingsIconCircle(...)` draws the leading icon in its 40 dp circle.
-// Why:      D109 fills the circle with the secondary container role and draws the icon in on-secondary-container; on
-//           the chosen row the row itself is that container, so the circle takes the secondary role and keeps its
-//           edge visible.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function IconCircle(props: { icon: ImageVector; onChosenRow: boolean }): UIElement;
-// ```
-/**
- * Draws a 40 dp circle holding a 24 dp icon, in the secondary container pair or, on the chosen row,
- * the secondary pair.
- */
+/** Fixed circle and symbol pairs sampled from the Pixel Settings categories. */
+private enum class SettingsIconColors(val circle: Color, val glyph: Color) {
+    TEMPLATES(Color(0xFF67D4FF), Color(0xFF004D68)),
+    PLAYBACK(Color(0xFFFFAEE4), Color(0xFF8D0053)),
+    APPEARANCE(Color(0xFFFFB683), Color(0xFF753403)),
+    ABOUT(Color(0xFFA1C9FF), Color(0xFF04409F)),
+}
+
+/** Icons keep their group colors through theme changes, accent changes and template selection. */
 @Composable
-private fun settingsIconCircle(icon: ImageVector, onChosenRow: Boolean) {
+private fun settingsIconCircle(icon: ImageVector) {
+    val colors = when (icon) {
+        SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> SettingsIconColors.TEMPLATES
+        SETTINGS_AUTO_PLAY_ICON -> SettingsIconColors.PLAYBACK
+        SETTINGS_INVERT_THEME_ICON -> SettingsIconColors.APPEARANCE
+        SETTINGS_LICENSES_ICON -> SettingsIconColors.ABOUT
+        else -> error("Missing Settings colors for ${icon.name}")
+    }
     Box(
-        modifier = Modifier.size(SETTINGS_ICON_CIRCLE_DP.dp).clip(CircleShape).background(
-            if (onChosenRow) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-        ),
+        modifier = Modifier.size(SETTINGS_ICON_CIRCLE_DP.dp).clip(CircleShape).background(colors.circle),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(SETTINGS_ICON_GLYPH_DP.dp),
-            tint = if (onChosenRow) {
-                MaterialTheme.colorScheme.onSecondary
-            } else {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            },
+            tint = colors.glyph,
         )
     }
 }

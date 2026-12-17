@@ -31,7 +31,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -178,6 +182,16 @@ internal fun playerColorScheme(palette: ThemePalette, dark: Boolean): ColorSchem
     )
 }
 
+/** The appearance switch and its action belong to the theme, outside the navigation and playback state. */
+internal data class ThemeInversion(val enabled: Boolean, val toggle: () -> Unit)
+
+/** Standalone previews follow the system without writing to the device. */
+internal val LocalThemeInversion = compositionLocalOf { ThemeInversion(false) {} }
+
+/** Use the same effective appearance for seams, page backgrounds and the window bars. */
+@Composable
+internal fun isPlayerInDarkTheme(): Boolean = isSystemInDarkTheme() != LocalThemeInversion.current.enabled
+
 // What:     `@Composable internal fun playerTheme(content)` themes its content with the derived palette.
 // Why:      One entry point serves the launcher activity and the debug screen host, so both show the same roles. It
 //           reads the configuration so a change of the system accent, which changes the resources, derives again.
@@ -192,10 +206,16 @@ internal fun playerColorScheme(palette: ThemePalette, dark: Boolean): ColorSchem
 /** Provides the Material scheme and the derived roles of the current appearance to [content]. */
 @Composable
 internal fun playerTheme(content: @Composable () -> Unit) {
-    /** Appearance of the system, which picks the scheme. */
-    val dark: Boolean = isSystemInDarkTheme()
-    /** Context that owns the accent resources. */
     val context: Context = LocalContext.current
+    var inverted by remember(context) { mutableStateOf(SessionStore.loadInvertTheme(context)) }
+    val inversion = remember(context, inverted) {
+        ThemeInversion(inverted) {
+            inverted = !inverted
+            SessionStore.saveInvertTheme(context, inverted)
+            Log.i(THEME_TAG, "Invert theme set to $inverted")
+        }
+    }
+    val dark: Boolean = isSystemInDarkTheme() != inverted
     /** Read so that a configuration change, which accompanies an accent change, derives the palette again. */
     val configuration = LocalConfiguration.current
     /** The root color, or null for the baseline. */
@@ -208,7 +228,10 @@ internal fun playerTheme(content: @Composable () -> Unit) {
     }
     /** Material slots of the appearance in use. */
     val scheme: ColorScheme = remember(palette, dark) { playerColorScheme(palette, dark) }
-    CompositionLocalProvider(LocalThemeRoles provides if (dark) palette.dark else palette.light) {
+    CompositionLocalProvider(
+        LocalThemeInversion provides inversion,
+        LocalThemeRoles provides if (dark) palette.dark else palette.light,
+    ) {
         MaterialTheme(colorScheme = scheme) { focusRingTheme(content) }
     }
 }

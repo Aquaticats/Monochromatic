@@ -146,6 +146,8 @@ and the opt-out of each:
 - `worktree-place`:
   `--no-enforce-worktree-place`,
   written directly after `add` or `move`.
+- `forced-push`:
+  `--no-enforce-forced-push`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -314,7 +316,8 @@ The optional policies (`markdown/autofix`,
 `mono/dependent-version-bump`,
 `mono/catalog-specifiers`,
 `security/forbidden-strings`,
-`name-description` and `worktree-place`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+`name-description`,
+`worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -20480,6 +20483,63 @@ never changing its exit status and never moving anything.
 An executable that predates the policy refuses a configuration that lists it,
 as for any unknown policy ID.
 
+### The forced-push policy
+
+`forced-push` refuses,
+at `pre-forward`,
+a push through the wrapper that asks Git to force `main` on a remote
+(`src/running_every_check_in_order/the_built_in_policies/policy_forced_push.rs`,
+`forced_push_region.rs`).
+It is off unless a repository lists it,
+and it accepts no options.
+The rule does not look at deletions.
+The finding code is `forces-main`,
+and its message names `refs/heads/main` and `--no-enforce-forced-push`,
+and names the ways forward:
+push without force,
+push to another branch,
+or pass the opt-out.
+
+What counts as forcing is a force option (`-f`,
+`--force`,
+their prefixes and clusters),
+`--force-with-lease` with or without a value (also beside `--force-if-includes`),
+a refspec with a leading `+` and a non-empty source,
+`--mirror` or a configured mirror on the destination remote,
+and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
+A bare push that names no remote resolves it from `branch.<name>.pushRemote`,
+`remote.pushDefault`,
+`branch.<name>.remote` and finally `origin`,
+in process.
+`--force-if-includes` alone,
+`--no-force` after force,
+and a dry run are not refused.
+A push already up to date still counts when the command asks to force `main`.
+
+The destination refs come from the manual-push dry-run probe,
+so every `push.default` value,
+`remote.<name>.push`,
+`branch.main.merge`,
+a branch whose upstream is `main`,
+an alias and a linked worktree are judged by the refs Git itself resolves.
+A push with no force spelling returns before any Git start;
+a bare push reads configuration in process,
+so an unforced push starts no extra Git process.
+Only `refs/heads/main` is protected:
+another branch,
+a look-alike branch name,
+a tag,
+`--tags`,
+a forced push of another branch while `main` is checked out,
+and a plain push of `main` pass.
+Where the probe fails other than by Git's own refusal,
+or the location or configuration cannot be read,
+rule `BKU` lets the push run unchanged with one notice naming the reason;
+a refusal by Git's own dry run adds nothing and Git's real refusal reaches the caller.
+The policy does not reach `/usr/bin/git` or the commit service's own push.
+An executable that predates the policy refuses a configuration that lists it,
+as for any unknown policy ID.
+
 ## Whole-sequence fixing
 
 A pass begins with one exact candidate state.
@@ -28356,7 +28416,8 @@ for a forced `checkout`,
 a forced `switch` and a hard `reset` (`--hard`,
 `--merge`,
 `--keep`),
-the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only --full-tree <revision>`,
+the guard resolves the form's revision word as that form's own Git command resolves it and reads the paths of
+its tree (`git ls-tree -r -z --name-only --full-tree <object id>`,
 `HEAD` when the form names no tree) and asks Git which of them the worktree holds as ignored files,
 then refuses,
 naming the paths,
@@ -28384,20 +28445,24 @@ and the query turns off a caller's `--literal-pathspecs`,
 which would otherwise make the magic a path.
 A form that names no tree writes `HEAD`'s content,
 so the guard reads `HEAD`'s tree for it.
-A word `git ls-tree` does not list is a `fact-unavailable` finding that names the word,
-Git's own line about it,
-and the opt-out,
-never `HEAD`'s tree:
-Git resolves some names that listing does not,
-by its own branch guess in `builtin/checkout.c`
-(`unique_tracking_name` in `checkout.c`),
-so a name only a remote-tracking ref holds writes that ref's tree while `git ls-tree <name>` refuses it
-(Git 2.56.1 printed `fatal: Not a valid object name topic` from `git ls-tree -r --name-only topic`,
-while `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote the file that tree holds).
+A revision word is resolved the way the form's own Git command resolves it before its tree is listed:
+`checkout` and `switch` ask `refs/heads/<name>` first so a name that is both a branch and a tag takes
+that branch's tree,
+map a symmetric range `A...B` to the merge base Git writes,
+and guess a local branch from a single remote-tracking ref unless `--no-guess` or `checkout.guess=false`
+turns that off;
+`reset` and `read-tree` resolve the word as `rev-parse` does,
+taking a tag of a name before a branch,
+and `reset` accepts no range.
+A whole-tree form that names a word Git resolves to a tree or blob rather than a commit is left to Git's own
+refusal (`Cannot switch branch to a non-commit`,
+`is a tree, not a commit`),
+which writes nothing;
+a word Git resolves to no object is left to Git's own refusal as well,
+so a form is refused only while its tree would write over an entry the worktree holds.
 A tree whose object cannot be read,
 and a read a signal ended,
-reach the same refusal,
-which names the ref Git would resolve (`origin/<name>`) as the word that reads.
+are a `fact-unavailable` finding that names the word and Git's own line about it.
 A revision spelled `-`,
 which only `switch` and `checkout` read as the previous branch,
 is read as `@{-1}` before the tree is listed,

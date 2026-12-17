@@ -47,8 +47,7 @@ owner quotes and incidents behind these rules:
   find a run shape that makes it common (trace,
   narrower union,
   planted delay).
-- Run every non-trivial command in its own cgroup (`RXI`,
-  `RXS`);
+- Run every non-trivial command in its own cgroup (`RXI`);
   pass `--slice=agent-work.slice` to every `systemd-run --user` scope or service,
   or it lands in `app.slice` outside the count.
 - A `systemd-run` command loses every `${NAME}` before the shell reads it and `$$` arrives as `$`:

@@ -326,12 +326,12 @@ class ThemeRolesTest {
         }
     }
 
-    /** Confirms the baseline root reproduces the values the player held before D108, within a just-noticeable step. */
+    /** Confirms the baseline root reproduces the pre-D108 values with the D118 deck amendment. */
     @Test
     fun theBaselineStaysCloseToTheOldFixedValues() {
         val palette: ThemePalette = deriveRoles(null)
         val old: List<Triple<String, Int, Int>> = listOf(
-            Triple("canvas", 0x000000, 0xFFFFFF), Triple("deck", 0x0A0A0D, 0xF4F3FA),
+            Triple("canvas", 0x000000, 0xFFFFFF), Triple("deck", 0x151518, 0xF4F3FA),
             Triple("currentRow", 0x121318, 0xF4F3FA),
             Triple("onSurface", 0xE4E5F0, 0x30323B), Triple("onSurfaceVariant", 0xC5C6D0, 0x5C5E6A),
             Triple("outline", 0x8E9099, 0x757780), Triple("outlineVariant", 0x44464F, 0xC5C6D0),
@@ -359,10 +359,12 @@ class ThemeRolesTest {
         assertTrue("baseline drifted: $largest", largest < BASELINE_DRIFT_LIMIT)
     }
 
-    /** Confirms the dark deck is a table gray that reproduces the old literal `#0A0A0D` at the baseline exactly. */
+    /** D118 raises only the dark deck by five OKLCH lightness points. */
     @Test
-    fun theDarkDeckReproducesTheOldLiteralAtTheBaseline() {
-        assertEquals(Srgb8(0x0A, 0x0A, 0x0D), deriveRoles(null).dark.deck)
+    fun onlyTheDarkDeckGetsTheLightnessIncrease() {
+        val palette: ThemePalette = deriveRoles(null)
+        assertEquals(Srgb8.fromRgbInt(0x151518), palette.dark.deck)
+        assertEquals(Srgb8.fromRgbInt(0xF4F3FA), palette.light.deck)
     }
 
     /** Confirms only three equal channels make a root completely neutral, and no weaker root counts. */
@@ -651,7 +653,7 @@ class ThemeRolesTest {
 
         /**
          * Smallest chroma, measured in OKLCH from the final 8-bit colors, that every gray role keeps under a weakly
-         * chromatic root. The lowest value measured over roots stepping one degree of hue is 0.00455 (the dark deck).
+         * chromatic root. The original dark deck measured 0.00455 at the low end of the hue sweep.
          */
         const val GRAY_CHROMA_FLOOR: Double = 0.004
 

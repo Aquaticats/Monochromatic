@@ -80,7 +80,7 @@ export type DesktopLeg = {
 };
 
 /**
- One leg of the `build-desktop-musl` matrix, which builds inside an Alpine image.
+ One leg of the Alpine build, which builds inside an Alpine image.
  */
 export type MuslLeg = {
   /**
@@ -98,7 +98,7 @@ export type MuslLeg = {
 };
 
 /**
- One leg of the `test-alpine` matrix, whose container runs the musl program.
+ One leg of the Alpine tests, whose container runs the musl program.
  */
 export type AlpineTestLeg = {
   /**
@@ -112,7 +112,7 @@ export type AlpineTestLeg = {
 };
 
 /**
- One leg of the `test-windows` matrix, which builds, tests and smoke-runs the program on a real Windows runner.
+ One leg of the Windows tests, which builds, tests and smoke-runs the program on a real Windows runner.
 
  The keys are the matrix keys the workflow's Windows steps read, dash included, so this leg is the YAML entry it
  replaced.
@@ -162,7 +162,7 @@ export type DesktopPlatform = PlatformCommon & {
    */
   readonly leg: DesktopLeg;
   /**
-   The platform's leg of `test-windows`, for the three Windows platforms; a Linux or macOS platform has none.
+   The platform's leg of the Windows checks, for the three Windows platforms; a Linux or macOS platform has none.
    */
   readonly windowsTest?: WindowsTestLeg;
 };
@@ -173,11 +173,11 @@ export type DesktopPlatform = PlatformCommon & {
 export type MuslPlatform = PlatformCommon & {
   readonly family: 'musl';
   /**
-   The platform's own leg of `build-desktop-musl`.
+   The platform's own leg of the Alpine build.
    */
   readonly leg: MuslLeg;
   /**
-   The platform's leg of `test-alpine`.
+   The platform's leg of the Alpine checks.
    */
   readonly alpineTest: AlpineTestLeg;
 };
@@ -317,7 +317,7 @@ export const PLATFORMS: readonly Platform[] = [
     },
     alpineTest: {
       arch: 'x86_64',
-      runner: 'ubuntu-latest',
+      runner: 'ubuntu-24.04',
     },
   },
   {
@@ -403,7 +403,94 @@ export function platformsOf(ids: readonly string[],): readonly Platform[] {
 }
 
 /**
- The legs of the `build-desktop` matrix: one per chosen glibc platform.
+ One job per native runner label.
+ The action inputs are JSON strings, omitted when the corresponding target was not selected.
+ */
+export type DesktopHost = {
+  /**
+   Native OS and CPU.
+   */
+  readonly runner: string;
+  /**
+   Native glibc, Apple or MSVC target.
+   */
+  readonly primary?: string;
+  /**
+   MinGW runs after MSVC so its PATH cannot influence the MSVC checks.
+   */
+  readonly gnu?: string;
+  /**
+   Alpine runs in containers on the matching Linux CPU.
+   */
+  readonly alpine?: string;
+};
+
+/**
+ Group only the requested targets by native runner.
+
+ @param platforms - Selected records
+
+ @returns One entry per runner with the target and its checks together
+
+ @throws {@link Error} If two targets would occupy the same slot
+
+ @example
+ ```ts
+ const hosts = desktopHosts(PLATFORMS,);
+ ```
+ */
+export function desktopHosts(platforms: readonly Platform[],): readonly DesktopHost[] {
+  /**
+   Partial selections sharing the same host, in platform table order.
+   */
+  const hosts = new Map<string, DesktopHost>();
+  for (const platform of platforms) {
+    if (platform.family === 'android')
+      continue;
+    /**
+     The runner label identifies one OS and CPU in the platform table.
+     */
+    const { runner, } = platform.leg;
+    /**
+     Preserve any other toolchain already selected on this runner.
+     */
+    const host: DesktopHost = hosts.get(runner,) ?? { runner, };
+    /**
+     The Windows checks also identify which host compiler this build requires.
+     */
+    const windows = platform.family === 'desktop' ? platform.windowsTest : undefined;
+    /**
+     The workflow runs the primary toolchain before GNU can change the Windows search path.
+     */
+    const slot = platform.family === 'musl' ? 'alpine' : windows?.flavor === 'gnu' ? 'gnu' : 'primary';
+    if (host[slot] !== undefined)
+      throw new Error(`Two Music Player targets require ${slot} on ${runner}.`,);
+    /**
+     Carry only the checks that belong to this target into its composite action.
+     */
+    const target = platform.family === 'musl'
+      ? {
+        ...platform.leg,
+        smoke_arch: platform.alpineTest
+          .arch,
+      }
+      : {
+        ...windows,
+        ...platform.leg,
+      };
+    hosts.set(
+      runner,
+      {
+        ...host,
+        [slot]: JSON.stringify(target,),
+      },
+    );
+  }
+  return [...hosts.values(),];
+}
+
+/**
+ The non-Alpine targets sharing the native packaging action.
 
  A leg carries no identifier, so each leg is exactly the YAML entry it replaced.
 
@@ -423,7 +510,7 @@ export function desktopLegs(platforms: readonly Platform[],): readonly DesktopLe
 }
 
 /**
- The legs of the `build-desktop-musl` matrix: one per chosen Alpine platform.
+ The legs of the Alpine build: one per chosen Alpine platform.
 
  @param platforms - The run's selection
 
@@ -441,7 +528,7 @@ export function muslLegs(platforms: readonly Platform[],): readonly MuslLeg[] {
 }
 
 /**
- The legs of the `test-alpine` matrix: one per chosen Alpine platform, whose container runs that archive's program.
+ The legs of the Alpine tests: one per chosen Alpine platform, whose container runs that archive's program.
 
  @param platforms - The run's selection
 
@@ -459,7 +546,7 @@ export function alpineTestLegs(platforms: readonly Platform[],): readonly Alpine
 }
 
 /**
- The legs of the `test-windows` matrix: one per chosen Windows platform.
+ The legs of the Windows tests: one per chosen Windows platform.
 
  @param platforms - The run's selection
 

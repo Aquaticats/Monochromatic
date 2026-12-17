@@ -79,6 +79,9 @@ pub enum PolicyId {
     /// `security/forbidden-strings`:
     ///  candidate bytes are scanned by the bundled scanner.
     ForbiddenStrings,
+    /// `forced-push`:
+    ///  a push that forces `main` is refused.
+    ForcedPush,
 }
 
 /// What:
@@ -248,6 +251,17 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
         default_severity: Severity::Error,
         warn_safe: false,
         accepts_options: true,
+        off_unless_listed: true,
+    },
+    // `warn_safe` is `false`: a `warn` lets a forced push rewrite `main`, so it earns the unsafe-`warn` notice.
+    // `off_unless_listed` is `true`: a repository that does not list the policy refuses nothing, as every policy
+    // added after the original built-ins runs only where listed.
+    PolicyDescriptor {
+        id: PolicyId::ForcedPush,
+        name: "forced-push",
+        default_severity: Severity::Error,
+        warn_safe: false,
+        accepts_options: false,
         off_unless_listed: true,
     },
 ];

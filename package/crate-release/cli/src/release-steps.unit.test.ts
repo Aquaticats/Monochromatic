@@ -52,7 +52,7 @@ const gitPolicyOptions: ReleaseOptions = {
 };
 
 /**
- Highest `IOWeight` a per-command cgroup may carry: the owner's rule in `CLAUDE.md` (RXS) says never above 10.
+ Highest `IOWeight` a per-command cgroup may carry: the owner's rule in `CLAUDE.md` (RXI) says never above 10.
  The test states it itself so a change to the implementation's own constant cannot move it.
  */
 const ownerMaximumIoWeight = 10;

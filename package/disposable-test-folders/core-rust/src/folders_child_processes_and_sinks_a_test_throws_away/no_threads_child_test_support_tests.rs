@@ -1,43 +1,15 @@
-//! The probe test of `no_threads_child_test_support.rs`.
+//! The setter controls of `no_threads_child_test_support.rs`.
 //!
 //! What:
-//! one test,
-//! `thread_probe`,
-//! that tries to start one thread and prints whether it could.
+//! two tests that lowering this process's limit and giving the room back are refused outside the child.
 //! Why:
-//! `run_the_body_where_no_thread_can_start` starts it first in a child whose process limit is one;
-//! if a thread still starts there,
-//! this user may exceed the limit,
-//! so the real test is skipped instead of proving nothing.
-//! Run without the child's environment variable,
-//! the probe returns at once and checks nothing.
+//!  The limit belongs to the whole process,
+//!  and a control that changes it where the run holds its tests stops every other test's starts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! test("thread_probe", () => {
-//!   if (!process.env.DISPOSABLE_TEST_FOLDERS_NO_THREADS_CHILD) return;
-//!   console.log(canStartThread() ? "thread-started" : "thread-refused");
-//! });
+//! test("refusing_the_thread_limit_outside_the_child_is_refused", () => { expect(refuseThreadsAgain()).toThrow('belongs to the whole process'); });
 //! ```
-
-/// Says whether one thread can start in this process,
-/// in a child under the limit.
-/// A test run without the variable does nothing.
-#[test]
-fn thread_probe() {
-    if std::env::var_os(super::CHILD_VARIABLE).is_none() {
-        return;
-    }
-    let started: bool = std::thread::Builder::new().spawn(|| {}).is_ok();
-    println!(
-        "{}",
-        if started {
-            "thread-started"
-        } else {
-            "thread-refused"
-        }
-    );
-}
 
 /// What:
 ///  Lowering this process's limit on the processes and threads it starts is refused

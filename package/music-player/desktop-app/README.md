@@ -51,7 +51,9 @@ a single watched Source Root and broad codec coverage.
    Shuffle (the folder on screen),
    and Shuffle all.
    The mode control takes the fewest rows whose labels fit,
-   and its outer edges line up with the elapsed and total time labels' outer edges (D136);
+   and on a row of its own its edges line up with the elapsed and total time labels (D136).
+   Both clocks use Inter's tabular digits and reserve just the minute places in the track duration.
+   The slider stays put while that track plays.
    in one row the Shuffle segment takes the width the other three leave,
    and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).
    Each button centers the check and label together when selected and the label alone otherwise.
@@ -233,7 +235,8 @@ cd package/music-player/desktop-app
 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
 
-Unit tests also need `cargo-nextest dbus font-dejavu`:
+Unit tests also need `cargo-nextest dbus font-dejavu nodejs`.
+The license checks use Node.js.
 
 ```sh
 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback
@@ -248,7 +251,7 @@ and runs the app inside that compositor in three scenarios (no sound,
 ALSA,
 PipeWire),
 with explicit memory and CPU bounds.
-The `test-alpine` job of `.github/workflows/music-player-release.yml` runs the same commands on x86_64 and aarch64,
+The `music-player-alpine` action runs the same commands on x86_64 and aarch64,
 on a release or a manual run of that workflow.
 
 ## Codecs
@@ -603,6 +606,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    stopping whatever was playing,
   or also starts it when the Auto-play on select setting is on (D129);
    a click on the already-highlighted row toggles play and pause in both modes.
+   Clicking a row after scrolling keeps the list in place and gives that row keyboard focus.
+   Switching away from the player and back preserves the scroll position.
    A Search result for a track follows the same rule (D127):
   a result that is not the current track selects it (and starts it with the setting on),
   and the result of the current track toggles.
@@ -719,7 +724,7 @@ on a bare Xvfb screen Slint's frame throttle divides by a refresh rate of 0 and 
 
 ### Continuous integration
 
-The `test-windows` job of `.github/workflows/music-player-release.yml` builds,
+The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
 tests and starts the program
 on `windows-2025` (x64) and `windows-11-arm` for the MSVC targets and on `windows-2025` for the GNU target.
 It runs on a release or a manual run of that workflow,
@@ -838,8 +843,12 @@ D132) lists the two templates,
 Track rows and Playing track,
 under a Templates heading,
 the Auto-play on select switch row under a Playback heading,
-and the Licenses row under an About heading (D132;
-the row opens the Licenses page of `ui/licenses.slint`).
+Invert theme and Text size under Appearance,
+and Licenses under About (D132).
+Invert theme starts off and flips the light or dark scheme whenever the system changes.
+It takes effect immediately and the session stores it as `invert_theme`.
+Licenses shows the Slint attribution and notices on the right in a wide window.
+In a narrow window the notices fill the window and Back returns to the list.
 The whole page is drawn on the one canvas colour (pure white in light,
 pure black in dark):
 no page tint,
@@ -850,7 +859,8 @@ so the header,
 the heading and the rows are separated by spacing alone.
 Only state carries a fill:
 the hover and pressed layers,
-the 40 px icon circle (the secondary container role) and the selected row's pill.
+the 40 px icon circle and the selected row's pill.
+The circle and symbol use fixed colors by category, shared with Android.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
 
@@ -955,10 +965,9 @@ and the same file sits at the repository root.
 
 ## Text size
 
-Settings has a Text size group,
-between Playback and About,
-that sets the pixel size of four texts of the desktop window,
-one size for each:
+Expand Text size under Appearance with a click, Enter or Space.
+Collapse it the same way to remove the steppers and Reset from the list and keyboard order.
+Each stepper sets the pixel size of one part of the desktop window.
 
 - the pane titles,
   the title of the left pane and of the right pane (default 20 px);
@@ -1442,7 +1451,7 @@ Verification runs use it to type into Search while the scan is still running.
 `event-loop` or `panic`.
 Release builds and non-Windows builds do not contain the code that reads it,
 and any other value fails nothing.
-The `test-windows` job of the release workflow uses it to drive the startup failure report (`src/startup_failure.rs`):
+The `music-player-windows-tests` action uses it to drive the startup failure report (`src/startup_failure.rs`):
 with no console and no stderr handle (a double-click start) the program shows a message box,
 otherwise it prints the same text on stderr (the `panic` step prints the standard panic message).
 

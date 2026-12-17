@@ -7,6 +7,8 @@
  ```
  */
 
+//region Engine
+
 export {
   enumerateMutants,
   type EnumerationResult,
@@ -37,6 +39,10 @@ export type {
   Replacement,
 } from './engine/types.ts';
 export { isEstreeNode, } from './engine/node-access.ts';
+
+//endregion Engine
+
+//region Container
 export {
   effectiveTimeoutMs,
   verdictOfTestRun,
@@ -58,6 +64,10 @@ export {
   RSYNC_EXCLUDES,
   rsyncSourceArgs,
 } from './container/worktree.ts';
+
+//endregion Container
+
+//region Host
 export {
   parseCliOptions,
   type CliOptions,
@@ -103,6 +113,15 @@ export {
   RUNTIME_IMAGE_BUILD_LIMITS,
   runtimeImageBuildArguments,
 } from './host/image.ts';
+/**
+ Staged runtime image build context, exported so built-artifact tests can check what it copies.
+
+ @internal
+ */
+export {
+  createRuntimeImageContext,
+  stageRuntimeImageContext,
+} from './host/image-context.ts';
 export {
   selectSources,
   selectTests,
@@ -145,3 +164,5 @@ export {
   SOURCE_MOUNT,
   WORK_MOUNT,
 } from './mounts.ts';
+
+//endregion Host

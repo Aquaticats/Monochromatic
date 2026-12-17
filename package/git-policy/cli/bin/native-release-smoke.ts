@@ -70,7 +70,7 @@ const ownerOnlyMode = 0o700;
  The folder this command keeps its own work in.
 
  A runner names its scratch folder in `RUNNER_TEMP`; a run on this machine keeps it under `${HOME}/temp/agent`, because
- the system temporary directory's backing device is unknowable (`AGENTS.md`, rule `XTD`).
+ the system temporary directory's backing device is unknowable (`AGENTS.md`, rule `ATH`).
  */
 const scratchParent = process.env
   .RUNNER_TEMP

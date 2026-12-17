@@ -30,10 +30,12 @@ import {
   ANSWER_POLL_INTERVAL_MS,
   CAP_DENOMINATOR,
   CAP_NUMERATOR,
+  CommandTimedOutError,
   MEMINFO_PATH,
   retryStartsUntil,
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
+  SessionDaemonStartError,
   START_RETRY_INTERVAL_MS,
 } from '../dist/final/node/index.mjs';
 import {
@@ -118,6 +120,20 @@ const START_SPACING_MS_ON_THE_CLOCK = CLAIM_DELAY_MS_ON_THE_CLOCK
 const STARTS_IN_THE_DEADLINE = Math.floor(
   (RETRY_START_TIMEOUT_MS - START_RETRY_INTERVAL_MS) / START_SPACING_MS_ON_THE_CLOCK,
 ) + 1;
+
+/**
+ Most starts a deadline this long can hold: one at once, then at most one each
+ retry interval while a whole interval of it is left.
+ */
+const MOST_STARTS_IN_RETRY_DEADLINE = Math.floor(
+  RETRY_START_TIMEOUT_MS / START_RETRY_INTERVAL_MS,
+) + 1;
+
+/**
+ How many starts the clock case refuses before the last one is held until the
+ deadline cuts it off.
+ */
+const REFUSALS_BEFORE_THE_CUT_OFF = 2;
 
 /**
  Derives the cap mvm must give the unit from this machine's own total memory and
@@ -543,6 +559,117 @@ await describe({
     },),
 
     it({
+      name: 'tells the last start that the attempts before it were refused, so a deadline cut-off keeps the loaded-name help',
+      fn: async () => {
+        /**
+         The clock the retry reads, in milliseconds since it began.
+         */
+        const clock = { nowMs: 0, };
+        /**
+         Whether each attempt was told the attempts before it were refused, in order.
+         */
+        const refusedBefore: boolean[] = [];
+        /**
+         What the last start threw when the deadline cut it off.
+         */
+        let caught: unknown;
+        try {
+          await retryStartsUntil({
+            deadlineMs: RETRY_START_TIMEOUT_MS,
+            players: {
+              answers() {
+                return Promise.resolve(false,);
+              },
+              now() {
+                return clock.nowMs;
+              },
+              start({ remainingMs, }, earlierStarts,) {
+                refusedBefore.push(earlierStarts.lastStartRefused,);
+                if (refusedBefore.length <= REFUSALS_BEFORE_THE_CUT_OFF) {
+                  clock.nowMs += CLAIM_DELAY_MS_ON_THE_CLOCK;
+                  return Promise.resolve({ state: 'already-loaded', } as const);
+                }
+                // The last start is held until the deadline cuts it off: the clock reaches the deadline and it times out.
+                clock.nowMs = RETRY_START_TIMEOUT_MS;
+                throw new SessionDaemonStartError({
+                  cause: new CommandTimedOutError({
+                    commandLine: 'systemd-run',
+                    deadlineMs: remainingMs,
+                  },),
+                  startCommandLine: 'systemd-run',
+                  unitStillLoaded: earlierStarts.lastStartRefused,
+                  virsh: {
+                    argv: ['virsh',],
+                    origin: 'path',
+                  },
+                },);
+              },
+              waitFor(milliseconds,) {
+                clock.nowMs += milliseconds;
+                return Promise.resolve();
+              },
+            },
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(refusedBefore[0],).toBe(false,);
+        expect(refusedBefore.slice(1,),).toEqual(
+          Array.from(
+            { length: REFUSALS_BEFORE_THE_CUT_OFF, },
+            function refused(_,) {
+              return true;
+            },
+          ),
+        );
+        expect(caught,).toBeInstanceOf(SessionDaemonStartError,);
+        expect((caught as SessionDaemonStartError).unitStillLoaded,).toBe(true,);
+        expect((caught as Error).message,).toContain('still loaded every time mvm tried to start it',);
+        expect((caught as Error).message,).toContain('Command did not finish within',);
+      },
+    },),
+
+    it({
+      name: 'keeps the loaded-name help beside the start timeout when the deadline cuts off a later start',
+      fn: async () => {
+        await using sandbox = await createSandbox({
+          domains: DOMAINS,
+          sessionDaemon: 'absent',
+        },);
+        // The first start is refused; the second waits past the deadline, which stops it.
+        await installFakeSystemdRun({
+          outcomes: [
+            'refused',
+            'held',
+          ],
+          sandbox,
+        },);
+        const result = await runCli({
+          args: ['list',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            [CLAIM_DELAY_ENV]: String(CLAIM_DELAY_MS_FOR_RETRIES,),
+            [START_TIMEOUT_ENV]: String(RETRY_START_TIMEOUT_MS,),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(1,);
+        const starts = await systemdRunCalls(sandbox,);
+        // One refusal, then the held start, and nothing accepted.
+        expect(starts,).toHaveLength(2,);
+        expect(
+          starts.every(function refused(call,) {
+            return !call.accepted;
+          },),
+        ).toBe(true,);
+        expect(result.stderr,).toContain('still loaded every time mvm tried to start it',);
+        expect(result.stderr,).toContain(`systemctl --user reset-failed ${SESSION_DAEMON_UNIT}.service`,);
+        expect(result.stderr,).toContain('Command did not finish within',);
+      },
+    },),
+
+    it({
       name: 'says the unit name stayed loaded and names the remedy when its deadline ends with every start refused',
       fn: async () => {
         await using sandbox = await createSandbox({
@@ -551,24 +678,12 @@ await describe({
         },);
         // Every attempt the built mvm makes inside the shortened deadline finds the name of a unit still loaded.
         await installFakeSystemdRun({
-          outcomes: [
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-            'refused',
-          ],
+          outcomes: Array.from(
+            { length: MOST_STARTS_IN_RETRY_DEADLINE, },
+            function refused(_,) {
+              return 'refused' as const;
+            },
+          ),
           sandbox,
         },);
         const result = await runCli({

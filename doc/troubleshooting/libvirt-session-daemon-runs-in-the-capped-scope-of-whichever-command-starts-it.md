@@ -132,7 +132,7 @@ the first `virsh` call puts `virtqemud`,
 and with it `virtlogd`,
 into the scope that call runs in.
 Agent commands here run in capped scopes
-(`AGENTS.md` rules `RXI` and `RXS`:
+(`AGENTS.md` rule `RXI`:
 "`systemd-run --user --scope` with `CPUQuota`,
 `MemoryMax`,
 `TasksMax`,

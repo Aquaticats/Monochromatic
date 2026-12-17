@@ -196,6 +196,8 @@ fn wire_library(
     app.on_select_index(move |index| {
         if let Some(window) = row_weak.upgrade() {
             mark_user_acted();
+            // Resume keyboard navigation from the clicked track without issuing a reveal.
+            write_screen().ring_track = Some(index);
             play_row(
                 row_host.as_ref(),
                 usize::try_from(index).unwrap_or(usize::MAX),

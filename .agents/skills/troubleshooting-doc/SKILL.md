@@ -1,7 +1,8 @@
 ---
 name: troubleshooting-doc
 description: >-
-  Load before writing any troubleshooting text. Use when investigating an external tool's behavior, bug,
+  Load when AppArmor or OpenSnitch denies a program or may have, and before writing any troubleshooting
+  text. Use when investigating an external tool's behavior, bug,
   quirk, capability gap, or fix difficulty; the moment you finish diagnosing one or land a workaround,
   including a local rule or config change such as an AppArmor local/ rule or a firewall allow, write its
   own doc/troubleshooting/<topic>.md, even when the user did not ask and a shared record also logs the
@@ -53,6 +54,31 @@ verify,
 and act on every claim.
 The canonical worked example is [doc/troubleshooting/resharp.md](../../../doc/troubleshooting/resharp.md);
 match its shape unless the topic genuinely lacks a section.
+
+## AppArmor and OpenSnitch denials
+
+AAW:
+For an AppArmor denial,
+widen the profile's `local/` file and reload the profile.
+Never move the work.
+Log the rule in the [AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
+
+AAQ:
+Before saying AppArmor denied nothing on this machine,
+read `/var/log/audit/audit.log`,
+where its denials go,
+never the kernel log.
+
+OSW:
+For an OpenSnitch deny,
+add an allow rule for the program its log names.
+Never move the work.
+Log the rule and its saved copy in [`doc/troubleshooting/`](../../../doc/troubleshooting/).
+
+OSQ:
+Before saying the firewall blocked nothing,
+check `/var/log/opensnitchd.log` for `Added new rule: deny`;
+a prompt nobody answers becomes one.
 
 ## File naming
 

@@ -59,7 +59,7 @@ jobs:
           // The Alpine guard: the runner architecture is the family; the toolchain (Alpine rustc) then the hashes follow.
           /^(music-player-alpine-[A-Za-z0-9]+)-rustc_/u,
           // The Gradle key has no toolchain date: the family is the runner, then a 64-digit hash.
-          /^(music-player-gradle-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
+          /^(music-player-gradle-v[12]-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
           // The MSYS2 package cache of the Windows GNU jobs: operating system, architecture and MSYS2 environment are
           // the family; the month is the superseded tail.
           /^(msys2-pkg-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9]{4}-[0-9]{2}$/u,

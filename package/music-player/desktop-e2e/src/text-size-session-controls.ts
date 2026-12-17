@@ -55,9 +55,9 @@ const EXIT_LOOK_PAUSE_MS = 200;
 const MOVE_SETTLE_MS = 250;
 
 /**
- How many Down presses lead from the first Settings row to the first stepper: the two template rows and the switch row.
+ From the first template, cross the remaining template and both switches to reach the collapsed Text size row.
  */
-const DOWNS_TO_FIRST_STEPPER = 3;
+const DOWNS_TO_TEXT_SIZE = 4;
 
 /**
  How many Down presses lead from the Pane titles stepper to the Folder names stepper: past the Group headings stepper.
@@ -181,7 +181,7 @@ export function tapAndSettle(key: string,): Action {
 export const MOVE_TO_FIRST_ROW: Action = tapAndSettle('home',);
 
 /**
- Moves the keyboard to the last row of the Settings list, the Reset text sizes row.
+ Moves the keyboard to the last row of the Settings list, the Licenses row.
  */
 export const MOVE_TO_LAST_ROW: Action = tapAndSettle('end',);
 
@@ -224,8 +224,10 @@ export async function openSettingsOnFirstStepper(session: Session,): Promise<voi
   await MOVE_TO_FIRST_ROW(session,);
   await repeatAction({
     action: MOVE_DOWN_ONE_ROW,
-    times: DOWNS_TO_FIRST_STEPPER,
+    times: DOWNS_TO_TEXT_SIZE,
   },)(session,);
+  await tapAndSettle('space',)(session,);
+  await MOVE_DOWN_ONE_ROW(session,);
 }
 
 /**

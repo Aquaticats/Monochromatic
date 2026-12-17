@@ -582,11 +582,13 @@ fn the_shutdown_snapshot_keeps_the_ui_fields_of_the_stored_session() {
         track_rows_template: Some("$mi(title)$".to_string()),
         playing_template: Some("$mi(track)$".to_string()),
         auto_play_on_select: false,
+        invert_theme: true,
         text_sizes: crate::text_size::TextSizes::default()
             .with(crate::text_size::TextElement::FolderName, 21),
         ..Session::default()
     };
     let snapshot = rig.controller.session_over(stored);
+    assert!(snapshot.invert_theme);
     assert_eq!(
         snapshot
             .text_sizes

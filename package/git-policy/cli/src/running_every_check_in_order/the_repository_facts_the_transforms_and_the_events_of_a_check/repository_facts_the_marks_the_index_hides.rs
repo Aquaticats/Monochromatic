@@ -2,18 +2,20 @@
 //!  The tracked entries an index mark hides a change behind:
 //!  the paths whose entry the index marks assume-unchanged or skip-worktree,
 //!  whose worktree file still stands there,
-//!  and whose bytes the entry's own object does not match.
+//!  and whose bytes or executable bit the entry's own object and mode do not match.
 //! Why:
 //!  `git status` does not compare the worktree copy of such an entry,
 //!  so the policy's one dirtiness reading reports a clean worktree,
-//!  and a form that writes that path leaves the person's bytes nowhere:
+//!  and a form that writes that path leaves the person's bytes or mode nowhere:
 //!  the run of 2026-11-15 put a same-length edit behind `--assume-unchanged`,
 //!  restored the modification time,
-//!  and a wrapped `git reset --hard` replaced it with no refusal.
-//!  So the bytes are what decides,
+//!  and a wrapped `git reset --hard` replaced it with no refusal,
+//!  and a forced checkout set an executable bit the index marks back to the index's mode.
+//!  So the bytes and the mode are what decide,
 //!  never a time:
 //!  the file is hashed the way Git hashes it when it fills the index,
 //!  which applies the repository's own filters and line-ending rules,
+//!  and the executable bit is compared while `core.filemode` records it,
 //!  and a file that is not there is nothing to lose.
 //!  A path the reading cannot compare is a failure and never a clean answer.
 //!
@@ -54,47 +56,28 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
     HiddenChanges,
     WorkNoStatusNames,
 };
+/// The comparison of one marked entry with the worktree file,
+///  the entry record,
+///  and whether the repository records file modes.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_marks_the_index_hides_worktree_file::{
+    MarkedEntry,
+    entry_holds_a_different_object,
+    hashed,
+    the_repository_records_file_modes,
+};
+/// How a failed listing and a path of raw bytes are put into words.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_marks_the_index_hides_worktree_file::{
+    failed,
+    text,
+};
 /// `OsString` is owned operating-system text of raw bytes (sibling `OsStr` is the borrowed one).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes.
 use std::path::Path;
 
-/// The mode `git ls-files --stage` prints for a symbolic link,
-/// whose entry's object holds the text of its target.
-const SYMLINK_MODE: &[u8] = b"120000";
-
 /// The mode it prints for a submodule,
 /// whose own worktree another question reads.
 const GITLINK_MODE: &[u8] = b"160000";
-
-/// One index entry of a marked path,
-///  as much of it as this reading uses.
-///  A `struct` is a record with named fields.
-/// Why:
-///   The comparison needs the entry's object and whether its path is a link,
-///  and the two marks decide which lists the answer fills.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type MarkedEntry = { path: Buffer; mode: Buffer; object: Buffer; assumeUnchanged: boolean; skipWorktree: boolean };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-struct MarkedEntry {
-    /// The path,
-    ///  from the top of the worktree.
-    path: Vec<u8>,
-    /// The mode the index records,
-    ///  which says whether the entry is a file,
-    ///  a link or a submodule.
-    mode: Vec<u8>,
-    /// The object the index holds for it,
-    ///  as hexadecimal text.
-    object: Vec<u8>,
-    /// Whether the index marks it assume-unchanged.
-    assume_unchanged: bool,
-    /// Whether the index marks it skip-worktree.
-    skip_worktree: bool,
-}
 
 /// What:
 ///  The argument list that lists the index entries and their marks.
@@ -257,6 +240,10 @@ pub(crate) fn index_work_no_status_names(
     for path in submodules {
         found.submodules.push(text(path.as_slice()));
     }
+    // What: whether Git reads a worktree file's executable bit in this repository.
+    // Why: with core.filemode false Git reads no mode difference and a forced form leaves the bit alone.
+    let records_file_modes: bool =
+        !entries.is_empty() && the_repository_records_file_modes(facts, top.as_path());
     // What: the entries whose bytes still have to be compared by Git.
     // Why: one query hashes many files at once, so the paths are collected and read in bounded starts below.
     let mut to_hash: Vec<MarkedEntry> = Vec::<MarkedEntry>::new();
@@ -266,8 +253,13 @@ pub(crate) fn index_work_no_status_names(
         if !wanted {
             continue;
         }
-        let changed: Option<bool> =
-            entry_holds_a_different_object(facts, top.as_path(), &entry, &mut to_hash)?;
+        let changed: Option<bool> = entry_holds_a_different_object(
+            facts,
+            top.as_path(),
+            &entry,
+            &mut to_hash,
+            records_file_modes,
+        )?;
         if changed == Some(true) {
             record(&mut found.hidden, &entry);
         }
@@ -315,144 +307,6 @@ fn chunks_of(pending: &[MarkedEntry]) -> Vec<&[MarkedEntry]> {
 }
 
 /// What:
-///  Whether the worktree holds something other than the entry's own object at this path,
-///  or nothing when the bytes have to be hashed by Git first.
-///  The pending list is lent so an entry whose bytes must be hashed is added to it.
-/// Why:
-///   A path with no file at all holds nothing the form could lose,
-///  which is what a sparse checkout's skip-worktree entries are;
-///  a link whose entry is a file (or the other way round) is a change of its own;
-///  and a regular file is compared by its hash,
-///  which is the only reading a restored time cannot fool.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function entryHoldsADifferentObject(facts, top, entry, pending): Promise<boolean | undefined>;
-/// ```
-fn entry_holds_a_different_object(
-    facts: &mut GitFacts,
-    top: &Path,
-    entry: &MarkedEntry,
-    pending: &mut Vec<MarkedEntry>,
-) -> Result<Option<bool>, String> {
-    let path: OsString = native_path(&entry.path);
-    let held: std::fs::Metadata = match std::fs::symlink_metadata(top.join(path.as_os_str())) {
-        Ok(metadata) => metadata,
-        // A path with no entry holds nothing the form could write over.
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => {
-            return Err(format!(
-                "monochromatic-git-policy-cli could not read the worktree entry `{}`: {error}",
-                text(entry.path.as_slice())
-            ));
-        }
-    };
-    if entry.mode == SYMLINK_MODE {
-        if !held.file_type().is_symlink() {
-            return Ok(Some(true));
-        }
-        let target: std::path::PathBuf = match std::fs::read_link(top.join(path.as_os_str())) {
-            Ok(target) => target,
-            Err(error) => {
-                return Err(format!(
-                    "monochromatic-git-policy-cli could not read the link `{}`: {error}",
-                    text(entry.path.as_slice())
-                ));
-            }
-        };
-        let stored: Vec<u8> = held_object(facts, top, entry.object.as_slice())?;
-        return Ok(Some(stored != target.into_os_string().as_encoded_bytes()));
-    }
-    if held.file_type().is_symlink() || held.is_dir() {
-        return Ok(Some(true));
-    }
-    pending.push(entry.clone());
-    return Ok(None);
-}
-
-/// What:
-///  The bytes of one object of the repository.
-///  `&[u8]` borrows the object's name,
-///  which the index printed as hexadecimal text.
-/// Why:
-///   A link's entry holds the text of its target as its object,
-///  and `git hash-object` follows a link instead of reading that text,
-///  so the object is read whole and compared with the link.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stored = git(['cat-file', 'blob', object]).stdout; // throws when Git answered with an error
-/// ```
-fn held_object(
-    facts: &mut GitFacts,
-    top: &Path,
-    object: &[u8],
-) -> Result<Vec<u8>, String> {
-    let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
-    arguments.push(OsString::from("-C"));
-    arguments.push(top.as_os_str().to_os_string());
-    for token in ["--no-optional-locks", "cat-file", "blob"] {
-        arguments.push(OsString::from(token));
-    }
-    arguments.push(OsString::from(text(object)));
-    let answer: crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput =
-        facts.query(arguments, "the object an entry the index marks holds")?;
-    if !answer.success {
-        return Err(failed(&answer, "the object an entry the index marks holds"));
-    }
-    return Ok(answer.stdout);
-}
-
-/// What:
-///  For each pending entry,
-///  whether the worktree's bytes hash to something other than its entry's object,
-///  in one query per bounded chunk.
-///  `&[MarkedEntry]` borrows the paths and the object each is compared against.
-/// Why:
-///   `git hash-object` reads a file the way Git fills the index,
-///  so a file a line-ending or filter rule leaves equal to its entry is not a change,
-///  and `-C <top>` makes each path mean what the index means by it whatever directory the command runs in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hashed(facts, top, chunk: MarkedEntry[]): Promise<boolean[]>; // throws
-/// ```
-fn hashed(
-    facts: &mut GitFacts,
-    top: &Path,
-    chunk: &[MarkedEntry],
-) -> Result<Vec<bool>, String> {
-    let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
-    arguments.push(OsString::from("-C"));
-    arguments.push(top.as_os_str().to_os_string());
-    for token in ["--no-optional-locks", "hash-object", "--"] {
-        arguments.push(OsString::from(token));
-    }
-    for entry in chunk {
-        arguments.push(native_path(entry.path.as_slice()));
-    }
-    let answer: crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput =
-        facts.query(arguments, "the objects the worktree holds")?;
-    if !answer.success {
-        return Err(failed(&answer, "the objects the worktree holds"));
-    }
-    // What: one line per object, so a name is read from the newline that ends it.
-    // Why: `git hash-object` prints one object name per line, and a line ending writes no byte of its own.
-    let mut lines = answer.stdout.split(|byte| return *byte == b'\n');
-    let mut compared: Vec<bool> = Vec::<bool>::with_capacity(chunk.len());
-    for entry in chunk {
-        let Some(line) = lines.next() else {
-            return Err(String::from(
-                "monochromatic-git-policy-cli read fewer objects than the worktree has entries whose index mark hides \
-                 a change, so it cannot tell what those entries hold",
-            ));
-        };
-        compared.push(line != entry.object.as_slice());
-    }
-    return Ok(compared);
-}
-
-/// What:
 ///  Add one changed entry to the list of the mark its form writes over.
 /// Why:
 ///   The refusal names the mark it found,
@@ -475,29 +329,6 @@ fn record(
 }
 
 /// What:
-///  The first line of a failed query's standard error.
-/// Why:
-///  A question Git never answered is never read as "nothing is hidden",
-///  and the message names what Git said.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function failed(answer: MetadataOutput, fact: string): string;
-/// ```
-pub(crate) fn failed(
-    answer: &crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput,
-    fact: &str,
-) -> String {
-    let detail: String = String::from_utf8_lossy(answer.stderr.as_slice())
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    return format!("Git could not read {fact}: {detail}");
-}
-
-/// What:
 ///  Whether a byte ends an entry's header and begins its path.
 /// Why:
 ///  `git ls-files --stage -v -z` prints four fields and a tab before every path,
@@ -509,43 +340,6 @@ pub(crate) fn failed(
 /// ```
 pub(crate) fn is_tab(byte: &u8) -> bool {
     return *byte == b'\t';
-}
-
-/// What:
-///  One repository path as the operating system takes it.
-/// Why:
-///   A path is bytes and not text,
-/// so a name that is not UTF-8 reaches Git and the file system unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const native = Buffer.from(path);
-/// ```
-pub(super) fn native_path(path: &[u8]) -> OsString {
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStringExt;
-        return OsString::from_vec(path.to_vec());
-    }
-    // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
-    #[cfg(not(unix))]
-    {
-        return OsString::from(String::from_utf8_lossy(path).into_owned());
-    }
-}
-
-/// What:
-///  One path as a rejection text names it.
-/// Why:
-///   Every text this crate prints is text,
-/// and a name that is not UTF-8 is shown with the replacement character.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const shown = path.toString('utf8');
-/// ```
-pub(crate) fn text(path: &[u8]) -> String {
-    return String::from_utf8_lossy(path).into_owned();
 }
 
 /// Reader controls stay out of the release executable.

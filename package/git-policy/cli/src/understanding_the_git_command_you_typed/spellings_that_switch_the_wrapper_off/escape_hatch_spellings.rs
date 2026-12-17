@@ -43,3 +43,6 @@ pub const NAME_DESCRIPTION_ESCAPE_HATCH: &str = "--no-enforce-name-description";
 
 /// Wrapper-only flag suppressing the worktree-place policy for one `worktree add` or `worktree move` invocation.
 pub(crate) const WORKTREE_PLACE_ESCAPE_HATCH: &str = "--no-enforce-worktree-place";
+
+/// Wrapper-only flag suppressing the forced-push policy for one `push` invocation.
+pub(crate) const FORCED_PUSH_ESCAPE_HATCH: &str = "--no-enforce-forced-push";

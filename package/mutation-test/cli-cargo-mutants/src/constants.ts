@@ -42,7 +42,7 @@ export const defaultUnitTasksMax = 256;
 
 /**
  Disk weight, as a systemd `IOWeight` value, of one campaign unit.
- The owner's rule (`CLAUDE.md`, rule RXS) is never above 10, and lower for disk-heavy work; a unit left without the
+ The owner's rule (`CLAUDE.md`, rule RXI) is never above 10, and lower for disk-heavy work; a unit left without the
  property gets systemd's default of 100. 10 is the value every other capped unit of the repository and every started
  campaign container (`lowestDiskWeight` in `src/container-limits.ts`) already uses, so the unit's own build, image and
  report writes weigh the same as the container's, which ignores the unit's value because it sits in its own scope.
@@ -51,7 +51,7 @@ export const unitIoWeight = 10;
 
 /**
  Highest `IOWeight` a unit this package starts may carry.
- The owner's rule (`CLAUDE.md`, rule RXS) is that a per-command cgroup never sets `IOWeight` above 10.
+ The owner's rule (`CLAUDE.md`, rule RXI) is that a per-command cgroup never sets `IOWeight` above 10.
  */
 export const maximumUnitIoWeight = 10;
 

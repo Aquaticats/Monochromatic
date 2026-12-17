@@ -172,6 +172,8 @@ const TRANSIENT_PHRASES: readonly string[] = [
   'stream was disconnected',
   'stream ended',
   'stream disconnected',
+  // Not in Pi's own list: a run of 2026-12-17 ended on it after 140 turns, with no attempt made again.
+  'malformed server-sent event',
   'ended without',
   'upstream request failed',
   'upstream_connect',

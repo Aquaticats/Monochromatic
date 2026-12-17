@@ -395,6 +395,13 @@ mod name_description;
 #[path = "binary_worktree_place_tests.rs"]
 mod worktree_place;
 
+/// The optional forced-push policy:
+///  every force spelling that targets `main` is refused with its opt-out,
+///  other refs and deletions pass,
+///  and an unforced push starts no extra Git.
+#[path = "binary_forced_push_tests.rs"]
+mod forced_push;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]

@@ -204,14 +204,14 @@ class LicensesWiringTest {
 
     /** The About group comes after the Playback group, and its row is a button labelled by its title. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theRowSitsInAnAboutGroupAfterPlayback() {
+    fun theRowSitsInAnAboutGroupAfterAppearance() {
         showHost()
         openSettings()
         composeTestRule.onNodeWithText("About").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         val aboutTop = composeTestRule.onNodeWithText("About").getUnclippedBoundsInRoot().top
-        val switchBottom = composeTestRule.onNode(isToggleable()).getUnclippedBoundsInRoot().bottom
-        assertTrue("About starts below the Playback row: $aboutTop and $switchBottom", aboutTop >= switchBottom)
+        val switchBottom = composeTestRule.onNode(isToggleable() and hasText("Invert theme")).getUnclippedBoundsInRoot().bottom
+        assertTrue("About starts below the Appearance row: $aboutTop and $switchBottom", aboutTop >= switchBottom)
         val rowTop = licensesRow().getUnclippedBoundsInRoot().top
         assertTrue("the row sits under its heading: $rowTop and $aboutTop", rowTop >= aboutTop)
     }
@@ -225,14 +225,14 @@ class LicensesWiringTest {
         assertEquals("one line each keeps the 72 dp row", 72f, bounds.bottom.value - bounds.top.value, 0.5f)
     }
 
-    /** Tab reaches the row from the switch row of Playback, and Enter on it opens the page. */
+    /** Tab reaches the row from the Appearance switch, and Enter on it opens the page. */
     @Test(timeout = CASE_LIMIT_MS)
     fun tabReachesTheRowAfterTheSwitchAndEnterOpensThePage() {
         showHost()
         openSettings()
         useKeyboard()
-        composeTestRule.onNode(isToggleable()).requestFocus()
-        composeTestRule.onNode(isToggleable()).performKeyInput { pressKey(Key.Tab) }
+        composeTestRule.onNode(isToggleable() and hasText("Invert theme")).requestFocus()
+        composeTestRule.onNode(isToggleable() and hasText("Invert theme")).performKeyInput { pressKey(Key.Tab) }
         composeTestRule.waitForIdle()
         licensesRow().assertIsFocused()
         licensesRow().performKeyInput { pressKey(Key.Enter) }
@@ -374,37 +374,43 @@ class LicensesWiringTest {
         assertEquals("the page is pure black", 0xFF000000.toInt(), image[4, 40 * PIXELS_PER_DP].toArgb())
     }
 
-    /** On the unfolded two-pane screen the row opens the same page and Back returns to the two panes. */
+    /** Licenses replaces the detail only. Both the list and the selected row remain available. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = INNER_PANEL)
-    fun onTheUnfoldedScreenBackReturnsToTheTwoPaneSettings() {
+    fun unfoldedLicensesSharesTheWindowWithTheSettingsList() {
         showHost()
         openSettings()
         openLicenses()
         waitForNotices()
-        composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).performClick()
+        licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        val row = licensesRow().getUnclippedBoundsInRoot()
+        val notices = composeTestRule.onNodeWithTag(LICENSES_LIST_TAG)
+        assertTrue(notices.getUnclippedBoundsInRoot().left >= row.right)
+        composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertDoesNotExist()
+        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Templates").assertExists()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        notices.assertDoesNotExist()
+        licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 
-    /** On the unfolded screen the system Back leaves the page for Settings, not for the player. */
+    /** Back closes the wide Settings view from either detail. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = INNER_PANEL)
-    fun onTheUnfoldedScreenTheSystemBackReturnsToSettings() {
+    fun systemBackClosesWideSettingsWithLicensesSelected() {
         showHost()
         openSettings()
         openLicenses()
         waitForNotices()
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Templates").assertExists()
+        composeTestRule.onNodeWithText("Templates").assertDoesNotExist()
+        composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).assertDoesNotExist()
     }
 
-    /** On the unfolded screen Escape leaves the page for Settings, as it closes the wide Settings page. */
+    /** The same rule applies when Escape comes from the focused notices list. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = INNER_PANEL)
-    fun onTheUnfoldedScreenEscapeReturnsToSettings() {
+    fun escapeClosesWideSettingsWithLicensesSelected() {
         showHost()
         openSettings()
         openLicenses()
@@ -413,7 +419,8 @@ class LicensesWiringTest {
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).requestFocus()
         composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).performKeyInput { pressKey(Key.Escape) }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Templates").assertExists()
+        composeTestRule.onNodeWithText("Templates").assertDoesNotExist()
+        composeTestRule.onNodeWithTag(LICENSES_LIST_TAG).assertDoesNotExist()
     }
 
     //endregion

@@ -36,6 +36,8 @@ import {
  `dist/final/node/output-ownership.mjs`.
  `src/built-image.ts` is a twelfth entry for the same reason: the unit test reads the refusal `:import` gives when no
  image stands in the cache folder from `dist/final/node/built-image.mjs`.
+ `src/dev-vm-image.ts` is a thirteenth entry for the same reason: the unit test reads the staged dotfile context and
+ its build arguments from `dist/final/node/dev-vm-image.mjs`.
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: [
@@ -51,6 +53,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/build-staging.ts',
     './src/output-ownership.ts',
     './src/built-image.ts',
+    './src/dev-vm-image.ts',
   ],
 },);
 

@@ -166,7 +166,10 @@ function modelTextForLinkupResponse(
   }
 
   return {
-    text: stringifyJsonForModel(options.value,),
+    text: stringifyForModel({
+      value: options.value,
+      indent: JSON_INDENT_SPACES,
+    },),
     tempFilename: TEMP_JSON_FILENAME,
     truncationLabel: JSON_TRUNCATION_LABEL,
   };
@@ -257,16 +260,10 @@ function searchResultsJsonlText(value: unknown,): ResultsArrayJsonlResponseText 
  ```
  */
 function resultsArrayJsonlText(value: unknown,): ResultsArrayJsonlResponseText {
-  if (!isRecord(value,))
-    return NOT_RESULTS_ARRAY_RESPONSE;
-
-  if (!hasExactOwnEnumerableKeys({
+  return envelopeJsonlText({
     value,
     expectedKeys: [RESULTS_RESPONSE_KEY,],
-  },))
-    return NOT_RESULTS_ARRAY_RESPONSE;
-
-  return resultsPropertyJsonlText(value,);
+  },);
 }
 
 /**
@@ -290,12 +287,43 @@ function resultsArrayJsonlText(value: unknown,): ResultsArrayJsonlResponseText {
  ```
  */
 function searchResultEnvelopeJsonlText(value: unknown,): ResultsArrayJsonlResponseText {
+  return envelopeJsonlText({
+    value,
+    expectedKeys: SEARCH_RESULT_ENVELOPE_KEYS,
+  },);
+}
+
+/**
+ Extract JSONL text from a response record matching an accepted exact-key envelope.
+ 
+ @param value - search response value
+ 
+ @param expectedKeys - exact own enumerable keys required by the envelope
+ 
+ @returns JSONL text when value matches the envelope and carries object result items
+ 
+ @mutates value - `JSON.stringify` may invoke hooks on accepted result records.
+ 
+ @example
+ ```ts
+ envelopeJsonlText({ value: { results: [{ title: 'Meow' }] }, expectedKeys: ['results'] });
+ ```
+ */
+function envelopeJsonlText(
+  {
+    value,
+    expectedKeys,
+  }: {
+    readonly value: unknown;
+    readonly expectedKeys: readonly string[];
+  },
+): ResultsArrayJsonlResponseText {
   if (!isRecord(value,))
     return NOT_RESULTS_ARRAY_RESPONSE;
 
   if (!hasExactOwnEnumerableKeys({
     value,
-    expectedKeys: SEARCH_RESULT_ENVELOPE_KEYS,
+    expectedKeys,
   },))
     return NOT_RESULTS_ARRAY_RESPONSE;
 
@@ -347,7 +375,7 @@ function resultsPropertyJsonlText(value: Readonly<Record<string, unknown>>,): Re
        @mutates result - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
        */
     function stringifyResult(result,) {
-      return stringifyJsonLineForModel(result,);
+      return stringifyForModel({ value: result, },);
     },
     )
     .join('\n',);
@@ -407,36 +435,29 @@ function hasMarkdownResponseProperty(value: object,): value is { readonly markdo
  
  @param value - value to serialize
  
- @returns pretty JSON text, or JSON null when value is undefined
+ @param indent - optional indentation width in spaces; compact when omitted
+ 
+ @returns JSON text, or JSON null when value serializes to undefined
  
  @mutates value - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
  */
-function stringifyJsonForModel(value: unknown,): string {
+function stringifyForModel(
+  {
+    value,
+    indent,
+  }: {
+    readonly value: unknown;
+    readonly indent?: number;
+  },
+): string {
   /**
    JSON string output.
    */
   const json = JSON.stringify(
     value,
     null,
-    JSON_INDENT_SPACES,
+    indent,
   );
-  return json ?? 'null';
-}
-
-/**
- JSON-stringify a single JSONL item for model-visible content.
- 
- @param value - object value to serialize
- 
- @returns compact JSON text for one JSONL line
- 
- @mutates value - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
- */
-function stringifyJsonLineForModel(value: Readonly<Record<string, unknown>>,): string {
-  /**
-   JSON line output.
-   */
-  const json = JSON.stringify(value,);
   return json ?? 'null';
 }
 

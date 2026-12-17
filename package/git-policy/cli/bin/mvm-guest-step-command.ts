@@ -122,8 +122,9 @@ export async function runStepCommand({
     program,
     [...argumentWords,],
     {
+      // The pipe's writing end stays open in this driver, so a stand-in reading its end exits when this driver dies.
       stdio: [
-        'ignore',
+        'pipe',
         output.fd,
         output.fd,
       ],
@@ -259,7 +260,12 @@ export async function runQuietStepCommand({
     program,
     [...argumentWords,],
     {
-      stdio: 'ignore',
+      // The pipe's writing end stays open in this driver, so a stand-in reading its end exits when this driver dies.
+      stdio: [
+        'pipe',
+        'ignore',
+        'ignore',
+      ],
       detached: true,
       // The home a run named, when it named one.
       env: theEnvironmentOfOneChild(await environmentAGuestDriversChildIsGiven()),

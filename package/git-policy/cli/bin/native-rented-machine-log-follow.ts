@@ -30,6 +30,10 @@ import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
 import { captureHostCommand, } from './mvm-guest-step-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import { tailLineOf, } from './native-rented-machine-command.ts';
+import {
+  CONTROL_NOT_RUN_MARK,
+  notRunControlLinesFromLinesOf,
+} from './native-rented-gate-summary.ts';
 
 /**
  How long the follower waits between two asks, in milliseconds.
@@ -248,6 +252,7 @@ export async function followGuestLog({
     log,
     backend,
   },),
+  summarizeNotRunControls = false,
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
@@ -255,6 +260,7 @@ export async function followGuestLog({
   readonly write: (text: string,) => void;
   readonly backend: GuestBackend;
   readonly readPage?: PageReader;
+  readonly summarizeNotRunControls?: boolean;
 },): Promise<number> {
   return await followed({
     chosen,
@@ -263,6 +269,8 @@ export async function followGuestLog({
     readPage,
     fromLine: 1,
     deadline: Date.now() + finishTimeoutMilliseconds,
+    summarizeNotRunControls,
+    notRunControlLines: [],
   },);
 }
 
@@ -297,6 +305,8 @@ async function followed({
   readPage,
   fromLine,
   deadline,
+  summarizeNotRunControls,
+  notRunControlLines,
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
@@ -304,6 +314,8 @@ async function followed({
   readonly readPage: PageReader;
   readonly fromLine: number;
   readonly deadline: number;
+  readonly summarizeNotRunControls: boolean;
+  readonly notRunControlLines: readonly string[];
 },): Promise<number> {
   if (Date.now() >= deadline) {
     throw new RentedMachineError(
@@ -322,9 +334,29 @@ async function followed({
     lines,
     ended,
   } = logPageOf({ chunk, },);
+  /**
+   Every control's marker line this run has printed so far, including this page's.
+   */
+  const collectedNotRunControlLines: readonly string[] = summarizeNotRunControls
+    ? [
+      ...notRunControlLines,
+      ...text.split('\n',)
+        .filter(function carriesNotRunMarker(line: string,): boolean {
+          return line.includes(CONTROL_NOT_RUN_MARK,);
+        },),
+    ]
+    : notRunControlLines;
   if (text.length > 0)
     write(text,);
   if (ended.found) {
+    if (summarizeNotRunControls) {
+      /**
+       The lines naming each control the run reported as not run, and their count.
+       */
+      const summary: readonly string[] = notRunControlLinesFromLinesOf({ lines: collectedNotRunControlLines, },);
+      if (summary.length > 0)
+        write(`${summary.join('\n',)}\n`,);
+    }
     /**
      The status the script named, which is the action's own exit status.
      */
@@ -339,5 +371,7 @@ async function followed({
     readPage,
     fromLine: fromLine + lines,
     deadline,
+    summarizeNotRunControls,
+    notRunControlLines: collectedNotRunControlLines,
   },);
 }

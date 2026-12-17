@@ -342,13 +342,11 @@ private data class SchemeSpec(
 // lightness only (B4): primary from 0.4883 to 0.4545 and on-surface-variant from 0.4844 to 0.4685, the smallest steps
 // that put every drawn state at AA at the baseline. The numbers are copied from the Rust tables.
 /**
- * Dark scheme table. D41, D118: the canvas is pure black under every accent (black is not a gray and, at lightness
- * 0, no chroma can show). The deck is a gray: the baseline reproduces the old literal `#0A0A0D` exactly, and every
- * other root gives it its own hue at the same tint.
+ * D41 keeps the canvas black. D118 lifts the dark deck by 0.05 in OKLCH lightness, keeping its tint.
  */
 private val DARK_SPEC: SchemeSpec = SchemeSpec(
     canvas = fixed(0x000000),
-    deck = neutral(lightness = 0.1463, chroma = 0.0064, hueOffset = 17.0),
+    deck = neutral(lightness = 0.1963, chroma = 0.0064, hueOffset = 17.0),
     currentRow = neutral(lightness = 0.1879, chroma = 0.0103, hueOffset = 7.9),
     surfaceHigh = neutral(lightness = 0.2408, chroma = 0.0115, hueOffset = 9.4),
     onSurface = neutral(lightness = 0.9244, chroma = 0.0149, hueOffset = 13.4),
