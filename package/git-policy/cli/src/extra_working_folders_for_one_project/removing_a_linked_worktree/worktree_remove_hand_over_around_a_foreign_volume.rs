@@ -183,7 +183,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             forget_begun(item.git_dir.as_path(), item.id().as_str());
             return Verdict::Done;
         }
-        RemoveOutcome::DestroyedInPlace => {
+        RemoveOutcome::DestroyedInPlace | RemoveOutcome::RemovedFileByFile => {
             // The files are gone and nothing waits here; the record that names which worktree a half-done removal of this id
             // was belongs to that removal, so it goes with the worktree.
             forget_begun(item.git_dir.as_path(), item.id().as_str());

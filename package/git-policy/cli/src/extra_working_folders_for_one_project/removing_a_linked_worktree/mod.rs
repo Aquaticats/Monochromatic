@@ -126,6 +126,9 @@
 //! - `worktree_removal_hidden_edits.rs`:
 //!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 //!   which keep the worktree a removal would otherwise take.
+//! - `worktree_removal_cut_off_add_gate.rs`:
+//!   whether a registered worktree is an add cut off before its index,
+//!   and the guard that keeps it when only part of that state holds.
 //! - `worktree_remove_hand_over_begun_record.rs`:
 //!   the record that says a removal of one worktree began,
 //!   so a command killed inside it is finished by the next one.
@@ -229,6 +232,9 @@
 //!   the snapshots ahead of an add cleared out of the registration,
 //!   the registration emptied through the descriptors the removal holds,
 //!   and the words for what still stands when it cannot go.
+//! - `worktree_removal_cut_off_add_folder.rs`:
+//!   the removal of the folder of a worktree whose add was cut off before its index,
+//!   file by file through the descriptors the removal holds.
 //! - `worktree_remove_around.rs`:
 //!   the half of a removal that goes around a volume it did not make:
 //!   the record a killed pass leaves,
@@ -258,6 +264,10 @@
 //!   and the words for what was left where a person finds it.
 //! - `worktree_remove_hand_over_managed_clone.rs`:
 //!   recheck a newly proven clone under its removal claim and refuse an ordinary deletion on failure.
+//! - `worktree_remove_hand_over_git_or_cut_off_add_removal.rs`:
+//!   the last step of a service removal:
+//!   the removal of a cut-off add's folder by this program,
+//!   or real Git's own removal with the force a cut-short earlier attempt needs.
 //!
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
@@ -346,6 +356,10 @@ pub mod worktree_removal_the_sentence_a_person_reads;
 /// which keep the worktree a removal would otherwise take.
 pub mod worktree_removal_hidden_edits;
 
+/// Whether a registered worktree is an add cut off before its index,
+/// and the guard that keeps it when only part of that state holds.
+pub mod worktree_removal_cut_off_add_gate;
+
 /// The one question a removal asks about the Git work its destroy would destroy,
 /// in the words a person reads,
 /// asked by every route at the moment it decides.
@@ -395,6 +409,11 @@ pub mod worktree_remove_request_and_last_look;
 #[cfg(target_os = "linux")]
 pub mod worktree_remove_clears_the_registration;
 
+/// The removal of the folder of a worktree whose add was cut off before its index,
+/// file by file through the descriptors the removal holds.
+#[cfg(target_os = "linux")]
+pub mod worktree_removal_cut_off_add_folder;
+
 /// How one attempt to remove a worktree ended,
 /// and what each ending needs of the caller.
 pub mod worktree_remove_outcome;
@@ -435,6 +454,8 @@ pub mod worktree_remove_hand_over_queue_and_wake;
 pub mod worktree_remove_hand_over_records_beside_the_registration;
 
 pub mod worktree_remove_hand_over_service_git_and_pool;
+
+pub mod worktree_remove_hand_over_git_or_cut_off_add_removal;
 
 pub mod worktree_remove_hand_over_service_removal;
 

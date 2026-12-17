@@ -2083,17 +2083,33 @@ commit it,
 or remove the mark.
 A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
 is an add that was cut off before its checkout:
-no marked entry can hide an edit there,
-so the removal is not refused and runs as real Git runs it,
+real Git compares every tracked file of its branch with that missing index and refuses,
+so the wrapper removes this exact folder itself,
+entry by entry,
+without `--force`,
+clears its registration the same way a destroy does,
 and the branch stays.
-One file of any kind in that folder keeps the worktree,
-and the refusal names that file.
-A worktree whose add is still at work is kept:
-the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
-and a live owner there leaves the worktree untouched.
+That removal happens only while the folder holds nothing but its plain `.git` file,
+no add is still at work on it,
+no merge,
+rebase,
+cherry-pick,
+revert,
+sequence or held index lock is recorded in its own Git directory,
+and no commit is named only by this worktree's records.
+Each guard keeps the folder:
+one file of any kind in that folder keeps it and the refusal names that file,
+a live add claim keeps it and names the process holding its ZFS clone slot or its ordinary add claim,
+and a recorded operation keeps it and names its marker.
+The landed sweep and the commit service's own removal take the same route,
+so a cut-off worktree whose branch landed or whose removal was handed over goes the same way,
+while the leftover-folder pass keeps any folder still registered or holding a `.git` pointer and never meets this shape.
 Both questions are asked again in the moment before anything is destroyed,
+and the cut-off folder's shape,
+add claims and recorded operation are asked again with them,
 because the proof of cleanliness starts Git and walks every tracked file,
-and a commit or an edit made in that window would otherwise go with the worktree.
+and a commit,
+an edit or a file written into that folder in that window would otherwise go with the worktree.
 A forced removal asks neither question:
 `--force` is Git's own instruction to delete what Git would keep,
 and a person who types it gets exactly what real Git does.

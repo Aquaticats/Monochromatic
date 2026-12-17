@@ -68,6 +68,13 @@ pub enum RemoveOutcome {
     /// because the command that prints a line for `Removed` promises a delete the commit service still has to make,
     /// and on this path there is none.
     RemovedAroundNothingLeft,
+    /// The worktree was a folder whose add was cut off before its index,
+    /// and this command removed its entries one by one and its root and its registration are gone.
+    ///
+    /// `Removed` cannot stand for this,
+    /// because no subvolume was destroyed and nothing waits for the commit service,
+    /// and `DestroyedInPlace` names a subvolume this folder is not.
+    RemovedFileByFile,
     /// The removal is refused and nothing was changed;
     /// the report is for standard error and says what stands in the way and how to clear it.
     Refused(String),
