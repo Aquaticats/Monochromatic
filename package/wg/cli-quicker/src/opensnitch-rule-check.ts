@@ -17,6 +17,7 @@ import {
   buildRuleSet,
 } from './opensnitch-rule-answer.ts';
 import {
+  abbreviateHome,
   type CheckOutcome,
   formatCheckOutcome,
 } from './opensnitch-rule-check-text.ts';
@@ -24,6 +25,14 @@ import {
   commandLineWords,
   resolveProgramSubject,
 } from './opensnitch-program-subject.ts';
+import {
+  buildConnectionQuestion,
+  type ConnectionSubjectFields,
+  connectionSubjectFields,
+  describeQuestion,
+  type QuestionOptions,
+} from './opensnitch-question.ts';
+import { readNetworkAliases, } from './opensnitch-network-aliases.ts';
 import { readRuleDirectory, } from './opensnitch-toolchain-rule-directory.ts';
 
 /**
@@ -116,6 +125,7 @@ async function evaluateTarget(
       readonly searchPath?: string;
       readonly cwd?: string;
       readonly homes: readonly string[];
+      readonly connectionFields: ConnectionSubjectFields;
     };
   },
 ): Promise<CheckOutcome> {
@@ -146,6 +156,7 @@ async function evaluateTarget(
   const answer = answerSubject({
     ruleSet: subjectInputs.ruleSet,
     subject: {
+      ...subjectInputs.connectionFields,
       processPath: resolution.processPath,
       commandLine: resolution.commandLine,
     },
@@ -184,6 +195,8 @@ async function evaluateTarget(
 
  @param cwd - Working directory relative paths resolve against.
 
+ @param question - Destination, protocol and account words the question names.
+
  @param write - Line sink, defaulting to standard output.
 
  @returns Each outcome and whether every target was allowed.
@@ -201,6 +214,7 @@ export async function checkOpenSnitchRules(
     home,
     searchPath,
     cwd,
+    question,
     write = writeStdoutLine,
   }: {
     readonly rulesDirectory: string;
@@ -209,6 +223,7 @@ export async function checkOpenSnitchRules(
     readonly home: string;
     readonly searchPath?: string;
     readonly cwd?: string;
+    readonly question?: QuestionOptions;
     readonly write?: (line: string,) => void;
   },
 ): Promise<RuleCheckResult> {
@@ -217,19 +232,37 @@ export async function checkOpenSnitchRules(
    */
   const homes = await homeSpellings({ home, },);
   /**
+   Connection the question asks about.
+   */
+  const connectionQuestion = buildConnectionQuestion(
+    question === undefined ? {} : { options: question, },
+  );
+  write(abbreviateHome({
+    text: describeQuestion({ question: connectionQuestion, },),
+    homes,
+  },),);
+  /**
    Rule files as the daemon stores them.
    */
   const entries = await readRuleDirectory({ rulesDirectory, },);
   /**
+   Alias table the daemon loaded at startup.
+   */
+  const networkAliases = await readNetworkAliases();
+  /**
    Enabled rules in the daemon's walk order.
    */
-  const ruleSet = buildRuleSet({ entries, },);
+  const ruleSet = buildRuleSet({
+    entries,
+    networkAliases,
+  },);
   /**
    Inputs shared by every target.
    */
   const subjectInputs = {
     ruleSet,
     homes,
+    connectionFields: connectionSubjectFields({ question: connectionQuestion, },),
     ...(searchPath === undefined ? {} : { searchPath, }),
     ...(cwd === undefined ? {} : { cwd, }),
   };

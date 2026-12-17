@@ -1,0 +1,18 @@
+{
+  "created": "2026-01-01T00:00:00Z",
+  "updated": "2026-01-01T00:00:00Z",
+  "name": "reject-first-match-target",
+  "description": "Made-up rule for tests: reject a path that an earlier precedence rule also matches.",
+  "action": "reject",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "data": "/opt/made-up/first-match/tool",
+    "list": [],
+    "sensitive": true
+  },
+  "enabled": true,
+  "precedence": false,
+  "nolog": false
+}

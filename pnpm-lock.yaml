@@ -3750,6 +3750,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.98.0
@@ -5716,6 +5719,9 @@ importers:
       '@monochromatic-dev/named-error-core':
         specifier: workspace:*
         version: link:../../named-error/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       ajv:
         specifier: 'catalog:'
         version: 8.20.0
