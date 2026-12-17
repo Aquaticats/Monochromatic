@@ -6,3 +6,4 @@ export { createConsoleSink, } from './console.ts';
 export { createLocalStorageSink, } from './local-storage.ts';
 export { createNoopSink, } from './noop.ts';
 export { createSessionStorageSink, } from './session-storage.ts';
+export { createStderrSink, } from './stderr.ts';
