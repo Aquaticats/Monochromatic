@@ -4,6 +4,8 @@
  @module figma-to-penpot-constants
  */
 
+import packageManifest from '../package.json' with { type: 'json' };
+
 import { SKIP, } from './read.ts';
 import type {
   PenpotShapeType,
@@ -38,6 +40,11 @@ export const DEFAULT_FEATURES: readonly string[] = [
  Penpot binfile schema version stamped onto every produced {@link PenpotFile}.
  */
 export const PENPOT_FILE_VERSION = 67;
+
+/**
+ Default manifest generator naming this package and the version its manifest declares.
+ */
+export const DEFAULT_GENERATED_BY: string = `figma-to-penpot/${packageManifest.version}`;
 
 /**
  All-zero UUID Penpot uses as the implicit root-frame id on every page.

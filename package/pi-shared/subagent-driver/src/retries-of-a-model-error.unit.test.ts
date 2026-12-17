@@ -444,7 +444,7 @@ await describe({
       fn: async () => {
         const prompt = continuationPromptOf({ problem: REQUEST_TIMED_OUT, },);
         expect(prompt,).toContain(REQUEST_TIMED_OUT,);
-        // The driver's own prompt text, `src/retries-of-a-model-error.ts:663`.
+        // The driver's own prompt text, `src/retries-of-a-model-error.ts:280`.
         expect(prompt,).toContain('Continue the task from where you left off',);
       },
     },),

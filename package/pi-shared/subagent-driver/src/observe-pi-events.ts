@@ -25,6 +25,7 @@ import {
   startAssistantAnswersOfARun,
 } from './a-runs-assistant-answers.ts';
 import type { ObservedPiRun, } from './observed-pi-run.ts';
+import { noteEventDetail, } from './noting-the-events-of-a-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
   assistantMessageOf,
@@ -36,18 +37,6 @@ import {
   textOf,
 } from './read-pi-fields.ts';
 import { startRunTallies, } from './run-tallies.ts';
-
-/**
- The events worth a feed line of their own detail: a compaction of the session, how it ended, Pi's own automatic retry and whether
- it ended in a reply or gave up, and the other waits a run makes a reader sit through.
- */
-const NOTED_EVENT_TYPES: ReadonlySet<string> = new Set([
-  'auto_retry_start',
-  'auto_retry_end',
-  'compaction_start',
-  'compaction_end',
-  'queue_update',
-],);
 
 /**
  What Pi reports of its own session, measured on the run's own clock rather than the epoch's.
@@ -364,15 +353,11 @@ export function startObservingPiRun({
      */
     const type = textOf(observation.event
       .type,);
-    if (NOTED_EVENT_TYPES.has(type,)) {
-      note({
-        kind: type,
-        detail: preview({
-          value: observation.event,
-          length: FEED_PREVIEW_CHARACTERS.eventDetail,
-        },),
-      },);
-    }
+    noteEventDetail({
+      note,
+      type,
+      event: observation.event,
+    },);
     eventHandlers.get(type,)?.(observation,);
   }
 

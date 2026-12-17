@@ -37,14 +37,15 @@ import {
 } from 'node:fs/promises';
 import {
   basename,
-  isAbsolute,
   join,
 } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { removeAnEntry, } from './an-entry-the-operating-system-refused-to-remove.ts';
 import {
-  type AnEntryThatStayed,
-  removeAnEntry,
-} from './an-entry-the-operating-system-refused-to-remove.ts';
+  keptScratchFolderOf,
+  type ScratchFolderOutcome,
+} from './outcomes-of-clearing-a-scratch-folder.ts';
+
 import { errorCodeOf, } from './error-code-of.ts';
 import { giveBackOwnerBitsOf, } from './giving-back-the-owner-bits-of-a-refused-folder.ts';
 import {
@@ -61,35 +62,25 @@ import {
 import { folderSomeProcessWorksIn, } from './finished-worktrees.ts';
 import { attemptsOfARun, } from './newest-finished-run-of-a-name.ts';
 import { processesAtTheirFolders, } from './processes-in-a-runs-folders.ts';
+import {
+  KEPT_FOLDER_NAME,
+  MISSING_PATH_CODE,
+  scratchFolderOfARun,
+} from './naming-the-scratch-folder-of-a-run.ts';
 
-//region The folder
+export { type ScratchFolderOutcome, } from './outcomes-of-clearing-a-scratch-folder.ts';
 
-/**
- The end of the name a run's scratch folder carries under the folder every run's scratch lives in: the brief of a run named `copy-route` names `${HOME}/temp/agent/copy-route-scratch`.
- */
-export const SCRATCH_FOLDER_NAME_END = '-scratch';
+export {
+  AGENT_SCRATCH_FOLDER_PARTS,
+  KEPT_FOLDER_NAME,
+  MISSING_PATH_CODE,
+  namedScratchFolderOfARun,
+  ScratchFolderNotNamedError,
+  SCRATCH_FOLDER_NAME_END,
+  scratchFolderOfARun,
+} from './naming-the-scratch-folder-of-a-run.ts';
 
-/**
- The subfolder that stays when the run ends: its report, the logs and the measurements a reader of the report needs.
- */
-export const KEPT_FOLDER_NAME = 'keep';
-
-/**
- The parts of the folder every run's scratch lives in below the home directory, which rule `ATH` names as `${HOME}/temp/agent`.
-
- The caller joins them to the home directory it gives its run, so no path here is a username's: a test hands over a home of its own
- and no run reads the home of the account it runs under.
- */
-export const AGENT_SCRATCH_FOLDER_PARTS: readonly string[] = [
-  'temp',
-  'agent',
-];
-
-/**
- The code the operating system gives a path that is not there, which both halves of a run's scratch folder read: one to clear a folder
- that is gone, and the making beside it to make one that is not there yet.
- */
-export const MISSING_PATH_CODE = 'ENOENT';
+//region Clearing it
 
 /**
  What a folder that keeps no `keep/` answers about a report: a folder with no kept folder holds no report to read, so nothing is
@@ -99,238 +90,6 @@ const NO_FILES_KEPT: FilesTheReportNames = {
   kept: 0,
   sentences: [],
 };
-
-/**
- Names the scratch folder one run's agent writes in, or says why no folder may be named.
-
- A name holding a path separator would put the folder outside the folder every run's scratch lives in, and a root that is not
- absolute names no place at all, so both are refused before any folder is read or deleted: an empty variable widens what gets
- deleted (`AGENTS.md` rule `RLW`).
-
- @param agentScratchFolder - the folder every run's scratch lives in, which is absolute
-
- @param runName - the run's name, which the folder's name starts with
-
- @returns the folder, or the refusal in words for a reader
-
- @example
- ```ts
- const named = scratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
- ```
- */
-export function scratchFolderOfARun({
-  agentScratchFolder,
-  runName,
-}: {
-  readonly agentScratchFolder: string;
-  readonly runName: string;
-},): { readonly folder: string } | { readonly refusal: string } {
-  if (!isAbsolute(agentScratchFolder,)) {
-    return {
-      refusal: `the folder every run's scratch lives in is not an absolute path, so no folder of a run may be named from it (${(agentScratchFolder === '') ? 'it is empty' : agentScratchFolder})`,
-    };
-  }
-  if (runName === '') {
-    return { refusal: 'the run has no name, so no scratch folder of its own may be named', };
-  }
-  if (runName.includes('/',) || runName.includes('\\',)) {
-    return { refusal: `the run's name ${runName} holds a path separator, so it would name a folder outside ${agentScratchFolder}`, };
-  }
-  return { folder: join(
-    agentScratchFolder,
-    `${runName}${SCRATCH_FOLDER_NAME_END}`,
-  ), };
-}
-
-/**
- A start that may not name a scratch folder for its run, which is a start that makes nothing.
- */
-export class ScratchFolderNotNamedError extends Error {
-  /**
-   The name printed with the message.
-   */
-  override readonly name = 'ScratchFolderNotNamedError';
-
-  /**
-   What stopped the folder from being named, in the words a coordinator acts on.
-   */
-  readonly refusal: string;
-
-  /**
-   Builds the failure.
-
-   @param refusal - what `scratchFolderOfARun` answered instead of a folder
-
-   @example
-   ```ts
-   throw new ScratchFolderNotNamedError({ refusal: 'the run has no name, so no scratch folder of its own may be named', },);
-   ```
-   */
-  constructor({ refusal, }: { readonly refusal: string },) {
-    super(refusal,);
-    this.refusal = refusal;
-  }
-}
-
-/**
- Names the scratch folder one run's agent writes in, for a caller that cannot go on without it.
-
- The refusals are `scratchFolderOfARun`'s own, so a start that asks this after its checks passed answers the same sentence it would
- have refused the start with.
-
- @param agentScratchFolder - the folder every run's scratch lives in, which is absolute
-
- @param runName - the run's name, which the folder's name starts with
-
- @returns the folder
-
- @throws ScratchFolderNotNamedError when no folder may be named: a home that is not absolute, an empty name, or a name holding a
- path separator
-
- @example
- ```ts
- const folder = namedScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
- ```
- */
-export function namedScratchFolderOfARun({
-  agentScratchFolder,
-  runName,
-}: {
-  readonly agentScratchFolder: string;
-  readonly runName: string;
-},): string {
-  /**
-   The folder this run's agent writes in, or why none may be named.
-   */
-  const named = scratchFolderOfARun({
-    agentScratchFolder,
-    runName,
-  },);
-  if (!('folder' in named)) {
-    throw new ScratchFolderNotNamedError({ refusal: named.refusal, },);
-  }
-  return named.folder;
-}
-
-//endregion The folder
-
-//region Clearing it
-
-/**
- What became of one run's scratch folder, as the line the launcher prints about it.
-
- Every answer the launcher acts on is one of these rather than an error: a run whose folder cannot be cleared still ended the way
- its unit ended, and a coordinator reading the launcher's output is told what happened and why.
- */
-export type ScratchFolderOutcome =
-  | {
-    /**
-     Everything beside `keep/` was removed.
-     */
-    readonly action: 'cleared';
-
-    /**
-     How many entries beside the folder's own name went.
-     */
-    readonly removed: number;
-
-    /**
-     The line that says what was removed.
-     */
-    readonly line: string;
-  }
-    | {
-    /**
-     Some entries went and the operating system refused the rest, so the folder holds what could not be removed.
-     */
-      readonly action: 'partly-cleared';
-
-    /**
-     How many entries beside the folder's own name went.
-     */
-      readonly removed: number;
-
-    /**
-     Every entry that stayed, with what was tried of it and the operating system's own answers.
-     */
-      readonly stayed: readonly AnEntryThatStayed[];
-
-    /**
-     Which entries stayed, in words a coordinator acts on.
-     */
-      readonly reason: string;
-
-    /**
-     The line that says what went and what stayed.
-     */
-      readonly line: string;
-    }
-    | {
-    /**
-     Nothing was removed, and the folder stays as it is.
-     */
-      readonly action: 'kept';
-
-    /**
-     Why the folder stays, in words a coordinator acts on.
-     */
-      readonly reason: string;
-
-    /**
-     The line that says why, naming the folder.
-     */
-      readonly line: string;
-    }
-    | {
-    /**
-     The run left no scratch folder, which is no failure: a run whose brief names one that it never wrote in leaves nothing.
-     */
-      readonly action: 'nothing-there';
-
-    /**
-     The line that says so, naming the folder that was looked for.
-     */
-      readonly line: string;
-    }
-    | {
-    /**
-     Nothing was read and nothing was deleted, because no folder could be named from what the caller gave.
-     */
-      readonly action: 'refused';
-
-    /**
-     The line that says why, and that nothing was deleted.
-     */
-      readonly line: string;
-    };
-
-/**
- The line and reason of a folder that stays as it is.
-
- @param folder - the run's scratch folder
-
- @param reason - why it stays
-
- @returns the answer the caller prints
-
- @example
- ```ts
- const answer = keptScratchFolderOf({ folder: '/home/a/temp/agent/copy-route-scratch', reason: 'a process still works in it', },);
- ```
- */
-function keptScratchFolderOf({
-  folder,
-  reason,
-}: {
-  readonly folder: string;
-  readonly reason: string;
-},): ScratchFolderOutcome {
-  return {
-    action: 'kept',
-    reason,
-    line: `the scratch folder ${folder} is kept: ${reason}`,
-  };
-}
 
 /**
  Removes one run's scratch folder, all but its `keep/` subfolder.

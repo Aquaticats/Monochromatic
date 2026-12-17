@@ -4635,6 +4635,12 @@ number of rows,
 neighboring controls and the cut in a long folder name stay fixed.
 This replaces the requirement that every label keep its position.
 
+The owner approved animating the local shift and confirmed the result in the installed desktop player.
+"Nice, the animation works."
+The check fades while its label slides over 150 ms.
+A new selection during the slide continues from the current position.
+The selected state changes immediately.
+
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.

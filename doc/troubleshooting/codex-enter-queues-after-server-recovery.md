@@ -16,38 +16,45 @@ The terminal's internal state at the time of the original keypresses was not rec
 
 ## Prevention and the installed warning
 
-For work that needs continuous steering, start `codex --no-daemon`.
+For work that needs continuous steering,
+start `codex --no-daemon`.
 This runs the server inside the terminal client.
 Keep the terminal open for that work.
 Use the shared server when you need work to continue after disconnecting.
 
-The owner chose to keep automatic updates and requested
-“make my shell warn whenever I start codex w/o --no-daemon”.
+The owner kept automatic updates and asked “make my shell warn whenever I start codex w/o --no-daemon”.
 Codex installed the warning in the interactive section of `~/.bashrc`
 and in `~/.config/fish/conf.d/codex-daemon-warning.fish`.
 OdyTTY's Bash integration reads `~/.bashrc`.
 Open a fresh shell to load the change.
 
-> ⚠ Codex started without --no-daemon. A shared server restart can leave follow-ups queued.
+> ⚠ Codex started without --no-daemon.
+> A shared server restart can leave follow-ups queued.
 
 The functions check for a standalone `--no-daemon` before `--`.
 They write the warning to standard error and forward the original arguments to `command codex`.
 They do not add a flag or pause for confirmation.
 The reminder also appears for informational invocations without the flag.
-Noninteractive shells, an explicit executable path and `command codex` bypass the reminder.
+Noninteractive shells,
+an explicit executable path and `command codex` bypass the reminder.
 
 ## Recover unsent text
 
 Leave the original terminal open.
-If the current turn can finish, let it finish.
+If the current turn can finish,
+let it finish.
 The oldest draft started the next turn in the test.
-When the new turn is running, use Shift+Left to retrieve the newest remaining draft and Enter to steer it.
-The recovered test conversation received both messages once, in order.
+When the new turn is running,
+use Shift+Left to retrieve the newest remaining draft and Enter to steer it.
+The recovered test conversation received both messages once,
+in order.
 
-If stopping the turn is acceptable, the following also worked in the stuck test terminal.
+If stopping the turn is acceptable,
+the following also worked in the stuck test terminal.
 
 1.  Save a copy of any irreplaceable text.
-    With an empty composer, press Left to open the agent command center.
+    With an empty composer,
+    press Left to open the agent command center.
 2.  Select the affected task and verify it shows `Working`.
     Press `x` to interrupt that task.
     An interrupted operation may be incomplete.
@@ -71,7 +78,8 @@ submit: default_bindings![plain(KeyCode::Enter)],
 queue: default_bindings![plain(KeyCode::Tab)],
 ```
 
-After recovery, a late idle status can retire the local view of a running turn restored from history.
+After recovery,
+a late idle status can retire the local view of a running turn restored from history.
 See [`codex-rs/tui/src/chatwidget/protocol.rs:124`][idle]
 and [`codex-rs/tui/src/app/thread_event_buffer.rs:54`][cache].
 
@@ -142,8 +150,12 @@ codex --version
 codex --no-daemon --version
 ```
 
-In disposable homes, Bash, Bash with the OdyTTY startup file and Fish each passed 12 argument cases.
-An argument recorder received empty, quoted, multiline and option-like arguments unchanged and returned status `37`.
+In disposable homes,
+Bash,
+Bash with the OdyTTY startup file and Fish each passed 12 argument cases.
+An argument recorder received empty,
+quoted,
+multiline and option-like arguments unchanged and returned status `37`.
 `codex --yolo` warned.
 `codex --yolo --no-daemon` stayed quiet.
 A prompt mentioning the flag and the literal argument after `--` still warned.
@@ -155,14 +167,18 @@ Codex exercised the installed terminal client in pseudoterminals with disposable
 a local Responses endpoint and synthetic text.
 The endpoint received the test prompts locally.
 
-- In Fish and OdyTTY's Bash profile, the warning appeared once before the shared launch and never with `--no-daemon`.
+- In Fish and OdyTTY's Bash profile,
+  the warning appeared once before the shared launch and never with `--no-daemon`.
   Enter reached the running turn in each case.
 - Replacing a separate server from `0.177.4` to `0.178.0` during a `--no-daemon` turn left that turn active.
   The follow-up reached the same turn.
-- For the shared case, keep the response stream open, replace the disposable managed server on the same Unix socket
+- For the shared case,
+  keep the response stream open,
+  replace the disposable managed server on the same Unix socket
   and confirm `daemon_recovery` in the saved conversation.
   With normal event delivery both subsequent Enters sent `turn/steer` with the recovered turn's ID.
-- For the failure case, after history replay deliver a `thread/status/changed` notification with
+- For the failure case,
+  after history replay deliver a `thread/status/changed` notification with
   `status.type` set to `idle` for the test thread while its server turn is still active.
   The elapsed timer disappeared.
   The first Enter reached that turn through `turn/start`.
@@ -193,7 +209,8 @@ The search for `"steer" "recovery" "idle"` returned no corresponding pull reques
 - The report was closed because the reported sequence could not be reproduced.
   The response asks for the version and input sequence.
 - The shell warning and isolated launch were tested locally.
-  The warning is advisory. The isolated launch avoids the shared server restart.
+  The warning is advisory.
+  The isolated launch avoids the shared server restart.
   No upstream patch was installed or proposed for submission.
 
 ### Local comment draft

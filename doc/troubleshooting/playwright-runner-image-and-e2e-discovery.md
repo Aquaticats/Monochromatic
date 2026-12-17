@@ -159,6 +159,29 @@ all four from `package/dom/core`;
 `mise run test:e2e -- package/dom/core` passes all of them;
 and removing the `testDir` line reproduces the `paper2vn.e2e.test.ts` import failure this section records.
 
+### Browser discovery and shared active-package policy
+
+The root browser config previously carried a hand-written package selector list
+that included `module/es/src/**/*.browser.test.ts`,
+a package that has since moved
+to `package-paused/module/es` and now matched no files.
+Both root configs now read
+`playwright/active-package-discovery.ts`:
+
+- both use `testDir: './package'`,
+  the workspace's `package/*/*` active tree;
+- both set `testIgnore` to `package-paused/**` and `package-deprecated/**`;
+- browser discovery is `**/*.browser.test.ts` and E2E discovery is
+  `**/*.e2e.test.ts`,
+  with no per-package selector list to drift or match zero files;
+- paused Playwright suites are not retained as an opt-in path:
+  those packages stay
+  outside the workspace,
+  so their imports do not resolve in the test image.
+
+`package/monorepo-task/core-exec/src/playwright-discovery.unit.test.ts` checks the
+exact active suite files and fails when a configured selector matches zero files.
+
 ## Upstream filing decision
 
 Nothing is filed upstream.

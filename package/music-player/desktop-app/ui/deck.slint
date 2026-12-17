@@ -70,10 +70,9 @@ component ModeSegment inherits Rectangle {
     property <length> check-size: 18px;
     // Center only what is drawn, keeping the check next to even a short folder name in a wide cell.
     property <length> shown-width: min(root.label-width, root.width - 2 * root.content-pad - root.check-slot);
-    property <length> visible-check: root.selected ? root.check-slot : 0px;
-    property <length> content-width: root.visible-check + root.label-drawn + root.ellipsis-width + root.tail-width;
-    // Left edge of the content, centered in the segment on a whole pixel.
-    property <length> content-x: max(0px, round((root.width - root.content-width) / 2 / 1px) * 1px);
+    // Animate only the selection. Resizing and switching folders still place the text immediately.
+    property <float> check-progress: root.selected ? 1 : 0;
+    animate check-progress { duration: 150ms; easing: ease-in-out; }
 
     // Outline, selected fill and hover tint. The tint is part of the fill because a segment's corners differ,
     // and StateLayer takes one radius. The half-pixel inset keeps the 1px stroke crisp inside the segment bounds.
@@ -135,9 +134,10 @@ component ModeSegment inherits Rectangle {
         Close {}
     }
 
-    // Remove the old check at once so the newly centered text never overlaps a fading glyph.
-    if root.selected : check-mark := Path {
-        x: root.content-x;
+    // Move the check alongside the text, keeping it inside the segment throughout the fade.
+    if root.check-progress > 0 : check-mark := Path {
+        opacity: root.check-progress;
+        x: max(0px, root.text-x - root.check-slot);
         y: (root.height - root.check-size) / 2;
         width: root.check-size;
         height: root.check-size;
@@ -155,8 +155,9 @@ component ModeSegment inherits Rectangle {
     property <length> label-room: max(0px, root.shown-width - root.tail-width - root.ellipsis-width);
     // Width the label text takes: its own width, or the room when it is cut.
     property <length> label-drawn: min(ceil(label-text.preferred-width / 1px) * 1px, root.label-room);
-    // Only the selected label follows a check.
-    property <length> text-x: root.content-x + root.visible-check;
+    // The entire name slides as one piece, from centered text to centered check plus text.
+    property <length> text-width: root.label-drawn + root.ellipsis-width + root.tail-width;
+    property <length> text-x: round((root.width - root.text-width + root.check-progress * root.check-slot) / 2 / 1px) * 1px;
 
     // Visible label, placed after the check slot this segment shows. Long text elides at the end.
     label-text := Text {

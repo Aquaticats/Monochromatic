@@ -106,8 +106,50 @@ fn state_parses_and_serializes() {
     let reparsed = parse_jsonc_edit(&text).expect("canonical output reparses");
     assert_eq!(reparsed, state);
     // A state built from an already-parsed value serializes identically.
-    let wrapped = jsonc_state_from_value(state.root.clone());
+    let wrapped = jsonc_state_from_value(state.root.clone()).expect("container root accepted");
     assert_eq!(jsonc_stringify(&wrapped), text);
+}
+
+/// Check that the value-based constructor refuses a scalar root.
+///  Accepting one would emit text the parser rejects, breaking the state invariant.
+#[test]
+fn state_from_scalar_root_is_refused() {
+    // What: A scalar value with no comment, which is not an allowed document root.
+    // Why: It is the shape a caller can build from constructors or parse directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scalar = { kind: 'null', comment: undefined };
+    // ```
+    let scalar = JsoncValue {
+        kind: JsoncKind::Null,
+        comment: None,
+    };
+    // What: `.expect_err(...)` asserts the constructor returns the failure variant.
+    // Why: A scalar root must not become a state at either public entry point.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const error = buildState(scalar) throws; assert(error.message.includes('root'));
+    // ```
+    let error = jsonc_state_from_value(scalar).expect_err("a scalar root must be refused");
+    assert!(
+        format!("{error}").contains("root"),
+        "refusal did not name the root: {error}"
+    );
+
+    // What: A record root is an allowed document container.
+    // Why: The refusal is about shape, not about rejecting the constructor altogether.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = buildState({ kind: 'record', entries: [] }); // succeeds
+    // ```
+    let container = JsoncValue::record(Vec::new());
+    assert!(
+        jsonc_state_from_value(container).is_ok(),
+        "a container root must be accepted"
+    );
 }
 
 /// Check reads at the root,
