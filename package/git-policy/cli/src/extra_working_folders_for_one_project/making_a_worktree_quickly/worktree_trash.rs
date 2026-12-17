@@ -286,13 +286,8 @@ pub(crate) fn prune_snapshot_beside_destination(
     } else {
         None
     };
-    let mut worktree_folder_paths: Vec<PathBuf> = Vec::new();
-    for folder in worktree_folders(source.nested.as_slice(), destination, source.root.as_path()) {
-        let Ok(relative) = folder.strip_prefix(source.root.as_path()) else {
-            continue;
-        };
-        worktree_folder_paths.push(relative.to_path_buf());
-    }
+    let worktree_folder_paths: Vec<PathBuf> = Vec::new();
+    let _ = (destination, source.nested.as_slice());
     let mut aside: Aside = Aside {
         root,
         stage: stage.to_path_buf(),
