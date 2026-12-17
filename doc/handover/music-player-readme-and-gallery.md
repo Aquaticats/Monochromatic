@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T00:52:17-05:00)
+## Current player work (2026-12-17T00:59:03-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
@@ -34,6 +34,9 @@ The new window test failed with a scroll offset of 0 instead of 720.
 Codex changed pointer focus and the hidden keyboard target.
 The fixed player selected song 12 at offset 720 and the repeated click paused it at that offset.
 The keyboard controls and the regression passed in the 173 selected window tests.
+The review also found that returning to the player window after scrolling could reveal the old keyboard target.
+The window test reproduced the jump before the activation guard and passed after it.
+The release candidate passed 197 selected desktop tests and lint.
 Repeat the interaction on the published binary.
 
 ### Check the clock width and visual review process
@@ -58,13 +61,15 @@ The owner chose "Publish 0.1.16 after the checks pass".
 Run 49981931999 passed before the wheel and clock changes.
 The deck,
 animation and icon changes passed local checks.
-Run 49986226529 predates the lint fix moving the clock code to its own module.
-Verify the release branch rehearsal of the split module before publishing.
+Codex cancelled the superseded runs 49986226529 and 49987235659.
+Run 49987990987 on `chore/music-player-release-0-1-16` includes both focus paths and the Inter clocks.
 The next checks are the combined rehearsal files,
 the production run on `main`,
 the public downloads,
 provenance and the installed Linux launcher.
-Keep issue 6942 open until a user has used the published correction.
+Issue 6942 was closed again citing truncation on `main`.
+Codex reopened it and marked it `blockedBy:production-use`.
+Keep it open until a user has used the published correction.
 
 ### Verify Android recovery and cache writes
 
