@@ -47,11 +47,11 @@ fn about(
     changed: &[&str],
     typed: &str,
 ) -> Question {
-    let changed: Vec<(String, Vec<String>)> = changed
+    let with_rules: Vec<(String, Vec<String>)> = changed
         .iter()
         .map(|line| return (String::from(*line), vec![String::from("rule")]))
         .collect();
-    return question_about(vec![String::from("be careful")], changed, typed);
+    return question_about(vec![String::from("be careful")], with_rules, typed);
 }
 
 /// What:

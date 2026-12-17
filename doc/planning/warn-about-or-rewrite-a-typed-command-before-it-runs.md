@@ -130,7 +130,8 @@ these count.
   "Both lines,
   both arrows and a letter for each line."
   The letters became numbers:
-  "0 stands for original." and "Lets just do numbers.
+  "0 stands for original."
+  and "Lets just do numbers.
   No letters."
 - When:
   "Only where the rule says so (Recommended)",

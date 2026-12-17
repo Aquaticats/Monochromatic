@@ -633,9 +633,9 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         .collect();
     let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
     let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
-    let floor: usize = floor.unwrap_or(0);
+    let new_from: usize = floor.unwrap_or(0);
     if !result.hold {
-        messages.extend(typed_line_message(&line, &result.line, floor));
+        messages.extend(typed_line_message(&line, &result.line, new_from));
     }
     for warning in result.warnings {
         messages.extend(warning.text);
@@ -647,7 +647,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
     }
     if typed.ask {
-        match ask_about(&line, &result.offers, &messages, floor, typed.rows_below) {
+        match ask_about(&line, &result.offers, &messages, new_from, typed.rows_below) {
             Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }

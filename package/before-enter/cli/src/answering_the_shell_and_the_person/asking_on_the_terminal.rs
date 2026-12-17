@@ -355,8 +355,8 @@ pub fn ask(
                     .choices
                     .iter()
                     .position(|choice| return choice.number == Some(key));
-                if let Some(place) = place {
-                    return Ok(Decision::Run(place));
+                if let Some(found) = place {
+                    return Ok(Decision::Run(found));
                 }
             }
             // Several keys at once are a paste and no answer,
@@ -419,13 +419,13 @@ fn make_room(
     terminal: &mut Terminal,
     rows: usize,
 ) -> Result<(), String> {
-    let rows: usize = rows + terminal.rows_below;
-    let room: String = "\x1bD".repeat(rows);
+    let needed: usize = rows + terminal.rows_below;
+    let room: String = "\x1bD".repeat(needed);
     // `?25l` hides the cursor,
     // which would seem to wait in the typed line.
     // `?7l` cuts long rows at the edge,
     // so that each row stays a single one.
-    return write_to(terminal, &format!("{room}\x1b[{rows}A\x1b[?25l\x1b[?7l"));
+    return write_to(terminal, &format!("{room}\x1b[{needed}A\x1b[?25l\x1b[?7l"));
 }
 
 /// What:

@@ -172,8 +172,8 @@ fn choice_rows(
     } else {
         first_row.min(lines.len() - 1)
     };
-    let shown: &[&str] = &lines[skipped..];
-    let shown: &[&str] = &shown[..shown.len().min(limit)];
+    let last: usize = lines.len().min(skipped + limit);
+    let shown: &[&str] = &lines[skipped..last];
     let number: String = choice.number.map_or(String::from(" "), String::from);
     let mut note: String = choice.note.clone();
     if shown.len() < lines.len() {
@@ -192,8 +192,8 @@ fn choice_rows(
             (0, false) => format!("  {number}  "),
             _ => String::from("     "),
         };
-        let text: String = format!("{front}{}", visible(line));
-        let text: String = if is_marked { bold(&text) } else { text };
+        let plain: String = format!("{front}{}", visible(line));
+        let text: String = if is_marked { bold(&plain) } else { plain };
         let behind: String = if place == 0 {
             format!("   {}", dim(&visible(&note)))
         } else {

@@ -62,12 +62,12 @@ pub fn answer_text(
         }
     }
     // A hook runs the line as typed when it finds any other word here.
-    let word: &str = match word {
+    let word_to_print: &str = match word {
         AnswerWord::Run => "run",
         AnswerWord::Edit => "edit",
         AnswerWord::Drop => "drop",
     };
-    return format!("{word} {count}\n{body}{line}\n");
+    return format!("{word_to_print} {count}\n{body}{line}\n");
 }
 
 /// What:
