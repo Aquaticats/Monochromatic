@@ -103,6 +103,8 @@ pub enum PlanHeadWord {
     Refused,
     /// The head destroy's outcome cannot be attributed.
     Unknown,
+    /// The removal is owed until the last copy of its mount is gone.
+    Owed,
 }
 
 impl PlanHeadWord {
@@ -115,6 +117,7 @@ impl PlanHeadWord {
             PlanHeadWord::Gone => "gone",
             PlanHeadWord::Refused => "refused",
             PlanHeadWord::Unknown => "unknown",
+            PlanHeadWord::Owed => "owed",
         };
     }
 
@@ -127,6 +130,7 @@ impl PlanHeadWord {
             "gone" => Some(PlanHeadWord::Gone),
             "refused" => Some(PlanHeadWord::Refused),
             "unknown" => Some(PlanHeadWord::Unknown),
+            "owed" => Some(PlanHeadWord::Owed),
             _ => None,
         };
     }
@@ -343,7 +347,8 @@ fn command_beside_a_standing_plan(
             PlanHeadWord::Present
             | PlanHeadWord::Requested
             | PlanHeadWord::Refused
-            | PlanHeadWord::Unknown => NextCommand::TheSettlingCommand,
+            | PlanHeadWord::Unknown
+            | PlanHeadWord::Owed => NextCommand::TheSettlingCommand,
         };
     }
     return match head {
@@ -351,6 +356,7 @@ fn command_beside_a_standing_plan(
         PlanHeadWord::Requested | PlanHeadWord::Gone | PlanHeadWord::Unknown => {
             NextCommand::TheRemoval
         }
+        PlanHeadWord::Owed => NextCommand::TheRemoval,
     };
 }
 

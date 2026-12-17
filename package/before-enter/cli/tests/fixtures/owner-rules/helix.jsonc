@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "name": "hx-is-called-helix-here",
+      "rewrite": { "replace": "^(?<sudo>sudo\\s+)?hx(?<rest>\\s|$)", "with": "${sudo}helix${rest}" },
+    },
+    {
+      "name": "helix-cannot-save-system-files",
+      "rewrite": { "replace": "^helix(?<rest>\\s+/(?:etc|usr|boot)/)", "with": "sudo helix${rest}" },
+      "warn": "Without sudo, helix opens this file but cannot save it.",
+      "hold": true,
+    },
+  ],
+}

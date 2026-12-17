@@ -23,7 +23,6 @@ import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
 import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
 import dev.monochromatic.musicplayer.core.shuffleLabelSlotWidthPx
 import dev.monochromatic.musicplayer.core.shuffleRoomHoldsReference
-import dev.monochromatic.musicplayer.core.titleLineBudget
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopRowHop
 
@@ -45,14 +44,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -862,9 +865,8 @@ private fun deckContainerColor(): Color = deckContainerColorOf(LocalThemeRoles.c
 /**
  * Draws the centered folder and title line above the subtitle, with each tappable part as its own button.
  *
- * Each part reserves the same number of lines for every name (one at ordinary text sizes, two from 150 percent), so
- * the deck keeps its height while tracks change. The folder part sits against the separator and the title part starts
- * at it, so the 48 dp minimum cells put their spare width on the outer sides and the separator never floats in a gap.
+ * At large text the folder and title can each wrap once. Center their actual lines against the separator
+ * inside a row tall enough for either to wrap, so a short name has no blank line underneath it.
  */
 @Composable
 private fun deckHeading(
@@ -874,8 +876,18 @@ private fun deckHeading(
     onRevealFolder: (() -> Unit)?,
     onRevealPlaying: (() -> Unit)?,
 ) {
-    /** Lines each heading part reserves, from the text size. */
+    /** Both parts share the same line budget, independent of the playing track. */
     val lines: Int = headingLineBudget(LocalDensity.current.fontScale)
+    /** A compact Material title still follows the user's text scale. */
+    val style = if (lines > 1) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+    /** Measure the same paragraph as Text. Scaled line heights also depend on the actual font metrics. */
+    val measurer = rememberTextMeasurer()
+    /** Reserve the complete line budget once, independently of either name and its tap target. */
+    val headingHeight = with(LocalDensity.current) {
+        remember(measurer, style, lines) {
+            measurer.measure(text = "\n".repeat(lines - 1), style = style).size.height.toDp()
+        }
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -884,14 +896,14 @@ private fun deckHeading(
             /** Widest the folder part may be: the fixed share of the heading width, and half of it at large text. */
             val folderMaxWidth: Dp = maxWidth * if (lines > 1) LARGE_TEXT_FOLDER_FRACTION else FOLDER_MAX_WIDTH_FRACTION
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = headingHeight),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
                 if (folder.isNotEmpty()) {
                     deckHeadingPart(
                         text = folder,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                        style = style.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onRevealFolder,
                         clickLabel = "Show folder of playing track",
@@ -904,19 +916,19 @@ private fun deckHeading(
                         text = "/",
                         modifier = Modifier.padding(horizontal = HEADING_SEPARATOR_PADDING),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = style,
                         maxLines = 1,
                     )
                 }
                 deckHeadingPart(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = style,
                     color = Color.Unspecified,
                     // An idle deck has no title, so its part must not be an unlabeled button (M5).
                     onClick = if (title.isEmpty()) null else onRevealPlaying,
                     clickLabel = "Show playing track",
                     modifier = Modifier.weight(1f, fill = false),
-                    lines = titleLineBudget(LocalDensity.current.fontScale),
+                    lines = lines,
                     alignment = if (folder.isNotEmpty()) Alignment.CenterStart else Alignment.Center,
                     textAlign = if (folder.isNotEmpty()) TextAlign.Start else TextAlign.Center,
                 )
@@ -978,7 +990,6 @@ private fun deckHeadingPart(
             style = style,
             textAlign = textAlign,
             maxLines = lines,
-            minLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -1165,7 +1176,11 @@ private object ModeLabelRow {
 
     /** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
     @Composable
-    operator fun invoke(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+    operator fun invoke(
+        selected: Boolean,
+        modifier: Modifier = Modifier,
+        label: @Composable RowScope.() -> Unit,
+    ) {
         /** Read progress during placement and drawing so a frame never remeasures the folder name. */
         val progress by animateFloatAsState(
             targetValue = if (selected) 1f else 0f,
@@ -1226,19 +1241,20 @@ private fun shuffleModeLabel(
     val naturalFolderWidthPixels: Int = remember(folderName, textMeasurer, textStyle) {
         textMeasurer.measure(text = folderName, style = textStyle).size.width
     }
-    /** Pixel width of the prefix, which every label width leaves for the name. */
-    val prefixWidthPixels: Int = remember(textMeasurer, textStyle) {
-        textMeasurer.measure(text = SHUFFLE_PREFIX, style = textStyle).size.width
+    /** The fixed verb defines both the room left for the name and the line height of every label. */
+    val prefix = remember(textMeasurer, textStyle) {
+        textMeasurer.measure(text = SHUFFLE_PREFIX, style = textStyle).size
     }
     if (widthPlan == ShuffleSegmentWidth.HUG_REFERENCE) {
         /** Width of the whole label slot, the same for every folder name. */
         val slotWidthPixels: Int = shuffleLabelSlotWidthPx(
-            prefixPx = prefixWidthPixels,
+            prefixPx = prefix.width,
             referencePx = referenceWidthPixels,
         )
         shuffleLabelRow(
             selected = selected,
             folderName = folderName,
+            lineHeightPx = prefix.height,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
                 roomPx = referenceWidthPixels,
@@ -1256,11 +1272,12 @@ private fun shuffleModeLabel(
         /** Pixel width left for the folder name after the prefix. */
         val folderRoomPixels: Int = shuffleFolderRoomPx(
             labelRoomPx = labelRoomPixels,
-            prefixPx = prefixWidthPixels,
+            prefixPx = prefix.width,
         )
         shuffleLabelRow(
             selected = selected,
             folderName = folderName,
+            lineHeightPx = prefix.height,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
                 roomPx = folderRoomPixels,
@@ -1272,7 +1289,7 @@ private fun shuffleModeLabel(
                 {
                     if (!shuffleRoomHoldsReference(
                             labelRoomPx = labelRoomPixels,
-                            prefixPx = prefixWidthPixels,
+                            prefixPx = prefix.width,
                             referencePx = referenceWidthPixels,
                         )
                     ) {
@@ -1300,6 +1317,7 @@ private fun shuffleModeLabel(
 private fun shuffleLabelRow(
     selected: Boolean,
     folderName: String,
+    lineHeightPx: Int,
     folderWidthPx: Int,
     labelWidthPixels: Int,
     textStyle: TextStyle,
@@ -1312,10 +1330,18 @@ private fun shuffleLabelRow(
     val rowWidth = labelWidthPixels + ModeLabelRow.checkWidthPx()
     ModeLabelRow(
         selected = selected,
-        modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
+        // Baseline alignment can extend a fallback font's line box. Center it in the same space
+        // as the verb and check, keeping the deck still when browsing between writing systems.
+        modifier = Modifier
+            .width(with(density) { rowWidth.toDp() })
+            .height(maxOf(with(density) { lineHeightPx.toDp() }, SegmentedButtonDefaults.IconSize))
+            .wrapContentHeight(unbounded = true)
+            .clearAndSetSemantics {},
     ) {
         Text(
             text = SHUFFLE_PREFIX,
+            // Align the two text runs to each other even when the folder uses a fallback font.
+            modifier = Modifier.alignByBaseline(),
             // The shuffle prefix belongs to the mode control, which the deck moves whole when cut (E3).
             maxLines = 1,
             overflow = TextOverflow.Clip,
@@ -1329,7 +1355,7 @@ private fun shuffleLabelRow(
         Text(
             text = folderName,
             // The shuffled folder's name belongs to the mode control, which the deck moves whole too (E3).
-            modifier = Modifier.width(with(density) { folderWidthPx.toDp() }),
+            modifier = Modifier.alignByBaseline().width(with(density) { folderWidthPx.toDp() }),
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
             style = textStyle,

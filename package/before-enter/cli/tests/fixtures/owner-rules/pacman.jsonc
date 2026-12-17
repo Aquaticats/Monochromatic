@@ -1,6 +1,14 @@
 {
   "rules": [
     {
+      // Installing, upgrading and removing need root. Searching and listing (s, i, g, l, p) do not.
+      "name": "pacman-needs-sudo",
+      "rewrite": {
+        "replace": "^pacman(?<rest>(?:\\s+--[a-z-]+)*\\s+-(?:S[a-fhjkmnoqrt-z]*|R[a-oq-z]*|U[a-oq-z]*|D[a-jl-z]*|F[a-z]*y[a-z]*)(?:\\s|$))",
+        "with": "sudo pacman${rest}",
+      },
+    },
+    {
       // pacman drops its table for a short list when it thinks the screen is too narrow. Zero means no limit.
       "name": "pacman-upgrade-shows-every-column",
       "when": "^(?:sudo\\s+)?pacman\\s+-S[a-z]*u[a-z]*(?:\\s|$)",

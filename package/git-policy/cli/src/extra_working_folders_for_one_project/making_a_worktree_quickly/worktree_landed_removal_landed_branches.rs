@@ -25,6 +25,7 @@
 
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
     GitOutput,
     GitRequest,
 };
@@ -33,7 +34,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     branch_made_at,
     branch_moved_onto,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
+use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -64,7 +65,8 @@ pub(crate) struct Landing {
 /// const merged = branchesMergedInto(context, commit); // throws the reason
 /// ```
 pub(crate) fn branches_merged_into(
-    place: &LandedPlace<'_>,
+    context: &GitContext,
+    cwd: &Path,
     commit: &str,
 ) -> Result<Vec<Landing>, String> {
     let arguments: Vec<OsString> = [
@@ -76,10 +78,7 @@ pub(crate) fn branches_merged_into(
     ]
     .map(OsString::from)
     .to_vec();
-    let output: GitOutput = match run_git(
-        place.context,
-        &GitRequest::new(place.cwd, arguments.as_slice()),
-    ) {
+    let output: GitOutput = match run_git(context, &GitRequest::new(cwd, arguments.as_slice())) {
         Ok(finished) => finished,
         Err(error) => {
             return Err(format!(
@@ -108,6 +107,100 @@ pub(crate) fn branches_merged_into(
 /// for the set of branches that were already contained in a head.
 pub(crate) fn reference_of(one: Landing) -> String {
     return one.reference;
+}
+
+/// What:
+///  The branches this merge brought in,
+///  each with the tip its branch held when the merge landed it.
+/// Why:
+///   The merge alone sees the heads before and after and the merge it made,
+///  and the same branch can land again later with new commits,
+///  so the set and the tips are read once here and carried in the sweep record.
+///  A branch already contained in the head before the merge is not work this merge brought in,
+///  and neither is one that never moved since it was made or whose tip another branch's reflog names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const candidates = candidatesLandedByMerge(context, cwd, commonDir, before, now, landedBranch); // throws the reason
+/// ```
+pub(crate) fn candidates_landed_by_merge(
+    context: &GitContext,
+    cwd: &Path,
+    common_dir: &Path,
+    before: &str,
+    now: &str,
+    landed_branch: &str,
+) -> Result<Vec<Landing>, String> {
+    let landed: Vec<Landing> = branches_merged_into(context, cwd, now)?;
+    let earlier: HashSet<String> = branches_merged_into(context, cwd, before)?
+        .into_iter()
+        .map(reference_of)
+        .collect();
+    let mut candidates: Vec<Landing> = Vec::new();
+    for one in &landed {
+        if earlier.contains(one.reference.as_str()) {
+            continue;
+        }
+        // The branch that received the merge is not a branch the merge brought in,
+        // and its tip after the merge would make two merges of the same branches differ.
+        if one.reference.strip_prefix("refs/heads/") == Some(landed_branch) {
+            continue;
+        }
+        if !holds_its_own_commits(common_dir, one.reference.as_str(), one.tip.as_str()) {
+            continue;
+        }
+        if another_branch_took_the_tip(
+            landed.as_slice(),
+            common_dir,
+            one.reference.as_str(),
+            one.tip.as_str(),
+            ThisMerge {
+                branch: landed_branch,
+                before,
+                now,
+            },
+        ) {
+            continue;
+        }
+        candidates.push(one.clone());
+    }
+    candidates.sort_by(|left, right| {
+        return left.reference.cmp(&right.reference);
+    });
+    return Ok(candidates);
+}
+
+/// What:
+///  The commit a branch reference points at now,
+///  or nothing when Git cannot answer for it.
+/// Why:
+///   A merge recorded the tip each candidate branch held when it landed it,
+///  and a branch whose tip is another commit now has work that began after the merge,
+///  which keeps its worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tip = tipOfBranch(context, cwd, 'refs/heads/feature'); // string | undefined
+/// ```
+pub(crate) fn tip_of_branch(
+    context: &GitContext,
+    cwd: &Path,
+    reference: &str,
+) -> Option<String> {
+    let arguments: Vec<OsString> = [
+        OsString::from("rev-parse"),
+        OsString::from("--verify"),
+        OsString::from(reference),
+    ]
+    .to_vec();
+    let output: GitOutput = run_git(context, &GitRequest::new(cwd, arguments.as_slice())).ok()?;
+    if output.code != Some(0) {
+        return None;
+    }
+    let text: String = String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_owned();
+    return (!text.is_empty()).then_some(text);
 }
 
 /// Whether the branch holds a commit of its own,

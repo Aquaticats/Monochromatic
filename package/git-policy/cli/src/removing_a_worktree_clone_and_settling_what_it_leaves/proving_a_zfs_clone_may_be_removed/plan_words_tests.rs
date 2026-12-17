@@ -73,6 +73,7 @@ fn each_head_word_reads_back_as_itself_and_no_other_word_reads() {
         HeadWord::Gone,
         HeadWord::Refused,
         HeadWord::Unknown,
+        HeadWord::Owed,
     ] {
         assert_eq!(HeadWord::parse(head.word()), Some(head));
     }

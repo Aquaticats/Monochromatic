@@ -82,6 +82,12 @@ jobs:
       check-build-toml-edit-core-carry: ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
       check-build-toml-edit-core-fail: ${{ steps.plan.outputs.check-build-toml-edit-core-fail }}
       check-build-toml-edit-core-reason: ${{ steps.plan.outputs.check-build-toml-edit-core-reason }}
+      check-bash-poke-tui-runs: ${{ steps.plan.outputs.check-bash-poke-tui-runs }}
+      check-bash-poke-tui-since: ${{ steps.plan.outputs.check-bash-poke-tui-since }}
+      check-bash-poke-tui-record: ${{ steps.plan.outputs.check-bash-poke-tui-record }}
+      check-bash-poke-tui-carry: ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
+      check-bash-poke-tui-fail: ${{ steps.plan.outputs.check-bash-poke-tui-fail }}
+      check-bash-poke-tui-reason: ${{ steps.plan.outputs.check-bash-poke-tui-reason }}
       check-catalog-specifiers-runs: ${{ steps.plan.outputs.check-catalog-specifiers-runs }}
       check-catalog-specifiers-since: ${{ steps.plan.outputs.check-catalog-specifiers-since }}
       check-catalog-specifiers-record: ${{ steps.plan.outputs.check-catalog-specifiers-record }}
@@ -203,6 +209,12 @@ jobs:
       check-toolchain-lock-drift-carry: ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
       check-toolchain-lock-drift-fail: ${{ steps.plan.outputs.check-toolchain-lock-drift-fail }}
       check-toolchain-lock-drift-reason: ${{ steps.plan.outputs.check-toolchain-lock-drift-reason }}
+      check-tsc-filter-runs: ${{ steps.plan.outputs.check-tsc-filter-runs }}
+      check-tsc-filter-since: ${{ steps.plan.outputs.check-tsc-filter-since }}
+      check-tsc-filter-record: ${{ steps.plan.outputs.check-tsc-filter-record }}
+      check-tsc-filter-carry: ${{ steps.plan.outputs.check-tsc-filter-carry }}
+      check-tsc-filter-fail: ${{ steps.plan.outputs.check-tsc-filter-fail }}
+      check-tsc-filter-reason: ${{ steps.plan.outputs.check-tsc-filter-reason }}
       check-unit-container-limit-core-runs: ${{ steps.plan.outputs.check-unit-container-limit-core-runs }}
       check-unit-container-limit-core-since: ${{ steps.plan.outputs.check-unit-container-limit-core-since }}
       check-unit-container-limit-core-record: ${{ steps.plan.outputs.check-unit-container-limit-core-record }}
@@ -294,6 +306,9 @@ jobs:
       - name: record build-toml-edit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-build-toml-edit-core-carry != '' }}
         run: echo build-toml-edit-core carried forward its last pass at this commit
+      - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1 ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-bash-poke-tui-carry != '' }}
+        run: echo bash-poke-tui carried forward its last pass at this commit
       - name: record catalog-specifiers ci-push-checks-manifests-v1 ${{ steps.plan.outputs.check-catalog-specifiers-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-carry != '' }}
         run: echo catalog-specifiers carried forward its last pass at this commit
@@ -357,6 +372,9 @@ jobs:
       - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1 ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-carry != '' }}
         run: echo toolchain-lock-drift carried forward its last pass at this commit
+      - name: record tsc-filter ci-push-checks-tsc-filter-v1 ${{ steps.plan.outputs.check-tsc-filter-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-tsc-filter-carry != '' }}
+        run: echo tsc-filter carried forward its last pass at this commit
       - name: record unit-container-limit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-carry != '' }}
         run: echo unit-container-limit-core carried forward its last pass at this commit
@@ -544,7 +562,7 @@ jobs:
     needs: quick
 # It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
 # last job instead of failing on one.
-    if: ${{ !cancelled() && (needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsc-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
 # One of these runs at a time and one waiting, so a push queues behind the push before it instead of billing two
@@ -554,6 +572,7 @@ jobs:
       group: ${{ github.workflow }}-heavy-linux-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: false
     outputs:
+      bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
       build-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.build-forbidden-strings-cli-outcome }}
       build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
       build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
@@ -563,6 +582,7 @@ jobs:
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
+      tsc-filter-outcome: ${{ steps.tsc-filter.outcome }}
       unit-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.unit-forbidden-strings-cli-outcome }}
       unit-git-policy-cli-outcome: ${{ steps.tasks.outputs.unit-git-policy-cli-outcome }}
       unit-logger-core-outcome: ${{ steps.tasks.outputs.unit-logger-core-outcome }}
@@ -751,6 +771,28 @@ jobs:
         with:
           path: .cache/cargo-shadow
           key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
+      - name: Install tmux for the bash-poke terminal suite
+# Ubuntu 26.04's runner image installed-package list (actions/runner-images Ubuntu2604-Readme.md, read 2026-12-17) has no tmux.
+# The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
+# The apt-get update of the earlier prerequisites step already refreshed the package lists in this job.
+        if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
+        run: sudo apt-get install -y --no-install-recommends tmux
+      - name: Run the bash-poke terminal suite against a real Pi TUI
+        id: bash-poke-tui
+        if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
+        continue-on-error: true
+        run: task-run //package/pi-plugin/bash-poke:test:tui
+      - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-record == 'on-success' && needs.quick.outputs.check-bash-poke-tui-runs == 'true' && steps.bash-poke-tui.outcome == 'success' }}
+        run: echo bash-poke-tui passed at this commit
+      - name: Run the real-tsc CLI integration tests of the tsc wrapper
+        id: tsc-filter
+        if: ${{ !cancelled() && needs.quick.outputs.check-tsc-filter-runs == 'true' }}
+        continue-on-error: true
+        run: task-run //package/monorepo-task/core-exec:test:tsc-filter
+      - name: record tsc-filter ci-push-checks-tsc-filter-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-tsc-filter-record == 'on-success' && needs.quick.outputs.check-tsc-filter-runs == 'true' && steps.tsc-filter.outcome == 'success' }}
+        run: echo tsc-filter passed at this commit
   host-evidence-linux:
     name: Linux host evidence checks
     needs: quick

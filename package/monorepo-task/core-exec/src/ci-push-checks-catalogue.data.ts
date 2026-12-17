@@ -530,6 +530,34 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     alwaysRun: false,
     task: '//package/git-policy/cli.fuzz:lint:types',
   },
+  {
+    id: 'bash-poke-tui',
+    title: 'run the bash-poke terminal suite against a real Pi TUI',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'heavy-linux',
+    marker: `${MARKER_MASTHEAD}-bash-poke-tui-v1`,
+    reads: [
+      'package/pi-plugin/bash-poke/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/pi-plugin/bash-poke:test:tui',
+  },
+  {
+    id: 'tsc-filter',
+    title: 'run the real-tsc CLI integration tests of the tsc wrapper',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'heavy-linux',
+    marker: `${MARKER_MASTHEAD}-tsc-filter-v1`,
+    reads: [
+      'package/monorepo-task/core-exec/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/monorepo-task/core-exec:test:tsc-filter',
+  },
 ];
 
 /**

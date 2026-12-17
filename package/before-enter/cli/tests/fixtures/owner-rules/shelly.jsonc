@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      // "shelly aur search x" looks for a package called "aur search x".
+      "name": "shelly-wants-the-verb-first",
+      "rewrite": { "replace": "^shelly\\s+aur\\s+(?<verb>search|install|remove)(?<rest>\\s|$)", "with": "shelly ${verb} aur${rest}" },
+    },
+  ],
+}

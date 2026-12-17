@@ -223,6 +223,8 @@
 //!   with no never-end set,
 //!   requester or plan,
 //!   which is what lets the removal ask it before it unmounts anything.
+//! - `holders_that_use_the_clone.rs`:
+//!   which scanned holders only have the mount and which are shown to use the clone.
 //! - `the_holders_before_the_first_mount_call_holders.rs`:
 //!   the holders the removal still stops for,
 //!   and whether a copy follows the host's unmount.
@@ -538,6 +540,9 @@ pub(crate) mod the_reads_inside_a_holder_namespace;
 
 /// The design's own sentence for each refusal that read makes.
 pub(crate) mod the_sentence_of_a_refusal_of_the_read;
+
+/// Which scanned holders only have the mount and which are shown to use the clone.
+pub(crate) mod holders_that_use_the_clone;
 
 /// The holders the removal still stops for,
 /// and whether a copy follows the host's unmount.

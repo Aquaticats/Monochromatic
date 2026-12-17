@@ -323,6 +323,14 @@ Wrapping is fine."
 {
   "rules": [
     {
+      // Installing, upgrading and removing need root. Searching and listing (s, i, g, l, p) do not.
+      "name": "pacman-needs-sudo",
+      "rewrite": {
+        "replace": "^pacman(?<rest>(?:\\s+--[a-z-]+)*\\s+-(?:S[a-fhjkmnoqrt-z]*|R[a-oq-z]*|U[a-oq-z]*|D[a-jl-z]*|F[a-z]*y[a-z]*)(?:\\s|$))",
+        "with": "sudo pacman${rest}",
+      },
+    },
+    {
       // pacman drops its table for a short list when it thinks the screen is too narrow. Zero means no limit.
       "name": "pacman-upgrade-shows-every-column",
       "when": "^(?:sudo\\s+)?pacman\\s+-S[a-z]*u[a-z]*(?:\\s|$)",
@@ -331,6 +339,62 @@ Wrapping is fine."
   ],
 }
 ```
+
+### Rules from the owner's shell history
+
+The owner asked on 2026-12-17 "What other rules do you think would be useful?"
+and "And look at my shadows."
+The history of bash and fish was read for repeated corrections,
+and the shadows for refusals that name a better line without offering it.
+The owner then picked from the drafts (2026-12-17T10:45:11-05:00).
+
+These change the line at once:
+
+- `pacman` gets `sudo` when it installs,
+  upgrades or removes,
+  and so does `ufw`.
+  Every such `pacman` line in the history was typed again with `sudo` straight after.
+- `hx` becomes `helix`,
+  also after `sudo`.
+  It was an alias in bash alone,
+  so it failed in fish and after `sudo`.
+  The owner had the alias removed.
+- `shelly aur search x` becomes `shelly search aur x`.
+  Shelly reads the first order as the name of a package.
+- `pnpm update -g` becomes `pnpm update --global --latest`.
+  Without the option [Codex stayed on an old version](../troubleshooting/pnpm-global-codex-update.md).
+- `rm` becomes `trash-put` when the shell fills in a name.
+  In the owner's words:
+  "make rm + anything that's not just static act like trash."
+
+These ask:
+
+- `helix` on a file in `/etc`,
+  `/usr` or `/boot` offers `sudo helix`.
+- `spectacle` offers `lumine-capture`,
+  and `konsole` offers `odytty`.
+  Both programs were removed,
+  and so were the programs that stood in for them.
+  A rule sees only what a person types,
+  so a program that asks for one of them by name finds nothing.
+
+The owner did not pick a question before a restart and one for `rg -r`.
+
+For `rm`,
+a variable,
+a wildcard (`*`,
+`?` or `[`) and the output of a command count as filled in by the shell.
+Quoted or escaped ones do not,
+and neither do `~` and `{a,b}`,
+because the line shows what they stand for.
+`trash-put` comes from the package `trash-cli`.
+It takes the options of `rm` and works in `/tmp`,
+where `gio trash` refuses.
+`sudo rm` stays as typed,
+because its files would go to a trash folder of root that nobody looks at.
+
+The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
+
 
 ### A string
 

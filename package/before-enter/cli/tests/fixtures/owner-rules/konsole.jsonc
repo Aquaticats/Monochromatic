@@ -1,0 +1,5 @@
+{
+  "rules": [
+    { "name": "konsole-was-removed", "rewrite": { "replace": "^konsole(?<rest>\\s|$)", "with": "odytty${rest}" }, "warn": "Konsole was removed from this machine.", "hold": true },
+  ],
+}

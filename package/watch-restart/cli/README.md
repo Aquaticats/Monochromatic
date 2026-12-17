@@ -192,6 +192,27 @@ These flags shape how the child is killed and relaunched once a match fires.
    `--process-group`.
    Turn off when the dev command does not spawn its own subprocesses.
 
+### When the command cannot be started
+
+If the command cannot be started,
+`watch-restart` prints a single error line naming the command and the reason:
+not found,
+not allowed to run,
+or (when the path is a directory) that it is a directory rather than a program,
+with the reminder to pass watched paths through `--watch`.
+No line claims the command was spawned,
+and no Node stack trace is printed.
+
+The watcher then stays running and waits for the next change,
+the same way it waits after a command that starts and exits with a nonzero status:
+the child returns to idle,
+and the next qualifying change tries to start it again.
+A command that appears or becomes executable before that change starts normally;
+a command removed between two restarts logs the same single error line on that restart
+and leaves the watcher ready for the next one.
+If a process that already started later reports an error,
+the line says the command failed and the running child stays tracked.
+
 ### AND-of-OR-of cap rule
 
 The CLI compiles every flag dimension into a single filter that ANDs across categories with OR within each.
@@ -409,3 +430,13 @@ Q6 (watchexec parity):
      `clear: false` (default) never runs it.
 21. `stop()` during a restart's stopTimeout grace waits for SIGKILL escalation
     and cancels the replacement spawn.
+
+Spawn failure (`src/child-spawn-failure.unit.test.ts`):
+
+22. Missing command,
+     file that may not be run,
+     directory command,
+     and a command removed between restarts each log one error line naming the command and reason,
+     no spawn line,
+     and return the child to idle so the next change retries;
+     a later error after a successful spawn logs the command failure and keeps the child tracked.

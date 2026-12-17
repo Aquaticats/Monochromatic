@@ -101,6 +101,21 @@ use std::process::Output;
 /// ```
 use std::time::Duration;
 
+/// Import the clock that only goes forward.
+/// What:
+/// `Instant` is a moment read from a clock nobody can set.
+/// Its sibling `SystemTime` is the time of day,
+/// which jumps when the computer's clock is corrected.
+/// Why:
+/// A test that waits needs a moment at which it gives up,
+/// and a corrected clock must not move it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = performance.now() + 10_000;
+/// ```
+use std::time::Instant;
+
 /// What:
 /// Which shell a line belongs to:
 /// bash,
@@ -426,8 +441,8 @@ fn history_holds_one_copy_of_the_rewritten_line() {
             Shell::Fish => session.type_line("history save"),
         }
         let history: PathBuf = session.history_file();
-        let deadline = std::time::Instant::now() + Duration::from_secs(2);
-        while !history.exists() && std::time::Instant::now() < deadline {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !history.exists() && Instant::now() < deadline {
             session.wait_quiet(Duration::from_millis(20));
         }
         let text: String = file_text(&history);
@@ -1415,6 +1430,32 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     );
 }
 
+/// What:
+/// A line for a stand-in that is about to crash on purpose.
+/// Why:
+/// systemd saves a crash dump even with `ulimit -c 0`,
+/// which fills the owner's disk and keeps the dying program for about half a second.
+/// The kernel starts no dump at all when the limit is exactly one byte,
+/// and `ulimit` cannot say one byte because it counts in blocks.
+const NO_CRASH_DUMP: &str = "prlimit --core=1 --pid $$ 2> /dev/null || ulimit -c 0";
+
+/// Waits until the stand-in that wrote its process number into this file has ended.
+/// A pause in the output does not show that:
+/// a dying program is silent too,
+/// and a key pressed then goes to it and not to the shell.
+fn wait_until_it_has_ended(its_number: &Path) -> bool {
+    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        let number: String = fs::read_to_string(its_number).unwrap_or_default();
+        // The shell makes the file before the number is in it.
+        if number.ends_with('\n') && !Path::new("/proc").join(number.trim()).exists() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    return false;
+}
+
 /// Whatever ends the program while it asks,
 /// nobody has agreed to the line then.
 /// The shell has to work as before,
@@ -1424,10 +1465,17 @@ fn a_line_does_not_run_when_the_program_dies_while_asking() {
     for shell in installed_shells("a_line_does_not_run_when_the_program_dies_while_asking") {
         for signal in ["KILL", "TERM", "QUIT", "SEGV"] {
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+            let its_number: PathBuf = session.home().join("its-number");
             session.replace_program(&format!(
-                "#!/bin/sh\nulimit -c 0\ncat > /dev/null\necho ask\nstty raw -echo < /dev/tty\nkill -{signal} $$\n"
+                "#!/bin/sh\n{NO_CRASH_DUMP}\ncat > /dev/null\necho ask\nstty raw -echo < /dev/tty\necho $$ > \"{}\"\nkill -{signal} $$\n",
+                its_number.display()
             ));
             session.type_line("touch typed");
+            assert!(
+                wait_until_it_has_ended(&its_number),
+                "shell {shell:?} signal {signal}: {}",
+                session.output()
+            );
             session.wait_quiet(Duration::from_millis(400));
             let typed: PathBuf = session.home().join("typed");
             assert!(
@@ -1456,7 +1504,9 @@ fn a_line_does_not_run_when_the_program_dies_while_asking() {
 fn a_line_runs_when_the_program_dies_without_asking() {
     for shell in installed_shells("a_line_runs_when_the_program_dies_without_asking") {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
-        session.replace_program("#!/bin/sh\nulimit -c 0\ncat > /dev/null\nkill -SEGV $$\n");
+        session.replace_program(&format!(
+            "#!/bin/sh\n{NO_CRASH_DUMP}\ncat > /dev/null\nkill -SEGV $$\n"
+        ));
         let typed: PathBuf = session.home().join("typed");
         assert!(
             session.type_line_until_file("touch typed", &typed),

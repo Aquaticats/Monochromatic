@@ -16,12 +16,50 @@
 //! ```
 
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_housekeeping_and_upkeep::may_start_housekeeping;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_landed_sweeps::run_landed_sweeps_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::still_held_awaiting;
+use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HousekeepingOfOneRound;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use std::path::Path;
+
+/// What:
+///  Run the round's subvolume deletions and landed sweeps when the housekeeping slice allows,
+///  or leave both lists for a later round.
+/// Why:
+///   Both are housekeeping the slow lane starts in one slice;
+///  a sweep may hand a removal record to the same drain,
+///  and no person waits for either.
+pub(crate) async fn delete_subvolumes_and_run_sweeps_awaiting<H: WorkHandlers + Sync + ?Sized>(
+    held_claims: HeldClaims,
+    work_dir: &Path,
+    mut deletions: Vec<Claimed>,
+    mut sweeps: Vec<Claimed>,
+    handlers: &H,
+    slice: &HousekeepingOfOneRound,
+    housekeeping_has_started: &mut bool,
+    left_for_a_later_round: &mut Vec<Claimed>,
+) -> Option<HeldClaims> {
+    if deletions.is_empty() && sweeps.is_empty() {
+        return Some(held_claims);
+    }
+    if !may_start_housekeeping(slice, housekeeping_has_started) {
+        left_for_a_later_round.append(&mut deletions);
+        left_for_a_later_round.append(&mut sweeps);
+        return Some(held_claims);
+    }
+    let mut held: HeldClaims = held_claims;
+    if !deletions.is_empty() {
+        held = delete_subvolumes_awaiting(held, work_dir, deletions, handlers).await?;
+    }
+    if !sweeps.is_empty() {
+        held = run_landed_sweeps_awaiting(held, work_dir, sweeps, handlers).await?;
+    }
+    return Some(held);
+}
 
 /// What:
 ///  Run every still-held deletion through the handler and settle it with its verdict.

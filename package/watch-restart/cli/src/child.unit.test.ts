@@ -8,6 +8,7 @@ import {
 import {
   Child,
   DEFAULT_STOP_TIMEOUT_MS,
+  type ErrorListener,
   type ExitListener,
   type ExitResult,
   NO_CHILD,
@@ -38,6 +39,8 @@ class FakeChild implements SpawnedChildHandle {
   readonly signalsReceived: NodeJS.Signals[] = [];
   /** Listeners registered with `once('exit', ...)`; cleared after firing. */
   #exitListeners: ExitListener[] = [];
+  /** Listeners registered with `once('error', ...)`; cleared after firing. */
+  #errorListeners: ErrorListener[] = [];
   /** When true, {@link kill}`('SIGTERM')` triggers an exit synchronously. */
   readonly autoExitOnSigterm: boolean;
 
@@ -98,11 +101,13 @@ class FakeChild implements SpawnedChildHandle {
    @param listener - callback to fire on exit
    */
   once(
-    event: 'exit',
-    listener: ExitListener,
+    event: 'exit' | 'error',
+    listener: ExitListener | ErrorListener,
   ): void {
     if (event === 'exit')
-      this.#exitListeners.push(listener,);
+      this.#exitListeners.push(listener as ExitListener,);
+    else
+      this.#errorListeners.push(listener as ErrorListener,);
   }
 
   /**
@@ -113,8 +118,8 @@ class FakeChild implements SpawnedChildHandle {
    @param listener - callback previously passed to {@link once}
    */
   off(
-    event: 'exit',
-    listener: ExitListener,
+    event: 'exit' | 'error',
+    listener: ExitListener | ErrorListener,
   ): void {
     if (event === 'exit') {
       this.#exitListeners = this.#exitListeners.filter(
@@ -123,6 +128,26 @@ class FakeChild implements SpawnedChildHandle {
         },
       );
     }
+    else {
+      this.#errorListeners = this.#errorListeners.filter(
+        function isOther(other,) {
+          return other !== listener;
+        },
+      );
+    }
+  }
+
+  /**
+   Test helper: pretends the handle emitted an error. Fires every registered
+   error listener once and clears the list.
+   
+   @param error - error value emitted to listeners
+   */
+  simulateError(error: Error,): void {
+    const listeners = this.#errorListeners;
+    this.#errorListeners = [];
+    for (const listener of listeners)
+      listener(error,);
   }
 
   /**
