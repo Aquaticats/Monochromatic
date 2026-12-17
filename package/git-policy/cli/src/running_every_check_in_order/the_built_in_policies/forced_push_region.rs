@@ -53,7 +53,7 @@ fn refspec_intent(spec: &[u8]) -> PushIntent {
     if unforced == b":" {
         return PushIntent::NotForce;
     }
-    let source: &[u8] = match unforced.iter().rposition(|byte| *byte == b':') {
+    let source: &[u8] = match unforced.iter().rposition(|byte| return *byte == b':') {
         Some(position) => &unforced[..position],
         None => unforced,
     };
@@ -77,34 +77,94 @@ fn stronger(
     return PushIntent::NotForce;
 }
 
-/// Whether `key` is `remote.<name>.<variable>`.
-fn remote_variable(
-    key: &str,
+/// The remote name of `remote.<name>.<variable>`.
+fn remote_name<'a>(
+    key: &'a str,
     variable: &str,
-) -> bool {
-    let Some(rest) = key.strip_prefix("remote.") else {
-        return false;
-    };
-    let Some((name, found)) = rest.rsplit_once('.') else {
-        return false;
-    };
-    return !name.is_empty() && found == variable;
+) -> Option<&'a str> {
+    let rest = key.strip_prefix("remote.")?;
+    let (name, found) = rest.rsplit_once('.')?;
+    if name.is_empty() || found != variable {
+        return None;
+    }
+    return Some(name);
+}
+
+/// The remote a bare push names as its repository, when it names one.
+pub(crate) fn push_repository(region: &[OsString]) -> Option<String> {
+    let shape = push_shape(region)?;
+    return shape.repository?.into_string().ok();
+}
+
+/// The last value written for `key`.
+fn configured_value(
+    snapshot: &ConfigSnapshot,
+    key: &str,
+) -> Option<String> {
+    let mut found: Option<String> = None;
+    for entry in snapshot.entries() {
+        if entry.key != key {
+            continue;
+        }
+        found = entry
+            .value
+            .as_deref()
+            .and_then(|value| return String::from_utf8(value.to_vec()).ok());
+    }
+    return found;
+}
+
+/// The remote a bare push sends to when it names none.
+fn default_remote(
+    snapshot: &ConfigSnapshot,
+    branch: Option<&str>,
+) -> String {
+    if let Some(name) = branch
+        && let Some(remote) =
+            configured_value(snapshot, format!("branch.{name}.pushremote").as_str())
+    {
+        return remote;
+    }
+    if let Some(remote) = configured_value(snapshot, "remote.pushdefault") {
+        return remote;
+    }
+    if let Some(name) = branch
+        && let Some(remote) = configured_value(snapshot, format!("branch.{name}.remote").as_str())
+    {
+        return remote;
+    }
+    return String::from("origin");
 }
 
 /// What a bare push's configuration may make it do:
-///  a configured forced or deleting `remote.<name>.push`, or a true `remote.<name>.mirror`.
-pub(crate) fn configured_push_intent(snapshot: &ConfigSnapshot) -> PushIntent {
+///  a configured forced or deleting `remote.<name>.push`, or a true `remote.<name>.mirror`,
+///  for the remote the push sends to.
+pub(crate) fn configured_push_intent(
+    snapshot: &ConfigSnapshot,
+    repository: Option<&str>,
+    branch: Option<&str>,
+) -> PushIntent {
+    let remote: String = match repository {
+        Some(name) => String::from(name),
+        None => default_remote(snapshot, branch),
+    };
     let mut intent: PushIntent = PushIntent::NotForce;
     for entry in snapshot.entries() {
-        if remote_variable(entry.key.as_str(), "push")
-            && let Some(value) = entry.value.as_deref()
-        {
-            intent = stronger(intent, refspec_intent(value));
+        if let Some(name) = remote_name(entry.key.as_str(), "push") {
+            if name != remote {
+                continue;
+            }
+            if let Some(value) = entry.value.as_deref() {
+                intent = stronger(intent, refspec_intent(value));
+            }
         }
-        if remote_variable(entry.key.as_str(), "mirror")
-            && snapshot.bool_value(entry.key.as_str()) == Lookup::Found(true)
-        {
-            intent = PushIntent::Force;
+        if let Some(name) = remote_name(entry.key.as_str(), "mirror") {
+            if name != remote {
+                continue;
+            }
+            if snapshot.bool_value(entry.key.as_str()) == Lookup::Found(true) {
+                intent = PushIntent::Force;
+            }
         }
     }
     return intent;

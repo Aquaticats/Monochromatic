@@ -17,6 +17,7 @@ use super::{
     configured_push_intent,
     deletes_the_protected_branch,
     push_intent,
+    push_repository,
     targets_the_protected_branch,
 };
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
@@ -153,14 +154,84 @@ fn configured_push_refspecs_and_mirror_may_force() {
             PushIntent::NotForce,
         ),
         (vec![("push.default", "matching")], PushIntent::NotForce),
-        (vec![("remote.upstream.url", "+main")], PushIntent::NotForce),
+        (
+            vec![("remote.origin.upstream.url", "+main")],
+            PushIntent::NotForce,
+        ),
+        (
+            vec![("remote.upstream.push", "+refs/heads/main:refs/heads/main")],
+            PushIntent::NotForce,
+        ),
+        (
+            vec![("remote.upstream.mirror", "true")],
+            PushIntent::NotForce,
+        ),
     ] {
         assert_eq!(
-            configured_push_intent(&snapshot(entries.as_slice())),
+            configured_push_intent(&snapshot(entries.as_slice()), Some("origin"), None),
             expected,
             "{entries:?}"
         );
     }
+}
+
+/// A bare push with no repository named reads the remote from branch, push default and origin.
+#[test]
+fn configured_push_intent_resolves_the_default_remote() {
+    for (entries, expected) in [
+        (
+            vec![
+                ("branch.main.pushremote", "upstream"),
+                ("remote.upstream.push", "+main"),
+            ],
+            PushIntent::Force,
+        ),
+        (
+            vec![
+                ("remote.pushdefault", "upstream"),
+                ("remote.upstream.push", ":main"),
+            ],
+            PushIntent::Delete,
+        ),
+        (
+            vec![
+                ("branch.main.remote", "origin"),
+                ("remote.origin.mirror", "true"),
+            ],
+            PushIntent::Force,
+        ),
+        (
+            vec![
+                ("branch.main.remote", "origin"),
+                ("remote.upstream.push", "+main"),
+            ],
+            PushIntent::NotForce,
+        ),
+        (
+            vec![("remote.upstream.push", "+main")],
+            PushIntent::NotForce,
+        ),
+    ] {
+        assert_eq!(
+            configured_push_intent(&snapshot(entries.as_slice()), None, Some("main")),
+            expected,
+            "{entries:?}"
+        );
+    }
+}
+
+/// The repository a bare push names is the one whose configuration is read.
+#[test]
+fn a_push_region_names_its_repository() {
+    assert_eq!(
+        push_repository(words(&["origin"]).as_slice()),
+        Some(String::from("origin"))
+    );
+    assert_eq!(
+        push_repository(words(&["--repo", "origin"]).as_slice()),
+        Some(String::from("origin"))
+    );
+    assert_eq!(push_repository(words(&[]).as_slice()), None);
 }
 
 /// Only the exact branch ref is protected:

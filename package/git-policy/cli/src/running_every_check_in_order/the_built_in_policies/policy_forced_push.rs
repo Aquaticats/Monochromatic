@@ -30,6 +30,7 @@ use crate::running_every_check_in_order::the_built_in_policies::forced_push_regi
     configured_push_intent,
     deletes_the_protected_branch,
     push_intent,
+    push_repository,
     targets_the_protected_branch,
 };
 use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push_messages::{
@@ -43,6 +44,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
 };
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
+    WorktreeIdentity,
     common_directory,
     worktree_root,
 };
@@ -73,14 +75,13 @@ fn real_probe(
 ///  the worktree root, the common directory of a bare repository,
 ///  or the directory the caller started in.
 fn push_directory(
-    facts: &mut dyn RepositoryFacts,
+    identity: &WorktreeIdentity,
     start_directory: Option<&Path>,
 ) -> Result<PathBuf, String> {
-    let location = facts.location()?;
-    if let Some(root) = worktree_root(&location.identity) {
+    if let Some(root) = worktree_root(identity) {
         return Ok(root.to_path_buf());
     }
-    if let Some(common) = common_directory(&location.identity) {
+    if let Some(common) = common_directory(identity) {
         return Ok(common.to_path_buf());
     }
     return match start_directory {
@@ -89,6 +90,29 @@ fn push_directory(
             "the working directory could not be read: the caller named none",
         )),
     };
+}
+
+/// The checked-out branch of this worktree,
+///  read from its `HEAD` file in process so a bare push costs no Git start.
+fn current_branch(identity: &WorktreeIdentity) -> Option<String> {
+    let git_dir: &Path = match identity {
+        WorktreeIdentity::MainWorktree {
+            git_dir,
+            ..
+        }
+        | WorktreeIdentity::LinkedWorktree {
+            git_dir,
+            ..
+        }
+        | WorktreeIdentity::BareRepository {
+            git_dir,
+            ..
+        } => git_dir.as_path(),
+        WorktreeIdentity::OutsideWorktree => return None,
+    };
+    let head: String = std::fs::read_to_string(git_dir.join("HEAD")).ok()?;
+    let name: &str = head.trim().strip_prefix("ref: refs/heads/")?;
+    return Some(name.to_owned());
 }
 
 /// The forced-push check over `facts`,
@@ -113,7 +137,14 @@ pub(crate) fn check_forced_push_with_probe(
     if intent == PushIntent::NotForce {
         return clean();
     }
-    let cwd: PathBuf = match push_directory(facts, start_directory) {
+    let location = match facts.location() {
+        Ok(found) => found,
+        Err(reason) => {
+            notices.push(unchecked_push_message(reason.as_str()));
+            return clean();
+        }
+    };
+    let cwd: PathBuf = match push_directory(&location.identity, start_directory) {
         Ok(found) => found,
         Err(reason) => {
             notices.push(unchecked_push_message(reason.as_str()));
@@ -126,7 +157,11 @@ pub(crate) fn check_forced_push_with_probe(
             notices.push(unreadable_configuration_message());
             return clean();
         };
-        intent = configured_push_intent(&snapshot);
+        intent = configured_push_intent(
+            &snapshot,
+            push_repository(region).as_deref(),
+            current_branch(&location.identity).as_deref(),
+        );
         if intent == PushIntent::NotForce {
             return clean();
         }

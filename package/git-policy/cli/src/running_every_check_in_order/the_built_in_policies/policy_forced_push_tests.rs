@@ -15,6 +15,7 @@
 use super::{
     FORCED_PUSH_CODE,
     check_forced_push_with_probe,
+    push_directory,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_probe_error::{
     GitRefusal,
@@ -28,8 +29,13 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
     ScriptedFacts,
     scripted_facts,
 };
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Arguments as the check receives them.
 fn words(values: &[&str]) -> Vec<OsString> {
@@ -227,6 +233,30 @@ fn an_unreadable_probe_runs_the_push_with_a_notice() {
         notices[0]
     );
     assert_eq!(calls, 1);
+}
+
+/// A bare repository probes from its common directory,
+/// and no worktree falls back to the directory the caller started in.
+#[test]
+fn push_directory_reads_the_identity_and_its_fallback() {
+    let bare: WorktreeIdentity = WorktreeIdentity::BareRepository {
+        common_dir: PathBuf::from("/bare/repo.git"),
+        git_dir: PathBuf::from("/bare/repo.git"),
+    };
+    assert_eq!(
+        push_directory(&bare, Some(Path::new("/elsewhere"))),
+        Ok(PathBuf::from("/bare/repo.git"))
+    );
+    assert_eq!(
+        push_directory(
+            &WorktreeIdentity::OutsideWorktree,
+            Some(Path::new("/elsewhere"))
+        ),
+        Ok(PathBuf::from("/elsewhere"))
+    );
+    let error: String = push_directory(&WorktreeIdentity::OutsideWorktree, None)
+        .expect_err("no working directory is readable");
+    assert!(error.contains("working directory"), "{error}");
 }
 
 /// A location the wrapper cannot read lets the push run with the unchecked notice.
