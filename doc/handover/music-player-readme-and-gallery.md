@@ -45,15 +45,22 @@ Keep the installed profile and original media intact.
 
 ### Remove the remaining local worktrees
 
-Codex removed the temporary remote branches and verified that the release and workflow changes are on `origin/main`.
-The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
-The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
-and `.claude/worktrees/music-player-gradle-plugin-resolution`.
-Codex retried both ordinary removals at 2026-12-17T04:34:17-05:00.
-The mount checks still reported Podman pause processes and the Git policy service itself.
-The 0.1.17 release worktree and its local and remote branches have been removed.
-Leave those shared processes alone.
-Retry ordinary worktree removal after the mounts are released.
+Codex removed the merged 0.1.18 and 0.1.19 remote branches and confirmed both heads belong to `origin/main`.
+The 0.1.18 worktree was removed automatically and its local branch has gone.
+The Gradle experiment is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
+
+At 2026-12-17T12:33:10-05:00 the Git policy wrapper returned `cancelled` at the unmount step
+on ordinary `git worktree remove` for these managed clones in `.claude/worktrees`.
+
+- `music-player-gradle-plugin-resolution`
+- `music-player-release-0-1-16`
+- `music-player-he-aac-and-notifications`
+
+The automatic cleanup reported inaccessible session-locker processes.
+The direct command did not prove an unmount.
+Privileged `fuser --mount --verbose` showed only the mount in this namespace.
+Retry the normal Git command when the service can verify the mounts.
+Leave the screen locker, shared Podman processes and mount namespaces alone.
 
 ## State
 
