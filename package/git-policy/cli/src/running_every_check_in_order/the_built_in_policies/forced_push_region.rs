@@ -48,8 +48,8 @@ pub(crate) enum PushIntent {
 }
 
 /// Whether one byte is the colon that separates a refspec's source and destination.
-fn is_colon(byte: &&u8) -> bool {
-    return **byte == b':';
+fn is_colon(byte: &u8) -> bool {
+    return *byte == b':';
 }
 
 /// The text of one configuration value.
