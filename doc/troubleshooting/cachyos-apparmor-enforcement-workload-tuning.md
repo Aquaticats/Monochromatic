@@ -5804,9 +5804,9 @@ the notification collector and the private log.
 After the test permissions were removed,
 a direct `kstart` invocation of `/usr/bin/konsole` still produced a blocked record with the test argument redacted.
 
-When removing one of these launchers,
-remove its name from the local override as well.
-When neither remains,
+On 2026-12-17 the diagnostic was removed,
+and the rule now names `index.mjs` alone.
+When that launcher goes as well,
 remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
 Owner review remains open.
 
@@ -6183,3 +6183,118 @@ The test fails without the line and passes with it.
 The file as it was lies in `/var/lib/apparmor-profile-backups/git-2026-12-17-hooks-in-the-btrfs-test-folder`.
 Undo:
 copy it back and run `sudo apparmor_parser --replace /etc/apparmor.d/git`.
+
+## The XDG music directory in FFmpeg and ffprobe at 2026-12-17T10:10:39-05:00
+
+The owner requested "Permanently allow apparmor for ffprobe/ffmpeg for XDG music."
+Codex reproduced `Permission denied` for both programs.
+Records 6290257 and 6290258 in `/var/log/audit/audit.log` showed the denied reads.
+`xdg-user-dir MUSIC` resolved to `~/Plain/Music` as set by `~/.config/user-dirs.dirs:13`.
+The system setting in `/etc/apparmor.d/tunables/xdg-user-dirs:18` names `Music`.
+The profiles in `/etc/apparmor.d/ffmpeg:35` and `/etc/apparmor.d/ffprobe:20`
+both grant `owner @{user_music_dirs}/** rw,`.
+
+Codex added the same owner access for the configured library in both local includes,
+preserving the existing scratch rule.
+The path is literal. If the library moves, update these rules and reload each profile.
+Other programs' access is unchanged.
+
+```text
+# /etc/apparmor.d/local/ffmpeg and /etc/apparmor.d/local/ffprobe
+owner @{HOME}/Plain/Music/ r,
+owner @{HOME}/Plain/Music/** rw,
+```
+
+Codex reloaded both profiles with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache`.
+`aa-status --json` showed both enforcing.
+`ffprobe` identified stereo HE-AAC at 44100 Hz.
+FFmpeg [decoded the whole track](symphonia-he-aac-sbr.md) to its null output with errors fatal.
+No original was rewritten.
+
+## Read the player's synthetic HE-AAC fixture at 2026-12-17T11:08:52-05:00
+
+FFmpeg printed `Error opening input: Permission denied` for the committed regression fixture.
+The test saw `core (probe): no suitable format reader found` because the audio pipe had no bytes.
+Codex verified the denied read in `/var/log/audit/audit.log` records 6425080 and 6428483.
+The user's XDG music directory is separate from the repository.
+Codex added read access to this one synthetic file in the main checkout and its worktrees.
+
+```text
+# /etc/apparmor.d/local/ffmpeg
+owner @{HOME}/Monochromatic/{,.claude/worktrees/*/}package/music-player/desktop-app/fixture/tone.he-aac.m4a r,
+```
+
+After `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ffmpeg`,
+`aa-status --json` showed the profile enforcing and the fixture produced 704592 bytes of streamed WAV.
+The [decoder check](symphonia-he-aac-sbr.md) then reached the end of that stream.
+This is a local test permission. This record cites no separate owner acceptance.
+
+## Unmounting the Music Player worktrees at 2026-12-17T13:34:55-05:00
+
+Git reported a `cancelled` response with no errno during ordinary worktree removal.
+The service journal reported `step=unmount` and `Permission denied (os error 13)` for the Gradle test clone.
+At 2026-12-17T13:33:54-05:00, record 11762932 in `/var/log/audit/audit.log` identified
+`operation="umount"`, `profile="zed"` and the Music Player HE-AAC clone at its worktree path.
+The scan also saw inaccessible processes.
+The denial named the mount operation. Reading more processes would not grant it.
+
+Codex checked the mounted worktrees for changes and inspected ignored paths.
+The release heads were on `origin/main` and a verified bundle held the Gradle test commits.
+Only the staging directory had a ZFS unmount rule.
+Codex parsed a temporary addition offline and loaded it through `/etc/apparmor.d/local/zed` in enforce mode.
+The temporary permissions applied to the ZED event scripts and named only the verified worktrees.
+
+```text
+# /etc/apparmor.d/local/zed
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-gradle-plugin-resolution/,
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-release-0-1-16/,
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-he-aac-and-notifications/,
+```
+
+The outstanding requests unmounted the older clones before their clients could finish removal.
+The Git wrapper refused to remove either slot while it could not check the files.
+From the original checkout, Codex ran `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
+Each cancellation reported a missing staging record and restored the mount.
+Codex confirmed both ZFS mount sources with `findmnt`,
+checked `git status` from each mounted checkout and inspected the wrapper's `doctor` output.
+Ordinary `git worktree remove` cleared all three slots and registrations without a forced unmount.
+The wrapper handles deferred space recovery when another mount still holds a clone.
+No process holding a mount was stopped.
+
+At 2026-12-17T13:39:52-05:00,
+Codex restored the original local addition byte for byte and reloaded the profile with
+`apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/zed`.
+The next offline parse reported a cache hit.
+The kernel reported `zed (enforce)`, `ffmpeg (enforce)` and `ffprobe (enforce)`.
+No temporary ZED permission remains. This record cites no new owner decision on ZED.
+
+## Unmounting any worktree at its own folder, recorded 2026-12-17T16:16:01-05:00
+
+The Music Player session's finding holds for every ZFS worktree since root's program is 0.6.1-alpha.110:
+the program unmounts a worktree at its own folder,
+and the profile knew only the staging folder of the older program.
+The owner allowed one permanent line
+([decision](../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md)).
+It was loaded at 2026-12-17T16:13:05-05:00:
+
+```text
+# /etc/apparmor.d/local/zed
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+```
+
+The same removal that was refused before then ended with exit 0 after eight seconds.
+
+Loading it had a second effect.
+Each refused removal had left its unmount request open,
+and root's next run carried all of them out,
+so worktrees whose removal nobody was waiting for any more stood without their files.
+Nothing was destroyed:
+the clones stood in the pool,
+and `git worktree remove` refused each one because it could not read whether it held changes.
+`git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>` mounted them again.
+Before loading such a line after refused removals,
+expect this and bring the mounts back afterwards.
+
+To undo the line,
+put back `/etc/apparmor.d/local/zed.before-the-unmount-at-the-worktree-2026-12-17`
+as `/etc/apparmor.d/local/zed` and reload the profile.

@@ -1,0 +1,185 @@
+//! What:
+//!  The cached directory listing body of `View`.
+//! Why:
+//!  A watch round reuses an unchanged listing while a new entry still appears when the directory stamp changes.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function listBody(view, rel): [string, EntryKind][]
+//! ```
+
+/// Imports `Diagnostic` from `crate::diagnostic`.
+use crate::diagnostic::Diagnostic;
+/// Imports `EntryKind`,
+/// `list_real`,
+/// `sha256_hex` from `crate::real_fs`.
+use crate::real_fs::{
+    EntryKind,
+    list_real,
+    sha256_hex,
+};
+/// Imports `list_real_stamped` from `crate::real_fs_stamp`.
+use crate::real_fs_stamp::list_real_stamped;
+/// Imports `View` from `crate::view`.
+use crate::view::View;
+/// Imports `Planned` from `crate::view_types`.
+use crate::view_types::Planned;
+/// Imports cache records and helpers.
+use crate::watch_cache::{
+    CachedDir,
+    DependencyStamp,
+    entry_stamp_matches,
+};
+/// Imports `BTreeMap` from `std::collections`.
+use std::collections::BTreeMap;
+
+/// What:
+///  The cached list methods of `View`.
+/// Why:
+///  A watch round reuses an unchanged listing while a new entry still appears.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // method group on View
+/// ```
+impl View {
+    /// What:
+    ///  The body of `list`.
+    /// Why:
+    ///  A cached directory listing answers from its stamp;
+    /// a fresh listing is cached and its digest recorded for revalidation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function listBody(view: View, rel: string): [string, EntryKind][]
+    /// ```
+    pub(crate) fn list_body(
+        &mut self,
+        rel: &str,
+    ) -> Result<Vec<(String, EntryKind)>, Diagnostic> {
+        let (real, digest, depstamp) = if self.cache.is_none() {
+            let real = list_real(&self.root, rel)?;
+            let mut input = String::new();
+            for (name, kind) in &real {
+                input.push_str(&format!("{name}\0{kind:?}\n"));
+            }
+            let digest = sha256_hex(input.as_bytes());
+            (real, digest, DependencyStamp::Known(None))
+        } else {
+            let probe = self.probe_cached(rel);
+            let cached = match &self.cache {
+                Some(cache) => cache.dirs.get(rel).cloned(),
+                None => None,
+            };
+            if let Some(entry) = cached {
+                if entry_stamp_matches(probe, entry.stamp) {
+                    let depstamp = match entry.stamp {
+                        Some(value) => DependencyStamp::Known(Some(value)),
+                        None => DependencyStamp::Known(None),
+                    };
+                    (entry.entries, entry.digest, depstamp)
+                } else {
+                    self.fresh_list(rel)?
+                }
+            } else {
+                self.fresh_list(rel)?
+            }
+        };
+        if let Some(cache) = &self.cache
+            && let Some(entry) = cache.dirs.get(rel)
+        {
+            self.checked_dirs
+                .insert(rel.to_string(), (depstamp, entry.digest.clone()));
+        }
+        if let Some(record) = &mut self.rule_record {
+            record
+                .dirs
+                .insert(rel.to_string(), (depstamp, digest.clone()));
+        }
+        if !self.dirs.contains_key(rel) {
+            self.dirs.insert(rel.to_string(), digest);
+        }
+        let mut merged: BTreeMap<String, EntryKind> = BTreeMap::new();
+        for (name, kind) in real {
+            merged.insert(name, kind);
+        }
+        let prefix = if rel.is_empty() {
+            String::new()
+        } else {
+            format!("{rel}/")
+        };
+        for (path, planned) in &self.overlay {
+            let Some(rest) = path.strip_prefix(&prefix) else {
+                continue;
+            };
+            let (name, deeper) = match rest.split_once('/') {
+                Some((head, _)) => (head, true),
+                None => (rest, false),
+            };
+            if deeper {
+                if matches!(planned, Planned::File {
+                    ..
+                }) {
+                    merged.insert(name.to_string(), EntryKind::Directory);
+                }
+            } else if matches!(planned, Planned::Removed) {
+                merged.remove(name);
+            } else {
+                merged.insert(name.to_string(), EntryKind::File);
+            }
+        }
+        if self.rule_record.is_some() {
+            let overlay_digest = self.overlay_list_digest(rel);
+            if let Some(record) = &mut self.rule_record {
+                record
+                    .overlay_lists
+                    .insert(rel.to_string(), overlay_digest);
+            }
+        }
+        return Ok(merged.into_iter().collect());
+    }
+
+    /// What:
+    ///  List a directory from disk and store the result in the cache when it stayed stable.
+    /// Why:
+    ///  The fresh branch of `list_body` keeps caching and stamping in one place.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// freshList(rel: string): [Entry[], string, DependencyStamp]
+    /// ```
+    fn fresh_list(
+        &mut self,
+        rel: &str,
+    ) -> Result<(Vec<(String, EntryKind)>, String, DependencyStamp), Diagnostic> {
+        let (entries, stamp, stable) = list_real_stamped(&self.root, rel)?;
+        let mut input = String::new();
+        for (name, kind) in &entries {
+            input.push_str(&format!("{name}\0{kind:?}\n"));
+        }
+        let digest = sha256_hex(input.as_bytes());
+        if let Some(cache) = &mut self.cache {
+            if stable {
+                cache.dirs.insert(
+                    rel.to_string(),
+                    CachedDir {
+                        stamp,
+                        entries: entries.clone(),
+                        digest: digest.clone(),
+                    },
+                );
+            } else {
+                cache.dirs.remove(rel);
+            }
+        }
+        let depstamp = if !stable {
+            DependencyStamp::Broken
+        } else {
+            match stamp {
+                Some(value) => DependencyStamp::Known(Some(value)),
+                None => DependencyStamp::Known(None),
+            }
+        };
+        return Ok((entries, digest, depstamp));
+    }
+}

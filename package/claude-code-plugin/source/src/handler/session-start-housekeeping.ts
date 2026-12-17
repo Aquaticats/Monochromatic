@@ -10,6 +10,7 @@ import {
   rm,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
   makeHookInputParser,
@@ -222,26 +223,6 @@ async function cleanDistArtifacts(workspaceRoot: string,): Promise<void> {
   await Promise.all(removals,);
 }
 
-/**
- Returns true when an unknown caught error is an ENOENT filesystem miss.
- 
- @param error - caught exception from a filesystem operation
- 
- @returns whether the error has `code === 'ENOENT'`
- */
-function isMissingPathError(error: unknown,): boolean {
-  if ((typeof error) !== 'object')
-    return false;
-
-  if (error === null)
-    return false;
-
-  if (!('code' in error))
-    return false;
-
-  return error.code
-    === 'ENOENT';
-}
 
 /**
  Removes a single root sentinel only when it is a zero-byte regular file.
@@ -265,7 +246,10 @@ async function cleanRootSentinelArtifact(artifactPath: string,): Promise<void> {
     );
   }
   catch (error: unknown) {
-    if (isMissingPathError(error,))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return;
 
     throw error;

@@ -42,7 +42,7 @@ import {
 } from './lib/content.ts';
 import { warnOnAuthoredDateDivergence, } from './lib/date-divergence.ts';
 import {
-  getPostDates,
+  getPostDatesForFiles,
   resolveGitDatesContext,
 } from './lib/git-dates.ts';
 import { renderMdx, } from './lib/markdown.ts';
@@ -118,7 +118,12 @@ const gitDatesReusable = (!pipelineChanged) && (cache?.headSha
  */
 const datesByFilePath = new Map<string, ResolvedDates>();
 
-await Promise.all(loadedPosts.map(async function resolveDates(post,) {
+/**
+ Posts whose dates were not available from the cache and need a git lookup.
+ */
+const postsNeedingDates: typeof loadedPosts = [];
+
+for (const post of loadedPosts) {
   /**
    Repo-relative path used as the manifest key for this post.
    */
@@ -162,30 +167,48 @@ await Promise.all(loadedPosts.map(async function resolveDates(post,) {
         post.filePath,
         dates,
       );
-      return;
+      continue;
     }
   }
+  postsNeedingDates.push(post,);
+}
 
+if (postsNeedingDates.length > 0) {
   /**
-   Freshly resolved publication and update timestamps when no cache hit applies.
+   Freshly resolved publication and update timestamps, with one shared blob
+   batch across every post that missed the cache.
    */
-  const dates = await getPostDates({
-    filePath: post.filePath,
+  const resolvedDates = await getPostDatesForFiles({
+    filePaths: postsNeedingDates.map(function filePathOf(post,) {
+      return post.filePath;
+    },),
     isShallow: gitCtx.isShallow,
     githubSlug: gitCtx.githubSlug,
     l,
   },);
-  warnOnAuthoredDateDivergence({
-    authoredDates: post.authoredDates,
-    resolvedDates: dates,
-    filePath: post.filePath,
-    l,
-  },);
-  datesByFilePath.set(
-    post.filePath,
-    dates,
-  );
-},),);
+  for (const post of postsNeedingDates) {
+    /**
+     Dates resolved for this post; missing entries would mean the resolver
+     skipped a requested path.
+     */
+    const dates = resolvedDates.get(post.filePath,);
+    if (dates === undefined) {
+      throw new Error(
+        `No git dates resolved for ${post.filePath}`,
+      );
+    }
+    warnOnAuthoredDateDivergence({
+      authoredDates: post.authoredDates,
+      resolvedDates: dates,
+      filePath: post.filePath,
+      l,
+    },);
+    datesByFilePath.set(
+      post.filePath,
+      dates,
+    );
+  }
+}
 
 /**
  Fully-resolved posts with `published`/`updated` attached, sorted by updated desc.

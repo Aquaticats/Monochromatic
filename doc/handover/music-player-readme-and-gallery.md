@@ -6,35 +6,10 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T09:56:20-05:00)
+## Current player work (2026-12-17T16:18:50-05:00)
 
-The owner said "Do it,
-release."
-for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
-Codex is checking the Pixel 6 [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
-against the published 0.1.17 Android app and preparing 0.1.18.
-Both physical devices are disconnected.
-Use an isolated emulator and invented media.
-Check the visible folder,
-slash and title before and after at matching scales,
-including 150% and 200%.
-Keep both actions and system font scaling.
-Verify control positions across track changes.
-Use the [single production run](../runbook/release-the-music-player.md) and verify its public APK.
-Keep the issue open pending actual use of the published fix.
-[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) remains on hold for the owner's decision.
-
-### Remove the remaining local worktrees
-
-Codex removed the temporary remote branches and verified that the release and workflow changes are on `origin/main`.
-The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
-The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
-and `.claude/worktrees/music-player-gradle-plugin-resolution`.
-Codex retried both ordinary removals at 2026-12-17T04:34:17-05:00.
-The mount checks still reported Podman pause processes and the Git policy service itself.
-The 0.1.17 release worktree and its local and remote branches have been removed.
-Leave those shared processes alone.
-Retry ordinary worktree removal after the mounts are released.
+[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
+on the deck's lightness. Leave its current treatment intact while the focus is dark mode.
 
 ## State
 

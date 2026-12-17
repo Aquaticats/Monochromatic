@@ -9,6 +9,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import { randomUUID, } from 'node:crypto';
 import {
   link,
@@ -24,7 +25,6 @@ import {
   type LockOwnerRecord,
 } from './log-lock-owner.ts';
 import {
-  isErrnoCode,
   readOwnerRecord,
   readTakeoverRecord,
 } from './log-lock-records.ts';
@@ -73,7 +73,7 @@ async function restoreAside(
     const current = await lstat(path,);
     loggerForRemoval.warn(`moved lock ${aside} cannot return over ${path} holding inode ${String(current.ino,)}`,);
   } catch (error) {
-    if (!isErrnoCode({
+    if (!hasErrorCode({
       error,
       code: 'ENOENT',
     },)) {
@@ -129,7 +129,7 @@ async function discardAside(
     }
     await unlink(aside,);
   } catch (error) {
-    if (!isErrnoCode({
+    if (!hasErrorCode({
       error,
       code: 'ENOENT',
     },)) {
@@ -223,7 +223,7 @@ async function removeJudgedEntry(
       aside,
     );
   } catch (error) {
-    if (isErrnoCode({
+    if (hasErrorCode({
       error,
       code: 'ENOENT',
     },)) return false;

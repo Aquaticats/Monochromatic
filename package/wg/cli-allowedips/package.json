@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "wg-allowedips": "dist/final/node/index.mjs"
+    "wg-allowedips": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "wg-allowedips": "dist/final/node/index.published.mjs"
+    }
   },
   "files": [
     "dist/final",
@@ -23,7 +28,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/wg-core-allowedips": "workspace:*"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

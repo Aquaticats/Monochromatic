@@ -37,7 +37,7 @@ import {
   join,
 } from 'node:path';
 
-import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
+import { isDirectoryStagedInOrGone, } from './is-directory-staged-in-or-gone.ts';
 
 import type {
   NormalizedOutputOptions,
@@ -260,29 +260,6 @@ type DirectoryContents = {
 };
 
 /**
- Whether a caught value is what a `rmdir` of the shared staging directory reports.
-
- The directory stays when a sibling config is still staging inside it, and is already gone when a
- sibling took it away first. Neither is this build's failure.
-
- @param error - Caught value (anything; `try` lifts to `unknown`)
-
- @returns Whether the directory is left for a sibling or already gone
-
- @example
- ```ts
- isDirectoryStagedInOrGone({ error: Object.assign(new Error('x'), { code: 'ENOTEMPTY' }) }); // true
- ```
- */
-function isDirectoryStagedInOrGone({ error, }: {
-  readonly error: unknown;
-},): boolean {
-  if (!isErrnoException(error,))
-    return false;
-  return (error.code === 'ENOTEMPTY') || (error.code === 'ENOENT');
-}
-
-/**
  List one directory's files and directories, recursively, naming each below `prefix`.
 
  @param directory - Directory to read
@@ -463,10 +440,8 @@ async function removeFilesThisBuildDidNotEmit({
       }
       catch (error) {
         // A directory this build still emits into, or one a reader removed meanwhile, stays.
-        if ((!isErrnoException(error,))
-          || ((error.code !== 'ENOTEMPTY') && (error.code !== 'ENOENT'))) {
+        if (!isDirectoryStagedInOrGone({ error, },))
           throw error;
-        }
       }
     },),);
     await removeDirectoriesAtLevel(level + 1,);

@@ -32,7 +32,7 @@ pub const BROWSER_VERSIONS_JS: &str = include_str!("../fixtures/data/browserVers
 /// Raw text of the committed node-releases `envs.json`.
 pub const ENVS_JSON: &str = include_str!("../fixtures/data/envs.json.txt");
 /// The ESR value the conformance fixtures were generated against.
-pub const FIXTURE_ESR: &str = "153.6.0esr";
+pub const FIXTURE_ESR: &str = "153.9.0esr";
 
 /// What:
 ///  The committed revision as `DataFiles` with a chosen ESR value.
@@ -180,12 +180,12 @@ pub fn fixture_lock() -> crate::lock::DataLock {
     return crate::lock::DataLock {
         caniuse_lite: crate::lock::PinnedPackage {
             name: "caniuse-lite".to_string(),
-            version: "1.0.30001820".to_string(),
+            version: "1.0.30001835".to_string(),
             integrity: crate::integrity::integrity_of(&caniuse_tgz()),
         },
         node_releases: crate::lock::PinnedPackage {
             name: "node-releases".to_string(),
-            version: "2.0.61".to_string(),
+            version: "2.0.69".to_string(),
             integrity: crate::integrity::integrity_of(&node_releases_tgz()),
         },
         firefox_esr: FIXTURE_ESR.to_string(),
@@ -205,12 +205,12 @@ pub fn fixture_lock() -> crate::lock::DataLock {
 pub fn fixture_registry() -> crate::fake_registry::FakeRegistry {
     return crate::fake_registry::FakeRegistry::start(vec![
         (
-            "/caniuse-lite/-/caniuse-lite-1.0.30001820.tgz",
+            "/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz",
             200,
             caniuse_tgz(),
         ),
         (
-            "/node-releases/-/node-releases-2.0.61.tgz",
+            "/node-releases/-/node-releases-2.0.69.tgz",
             200,
             node_releases_tgz(),
         ),

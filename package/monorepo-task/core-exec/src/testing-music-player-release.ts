@@ -11,3 +11,12 @@
 
 export * from './music-player-release-platforms.ts';
 export * from './music-player-release-selection.ts';
+export {
+  withoutTrailingLineBreaks,
+} from './github-actions-step-support.ts';
+export {
+  cargoManifestVersion,
+  firstLowercaseWord,
+  pythonSplitLines,
+  rustcHost,
+} from './music-player-release-action-support.ts';

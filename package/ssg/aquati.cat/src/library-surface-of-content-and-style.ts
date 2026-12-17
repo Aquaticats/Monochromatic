@@ -43,9 +43,16 @@ export {
   type CommitAuthorDate,
   dropSkippedCommits,
   getPostDates,
+  getPostDatesForFiles,
+  ghApiCommitHistory,
+  ghApiFileTextAtCommit,
   ghApiFirstCommitDate,
   githubSlugFromRemoteUrl,
   splitCommitAuthorDate,
+  textChangedWords,
+  wordsOutsideCodeBlocks,
+  type GhApiCommit,
+  type GitFileChange,
 } from './lib/git-dates.ts';
 
 /**

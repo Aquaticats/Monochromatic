@@ -112,7 +112,7 @@ export function recordOpaqueBoundary({
       node: callReceiver,
     },)
     : NO_SLOT_ORIGIN;
-  receiverOrigins.forEach(function opaqueReceiverOrigin(index,): void {
+  receiverOrigins.forEach(function recordReceiverOrigin(index,): void {
     addOpaqueEffect({
       summary,
       affectedSlot: index,

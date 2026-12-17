@@ -415,7 +415,6 @@ const unit = await runUnitOf(await unitRequestOfAStart({
   idleSeconds: options.idleSeconds,
   turnCap,
   fileSystem,
-  run: runCommandWithChildProcess,
   ...(options.session === undefined ? {} : { session: options.session, }),
 },),);
 

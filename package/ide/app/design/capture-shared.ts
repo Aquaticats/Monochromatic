@@ -18,29 +18,14 @@ import {
   join,
   resolve
 } from 'node:path';
-import { inflate as inflateCallback } from 'node:zlib';
-import { promisify } from 'node:util';
 import {
   endSession,
   sweepSessionLeftovers
 } from '../bin/nested-compositor.ts';
-
-/**
- The VALUE_8 value used by this script.
- */
-const VALUE_8 = 8;
-/**
- The VALUE_4 value used by this script.
- */
-const VALUE_4 = 4;
-/**
- The VALUE_12 value used by this script.
- */
-const VALUE_12 = 12;
-/**
- The VALUE_61 value used by this script.
- */
-const VALUE_61 = 61;
+import {
+  MINIMUM_DRAWN_SAMPLED_COLORS,
+  sampledColors
+} from '../bin/png-sampled-colors.ts';
 
 /**
  The nested compositor of this repository's toolchain, for a script given no other.
@@ -112,51 +97,7 @@ export function wait(ms: number): Promise<void> {
  @internal
  */
 export async function flat(png: Buffer): Promise<boolean> {
-  /**
-   The chunks value.
-   */
-  const chunks: Buffer[] = [];
-  for (let offset = VALUE_8; offset < png.length;) {
-    /**
-     The length value.
-     */
-    const length = png.readUInt32BE(offset);
-    if (png.toString(
-      'latin1',
-      offset + VALUE_4,
-      offset + VALUE_8
-    ) === 'IDAT') chunks.push(png.subarray(
-      offset + VALUE_8,
-      offset + VALUE_8
-        + length
-    ));
-    offset += VALUE_12 + length;
-  }
-  /**
-   The width value.
-   */
-  const width = png.readUInt32BE(16);
-  /**
-   The rows value.
-   */
-  const rows = await promisify(inflateCallback)(Buffer.concat(chunks));
-  /**
-   The stride value.
-   */
-  const stride = 1 + (width
-    * VALUE_4);
-  /**
-   The colors value.
-   */
-  const colors = new Set<number>();
-  for (let row = 0; (row * stride)
-    < rows.length; row++) {
-    for (let column = row % VALUE_61; column < width; column += VALUE_61) colors.add(rows.readUInt32BE((row * stride)
-      + 1
-      + (column
-        * VALUE_4)));
-  }
-  return colors.size <= VALUE_8;
+  return (await sampledColors(png)) < MINIMUM_DRAWN_SAMPLED_COLORS;
 }
 
 /**

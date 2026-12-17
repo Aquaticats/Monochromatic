@@ -1897,6 +1897,11 @@ lets the run read that folder's path in its first prompt,
 starts the driver as a capped unit,
 and clears the folder beside its `keep/` once the run has ended
 (the section "The scratch folder of a run").
+The unit runs the driver on the node that is running this launcher (`process.execPath`),
+not on a node found by a question of the mise environment.
+The launcher already runs on a node,
+so no answer is known before the question is asked,
+and on 2026-11-30 a start was given up because `mise exec -- bash -c 'command -v node'` took more than the thirty seconds a question of the machine gets under a mass start (issue 6785).
 It takes these options:
 
 - `--name`,
@@ -3266,6 +3271,12 @@ Node ends an uncaught error with `Node.js v26.13.0`,
 and for all ten starts of 2026-11-11 that was the whole of what the batch printed.
 The whole of what a failed start printed is appended to `<runs-folder>/<name>-start-failure.log`,
 and the line names that file.
+It is written as soon as that entry's start ends,
+while the batch's other entries are still starting or running,
+so the session's watcher reads the failed start's reason from the file without waiting for the whole batch to end
+(issue 6785:
+one start of a batch failed on 2026-11-30 while the batch's other entries ran for hours,
+and the watcher read the round as not yet started until the batch ended).
 The command exits 0 only when every entry started:
 when one entry's start ended non-zero,
 or could not be started at all,
@@ -6272,7 +6283,7 @@ in the environment that carried 38 credential-shaped variables,
 neither carrier held any of those values,
 compared rather than printed.
 
-Three variables Pi's environment gains are the driver's own,
+A few variables Pi's environment gains are the driver's own,
 never inherited:
 `TMPDIR`,
 `TMP` and `TEMP` name a short path that stands for the folder this run's temporary files go in,
@@ -6289,6 +6300,14 @@ and a command Pi's `bash` tool starts may read any of them.
 A `TMPDIR` the caller's own environment holds does not survive:
 rule `ATH` wants one run's files in one folder,
 and every launcher used to pass one by hand.
+
+`CARGO_SHADOW_PRIVATE_CARGO_STATE` names `cargo-shadow-private-cargo-state` under the run folder,
+the state folder `cargo-shadow` uses for a build-like Cargo command's private package-cache lock and
+copy-on-write Cargo registry view
+(`package/cargo-shadow/cli/README.md`,
+section "A private package-cache lock for a run's build commands").
+The folder is the run's own;
+a command started without the variable or with `cargo-shadow` not first on `PATH` keeps the shared Cargo home.
 
 ## What a tool's `bash` command gets as its standard input
 
@@ -7508,6 +7527,7 @@ It ends with one of these answers:
   # --runs-folder=$HOME/temp/agent/pi-runs
   OVERDUE pi-copy-route.service: up 96 min, and 90% of 120 finished runs were done within 85 min; feed quiet 4 min, bash open 12 min; $HOME/temp/agent/pi-runs/copy-route-4
   STUCK? pi-copy-route.service: bash open 25 min, and 99.9% of 24,728 finished calls ended within 19 min; $HOME/temp/agent/pi-runs/copy-route-4
+  SPINNING pi-copy-route.service: pid 4301 node up 12 min at 6.2 processors on average: node tools/lint.mjs --config=oxlint.mjs; $HOME/temp/agent/pi-runs/copy-route-4
   ```
 
 - `no Pi agent is running`,
@@ -7520,6 +7540,25 @@ A run is reported once and then left alone for `--recheck-seconds`,
 so a coordinator that runs the command on every turn is told about one run about twice an hour.
 What it reported is kept in the state file,
 so a new process reads it too.
+
+A program that belongs to a run is also named when it has kept more than a set number of processors busy on average for
+longer than a set time:
+one line reads `SPINNING`,
+then the unit,
+the process number,
+the program,
+its age,
+its average processors,
+and its command line with secrets masked as this package masks them elsewhere,
+followed by where the run folder is.
+The bars are `BUSY_PROCESSOR_AVERAGE` and `BUSY_PROCESSOR_SECONDS` in `src/busy-process-constants.ts`,
+where the measurements that chose them sit beside them:
+five processors on average for ten minutes names the linters that held the machine without naming any finished build or test.
+A test or demonstration can set `PI_RUNS_BUSY_PROCESSORS` and `PI_RUNS_BUSY_SECONDS` to lower bars for its own run.
+A program belongs to a run when it runs in the run's unit,
+or in a scope started from it as `systemd-run --user --scope` keeps its parent,
+and a process whose working folder is one of the run's own folders is the fallback.
+The watch names the program and ends nothing.
 
 ### Where the two limits come from
 
@@ -7826,15 +7865,24 @@ check-in-on-pi-runs --runs-folder=$HOME/temp/agent/pi-runs --unit=pi-copy-route.
 up 48 min; main pid 3269231; /home/user/temp/agent/pi-runs/copy-route-4/feed.jsonl
 feed quiet 6 min; last call open: bash, started 41 min into the run: mise run //package/x:test
 processes under the agent: 6; the 6 oldest:
-  pid 4300 ppid 4242 12m S wait=do_wait bash -c mise run //package/x:test
+  pid 4300 ppid 4242 12m S wait=do_wait 0 processors on average bash -c mise run //package/x:test
+  pid 4301 ppid 4300 8m R - 1.2 processors on average node tools/lint.mjs --config=oxlint.mjs
 ```
 
 A quiet feed is usually a long test run,
 so it reads the processes before it says anything:
 each line carries the age,
 the state,
-and the kernel call the process is waiting in,
-which tells a run waiting on a test suite from one waiting on a child of its own.
+the kernel call the process is waiting in,
+the processors it used on average,
+and its command,
+which tells a run waiting on a test suite from one waiting on a child of its own
+and from a program that is spinning.
+The average is the processor time its record has used divided by its age,
+read from the same process table as the rest of the line,
+for every program that belongs to the run by its unit,
+a scope started from it,
+or the working-folder fallback the watch uses.
 
 It reads each process's command line and never its environment.
 The age of a unit is the difference between now and the start systemd stamped on the monotonic clock,
@@ -7860,6 +7908,9 @@ or give it a smaller `--deadline-seconds`;
 the driver README says why a call that cannot be cancelled also cannot be waited out.
 
 ### What the tests reach
+
+`PI_RUNS_BUSY_PROCESSORS` and `PI_RUNS_BUSY_SECONDS` give the watch's processor bars values of the test's own,
+so a small program spinning one thread for a moment crosses them.
 
 `PI_RUNS_START_UP_ANSWER_MILLISECONDS` gives the three start-up answers a bound of the test's own,
 in milliseconds.

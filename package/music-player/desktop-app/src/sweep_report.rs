@@ -44,6 +44,11 @@ use crate::track_measure::TrackMeasure;
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub enum SweepReport {
+    /// Cached metadata helps render rows but says nothing about the decoder available at this moment.
+    Peeked {
+        generation: u64,
+        measures: Vec<(PathBuf, TrackMeasure)>,
+    },
     /// Measures for some library paths,
     /// in the order they were learned.
     Measures {

@@ -91,7 +91,7 @@ pub fn assert_spans_match(
                 key_index += 1;
                 assert_eq!(
                     &source[span.start.offset..span.end.offset],
-                    key.raw,
+                    key.name.spelling(),
                     "key span does not slice to its token"
                 );
                 assert!(
@@ -127,13 +127,11 @@ pub fn assert_spans_match(
                 );
                 match &value.kind {
                     JsoncKind::Text {
-                        raw,
-                        ..
-                    }
-                    | JsoncKind::Number {
-                        raw,
-                        ..
-                    } => assert_eq!(slice, raw, "scalar span"),
+                        text,
+                    } => assert_eq!(slice, text.spelling(), "text span"),
+                    JsoncKind::Number {
+                        number,
+                    } => assert_eq!(slice, number.spelling(), "number span"),
                     JsoncKind::Boolean {
                         value: flag,
                     } => assert_eq!(slice, if *flag { "true" } else { "false" }),

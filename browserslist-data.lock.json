@@ -1,12 +1,12 @@
 {
   "caniuse-lite": {
-    "integrity": "sha512-gfWD6MxqVCqAOwmODfZf7DchWvlrA+SRdNX7ceLfg3xRqe5ssjjpF7EgslC/0tiLiNTajdaNN/q8c/5u/7Gz8w==",
-    "version": "1.0.30001820"
+    "integrity": "sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==",
+    "version": "1.0.30001835"
   },
-  "firefoxEsr": "153.6.0esr",
+  "firefoxEsr": "153.9.0esr",
   "lockVersion": 1,
   "node-releases": {
-    "integrity": "sha512-A0Eq+qVDQI97IbAD6g/HriIuv256el9N8EwF4+xqJ49pwrdRYpdCSmLk0sO4I3fnS6hpYE5v22B73Bk+WArEoQ==",
-    "version": "2.0.62"
+    "integrity": "sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==",
+    "version": "2.0.69"
   }
 }

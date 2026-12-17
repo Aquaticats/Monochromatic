@@ -59,7 +59,9 @@ Output is middle-out truncated:
 the head and the tail are kept and the middle is elided with a marker naming the loss.
 The complete output is spooled to an owner-only file in `node_modules/.monochromatic/bash-poke/pi-bash-poke/`
 under the nearest `node_modules` above Pi's working directory
-(`$XDG_CACHE_HOME/monochromatic-dev/bash-poke/pi-bash-poke/` outside a project),
+(`$XDG_CACHE_HOME/monochromatic-dev/bash-poke/pi-bash-poke/` outside a project,
+falling back to `~/.cache/monochromatic-dev/bash-poke/pi-bash-poke/` when `XDG_CACHE_HOME` is unset,
+empty or not an absolute path),
 and the poke names that path whenever elision happened,
 so a truncated result is never a dead end.
 
@@ -222,11 +224,19 @@ and a second handler on a listed event,
 fail it.
 
 The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run.
-Its own task runs it:
+Its own task runs it,
+and the push check `bash-poke-tui` runs the task when a push changes files under this package
+(installing `tmux` on the Linux runner when its image lacks it):
 
 ```sh
 mise run //package/pi-plugin/bash-poke:test:tui
 ```
+
+When `tmux` is not on `PATH`,
+the task ends at once with a one-sentence install hint and a nonzero status,
+never as a skip or a pass.
+Pi's footer shows a working directory below `HOME` with a leading `~`,
+so the suite waits for that displayed path and names it and the pane when it times out.
 
 It skips itself inside a Pi session,
 because Pi sets `PI_CODING_AGENT` for every child process.

@@ -45,6 +45,26 @@ function writeNamedOnly({
 }
 
 /**
+ * Writes through the destructured property named `first`.
+ *
+ * @param first - Row this writes.
+ *
+ * @mutates first - Assigns one label.
+ *
+ * @example
+ * ```ts
+ * writeShorthandOnly({ first: { label: '' } });
+ * ```
+ */
+function writeShorthandOnly({
+  first,
+}: {
+  first: LabelledRow;
+},): void {
+  first.label = 'written';
+}
+
+/**
  * Writes through a renamed destructured property.
  *
  * @param named - Row this writes, bound under another name.
@@ -620,6 +640,27 @@ export function localLiteralProvenance(
     spare: second,
   };
   writeNamedOnly(packaged,);
+}
+
+/**
+ * Packages a row into a local by shorthand before handing it over.
+ *
+ * The shorthand property name is the value read; missing it would leave the local carrying
+ * no origins and offer the row read-only while the callee writes it.
+ *
+ * @param first - Row the callee writes through the local package.
+ *
+ * @example
+ * ```ts
+ * localShorthandProvenance({ label: '' });
+ * ```
+ */
+export function localShorthandProvenance(first: LabelledRow,): void {
+  /**
+   * Local package holding the caller row under the shorthand key.
+   */
+  const packaged = { first, };
+  writeShorthandOnly(packaged,);
 }
 
 /**

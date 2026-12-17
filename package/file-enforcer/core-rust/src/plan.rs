@@ -23,6 +23,12 @@ use crate::rule::{
 };
 /// Imports `View` from `crate::view`.
 use crate::view::View;
+/// Imports the watch cache records.
+use crate::watch_cache::{
+    CachedEffect,
+    CachedRule,
+    WatchCache,
+};
 /// Imports `BTreeMap` from `std::collections`.
 use std::collections::BTreeMap;
 /// Imports `Path` from `std::path`.
@@ -102,53 +108,165 @@ pub fn plan_run(
     root: &Path,
     rules: &[Box<dyn Rule>],
 ) -> PlanReport {
+    return plan_run_with_cache(root, rules, None);
+}
+
+/// What:
+///  The path one cached effect changes.
+/// Why:
+///  Ownership and writer checks use it while replaying a cached rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function effectPath(effect: CachedEffect): string
+/// ```
+fn effect_path(effect: &CachedEffect) -> &str {
+    match effect {
+        CachedEffect::Write {
+            path: written_path,
+            ..
+        } => return written_path,
+        CachedEffect::Remove {
+            path: removed_path,
+        } => return removed_path,
+        CachedEffect::SetMode {
+            path: mode_path,
+            ..
+        } => return mode_path,
+        CachedEffect::RemoveDirectory {
+            path: directory_path,
+        } => return directory_path,
+    }
+}
+
+/// What:
+///  Record one written path,
+/// rejecting a second non-composing writer.
+/// Why:
+///  Fresh and cached rules must enforce the same ownership and conflict rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordWriter(report, rules, writers, index, path): void
+/// ```
+fn record_writer(
+    report: &mut PlanReport,
+    rules: &[Box<dyn Rule>],
+    writers: &mut BTreeMap<String, Vec<usize>>,
+    index: usize,
+    path: &str,
+) {
+    let earlier = writers.entry(path.to_string()).or_default();
+    for previous in earlier.iter() {
+        if *previous != index && !(rules[*previous].composes() && rules[index].composes()) {
+            let message = format!(
+                "the rules {} and {} both write {path}, and they do not compose on one file",
+                rules[*previous].id(),
+                rules[index].id()
+            );
+            report
+                .errors
+                .push(Diagnostic::new("output-conflict", &message).with_path(path));
+        }
+    }
+    if !earlier.contains(&index) {
+        earlier.push(index);
+    }
+    report
+        .owners
+        .insert(path.to_string(), rules[index].id().to_string());
+}
+
+/// What:
+///  Run every rule's `plan` in order,
+/// reusing cached rule plans when a watch cache is given.
+/// Why:
+///  A watch round after one change replans only the rules whose dependencies changed,
+/// while `check` and `write` pass no cache and read everything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planRunWithCache(root: string, rules: Rule[], cache?: WatchCache): PlanReport
+/// ```
+pub(crate) fn plan_run_with_cache(
+    root: &Path,
+    rules: &[Box<dyn Rule>],
+    watch_cache: Option<WatchCache>,
+) -> PlanReport {
+    let view = match watch_cache {
+        Some(value) => View::new_cached(root, value),
+        None => View::new(root),
+    };
     let mut report = PlanReport {
-        view: View::new(root),
+        view,
         owners: BTreeMap::new(),
         removed_directories: Vec::new(),
         warnings: Vec::new(),
         errors: Vec::new(),
         rules: Vec::new(),
     };
+    if let Some(active_cache) = &mut report.view.cache {
+        active_cache.prepare_rules(rules.len());
+    }
     let mut writers: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (index, rule) in rules.iter().enumerate() {
         report
             .rules
             .push((rule.id().to_string(), rule.kind().to_string()));
+        if let Some(cached_rule) =
+            report
+                .view
+                .take_valid_cached_rule(index, rule.id(), rule.kind())
+        {
+            for effect in &cached_rule.effects {
+                let path = effect_path(effect).to_string();
+                record_writer(&mut report, rules, &mut writers, index, &path);
+                if let CachedEffect::RemoveDirectory {
+                    path: directory,
+                } = effect
+                {
+                    report
+                        .removed_directories
+                        .push((directory.clone(), rule.id().to_string()));
+                }
+            }
+            report.warnings.extend(cached_rule.warnings.iter().cloned());
+            report.errors.extend(cached_rule.errors.iter().cloned());
+            report.view.replay_cached_rule_inputs(
+                index,
+                &cached_rule.accesses,
+                &cached_rule.unsettled,
+                &cached_rule.files,
+                &cached_rule.dirs,
+            );
+            for effect in &cached_rule.effects {
+                report.view.apply_cached_effect(effect);
+            }
+            report.view.put_cached_rule(index, cached_rule);
+            continue;
+        }
         report.view.begin_rule(index);
         let rule_plan = match rule.plan(&mut report.view) {
             Ok(rule_plan) => rule_plan,
             Err(error) => {
+                report.view.clear_rule_record();
                 report.errors.push(error.with_rule(rule.id()));
                 continue;
             }
         };
-        for warning in rule_plan.warnings {
-            report.warnings.push(warning);
+        for warning in &rule_plan.warnings {
+            report.warnings.push(warning.clone());
         }
-        // A finding scoped to one of the rule's inputs fails the run like a rule failure, and the rule id
-        // says which rule raised it.
-        for error in rule_plan.errors {
-            report.errors.push(error.with_rule(rule.id()));
+        let mut scoped_errors: Vec<Diagnostic> = Vec::new();
+        for error in &rule_plan.errors {
+            scoped_errors.push(error.clone().with_rule(rule.id()));
         }
+        report.errors.extend(scoped_errors.iter().cloned());
+        let mut effects: Vec<CachedEffect> = Vec::new();
+        let mut apply_failed = false;
         for change in &rule_plan.changes {
             let path = change_path(change).to_string();
-            let earlier = writers.entry(path.clone()).or_default();
-            for previous in earlier.iter() {
-                if *previous != index && !(rules[*previous].composes() && rule.composes()) {
-                    let message = format!(
-                        "the rules {} and {} both write {path}, and they do not compose on one file",
-                        rules[*previous].id(),
-                        rule.id()
-                    );
-                    report
-                        .errors
-                        .push(Diagnostic::new("output-conflict", &message).with_path(&path));
-                }
-            }
-            if !earlier.contains(&index) {
-                earlier.push(index);
-            }
+            record_writer(&mut report, rules, &mut writers, index, &path);
             if let Change::RemoveDirectory {
                 path: directory,
             } = change
@@ -157,10 +275,71 @@ pub fn plan_run(
                     .removed_directories
                     .push((directory.clone(), rule.id().to_string()));
             }
-            report.owners.insert(path, rule.id().to_string());
             if let Err(error) = report.view.apply(change) {
                 report.errors.push(error.with_rule(rule.id()));
+                apply_failed = true;
+                continue;
             }
+            match change {
+                Change::Write {
+                    path: written_path,
+                    ..
+                } => {
+                    let Some(planned) = report.view.overlay().get(written_path).cloned() else {
+                        apply_failed = true;
+                        continue;
+                    };
+                    effects.push(CachedEffect::Write {
+                        path: written_path.clone(),
+                        planned,
+                    });
+                }
+                Change::Remove {
+                    path: removed_path,
+                } => {
+                    effects.push(CachedEffect::Remove {
+                        path: removed_path.clone(),
+                    });
+                }
+                Change::SetMode {
+                    path: mode_path,
+                    ..
+                } => {
+                    effects.push(CachedEffect::SetMode {
+                        path: mode_path.clone(),
+                        planned: report.view.overlay().get(mode_path).cloned(),
+                    });
+                }
+                Change::RemoveDirectory {
+                    path: directory_path,
+                } => {
+                    effects.push(CachedEffect::RemoveDirectory {
+                        path: directory_path.clone(),
+                    });
+                }
+            }
+        }
+        let rule_record = report.view.finish_rule_record();
+        if apply_failed {
+            continue;
+        }
+        if let Some(finished) = rule_record {
+            report.view.put_cached_rule(
+                index,
+                CachedRule {
+                    id: rule.id().to_string(),
+                    kind: rule.kind().to_string(),
+                    effects,
+                    warnings: rule_plan.warnings.clone(),
+                    errors: scoped_errors,
+                    files: finished.files,
+                    dirs: finished.dirs,
+                    overlay_reads: finished.overlay_reads,
+                    overlay_lists: finished.overlay_lists,
+                    unsettled: finished.unsettled.into_iter().collect(),
+                    accesses: finished.accesses,
+                },
+            );
         }
     }
     check_read_order(&mut report, rules, &writers);

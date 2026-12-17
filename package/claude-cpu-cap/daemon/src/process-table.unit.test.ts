@@ -14,8 +14,9 @@ import {
   readProcessOrNothing,
   readProcessTable,
   statPartsOf,
-} from './process-table.ts';
-import { NO_CONTROLLING_TERMINAL, } from './constants.ts';
+  NO_CONTROLLING_TERMINAL,
+} from '../dist/final/node/index.mjs';
+
 import {
   FIXTURE_CONTROLLING_TERMINAL,
   makeHost,

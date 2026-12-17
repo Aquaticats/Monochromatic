@@ -42,10 +42,9 @@ const CONSUMED_SECTIONS: &[&str] = &[
 ];
 
 /// What:
-///      Import the number identity so fixture equality cases can be checked directly.
+/// The exact value of a number.
 /// Why:
-///       Mathematical equality is a fixture contract,
-///  not an implementation detail.
+/// Which spellings are equal is part of the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,25 +52,29 @@ const CONSUMED_SECTIONS: &[&str] = &[
 /// ```
 use crate::number::JsoncNumberIdentity;
 /// What:
-///      Import the address segments used to walk fixture expectations.
+/// One step of a way into a document.
 /// Why:
-///       A fixture path entry is either an object key or an array index.
+/// A path in the fixture consists of keys and positions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JsoncPathSegment } from './path';
+/// import type { JsoncPathSegment } from './path';
 /// ```
 use crate::path::JsoncPathSegment;
 /// What:
-///      Import the quoted-text conversion.
+/// Texts and numbers in their spelling.
 /// Why:
-///       Fixture text is stored as decoded code units and compared as Rust strings.
+/// The fixture holds both,
+/// and the tests compare them as Rust values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { unitsToString } from './textUnits';
+/// import { JsoncNumber, JsoncText } from './spelling';
 /// ```
-use crate::text_units::units_to_string;
+use crate::spelling::{
+    JsoncNumber,
+    JsoncText,
+};
 /// What:
 ///      Import the document model plus the public parse,
 ///  emit and comment surface.
@@ -110,6 +113,22 @@ fn fixture() -> JsoncValue {
 }
 
 /// What:
+/// Decodes a text of the fixture.
+/// Why:
+/// No fixture text holds half of a surrogate pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const decoded = (text: JsoncText): string => text.decoded();
+/// ```
+fn decoded(text: &JsoncText) -> String {
+    return text
+        .decoded()
+        .expect("fixture text is valid UTF-16")
+        .into_owned();
+}
+
+/// What:
 ///      Read one member of a record by key,
 ///  taking the last match.
 /// Why:
@@ -125,9 +144,8 @@ fn member<'a>(
     key: &str,
 ) -> &'a JsoncValue {
     let entries = value.entries().expect("fixture section is a record");
-    let wanted: Vec<u16> = key.encode_utf16().collect();
     for entry in entries.iter().rev() {
-        if entry.key.units == wanted {
+        if entry.key.name.is(key) {
             return &entry.value;
         }
     }
@@ -173,8 +191,8 @@ fn text(
     key: &str,
 ) -> String {
     let target = member(value, key);
-    let units = target.text_units().expect("fixture field is a string");
-    return units_to_string(units).expect("fixture text is valid UTF-16");
+    let found = target.text().expect("fixture field is a string");
+    return decoded(found);
 }
 
 /// What:
@@ -194,10 +212,8 @@ fn optional_text(
     if matches!(target.kind, JsoncKind::Null) {
         return None;
     }
-    let units = target
-        .text_units()
-        .expect("fixture field is a string or null");
-    return Some(units_to_string(units).expect("fixture text is valid UTF-16"));
+    let found = target.text().expect("fixture field is a string or null");
+    return Some(decoded(found));
 }
 
 /// What:
@@ -233,21 +249,20 @@ fn element(
 fn to_path(entries: &[JsoncValue]) -> Vec<JsoncPathSegment> {
     let mut path: Vec<JsoncPathSegment> = Vec::new();
     for entry in entries {
-        if let Some(units) = entry.text_units() {
-            let key = units_to_string(units).expect("fixture path key is valid UTF-16");
+        if let Some(found) = entry.text() {
             path.push(JsoncPathSegment::Key {
-                key,
+                key: decoded(found),
             });
             continue;
         }
         let JsoncKind::Number {
-            raw,
-            ..
+            number,
         } = &entry.kind
         else {
             panic!("fixture path entry is neither a key nor an index");
         };
-        let index: usize = raw
+        let index: usize = number
+            .spelling()
             .parse()
             .expect("fixture path index is a non-negative integer");
         path.push(JsoncPathSegment::Index {
@@ -276,13 +291,12 @@ fn valid_sources_parse_with_the_expected_shape() {
         assert_eq!(actual_kind, expected_kind, "{name} root kind");
         let members = member(case, "members");
         let JsoncKind::Number {
-            raw,
-            ..
+            number,
         } = &members.kind
         else {
             panic!("{name} member count");
         };
-        let expected: usize = raw.parse().expect("fixture member count");
+        let expected: usize = number.spelling().parse().expect("fixture member count");
         let actual = entries
             .map(|list| return list.len())
             .unwrap_or_else(|| return elements.expect("array payload").len());
@@ -364,12 +378,11 @@ fn number_spellings_survive_emission() {
         let emitted = emit_jsonc_value(&parsed);
         let expected = member(case, "emittedContains");
         for expectation_index in 0..expected.elements().expect("expectations").len() {
-            let needle = units_to_string(
+            let needle = decoded(
                 element(expected, expectation_index)
-                    .text_units()
+                    .text()
                     .expect("fixture expectation text"),
-            )
-            .expect("fixture expectation is valid UTF-16");
+            );
             assert!(
                 emitted.contains(&needle),
                 "{name} lost {needle} in {emitted:?}"
@@ -406,21 +419,19 @@ fn nesting_boundary_matches_the_fixture() {
     let document = fixture();
     let depth = section(&document, "depth");
     let JsoncKind::Number {
-        raw: accepted_raw,
-        ..
+        number: accepted_number,
     } = &member(depth, "accepted").kind
     else {
         panic!("accepted depth must be a number");
     };
     let JsoncKind::Number {
-        raw: rejected_raw,
-        ..
+        number: rejected_number,
     } = &member(depth, "rejected").kind
     else {
         panic!("rejected depth must be a number");
     };
-    let accepted: usize = accepted_raw.parse().expect("accepted depth");
-    let rejected: usize = rejected_raw.parse().expect("rejected depth");
+    let accepted: usize = accepted_number.spelling().parse().expect("accepted depth");
+    let rejected: usize = rejected_number.spelling().parse().expect("rejected depth");
     assert_eq!(
         rejected,
         accepted + 1,
@@ -443,7 +454,7 @@ fn fixture_document_has_every_section() {
     let entries: &[JsoncEntry] = document.entries().expect("fixture root is a record");
     let names: Vec<String> = entries
         .iter()
-        .map(|entry| return units_to_string(&entry.key.units).expect("ascii section name"))
+        .map(|entry| return decoded(&entry.key.name))
         .collect();
     for required in CONSUMED_SECTIONS {
         assert!(
@@ -510,13 +521,11 @@ fn value_for_kind(kind: &str) -> JsoncValue {
         JsoncKind::Null
     } else if kind == "number" {
         JsoncKind::Number {
-            raw: "7".to_string(),
-            identity: JsoncNumberIdentity::from_token("7").expect("seven is a valid token"),
+            number: JsoncNumber::from_token("7").expect("seven is a valid token"),
         }
     } else if kind == "string" {
         JsoncKind::Text {
-            units: Vec::new(),
-            raw: "\"\"".to_string(),
+            text: JsoncText::from_decoded(""),
         }
     } else if kind == "array" {
         JsoncKind::Array {
@@ -553,12 +562,7 @@ fn round_trip_cases_keep_their_comment_bodies() {
         let bodies = comment_bodies(&reparsed);
         let expected = member(case, "commentBodies");
         for expectation in 0..expected.elements().expect("expected bodies").len() {
-            let wanted = units_to_string(
-                element(expected, expectation)
-                    .text_units()
-                    .expect("body text"),
-            )
-            .expect("fixture body is valid UTF-16");
+            let wanted = decoded(element(expected, expectation).text().expect("body text"));
             assert!(
                 bodies.iter().any(|body| return *body == wanted),
                 "{name} lost comment body {wanted:?}; found {bodies:?}"

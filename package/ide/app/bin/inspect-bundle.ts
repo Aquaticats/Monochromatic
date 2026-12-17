@@ -21,8 +21,6 @@ import {
   writeFile
 } from 'node:fs/promises';
 import { createConnection } from 'node:net';
-import { inflate as inflateCallback } from 'node:zlib';
-import { promisify } from 'node:util';
 import { homedir } from 'node:os';
 import {
   join,
@@ -57,6 +55,10 @@ import {
   isRuntimeCacheKeyFolderName,
   isRuntimeCacheLastUsedMarker
 } from './runtime-cache-key.ts';
+import {
+  MINIMUM_DRAWN_SAMPLED_COLORS,
+  sampledColors
+} from './png-sampled-colors.ts';
 
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
@@ -114,10 +116,6 @@ const VALUE_78 = 78;
  The VALUE_12 value used by this script.
  */
 const VALUE_12 = 12;
-/**
- The VALUE_61 value used by this script.
- */
-const VALUE_61 = 61;
 /**
  The VALUE_120_000 value used by this script.
  */
@@ -929,64 +927,6 @@ const checks: Record<string, Check> = {
 };
 
 /**
- One nested-compositor session of an application copy on the disposable project.
- Returns the combined compositor and application output once `settled` accepts it, a screenshot, the time from
- start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
- the output first, so a damaged file is reported by its damage and not by a slow exit.
- Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
- 
-@param png - The png argument.
- 
- @returns The sampledColors result.
- */
-async function sampledColors(png: Buffer): Promise<number> {
-  /**
-   The chunks value.
-   */
-  const chunks: Buffer[] = [];
-  for (let offset = VALUE_8; offset < png.length;) {
-    /**
-     The length value.
-     */
-    const length = png.readUInt32BE(offset);
-    if (png.toString(
-      'latin1',
-      offset + VALUE_4,
-      offset + VALUE_8
-    ) === 'IDAT') chunks.push(png.subarray(
-      offset + VALUE_8,
-      offset + VALUE_8
-        + length
-    ));
-    offset += VALUE_12 + length;
-  }
-  /**
-   The width value.
-   */
-  const width = png.readUInt32BE(16);
-  /**
-   The rows value.
-   */
-  const rows = await promisify(inflateCallback)(Buffer.concat(chunks));
-  /**
-   The stride value.
-   */
-  const stride = 1 + (width
-    * VALUE_4);
-  /**
-   The colors value.
-   */
-  const colors = new Set<number>();
-  for (let row = 0; (row * stride)
-    < rows.length; row++) {
-    for (let column = row % VALUE_61; column < width; column += VALUE_61) colors.add(rows.readUInt32BE((row * stride)
-      + 1
-      + (column
-        * VALUE_4)));
-  }
-  return colors.size;
-}
-/**
  The sweep function.
 
  @returns The sweep result.
@@ -1365,12 +1305,12 @@ async function session({
        */
       const bytes = (await readFile(frame));
       colors = await sampledColors(bytes);
-      if ((colors > VALUE_8) && previous?.equals(bytes)) break;
+      if ((colors >= MINIMUM_DRAWN_SAMPLED_COLORS) && previous?.equals(bytes)) break;
       previous = bytes;
       await wait(VALUE_250);
     }
     demand({
-      condition: colors > VALUE_8,
+      condition: colors >= MINIMUM_DRAWN_SAMPLED_COLORS,
       message: `the window was not drawn within 60 s of the settled output; see ${  frame}`
     });
     demand({

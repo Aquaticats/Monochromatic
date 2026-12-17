@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "rgffplay": "dist/final/node/index.mjs"
+    "rgffplay": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "rgffplay": "dist/final/node/index.published.mjs"
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
@@ -19,7 +24,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

@@ -48,6 +48,9 @@ pub enum WorkKind {
     /// Making a snapshot of a worktree ahead of the next add,
     /// which the add would otherwise force on the person's thread.
     SnapshotAhead,
+    /// Examining and removing the worktrees whose branches a merge landed,
+    /// which the merge hands over instead of waiting for.
+    LandedSweep,
 }
 
 /// Methods over a kind.
@@ -64,6 +67,7 @@ impl WorkKind {
             WorkKind::Relink => "relink",
             WorkKind::SubvolumeDelete => "subvolume-delete",
             WorkKind::SnapshotAhead => "snapshot-ahead",
+            WorkKind::LandedSweep => "landed-sweep",
         };
     }
 
@@ -78,6 +82,7 @@ impl WorkKind {
             WorkKind::Relink,
             WorkKind::SubvolumeDelete,
             WorkKind::SnapshotAhead,
+            WorkKind::LandedSweep,
         ] {
             if kind.name() == name {
                 return Some(kind);

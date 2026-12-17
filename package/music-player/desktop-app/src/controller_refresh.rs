@@ -653,7 +653,7 @@ impl Controller {
         // for (const path of [...reported]) if (!existsLstat(path)) reported.delete(path);
         // ```
         let mut gone: Vec<PathBuf> = Vec::new();
-        for path in reported.iter() {
+        for path in reported.keys() {
             if matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
             {
                 gone.push(path.clone());
@@ -662,7 +662,7 @@ impl Controller {
         for path in &gone {
             reported.remove(path);
         }
-        // What:     `return reported.iter().cloned().collect();` copies the set into a list. `.iter()` walks by borrow, `.cloned()`
+        // What:     `return reported.keys().cloned().collect();` copies the set into a list. `.iter()` walks by borrow, `.cloned()`
         //           copies each path, and `.collect()` gathers them into the return type `Vec<PathBuf>`.
         // Why:      The caller wants an owned list, and the lock must be released when the method returns.
         //
@@ -670,7 +670,7 @@ impl Controller {
         // ```ts
         // return [...reported];
         // ```
-        return reported.iter().cloned().collect();
+        return reported.keys().cloned().collect();
     }
 
     /// What:

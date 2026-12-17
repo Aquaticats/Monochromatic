@@ -83,17 +83,32 @@ pub(super) fn push_awaiting<'a>(
         //  branch moves, so every commit of the branch at this reading has a record in the reading, while a commit that lands after
         //  it has none; sending the branch's reference instead would publish that later commit before its own gate answered, and that
         //  gate may keep it local.
-        let Some(sent_up_to) = branch_tip_awaiting(&git, newest.branch_ref.as_str()).await else {
-            // The branch named no commit at that reading, so nothing of it can be sent: it is either gone, which is said with wherever
-            //  the commit still lives, or Git could not be asked, and the push is tried again. Never is the branch's reference sent
-            //  instead, because it may name a commit by now.
-            return match branch_exists_awaiting(&git, newest.branch_ref.as_str()).await {
-                Some(false) => Verdict::Skipped(branch_is_gone_words_awaiting(&git, newest).await),
-                _ => Verdict::Retry(format!(
-                    "the commit {} was not pushed: {} named no commit in this repository when the push read it, and the push is tried again",
+        let sent_up_to: String = match branch_tip_awaiting(&git, newest.branch_ref.as_str()).await {
+            Ok(Some(commit)) => commit,
+            Ok(None) => {
+                // The branch named no commit at that reading, so nothing of it can be sent: it is either gone, which is said with wherever
+                //  the commit still lives, or Git could not be asked, and the push is tried again. Never is the branch's reference sent
+                //  instead, because it may name a commit by now.
+                return match branch_exists_awaiting(&git, newest.branch_ref.as_str()).await {
+                    Ok(Some(false)) => {
+                        Verdict::Skipped(branch_is_gone_words_awaiting(&git, newest).await)
+                    }
+                    Ok(_) => Verdict::Retry(format!(
+                        "the commit {} was not pushed: {} named no commit in this repository when the push read it, and the push is tried again",
+                        newest.oid, newest.branch_ref
+                    )),
+                    Err(error) => Verdict::Retry(format!(
+                        "the commit {} was not pushed: Git could not be asked whether {} exists in this repository ({error}), and the push is tried again",
+                        newest.oid, newest.branch_ref
+                    )),
+                };
+            }
+            Err(error) => {
+                return Verdict::Retry(format!(
+                    "the commit {} was not pushed: Git could not be asked which commit {} names in this repository ({error}), and the push is tried again",
                     newest.oid, newest.branch_ref
-                )),
-            };
+                ));
+            }
         };
         // The verdicts a post-commit gate kept are the worktree's own records: they are what makes this push stop before a commit the
         //  gate refused, however far the branch has moved since.
@@ -154,8 +169,10 @@ pub(super) fn push_awaiting<'a>(
             //  the commit is named for the person with wherever it still lives. The repository is asked, never the words of the
             //  output: any program a push runs can print a line about a branch of its own.
             Ok(_result)
-                if branch_exists_awaiting(&git, newest.branch_ref.as_str()).await
-                    == Some(false) =>
+                if matches!(
+                    branch_exists_awaiting(&git, newest.branch_ref.as_str()).await,
+                    Ok(Some(false))
+                ) =>
             {
                 Verdict::Skipped(branch_is_gone_words_awaiting(&git, newest).await)
             }

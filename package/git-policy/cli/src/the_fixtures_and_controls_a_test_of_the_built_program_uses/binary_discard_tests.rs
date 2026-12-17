@@ -2071,11 +2071,13 @@ fn stash_entries(
 }
 
 /// What:
-///  A repository whose base commit tracks `.env`, while both tips of `work` and `other` remove it,
+///  A repository whose base commit tracks `.env`,
+///  while both tips of `work` and `other` remove it,
 ///  and a linked worktree on `work` where `.env` is an ignored file of the person's.
 /// Why:
 ///  `git checkout -f work...other` and `git switch -f --detach work...other` write the merge base's tree,
-///  which tracks `.env`, while `git ls-tree work...other` refuses the range;
+///  which tracks `.env`,
+///  while `git ls-tree work...other` refuses the range;
 ///  the person's ignored file stands where the merge base writes its own.
 fn repository_whose_merge_base_tracks_an_ignored_file(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
@@ -2136,13 +2138,16 @@ fn repository_whose_merge_base_tracks_an_ignored_file(fixture: &Fixture) -> (Pat
 
 /// What:
 ///  A forced `checkout` or `switch` of a name that is both a branch and a tag keeps the ignored file
-///  the branch's tree tracks, while a reset of that name reads the tag's tree.
+///  the branch's tree tracks,
+///  while a reset of that name reads the tag's tree.
 /// Why:
 ///  `git checkout -f tracks` and `git switch -f tracks` write the branch's tree while `git ls-tree tracks`
 ///  takes the tag's;
 ///  a guard that listed the literal word asks about the tag's paths and lets the person's ignored file be
 ///  replaced with no copy.
-///  `git reset --hard tracks` writes the tag's tree, the same tree the listing names, so it stays allowed.
+///  `git reset --hard tracks` writes the tag's tree,
+///  the same tree the listing names,
+///  so it stays allowed.
 #[test]
 fn a_forced_checkout_of_a_name_both_a_branch_and_a_tag_keeps_the_ignored_file_the_branch_tracks() {
     let fixture: Fixture = fixture("discard-branch-and-tag");
@@ -2199,7 +2204,8 @@ fn a_forced_checkout_of_a_name_both_a_branch_and_a_tag_keeps_the_ignored_file_th
 /// Why:
 ///  `git checkout -f work...other` and `git switch -f --detach work...other` write the merge base's tree
 ///  while `git ls-tree work...other` refuses the range;
-///  a guard that refuses the listing refuses even a clean worktree, and reads no path a person's file stands at.
+///  a guard that refuses the listing refuses even a clean worktree,
+///  and reads no path a person's file stands at.
 #[test]
 fn a_forced_form_of_a_symmetric_range_reads_the_merge_base_tree() {
     let fixture: Fixture = fixture("discard-range-tree");
@@ -2255,10 +2261,13 @@ fn a_forced_form_of_a_symmetric_range_reads_the_merge_base_tree() {
 
 /// What:
 ///  A word that names a tree in front of a whole-tree form is left for Git's own refusal,
-///  which writes nothing, so the person's ignored file is not the guard's to keep.
+///  which writes nothing,
+///  so the person's ignored file is not the guard's to keep.
 /// Why:
-///  `git checkout -f tracks^{tree}`, `git switch -f --detach tracks:` and `git reset --hard tracks^{tree}`
-///  name a tree object, not a commit, and Git refuses each before writing;
+///  `git checkout -f tracks^{tree}`,
+///  `git switch -f --detach tracks:` and `git reset --hard tracks^{tree}` name a tree object,
+///  not a commit,
+///  and Git refuses each before writing;
 ///  a guard that listed the tree refused a command Git would not have run.
 #[test]
 fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
@@ -2302,9 +2311,10 @@ fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
 /// What:
 ///  A forced `checkout` of a branch only a remote-tracking ref holds runs where nothing stands in its way.
 /// Why:
-///  Git's branch guess writes that branch's tree, and a guard that refuses every word `git ls-tree` does not
-///  list refuses a command Git runs with nothing to lose;
-///  the tree the guess writes still holds the ignored file, so a person's file there is refused by entries.
+///  Git's branch guess writes that branch's tree,
+///  and a guard that refuses every word `git ls-tree` does not list refuses a command Git runs with nothing to lose;
+///  the tree the guess writes still holds the ignored file,
+///  so a person's file there is refused by entries.
 #[test]
 fn a_forced_checkout_of_a_remote_tracking_branch_runs_when_nothing_is_in_the_way() {
     let fixture: Fixture = fixture("discard-remote-tracking-clean");

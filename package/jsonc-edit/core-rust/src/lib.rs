@@ -11,8 +11,9 @@
 //!           as queryable data rather than discarded trivia,
 //!  compares numbers by exact mathematical value while retaining unedited spelling,
 //!  and keeps escaped unpaired UTF-16 surrogates.
-//!           This crate carries the same supported behavior into native Rust with no dependencies and
-//!           no `unsafe` block,
+//!           This crate carries the same supported behavior into native Rust with no dependencies,
+//!  except `serde` when its feature is on,
+//!  and no `unsafe` block,
 //!  as recorded in `doc/decision/jsonc-edit-rust-foundation.md`.
 //!
 //! In TS you'd write (pseudocode):
@@ -306,6 +307,113 @@ pub use span::{
 };
 
 /// What:
+/// Texts and numbers in their spelling.
+/// Why:
+/// The document keeps what was written and works out the meaning when asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { JsoncNumber, JsoncText } from './spelling';
+/// ```
+pub mod spelling;
+/// What:
+/// Re-export the two kinds of spelling.
+/// Why:
+/// They stand in the values that callers look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { JsoncNumber, JsoncText };
+/// ```
+pub use spelling::{
+    JsoncNumber,
+    JsoncText,
+};
+/// What:
+/// Reads JSONC into types of your own,
+/// with the crate feature `serde`.
+/// Why:
+/// A program that only wants its settings should not have to walk through a document.
+/// The feature is off by default,
+/// so everyone else still gets a crate without dependencies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { parseJsoncAs, jsoncValueAs } from './reading_into_your_own_types';
+/// ```
+#[cfg(feature = "serde")]
+mod reading_into_your_own_types;
+/// What:
+/// Hands a parsed value to `serde` piece by piece.
+/// Why:
+/// Only the functions for reading use it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module
+/// ```
+#[cfg(feature = "serde")]
+mod reading_into_your_own_types_deserializer;
+/// What:
+/// Why a text could not be read into a type.
+/// Why:
+/// The errors name the key or the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './reading_into_your_own_types_errors';
+/// ```
+#[cfg(feature = "serde")]
+mod reading_into_your_own_types_errors;
+/// What:
+/// Types for parts that are looked at later.
+/// Why:
+/// A list can be read entry by entry,
+/// so one wrong entry leaves the others alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { JsoncPairs, JsoncTextOr } from './reading_into_your_own_types_kept_parts';
+/// ```
+#[cfg(feature = "serde")]
+mod reading_into_your_own_types_kept_parts;
+/// What:
+/// Turns texts and numbers into those of Rust.
+/// Why:
+/// The reader needs it for keys and for values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module
+/// ```
+#[cfg(feature = "serde")]
+mod reading_into_your_own_types_texts_and_numbers;
+/// What:
+/// Re-export everything that belongs to reading into types.
+/// Why:
+/// Callers reach it beside `parse_jsonc`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { jsoncValueAs, parseJsoncAs };
+/// export type { JsoncPairs, JsoncReadError, JsoncShapeError, JsoncTextOr };
+/// ```
+#[cfg(feature = "serde")]
+pub use self::{
+    reading_into_your_own_types::{
+        jsonc_value_as,
+        parse_jsonc_as,
+    },
+    reading_into_your_own_types_errors::{
+        JsoncReadError,
+        JsoncShapeError,
+    },
+    reading_into_your_own_types_kept_parts::{
+        JsoncPairs,
+        JsoncTextOr,
+    },
+};
+/// What:
 ///      Parser and emitter conformance tests over the public crate interface.
 /// Why:
 ///       Comment ownership,
@@ -320,6 +428,29 @@ pub use span::{
 /// ```
 #[cfg(test)]
 mod parse_tests;
+/// What:
+/// Tests for reading into types.
+/// Why:
+/// The messages are read by whoever wrote the file,
+/// so their words are part of what is tested.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './reading_into_your_own_types.test';
+/// ```
+#[cfg(all(test, feature = "serde"))]
+mod reading_into_your_own_types_tests;
+/// What:
+/// Tests for texts and numbers in their spelling.
+/// Why:
+/// All readers depend on them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './spelling.test';
+/// ```
+#[cfg(test)]
+mod spelling_tests;
 
 /// What:
 ///  Tests for the span-reporting parse entry point and the position rule.

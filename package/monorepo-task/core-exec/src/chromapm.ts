@@ -151,7 +151,7 @@ async function main(args: readonly string[],): Promise<number> {
   },);
 }
 
-if (import.meta.main) {
+if (import.meta.main || (process.argv[1] === import.meta.filename)) {
   try {
     /**
      The program's exit status.

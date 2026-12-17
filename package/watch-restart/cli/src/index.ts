@@ -5,17 +5,20 @@
  */
 export {
   Child,
-  type ChildOptions,
-  type ChildState,
   DEFAULT_STOP_TIMEOUT_MS,
-  type ExitListener,
-  type ExitResult,
   NO_CHILD,
-  type ProcessSignalFn,
-  type SpawnedChildHandle,
-  type SpawnFn,
-  type WriteClearFn,
 } from './child.ts';
+export type {
+  ChildOptions,
+  ChildState,
+  ErrorListener,
+  ExitListener,
+  ExitResult,
+  ProcessSignalFn,
+  SpawnedChildHandle,
+  SpawnFn,
+  WriteClearFn,
+} from './child-types.ts';
 /**
  CLI helpers used by the built-artifact tests.
 

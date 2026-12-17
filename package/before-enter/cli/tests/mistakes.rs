@@ -79,6 +79,17 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
+/// What:
+/// A function that words a mistake with the rule or string it is in.
+/// Why:
+/// The words are what a person has to find the mistake by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mistakeWithItsRule } from '@monochromatic-dev/before-enter/preparing_rules/listing_mistakes_once.ts';
+/// ```
+use before_enter::preparing_rules::listing_mistakes_once::mistake_with_its_rule;
+
 fn messages(files: &[(&str, &str)]) -> (tempfile::TempDir, CompiledProgram) {
     let (home, folder): (tempfile::TempDir, PathBuf) = common::home_with_rules(files);
     let program: CompiledProgram = common::compile_rules(&folder);
@@ -102,7 +113,7 @@ fn an_unknown_key_turns_one_rule_off() {
     let rules = r#"{"rules":[{"name":"bad","when":"^a","warn":"w","bogus":1},{"name":"good","when":"^b","rewrite":{"replace":"^b","with":"c"}}]}"#;
     let (home, program) = messages(&[("rules.jsonc", rules)]);
     let text = joined_mistakes(&program);
-    assert!(text.contains("unknown key \"bogus\""), "{text}");
+    assert!(text.contains("unknown field `bogus`"), "{text}");
     let result = common::evaluate_inline(&[("rules.jsonc", rules)], "b", Shell::Bash, None);
     assert_eq!(result.line, "c");
     drop(home);
@@ -216,7 +227,7 @@ fn a_broken_file_is_off_while_a_good_file_still_works() {
 #[test]
 fn a_file_that_is_not_an_object_is_off_as_a_whole() {
     let (home, program) = messages(&[("rules.jsonc", "[]")]);
-    assert!(joined_mistakes(&program).contains("must hold a JSON object"));
+    assert!(joined_mistakes(&program).contains("expected an object"));
     drop(home);
 }
 
@@ -236,17 +247,20 @@ fn malformed_rule_fields_are_each_reported() {
     let rules = r#"{"rules":[{"when":"a"},{"name":"no-when"},{"name":"bad-hold","when":"a","hold":"yes"},{"name":"bad-on","when":"a","on":"screen"},{"name":"bad-rewrite","when":"a","rewrite":{"replace":"a","extra":1}}]}"#;
     let (home, program) = messages(&[("rules.jsonc", rules)]);
     let text = joined_mistakes(&program);
-    assert!(text.contains("no \"name\""), "{text}");
+    assert!(text.contains("missing field `name`"), "{text}");
     assert!(
         text.contains("needs \"when\" unless it has a \"rewrite\""),
         "{text}"
     );
-    assert!(text.contains("\"hold\" must be true or false"), "{text}");
     assert!(
-        text.contains("\"on\" must be \"command\" or \"line\""),
+        text.contains("hold: invalid type: string \"yes\", expected a boolean"),
         "{text}"
     );
-    assert!(text.contains("unknown key \"extra\""), "{text}");
+    assert!(
+        text.contains("on: unknown variant `screen`, expected `command` or `line`"),
+        "{text}"
+    );
+    assert!(text.contains("rewrite: unknown field `extra`"), "{text}");
     drop(home);
 }
 
@@ -305,4 +319,107 @@ fn hidden_files_and_folders_are_passed_over_and_names_are_read_in_byte_order() {
     );
     assert!(nested.warnings.is_empty());
     drop(home);
+}
+
+/// A name can be searched for,
+/// and a number of a line is wrong after the next edit.
+#[test]
+fn a_mistake_names_the_rule_or_string_and_the_key() {
+    let rules = r#"{
+  "strings": { "broken": { "concat": ["a", 5] } },
+  "rules": [
+    { "name": "no-choice", "when": "a", "hold": "yes" },
+    { "name": "nested", "when": { "all": ["a", { "not": { "rull": "x" } }] } },
+    { "name": "bad-variable", "when": "a", "env": { "A-B": "1" } },
+    { "when": "a", "warn": "w" },
+    { "parallel": [], "sequence": [] },
+    "only text",
+  ],
+}"#;
+    let (home, program) = messages(&[("rules.jsonc", rules)]);
+    let worded: Vec<String> = program.mistakes.iter().map(mistake_with_its_rule).collect();
+    for (start, reason) in [
+        ("string \"broken\": concat[1]: ", "a text or an object"),
+        ("rule \"no-choice\": hold: ", "expected a boolean"),
+        ("rule \"nested\": when.all[1].not: ", "unknown field `rull`"),
+        (
+            "rule \"bad-variable\": env: ",
+            "\"A-B\" is not a variable name",
+        ),
+        ("a rule without a name: ", "missing field `name`"),
+        ("a group: ", "either \"sequence\" or \"parallel\""),
+        ("a rule without a name: ", "a rule, which is an object"),
+    ] {
+        assert!(
+            worded
+                .iter()
+                .any(|text| return text.starts_with(start) && text.contains(reason)),
+            "no {start}{reason} in {worded:#?}"
+        );
+    }
+    assert_eq!(worded.len(), 7, "{worded:#?}");
+    drop(home);
+}
+
+/// Nothing in such a file has a name yet.
+#[test]
+fn a_file_with_broken_syntax_is_reported_with_its_line() {
+    let rules = "{\n  \"rules\": [\n    { \"name\": \"a\" \"when\": \"a\" },\n  ],\n}";
+    let (home, program) = messages(&[("rules.jsonc", rules)]);
+    let text = joined_mistakes(&program);
+    assert!(text.starts_with("not valid .jsonc on line 3: "), "{text}");
+    drop(home);
+}
+
+/// A typo at the top of a file must not cost the rules below it.
+#[test]
+fn a_wrong_section_leaves_the_other_sections_of_its_file_alone() {
+    let rule = r#"{"name":"npm","rewrite":{"replace":"^npm","with":"pnpm"}}"#;
+    for (section, reason) in [
+        (r#""rulez":[]"#, "unknown key \"rulez\""),
+        (r#""strings":[]"#, "strings: invalid type: sequence"),
+        (r#""strings":{"\ud800":"a"}"#, "strings: "),
+    ] {
+        let file: String = format!("{{{section},\"rules\":[{rule}]}}");
+        let files = [("rules.jsonc", file.as_str())];
+        let (home, program) = messages(&files);
+        let text = joined_mistakes(&program);
+        assert!(text.contains(reason), "{section}: {text}");
+        assert_eq!(program.mistakes.len(), 1, "{section}: {text}");
+        let result = common::evaluate_inline(&files, "npm i", Shell::Bash, None);
+        assert_eq!(result.line, "pnpm i", "{section}");
+        drop(home);
+    }
+    let files = [(
+        "rules.jsonc",
+        r#"{"strings":{"a":"^a"},"rules":{"name":"not in a list"}}"#,
+    )];
+    let (home, program) = messages(&files);
+    let text = joined_mistakes(&program);
+    assert!(text.contains("rules: invalid type: map"), "{text}");
+    drop(home);
+}
+
+/// Each string here uses the next one twice.
+/// Joining it again for every use would take longer than anyone can wait.
+#[test]
+fn a_string_is_joined_once_however_often_it_is_used() {
+    let uses: usize = 64;
+    let mut strings: String = String::new();
+    for number in 0..uses {
+        let next: usize = number + 1;
+        strings.push_str(&format!(
+            r#""s{number}":{{"concat":[{{"string":"s{next}"}},{{"string":"s{next}"}}]}},"#
+        ));
+    }
+    let file: String = format!(
+        r#"{{"strings":{{{strings}"s{uses}":""}},"rules":[{{"name":"r","when":{{"concat":["^npm",{{"string":"s0"}}]}},"rewrite":{{"replace":"^npm","with":"pnpm"}}}}]}}"#
+    );
+    let result = common::evaluate_inline(
+        &[("rules.jsonc", file.as_str())],
+        "npm i",
+        Shell::Bash,
+        None,
+    );
+    assert_eq!(result.line, "pnpm i");
 }

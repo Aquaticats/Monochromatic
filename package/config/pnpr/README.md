@@ -71,15 +71,29 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 ## Which packages publish
 
 `generatePnprConfig` (selection in `selectPnprPublishedNames`,
-`src/generated-config-selection.ts`) lists every workspace package that:
+`src/generated-config-selection.ts`,
+entry analysis in `src/generated-config-entry-points.ts`) lists every workspace package that:
 
 - is outside `package/test-fixture/`,
-- still declares `exports`,
-   `main`,
-   `module`,
-   or `bin` after `./ts` export subpaths are stripped,
+- still has something to import or run after publishing:
+  pnpm hoists `publishConfig` overrides for entry fields (`exports`,
+  `bin`,
+  `main`,
+  `module`) onto the packed manifest,
+  so selection reads those effective fields,
+  `./ts` export subpaths are stripped,
+  and each remaining export entry is judged by its targets rather than its key:
+  a target that is not TypeScript source is loadable,
+  while a TypeScript source target counts only when stripping its types leaves no runtime code
+  (a type-only module TypeScript can still consume from `node_modules`),
+  with `main`,
+  `module`,
+  or `bin` used when no such export remains,
 - and is not in `PNPR_EXCLUDED_PACKAGES` (`src/generated-config-settings.ts`),
    the reviewed exclusion list with one reason per package.
+
+A package with export entries that leave only runtime TypeScript source does not publish,
+and selection logs a warning naming the package and each such entry with its targets.
 
 `PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS` in the same file records the reviewed packages that still publish
 without TypeScript-source commands they name,

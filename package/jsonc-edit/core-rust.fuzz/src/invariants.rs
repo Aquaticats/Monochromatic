@@ -238,24 +238,20 @@ pub fn assert_trees_equal(
             ) => assert_eq!(one, two, "boolean values differ"),
             (
                 JsoncKind::Number {
-                    identity: one,
-                    ..
+                    number: one,
                 },
                 JsoncKind::Number {
-                    identity: two,
-                    ..
+                    number: two,
                 },
-            ) => assert_eq!(one, two, "number identities differ"),
+            ) => assert_eq!(one.identity(), two.identity(), "number identities differ"),
             (
                 JsoncKind::Text {
-                    units: one,
-                    ..
+                    text: one,
                 },
                 JsoncKind::Text {
-                    units: two,
-                    ..
+                    text: two,
                 },
-            ) => assert_eq!(one, two, "text code units differ"),
+            ) => assert_eq!(one.units(), two.units(), "text code units differ"),
             (
                 JsoncKind::Array {
                     elements: one,
@@ -280,7 +276,8 @@ pub fn assert_trees_equal(
                 assert_eq!(one.len(), two.len(), "record member counts differ");
                 for index in 0..one.len() {
                     assert_eq!(
-                        one[index].key.units, two[index].key.units,
+                        one[index].key.name.units(),
+                        two[index].key.name.units(),
                         "member keys differ at position {index}"
                     );
                     assert_eq!(

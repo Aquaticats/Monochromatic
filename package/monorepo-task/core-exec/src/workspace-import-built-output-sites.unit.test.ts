@@ -9,7 +9,9 @@
 
  The two fuzz sidecars, `package/logger/core.fuzz` and
  `package/toml-edit/core.fuzz`, are the documented exception: their headers say
- they deliberately exercise the subject's built artifact. The `kv-store/memoize`
+ they deliberately exercise the subject's built artifact. So do the adapters of
+ `package/toml-edit/core.conformance`, through which an outside runner tests what
+ the package ships. The `kv-store/memoize`
  sync and async suites also import the built `kv-store-core` entry on purpose,
  so the test store returns the exact `ABSENT` symbol the built memoize artifact
  compares against; a `/ts` store carries a different symbol. Lint fixture packages
@@ -51,6 +53,7 @@ const workspacePackagePrefix = '@monochromatic-dev/';
  */
 const builtArtifactSidecarDirectories = new Set([
   'package/logger/core.fuzz',
+  'package/toml-edit/core.conformance',
   'package/toml-edit/core.fuzz',
 ],);
 

@@ -58,13 +58,11 @@ fn check_slices(
     let slice = &text[span.start.offset..span.end.offset];
     match &node.kind {
         JsoncKind::Text {
-            raw,
-            ..
-        }
-        | JsoncKind::Number {
-            raw,
-            ..
-        } => assert_eq!(slice, raw),
+            text: found,
+        } => assert_eq!(slice, found.spelling()),
+        JsoncKind::Number {
+            number,
+        } => assert_eq!(slice, number.spelling()),
         JsoncKind::Boolean {
             value,
         } => assert_eq!(slice, if *value { "true" } else { "false" }),
@@ -86,7 +84,7 @@ fn check_slices(
                 *key_index += 1;
                 assert_eq!(
                     &text[key_span.start.offset..key_span.end.offset],
-                    entry.key.raw
+                    entry.key.name.spelling()
                 );
                 check_slices(&entry.value, text, spans, value_index, key_index);
             }

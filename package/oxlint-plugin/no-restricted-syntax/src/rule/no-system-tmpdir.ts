@@ -38,7 +38,7 @@ const TMPDIR_NAME = 'tmpdir';
  const directory = await mkdtemp(join(tmpdir(), 'work-'));
 
  // Good
- const directory = await mkdtemp(join(await scratchParent(), 'work-'));
+ const directory = await mkdtemp(join(await scratchParent({ name: 'mytool' }), 'work-'));
  ```
  */
 export const noSystemTmpdir: CreateOnceRule = {

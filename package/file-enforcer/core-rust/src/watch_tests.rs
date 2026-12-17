@@ -42,6 +42,8 @@ use crate::test_support::{
     scratch_dir,
     write_files,
 };
+/// Imports `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::WatchCache;
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
 /// Imports `Observed` from `crate::view_types`.
@@ -108,6 +110,8 @@ struct CycleHarness {
     paths: WatchPaths,
     /// The state each generated path was left in by the watch's last write.
     last_written: BTreeMap<String, Observed>,
+    /// The copies and rule plans kept between cycles.
+    cache: WatchCache,
     /// The desktop notifier the cycle starts after a hand edit.
     notifier: WatchNotifier,
     /// The server side of a socket pair that receives emitted events.
@@ -168,6 +172,7 @@ impl CycleHarness {
             base,
             paths: WatchPaths::default(),
             last_written: BTreeMap::new(),
+            cache: WatchCache::default(),
             notifier: WatchNotifier::default(),
             sink: RpcSink::new(sink_stream),
             peer,
@@ -187,6 +192,7 @@ impl CycleHarness {
             &mut self.paths,
             &mut self.notifier,
             &mut self.last_written,
+            &mut self.cache,
         );
         return emitted_events(&mut self.peer);
     }

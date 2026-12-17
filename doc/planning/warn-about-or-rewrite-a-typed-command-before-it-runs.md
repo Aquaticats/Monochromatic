@@ -264,13 +264,27 @@ and the program's tests hold copies of them.
     {
       "name": "atop-without-sudo",
       // "sudo atop" is the command sudo, so this matches only without it.
-      "when": "^atop(?:\\s|$)",
-      "warn": "atop cannot show disk use per process without sudo. Use: sudo atop",
+      "rewrite": { "replace": "^atop(?<rest>\\s|$)", "with": "sudo atop${rest}" },
+      "warn": "atop cannot show disk use per process without sudo.",
       "hold": true,
     },
   ],
 }
 ```
+
+Until 2026-12-17T10:06:34-05:00 this rule only named `sudo atop` in its warning.
+The question then offered nothing but the line as it was typed,
+and the owner wrote:
+"Rewrite our rules."
+A rule that knows the better line makes it,
+so that one key runs it.
+The rule for `codex` had the same fault.
+For `codex`,
+`codex resume` and `codex fork` without `--no-daemon` the owner chose "Offer both (Recommended)":
+the line with the option is marked,
+and 0 runs the typed one.
+Uses that start no session on this machine run without a word.
+That rule is in [the copy the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules/codex.jsonc).
 
 The third was about how `pacman -Syu` shows its packages.
 In the owner's terminal the table does not fit,
@@ -309,6 +323,14 @@ Wrapping is fine."
 {
   "rules": [
     {
+      // Installing, upgrading and removing need root. Searching and listing (s, i, g, l, p) do not.
+      "name": "pacman-needs-sudo",
+      "rewrite": {
+        "replace": "^pacman(?<rest>(?:\\s+--[a-z-]+)*\\s+-(?:S[a-fhjkmnoqrt-z]*|R[a-oq-z]*|U[a-oq-z]*|D[a-jl-z]*|F[a-z]*y[a-z]*)(?:\\s|$))",
+        "with": "sudo pacman${rest}",
+      },
+    },
+    {
       // pacman drops its table for a short list when it thinks the screen is too narrow. Zero means no limit.
       "name": "pacman-upgrade-shows-every-column",
       "when": "^(?:sudo\\s+)?pacman\\s+-S[a-z]*u[a-z]*(?:\\s|$)",
@@ -317,6 +339,78 @@ Wrapping is fine."
   ],
 }
 ```
+
+### Rules from the owner's shell history
+
+The owner asked on 2026-12-17 "What other rules do you think would be useful?"
+and "And look at my shadows."
+The history of bash and fish was read for repeated corrections,
+and the shadows for refusals that name a better line without offering it.
+The owner then picked from the drafts (2026-12-17T10:45:11-05:00).
+
+These change the line at once:
+
+- `pacman` gets `sudo` when it installs,
+  upgrades or removes,
+  and so does `ufw`.
+  Every such `pacman` line in the history was typed again with `sudo` straight after.
+- `hx` becomes `helix`,
+  also after `sudo`.
+  It was an alias in bash alone,
+  so it failed in fish and after `sudo`.
+  The owner had the alias removed.
+- `shelly aur search x` becomes `shelly search aur x`.
+  Shelly reads the first order as the name of a package.
+- `pnpm update -g` becomes `pnpm update --global --latest`.
+  Without the option [Codex stayed on an old version](../troubleshooting/pnpm-global-codex-update.md).
+
+These ask:
+
+- `rm` offers `trash-put` when the shell fills in a name.
+  In the owner's words:
+  "make rm + anything that's not just static act like trash",
+  and later the same day "make rm non literal hold:true."
+- `helix` on a file in `/etc`,
+  `/usr` or `/boot` offers `sudo helix`.
+- `spectacle` offers `lumine-capture`,
+  and `konsole` offers `odytty`.
+  Both programs were removed,
+  and so were the programs that stood in for them.
+  A rule sees only what a person types,
+  so a program that asks for one of them by name finds nothing.
+
+The owner did not pick a question before a restart and one for `rg -r`.
+
+For `rm`,
+a variable,
+a wildcard (`*`,
+`?` or `[`) and the output of a command count as filled in by the shell.
+Quoted or escaped ones do not,
+and neither do `~` and `{a,b}`,
+because the line shows what they stand for.
+`trash-put` comes from the package `trash-cli`.
+It takes the options of `rm` and works in `/tmp`,
+where `gio trash` refuses.
+`sudo rm` offers `sudo trash-put` in the same cases,
+by the owner's "Cover sudo rm and warn with where the trash lands."
+The question names the place,
+because root has a trash of its own.
+`trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
+from `/home` to `/home/.Trash-0`
+and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
+it uses the trash in root's home only for files on the same file system,
+and otherwise a folder at the top of the file system the files are on.
+`sudo trash-list` showed all of them,
+and `sudo trash-restore` in the old folder brought them back.
+Both kinds of trash are emptied of everything older than a day,
+[by timers and not by `systemd-tmpfiles`](../troubleshooting/systemd-tmpfiles-empties-a-freshly-trashed-folder-because-its-files-are-old.md).
+Other options of `sudo` before `rm`,
+such as `sudo -u name rm`,
+stay as typed,
+because the files would go to the trash of another account.
+
+The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
+
 
 ### A string
 
@@ -526,7 +620,7 @@ $ claude --yolo
   before-enter: rule "claude-yolo": this skips every permission check
 > 1  claude --dangerously-skip-permissions
   0  claude --yolo                             as you typed it
-  Enter or number run   Up/Down choose   Tab edit   Esc drop
+  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop
 ```
 
 - The changed lines count from 1 and stand first,
@@ -537,6 +631,9 @@ $ claude --yolo
 - Tab puts the marked line back at the prompt.
   What is typed there is checked again.
 - Esc and Ctrl+C drop the line.
+- Each key counts in every encoding a terminal may use for it.
+  With the [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) Esc is `ESC [ 27 u`,
+  and some shells and terminals leave that on while the question stands.
 - Every key counts as soon as the question stands.
   What was typed before that is thrown away,
   and the question says so.
@@ -567,10 +664,18 @@ What a reviewer found in the first version of it is in
   a pattern that does not compile,
   and a name already taken,
   where the first one read keeps it.
+- When several keys of one rule are wrong,
+  the first one found is reported,
+  and the next one after it is mended.
 - Everything else still works.
 - Each mistake is reported once for each shell,
-  with its file and line,
+  with its file and the rule or string it is in,
   and again when a file changes.
+  Only a file that is not valid `.jsonc` is reported with a line,
+  because nothing in it has a name yet.
+  The owner:
+  "Mistakes don't really need line number and column to get found,
+  I believe?"
   A joined pattern is reported with its joined text.
 - A missing program is reported once for each shell.
 - In all these cases,
@@ -618,6 +723,24 @@ What a reviewer found in the first version of it is in
   without running anything.
   It lists every mistake in the rule files each time,
   because a rule that seems dead is the usual reason to ask.
+- `before-enter info` prints the rule folder,
+  how many rules there are,
+  and for each rule file its path,
+  how many rules and named strings it has and their names,
+  and its mistakes.
+  It answers while the folder is missing or the program is switched off,
+  because these are reasons why no rule acts.
+  It leaves out what `ls` tells,
+  such as the size of a file and the time of its last change.
+  `--help` names the folder and this command.
+  The owner asked:
+  "before-enter should show where its config file is and its metadata.",
+  and explained:
+  "By "metadata" I meant the path and whatever users can't find through standard file or ls calls,
+  like how many rules are there."
+  Neither rules nor mistakes have line numbers:
+  "No line numbers too,
+  that's too magical."
 - It starts once for each submitted line and leaves nothing running.
   What that costs is in the package's `README.md`,
   section "What it costs".

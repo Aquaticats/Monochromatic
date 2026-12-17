@@ -23,30 +23,8 @@ package dev.monochromatic.musicplayer.core
 /** Font scale from which the deck heading and the cover title may use two lines. */
 internal const val LARGE_TEXT_FONT_SCALE: Float = 1.5f
 
-// What:     `internal fun headingLineBudget(fontScale)` is the number of lines each heading part gets.
-// Why:      One line with an ellipsis keeps the deck's height fixed at ordinary text sizes. At large text one line
-//           truncates both parts, so each part reserves exactly two lines (minimum and maximum), which wraps a long
-//           name and still keeps the deck the same height for every name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const headingLineBudget = (fontScale: number) => (fontScale >= LARGE_TEXT_FONT_SCALE ? 2 : 1);
-// ```
-/** Returns how many lines a heading part reserves and may use at this font scale. */
+/** Shared maximum for the folder and track. Reserve the height once on their row so short text stays centered. */
 internal fun headingLineBudget(fontScale: Float): Int = if (fontScale >= LARGE_TEXT_FONT_SCALE) 2 else 1
-
-// What:     `internal fun titleLineBudget(fontScale)` is the number of lines the track title part gets.
-// Why:      The title shares the heading line with the folder name and gets the narrower remainder, so at large text it
-//           reserves one line more than the folder part before it is cut.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const titleLineBudget = (fontScale: number) =>
-//   headingLineBudget(fontScale) + (fontScale >= LARGE_TEXT_FONT_SCALE ? 1 : 0);
-// ```
-/** Returns how many lines the track title reserves and may use at this font scale. */
-internal fun titleLineBudget(fontScale: Float): Int =
-    headingLineBudget(fontScale) + if (fontScale >= LARGE_TEXT_FONT_SCALE) 1 else 0
 
 // What:     `internal fun shuffleFolderTextWidthPx(naturalPx, roomPx)` is the width of the folder name's text.
 // Why:      The name takes whichever is narrower, its own width or the room its label leaves after the prefix, so a

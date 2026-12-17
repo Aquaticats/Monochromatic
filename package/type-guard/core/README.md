@@ -9,6 +9,7 @@ this package owns the guards the library does not hold,
 so a shape the repository narrows on has one body instead of one per module.
 `isRecord` was copied into dozens of files,
 `isErrnoException` into six modules that disagreed about what they accept,
+the ENOENT-style guards into modules that narrowed the caught value in different ways,
 and `isUnknownArray` into five packages with no owner.
 
 ## `isRecord`
@@ -88,6 +89,37 @@ and reading its `code` as a missing path would swallow that failure.
 this package takes both over,
 so the strict spelling is the one every caller reaches.
 
+## `hasErrorCode`
+
+Returns whether a thrown value is an error whose `code` equals the named code.
+The code is the caller's argument,
+so `ENOENT` for a missing entry and `ENOTDIR` for a path component that is a file stay explicit decisions
+at each call site.
+The Error requirement comes from `isErrnoException`,
+so an errno-shaped plain object never matches.
+
+```ts
+// package/type-guard/core/src/has-error-code.ts
+const error: NodeJS.ErrnoException = Object.assign(new Error('missing'), { code: 'ENOENT' });
+hasErrorCode({ error, code: 'ENOENT' }); // true
+hasErrorCode({ error, code: 'ENOTDIR' }); // false
+```
+
+## `errorCodeIn`
+
+Returns whether a thrown value is an error whose string `code` is in the caller's set.
+The set is the caller's argument,
+so a decision that treats `ENOENT` and `ENOTDIR` alike names both,
+while a code outside the set remains a failure to rethrow.
+A non-string `code` never matches.
+
+```ts
+// package/type-guard/core/src/error-code-in.ts
+const absentCodes: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);
+const error: NodeJS.ErrnoException = Object.assign(new Error('missing'), { code: 'ENOENT' });
+errorCodeIn({ error, codes: absentCodes }); // true
+```
+
 ## Absence sentinels are not owned here
 
 A module that reports "the value is absent" declares its own `unique symbol`
@@ -102,6 +134,8 @@ and why this package exports no factory for it.
 
 ```ts
 import {
+  errorCodeIn,
+  hasErrorCode,
   isErrnoException,
   isRecord,
   isUnknownArray,

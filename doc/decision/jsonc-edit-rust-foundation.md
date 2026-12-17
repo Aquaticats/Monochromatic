@@ -49,7 +49,9 @@ The native crate implements its own JSONC foundation:
 - No third-party parser,
    syntax-tree,
    decimal or bigint dependency;
-   the standard library only.
+   the standard library only,
+   apart from `serde` behind a feature that is off by default
+   (section "The optional `serde` feature").
 - No `unsafe` block anywhere in the crate.
 
 These behavior gates are mandatory in the product crate,
@@ -94,6 +96,62 @@ and the clean `JSON.parse` fast-path depth bypass.
    a diagnostics gate before projection,
    a preparse depth preflight,
    and a source-length guard.
+
+## The optional `serde` feature
+
+Accepted by the owner on 2026-12-17.
+Programs here that only read a `.jsonc` file each walked the parsed document by hand,
+and `before-enter` had built a tree with positions of its own on top of it.
+The owner:
+"We shouldn't own a jsonc parser in this package at all.",
+and to adding an optional `serde` feature to this crate:
+"do it."
+
+- `serde` is a trait library and no parser,
+  so the scanner,
+  the parser and the numbers stay owned here.
+- It is off by default,
+  so a build without it has the standard library only.
+- It reads and does not write,
+  because writing through types would lose the comments this crate exists to keep.
+- The other way was the published `jsonc-parser` with its own `serde` feature.
+  It would have been a second JSONC parser in this repository,
+  with other rules on what is valid:
+  in a trial on 2026-12-17,
+  version 0.34.2 took `{ "a": 1 "b": 2 }` without its comma and keys without quotes unless told otherwise.
+
+## Texts and numbers keep only their spelling
+
+Since version 0.2.0 a key,
+a text and a number hold the spelling from the document and nothing else
+(`JsoncText` and `JsoncNumber` in `src/spelling.rs`).
+Before that every one of them also held its decoded UTF-16 code units or its exact value,
+worked out while parsing.
+
+- Both follow from the spelling,
+  so nothing is lost,
+  and the two can no longer disagree in a value built by hand.
+- Of the programs here that read texts,
+  nearly all turned the code units into a Rust text at once,
+  and only two ever asked for the exact value of a number.
+- Two values still compare equal exactly when their spelling and their comments are the same.
+
+Measured on 2026-12-17 on a busy machine,
+in 41 alternating rounds against version 0.1.3,
+as the middle of the ratios of the parse times
+(the release against itself gave 0.96 to 1.01):
+
+- plain texts 0.32,
+  long texts 0.19,
+  texts with escapes 0.36,
+  other alphabets 0.40;
+- numbers 0.49,
+  nested containers 0.62,
+  entries with comments 0.80;
+- one comment of 2,000 lines 0.03,
+  because joining the lines had copied all earlier ones for every new line.
+
+`package/jsonc-edit/core-rust.bench` times the crate against `serde_json`.
 
 ## Rejected alternatives
 

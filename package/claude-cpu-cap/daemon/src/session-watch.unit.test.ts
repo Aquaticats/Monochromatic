@@ -10,13 +10,16 @@ import {
   CLEAR_AFTER_SAMPLES,
   CLOCK_TICKS_PER_SECOND,
   INTERVAL_MS,
-} from './constants.ts';
-import { resolveSessionLimits, } from './paths.ts';
-import { MEMORY_TAKEN_METRIC, } from './session-alert-text.ts';
-import {
+  resolveSessionLimits,
+  MEMORY_TAKEN_METRIC,
   INITIAL_SESSION_WATCH,
   watchSessionsAndMemory,
-} from './session-watch.ts';
+  type NotifyDesktop,
+  type Paths,
+  type SessionLimits,
+  type SessionWatchState,
+} from '../dist/final/node/index.mjs';
+
 import {
   FIXTURE_CONTROLLING_TERMINAL,
   makeHost,
@@ -28,12 +31,6 @@ import {
   writeProcess,
   writeUptime,
 } from './test-fixture.ts';
-import type {
-  NotifyDesktop,
-  Paths,
-  SessionLimits,
-  SessionWatchState,
-} from './types.ts';
 
 //region The fixture host these controls read
 
@@ -373,6 +370,7 @@ async function runPasses({
         },),
         l: fixture.l,
         notify: fixture.notify,
+        now: 0,
       },);
     }, Promise.resolve(start,),);
 }

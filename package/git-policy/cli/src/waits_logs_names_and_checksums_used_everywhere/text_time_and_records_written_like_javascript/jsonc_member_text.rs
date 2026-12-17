@@ -19,8 +19,6 @@
 //! const value = textOfMember(document, 'cloneMounts', 'parent'); // { kind: 'not-jsonc' | 'absent' | 'not-text' | 'text' }
 //! ```
 
-use monochromatic_jsonc_edit::units_to_string;
-
 /// What:
 ///  What one nested member's value is.
 /// Why:
@@ -82,27 +80,25 @@ pub fn text_of_member(
     let Some(entries) = root.entries() else {
         return MemberReading::Absent;
     };
-    let object_units: Vec<u16> = object.encode_utf16().collect();
     let Some(object_entry) = entries
         .iter()
-        .find(|entry| return entry.key.units == object_units)
+        .find(|entry| return entry.key.name.is(object))
     else {
         return MemberReading::Absent;
     };
     let Some(object_entries) = object_entry.value.entries() else {
         return MemberReading::Absent;
     };
-    let key_units: Vec<u16> = key.encode_utf16().collect();
     let Some(entry) = object_entries
         .iter()
-        .find(|entry| return entry.key.units == key_units)
+        .find(|entry| return entry.key.name.is(key))
     else {
         return MemberReading::Absent;
     };
-    let Some(units) = entry.value.text_units() else {
+    let Some(written) = entry.value.text() else {
         return MemberReading::NotText;
     };
-    return match units_to_string(units) {
+    return match written.decoded().map(String::from) {
         Ok(text) => MemberReading::Text(text),
         Err(_error) => MemberReading::NotText,
     };

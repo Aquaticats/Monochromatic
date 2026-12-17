@@ -88,8 +88,9 @@ fn the_management_word_is_the_crate_name_and_the_earlier_word_is_named() {
 }
 
 /// What:
-///  The bytes with each run of digits that is a live pool number, a live count or a process start time
-///  replaced by one `#`, on the lines the ZFS route prints.
+///  The bytes with each run of digits that is a live pool number,
+///  a live count or a process start time replaced by one `#`,
+///  on the lines the ZFS route prints.
 /// Why:
 ///  The doctor's ZFS route numbers that move between two runs are the clone dataset properties,
 ///  the pool's dataset counts and the holder processes' start times;

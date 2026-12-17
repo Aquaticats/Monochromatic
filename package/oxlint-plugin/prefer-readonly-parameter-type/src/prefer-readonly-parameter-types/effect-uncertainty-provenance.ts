@@ -7,6 +7,7 @@
 import type { EffectSlot, } from './effect-slot-identity.ts';
 import { calleeSlotOrigins, } from './effect-slot-projection.ts';
 import {
+  addEffectSlot,
   type CallEdge,
   type MutableEffectSummary,
   EFFECT_SLOT_UNAVAILABLE,
@@ -57,6 +58,57 @@ export function addUncertaintyProvenance({
     callerFacts,
   );
   return callerFacts.size !== priorSize;
+}
+
+/**
+ Marks one captured caller origin opaque with its provenance facts.
+ 
+ The slot step is shared, while provenance source stays the caller's argument
+ because two channels deliberately differ: a kept capture copies the callee's own
+ uncertainty facts, and a retained result adds its own retention fact. Progress
+ counts fact growth as well as slot growth, because a later fixed-point pass reads
+ the facts to carry a cause across an edge.
+ 
+ @param summary - Caller summary receiving opacity and provenance.
+ 
+ @param affectedSlot - Caller origin marked opaque.
+ 
+ @param provenanceFacts - Facts explaining why the origin is opaque.
+ 
+ @returns whether the opaque slot set or provenance facts grew.
+ 
+ @mutates summary - Adds opaque slot and provenance facts.
+ 
+ @example
+ ```ts
+ markOpaqueWithProvenance({ summary, affectedSlot: origin, provenanceFacts });
+ ```
+ */
+export function markOpaqueWithProvenance({
+  summary,
+  affectedSlot,
+  provenanceFacts,
+}: {
+  readonly summary: MutableEffectSummary;
+  readonly affectedSlot: EffectSlot | typeof EFFECT_SLOT_UNAVAILABLE;
+  readonly provenanceFacts: ReadonlySet<string>;
+},): boolean {
+  /**
+   Whether the opaque slot set gained this origin.
+   */
+  const slotChanged = addEffectSlot({
+    target: summary.opaque,
+    value: affectedSlot,
+  },);
+  /**
+   Whether provenance facts gained an unseen cause.
+   */
+  const provenanceChanged = addUncertaintyProvenance({
+    target: summary.opaqueProvenanceBySlot,
+    affectedSlot,
+    provenanceFacts,
+  },);
+  return slotChanged || provenanceChanged;
 }
 
 /**

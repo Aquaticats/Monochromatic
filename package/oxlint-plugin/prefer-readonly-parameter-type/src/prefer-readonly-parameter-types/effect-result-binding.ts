@@ -39,6 +39,7 @@ import {
 } from 'typescript/ast/is';
 import type { Project, } from 'typescript/sync';
 
+import { expressionCanCarryMutableState, } from './effect-primitive-origin.ts';
 import {
   deferrableResultSite,
   NOT_A_DEFERRABLE_RESULT,
@@ -143,6 +144,16 @@ function expressionResultSites({
   },)
     .forEach(function collectSource(source,): void {
       if (source === root)
+        return;
+      /* A shorthand property can hold a primitive call result whose callee returned a
+       * generic type parameter derived from a caller parameter, as `pickShorthandItem`
+       * does. The source itself decides whether the call result can carry caller-owned
+       * state; without this gate the shorthand value would record a retention the same
+       * primitive passed directly never records. */
+      if (!expressionCanCarryMutableState({
+        checker: project.checker,
+        node: source,
+      },))
         return;
       expressionResultSites({
         project,

@@ -30,13 +30,12 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type JsoncEntry, type JsoncValue, unitsToString } from 'jsonc-edit';
+/// import { type JsoncEntry, type JsoncValue } from 'jsonc-edit';
 /// ```
 use monochromatic_jsonc_edit::{
     JsoncEntry,
     JsoncKind,
     JsoncValue,
-    units_to_string,
 };
 /// The set that makes one object's repeated keys one lookup each.
 use std::collections::HashSet;
@@ -208,14 +207,14 @@ pub(crate) fn member_keys(
     let mut seen: HashSet<String> = HashSet::with_capacity(entries.len());
     for entry in entries {
         // What: `match` on the decoder's `Result` separates text from a decode failure.
-        //       `&entry.key.units` lends the decoded UTF-16 units without copying them.
+        //       `decoded()` gives the key as Rust text.
         // Why:  A lone surrogate is not text; it must fail here, not become "?" later.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let key: string; try { key = decode(units); } catch { throw new ConfigError(...); }
+        // let key: string; try { key = entry.key.name.decoded(); } catch { throw new ConfigError(...); }
         // ```
-        let key: String = match units_to_string(&entry.key.units) {
+        let key: String = match entry.key.name.decoded().map(String::from) {
             Ok(decoded) => decoded,
             Err(_) => {
                 // What: `Err(...)` is the failure variant of `Result`; `return` leaves early.
@@ -229,7 +228,7 @@ pub(crate) fn member_keys(
                     format!(
                         "A key under {} is not valid Unicode text (unpaired UTF-16 surrogate): {}.",
                         container_name(path),
-                        String::from_utf16_lossy(&entry.key.units)
+                        String::from_utf16_lossy(&entry.key.name.units())
                     )
                     .as_str(),
                 ));
@@ -312,23 +311,23 @@ pub(crate) fn text(
     value: &JsoncValue,
     path: &str,
 ) -> Result<String, ConfigError> {
-    // What: `let Some(units) = ... else { return ... };` unwraps the present case or exits.
-    // Why:  Absence of string units means the value is another JSON type.
+    // What: `let Some(written) = ... else { return ... };` unwraps the present case or exits.
+    // Why:  Absence of a text means the value is another JSON type.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const units = value.textUnits(); if (units === undefined) throw wrongKind(...);
+    // const written = value.text(); if (written === undefined) throw wrongKind(...);
     // ```
-    let Some(units) = value.text_units() else {
+    let Some(written) = value.text() else {
         return Err(wrong_kind(value, path, "a string"));
     };
-    match units_to_string(units) {
+    match written.decoded().map(String::from) {
         Ok(decoded) => return Ok(decoded),
         Err(_) => {
             return Err(ConfigError::new(
                 format!(
                     "Configuration key {path} is not valid Unicode text (unpaired UTF-16 surrogate): {}.",
-                    String::from_utf16_lossy(units)
+                    String::from_utf16_lossy(&written.units())
                 )
                 .as_str(),
             ));
@@ -389,18 +388,18 @@ pub(crate) fn safe_integer(
     minimum: u64,
 ) -> Result<u64, ConfigError> {
     let expected: String = format!("a whole number from {minimum} to {MAX_SAFE_INTEGER}");
-    // `identity` is the parser's exact value; `..` skips the original spelling.
+    // `identity()` works out the exact value from the spelling.
     let JsoncKind::Number {
-        identity,
-        ..
+        number,
     } = &value.kind
     else {
         return Err(wrong_kind(value, path, expected.as_str()));
     };
+    let identity = number.identity();
     let failure: ConfigError = ConfigError::new(
         format!(
             "Configuration key {path} must be {expected}, found {}.",
-            value.number_token().unwrap_or("a number")
+            number.spelling()
         )
         .as_str(),
     );

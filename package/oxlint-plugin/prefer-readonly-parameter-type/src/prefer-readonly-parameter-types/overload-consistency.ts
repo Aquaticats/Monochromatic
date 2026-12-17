@@ -20,33 +20,11 @@ import {
   type EffectSummaryIndex,
   NO_EFFECT_SUMMARY,
 } from './effect-summaries.ts';
+import { oxlintOffset, } from './semantic-location.ts';
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';
 
-//region Offset and set helpers
-// Converting a TypeScript offset to an Oxlint one after the byte-order mark is
-// stripped, and comparing finite parameter-index sets.
-
-/**
- Converts TypeScript offset to Oxlint offset after BOM stripping.
- 
- @param offset - TypeScript source offset.
- 
- @param hasBOM - Whether Oxlint stripped leading BOM.
- 
- @returns Oxlint source offset.
- */
-function oxlintOffset({
-  offset,
-  hasBOM,
-}: {
-  readonly offset: number;
-  readonly hasBOM: boolean;
-},): number {
-  return hasBOM ? Math.max(
-    0,
-    offset - 1,
-  ) : offset;
-}
+//region Set helpers
+// Comparing finite parameter-index sets.
 
 /**
  Compares finite parameter-index sets.
@@ -70,7 +48,7 @@ function equalIndexes({
     },);
 }
 
-//endregion Offset and set helpers
+//endregion Set helpers
 
 //region Report location
 // The location of a callable's name, or of its declaration span.

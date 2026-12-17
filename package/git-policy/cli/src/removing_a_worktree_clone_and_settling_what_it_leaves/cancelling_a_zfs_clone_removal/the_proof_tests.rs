@@ -194,6 +194,88 @@ fn a_pointer_with_two_lines_is_no_pointer() {
 }
 
 #[test]
+fn an_owed_removal_cannot_be_cancelled() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("proof-owed");
+    let plan: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::a_plan_for(
+            &repository,
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Owed,
+        );
+    let plan_path: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_stand_ins::a_plan_that_stands(
+        repository.common_dir.as_path(),
+        &plan,
+    );
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Unmount);
+    let home: PathBuf = fixture("proof-home-owed");
+    let refusal: CancelRefusal = prove_the_slot_is_a_removals(&a_proof(
+        &repository,
+        home.as_path(),
+        checkout.as_path(),
+        &pool,
+        SLOT,
+    ))
+    .expect_err("an owed removal is not cancelled");
+    match &refusal {
+        CancelRefusal::AnOwedRemovalCannotBeCancelled {
+            slot,
+            clone,
+            path,
+        } => {
+            assert_eq!(slot, SLOT);
+            assert_eq!(clone, "tank/wt/fix-flaky-test");
+            assert_eq!(path, &plan_path);
+        }
+        other => panic!("an owed removal names its own refusal, not {other:?}"),
+    }
+    let said: String = refusal.message();
+    assert!(said.contains("cannot be cancelled"), "{said}");
+    assert!(
+        said.contains(plan_path.to_string_lossy().as_ref()),
+        "{said}"
+    );
+}
+
+#[test]
+fn an_owed_removal_whose_slot_folder_is_gone_cannot_be_cancelled() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("proof-owed-gone");
+    let plan: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::a_plan_for(
+            &repository,
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Owed,
+        );
+    let plan_path: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_stand_ins::a_plan_that_stands(
+        repository.common_dir.as_path(),
+        &plan,
+    );
+    std::fs::remove_dir_all(repository.slot_path.as_path()).expect("the slot folder is gone");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Unmount);
+    let home: PathBuf = fixture("proof-home-owed-gone");
+    let refusal: CancelRefusal = prove_the_slot_is_a_removals(&a_proof(
+        &repository,
+        home.as_path(),
+        checkout.as_path(),
+        &pool,
+        SLOT,
+    ))
+    .expect_err("an owed removal with no slot folder is not cancelled");
+    match &refusal {
+        CancelRefusal::AnOwedRemovalCannotBeCancelled {
+            slot,
+            clone,
+            path,
+        } => {
+            assert_eq!(slot, SLOT);
+            assert_eq!(clone, "tank/wt/fix-flaky-test");
+            assert_eq!(path, &plan_path);
+        }
+        other => panic!("an owed removal names its own refusal, not {other:?}"),
+    }
+    assert!(refusal.message().contains("cannot be cancelled"));
+}
+
+#[test]
 fn a_requested_removal_proves_its_records_and_names_the_clone() {
     let (repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("proof-healthy");

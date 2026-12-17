@@ -159,9 +159,10 @@ export async function renderPnprConfigForWorkspace(
   /**
    Sorted names that publish to pnpr.
    */
-  const publishedNames = selectPnprPublishedNames({
+  const publishedNames = await selectPnprPublishedNames({
     workspacePackages,
     excludedPackages,
+    rootDir,
   },);
   logger.info(`publishing ${publishedNames.length} of ${workspacePackages.length} workspace packages`,);
   return {

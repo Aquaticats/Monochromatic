@@ -18,6 +18,7 @@
  */
 
 import { open, } from 'node:fs/promises';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
@@ -103,13 +104,14 @@ type GuardFileRead =
  @example
  ```ts
  isMissingFile(Object.assign(new Error('x'), { code: 'ENOENT' })); // true
+ isMissingFile({ code: 'ENOENT' }); // false
  ```
  */
 function isMissingFile(error: unknown,): boolean {
-  return ((typeof error) === 'object')
-    && (error !== null)
-    && ('code' in error)
-    && (error.code === MISSING_FILE_CODE);
+  return hasErrorCode({
+    error,
+    code: MISSING_FILE_CODE,
+  },);
 }
 
 //endregion Predicates
