@@ -55,6 +55,7 @@ const ROUTING_PAUSE_MS = 300;
 const DOUBLE_TOGGLE_WAIT_MS = 600;
 
 /**
+
  Condition: a track is selected and playing.
  
  @param state - a state of the app

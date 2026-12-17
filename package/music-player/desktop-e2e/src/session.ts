@@ -41,6 +41,8 @@ import {
   startStageOf,
 } from './log-scan.ts';
 import { pollUntil, } from './poll.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
+import { stopSessionUnit, } from './stop-session-unit.ts';
 import {
   cgroupBelongsToUnit,
   type DisplayMode,
@@ -197,6 +199,9 @@ async function seedAutoPlayOff(xdg: string,): Promise<void> {
  
  @param runId - process id of the runner, which makes the unit name unique
  
+ @param socketPoll - how often and how many times the compositor socket is looked for; the full cold-start bound when
+ absent
+ 
  @returns the running session; disposing it stops the unit
  
  @throws CheckFailureError when `systemd-run` fails or the compositor socket never appears
@@ -214,6 +219,7 @@ export async function startSession(
     display,
     sinkName,
     runId,
+    socketPoll = SOCKET_POLL,
   }: {
     readonly base: string;
     readonly config: RunConfig;
@@ -221,6 +227,10 @@ export async function startSession(
     readonly options: SessionOptions;
     readonly runId: number;
     readonly sinkName: string;
+    readonly socketPoll?: {
+      readonly attempts: number;
+      readonly intervalMs: number;
+    };
   },
 ): Promise<Session> {
   /**
@@ -346,11 +356,26 @@ export async function startSession(
   rl.info(`started unit ${unit}`,);
 
   /**
+   Whether the start reached the returned session, so leaving the function keeps the unit running.
+   */
+  const started = { kept: false, };
+
+  /**
+   Stops the transient unit when the start fails after `systemd-run` already started it.
+   */
+  await using _unitStoppedOnFailure = restoredOnExit(async function stopFailedStart(): Promise<void> {
+    if (started.kept)
+      return;
+    rl.warn(`the session unit ${unit} did not start: stopping it`,);
+    await stopSessionUnit(unit,);
+  },);
+
+  /**
    Whether the control socket appeared.
    */
   const appeared = await pollUntil({
-    attempts: SOCKET_POLL.attempts,
-    intervalMs: SOCKET_POLL.intervalMs,
+    attempts: socketPoll.attempts,
+    intervalMs: socketPoll.intervalMs,
     order: 'check-then-wait',
     check: function socketExists(): Promise<boolean> {
       return pathExists(socket,);
@@ -456,17 +481,11 @@ export async function startSession(
     },);
     if (!settled) {
       rl.warn(`unit ${unit} did not quit by itself: stopping it`,);
-      await runCommand({
-        command: 'systemctl',
-        args: [
-          '--user',
-          'stop',
-          `${unit}.service`,
-        ],
-      },);
+      await stopSessionUnit(unit,);
     }
   }
 
+  started.kept = true;
   return {
     ...control,
     ...log,

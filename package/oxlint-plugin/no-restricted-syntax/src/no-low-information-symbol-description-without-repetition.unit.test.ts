@@ -10,7 +10,7 @@ import {
 import {
   classifySymbolDescription,
   classifySymbolDescriptionWithoutRepetitionTest,
-} from './rule/no-low-information-symbol-description/classify.ts';
+} from '../dist/final/node/index.mjs';
 
 //region The classifier with its repetition test left out
 

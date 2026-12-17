@@ -10,7 +10,10 @@ import {
 } from 'node:fs/promises';
 
 import { runCommand, } from './command.ts';
-import { expect, } from './errors.ts';
+import {
+  CheckFailureError,
+  expect,
+} from './errors.ts';
 
 /**
  Bytes per pixel in the raw RGB data that ImageMagick writes.
@@ -186,6 +189,17 @@ export function pixelOffset(
     readonly y: number;
   },
 ): number {
+  /**
+   Whether the point lies inside the image.
+   */
+  const inside = Number.isInteger(x,)
+    && Number.isInteger(y,)
+    && (x >= 0)
+    && (y >= 0)
+    && (x < image.width)
+    && (y < image.height);
+  if (!inside)
+    throw new CheckFailureError(`pixel (${x}, ${y}) is outside the ${image.width}x${image.height} image`,);
   return ((y * image.width) + x) * CHANNELS;
 }
 

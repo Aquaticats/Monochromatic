@@ -18,13 +18,15 @@
 //
 // Defaults: moduleCount 400, runsPerBatch 5. The 2000-module fixture used
 // for the recorded measurements takes a few seconds per build.
+// The fixture lives under ${HOME}/temp/agent and is removed when the process exits.
 import {
   mkdtempSync,
+  rmSync,
   writeFileSync,
   mkdirSync
 } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -32,10 +34,13 @@ const require = createRequire(import.meta.url);
 const { rolldown } = await import(pathToFileURL(require.resolve('rolldown'))
   .href);
 
+const scratchParent = join(homedir(), 'temp', 'agent');
+mkdirSync(scratchParent, { recursive: true });
 const root = mkdtempSync(join(
-  tmpdir(),
+  scratchParent,
   'rolldown-external-probe-'
 ));
+process.once('exit', () => { rmSync(root, { recursive: true, force: true }); });
 const builtins = [
   'node:path',
   'node:fs',

@@ -10,7 +10,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { SafetyStopError, } from './errors.ts';
+import {
+  CheckFailureError,
+  SafetyStopError,
+} from './errors.ts';
 import {
   findSinkNodeId,
   NO_NODE,
@@ -70,11 +73,10 @@ await describe({
       },
     },),
     it({
-      name: 'gives no objects for empty text, malformed text and JSON that is not a list',
+      name: 'fails on empty text, malformed text, JSON that is not a list and a list with no object',
       fn: async ({ expect, }) => {
-        expect(parsePwDump('',),).toEqual([],);
-        expect(parsePwDump('not json',),).toEqual([],);
-        expect(parsePwDump('{"id":1}',),).toEqual([],);
+        for (const text of ['', 'not json', '{"id":1}', '[]', '[5,null,{"name":"no id"}]',])
+          expect(() => parsePwDump(text,),).toThrow(CheckFailureError,);
       },
     },),
   ],
@@ -190,6 +192,25 @@ await describe({
           { id: 600, type: 'PipeWire:Interface:Link', info: { 'output-node-id': 62, 'input-node-id': 77, }, },
         ];
         expect(routingOf({ objects, appPid: '4242', sinkNodeId: 108, },).linked,).toBe(0,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'the routing proof fails closed',
+  children: [
+    it({
+      name: 'routingOf stops the run when the dump lists no objects to prove the routing from',
+      fn: async ({ expect, }) => {
+        let caught: unknown;
+        try {
+          routingOf({ objects: [], appPid: '4242', sinkNodeId: 108, },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(SafetyStopError,);
       },
     },),
   ],

@@ -214,4 +214,21 @@ export type IsExactUndefined<Value> = IsAny<Value> extends true
       : false
     : false;
 
+/**
+ Reports whether `undefined` may be part of a value type.
+ 
+ Optional tuple elements widen to a union with `undefined`, so static slot
+ validation treats them like explicitly stored `undefined` and rejects both.
+ 
+ @example
+ ```ts
+ type Result = MaybeUndefined<number | undefined>;
+ ```
+ */
+export type MaybeUndefined<Value> = IsAny<Value> extends true
+  ? false
+  : undefined extends Value
+    ? true
+    : false;
+
 //endregion Type predicates

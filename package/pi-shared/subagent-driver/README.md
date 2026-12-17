@@ -5926,6 +5926,18 @@ before it makes anything
   A `main-checkout-guard` line says which folders the run's guard holds,
   or that it holds none and why
   (the section "The main checkout is read-only for a run").
+- `ended-commands.jsonl`:
+  one line per shell command the driver ended for writing no byte past the idle limit
+  (the section "A command that writes no byte is ended").
+  Each line holds the tool,
+  the call's identifier,
+  the command,
+  the root process number,
+  and the open,
+  idle and limit times.
+  The driver appends the line before it kills the process,
+  so the extension that rewrites the call's result finds it.
+  Absent while the run ended no command.
 - `overdue-call.txt`:
   one line per tool call this run held open past the limit the finished runs give,
   as the watch names a stuck call
@@ -7606,6 +7618,87 @@ a run holds the limit of its last reading while every call it opens stays inside
 so a limit that shrank between two readings is noticed only at the next call past the limit held.
 No sample this machine has read has shrunk,
 because a finished call only ever adds to it.
+
+### A command that writes no byte is ended
+
+A shell command that holds an agent's place without writing a byte anywhere is ended by the driver,
+and the agent reads as the result of its call that the driver ended it,
+after how long it wrote no byte,
+and that long work belongs in a unit of its own
+(issue 7003).
+The rule is silence,
+not duration:
+a command that keeps writing is never ended,
+however long its call runs,
+which leaves a build,
+a test whose output goes to a file,
+and a remote machine that answers alone.
+
+The idle limit is `IDLE_COMMAND_MILLISECONDS` in `src/idle-command-constants.ts`:
+fifteen minutes.
+It stands far beyond both measurements it was chosen from,
+measured on 2026-12-16 and kept beside the constant.
+Over the finished feeds in `~/temp/agent/pi-runs`,
+the longest finished `bash` call at the 99.9th percentile took 7.0 min
+(all tools 6.67 min),
+and the longest took 334.1 min.
+Over real builds on this machine,
+the longest stretch in which no process under one wrote a byte was 1.02 s for `package/pi-shared/subagent-driver`,
+1.77 s for `package/shared/logger-core`,
+and 0.92 s for `package/shared/async-time-core`.
+A silent `sleep 30` wrote no byte for 30.3 s,
+and a command waiting on a unit of its own wrote no byte for 5.0 s while the unit worked.
+`PI_RUNS_IDLE_COMMAND_MILLISECONDS` shortens the limit in the driver's own environment for a test or a demonstration,
+as the start-up answer variable does.
+
+The driver looks on every tick of its watch,
+every `POLL_MILLISECONDS` (300 ms),
+at the detached shell processes Pi's own bash tool starts
+(`detached: true` in `dist/core/tools/bash.js` of `@earendil-works/pi-coding-agent`).
+A root is the detached child of Pi whose process group is its own,
+and it is matched to the open `bash` call whose command it runs:
+its command line is the shell with the command after `-c`,
+or the program a shell became when it replaced itself with a simple command,
+or the one root and one open call left unmatched.
+The watch reads `/proc/<pid>/io`'s `wchar` over the command's whole process tree,
+read from `/proc/<pid>/task/<pid>/children`.
+Any new process in the tree,
+any change of a count,
+and any process of the command in a unit or scope other than the run's own resets the silence.
+A command that waits with `systemd-run --user --unit=<name> --wait` on a unit the manager still runs is not ended either:
+its work runs in that unit's cgroup and not in its tree,
+so a `systemd-run` process in the tree that names a unit which still has a process in the process folder resets the silence too.
+A command already running in a unit or scope of its own,
+such as one a `systemd-run --user --scope` moved there,
+is left alone by the same cgroup unit comparison.
+So a working command is not ended,
+and a command waiting on its own unit is told from one that has gone quiet for good.
+A process that writes no byte for fifteen minutes in no unit of its own is ended even if it is busy:
+the rule is bytes written,
+and a long calculation that never prints belongs in a unit of its own.
+
+When the silence reaches the limit the driver:
+notes the ended command on the feed as `ended-command`;
+writes its line to `ended-commands.jsonl` in the run folder;
+sets `endedCommands` in the summary,
+one entry per ended command;
+and sends `SIGKILL` to the command's process group and every process in its tree,
+never to Pi and never to a process the command did not start.
+The summary field is absent when the run ended no command,
+so a reader counts over a runs folder the runs that needed one.
+
+The result of the call is replaced by the extension Pi loads beside the masking and main-checkout guards,
+`src/ended-command-notice-extension.ts`,
+named on the command line after the guard's extension.
+Its `tool_result` handler reads the line the driver wrote for that call,
+keeps what the command had printed before it went quiet,
+and answers with the sentence that says the driver ended it,
+how long it wrote no byte,
+the call's open time and the idle limit,
+and that long work belongs in a unit of its own,
+such as `systemd-run --user --slice=agent-work.slice --unit=<name> --wait <command>`.
+The result is marked as an error,
+and the agent goes on in the same run.
 
 ### The desktop is told too, once per naming
 

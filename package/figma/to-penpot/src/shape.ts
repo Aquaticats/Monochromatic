@@ -10,8 +10,10 @@ import {
   ZERO_UUID,
 } from './constants.ts';
 import {
+  applyTransform,
   computeSelRect,
   figmaTransformToPenpot,
+  invertTransform,
 } from './geometry.ts';
 import {
   collectPaints,
@@ -32,8 +34,14 @@ import type {
   PenpotSelRect,
   PenpotShape,
   PenpotStroke,
+  PenpotTransform,
   Uuid,
 } from './types.ts';
+
+/**
+ Degrees in a half turn, used to turn a matrix angle into Penpot's degrees.
+ */
+const DEGREES_IN_HALF_TURN = 180;
 
 /**
  Effective bounding geometry derived from a Figma node.
@@ -44,8 +52,11 @@ export type ShapeGeometry = {
   y: number;
   width: number;
   height: number;
+  rotation: number;
   selrect: PenpotSelRect;
   points: PenpotPoints;
+  transform: PenpotTransform;
+  transformInverse: PenpotTransform;
 };
 
 /**
@@ -103,11 +114,12 @@ function zeroPoints(): PenpotPoints {
 }
 
 /**
- Derive effective geometry (position, size, selrect, points) for a node.
+ Derive effective geometry (position, size, rotation, selrect, points, transforms) for a node.
  
- Position comes from the transform's translation; size from the optional
- `size` struct. Nodes without measurable bounds report `hasGeometry: false`
- and zeroed rect/points.
+ The Figma matrix maps the node's local rect onto the page; its scale folds into
+ width and height, its rotation into the rotation field, and its remaining
+ normalized linear part into the centered Penpot transform. Nodes without
+ measurable bounds report `hasGeometry: false` and zeroed rect/points.
  
  @param nc - Figma NodeChange record
  
@@ -120,26 +132,26 @@ function zeroPoints(): PenpotPoints {
  */
 export function geometryOf(nc: FigmaRecord,): ShapeGeometry {
   /**
-   SVG-shaped transform; its `e`/`f` translation doubles as the shape's x/y.
+   Figma matrix in SVG layout; its translation is the local origin.
    */
-  const transform = figmaTransformToPenpot(nc.transform,);
+  const matrix = figmaTransformToPenpot(nc.transform,);
   /**
    Optional size struct from Figma.
    */
   const {size} = nc;
   /**
-   Width from the size struct, 0 when absent.
+   Unscaled width from the size struct, 0 when absent.
    */
-  const width = isRecord(size,)
+  const localWidth = isRecord(size,)
     ? numberOr({
       value: size.x,
       fallback: 0,
     },)
     : 0;
   /**
-   Height from the size struct, 0 when absent.
+   Unscaled height from the size struct, 0 when absent.
    */
-  const height = isRecord(size,)
+  const localHeight = isRecord(size,)
     ? numberOr({
       value: size.y,
       fallback: 0,
@@ -148,7 +160,7 @@ export function geometryOf(nc: FigmaRecord,): ShapeGeometry {
   /**
    True only when the node has a measurable bounding rect.
    */
-  const hasGeometry = (width > 0) && (height > 0);
+  const hasGeometry = (localWidth > 0) && (localHeight > 0);
   if (!hasGeometry) {
     return {
       hasGeometry,
@@ -156,30 +168,114 @@ export function geometryOf(nc: FigmaRecord,): ShapeGeometry {
       y: 0,
       width: 0,
       height: 0,
+      rotation: 0,
       selrect: zeroSelRect(),
       points: zeroPoints(),
+      transform: { ...IDENTITY_TRANSFORM, },
+      transformInverse: { ...IDENTITY_TRANSFORM, },
     };
   }
   /**
-   Selrect and corner points computed from the measured bounds.
+   Length of the matrix's first column, the node's scale along local x.
    */
-  const {
-    selrect,
-    points,
-  } = computeSelRect({
-    x: transform.e,
-    y: transform.f,
+  const scaleX = Math.hypot(
+    matrix.a,
+    matrix.b,
+  );
+  /**
+   Length of the matrix's second column, the node's scale along local y.
+   */
+  const scaleY = Math.hypot(
+    matrix.c,
+    matrix.d,
+  );
+  /**
+   Measured width after the matrix's scale.
+   */
+  const width = localWidth * scaleX;
+  /**
+   Measured height after the matrix's scale.
+   */
+  const height = localHeight * scaleY;
+  /**
+   Corners of the node's local rect after the Figma matrix.
+   */
+  const points: PenpotPoints = [
+    applyTransform({
+      point: {
+        x: 0,
+        y: 0,
+      },
+      transform: matrix,
+    },),
+    applyTransform({
+      point: {
+        x: localWidth,
+        y: 0,
+      },
+      transform: matrix,
+    },),
+    applyTransform({
+      point: {
+        x: localWidth,
+        y: localHeight,
+      },
+      transform: matrix,
+    },),
+    applyTransform({
+      point: {
+        x: 0,
+        y: localHeight,
+      },
+      transform: matrix,
+    },),
+  ];
+  /**
+   Center of the transformed rect, the midpoint of its corner bounds.
+   */
+  const centerX = matrix.e
+    + ((matrix.a * localWidth) / 2)
+    + ((matrix.c * localHeight) / 2);
+  /**
+   Center of the transformed rect along y.
+   */
+  const centerY = matrix.f
+    + ((matrix.b * localWidth) / 2)
+    + ((matrix.d * localHeight) / 2);
+  /**
+   Selrect centered on the transformed shape's center with its scaled side lengths.
+   */
+  const { selrect, } = computeSelRect({
+    x: centerX - (width / 2),
+    y: centerY - (height / 2),
     width,
     height,
   },);
+  /**
+   Centered linear part with scale removed, so width and height carry the scale.
+   */
+  const transform: PenpotTransform = {
+    a: matrix.a / (scaleX === 0 ? 1 : scaleX),
+    b: matrix.b / (scaleX === 0 ? 1 : scaleX),
+    c: matrix.c / (scaleY === 0 ? 1 : scaleY),
+    d: matrix.d / (scaleY === 0 ? 1 : scaleY),
+    e: 0,
+    f: 0,
+  };
   return {
     hasGeometry,
-    x: transform.e,
-    y: transform.f,
+    x: selrect.x,
+    y: selrect.y,
     width,
     height,
+    rotation: (Math.atan2(
+      matrix.b,
+      matrix.a,
+    ) * DEGREES_IN_HALF_TURN) / Math.PI,
     selrect,
     points,
+    transform,
+    transformInverse: invertTransform(transform,),
   };
 }
 

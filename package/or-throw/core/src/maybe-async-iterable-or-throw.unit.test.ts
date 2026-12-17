@@ -37,6 +37,39 @@ await describe({
     },),
 
     it({
+      name: 'returns functions carrying either protocol symbol unchanged',
+      fn: async () => {
+        const syncCallable = Object.assign(
+          function syncCallable() {},
+          {
+            *[Symbol.iterator]() {
+              yield 1;
+            },
+          },
+        );
+        const asyncCallable = Object.assign(
+          function asyncCallable() {},
+          {
+            async *[Symbol.asyncIterator]() {
+              yield 1;
+            },
+          },
+        );
+        expect(maybeAsyncIterableOrThrow(syncCallable,),).toBe(syncCallable,);
+        expect(maybeAsyncIterableOrThrow(asyncCallable,),).toBe(asyncCallable,);
+      },
+    },),
+
+    it({
+      name: 'throws on a plain function without either protocol symbol',
+      fn: async () => {
+        expect(() => maybeAsyncIterableOrThrow(function plainFunction() {},)).toThrow(
+          'iterable',
+        );
+      },
+    },),
+
+    it({
       name: 'throws on values that implement neither protocol',
       fn: async () => {
         expect(() => maybeAsyncIterableOrThrow(42,)).toThrow('iterable',);

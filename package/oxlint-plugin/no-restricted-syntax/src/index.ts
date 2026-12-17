@@ -173,3 +173,21 @@ export {
   type ExportedNameKind,
   isAllCapsSnakeName,
 } from './rule/prefer-describe-function-ref-name.export-scan.ts';
+
+/**
+ Exposed so built-artifact tests reach the Symbol-description classifier and its
+ repetition-free variant.
+ 
+ @internal
+ */
+export {
+  classifySymbolDescription,
+  classifySymbolDescriptionWithoutRepetitionTest,
+} from './rule/no-low-information-symbol-description/classify.ts';
+
+/**
+ Verdict shape the Symbol-description classifier answers with.
+ 
+ @internal
+ */
+export type { SymbolDescriptionVerdict, } from './rule/no-low-information-symbol-description/types.ts';

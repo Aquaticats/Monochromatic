@@ -204,6 +204,8 @@ pub struct LandedSweep {
     pub kept: Vec<KeptWorktree>,
     /// What landed and the wrapper cannot prove it made.
     pub unproven: Vec<UnprovenWorktree>,
+    /// How many worktrees whose branch landed have a recorded holder that still runs.
+    pub held: usize,
     /// The worktrees whose files went and whose registration stayed,
     /// with what finishes each.
     pub unfinished: Vec<UnfinishedWorktree>,

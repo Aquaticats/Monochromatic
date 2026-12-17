@@ -50,6 +50,7 @@ export type {
   CommandEnding,
   CompactionOfPi,
   DriverOptions,
+  EndedCommand,
   EndReason,
   EventObservation,
   PiExit,
@@ -181,6 +182,7 @@ export {
 export {
   type CommandOutput,
   type RunCommand,
+  failureOf,
   runCommandWithChildProcess,
 } from './run-command.ts';
 export { latestRunFolderOf, } from './run-folder-of-a-unit.ts';
@@ -434,6 +436,12 @@ export * from './index-of-the-round-tools.ts';
  The library surface of resuming every round a provider error ended, kept in a file of its own for the same reason.
  */
 export * from './index-of-the-resume-of-a-provider-ended-round.ts';
+
+/**
+ The library surface of ending a shell command that wrote no byte past the idle limit, kept in a file of its own for the same
+ reason.
+ */
+export * from './index-of-idle-commands.ts';
 
 /**
  The library surface of the commands that steer a run and read what it answered, kept in a file of its own for the same reason.

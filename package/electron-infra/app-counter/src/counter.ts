@@ -107,6 +107,7 @@ export function formatDocumentTitle({ count, }: { readonly count: number; },): s
 /**
  Parses a counter value out of a document title produced by
  {@link formatDocumentTitle}.
+ The suffix must be the plain decimal spelling the formatter emits for a safe integer.
  
  @param title - Document title observed from Electron's main process.
  
@@ -141,7 +142,7 @@ export function parseDocumentTitle(
    */
   const count = Number(countText,);
 
-  return Number.isSafeInteger(count,)
+  return Number.isSafeInteger(count,) && (String(count,) === countText)
     ? count
     : UNPARSEABLE_DOCUMENT_TITLE;
 }

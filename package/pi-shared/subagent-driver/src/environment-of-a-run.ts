@@ -10,6 +10,11 @@
  */
 
 import { armingOfTheMainCheckoutGuard, } from './arming-the-main-checkout-guard-of-a-run.ts';
+import { endedCommandNoticeArguments, } from './ended-command-notice-in-pi.ts';
+import {
+  ENDED_COMMAND_NOTICE_VARIABLE,
+  endedCommandsFileIn,
+} from './ended-commands-file-of-a-run.ts';
 import { armingOfTheStandIns, } from './arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts';
 import type { PiRecord, } from './driver-types.ts';
 import {
@@ -30,7 +35,7 @@ export type EnvironmentOfARun = {
   readonly environment: NodeJS.ProcessEnv;
 
   /**
-   The words added to Pi's command line for the guard's extension.
+   The words added to Pi's command line for the guard's extension and the notice of an ended command.
    */
   readonly piArguments: readonly string[];
 };
@@ -95,6 +100,10 @@ export async function environmentOfARun({
     folder,
     note,
   },);
+  /**
+   The words that load the extension handing the agent the sentence of a command the driver ended, which sit after the guard's.
+   */
+  const noticeArguments = await endedCommandNoticeArguments({ folder, },);
   note({
     kind: 'environment',
     removedNames: givenToPi.removedNames,
@@ -118,8 +127,12 @@ export async function environmentOfARun({
       ...variablesNamingTemporaryFolder({ folder: temporaryFolder, },),
       ...guardArming.environment,
       ...standIns.environment,
+      [ENDED_COMMAND_NOTICE_VARIABLE]: endedCommandsFileIn({ runFolder, },),
     },
-    piArguments: guardArming.piArguments,
+    piArguments: [
+      ...guardArming.piArguments,
+      ...noticeArguments,
+    ],
   };
 }
 

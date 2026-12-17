@@ -41,6 +41,13 @@ export {
 } from './build/fingerprint-naming.ts';
 
 /**
+ Options every font subset call uses, keeping STAT out of the subset.
+
+ @internal
+ */
+export { fontSubsetOptions, } from './build/font-subset-options.ts';
+
+/**
  Leaf-asset exclusion predicates.
 
  @internal

@@ -1,10 +1,11 @@
 /**
  Comparing screenshots: differing pixels, bounding boxes, and color counts.
- 
+
  @module
  */
 
 import { numbersBelow, } from './numbers-below.ts';
+import { CheckFailureError, } from './errors.ts';
 import {
   type Box,
   type Difference,
@@ -16,13 +17,13 @@ import {
 /**
  Counts the pixels that differ between two images and finds their bounding box. Only the area both images share is
  compared.
- 
+
  @param a - first image
- 
+
  @param b - second image
- 
+
  @returns the count, and the bounding box when the count is not zero
- 
+
  @example
  ```ts
  const { count, box, } = diffBox({ a, b, },);
@@ -58,13 +59,13 @@ export function diffBox(
 /**
  Counts the pixels of a rectangle for which a test holds, and bounds the ones it holds for. One walk serves every
  rectangle the screenshot helpers read.
- 
+
  @param area - the rectangle to walk, which both images must contain
- 
+
  @param matches - the test, given a column and a row of the rectangle
- 
+
  @returns the count, and the bounding box of the pixels the test holds for when the count is not zero
- 
+
  @example
  ```ts
  pixelsMatchingInBox({ area: box, matches: function differsAt(x, y) { return pixelDiffers({ a, b, x, y },); }, },);
@@ -161,16 +162,61 @@ export type Color = readonly [
 ];
 
 /**
+ Fails when a rectangle leaves an image, so a box that names pixels outside the screenshot cannot be walked as if the
+ missing pixels were black or equal.
+
+ @param image - the image the box must be inside
+
+ @param box - the rectangle to check
+
+ @param what - what the rectangle is, for the failure message
+
+ @throws CheckFailureError when the rectangle has a non-integer or negative edge or reaches past the image
+
+ @example
+ ```ts
+ assertBoxInsideImage({ image, box: { x: 0, y: 0, width: 10, height: 10, }, what: 'area', },);
+ ```
+ */
+function assertBoxInsideImage(
+  {
+    image,
+    box,
+    what,
+  }: {
+    readonly box: Box;
+    readonly image: Image;
+    readonly what: string;
+  },
+): void {
+  /**
+   Whether every edge lies in the image and the rectangle has no negative size.
+   */
+  const inside = Number.isInteger(box.x,)
+    && Number.isInteger(box.y,)
+    && Number.isInteger(box.width,)
+    && Number.isInteger(box.height,)
+    && (box.x >= 0)
+    && (box.y >= 0)
+    && (box.width >= 0)
+    && (box.height >= 0)
+    && ((box.x + box.width) <= image.width)
+    && ((box.y + box.height) <= image.height);
+  if (!inside)
+    throw new CheckFailureError(`the ${what} ${JSON.stringify(box,)} is outside the ${image.width}x${image.height} image`,);
+}
+
+/**
  Reads the color of one pixel.
 
  @param image - the image
- 
+
  @param x - column
- 
+
  @param y - row
- 
+
  @returns the pixel's red, green and blue bytes
- 
+
  @example
  ```ts
  colorAt({ image, x: 10, y: 20, },); // [69, 84, 129]
@@ -195,24 +241,40 @@ export function colorAt(
     x,
     y,
   },);
+  /**
+   Red, green and blue bytes of the pixel.
+   */
+  const red = image.data[offset];
+  /**
+   Green byte of the pixel.
+   */
+  const green = image.data[offset + 1];
+  /**
+   Blue byte of the pixel.
+   */
+  const blue = image.data[offset + 2];
+  if ((red === undefined)
+    || (green === undefined)
+    || (blue === undefined))
+    throw new CheckFailureError(`the image data ends before pixel (${x}, ${y})`,);
   return [
-    image.data[offset] ?? 0,
-    image.data[offset + 1] ?? 0,
-    image.data[offset + 2] ?? 0,
+    red,
+    green,
+    blue,
   ];
 }
 
 /**
  Counts the pixels of a rectangle that differ between two images.
- 
+
  @param a - first image
- 
+
  @param b - second image
- 
+
  @param box - the rectangle to compare, which both images must contain
- 
+
  @returns how many pixels of the rectangle differ
- 
+
  @example
  ```ts
  differencesWithin({ a, b, box: { x: 10, y: 10, width: 30, height: 20, }, },);
@@ -229,6 +291,16 @@ export function differencesWithin(
     readonly box: Box;
   },
 ): number {
+  assertBoxInsideImage({
+    image: a,
+    box,
+    what: 'comparison box',
+  },);
+  assertBoxInsideImage({
+    image: b,
+    box,
+    what: 'comparison box',
+  },);
   return pixelsMatchingInBox({
     area: box,
     matches: function differsAt(
@@ -248,13 +320,13 @@ export function differencesWithin(
 
 /**
  Tells whether two colors are the same in every channel.
- 
+
  @param a - first color
- 
+
  @param b - second color
- 
+
  @returns whether red, green and blue are all equal
- 
+
  @example
  ```ts
  sameColor({ a: [1, 2, 3,], b: [1, 2, 3,], },); // true
@@ -276,15 +348,15 @@ export function sameColor(
 
 /**
  Counts the pixels of a rectangle that are exactly one color.
- 
+
  @param image - the image
- 
+
  @param box - the rectangle to count in
- 
+
  @param color - the color to count
- 
+
  @returns how many pixels of the rectangle have exactly that color
- 
+
  @example
  ```ts
  countColor({ image, box, color: [69, 84, 129], },);
@@ -301,6 +373,11 @@ export function countColor(
     readonly image: Image;
   },
 ): number {
+  assertBoxInsideImage({
+    image,
+    box,
+    what: 'count box',
+  },);
   return pixelsMatchingInBox({
     area: box,
     matches: function isColorAt(
@@ -322,15 +399,15 @@ export function countColor(
 
 /**
  Finds the bounding box of the pixels that differ between two images inside a rectangle, and counts them.
- 
+
  @param a - first image
- 
+
  @param b - second image
- 
+
  @param area - the rectangle to look in, which both images must contain
- 
+
  @returns the count, and the bounding box when the count is not zero
- 
+
  @example
  ```ts
  const { count, box, } = diffBoxWithin({ a, b, area: { x: 0, y: 0, width: 100, height: 60, }, },);
@@ -347,6 +424,16 @@ export function diffBoxWithin(
     readonly b: Image;
   },
 ): Difference {
+  assertBoxInsideImage({
+    image: a,
+    box: area,
+    what: 'area',
+  },);
+  assertBoxInsideImage({
+    image: b,
+    box: area,
+    what: 'area',
+  },);
   return pixelsMatchingInBox({
     area,
     matches: function differsAt(

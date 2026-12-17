@@ -1,4 +1,4 @@
-// oxlint-disable eslint/prefer-destructuring -- DOM string coercions and a pre-existing TODO marker
+// oxlint-disable eslint/prefer-destructuring -- DOM string coercions
 import { prompt, } from '@monochromatic-dev/dom-core/ts/prompt.ts';
 import {
   createObservable,
@@ -6,8 +6,6 @@ import {
 } from '@monochromatic-dev/observable-core';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core';
 import * as v from 'valibot';
-
-import { replicateElementAsContentOf, } from './client-replicate-element.ts';
 
 /**
  * Exa API proxy configuration with base URL.
@@ -213,13 +211,6 @@ export const numTotalSearches: Observable<number> = derived.numTotalSearches;
  * Observable counter tracking requested number of results.
  */
 export const numResults: Observable<number> = derived.numResults;
-
-// TODO: Use logic of replicating element inside fetch result to avoid errors on subsequent searches.
-replicateElementAsContentOf({
-  templateElement: firstResult,
-  parentElement: resultsSection,
-  targetCount: exaMaxResults,
-},);
 
 /**
  * Live HTMLCollection of result article elements inside the results section.

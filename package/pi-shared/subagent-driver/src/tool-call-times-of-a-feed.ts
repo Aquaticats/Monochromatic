@@ -43,6 +43,17 @@ export type OpenToolCall = {
    The arguments the feed kept for the call, as text.
    */
   readonly argumentsPreview: string;
+
+  /**
+   The call's identifier in Pi, when this reading has one: the feed's own lines do not carry it, and the record of a running
+   call does.
+   */
+  readonly toolCallId?: string;
+
+  /**
+   The command the call runs, when the call named one, whole rather than as the preview the feed keeps.
+   */
+  readonly command?: string;
 };
 
 /**

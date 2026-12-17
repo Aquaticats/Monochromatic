@@ -189,6 +189,9 @@ pub(crate) enum Examined {
     EmptiedAround,
     /// Nothing proves the wrapper made it.
     Unproven,
+    /// Its earlier removal found a holder that still runs,
+    /// so this sweep leaves it alone.
+    Held,
 }
 
 /// What:
@@ -270,6 +273,12 @@ pub(crate) fn examine_and_remove(
     // ```
     #[cfg(target_os = "linux")]
     if matches!(&creation, Creation::Clone(_)) {
+        if crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::the_worktree_is_still_held(
+            place.common_dir,
+            one.worktree.as_path(),
+        ) {
+            return Examined::Held;
+        }
         return match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::hand_over_created_worktree(
             place.context,
             place.git_dir,
