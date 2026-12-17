@@ -11,6 +11,23 @@ The accepted route's file-enforcer rewrite has since landed in
 `e570fd802d` released `monochromatic-file-enforcer` 0.1.1 on 2026-10-31,
 and `package/file-enforcer/core-rust/Cargo.toml` now holds `0.1.3-alpha.3`.
 
+Note 2026-12-17T11:12:00-05:00:
+`package/file-enforcer/core`,
+`package/file-enforcer/core/DECISION.rust-migration.md`,
+root `file-enforcer.config.ts`,
+and `package/test-fixture/file-enforcer-perf` were deleted on 2026-10-31
+in `e7b5130459` and `60ff5e26d59` with the TypeScript file-enforcer;
+the Rust successor is `package/file-enforcer/core-rust` and `package/file-enforcer/cli`,
+and the config is `file-enforcer.config.jsonc`.
+The JetBrains options-directory lookup is `jetbrains_config_directory` in
+`package/file-enforcer/cli/src/jetbrains_discovery.rs`;
+the package README is `package/file-enforcer/core-rust/README.md`;
+the staleness manifest was removed in the rewrite and has no successor
+(`doc/decision/file-enforcer-rust-rewrite.md`);
+the accepted decision record is `doc/decision/file-enforcer-rust-rewrite.md`.
+Every path and line range below that names the deleted files keeps the text of its time
+and no longer resolves.
+
 ## Status
 
 - Status:
