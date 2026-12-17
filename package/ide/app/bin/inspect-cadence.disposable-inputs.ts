@@ -38,7 +38,7 @@ if (!sourceFile.startsWith(project + sep)) throw new Error('The file must be ins
 /**
  The binary value.
  */
-export const binary = resolve(
+export const binary: string = resolve(
   'target',
   profile,
   'monochromatic-ide'
@@ -67,7 +67,7 @@ if (((await stat(privateRoot))
 /**
  The artifact value.
  */
-export const artifact = (await mkdtemp(join(
+export const artifact: string = (await mkdtemp(join(
   privateRoot,
   'ide-cadence-'
 )));
@@ -82,7 +82,7 @@ for (const name of [
 /**
  The font config value.
  */
-export const fontConfig = join(
+export const fontConfig: string = join(
   artifact,
   'fonts.conf'
 );
@@ -93,14 +93,14 @@ export const fontConfig = join(
 /**
  The socket value.
  */
-export const socket = join(
+export const socket: string = join(
   artifact,
   'nws.sock'
 );
 /**
  The frames directory value.
  */
-export const framesDirectory = join(
+export const framesDirectory: string = join(
   artifact,
   'frames'
 );

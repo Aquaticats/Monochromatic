@@ -42,14 +42,14 @@ export const scenario: 'scroll' | 'drag' = requestedScenario;
 /**
  The profile value.
  */
-export const profile = process.env
+export const profile: string = process.env
   .usage_profile
   ?? 'debug';
 if ((profile !== 'debug') && (profile !== 'release')) throw new Error(`profile must be debug or release, not ${  profile}`);
 /**
  The size value.
  */
-export const size = process.env
+export const size: string = process.env
   .usage_size
   ?? '1100x660';
 if (!/^[1-9][0-9]*x[1-9][0-9]*$/u.test(size)) throw new Error('size must be WIDTHxHEIGHT');
@@ -60,11 +60,11 @@ const [widthText = '', heightText = ''] = size.split('x');
 /**
  The width value.
  */
-export const width = Number(widthText);
+export const width: number = Number(widthText);
 /**
  The height value.
  */
-export const height = Number(heightText);
+export const height: number = Number(heightText);
 /**
  The whole function.
 
@@ -92,7 +92,7 @@ function whole({
 /**
  The steps value.
  */
-export const steps = whole({
+export const steps: number = whole({
   name: 'steps',
   text: process.env
     .usage_steps
@@ -101,7 +101,7 @@ export const steps = whole({
 /**
  The step ms value.
  */
-export const stepMs = whole({
+export const stepMs: number = whole({
   name: 'IDE_CADENCE_STEP_MS',
   text: process.env
     .IDE_CADENCE_STEP_MS
@@ -110,7 +110,7 @@ export const stepMs = whole({
 /**
  The settle ms value.
  */
-export const settleMs = whole({
+export const settleMs: number = whole({
   name: 'IDE_CADENCE_SETTLE',
   text: process.env
     .IDE_CADENCE_SETTLE
@@ -120,7 +120,7 @@ export const settleMs = whole({
 /**
  The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
  */
-export const grab = whole({
+export const grab: number = whole({
   name: 'IDE_CADENCE_GRAB',
   text: process.env
     .IDE_CADENCE_GRAB
@@ -130,7 +130,7 @@ export const grab = whole({
 /**
  The drag end value.
  */
-export const dragEnd = Math.min(
+export const dragEnd: number = Math.min(
   grab + whole({
     name: 'IDE_CADENCE_DISTANCE',
     text: process.env
@@ -142,7 +142,7 @@ export const dragEnd = Math.min(
 /**
  The scroll delta value.
  */
-export const scrollDelta = whole({
+export const scrollDelta: number = whole({
   name: 'IDE_CADENCE_SCROLL',
   text: process.env
     .IDE_CADENCE_SCROLL
