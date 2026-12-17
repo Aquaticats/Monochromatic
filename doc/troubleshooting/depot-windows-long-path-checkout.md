@@ -1,5 +1,11 @@
 # Git for Windows 2.55.0.windows.5 fails a Depot harness checkout at a long fixture path
 
+Status:
+unapproved and non-final.
+The section "The runs after the first recovery and the test that holds it" was added on 2026-12-16 by the round
+that added the Windows checkout test;
+no owner acceptance is cited for that section.
+
 ## Symptom
 
 Depot Windows desktop jobs `117578793896` and `117578794032`
@@ -113,6 +119,51 @@ Attributing the difference to a Depot-specific Git default was rejected:
 all recovery rows,
 including GitHub ARM,
 reported the setting unset before bootstrap.
+
+## The runs after the first recovery and the test that holds it
+
+Three later Windows checkouts failed the same way,
+and each time the step was added to the job that had failed and to no other job:
+
+- Run [47217363381][run-47217363381] (the music player dry run)
+failed at checkout before adding the step;
+commit `5966bda7f6d33f4ccf2018ccc1e85c590383b527` added
+`git config --global core.longpaths true` before the checkout of `build-desktop`,
+`build-desktop-musl` and `test-windows` in `.github/workflows/music-player-release.yml`.
+- Run [49328322648][run-49328322648] (the linter release)
+failed both Windows `ml-build-binary` checkouts in `.github/workflows/cargo-publish.yml`;
+commit `60faf645e58bc9fb569f758947079fad566d9901` added the step before that job's checkout,
+and [the linter checkout record](monochromatic-lint-windows-checkout.md) holds the symptom and recovery.
+- Run [49969467725][run-49969467725] (the `forbidden-strings` 0.7.0 release)
+failed both Windows `build-binary` checkouts in `.github/workflows/cargo-publish.yml`,
+so its GitHub release lacked the Windows archives;
+commit `b71f2a2d537f90e1fc9bc7c1e1e7eae20d4c987f` added the step before `build-binary`'s checkout
+and before the checkouts of `semantic-bridge-windows` and `fs-id-windows` in `.github/workflows/push-checks.yml`.
+
+The step every Windows job that checks the repository out needs before its checkout is:
+
+```yaml
+# .github/workflows/<workflow>.yml, in a job that runs on a Windows runner
+- name: Let Git write long paths
+  run: git config --global core.longpaths true
+```
+
+In a matrix job whose legs include other operating systems, the step also carries `if: runner.os == 'Windows'`.
+The global setting persists for the rest of the disposable runner's Git work.
+
+`package/monorepo-task/core-exec/src/windows-checkout-long-paths-workflows.unit.test.ts` now holds the
+rule for every workflow file under `.github/workflows/`.
+It finds every job whose `runs-on` names a Windows runner or whose matrix has a Windows leg,
+including the matrices the music-player release plan publishes through the built platform table,
+and for each job that checks the repository out it requires a step whose command runs
+`git config --global core.longpaths true` before the first checkout.
+Its failure message names the workflow file, the job and the step to add.
+No job of any workflow lacked the step when the test first passed,
+so that round changed no workflow.
+
+[run-47217363381]: https://github.com/Aquaticats/Monochromatic/actions/runs/47217363381
+[run-49328322648]: https://github.com/Aquaticats/Monochromatic/actions/runs/49328322648
+[run-49969467725]: https://github.com/Aquaticats/Monochromatic/actions/runs/49969467725
 
 ## Upstream filing decision
 
