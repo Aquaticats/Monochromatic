@@ -99,6 +99,9 @@ private val SEGMENT_LABELS: List<String> = listOf(
 /** Name of the invented folder, short enough to fit one line at large text. */
 private const val SHORT_FOLDER = "Music"
 
+/** Distinguish the playing folder from the visible folder and the hidden Shuffle measurement probes. */
+private const val PLAYING_FOLDER = "Album"
+
 /** Name of the invented folder, too long to fit beside the three actions at large text. */
 private const val LONG_FOLDER = "Aster Vale with a very long invented folder name that cannot fit beside the actions"
 
@@ -275,7 +278,7 @@ class DeckOwnRowWiringTest {
                     transportDeck(
                         model = TransportDeckModel(
                             title = LONG_FOLDER,
-                            folderLabel = SHORT_FOLDER,
+                            folderLabel = PLAYING_FOLDER,
                             subtitle = "",
                             positionSec = 0.0,
                             durationSec = 0.0,
@@ -309,7 +312,7 @@ class DeckOwnRowWiringTest {
     @Test
     fun theFullHeadingTextAlignsWithTheModeRowInsideTheClickTargets() {
         renderDeck { PlaybackMode.IN_ORDER }
-        val folder = composeTestRule.onNode(hasText(SHORT_FOLDER), useUnmergedTree = true)
+        val folder = composeTestRule.onNode(hasText(PLAYING_FOLDER), useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         val title = composeTestRule.onNode(hasText(LONG_FOLDER), useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
