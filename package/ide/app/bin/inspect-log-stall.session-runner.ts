@@ -45,6 +45,7 @@ import {
   pictureHash
 } from './inspect-log-stall.session-helpers.ts';
 import { prepareSession } from './inspect-log-stall.session-preparation.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 /**
  The session function.
 
@@ -210,7 +211,7 @@ export async function session(variant: Variant): Promise<Variant> {
           });
         } catch (error) {
       // The session cannot be asked to quit; a signal is the only way to end it.
-          console.error(`the session did not accept its quit request: ${  Error.isError(error,) ? error.message : String(error)}`);
+          console.error(`the session did not accept its quit request: ${  caughtValueText(error)}`);
           host.kill('SIGTERM');
         }
     // The compositor gets time to stop its private bus; a forced kill leaves that bus behind.
@@ -348,7 +349,7 @@ export async function session(variant: Variant): Promise<Variant> {
         }
       } catch (error) {
         // The control socket does not exist yet, or the compositor is not answering; the loop's own deadline decides.
-        variant.lastStartupError = (Error.isError(error,) ? error.message : String(error)).slice(
+        variant.lastStartupError = (caughtValueText(error)).slice(
           0,
           VALUE_120
         );

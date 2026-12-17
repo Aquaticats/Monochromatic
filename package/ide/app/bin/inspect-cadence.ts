@@ -72,6 +72,7 @@ import {
   sourceFile,
   framesDirectory
 } from './inspect-cadence.disposable-inputs.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 
 
@@ -244,7 +245,7 @@ let run: CadenceRun | undefined;
         failure = 'the compositor answered its ping without ok';
       } catch (error) {
         // A compositor killed while it starts closes its socket instead of answering, which is not a slow compositor.
-        failure = Error.isError(error,) ? error.message : String(error);
+        failure = caughtValueText(error);
       }
     }
     if (Date.now() > deadline) throw new Error(`The compositor never answered ping: ${  failure}`);

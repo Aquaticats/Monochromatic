@@ -19,6 +19,7 @@ import {
   join,
   resolve
 } from 'node:path';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 /**
  The home value.
@@ -120,7 +121,7 @@ async function place({
       { force: true }
     ));
     throw new Error(
-      `Cannot install ${  destination  }: ${  Error.isError(error,) ? error.message : String(error)}`,
+      `Cannot install ${  destination  }: ${  caughtValueText(error)}`,
       { cause: error }
     );
   }

@@ -38,6 +38,7 @@ import {
   settledOnSyntax,
   sweep
 } from './inspect-bundle.sweep-and-settle.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 /**
  The session function.
 
@@ -320,7 +321,7 @@ export async function session({
         failure = 'the compositor answered its ping without ok';
       } catch (error) {
         // A compositor killed while it starts closes its socket instead of answering; the deadline names the wait.
-        failure = Error.isError(error,) ? error.message : String(error);
+        failure = caughtValueText(error);
       }
       demand({
         condition: (child.exitCode === null) && (child.signalCode === null),

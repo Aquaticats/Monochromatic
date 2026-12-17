@@ -9,13 +9,14 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { typescriptInStore } from './typescript-in-store.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 // The message the reading fails with, so the check reads the words instead of matching a pattern.
 const saidBy = async (read: () => Promise<unknown>): Promise<string> => {
   try {
     await read();
   } catch (error) {
-    return Error.isError(error,) ? error.message : String(error);
+    return caughtValueText(error);
   }
   return '';
 };

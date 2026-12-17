@@ -26,6 +26,7 @@ import {
   MINIMUM_DRAWN_SAMPLED_COLORS,
   sampledColors
 } from '../bin/png-sampled-colors.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 /**
  The nested compositor of this repository's toolchain, for a script given no other.
@@ -178,7 +179,7 @@ export async function waitForCompositor(
     } catch (error) {
       // A compositor killed while it starts closes its socket instead of answering, and that is not a slow compositor:
       // keep the transport failure so the deadline report names what went wrong.
-      failure = Error.isError(error,) ? error.message : String(error);
+      failure = caughtValueText(error);
     }
     if (Date.now() > deadline) throw new Error(`the compositor did not answer: ${  failure}`);
     await wait(READY_INTERVAL_MS);

@@ -74,6 +74,7 @@ import * as bundleDamagedCacheChecks from './inspect-bundle.damaged-cache-checks
 import * as bundleConcurrentStartChecks from './inspect-bundle.concurrent-start-checks.ts';
 import * as bundleOldCacheCheck from './inspect-bundle.old-cache-check.ts';
 import * as bundleCrateLicenseCheck from './inspect-bundle.crate-license-check.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 
 
@@ -103,7 +104,7 @@ for (const name of names) {
     results.push({
       name,
       passed: false,
-      detail: Error.isError(error,) ? error.message : String(error)
+      detail: caughtValueText(error)
     });
   }
   (await writeFile(
