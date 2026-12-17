@@ -6,7 +6,7 @@
 
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 
-export default {
+const tasks: PackageTaskFile = {
   'build': {
     description: 'Build the native unified-linter implementation',
     run: 'cargo build --locked --release',
@@ -16,15 +16,38 @@ export default {
     run: 'cargo build --locked',
   },
   'lint': {
-    description: 'Check the Rust implementation without code generation',
-    run: 'cargo check --locked',
+    description: 'Check the Rust implementation and lint the TypeScript',
+    run: [
+      'cargo check --locked',
+      'mise run lint:oxlint',
+      'mise run lint:types:tooling',
+    ],
   },
   'lint:types': {
+    description: 'Check Rust types and deny Clippy findings, and type-check the TypeScript',
+    run: [
+      'mise run lint:types:crate',
+      'mise run lint:types:tooling',
+    ],
+  },
+  'lint:types:crate': {
     description: 'Check Rust types and deny Clippy findings',
     run: [
       'cargo check --locked',
       'cargo clippy --locked --all-targets -- -D warnings',
     ],
+  },
+  'lint:types:tooling': {
+    description: 'Type-check the package TypeScript from its tsconfig',
+    extends: 'lint:types',
+  },
+  'lint:oxlint': {
+    description: 'Lint with Oxlint',
+    extends: 'lint:oxlint',
+  },
+  'format:oxlint': {
+    description: 'Auto-fix this package with Oxlint using its package-local tsconfig',
+    extends: 'format:oxlint',
   },
   'format:rust': {
     description: 'Format the native unified-linter source',
@@ -80,4 +103,6 @@ export default {
     description: 'Run the Markdown fixture tests in the bounded snapshot',
     run: 'node bin/test-container.ts markdown',
   },
-} satisfies PackageTaskFile;
+};
+
+export default tasks;
