@@ -917,7 +917,7 @@ fn a_corrected_manifest_not_originally_selected_raises_its_dependents() {
     );
     write(repo.as_path(), &config_path, &config);
     let mut facts: ScriptedFacts = facts_in(repo.as_path());
-    let lifecycle: LifecycleContent = direct(&[&config_path]);
+    let lifecycle: LifecycleContent = direct(&[config_path.as_str()]);
     let mut content: ContentState = ContentState::new();
     content.apply(vec![Correction {
         path: path_of("a").into_bytes(),
