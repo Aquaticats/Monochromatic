@@ -10,7 +10,8 @@
  in summed resident memory, or in the age of a hook run; and when the host's memory is short. Each alert is one line in the
  journal, and one desktop notification goes out for each episode, so a person who is not reading the journal learns of it.
 
- Nothing here ends, signals or steers a process: this round sees and tells.
+ A Claude session's processes are only read and told about here; the Pants daemon watch in this pass also ends an idle
+ `pantsd` after ten minutes (`src/pantsd-idle-stop.ts`).
 
  @module
  */

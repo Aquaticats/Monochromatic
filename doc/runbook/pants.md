@@ -1,0 +1,135 @@
+# Pants
+
+Pants is the task runner this repository is moving to
+(`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`).
+The package `package/monorepo-task/pants-build` generates its `BUILD` files from the `mise.toml` files on its own
+branch;
+this page covers the locked program and its settings.
+
+## Where Pants is installed and described
+
+The tool is the `pants` row of `chromapm.plan.jsonc` and the `tools.pants` entry of `chromapm.lock.json`.
+The plan pins `github:pantsbuild/pants@2.33.2`,
+route `archive`,
+with the `release_` tag prefix and the asset glob `pants.*-linux_*64`.
+The lock records version `2.33.2` and one asset for each of `linux-x64` and `linux-arm64`,
+both built for glibc Linux.
+No macOS,
+Windows or musl row is recorded;
+issue 1797 closed macOS provisioning rows as not planned under the owner's standing instruction to ignore Windows and
+macOS.
+
+The locked asset (`pants.2.33.2-cp314-linux_x86_64` or `pants.2.33.2-cp314-linux_aarch64`) is the whole program:
+it embeds CPython 3.14,
+the Pants PEX and the native engine.
+This repository installs no `scie-pants` launcher,
+so first start downloads no program.
+A fresh-home run in a container with no network extracted its embedded interpreter under `~/.cache/nce` and its PEX
+under `~/.cache/pex`,
+started Pants and ran a task.
+An `strace -f -e trace=network` of that start,
+a task and the end of the `pantsd` background process showed only two
+loopback TCP connections to `127.0.0.1` (the client to `pantsd`'s pailgun listener);
+there were no external hosts on first start or later.
+The only download is the GitHub release asset that `chromapm install` fetches and checks against the lock.
+
+`chromapm` installs the asset at `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain/pants/2.33.2/pants`.
+The version directory carries `.chromapm-installed` and `.chromapm-programs`;
+the verified download stays at `<toolchain root>/downloads/pants/2.33.2/`.
+Each checkout's exposure directory `.cache/toolchain-bin` holds a link named `pants` to that installed program.
+The Pants interpreter and PEX caches are in `~/.cache/nce` and `~/.cache/pex`;
+the local results store is `~/.cache/pants/lmdb_store`,
+shared by every checkout on the account.
+That store lay in the checkout disk in the pilot,
+and its measured size after one package task on GitHub was
+1,875,968 bytes in 96 files (`~/.cache/pants` in the push-checks measurement).
+`pants.toml` bounds it with `local_store_processes_max_size_bytes = 1073741824`,
+`local_store_files_max_size_bytes = 4294967296` and `local_store_directories_max_size_bytes = 1073741824`,
+which total 6 GiB and give garbage collection a target of about 614 MiB;
+the 4 GiB file cap also bounds one stored file to 256 MiB at the default sixteen shards.
+Garbage collection runs inside `pantsd` an hour after it starts,
+so a checkout whose daemon is ended before that hour waits for a later daemon to live an hour before the store shrinks.
+The same `pants.toml` sets `pantsd_max_memory_usage = "256MiB"` and `[anonymous-telemetry] enabled = false`.
+The pilot measured idle daemons at about 143 to 147 MiB PSS,
+and `list ::` took about 205 MiB RSS;
+256 MiB was the tested working bound for the full graph while 248 MiB and below restarted the scheduler.
+Telemetry's `enabled` option reads its current value `False (pants.toml)` with `pants help-advanced anonymous-telemetry`.
+The generator branch owns the other `pants.toml` keys (`pants_version`,
+backends,
+ignores,
+workspace and system binaries).
+
+The installed tools and their sources of truth are described in:
+
+- `README.md`,
+  "Tool inventory and drift",
+  and `chromapm.plan.jsonc` for the plan;
+- `package/chromapm/cli/README.md`,
+  "The plan",
+  "How it installs",
+  "Cleanup" and "What the exposure folder holds";
+- `doc/decision/chromapm-adoption.md` for tool management;
+- `doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md` and
+  `doc/planning/task-slice-pants-migration.md` for the Pants migration;
+- `package/claude-cpu-cap/daemon/README.md`,
+  "Idle Pants daemons",
+  for the idle shutdown.
+
+## Check and repair an installation
+
+```sh
+# doc/runbook/pants.md: check the lock and the installed tools
+mise run chromapm:list
+# doc/runbook/pants.md: install or repair from the locked asset
+mise run chromapm:install -- --frozen-lockfile
+```
+
+`mise run chromapm:install -- --frozen-lockfile` verifies the downloaded asset against `chromapm.lock.json`,
+replaces a missing or damaged version directory and rebuilds the `.cache/toolchain-bin/pants` link.
+`mise run chromapm:lock:check` verifies the plan and lock offline.
+
+## When Pants does not start
+
+See `doc/troubleshooting/pants-does-not-start.md`.
+The first checks are that `chromapm:list` finds `pants` at `2.33.2`,
+that the machine is glibc Linux on x86-64 or arm64,
+that the checkout is writable for `.pants.d`,
+and that `pants.toml` names a version matching the lock.
+
+## How to remove Pants
+
+1.  Stop the daemons of checkouts that used it.
+    The `claude-cpu-cap` watcher ends an idle `pantsd` after ten minutes;
+    to stop one at once,
+    remove its `.pants.d/pids` directory in the checkout,
+    which makes it notice on its next check and exit.
+2.  Delete the `pants` entry from `chromapm.plan.jsonc`.
+3.  Rewrite the lock from the plan without a network lookup:
+
+    ```sh
+    # doc/runbook/pants.md: drop the removed row from the lock
+    mise run chromapm:install -- --lockfile-only --offline
+    ```
+
+    This keeps every other row's version and artifacts.
+4.  Rebuild the exposure links:
+
+    ```sh
+    # doc/runbook/pants.md: remove the exposure link and rebuild links from the lock
+    mise run chromapm:install -- --frozen-lockfile
+    ```
+
+    The report names the removed `pants` exposure link.
+    `chromapm` keeps the two newest finished versions of a tool even when no lock names it,
+    and this is Pants's only version,
+    so `chromapm store prune` leaves the copy.
+    Remove the installed copy and its download by hand:
+    `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain/pants` and
+    `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain/downloads/pants`.
+5.  Remove the caches and build state:
+    `~/.cache/pants` (the shared `lmdb_store`),
+    `~/.cache/nce` and `~/.cache/pex` (the interpreter and PEX this asset extracted),
+    and each checkout's `.pants.d`.
+    Check `~/.cache/nce` and `~/.cache/pex` before removing them because other tools may use the same cache folders.
+    The `pants.toml` file and the generated `BUILD` files belong to the task-generator change;
+    remove them with that change's own instructions if the task migration is retired too.

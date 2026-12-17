@@ -242,6 +242,17 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
 - `HOOK-RUN-CANNOT-TELL session <pid> run <pid> (<program>): <reason>; its progress cannot be told, so it is not ended`:
   a run one of whose processes could not be read is never judged and never ended,
   and the line names the file that refused.
+- `PANTSD-IDLE-STOPPED pid=<pid> checkout=<path> idle_ms=<ms>`:
+  a Pants daemon had no child process,
+  no connected client socket and no unreadable socket state for ten minutes,
+  and the pass sent it `SIGTERM`;
+  `checkout` is the daemon's working directory,
+  or `unknown` when that link could not be read.
+- `PANTSD-IDLE-SIGNAL-REFUSED pid=<pid> checkout=<path>: <reason>`:
+  the kernel refused that signal,
+  with its own reason;
+  a daemon that already ended logs nothing.
+  The package README's "Idle Pants daemons" section gives the test and the ten-minute bound.
 
 ### Telling the owner on the desktop
 
