@@ -1083,6 +1083,10 @@ so the shadow's own start (the PATH lookup and the disk priority) is the larger 
 
 ## A `du` total read from the file system
 
+Status of this section: unapproved and non-final.
+A Pi run wrote and checked it on 2026-12-16 and cites no owner acceptance.
+Open: a bind-mount case has a unit test and no container check.
+
 Twice in three days an agent asked for the size of the shared build folder and stood still:
 `du -sh ~/.cargo/build` ran for twenty minutes on 2026-12-16 until it was ended,
 and `du -sh ~/.cargo ~/.rustup ...` took twenty-four minutes.
