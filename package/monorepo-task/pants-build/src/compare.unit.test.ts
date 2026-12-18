@@ -6,6 +6,8 @@
 
 /* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
 
+import { spawn as spawnProcess, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   chmod,
   mkdir,
@@ -32,8 +34,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   classifyTextDifference,
   compareRunners,
+  createFreshCopy,
   formatCompareReport,
   parseCompareCli,
+  removeFreshCopy,
   runCompareCli,
   selectCompareTasks,
 } from '../dist/final/node/index.mjs';
@@ -123,6 +127,9 @@ run = "node fresh.js"
 [tasks.targetdiff]
 run = "node target.js"
 
+[tasks.cachediff]
+run = "node cache.js"
+
 [tasks.hang]
 timeout = 1
 run = "node hang.js"
@@ -189,6 +196,11 @@ if (task === 'orphan') {
 } else if (task === 'targetdiff') {
   mkdirSync(join(cwd, 'target'), { recursive: true })
   writeFileSync(join(cwd, 'target', 'artifact.txt'), ARM === 'task-run' ? 'left\\n' : 'right\\n')
+} else if (task === 'cachediff') {
+  if (ARM === 'task-run') {
+    mkdirSync(join(cwd, '.cache', 'typescript'), { recursive: true })
+    writeFileSync(join(cwd, '.cache', 'typescript', 'tsconfig.tsbuildinfo'), 'cache')
+  }
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -253,6 +265,11 @@ if (task === 'orphan') {
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
   ],);
+  await writeFixtureFile(
+    root,
+    'package/config/oxlint/dist/final/node/index.mjs',
+    'prebuilt\n',
+  );
   await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
   return {
     root,
@@ -451,6 +468,71 @@ await describe({
             },);
             expect(result.mismatched,).toBe(false,);
             expect(result.tasks[0]?.differences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'ignores TypeScript incremental cache files written only by the task-run arm',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['cachediff',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.differences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'copies the source checkout prebuilt oxlint configuration into a fresh copy',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const destRoot = join(fixture.workDir, 'prebuilt-copy',);
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+            },);
+            const copied = await readFile(
+              join(destRoot, 'package/config/oxlint/dist/final/node/index.mjs',),
+              'utf8',
+            );
+            await removeFreshCopy({ destRoot, },);
+            expect(copied,).toBe('prebuilt\n',);
+          },
+        },),
+        it({
+          name: 'stops a process left working inside a fresh copy before removing it',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const destRoot = join(fixture.workDir, 'lingering-copy',);
+            await mkdir(destRoot, { recursive: true, },);
+            const child = spawnProcess(
+              process.execPath,
+              ['-e', 'setInterval(function keepAlive() {}, 1000);',],
+              {
+                cwd: destRoot,
+                stdio: 'ignore',
+              },
+            );
+            await once(child, 'spawn',);
+            await removeFreshCopy({ destRoot, },);
+            await Promise.race([
+              once(child, 'exit',),
+              new Promise(function deadline(resolve) {
+                setTimeout(resolve, 500,);
+              },),
+            ]);
+            const stopped = (child.exitCode !== null)
+              || (child.signalCode !== null);
+            if (!stopped) {
+              child.kill('SIGKILL',);
+              await once(child, 'exit',);
+            }
+            expect(stopped,).toBe(true,);
           },
         },),
         it({

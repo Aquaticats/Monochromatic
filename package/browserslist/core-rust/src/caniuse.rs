@@ -247,7 +247,9 @@ fn decode_old_slots(
 ///  caniuse-lite's own unpacker loops over the numeric count;
 ///  bounding the expansion keeps this crate linear in the input size.
 /// Gotcha:
-///  A number is a count, never a version; a fractional or negative count is refused.
+///  A number is a count,
+/// never a version;
+/// a fractional or negative count is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,10 +377,12 @@ fn decode_new_slots(
 
 /// Whether a browser object uses the packed shape introduced in caniuse-lite 1.0.30001827.
 /// What:
-///  The new shape stores browser usage in an array (`A:[...]`); the old one stores an object.
+///  The new shape stores browser usage in an array (`A:[...]`);
+/// the old one stores an object.
 /// Why:
 ///  The two shapes share the `C` field name but interpret its strings differently:
-///  old strings are `browserVersions.js` codes, new strings are space-separated version names.
+///  old strings are `browserVersions.js` codes,
+/// new strings are space-separated version names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

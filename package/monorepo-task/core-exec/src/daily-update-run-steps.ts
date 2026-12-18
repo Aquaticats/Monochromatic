@@ -11,7 +11,10 @@
  @module
  */
 
-import type { FileText, } from './daily-update-file-absence.ts';
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import {
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
@@ -28,7 +31,6 @@ import {
   restoreFiles,
 } from './daily-update-restore-files.ts';
 import { runStep, } from './daily-update-run-one-step.ts';
-import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { LEGACY_DEPENDENCY_HOLDS_FILE, } from './cache-folder-paths.ts';
 import {
   NO_HOLD_RECORD,
@@ -61,12 +63,18 @@ async function readTheHoldRecord({
   readonly effects: DailyUpdateEffects;
   readonly recordPath: string;
 },): Promise<ReturnType<typeof holdRecordOf>> {
+  /**
+   The record text under the current file name, or `FILE_NOT_THERE`.
+   */
   const current = await effects.readText(absoluteOf({
     repository: effects.repository,
     repositoryPath: recordPath,
   },),);
   if (current !== FILE_NOT_THERE)
     return holdRecordOf(current,);
+  /**
+   The record text under the older file name, or `FILE_NOT_THERE`.
+   */
   const legacy = await effects.readText(absoluteOf({
     repository: effects.repository,
     repositoryPath: LEGACY_DEPENDENCY_HOLDS_FILE,
@@ -270,7 +278,8 @@ export async function runSteps({
     ? NO_HOLDS
     : await readTheHoldRecord({
       effects,
-      recordPath: group.peerHold.record,
+      recordPath: group.peerHold
+        .record,
     },);
   /**
    Every family this run put back, in the order the commands met them.
