@@ -89,6 +89,7 @@ export type {
   SandboxConfig,
   SequenceStep,
   TaskDefinition,
+  TaskPlacement,
   TaskPlan,
   TomlTable,
 } from './types.ts';

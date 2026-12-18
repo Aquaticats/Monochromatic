@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type",
-  "version": "0.0.39",
+  "version": "0.0.40",
   "private": false,
   "keywords": [
     "oxlint",
@@ -22,6 +22,8 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/pi-plugin-statusline": "workspace:*",
+    "@monochromatic-dev/test-fixture-effect-subject-toml-edit": "workspace:*",
     "@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "@types/node": "catalog:",
