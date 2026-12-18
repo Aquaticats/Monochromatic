@@ -6,7 +6,7 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
 import {
   chmod,
   mkdir,
@@ -16,7 +16,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
-import { promisify, } from 'node:util';
 import {
   describe,
   expect,
@@ -39,12 +38,6 @@ import {
   startingWaitingBriefLineOf,
   waitingBriefNotStartedLineOf,
 } from '../dist/final/node/index.mjs';
-
-/**
- Specialized promisified `execFile`, typed through Node's own adapter contract.
- */
-const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-const execFileAsync = promisifyExecFile(execFile,);
 
 /**
  The command's source file, which the tests start as the task does.
@@ -224,40 +217,62 @@ async function eventsOf({ folder, }: { readonly folder: TestFolder },): Promise<
 }
 
 /**
- Runs the filler as the task does, against the test folder's stand-ins.
+ How long a run may take to reach the line it is watched for, which is a bound on a hung command and not the test's decision.
+ */
+const LINE_WATCH_BOUND_MILLISECONDS = 20_000;
 
- @param request - the test folder, the deadline, whether to keep the folder, and whether a copy of the command started it
+/**
+ How long the command's own deadline is set when a test watches for its line: long enough that the line is the event that ends
+ the test, never a wall-clock window.
+ */
+const WATCHED_RUN_DEADLINE_SECONDS = 60;
 
- @returns the status, both streams, and whether the test's own bound killed it
+/**
+ What one run of the filler printed and how it ended.
+ */
+type FillerRun = {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly status: number;
+  readonly signal: string;
+  readonly endedByTheTest: boolean;
+};
+
+/**
+ Runs the filler as the task does, against the test folder's stand-ins, and ends it on the line the test watches for or on
+ the command's own exit.
+
+ @param folder - the test folder
+
+ @param untilLine - the line the command prints when the event under test happened, which ends the run
+
+ @param startedBy - what the environment says started the command, when a test plants a copy of itself
+
+ @returns what the command printed, how it ended, and whether the watched line ended it
 
  @example
  ```ts
- const ran = await runFiller({ folder, deadlineSeconds: 0.35 },);
+ const ran = await runFiller({ folder, untilLine: 'the queue is empty' },);
  ```
  */
 async function runFiller({
   folder,
-  deadlineSeconds,
+  untilLine,
   startedBy,
 }: {
   readonly folder: TestFolder;
-  readonly deadlineSeconds: number;
+  readonly untilLine?: string;
   readonly startedBy?: string;
-},): Promise<{
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly killedByTheBound: boolean;
-}> {
-  try {
+},): Promise<FillerRun> {
+  return await new Promise(function run(resolve, reject,) {
     /**
-     What the command printed.
+     The filler's process.
      */
-    const ended = await execFileAsync(process.execPath, [
+    const child = spawn(process.execPath, [
       COMMAND_SOURCE,
       `--folder=${folder.state}`,
       `--launcher=${join(folder.path, 'launcher.ts',)}`,
-      `--deadline-seconds=${String(deadlineSeconds,)}`,
+      `--deadline-seconds=${String(WATCHED_RUN_DEADLINE_SECONDS,)}`,
       '--period-seconds=0.01',
       `--arcstats-file=${folder.arcstats}`,
     ], {
@@ -269,33 +284,61 @@ async function runFiller({
         START_LOG: folder.startLog,
         ...((startedBy === undefined) ? {} : { MONOCHROMATIC_ROUND_TOOL_STARTED_BY: startedBy }),
       },
-      encoding: 'utf8',
-      timeout: 20_000,
+      stdio: ['ignore', 'pipe', 'pipe',],
     },);
-    return {
-      status: 0,
-      stdout: ended.stdout,
-      stderr: ended.stderr,
-      killedByTheBound: false,
-    };
-  }
-  catch (caught) {
     /**
-     What a command that failed reported.
+     What the run has collected so far, and whether its ending is decided.
      */
-    const failure = caught as {
-      readonly code?: unknown;
-      readonly killed?: unknown;
-      readonly stdout?: unknown;
-      readonly stderr?: unknown;
+    const collected = {
+      stdout: '',
+      stderr: '',
+      settled: false,
+      endedByTheTest: false,
     };
-    return {
-      status: ((typeof failure.code) === 'number') ? failure.code : (-1),
-      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
-      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
-      killedByTheBound: failure.killed === true,
-    };
-  }
+    /**
+     The bound that keeps a command which never prints the watched line from holding the test forever.
+     */
+    const timer = setTimeout(function giveUp() {
+      if (collected.settled) {
+        return;
+      }
+      collected.settled = true;
+      child.kill('SIGKILL',);
+      reject(new Error(
+        `the filler did not print ${String(untilLine)} within ${String(LINE_WATCH_BOUND_MILLISECONDS,)} ms; stdout ${JSON.stringify(collected.stdout,)}; stderr ${JSON.stringify(collected.stderr,)}`,
+      ),);
+    }, LINE_WATCH_BOUND_MILLISECONDS,);
+    child.stdout.on('data', function collect(chunk: Buffer,) {
+      collected.stdout += chunk.toString();
+      if ((!collected.settled) && (untilLine !== undefined) && collected.stdout.includes(untilLine,)) {
+        collected.settled = true;
+        collected.endedByTheTest = true;
+        child.kill('SIGTERM',);
+      }
+    },);
+    child.stderr.on('data', function collect(chunk: Buffer,) {
+      collected.stderr += chunk.toString();
+    },);
+    child.on('error', function failed(error,) {
+      if (collected.settled) {
+        return;
+      }
+      collected.settled = true;
+      clearTimeout(timer,);
+      reject(error,);
+    },);
+    child.on('close', function ended(code: unknown, signal: unknown,) {
+      clearTimeout(timer,);
+      collected.settled = true;
+      resolve({
+        stdout: collected.stdout,
+        stderr: collected.stderr,
+        status: ((typeof code) === 'number') ? code : (-1),
+        signal: ((typeof signal) === 'string') ? signal : '',
+        endedByTheTest: collected.endedByTheTest,
+      },);
+    },);
+  },);
 }
 
 /**
@@ -454,9 +497,8 @@ await describe({
             /**
              What the command printed.
              */
-            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
-            expect(ran.killedByTheBound,).toBe(false,);
-            expect(ran.status,).toBe(0,);
+            const ran = await runFiller({ folder, untilLine: 'the queue is empty', },);
+            expect(ran.endedByTheTest,).toBe(true,);
             expect(ran.stdout,).toContain('starting free-brief | 1 of 1, cache target 20 GiB',);
             expect(ran.stdout,).toContain('started free-brief | after ',);
             expect(ran.stdout,).toContain('other starts going',);
@@ -481,8 +523,8 @@ await describe({
             /**
              What the command printed.
              */
-            const ran = await runFiller({ folder, deadlineSeconds: 0.25, },);
-            expect(ran.status,).toBe(0,);
+            const ran = await runFiller({ folder, untilLine: '1 agents at work or starting, 1 briefs wait', },);
+            expect(ran.endedByTheTest,).toBe(true,);
             expect(ran.stdout,).toContain('1 agents at work or starting, 1 briefs wait',);
             expect(ran.stdout,).not.toContain('starting held-brief',);
             expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('/w/held-brief\n',);
@@ -502,8 +544,8 @@ await describe({
             /**
              What the command printed.
              */
-            const ran = await runFiller({ folder, deadlineSeconds: 0.9, },);
-            expect(ran.status,).toBe(0,);
+            const ran = await runFiller({ folder, untilLine: 'started slow-brief | after ', },);
+            expect(ran.endedByTheTest,).toBe(true,);
             /**
              When each launcher began and ended.
              */
@@ -548,8 +590,8 @@ await describe({
             /**
              What the command printed.
              */
-            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
-            expect(ran.status,).toBe(0,);
+            const ran = await runFiller({ folder, untilLine: 'NOT STARTED failed-brief | after ', },);
+            expect(ran.endedByTheTest,).toBe(true,);
             expect(ran.stdout,).toContain('NOT STARTED failed-brief | after ',);
             expect(ran.stdout,).toContain('Error: the brief could not be started',);
             expect(ran.stdout.split('\n',)
@@ -576,8 +618,8 @@ await describe({
             /**
              What the command printed.
              */
-            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
-            expect(ran.status,).toBe(0,);
+            const ran = await runFiller({ folder, untilLine: 'NOT STARTED marker-failed-brief | after ', },);
+            expect(ran.endedByTheTest,).toBe(true,);
             expect(ran.stdout,).toContain('NOT STARTED marker-failed-brief | after ',);
             expect(ran.stdout,).toContain('agent started   -1.0',);
             expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/marker-failed-brief\n',);
@@ -597,8 +639,8 @@ await describe({
             /**
              What the command printed.
              */
-            const ran = await runFiller({ folder, deadlineSeconds: 0.25, },);
-            expect(ran.status,).toBe(0,);
+            const ran = await runFiller({ folder, untilLine: 'memory is short: ZFS gives its file cache away, 1 briefs wait', },);
+            expect(ran.endedByTheTest,).toBe(true,);
             expect(ran.stdout,).toContain('memory is short: ZFS gives its file cache away, 1 briefs wait',);
             expect(ran.stdout,).not.toContain('starting brief-in-short-memory',);
             expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('/w/brief-in-short-memory\n',);
@@ -619,7 +661,6 @@ await describe({
              */
             const ran = await runFiller({
               folder,
-              deadlineSeconds: 0.25,
               startedBy: 'start-each-waiting-brief-the-moment-a-place-frees',
             },);
             expect(ran.status,).not.toBe(0,);
