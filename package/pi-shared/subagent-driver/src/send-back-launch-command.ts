@@ -1,0 +1,203 @@
+/**
+ The launch unit a send-back asks the service manager for: the names and caps `send-back.py` gave its `launch-<name>-<number>`
+ unit, and the words that run this package's worktree launcher under them.
+
+ @module
+ */
+
+import { join, } from 'node:path';
+
+/**
+ The folder of this package inside a checkout, which the launch unit's working directory is.
+ */
+const PACKAGE_FOLDER_IN_CHECKOUT: readonly string[] = [
+  'package',
+  'pi-shared',
+  'subagent-driver',
+];
+
+/**
+ The memory the launch unit may hold, as `send-back.py` gave it.
+ */
+export const LAUNCH_UNIT_MEMORY = '1G';
+
+/**
+ The processor share the launch unit gets, as `send-back.py` gave it.
+ */
+export const LAUNCH_UNIT_CPU_PERCENT = 100;
+
+/**
+ The number of tasks the launch unit may hold, as `send-back.py` gave it.
+ */
+export const LAUNCH_UNIT_TASK_COUNT = 256;
+
+/**
+ The weight the launch unit's input and output get, as `send-back.py` gave it.
+ */
+export const LAUNCH_UNIT_IO_WEIGHT = 1;
+
+/**
+ The processor share the run's own unit gets, as `send-back.py` gave it.
+ */
+export const RUN_UNIT_CPU_PERCENT = 400;
+
+/**
+ The memory the run's own unit may hold, as `send-back.py` gave it.
+ */
+export const RUN_UNIT_MEMORY = '6G';
+
+/**
+ The number of tasks the run's own unit may hold, as `send-back.py` gave it.
+ */
+export const RUN_UNIT_TASK_COUNT = 2_048;
+
+/**
+ How long the run itself may last, in seconds, as `send-back.py` gave it: six hours.
+ */
+export const RUN_WALL_SECONDS = 21_600;
+
+/**
+ The pool the sent-back run asks for, as `send-back.py` gave it.
+ */
+export const SEND_BACK_PROVIDER = 'rate-limit-fallback';
+
+/**
+ The model the sent-back run asks for, as `send-back.py` gave it.
+ */
+export const SEND_BACK_MODEL = 'writer';
+
+/**
+ Reads the name of the launch unit a send-back starts.
+
+ @param name - the run's full name
+
+ @param newRunNumber - the new attempt's number
+
+ @returns the unit's name
+
+ @example
+ ```ts
+ const unit = sendBackLaunchUnitNameOf({ name: 'a', newRunNumber: 2 },);
+ ```
+ */
+export function sendBackLaunchUnitNameOf({
+  name,
+  newRunNumber,
+}: {
+  readonly name: string;
+  readonly newRunNumber: number;
+},): string {
+  return `launch-${name}-${String(newRunNumber,)}`;
+}
+
+/**
+ Builds the command that starts a send-back's launch unit, which runs this package's worktree launcher with the run's caps.
+
+ @param checkoutFolder - the checkout the agent's branch belongs to
+
+ @param runsFolder - the folder the runs live in
+
+ @param name - the run's full name
+
+ @param newRunNumber - the new attempt's number
+
+ @param branch - the branch the agent goes back to
+
+ @param promptFile - the whole brief the new attempt reads
+
+ @param sessionFile - the session file the new attempt resumes
+
+ @param turnCap - the cap the new attempt gets
+
+ @param sessionPath - the `PATH` the session's own processes get
+
+ @param home - the account's home folder
+
+ @param node - the node that runs the launcher
+
+ @param launcherEntry - this package's worktree launcher entry
+
+ @returns the program and its words
+
+ @example
+ ```ts
+ const command = sendBackLaunchCommandOf({ checkoutFolder: '/repo', runsFolder: '/runs', name: 'a', newRunNumber: 2, branch: 'feat/a', promptFile: '/state/a.whole.md', sessionFile: '/sessions/a.jsonl', turnCap: 500, sessionPath: '/bin', home: '/home/a', node: '/bin/node', launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts' },);
+ ```
+ */
+export function sendBackLaunchCommandOf({
+  checkoutFolder,
+  runsFolder,
+  name,
+  newRunNumber,
+  branch,
+  promptFile,
+  sessionFile,
+  turnCap,
+  sessionPath,
+  home,
+  node,
+  launcherEntry,
+}: {
+  readonly checkoutFolder: string;
+  readonly runsFolder: string;
+  readonly name: string;
+  readonly newRunNumber: number;
+  readonly branch: string;
+  readonly promptFile: string;
+  readonly sessionFile: string;
+  readonly turnCap: number;
+  readonly sessionPath: string;
+  readonly home: string;
+  readonly node: string;
+  readonly launcherEntry: string;
+},): {
+  readonly command: string;
+  readonly words: readonly string[]
+} {
+  /**
+   The folder of this package inside the checkout, which the launch unit works in.
+   */
+  const packageFolder = join(
+    checkoutFolder,
+    ...PACKAGE_FOLDER_IN_CHECKOUT,
+  );
+  return {
+    command: 'systemd-run',
+    words: [
+      '--user',
+      `--unit=${sendBackLaunchUnitNameOf({
+        name,
+        newRunNumber,
+      },)}`,
+      '--collect',
+      '--slice=agent-work.slice',
+      '--expand-environment=no',
+      `--property=MemoryMax=${LAUNCH_UNIT_MEMORY}`,
+      `--property=MemorySwapMax=${LAUNCH_UNIT_MEMORY}`,
+      `--property=CPUQuota=${String(LAUNCH_UNIT_CPU_PERCENT,)}%`,
+      `--property=TasksMax=${String(LAUNCH_UNIT_TASK_COUNT,)}`,
+      `--property=IOWeight=${String(LAUNCH_UNIT_IO_WEIGHT,)}`,
+      `--property=WorkingDirectory=${packageFolder}`,
+      `--property=StandardOutput=truncate:${promptFile}.out`,
+      '--property=StandardError=inherit',
+      `--setenv=PATH=${sessionPath}`,
+      `--setenv=HOME=${home}`,
+      node,
+      launcherEntry,
+      `--name=${name}`,
+      `--branch=${branch}`,
+      `--prompt=${promptFile}`,
+      `--session=${sessionFile}`,
+      `--run=${String(newRunNumber,)}`,
+      `--cpu=${String(RUN_UNIT_CPU_PERCENT,)}`,
+      `--memory=${RUN_UNIT_MEMORY}`,
+      `--tasks=${String(RUN_UNIT_TASK_COUNT,)}`,
+      `--wall=${String(RUN_WALL_SECONDS,)}`,
+      `--provider=${SEND_BACK_PROVIDER}`,
+      `--model=${SEND_BACK_MODEL}`,
+      `--turn-cap=${String(turnCap,)}`,
+      `--runs-folder=${runsFolder}`,
+      `--checkout-folder=${checkoutFolder}`,
+    ],
+  };
+}

@@ -247,3 +247,11 @@ run = "node src/resume-every-round-a-provider-error-ended.ts"
 [tasks."resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes"]
 description = "One pass of the loop that resumes the rounds a provider cut, at the pace the pool's own answers allow, and names each running round whose feed has been silent for 45 minutes in the caller's own file: every command it starts is named by an option, and a launcher that failed leaves its own line and one of this command's in the log"
 run = "node src/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.ts"
+
+[tasks."wait-for-ended-silent-or-spinning-agents"]
+description = "Wait, bounded, until an agent the session started ended, went silent for twenty minutes or has a program spinning, printing one line to act on; send an agent whose newest attempt stopped on its turn cap back once by itself, leaving a second cap in a row for the coordinator: --state-folder, --deadline-seconds, and optional --runs-folder, --period-seconds and --checkout-folder"
+run = "node src/wait-for-ended-silent-or-spinning-agents.ts"
+
+[tasks."send-back-an-ended-agent"]
+description = "Continue an ended agent in its own conversation with a new brief, under its own run name and branch, with the session file of its newest attempt and a turn cap sized from the runs that finished by themselves in the last seven days: --name, --run and --brief or --turn-cap-continue, and optional --runs-folder, --checkout-folder, --state-folder and --turn-cap"
+run = "node src/send-back-an-ended-agent.ts"
