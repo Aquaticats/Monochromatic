@@ -107,7 +107,8 @@ use hyper_util::rt::TokioExecutor;
 /// What:
 ///  Import `Arc` from `std::sync::Arc`.
 /// Why:
-///  The TLS connector takes a crypto provider shared through `Arc`, an atomically reference-counted pointer (not the single-owner `Box` or the thread-local `Rc`).
+///  The TLS connector takes a crypto provider shared through `Arc`,
+///  an atomically reference-counted pointer (not the single-owner `Box` or the thread-local `Rc`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
