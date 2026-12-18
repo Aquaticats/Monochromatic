@@ -21,8 +21,8 @@ import type { ContainerBounds } from './container-bounds.ts';
 
  @internal
  */
-async function executeProcess(command: string, args: readonly string[], options: Parameters<typeof executeFileProcess>[2]): Promise<unknown> {
-  return (await executeFileProcess(command, args, options));
+async function executeProcess(command: string, args: readonly string[], options: ExecFileSyncOptions): Promise<unknown> {
+  return (await execFileProcess(command, args, options));
 }
 
 /**
