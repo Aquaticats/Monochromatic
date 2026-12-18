@@ -193,6 +193,17 @@ impl UserCachePin {
     }
 }
 
+/// A pin file refusal naming its path and reason.
+fn unreadable(
+    path: String,
+    reason: String,
+) -> PinRefusal {
+    return PinRefusal::Unreadable {
+        path,
+        reason,
+    };
+}
+
 /// One decimal field of a pin object.
 fn pin_number(
     object: &serde_json::Map<String, serde_json::Value>,
@@ -205,11 +216,12 @@ fn pin_number(
             ),
         });
     };
-    return text.parse::<u64>().map_err(|_error| {
-        return PinRefusal::Malformed {
+    return match text.parse::<u64>() {
+        Ok(number) => Ok(number),
+        Err(_error) => Err(PinRefusal::Malformed {
             said: format!("`{key}` must be a quoted decimal string for an unsigned 64-bit integer"),
-        };
-    });
+        }),
+    };
 }
 
 /// What:
@@ -223,12 +235,11 @@ fn pin_number(
 /// const pin = userCachePinFromText(text);
 /// ```
 pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
-    let object: serde_json::Map<String, serde_json::Value> =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::parse_object(text).ok_or_else(|| {
-            return PinRefusal::Malformed {
-                said: String::from("the text is not one JSON object"),
-            };
-        })?;
+    let Some(object) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::parse_object(text) else {
+        return Err(PinRefusal::Malformed {
+            said: String::from("the text is not one JSON object"),
+        });
+    };
     let version: &str =
         crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "version").unwrap_or("");
     let kind: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&object, "kind").unwrap_or("");
@@ -280,12 +291,11 @@ pub fn read_pin(path: &Path) -> Result<UserCachePin, PinRefusal> {
                 });
             }
         };
-    let text: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()).ok_or_else(|| {
-            return PinRefusal::Malformed {
-                said: String::from("the file is not UTF-8 text"),
-            };
-        })?;
+    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
+        return Err(PinRefusal::Malformed {
+            said: String::from("the file is not UTF-8 text"),
+        });
+    };
     return pin_from_text(text);
 }
 
@@ -309,49 +319,43 @@ pub fn write_pin(
     let final_name: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin");
     let _stale =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(directory, temporary.as_os_str(), false);
-    let mut file: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(
+    let mut file: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(
         directory,
         temporary.as_os_str(),
         0o644,
-    )
-    .map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: String::from("the pin's temporary name"),
-            reason: error.to_string(),
-        };
-    })?;
-    file.write_all(pin.encode().as_bytes()).map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: String::from("the pin's temporary name"),
-            reason: error.to_string(),
-        };
-    })?;
-    file.sync_all().map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: String::from("the pin's temporary name"),
-            reason: error.to_string(),
-        };
-    })?;
+    ) {
+        Ok(file) => file,
+        Err(error) => return Err(unreadable(String::from("the pin's temporary name"), error.to_string())),
+    };
+    if let Err(error) = file.write_all(pin.encode().as_bytes()) {
+        return Err(unreadable(
+            String::from("the pin's temporary name"),
+            error.to_string(),
+        ));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(unreadable(
+            String::from("the pin's temporary name"),
+            error.to_string(),
+        ));
+    }
     drop(file);
-    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
+    if let Err(error) = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         directory,
         temporary.as_os_str(),
         directory,
         final_name.as_os_str(),
         true,
-    )
-    .map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: String::from("the pin"),
-            reason: error.to_string(),
-        };
-    })?;
-    return directory.sync_all().map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: String::from("the pin's folder"),
-            reason: error.to_string(),
-        };
-    });
+    ) {
+        return Err(unreadable(String::from("the pin"), error.to_string()));
+    }
+    return match directory.sync_all() {
+        Ok(()) => Ok(()),
+        Err(error) => Err(unreadable(
+            String::from("the pin's folder"),
+            error.to_string(),
+        )),
+    };
 }
 
 /// Controls stay out of the release executable.

@@ -286,22 +286,22 @@ pub(crate) fn parse_entry(text: &str) -> Result<RequestEntry, EntryRefusal> {
     }
     let guid: DatasetGuid = DatasetGuid::parse(fields[1]).map_err(EntryRefusal::Guid)?;
     let nonce: RequestNonce = RequestNonce::parse(fields[2]).map_err(EntryRefusal::Nonce)?;
-    let operation: MountOperation = MountOperation::from_word(fields[3]).ok_or_else(|| {
-        return EntryRefusal::Operation {
+    let Some(operation) = MountOperation::from_word(fields[3]) else {
+        return Err(EntryRefusal::Operation {
             found: String::from(fields[3]),
-        };
-    })?;
+        });
+    };
     let written_at: &str = fields[4];
     if instant_of_iso(written_at).is_none() {
         return Err(EntryRefusal::Time {
             found: String::from(written_at),
         });
     }
-    let outcome: RequestOutcome = RequestOutcome::from_word(fields[5]).ok_or_else(|| {
-        return EntryRefusal::Outcome {
+    let Some(outcome) = RequestOutcome::from_word(fields[5]) else {
+        return Err(EntryRefusal::Outcome {
             found: String::from(fields[5]),
-        };
-    })?;
+        });
+    };
     let dataset: &str = fields[6];
     if dataset.is_empty() || dataset.len() > MAXIMUM_DATASET_NAME_BYTES {
         return Err(EntryRefusal::Dataset {

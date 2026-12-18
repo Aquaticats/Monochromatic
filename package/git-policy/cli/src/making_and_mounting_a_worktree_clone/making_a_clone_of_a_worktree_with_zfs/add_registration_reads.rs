@@ -80,12 +80,15 @@ pub(crate) fn read_the_entries(input: &ScanInput<'_>) -> Result<Vec<EntryFacts>,
     };
     let mut names: Vec<OsString> = Vec::new();
     for listed in listing {
-        let entry: std::fs::DirEntry = listed.map_err(|error| {
-            return format!(
-                "the registrations in {} cannot be listed ({error})",
-                parent.display()
-            );
-        })?;
+        let entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the registrations in {} cannot be listed ({error})",
+                    parent.display()
+                ));
+            }
+        };
         names.push(entry.file_name());
     }
     names.sort();
@@ -157,12 +160,15 @@ pub(super) fn other_slots_with_bindings(
     };
     let mut slots: Vec<String> = Vec::new();
     for listed in listing {
-        let entry: std::fs::DirEntry = listed.map_err(|error| {
-            return format!(
-                "the record home {} cannot be listed ({error})",
-                home.display()
-            );
-        })?;
+        let entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the record home {} cannot be listed ({error})",
+                    home.display()
+                ));
+            }
+        };
         let Some(name) = entry.file_name().to_str().map(String::from) else {
             continue;
         };

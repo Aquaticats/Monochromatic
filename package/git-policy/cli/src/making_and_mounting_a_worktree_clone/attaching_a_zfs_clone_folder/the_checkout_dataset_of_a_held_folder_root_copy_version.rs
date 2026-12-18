@@ -146,11 +146,14 @@ pub(crate) fn version_line_of(path: &Path) -> Option<String> {
         return None;
     }
     let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let line: &str = text
-        .lines()
-        .map(str::trim)
-        .find(|line| return !line.is_empty())?;
-    return Some(String::from(line));
+    for line in text.lines() {
+        let trimmed: &str = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        return Some(String::from(trimmed));
+    }
+    return None;
 }
 
 /// What:

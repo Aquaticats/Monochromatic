@@ -41,6 +41,13 @@ use std::os::fd::{
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
+/// The refusal of one record file's read.
+fn file_refusal(error: std::io::Error) -> ReadinessFileRefusal {
+    return ReadinessFileRefusal::File {
+        reason: error.to_string(),
+    };
+}
+
 /// What:
 ///  Read one boot's record from the directory at `directory`,
 ///  or nothing when none was published.
@@ -67,19 +74,17 @@ pub(crate) fn read_the_record(
         }) => return Ok(None),
         Err(refusal) => return Err(refusal),
     };
-    let Some(file) = open_receipt_at(&opened, READINESS_NAME).map_err(|error| {
-        return ReadinessFileRefusal::File {
-            reason: error.to_string(),
-        };
-    })?
-    else {
+    let opened_file = match open_receipt_at(&opened, READINESS_NAME) {
+        Ok(file) => file,
+        Err(error) => return Err(file_refusal(error)),
+    };
+    let Some(file) = opened_file else {
         return Ok(None);
     };
-    let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-        return ReadinessFileRefusal::File {
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => return Err(file_refusal(error)),
+    };
     if !facts.is_file() {
         return Err(ReadinessFileRefusal::NotRegular);
     }
@@ -102,14 +107,12 @@ pub(crate) fn read_the_record(
     }
     let mut bytes: Vec<u8> = Vec::with_capacity(facts.len() as usize);
     let mut bounded: std::fs::File = file;
-    Read::by_ref(&mut bounded)
+    if let Err(error) = Read::by_ref(&mut bounded)
         .take(MAXIMUM_READINESS_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return ReadinessFileRefusal::File {
-                reason: error.to_string(),
-            };
-        })?;
+    {
+        return Err(file_refusal(error));
+    }
     if bytes.len() > MAXIMUM_READINESS_BYTES {
         return Err(ReadinessFileRefusal::TooLarge {
             bytes: bytes.len() as u64,
@@ -145,12 +148,15 @@ fn open_the_directory(
     directory: &Path,
     owner: u32,
 ) -> Result<std::fs::File, ReadinessFileRefusal> {
-    let text: CString = c_string_of(directory).map_err(|reason| {
-        return ReadinessFileRefusal::Directory {
-            path: directory.to_path_buf(),
-            reason,
-        };
-    })?;
+    let text: CString = match c_string_of(directory) {
+        Ok(text) => text,
+        Err(reason) => {
+            return Err(ReadinessFileRefusal::Directory {
+                path: directory.to_path_buf(),
+                reason,
+            });
+        }
+    };
     // SAFETY: `text` is a NUL-terminated string that outlives the call.
     let descriptor: libc::c_int = unsafe {
         libc::open(
@@ -172,12 +178,15 @@ fn open_the_directory(
     }
     // SAFETY: `open` returned a new descriptor that nothing else owns.
     let opened: std::fs::File = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(descriptor) });
-    let facts: std::fs::Metadata = opened.metadata().map_err(|error| {
-        return ReadinessFileRefusal::Directory {
-            path: directory.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match opened.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(ReadinessFileRefusal::Directory {
+                path: directory.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     if facts.uid() != owner {
         return Err(ReadinessFileRefusal::DirectoryOwner {
             path: directory.to_path_buf(),

@@ -168,8 +168,9 @@ impl ReadinessFile {
     /// handing back the descriptor every later call is relative to.
     fn prepare_directory(&self) -> Result<std::fs::File, ReadinessFileRefusal> {
         let path: &Path = self.directory.as_path();
-        return make_and_prove(path, self.owner, READINESS_DIRECTORY_MODE).map_err(|refusal| {
-            return match refusal {
+        return match make_and_prove(path, self.owner, READINESS_DIRECTORY_MODE) {
+            Ok(proved) => Ok(proved),
+            Err(refusal) => Err(match refusal {
                 RootDirectoryRefusal::Open {
                     reason,
                 } => ReadinessFileRefusal::Directory {
@@ -191,8 +192,8 @@ impl ReadinessFile {
                     path: path.to_path_buf(),
                     found,
                 },
-            };
-        });
+            }),
+        };
     }
 
     /// Read this boot's record,

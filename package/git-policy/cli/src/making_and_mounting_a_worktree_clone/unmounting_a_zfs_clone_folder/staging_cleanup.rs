@@ -297,11 +297,13 @@ pub fn create_the_staging_folder(
     pin: &crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::UserCachePin,
     guid: DatasetGuid,
 ) -> Result<bool, String> {
-    let cache: std::fs::File =
-        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache(home)
-            .map_err(|refusal| return refusal.message())?;
-    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin(&cache, pin)
-        .map_err(|refusal| return refusal.message())?;
+    let cache: std::fs::File = match crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache(home) {
+        Ok(cache) => cache,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    if let Err(refusal) = crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin(&cache, pin) {
+        return Err(refusal.message());
+    }
     return make_staging_folder(&cache, guid);
 }
 
@@ -319,8 +321,10 @@ pub fn create_the_staging_folder(
 /// const cache = theAccountCache(home);
 /// ```
 pub fn the_account_cache(home: &Path) -> Result<std::fs::File, String> {
-    return crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache(home)
-        .map_err(|refusal| return refusal.message());
+    return match crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache(home) {
+        Ok(cache) => Ok(cache),
+        Err(refusal) => Err(refusal.message()),
+    };
 }
 
 /// What:
@@ -349,8 +353,9 @@ pub fn make_staging_folder(
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), wanted);
     return match made {
         Ok(created) => {
-            clear_inherited_group_bit(cache, name.as_os_str(), wanted)
-                .map_err(|error| return format!("the staging folder {name:?} could not be prepared for the handler's mode {wanted:04o}: {error}"))?;
+            if let Err(error) = clear_inherited_group_bit(cache, name.as_os_str(), wanted) {
+                return Err(format!("the staging folder {name:?} could not be prepared for the handler's mode {wanted:04o}: {error}"));
+            }
             Ok(created)
         }
         Err(error) => {

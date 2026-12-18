@@ -124,7 +124,14 @@ pub fn name_the_add(
     plan: &AddPlan,
     arguments: &[OsString],
 ) -> Result<AddNames, String> {
-    let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| return format!("the add cannot take a random number for its lock and records ({refusal:?}), so nothing was changed"))?;
+    let nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => {
+            return Err(format!(
+                "the add cannot take a random number for its lock and records ({refusal:?}), so nothing was changed"
+            ));
+        }
+    };
     let origin_snapshot: String = format!(
         "{}@{ORIGIN_SNAPSHOT_PREFIX}{}",
         facts.checkout_dataset,
@@ -185,7 +192,12 @@ pub fn request_of(
                     if !attached.is_empty() {
                         new_branch = Some(attached.to_vec());
                     } else {
-                        let value: &OsString = arguments.get(index + 1).ok_or_else(|| return format!("the add's `-{}` names no branch, so its request cannot be recorded", char::from(*letter)))?;
+                        let Some(value) = arguments.get(index + 1) else {
+                            return Err(format!(
+                                "the add's `-{}` names no branch, so its request cannot be recorded",
+                                char::from(*letter)
+                            ));
+                        };
                         new_branch = Some(value.as_bytes().to_vec());
                         index += 1;
                     }
@@ -256,15 +268,19 @@ impl Stops {
         if let Some(value) =
             crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(STOP_AFTER_VARIABLE)
         {
-            let text: String = value
-                .into_string()
-                .map_err(|_raw| return format!("{STOP_AFTER_VARIABLE} is not text"))?;
+            let text: String = match value.into_string() {
+                Ok(text) => text,
+                Err(_raw) => {
+                    return Err(format!("{STOP_AFTER_VARIABLE} is not text"));
+                }
+            };
             return Stops::named(text.as_str());
         }
         // The hold switches a control of the add arms, which a release build never reads.
-        let hold_step: Option<String> =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE)
-                .and_then(|value| return value.into_string().ok());
+        let hold_step: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE) {
+            Some(value) => value.into_string().ok(),
+            None => None,
+        };
         let hold_until: Option<std::path::PathBuf> =
             crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_UNTIL_VARIABLE)
                 .map(std::path::PathBuf::from);
@@ -329,9 +345,15 @@ impl Stops {
         &self,
         step: &str,
     ) -> Result<(), String> {
-        let named: bool = self.hold_step.as_deref().is_some_and(|steps| {
-            return steps.split(',').any(|word| return word == step);
-        });
+        let mut named: bool = false;
+        if let Some(steps) = self.hold_step.as_deref() {
+            for word in steps.split(',') {
+                if word == step {
+                    named = true;
+                    break;
+                }
+            }
+        }
         if !named {
             return Ok(());
         }
@@ -340,14 +362,14 @@ impl Stops {
         };
         let waiting: std::path::PathBuf = until.with_extension("waiting");
         let began: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice();
-        std::fs::write(waiting.as_path(), format!("waiting {began}\n").as_bytes()).map_err(
-            |error| {
-                return format!(
-                    "the control's waiting marker {} cannot be written ({error})",
-                    waiting.display()
-                );
-            },
-        )?;
+        if let Err(error) =
+            std::fs::write(waiting.as_path(), format!("waiting {began}\n").as_bytes())
+        {
+            return Err(format!(
+                "the control's waiting marker {} cannot be written ({error})",
+                waiting.display()
+            ));
+        }
         let started: std::time::Instant = std::time::Instant::now();
         while !until.exists() {
             if started.elapsed() > HOLD_BOUND {

@@ -49,28 +49,51 @@ use std::path::{
 /// The bits a file of the account's own may not carry.
 const OTHER_WRITERS: u32 = 0o077;
 
+/// A folder refusal naming its path and reason.
+fn folder_refusal(
+    directory: &Path,
+    reason: String,
+) -> RequestsRefusal {
+    return RequestsRefusal::Folder {
+        path: directory.to_path_buf(),
+        reason,
+    };
+}
+
+/// An entry file refusal naming its path and reason.
+fn file_refusal(
+    path: &Path,
+    reason: String,
+) -> RequestsRefusal {
+    return RequestsRefusal::File {
+        path: path.to_path_buf(),
+        reason,
+    };
+}
+
 /// Open only the account's private request folder.
 /// Keep this handle through listing and publication so a replacement cannot redirect the operation.
 pub(super) fn open_requests(
     directory: &Path,
     account: u32,
 ) -> Result<File, RequestsRefusal> {
-    let refused = |reason: String| {
-        return RequestsRefusal::Folder {
-            path: directory.to_path_buf(),
-            reason,
-        };
+    let folder = match open_folder(directory) {
+        Ok(folder) => folder,
+        Err(error) => return Err(folder_refusal(directory, error.to_string())),
     };
-    let folder = open_folder(directory).map_err(|error| return refused(error.to_string()))?;
-    let facts = folder
-        .metadata()
-        .map_err(|error| return refused(error.to_string()))?;
+    let facts = match folder.metadata() {
+        Ok(facts) => facts,
+        Err(error) => return Err(folder_refusal(directory, error.to_string())),
+    };
     if facts.uid() != account || facts.mode() & OTHER_WRITERS != 0 {
-        return Err(refused(format!(
-            "the folder belongs to account {} with mode {:o}. Only account {account} may access its requests",
-            facts.uid(),
-            facts.mode() & 0o777,
-        )));
+        return Err(folder_refusal(
+            directory,
+            format!(
+                "the folder belongs to account {} with mode {:o}. Only account {account} may access its requests",
+                facts.uid(),
+                facts.mode() & 0o777,
+            ),
+        ));
     }
     return Ok(folder);
 }
@@ -118,61 +141,81 @@ pub(super) fn read_or_empty(
 ) -> Result<Option<(RequestEntry, Metadata)>, RequestsRefusal> {
     let leaf = name.file_name();
     let path: PathBuf = directory.join(&leaf);
-    let refusal = |reason: String| {
-        return RequestsRefusal::File {
-            path: path.clone(),
-            reason,
-        };
+    let file = match open_entry_for_reading(folder, OsStr::new(&leaf)) {
+        Ok(file) => file,
+        Err(error) => {
+            let reason: String = match error {
+                ReadRefusal::Missing => String::from("the attempt disappeared"),
+                ReadRefusal::NotRegular => String::from("the attempt is not a regular file"),
+                ReadRefusal::TooLarge => String::from("the attempt exceeds one page"),
+                ReadRefusal::Io(reason) => reason.to_string(),
+            };
+            return Err(file_refusal(path.as_path(), reason));
+        }
     };
-    let file = open_entry_for_reading(folder, OsStr::new(&leaf)).map_err(|error| {
-        return refusal(match error {
-            ReadRefusal::Missing => String::from("the attempt disappeared"),
-            ReadRefusal::NotRegular => String::from("the attempt is not a regular file"),
-            ReadRefusal::TooLarge => String::from("the attempt exceeds one page"),
-            ReadRefusal::Io(reason) => reason.to_string(),
-        });
-    })?;
-    let facts: Metadata = file
-        .metadata()
-        .map_err(|error| return refusal(error.to_string()))?;
+    let facts: Metadata = match file.metadata() {
+        Ok(facts) => facts,
+        Err(error) => return Err(file_refusal(path.as_path(), error.to_string())),
+    };
     if facts.uid() != account {
-        return Err(refusal(format!(
-            "it belongs to account {}, and this account is {account}",
-            facts.uid()
-        )));
+        return Err(file_refusal(
+            path.as_path(),
+            format!(
+                "it belongs to account {}, and this account is {account}",
+                facts.uid()
+            ),
+        ));
     }
     if facts.mode() & OTHER_WRITERS != 0 {
-        return Err(refusal(format!(
-            "its mode is {:o}, and only the account may read or write it",
-            facts.mode() & 0o777
-        )));
+        return Err(file_refusal(
+            path.as_path(),
+            format!(
+                "its mode is {:o}, and only the account may read or write it",
+                facts.mode() & 0o777
+            ),
+        ));
     }
     if facts.len() == 0 {
         return Ok(None);
     }
     if facts.len() > MAXIMUM_ENTRY_BYTES as u64 {
-        return Err(refusal(format!(
-            "it holds {} bytes, and one entry may take at most {MAXIMUM_ENTRY_BYTES}",
-            facts.len()
-        )));
+        return Err(file_refusal(
+            path.as_path(),
+            format!(
+                "it holds {} bytes, and one entry may take at most {MAXIMUM_ENTRY_BYTES}",
+                facts.len()
+            ),
+        ));
     }
     let mut bytes: Vec<u8> = Vec::<u8>::with_capacity(MAXIMUM_ENTRY_BYTES);
-    file.take(MAXIMUM_ENTRY_BYTES as u64 + 1)
+    if let Err(error) = file
+        .take(MAXIMUM_ENTRY_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|error| return refusal(error.to_string()))?;
-    let text = std::str::from_utf8(&bytes).map_err(|error| return refusal(error.to_string()))?;
-    let entry = parse_entry(text).map_err(|entry_refusal| {
-        return RequestsRefusal::Text {
-            path: path.clone(),
-            refusal: entry_refusal,
-        };
-    })?;
+    {
+        return Err(file_refusal(path.as_path(), error.to_string()));
+    }
+    let text = match std::str::from_utf8(&bytes) {
+        Ok(text) => text,
+        Err(error) => return Err(file_refusal(path.as_path(), error.to_string())),
+    };
+    let entry = match parse_entry(text) {
+        Ok(entry) => entry,
+        Err(entry_refusal) => {
+            return Err(RequestsRefusal::Text {
+                path: path.clone(),
+                refusal: entry_refusal,
+            });
+        }
+    };
     if entry.guid != name.guid {
-        return Err(refusal(format!(
-            "the filename names dataset {} while the request names dataset {}",
-            name.guid.value(),
-            entry.guid.value(),
-        )));
+        return Err(file_refusal(
+            path.as_path(),
+            format!(
+                "the filename names dataset {} while the request names dataset {}",
+                name.guid.value(),
+                entry.guid.value(),
+            ),
+        ));
     }
     return Ok(Some((entry, facts)));
 }

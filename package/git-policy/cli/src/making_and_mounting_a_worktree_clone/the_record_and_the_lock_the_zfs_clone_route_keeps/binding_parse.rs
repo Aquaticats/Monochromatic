@@ -56,17 +56,20 @@ pub fn parse_binding(bytes: &[u8]) -> Result<BindingRecord, RecordRefusal> {
             bound: BINDING_MAXIMUM_BYTES,
         });
     }
-    let text: &str = std::str::from_utf8(bytes).map_err(|_| {
-        return RecordRefusal::NotUtf8 {
-            line: 1,
-        };
-    })?;
+    let text: &str = match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_error) => {
+            return Err(RecordRefusal::NotUtf8 {
+                line: 1,
+            });
+        }
+    };
     let mut lines = text.split_terminator('\n');
-    let header: &str = lines.next().ok_or_else(|| {
-        return RecordRefusal::Header {
+    let Some(header) = lines.next() else {
+        return Err(RecordRefusal::Header {
             found: String::new(),
-        };
-    })?;
+        });
+    };
     if header != BINDING_HEADER {
         return Err(RecordRefusal::Header {
             found: String::from(header),
@@ -91,16 +94,22 @@ pub fn parse_binding(bytes: &[u8]) -> Result<BindingRecord, RecordRefusal> {
                 found: String::from(line),
             });
         };
-        let Some(order) = BINDING_KEYS_IN_ORDER
-            .iter()
-            .position(|known| return known == &key)
-        else {
+        let mut found_order: Option<usize> = None;
+        for (index, known) in BINDING_KEYS_IN_ORDER.iter().enumerate() {
+            if known == &key {
+                found_order = Some(index);
+                break;
+            }
+        }
+        let Some(order) = found_order else {
             return Err(RecordRefusal::UnknownKey {
                 line: line_number,
                 key: String::from(key),
             });
         };
-        if last_order.is_some_and(|seen| return order <= seen) {
+        if let Some(seen) = last_order
+            && order <= seen
+        {
             let expected: &str = BINDING_KEYS_IN_ORDER
                 .get(last_order.unwrap_or(0) + 1)
                 .copied()

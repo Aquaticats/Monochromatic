@@ -24,13 +24,13 @@ use super::clone_slot_walk::{
     LookAgainAtSlotRequest,
 };
 use super::clone_slot_walk_names::{
-    folder_refusal,
+    folder_refusal_from,
     slot_component,
     slot_name_walk_refusal,
 };
 use super::clone_slot_walk_refusals::{
     CloneSlotRefusal,
-    fields_refusal,
+    fields_refusal_from,
 };
 use super::clone_slot_walk_to_the_parent::walk_to_the_parent;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::{
@@ -73,10 +73,11 @@ pub fn mount_id_at_the_held_target(
     if let Some(refusal) = slot_name_walk_refusal(component.as_str(), slot) {
         return Err(refusal);
     }
-    let slot_folder: std::fs::File = open_directory_at_a_mount(held_parent, OsStr::new(slot))
-        .map_err(|error| return folder_refusal(component.as_str(), error))?;
-    return mount_id_of(&slot_folder)
-        .map_err(|error| return fields_refusal(component.as_str(), &error));
+    let slot_folder: std::fs::File = folder_refusal_from(
+        component.as_str(),
+        open_directory_at_a_mount(held_parent, OsStr::new(slot)),
+    )?;
+    return fields_refusal_from(component.as_str(), mount_id_of(&slot_folder));
 }
 
 /// What:
@@ -107,16 +108,15 @@ pub fn look_again_at_the_slot(
     if let Some(refusal) = slot_name_walk_refusal(component.as_str(), request.slot) {
         return Err(refusal);
     }
-    let slot: std::fs::File = open_directory_at_a_mount(&parent, slot_name)
-        .map_err(|error| return folder_refusal(component.as_str(), error))?;
-    let slot_identity: CloneFolderIdentity = CloneFolderIdentity::capture(&slot)
-        .map_err(|error| return fields_refusal(component.as_str(), &error))?;
-    let mount_id: u64 =
-        mount_id_of(&slot).map_err(|error| return fields_refusal(component.as_str(), &error))?;
-    let parent_mount_id: u64 =
-        mount_id_of(&parent).map_err(|error| return fields_refusal(".claude/worktrees", &error))?;
-    let observed: PathBuf =
-        observed_path(&slot).map_err(|error| return fields_refusal(component.as_str(), &error))?;
+    let slot: std::fs::File = folder_refusal_from(
+        component.as_str(),
+        open_directory_at_a_mount(&parent, slot_name),
+    )?;
+    let slot_identity: CloneFolderIdentity =
+        fields_refusal_from(component.as_str(), CloneFolderIdentity::capture(&slot))?;
+    let mount_id: u64 = fields_refusal_from(component.as_str(), mount_id_of(&slot))?;
+    let parent_mount_id: u64 = fields_refusal_from(".claude/worktrees", mount_id_of(&parent))?;
+    let observed: PathBuf = fields_refusal_from(component.as_str(), observed_path(&slot))?;
     // A kernel that reports no unique number leaves it out rather than answering the reused one, and the caller then
     // reads the live table for this mount.
     let unique_mount_number: Option<u64> = unique_mount_number_of(&slot).ok();

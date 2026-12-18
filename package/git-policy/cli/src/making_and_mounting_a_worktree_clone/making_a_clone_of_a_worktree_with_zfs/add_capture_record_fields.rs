@@ -63,17 +63,30 @@ pub(super) fn hexadecimal_bytes_named(
     return Ok(bytes);
 }
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// Whether a byte is an ASCII digit or a lowercase hexadecimal letter.
+fn is_lowercase_hex_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+}
+
 /// A decimal field.
 pub(super) fn decimal_named(
     value: &str,
     key: &str,
 ) -> Result<u64, CaptureParseRefusal> {
-    if value.is_empty() || !value.bytes().all(|byte| return byte.is_ascii_digit()) {
+    if value.is_empty() || !value.bytes().all(is_decimal_byte) {
         return Err(format!("the capture's `{key}=` is not decimal: `{value}`"));
     }
-    return value.parse().map_err(|_overflow| {
-        return format!("the capture's `{key}=` does not fit 64 bits: `{value}`");
-    });
+    return match value.parse() {
+        Ok(number) => Ok(number),
+        Err(_overflow) => Err(format!(
+            "the capture's `{key}=` does not fit 64 bits: `{value}`"
+        )),
+    };
 }
 
 /// A time field,
@@ -87,20 +100,27 @@ pub(super) fn time_named(
             "the capture's `{key}=` is not `<seconds>.<nanoseconds>`: `{value}`"
         ));
     };
-    let parsed_seconds: i64 = seconds.parse().map_err(|_refused| {
-        return format!("the capture's `{key}=` seconds do not fit: `{value}`");
-    })?;
-    if nanos.is_empty()
-        || nanos.len() > WIDEST_NANOS
-        || !nanos.bytes().all(|byte| return byte.is_ascii_digit())
-    {
+    let parsed_seconds: i64 = match seconds.parse() {
+        Ok(parsed) => parsed,
+        Err(_refused) => {
+            return Err(format!(
+                "the capture's `{key}=` seconds do not fit: `{value}`"
+            ));
+        }
+    };
+    if nanos.is_empty() || nanos.len() > WIDEST_NANOS || !nanos.bytes().all(is_decimal_byte) {
         return Err(format!(
             "the capture's `{key}=` nanoseconds are not up to nine digits: `{value}`"
         ));
     }
-    let parsed_nanos: u32 = nanos.parse().map_err(|_refused| {
-        return format!("the capture's `{key}=` nanoseconds do not fit: `{value}`");
-    })?;
+    let parsed_nanos: u32 = match nanos.parse() {
+        Ok(parsed) => parsed,
+        Err(_refused) => {
+            return Err(format!(
+                "the capture's `{key}=` nanoseconds do not fit: `{value}`"
+            ));
+        }
+    };
     return Ok((parsed_seconds, parsed_nanos));
 }
 
@@ -126,11 +146,7 @@ pub(super) fn commit_named(
     if value == "-" {
         return Ok(String::new());
     }
-    if value.is_empty()
-        || !value
-            .bytes()
-            .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-    {
+    if value.is_empty() || !value.bytes().all(is_lowercase_hex_byte) {
         return Err(format!(
             "the capture's `{key}=` is not a lowercase hexadecimal commit: `{value}`"
         ));
@@ -178,9 +194,14 @@ pub(crate) fn parse_entry(words: &str) -> Result<CapturedEntry, CaptureParseRefu
                 fields[0]
             ));
         }
-        (CapturedKind::Link, target) => Some(hexadecimal_as_bytes(target).ok_or_else(|| {
-            return format!("the capture's link target `{target}` is not lowercase hexadecimal");
-        })?),
+        (CapturedKind::Link, target) => match hexadecimal_as_bytes(target) {
+            Some(bytes) => Some(bytes),
+            None => {
+                return Err(format!(
+                    "the capture's link target `{target}` is not lowercase hexadecimal"
+                ));
+            }
+        },
         (_other, "-") => None,
         (other, target) => {
             return Err(format!(

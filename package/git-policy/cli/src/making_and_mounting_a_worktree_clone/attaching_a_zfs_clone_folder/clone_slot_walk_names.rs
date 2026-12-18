@@ -104,6 +104,17 @@ pub(super) fn folder_refusal(
     return CloneSlotRefusal::Walk(one_component_refusal(component, &error));
 }
 
+/// A result holding the refusal of one folder opened by name.
+pub(super) fn folder_refusal_from<T>(
+    component: &str,
+    result: Result<T, std::io::Error>,
+) -> Result<T, CloneSlotRefusal> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(folder_refusal(component, error)),
+    };
+}
+
 /// What:
 ///  The refusal of a slot name the store could never record,
 ///  or nothing when it is one plain folder name.
@@ -115,13 +126,12 @@ pub(super) fn slot_name_walk_refusal(
     component: &str,
     slot: &str,
 ) -> Option<CloneSlotRefusal> {
-    return slot_name_refusal(slot).map(|reason| {
-        return CloneSlotRefusal::Walk(WalkRefusal {
-            component: component.to_string(),
-            reason: WalkRefusalReason::NotAPlainName,
-            detail: reason,
-        });
-    });
+    let reason = slot_name_refusal(slot)?;
+    return Some(CloneSlotRefusal::Walk(WalkRefusal {
+        component: component.to_string(),
+        reason: WalkRefusalReason::NotAPlainName,
+        detail: reason,
+    }));
 }
 
 /// The path a refusal names when the walk refused before it produced a canonical one.

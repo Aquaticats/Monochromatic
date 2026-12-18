@@ -283,14 +283,13 @@ fn parse_record_line(
             ),
         });
     }
-    let identity: CloneFolderIdentity =
-        CloneFolderIdentity::decode(fields[2]).ok_or_else(|| {
-            return StoreRefusal::Line {
-                path: path.to_path_buf(),
-                number,
-                reason: format!("`{}` is not a recorded folder identity", fields[2]),
-            };
-        })?;
+    let Some(identity) = CloneFolderIdentity::decode(fields[2]) else {
+        return Err(StoreRefusal::Line {
+            path: path.to_path_buf(),
+            number,
+            reason: format!("`{}` is not a recorded folder identity", fields[2]),
+        });
+    };
     return match fields[0] {
         PARENT_KIND if fields[1] == PARENT_KEY => Ok(StoredIdentity::Parent(identity)),
         PARENT_KIND => Err(StoreRefusal::Line {
@@ -329,6 +328,11 @@ pub(super) fn is_a_dot_name(name: &str) -> bool {
     return name.starts_with('.');
 }
 
+/// Whether a character is an ASCII digit or a lowercase hexadecimal letter.
+fn is_lowercase_hex_digit(digit: char) -> bool {
+    return digit.is_ascii_digit() || ('a'..='f').contains(&digit);
+}
+
 /// What:
 ///  Whether `name` is one of the two staging forms this layout's writers make,
 ///  so a remover may remove it and every reader may ignore it.
@@ -346,15 +350,14 @@ pub fn is_known_staging_name(name: &str) -> bool {
     let Some(rest) = name.strip_prefix('.') else {
         return false;
     };
-    if rest.len() == STAGING_NAME_DIGITS
-        && rest
-            .chars()
-            .all(|digit| return digit.is_ascii_digit() || ('a'..='f').contains(&digit))
-    {
+    if rest.len() == STAGING_NAME_DIGITS && rest.chars().all(is_lowercase_hex_digit) {
         return true;
     }
-    let inner: Option<&str> = name
-        .strip_prefix(PARENT_STAGING_PREFIX)
-        .and_then(|after_the_prefix| return after_the_prefix.strip_suffix(PARENT_STAGING_SUFFIX));
-    return inner.is_some_and(|random| return !random.is_empty());
+    let Some(after_the_prefix) = name.strip_prefix(PARENT_STAGING_PREFIX) else {
+        return false;
+    };
+    let Some(random) = after_the_prefix.strip_suffix(PARENT_STAGING_SUFFIX) else {
+        return false;
+    };
+    return !random.is_empty();
 }

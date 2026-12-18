@@ -247,12 +247,10 @@ impl ReadinessRecord {
     /// The file's whole text,
     /// its final newline included.
     pub fn text(&self) -> String {
-        let nonce: String = self
-            .sweep_nonce
-            .as_ref()
-            .map_or(String::from("none"), |value| {
-                return String::from(value.as_str());
-            });
+        let nonce: String = match self.sweep_nonce.as_ref() {
+            Some(value) => String::from(value.as_str()),
+            None => String::from("none"),
+        };
         let lines: [String; 7] = [
             String::from(READINESS_VERSION),
             format!("kind {READINESS_KIND}"),

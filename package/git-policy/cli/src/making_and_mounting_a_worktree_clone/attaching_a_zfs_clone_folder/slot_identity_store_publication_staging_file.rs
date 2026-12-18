@@ -92,10 +92,10 @@ pub(crate) fn staging_name() -> OsString {
             TAG,
             "the operating system's random source failed, so the staging name is made from this process's clock",
         );
-        let now: u128 = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|since| return since.as_nanos())
-            .unwrap_or_default();
+        let now: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+            Ok(since) => since.as_nanos(),
+            Err(_error) => u128::default(),
+        };
         bytes.copy_from_slice(&now.to_le_bytes()[..STAGING_RANDOM_BYTES]);
     }
     return OsString::from(format!(".{}", hexadecimal_of_bytes(&bytes)));
@@ -118,8 +118,10 @@ pub(super) fn create_staging_entry(
     bytes: &[u8],
     for_record: &str,
 ) -> Result<std::fs::File, StoreRefusal> {
-    let mut file: std::fs::File = create_new_entry(store.folder(), staging, RECORD_MODE)
-        .map_err(|error| return write_refusal(store.path(), error))?;
+    let mut file: std::fs::File = match create_new_entry(store.folder(), staging, RECORD_MODE) {
+        Ok(file) => file,
+        Err(error) => return Err(write_refusal(store.path(), error)),
+    };
     if let Err(error) = fill_entry_and_sync(&mut file, bytes, RECORD_MODE) {
         remove_own_staging_entry(store, staging);
         return Err(write_refusal(
@@ -137,7 +139,10 @@ pub(super) fn finish_the_publish(
     staging: &OsStr,
 ) -> Result<(), StoreRefusal> {
     remove_own_staging_entry(store, staging);
-    return sync_folder(store.folder()).map_err(|error| return write_refusal(store.path(), error));
+    return match sync_folder(store.folder()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(write_refusal(store.path(), error)),
+    };
 }
 
 /// Remove one staging name this call made,
