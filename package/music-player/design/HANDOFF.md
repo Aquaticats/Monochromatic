@@ -1,5 +1,15 @@
 # Local music player: full project handoff
 
+## Letter spacing without spaces (2026-12-18T15:21:16-05:00)
+
+The owner asked "I believe we can still mess with letter spacing when no spaces?"
+Codex measured the right edge of each line of the unbroken folder in the selected layout.
+The first line ended at 370 and the second at 303 at 150% text,
+and at 418 and 345 at 200%.
+Compare the same break with a break chosen by measured width.
+Keep every character, both outside edges, the slash and the controls in the same positions.
+This is a design study.
+
 ## Match the controls as well as the other line (2026-12-18T15:09:17-05:00)
 
 The owner marked the right guide beside the wide closing parenthesis at 200% and asked "Why still?"
@@ -15,6 +25,25 @@ of the reported example and on the mode outline.
 No pixel under the heading changed.
 Keep short pairs centered.
 The user is reviewing a design and has not authorized a shipping change.
+
+Codex opened the corrected [comparison](questions/deck-heading-edges.html) at `01f28784ca4` in Helium.
+The 200% full-width parenthesis is the first row.
+The close-up and grid now use the same reference.
+Codex checked the decoded images and matched the browser view at 1022 CSS pixels wide with a scale factor of 2.
+In 24 full headings, the last visible pixel of each heading matched the last mode outline pixel.
+The first visible pixel was within one pixel of the first outline pixel.
+Measure the extremes of the whole heading for a shorter natural second line.
+For the reported case, compare each line separately.
+Keep every RGB component above 129 for this dark-image check.
+An antialiased edge can move by a pixel at a different threshold.
+Codex found no changes outside the heading in the updated captures.
+
+On `prototype/music-player-heading-typography` at `cce0bdeec01`,
+`DeckHeadingStudyActivity.kt` uses the drawn shapes of the authored sample lines.
+Its `align` function anchors the folder at its first visible pixel and the song at its last visible pixel
+when the heading fills its row.
+In the Slint study at `bb865d4db71` the offsets are measured for the sample strings.
+The samples do not establish a general solution for arbitrary names.
 
 ## Visible punctuation and side-by-side examples (2026-12-18T14:47:26-05:00)
 
@@ -45,8 +74,7 @@ Codex built and checked the [offline review](questions/deck-heading.html) at `67
 Use Guides to compare the clocks and the names,
 and Full deck to compare control positions.
 Change the sample to see what happens with short names and long titles.
-The owner can choose how to share space and how to wrap Android text independently,
-then copy feedback into the chat for the next round.
+The owner chose "Balance both names + Columns."
 The recommended examples keep comparable space for both long names and retain columns.
 Giving the song priority restores more of the title at the cost of folder context.
 Separate rows avoid reading across a break but take more height even for short names.

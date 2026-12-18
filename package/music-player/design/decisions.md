@@ -4823,6 +4823,17 @@ The measurement allows for the glyph side bearings.
 The desktop test checks the rendered digits,
 slider width at minute boundaries and accessible time strings.
 
+#### Balance folder and track names in columns (2026-12-18T14:45:46-05:00)
+
+The owner chose "Balance both names + Columns." for the heading design review.
+A short name should leave its spare room to the other.
+Avoid a fixed percentage cap.
+When both are long, give them comparable room and cut in the middle of each name that still overflows.
+At large text sizes on Android, keep the slash and align the starts of wrapped lines in each column.
+The owner selected bounded changes to letter and word spacing.
+The [review record](HANDOFF.md) covers the visible outer edges and the questions still open.
+The owner requested design rounds with images before implementation.
+
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.

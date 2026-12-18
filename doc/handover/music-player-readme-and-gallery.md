@@ -6,14 +6,16 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T15:09:17-05:00)
+## Current player work (2026-12-18T15:21:16-05:00)
 
 The owner said "Do design rounds first, showing me html with images."
 Keep both applications and installations unchanged during review.
 The owner chose "Balance both names + Columns."
-The owner marked a gap in the [scrollable review](../../package/music-player/design/questions/deck-heading-edges.html).
-Check full lines against both control edges and keep the examples visible all at once.
-The [design record](../../package/music-player/design/HANDOFF.md) distinguishes the two measurements.
+The [scrollable review](../../package/music-player/design/questions/deck-heading-edges.html)
+shows the selected layout against the control edges.
+The owner asked about adjusting letter spacing where words have no spaces between them.
+Show the same names with and without moving the break first.
+See the [design record](../../package/music-player/design/HANDOFF.md) for the measurements.
 The owner has not approved a production change.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
