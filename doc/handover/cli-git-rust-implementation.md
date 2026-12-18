@@ -11467,10 +11467,9 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   so no session holds the music player now;
   asked the same night whether this session lands its lint fixes for the music player,
   the owner chose "Land the fixes (Recommended)";
-  asked about the five branches that session left on `origin`,
-  the owner answered "Read them and decide what exactly to do.
-  Some need to be just removed.",
-  so agent `the-dead-codex-sessions-five-branches-are-read` reports on each and this session lands or removes it;
+  its five branches and every other music-player branch on `origin` are deleted
+  (`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+  section "The music player's old branches go from `origin`");
   issues 96,
   97,
   98,

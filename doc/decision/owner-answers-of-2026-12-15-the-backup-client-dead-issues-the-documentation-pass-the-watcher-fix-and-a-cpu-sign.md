@@ -733,3 +733,37 @@ What it gives up:
 commits of the owner and of a coordinating session are not covered,
 and the check after a push still finds what they miss.
 The Git wrapper changes no text of a commit for this.
+
+## The music player's old branches go from `origin` (recorded 2026-12-18T10:22:32-05:00)
+
+The Codex session that worked on the music player ended
+(the owner,
+2026-12-18 05:00:
+"The codex session is now dead.").
+Asked about the five branches it left on `origin`,
+the owner answered "Read them and decide what exactly to do.
+Some need to be just removed."
+An agent read each,
+and `git merge-base --is-ancestor` showed every tip already in `main`,
+so the coordinating session deleted all five from `origin`.
+
+That left the other music-player branches on `origin`:
+17 whose tips `main` already held,
+and four that held commits `main` lacks,
+`prototype/music-player-cover-picker`,
+`prototype/music-player-first-run-access`,
+`prototype/music-player-theme-compose`
+(each 200 to 236 commits past `main`)
+and `test/music-player-ui-fix-variants-prototype`
+(one commit past `main`).
+Asked whether to delete only the merged ones,
+all of them,
+or none,
+against the recommendation to delete only the merged ones,
+the owner chose "Delete all 21,
+prototypes too".
+All 21 were deleted from `origin` on 2026-12-18 by 10:15 -05:00,
+so the prototypes' commits no longer stand on any branch there.
+`feat/the-music-player-cut-over-to-pants` was left,
+being live work,
+and has since landed.
