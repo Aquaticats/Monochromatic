@@ -281,14 +281,6 @@ async fn finish_after_prepare(
             let reason: String = format!(
                 "the commit service read the wake and did not claim the record {id} within {start_wait:?}"
             );
-            if when_the_service_does_not_claim == WhenTheServiceDoesNotClaim::TheServiceRelinksLater
-            {
-                return Answer::QueuedForTheService {
-                    work_dir,
-                    id,
-                    reason,
-                };
-            }
             let state: DeclinedHandOver = (work_dir, id, destination, reason);
             return match run_a_job_or_in_turn(state, own_after_declined_in_a_job).await {
                 Ok(answer) => answer,
