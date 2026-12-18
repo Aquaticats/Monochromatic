@@ -13,6 +13,7 @@ export default {
   'test:unit': { extends: 'test:unit', },
   'test:conformance': {
     description: "Run the upstream toml-test suite against this package's decode and encode adapters for TOML 1.0 and 1.1",
+    depends: ['//package/toml-edit/core:build',],
     run: 'node src/run-conformance.ts',
   },
 } satisfies PackageTaskFile;

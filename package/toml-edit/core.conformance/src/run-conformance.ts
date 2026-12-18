@@ -4,9 +4,9 @@
 
  The runner is resolved from the latest GitHub release by
  `./runner-release.ts` and cached under `node_modules/.monochromatic/toml-test`
- after its SHA-256 digest is verified. The runtime package is built first so
- the adapters import its built entry, and any nonzero runner exit fails
- the task.
+ after its SHA-256 digest is verified. The task's `depends` builds the runtime
+ package first so the adapters import its built entry, and any nonzero runner
+ exit fails the task.
 
  @module
  */
@@ -48,24 +48,6 @@ const ADAPTER_DIRECTORY = join(
   'core.conformance',
   'src',
 );
-
-/**
- Source entry of the mise-free task CLI, used to build the runtime package the
- adapters import.
- */
-const TASK_CLI_ENTRY = join(
-  REPOSITORY_ROOT,
-  'package',
-  'monorepo-task',
-  'cli',
-  'src',
-  'run.ts',
-);
-
-/**
- Task that builds the runtime package before the adapters import its artifact.
- */
-const RUNTIME_BUILD_TASK = '//package/toml-edit/core:build';
 
 /**
  TOML adapter selector and matching `toml-test` version label for each run.
@@ -164,26 +146,6 @@ async function runProgram({
 }
 
 /**
- Build the runtime package whose built entry the adapters import.
-
- @throws When the build exits nonzero or cannot start
- */
-async function buildRuntimePackage(): Promise<void> {
-  await runProgram({
-    program: process.execPath,
-    argumentWords: [
-      TASK_CLI_ENTRY,
-      RUNTIME_BUILD_TASK,
-    ],
-    environment: {
-      ...process.env,
-      TASK_CLI_CHILD: '1',
-    },
-    label: 'runtime build',
-  },);
-}
-
-/**
  Run the decoder and encoder adapters for one TOML version.
 
  @param runnerPath - cached runner executable
@@ -224,7 +186,6 @@ async function runVersion({
 
 //endregion Child processes and runner calls
 
-await buildRuntimePackage();
 /**
  Cached runner executable for this run.
  */
