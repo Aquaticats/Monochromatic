@@ -157,6 +157,12 @@ fn is_there(path: &Path) -> bool {
     return fs::symlink_metadata(path).is_ok();
 }
 
+/// Whether `path` is a folder itself,
+/// not a link to one.
+fn is_a_real_folder(path: &Path) -> bool {
+    return fs::symlink_metadata(path).is_ok_and(|metadata| return metadata.file_type().is_dir());
+}
+
 /// What:
 /// Makes sure the new folders exist and carry the records an install reads before it rebuilds them,
 /// without changing either older folder.
@@ -184,7 +190,13 @@ pub fn prepare_the_new_folders(scope: &Scope) -> Result<Vec<String>, ToolchainEr
             return Err(failure_creating(&pair.new_path, &error));
         }
         repair_a_killed_rename(&pair, &mut notes);
-        remove_dead_temporary_entries(&pair.new_path, &mut notes);
+        // What: the dead temporary entries of a killed copy, swept only while the older name is still a real folder.
+        // Why: the copy writes temporary entries only while it fills the new folder from the older one;
+        //  once the older name is a link, the new folder is the live farm,
+        //  whose own rebuild removes a dead temporary link and says what it was.
+        if is_a_real_folder(&pair.old_path) {
+            remove_dead_temporary_entries(&pair.new_path, &mut notes);
+        }
         copy_missing_entries(&pair, &mut notes)?;
         if pair.which == WhichFolder::Launchers {
             copy_missing_state_files(&pair, &mut notes)?;

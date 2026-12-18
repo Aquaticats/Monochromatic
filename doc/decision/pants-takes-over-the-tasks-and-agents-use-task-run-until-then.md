@@ -172,6 +172,28 @@ putting them into a shell or a program is another program's job.
 Today that is Mise.
 Which one it will be was not decided.
 
+## The generated `BUILD` files are committed
+
+Recorded 2026-12-17T19:34:00-05:00,
+adopted by the coordinating session from the repository's own practice,
+with the owner's veto open.
+The pilot's generator writes 258 `BUILD` files
+(12.7 MB of text,
+336 KiB packed in Git)
+in about 0.7 seconds
+([pilot](../planning/task-slice-pants-pilot.md),
+"The generator package").
+The repository already commits the files it generates,
+`CLAUDE.md` from `AGENTS.md` and each package's licence text among them,
+and keeps them current with `file-enforcer`;
+the owner wrote of that tool:
+"The entire point of file-enforcer is auto manage drifted files and auto apply them."
+So a package's `BUILD` file is committed when the package is cut over,
+after its tasks are shown to give the same results under both runners,
+and a changed task list rewrites it the way `file-enforcer` rewrites its other files,
+rather than a check that only fails.
+Until a package is cut over its file is not committed.
+
 ## Why
 
 Each `mise run` reads the tasks of the whole repository before it starts its own.

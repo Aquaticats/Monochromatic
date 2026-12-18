@@ -6298,3 +6298,84 @@ expect this and bring the mounts back afterwards.
 To undo the line,
 put back `/etc/apparmor.d/local/zed.before-the-unmount-at-the-worktree-2026-12-17`
 as `/etc/apparmor.d/local/zed` and reload the profile.
+
+## The Git wrapper's launcher in the chromapm folder, loaded 2026-12-17T19:24:46-05:00
+
+The release of chromapm after the first step of the
+[folder rename](../decision/chromapm-adoption.md#the-folders-in-cache-carry-its-name)
+writes the wrapper's launcher to `.cache/chromapm-launchers`
+and keeps `.cache/toolchain-launchers` only as a link to that folder.
+AppArmor judges the path a link resolves to,
+so the lines that let a confined `git` start the launcher,
+and let `gh` hand over to the `git` profile,
+would refuse every start through the link.
+Each old line got a twin for the new folder,
+beside it,
+before that release was installed:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/Monochromatic/.cache/chromapm-launchers/monochromatic-git-policy-cli rix,
+owner @{HOME}/Monochromatic/.cache/chromapm-launchers/monochromatic-git-policy-cli.launch r,
+# /etc/apparmor.d/local/gh
+owner @{HOME}/Monochromatic/.cache/chromapm-launchers/monochromatic-git-policy-cli px -> git,
+```
+
+`apparmor_parser --replace /etc/apparmor.d/git /etc/apparmor.d/gh` ended with exit 0,
+and `git` and `gh` still answered afterwards.
+The old lines stay until the runbook's check shows that nothing starts the launcher by the old name;
+step two removes them.
+To undo the new lines,
+put back `/etc/apparmor.d/local/git.before-the-chromapm-launchers-2026-12-17`
+and `/etc/apparmor.d/local/gh.before-the-chromapm-launchers-2026-12-17`
+and reload both profiles.
+
+## The holder scan reads confined processes too, loaded 2026-12-17T19:30:56-05:00
+
+The removal's holder scan runs under the `zed` profile,
+whose local file allowed it to read only unconfined processes:
+`ptrace (read) peer=unconfined,`.
+Each scan then met one refusal per confined process,
+which filled the audit log
+(issue 7006),
+and a confined program holding a worktree,
+such as a browser's sandbox,
+could not be named.
+The line became `ptrace (read),`
+(the owner:
+"Always widen apparmor").
+Before the change the audit log held 2576 `ptrace` refusals of `zed` among 12349 lines;
+a removal whose scan ran right after the reload added none,
+while the log grew by about 1100 other lines.
+The profile's file rules refused the scan as well:
+`owner @{PROC}/@{pids}/fd/ r` covers only processes root owns,
+and nothing allowed `maps`,
+so the open files of every person's process were refused
+(82 refusals of `/proc` paths from 18:42 on).
+`@{PROC}/@{pids}/{fd/,maps} r,` joined the local file at 2026-12-17T19:37:38-05:00,
+and a removal right after it added no `/proc` refusal.
+That a confined holder is named is still not shown:
+with `ffmpeg` running under its own profile and its working folder in a throwaway worktree,
+the removal cancelled itself after two seconds
+saying only that "a holder in another session" blocked the unmount,
+which names nobody;
+issue 7006 follows that in the wrapper.
+To undo both lines,
+put back `/etc/apparmor.d/local/zed.before-the-wider-ptrace-read-2026-12-17`
+as `/etc/apparmor.d/local/zed` and reload the profile.
+
+## The wrapper reads ZFS facts through `/dev/zfs` under the `git` profile, loaded 2026-12-17T19:38:17-05:00
+
+The wrapper reads facts of its ZFS checkout through the kernel device without root
+(`package/zfs/request-to-openzfs-kernel-device`).
+When `git` runs under its profile,
+that open was refused:
+32 times from 19:28:37 to 19:35:53,
+about every 19 seconds,
+`operation="open" name="/dev/zfs" requested_mask="wr"`.
+The device is open to everyone (mode `0666`),
+and ZFS checks each request itself,
+so the local file of `git` got `/dev/zfs rw,`.
+To undo,
+put back `/etc/apparmor.d/local/git.before-the-zfs-device-2026-12-17`
+as `/etc/apparmor.d/local/git` and reload the profile.
