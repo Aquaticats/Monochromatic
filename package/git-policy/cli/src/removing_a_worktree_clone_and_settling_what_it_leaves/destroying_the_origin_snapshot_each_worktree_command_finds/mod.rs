@@ -6,7 +6,7 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `origin_cleanup_pending_origins.rs`:
+//! - `origin_cleanup_look_pending_origins.rs`:
 //!   the pending origin names and the attempts over them.
 //!
 //! - `origin_cleanup_look.rs`:
@@ -18,7 +18,7 @@
 //! folder.publish(record);
 //! const outcome = attemptTheCleanup({ record, reads, device, attemptedAt });
 //! ```
-mod origin_cleanup_pending_origins;
+mod origin_cleanup_look_pending_origins;
 
 pub mod origin_cleanup_look;
 

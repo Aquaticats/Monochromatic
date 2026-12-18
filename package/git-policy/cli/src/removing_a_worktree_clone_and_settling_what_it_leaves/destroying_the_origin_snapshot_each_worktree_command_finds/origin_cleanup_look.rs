@@ -44,9 +44,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use std::cell::OnceCell;
 use std::path::Path;
-use super::origin_cleanup_pending_origins::AnAttemptForOneRecord;
-pub(crate) use super::origin_cleanup_pending_origins::PendingOrigins;
-pub use super::origin_cleanup_pending_origins::LookAnswer;
+use super::origin_cleanup_look_pending_origins::AnAttemptForOneRecord;
+pub(crate) use super::origin_cleanup_look_pending_origins::PendingOrigins;
+pub use super::origin_cleanup_look_pending_origins::LookAnswer;
 
 /// What:
 ///  One look's inputs:
