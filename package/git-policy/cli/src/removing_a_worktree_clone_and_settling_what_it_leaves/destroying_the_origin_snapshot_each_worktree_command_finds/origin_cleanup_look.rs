@@ -26,27 +26,36 @@
 //! const lines = theOriginCleanupLook({ commonDir, reads, device, now });
 //! ```
 
+use super::origin_cleanup_look_attempts::{
+    AnAttemptForOneRecord,
+    AnswerParts,
+    after_opening_with as attempt_after_opening_with,
+    attempt_records as attempt_the_records,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::origin_cleanup_attempt::{
     CleanupAttempt,
     CleanupOutcome,
-    doctor_advice,
     attempt_the_cleanup,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
-    origin_cleanups_folder,
-    read_the_cleanup_record,
+    doctor_advice,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     RemovalPoolReads,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
+    CleanupListing,
+    list_the_origin_cleanups,
+    origin_cleanups_folder,
+    read_the_cleanup_record,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use std::cell::OnceCell;
-use std::path::Path;
-use super::origin_cleanup_look_pending_origins::AnAttemptForOneRecord;
-pub(crate) use super::origin_cleanup_look_pending_origins::PendingOrigins;
-pub use super::origin_cleanup_look_pending_origins::LookAnswer;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  One look's inputs:
@@ -72,6 +81,152 @@ pub struct OriginCleanupLook<'a> {
     /// When this attempt ran,
     /// as ISO 8601 with offset.
     pub now: &'a str,
+}
+
+/// What:
+///  One look's answer:
+///  the lines to print on standard error,
+///  and what the look did,
+///  so a control asserts the attempt and not only the words.
+/// Why:
+///  A look that printed nothing still has work to report:
+///  a record that finished prints nothing when its snapshot was already gone,
+///  and a control that could only read lines would call that a missing attempt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Answer = { lines: string[]; finished: number; blocked: number; refused: number };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct LookAnswer {
+    /// The lines the command prints on standard error,
+    /// in the order it met them.
+    pub lines: Vec<String>,
+    /// How many records the look finished.
+    pub finished: usize,
+    /// How many attempts recorded a block.
+    pub blocked: usize,
+    /// How many records or entries this reader refused.
+    pub refused: usize,
+}
+
+/// What:
+///  The public answer the look reports from the parts an attempt produced.
+/// Why:
+///  The attempt helpers count and print without depending on the public answer type,
+///  so the public module stays the one file that names the public types.
+fn look_answer_from(parts: AnswerParts) -> LookAnswer {
+    return LookAnswer {
+        lines: parts.lines,
+        finished: parts.finished,
+        blocked: parts.blocked,
+        refused: parts.refused,
+    };
+}
+
+/// What:
+///  The cleanup names found before a worktree command,
+///  or the reason the folder could not be read.
+/// Why:
+///  A removal tries the origin it creates itself.
+///  Never schedule that new record twice.
+///  The names are candidates only.
+///  Each attempt reads and proves the live record after Git runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingOrigins = { commonDir: string; listing: CleanupListing | CleanupRefusal };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct PendingOrigins {
+    /// The repository whose validated records authorize the attempts.
+    pub(super) common_dir: PathBuf,
+    /// What was pending when the command started.
+    pub(super) listing: Result<CleanupListing, CleanupRefusal>,
+}
+
+impl PendingOrigins {
+    /// What:
+    ///  The repository whose origin folder warrants keeping the wrapper alive.
+    /// Why:
+    ///  Returning just the common directory keeps private record contents out of a public action.
+    ///  A missing directory costs one check.
+    ///  Any other error needs a diagnostic from the reader.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const repository = PendingOrigins.repositoryWithRecords(commonDir);
+    /// ```
+    pub(crate) fn repository_with_records(common_dir: &Path) -> Option<PathBuf> {
+        match origin_cleanups_folder(common_dir).symlink_metadata() {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
+            Ok(_) | Err(_) => return Some(common_dir.to_path_buf()),
+        }
+    }
+
+    /// What:
+    ///  Keep work for one command only when its repository has a record or a refusal to report.
+    /// Why:
+    ///  Without a pending entry the wrapper can still become Git directly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pending = PendingOrigins.beforeCommand(commonDir);
+    /// ```
+    pub(crate) fn before_command(common_dir: &Path) -> Option<PendingOrigins> {
+        let listing: Result<CleanupListing, CleanupRefusal> =
+            match list_the_origin_cleanups(common_dir) {
+                Ok(None) => return None,
+                Ok(Some(entries)) => {
+                    if entries.records.is_empty()
+                        && entries.staging.is_empty()
+                        && entries.foreign.is_empty()
+                    {
+                        return None;
+                    }
+                    Ok(entries)
+                }
+                Err(error) => Err(error),
+            };
+        return Some(PendingOrigins {
+            common_dir: common_dir.to_path_buf(),
+            listing,
+        });
+    }
+
+    /// What:
+    ///  Open the device through the compatibility gate at the first valid record.
+    /// Why:
+    ///  A malformed record needs a path and a refusal even on a machine without ZFS.
+    ///  A command with several records needs only one checked device.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report = pending.afterSuccess();
+    /// ```
+    pub(crate) fn after_success(&self) -> LookAnswer {
+        return self.after_opening_with(LiveRemovalReads::open);
+    }
+
+    /// Use the command's real clock and publication code even when a test supplies the gate refusal.
+    pub(super) fn after_opening_with(
+        &self,
+        open: fn() -> Result<LiveRemovalReads, String>,
+    ) -> LookAnswer {
+        let parts: AnswerParts =
+            attempt_after_opening_with(self.common_dir.as_path(), &self.listing, open);
+        return look_answer_from(parts);
+    }
+
+    /// Check only the names this command saw and keep one unreadable entry from hiding its siblings.
+    pub(super) fn attempt_records(
+        &self,
+        attempt: &dyn AnAttemptForOneRecord,
+    ) -> LookAnswer {
+        let parts: AnswerParts =
+            attempt_the_records(self.common_dir.as_path(), &self.listing, attempt);
+        return look_answer_from(parts);
+    }
 }
 
 /// An attempt that uses the pool and clock the caller handed to the look.

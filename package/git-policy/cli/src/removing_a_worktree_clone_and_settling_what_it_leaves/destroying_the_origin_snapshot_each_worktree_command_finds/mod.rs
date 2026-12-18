@@ -6,8 +6,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `origin_cleanup_look_pending_origins.rs`:
-//!   the pending origin names and the attempts over them.
+//! - `origin_cleanup_look_attempts.rs`:
+//!   the attempts one look makes over the pending origin records.
 //!
 //! - `origin_cleanup_look.rs`:
 //!   the look the five worktree commands make.
@@ -18,7 +18,7 @@
 //! folder.publish(record);
 //! const outcome = attemptTheCleanup({ record, reads, device, attemptedAt });
 //! ```
-mod origin_cleanup_look_pending_origins;
+mod origin_cleanup_look_attempts;
 
 pub mod origin_cleanup_look;
 
