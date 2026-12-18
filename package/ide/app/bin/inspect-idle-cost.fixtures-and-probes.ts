@@ -274,7 +274,11 @@ export async function io(pid: string): Promise< ProcessIo > {
 /**
  The ticks per second value.
  */
-export const ticksPerSecond: number = Number((await spawnProcess({ program: 'getconf', args: ['CLK_TCK'], options: { encoding: 'utf8' } }))
+export const ticksPerSecond: number = Number((await spawnProcess({
+  program: 'getconf',
+  args: ['CLK_TCK'],
+  options: { encoding: 'utf8' }
+}))
   .stdout
   .trim());
 /**
@@ -333,7 +337,7 @@ export async function control({
   /**
    The anonymous value.
    */
-  const response = await nextSocketData({ socket: socket });
+  const response = await nextSocketData({ socket });
   socket.end();
   return String(response)
     .trim();

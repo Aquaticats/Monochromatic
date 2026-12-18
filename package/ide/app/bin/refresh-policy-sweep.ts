@@ -45,7 +45,10 @@ export type SafetySweepDeclaration = {
  */
 export function safetySweepDeclaration(policyText: string): SafetySweepDeclaration | undefined {
   // A declaration without a number is not one a build can be measured with, so the search resumes at the next.
-  for (let start = policyText.indexOf(declarationStart); start >= 0; start = policyText.indexOf(declarationStart, start + 1)) {
+  for (let start = policyText.indexOf(declarationStart); start >= 0; start = policyText.indexOf(
+    declarationStart,
+    start + 1
+  )) {
     /**
      The cursor value.
      */

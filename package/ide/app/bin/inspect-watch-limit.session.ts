@@ -150,10 +150,14 @@ async function listed(): Promise<number> {
     /**
      The children value.
      */
-    const children = (await spawnProcess({ program: 'pgrep', args: [
+    const children = (await spawnProcess({
+      program: 'pgrep',
+      args: [
         '--parent',
         String(host.pid)
-      ], options: { encoding: 'utf8' } }))
+      ],
+      options: { encoding: 'utf8' }
+    }))
       .stdout
       .trim()
       .split('\n')
@@ -337,7 +341,9 @@ async function listed(): Promise<number> {
 /**
    Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
    */
-  const raised = (await spawnProcess({ program: 'nsenter', args: [
+  const raised = (await spawnProcess({
+    program: 'nsenter',
+    args: [
       '--target',
       pid,
       '--user',
@@ -345,7 +351,9 @@ async function listed(): Promise<number> {
       'sh',
       '-c',
       'echo 1000 > /proc/sys/user/max_inotify_watches'
-    ], options: { encoding: 'utf8' } }));
+    ],
+    options: { encoding: 'utf8' }
+  }));
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   /**

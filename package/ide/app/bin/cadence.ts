@@ -181,58 +181,58 @@ export function analyzeCadence({
   /**
    The changed value.
    */
-  let changed = 0;
+    let changed = 0;
   /**
    The identical value.
    */
-  let identical = 0;
+    let identical = 0;
   /**
    The run value.
    */
-  let run = 0;
+    let run = 0;
   /**
    The longest identical run value.
    */
-  let longestIdenticalRun = 0;
+    let longestIdenticalRun = 0;
   /**
    The identical runs value.
    */
-  const identicalRuns: IdenticalRun[] = [];
+    const identicalRuns: IdenticalRun[] = [];
   /**
    The first value.
    */
-  const first = Math.max(
-    window.firstSlot + 1,
-    1
-  );
+    const first = Math.max(
+      window.firstSlot + 1,
+      1
+    );
   /**
    The last value.
    */
-  const last = Math.min(
-    window.lastSlot,
-    hashes.length - 1
-  );
-  for (let slot = first; slot <= last; slot++) {
-    if (hashes[slot] === hashes[slot - 1]) {
-      identical++;
-      run++;
-      longestIdenticalRun = Math.max(
-        longestIdenticalRun,
-        run
-      );
-    } else {
-      changed++;
-      if (run > 0) identicalRuns.push({
-        start: slot - run,
-        length: run
-      });
-      run = 0;
+    const last = Math.min(
+      window.lastSlot,
+      hashes.length - 1
+    );
+    for (let slot = first; slot <= last; slot++) {
+      if (hashes[slot] === hashes[slot - 1]) {
+        identical++;
+        run++;
+        longestIdenticalRun = Math.max(
+          longestIdenticalRun,
+          run
+        );
+      } else {
+        changed++;
+        if (run > 0) identicalRuns.push({
+          start: slot - run,
+          length: run
+        });
+        run = 0;
+      }
     }
-  }
-  if (run > 0) identicalRuns.push({
-    start: (last + 1) - run,
-    length: run
-  });
+    if (run > 0) identicalRuns.push({
+      start: (last + 1) - run,
+      length: run
+    });
     return {
       changed,
       identical,

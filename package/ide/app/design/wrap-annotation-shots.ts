@@ -208,21 +208,21 @@ for (const scheme of [
       IDE_INSPECT_ANNOTATIONS: inspection
     };
     await captureSession({
-        application,
-        project,
-        file: 'sample.rs',
-        scheme,
-        size,
-        directory,
-        env,
-        logPath: join(
-          output,
-          `session-${  scheme
+      application,
+      project,
+      file: 'sample.rs',
+      scheme,
+      size,
+      directory,
+      env,
+      logPath: join(
+        output,
+        `session-${  scheme
            }-${
            name
            }.log`
-        ),
-        ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
+      ),
+      ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
       body: async function controlCallback(control) {
         await wait(VALUE_5_000);
         await settleScreenshot({

@@ -146,7 +146,9 @@ export async function bounded({
 }: {
   readonly volumes: readonly string[];
   readonly command: readonly string[]
-}): Promise<ProcessResult<string>> { return (await spawnProcess({ program: 'podman', args: [
+}): Promise<ProcessResult<string>> { return (await spawnProcess({
+  program: 'podman',
+  args: [
     'run',
     '--rm',
     '--network=none',
@@ -165,11 +167,13 @@ export async function bounded({
     'HELIX_RUNTIME=/work/target/debug/runtime',
     'localhost/monochromatic/ide',
     ...command,
-  ], options: {
+  ],
+  options: {
     encoding: 'utf8',
     maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
       * BYTES_PER_KIBIBYTE
-  } })); }
+  }
+})); }
 /**
  The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
  */

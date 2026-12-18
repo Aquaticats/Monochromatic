@@ -122,7 +122,8 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
 /**
  The cargo home value.
  */
-const cargoHomeOption = process.env.usage_cargo;
+const cargoHomeOption = process.env
+  .usage_cargo;
 /**
  The cargo home value.
  */
@@ -308,7 +309,9 @@ async function build(label: string): Promise< string > {
   /**
    The result value.
    */
-  const result = (await spawnProcess({ program: 'podman', args: [
+  const result = (await spawnProcess({
+    program: 'podman',
+    args: [
       'run',
       '--rm',
       '--network=none',
@@ -331,11 +334,13 @@ async function build(label: string): Promise< string > {
       'build',
       '--offline',
       ...(profile === 'release' ? ['--release'] : []),
-    ], options: {
+    ],
+    options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    } }));
+    }
+  }));
   (await writeFile(
     join(
       artifact,

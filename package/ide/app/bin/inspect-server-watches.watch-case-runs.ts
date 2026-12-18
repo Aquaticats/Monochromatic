@@ -47,7 +47,15 @@ import {
 
  @internal
  */
-function outcome({ label, events, steps }: { readonly label: string; readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStepWithAction[] }): ServerEvent['result'] {
+function outcome({
+  label,
+  events,
+  steps
+}: {
+  readonly label: string;
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStepWithAction[]
+}): ServerEvent['result'] {
   return stepOutcome({
     events,
     steps,
@@ -307,7 +315,10 @@ for (const item of cases) {
    */
   const events = stdout.split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): ServerEvent { return parseJsonAs({ text: line, guard: assertServerEvent }); });
+    .map(function mapLine(line): ServerEvent { return parseJsonAs({
+      text: line,
+      guard: assertServerEvent
+    }); });
   /**
    The ready value.
    */
@@ -367,9 +378,21 @@ for (const item of cases) {
     processes,
     watched_kinds: kinds,
     first_watch_seconds: firstWatchSeconds,
-    folders: outcome({ label: 'folders', events, steps }),
-    baseline: outcome({ label: 'baseline', events, steps }),
-    updated: outcome({ label: 'updated', events, steps }),
+    folders: outcome({
+      label: 'folders',
+      events,
+      steps
+    }),
+    baseline: outcome({
+      label: 'baseline',
+      events,
+      steps
+    }),
+    updated: outcome({
+      label: 'updated',
+      events,
+      steps
+    }),
     updated_after_ms: updatedAfter
   };
   summary.cases

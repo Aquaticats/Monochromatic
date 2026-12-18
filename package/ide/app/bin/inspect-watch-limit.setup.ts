@@ -128,7 +128,8 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
 /**
  The cargo home value.
  */
-const cargoHomeOption = process.env.usage_cargo;
+const cargoHomeOption = process.env
+  .usage_cargo;
 /**
  The cargo home value.
  */
@@ -200,7 +201,11 @@ for (const tool of [
   'nsenter',
   'strace'
 ]) {
-  if ((await spawnProcess({ program: tool, args: ['--version'], options: { stdio: 'ignore' } }))
+  if ((await spawnProcess({
+    program: tool,
+    args: ['--version'],
+    options: { stdio: 'ignore' }
+  }))
     .status
     !== 0) throw new Error(`This control needs ${  tool}`);
 }
@@ -257,7 +262,9 @@ console.log(`WATCH_LIMIT_ARTIFACT=${  artifact}`);
 /**
  The built value.
  */
-const built = (await spawnProcess({ program: 'podman', args: [
+const built = (await spawnProcess({
+  program: 'podman',
+  args: [
     'run',
     '--rm',
     '--network=none',
@@ -281,11 +288,13 @@ const built = (await spawnProcess({ program: 'podman', args: [
     '--offline',
     '--bin',
     'monochromatic-ide',
-  ], options: {
+  ],
+  options: {
     encoding: 'utf8',
     maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
       * BYTES_PER_KIBIBYTE
-  } }));
+  }
+}));
 (await writeFile(
   join(
     artifact,

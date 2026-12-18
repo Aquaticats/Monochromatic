@@ -174,7 +174,10 @@ export async function session<Value>({
         };
         await (host.exitCode === null
           ? endSession({
-            ask: askQuit.bind(undefined, socketPath),
+            ask: askQuit.bind(
+              undefined,
+              socketPath
+            ),
             exited,
             kill: function killSignal(signal) { host.kill(signal); },
             leftovers
@@ -205,10 +208,14 @@ export async function session<Value>({
        The compositor also starts helpers, and a child that has not replaced itself yet still carries the
        compositor's own command line, so only a child whose program is exactly the IDE binary counts.
        */
-      const candidates = (await spawnProcess({ program: 'pgrep', args: [
+      const candidates = (await spawnProcess({
+        program: 'pgrep',
+        args: [
           '--parent',
           String(host.pid)
-        ], options: { encoding: 'utf8' } }))
+        ],
+        options: { encoding: 'utf8' }
+      }))
         .stdout
         .trim()
         .split('\n')

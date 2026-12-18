@@ -245,7 +245,9 @@ for (let run = 1; run <= runs; run++) {
     /**
      The result value.
      */
-    const result = (await spawnProcess({ program: 'podman', args: [
+    const result = (await spawnProcess({
+      program: 'podman',
+      args: [
         'run',
         '--rm',
         '--network=none',
@@ -278,11 +280,13 @@ for (let run = 1; run <= runs; run++) {
         '--no-capture',
         '--filter-expr',
         'test(watch_scope)',
-      ], options: {
+      ],
+      options: {
         encoding: 'utf8',
         maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
           * BYTES_PER_KIBIBYTE
-      } }));
+      }
+    }));
     /**
      The output value.
      */
@@ -325,7 +329,10 @@ for (let run = 1; run <= runs; run++) {
     /**
      The measured value.
      */
-    const measured = parseJsonAs({ text: line, guard: assertWatchScopeMeasurement });
+    const measured = parseJsonAs({
+      text: line,
+      guard: assertWatchScopeMeasurement
+    });
     /**
      The stale value.
      */

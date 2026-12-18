@@ -140,11 +140,17 @@ export async function finishCompositor(input: {
     host.kill('SIGTERM');
   }
     // The compositor gets time to stop its private bus; a forced kill leaves that bus behind.
-  if (await endedWithin({ exited: exited, ms: VALUE_30_000 })) {
+  if (await endedWithin({
+    exited,
+    ms: VALUE_30_000
+  })) {
     variant.exit = await exited;
   } else {
     host.kill('SIGTERM');
-    if (await endedWithin({ exited: exited, ms: VALUE_10_000 })) variant.exit = await exited;
+    if (await endedWithin({
+      exited,
+      ms: VALUE_10_000
+    })) variant.exit = await exited;
     else {
       host.kill('SIGKILL');
       variant.exit = { killed: true };
@@ -157,15 +163,22 @@ export async function finishCompositor(input: {
   await unread.close();
   await compositorLog.close();
     // Processes the compositor started for this session (its private bus) must be gone with it.
-  variant.leftovers = (await spawnProcess({ program: 'pgrep', args: [
+  variant.leftovers = (await spawnProcess({
+    program: 'pgrep',
+    args: [
       '--full',
       `monochromatic-nested-wayland-session-${  host.pid  }-`
-    ], options: { encoding: 'utf8' } }))
+    ],
+    options: { encoding: 'utf8' }
+  }))
     .stdout
     .trim()
     .split('\n')
     .filter(Boolean);
-  for (const pid of variant.leftovers) (await spawnProcess({ program: 'kill', args: [pid] }));
+  for (const pid of variant.leftovers) (await spawnProcess({
+    program: 'kill',
+    args: [pid]
+  }));
     /**
      The text value.
      */

@@ -168,12 +168,12 @@ export async function spawnProcess({
    @param stream - The stream argument.
    */
   function collect({
-  chunks,
-  stream
-}: {
-  readonly chunks: Buffer[];
-  readonly stream: NodeJS.ReadableStream | null
-}): void {
+    chunks,
+    stream
+  }: {
+    readonly chunks: Buffer[];
+    readonly stream: NodeJS.ReadableStream | null
+  }): void {
     if (stream === null) return;
     stream.on(
       'data',
@@ -192,8 +192,14 @@ export async function spawnProcess({
       }
     );
   }
-  collect({ chunks: stdoutChunks, stream: child.stdout });
-  collect({ chunks: stderrChunks, stream: child.stderr });
+  collect({
+    chunks: stdoutChunks,
+    stream: child.stdout
+  });
+  collect({
+    chunks: stderrChunks,
+    stream: child.stderr
+  });
   if (child.stdin !== null) {
     if (input === undefined) child.stdin
       .end();
@@ -376,7 +382,11 @@ export async function execFileProcess({
   /**
    The result value.
    */
-  const result = await spawnProcess({ program: program, args: args, options: options });
+  const result = await spawnProcess({
+    program,
+    args,
+    options
+  });
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
     /**

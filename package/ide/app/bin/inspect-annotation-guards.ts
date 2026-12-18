@@ -65,7 +65,8 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
-const cargoHomeOption = process.env.usage_cargo;
+const cargoHomeOption = process.env
+  .usage_cargo;
 /**
  The cargo home value.
  */
@@ -249,7 +250,9 @@ async function run({
   /**
    The result value.
    */
-  const result = (await spawnProcess({ program: 'podman', args: [
+  const result = (await spawnProcess({
+    program: 'podman',
+    args: [
       'run',
       '--rm',
       '--network=none',
@@ -272,11 +275,13 @@ async function run({
       'HELIX_RUNTIME=/work/target/debug/runtime',
       'localhost/monochromatic/ide',
       ...command,
-    ], options: {
+    ],
+    options: {
       encoding: 'utf8',
       maxBuffer: 16 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    } }));
+    }
+  }));
   /**
    The output value.
    */

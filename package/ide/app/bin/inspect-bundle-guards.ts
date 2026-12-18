@@ -149,7 +149,10 @@ async function inspect({
   /**
    The run value.
    */
-  const run = (await spawnProcess({ program: process.execPath, args: ['bin/inspect-bundle.ts'], options: {
+  const run = (await spawnProcess({
+    program: process.execPath,
+    args: ['bin/inspect-bundle.ts'],
+    options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE,
@@ -159,7 +162,8 @@ async function inspect({
         usage_runtime: runtime,
         usage_only: checks.join(',')
       }
-    } }));
+    }
+  }));
   /**
    The output value.
    */
@@ -177,7 +181,10 @@ async function inspect({
    */
   const records = output.split('\n')
     .filter(function filterLine(line) { return line.startsWith('{"name":'); })
-    .map(function mapLine(line): CheckRecord { return parseJsonAs({ text: line, guard: assertCheckRecord }); });
+    .map(function mapLine(line): CheckRecord { return parseJsonAs({
+      text: line,
+      guard: assertCheckRecord
+    }); });
   if (records.length !== checks.length) throw new Error(`Expected ${  checks.length
      } check records for ${
      name

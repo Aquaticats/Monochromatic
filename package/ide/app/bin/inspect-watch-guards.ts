@@ -88,7 +88,8 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
-const cargoHomeOption = process.env.usage_cargo;
+const cargoHomeOption = process.env
+  .usage_cargo;
 /**
  The cargo home value.
  */
@@ -249,7 +250,9 @@ async function run({
    @returns The start result.
    */
   async function start(): Promise<ProcessResult<string>> {
-    return (await spawnProcess({ program: 'podman', args: [
+    return (await spawnProcess({
+      program: 'podman',
+      args: [
         'run',
         '--rm',
         '--network=none',
@@ -272,11 +275,13 @@ async function run({
         'HELIX_RUNTIME=/work/target/debug/runtime',
         'localhost/monochromatic/ide',
         ...command,
-      ], options: {
+      ],
+      options: {
         encoding: 'utf8',
         maxBuffer: 16 * BYTES_PER_KIBIBYTE
           * BYTES_PER_KIBIBYTE
-      } }));
+      }
+    }));
   }
   /**
    The result value.
@@ -288,16 +293,16 @@ async function run({
     let current = (await start());
   // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
   // that is not a test outcome, so the identical command is started again.
-  for (let attempt = 1; (attempt <= VALUE_3) && (current.status === VALUE_125)
-    && (current.stderr ?? '').includes('database is locked'); attempt++) {
-    console.log(`podman storage was locked; starting ${  item.name
+    for (let attempt = 1; (attempt <= VALUE_3) && (current.status === VALUE_125)
+      && (current.stderr ?? '').includes('database is locked'); attempt++) {
+      console.log(`podman storage was locked; starting ${  item.name
        } ${
        phase
        } again (${
        attempt
        })`);
-    current = (await start());
-  }
+      current = (await start());
+    }
     return current;
   })();
   /**

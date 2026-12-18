@@ -203,15 +203,22 @@ async function answerOf(program: string): Promise<{
   /**
    The run value.
    */
-  const run = (await spawnProcess({ program: program, args: [
+  const run = (await spawnProcess({
+    program,
+    args: [
       'bin',
       '--json'
-    ], options: {
+    ],
+    options: {
       encoding: 'utf8',
       cwd: repoRoot
-    } }));
+    }
+  }));
   if (run.status !== 0) throw new Error(`the bin lookup failed: ${  run.stderr || run.stdout}`);
-  return parseJsonAs({ text: run.stdout, guard: assertBinAnswer });
+  return parseJsonAs({
+    text: run.stdout,
+    guard: assertBinAnswer
+  });
 }
 /**
  The provisioned value.
@@ -241,10 +248,14 @@ export const sessionPath: string = await (async function valueCallback(): Promis
   /**
    The shown value.
    */
-  const shown = (await spawnProcess({ program: 'systemctl', args: [
+  const shown = (await spawnProcess({
+    program: 'systemctl',
+    args: [
       '--user',
       'show-environment'
-    ], options: { encoding: 'utf8' } }));
+    ],
+    options: { encoding: 'utf8' }
+  }));
   /**
    The line value.
    */

@@ -90,9 +90,9 @@ void test(
   async () => {
     let asked = 0;
     await waitForCompositor({ control: async () => {
-        asked += 1;
-        return asked < 2 ? 'busy' : 'ok';
-      }, deadline: Date.now() + READY_DEADLINE_MS });
+      asked += 1;
+      return asked < 2 ? 'busy' : 'ok';
+    }, deadline: Date.now() + READY_DEADLINE_MS });
     assert.equal(asked, 2, 'a compositor that is not up yet is asked again');
   }
 );

@@ -33,6 +33,9 @@ const CREDENTIAL_WORDS = [
  */
 export function isCredentialEnvironmentName(name: string): boolean {
   return CREDENTIAL_WORDS.some(function someWord(word) {
-    return holdsIgnoringAsciiCase({ text: name, phrase: word });
+    return holdsIgnoringAsciiCase({
+      text: name,
+      phrase: word
+    });
   });
 }

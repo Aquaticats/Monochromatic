@@ -58,7 +58,7 @@ export async function control({
   /**
    The anonymous value.
    */
-  const response = await nextSocketData({ socket: socket });
+  const response = await nextSocketData({ socket });
   socket.end();
   return String(response)
     .trim();

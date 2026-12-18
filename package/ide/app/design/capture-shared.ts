@@ -141,31 +141,33 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     /**
      The connection value.
      */
-      const connection = createConnection(socket);
+    const connection = createConnection(socket);
     /**
      The reply value.
      */
-      const reply = { text: '' };
-      connection.on(
-        'error',
-        reject
-      );
-      connection.on(
-        'close',
-        function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
-      );
-      connection.on(
-        'data',
-        function chunkCallback(chunk) {
-          reply.text += chunk.toString();
-          if (reply.text.includes('\n')) {
-            connection.end();
-            _resolve(reply.text.trim());
-          }
+    const reply = { text: '' };
+    connection.on(
+      'error',
+      reject
+    );
+    connection.on(
+      'close',
+      function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
+    );
+    connection.on(
+      'data',
+      function chunkCallback(chunk) {
+        reply.text += chunk.toString();
+        if (reply.text
+          .includes('\n')) {
+          connection.end();
+          _resolve(reply.text
+            .trim());
         }
-      );
-      connection.write(`${line  }\n`);
-      return promise;
+      }
+    );
+    connection.write(`${line  }\n`);
+    return promise;
   };
 }
 
@@ -251,7 +253,9 @@ export async function settleScreenshot({
      The bytes value.
      */
     const bytes = (await readFile(path));
-    if ((previous.bytes?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
+    if ((previous.bytes
+      ?.equals(bytes)
+      === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
       && (!(await flat(bytes)))) return;
     previous.bytes = bytes;
     await wait(intervalMs);
@@ -480,7 +484,10 @@ export async function captureSession(
     // what a signal-ended compositor leaves behind is swept before the script returns.
         await (child.exitCode === null
           ? endSession({
-            ask: askControl.bind(undefined, control),
+            ask: askControl.bind(
+              undefined,
+              control
+            ),
             exited,
             kill: function killSignal(signal) { child.kill(signal); },
             patienceMs: QUIT_PATIENCE_MS,
@@ -496,7 +503,7 @@ export async function captureSession(
       }
     };
 
-    await waitForCompositor({ control: control });
+    await waitForCompositor({ control });
     await body(control);
   
   }

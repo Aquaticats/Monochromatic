@@ -72,7 +72,10 @@ import {
 
   // One build of the test binary and the scripted language server, with the normal build bound (the only run that may
   // use more than 2 CPUs), so the copies below only run it.
-  (await startContainer({ container: buildName, bound: limits.limitArguments }));
+  (await startContainer({
+    container: buildName,
+    bound: limits.limitArguments
+  }));
   for (const build of [
     [
       'cargo',
@@ -92,10 +95,14 @@ import {
     /**
      The status value.
      */
-    const status = await execute({ container: buildName, command: build, logFile: join(
+    const status = await execute({
+      container: buildName,
+      command: build,
+      logFile: join(
         logs,
         'build.log'
-      ) });
+      )
+    });
     if (status !== 0) {
       process.stderr
         .write((await readFile(join(
@@ -112,7 +119,10 @@ import {
     '0',
     buildName
   ] }));
-  (await startContainer({ container: name, bound: runBound }));
+  (await startContainer({
+    container: name,
+    bound: runBound
+  }));
   console.error('Run bound: 2 CPUs, 2g memory, 2048 processes; tests contend with each other, nothing else loads the host');
   /**
    The began value.
@@ -134,7 +144,9 @@ import {
     function _Callback(
       _,
       copy
-    ) { return execute({ container: name, command: [
+    ) { return execute({
+      container: name,
+      command: [
         'cargo',
         'nextest',
         'run',
@@ -155,10 +167,12 @@ import {
         'none',
         '--failure-output',
         'immediate',
-      ], logFile: join(
+      ],
+      logFile: join(
         logs,
         `copy-${copy}.log`
-      ) }); }
+      )
+    }); }
   );
   await Promise.all(runs);
   clearInterval(sampler);

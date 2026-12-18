@@ -74,10 +74,13 @@ export async function prepareSession({
     live,
     'stdout.fifo'
   );
-  if ((await spawnProcess({ program: 'mkfifo', args: [
+  if ((await spawnProcess({
+    program: 'mkfifo',
+    args: [
       '--mode=600',
       fifo
-    ] }))
+    ]
+  }))
     .status
     !== 0) throw new Error(`mkfifo failed for ${  fifo}`);
 /**

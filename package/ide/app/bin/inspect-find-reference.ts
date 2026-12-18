@@ -25,7 +25,13 @@ import { cases } from './inspect-find-reference.cases.data.ts';
 
  @internal
  */
-function rowNamed({ name, result }: { readonly name: string; readonly result: FindOutput }): FindRow {
+function rowNamed({
+  name,
+  result
+}: {
+  readonly name: string;
+  readonly result: FindOutput
+}): FindRow {
   /**
    The matching row.
    */
@@ -197,15 +203,19 @@ async function call(args: readonly string[]): Promise<unknown> {
   /**
    The output value.
    */
-  const output = (await execFileProcess({ program: 'agent-browser', args: [
+  const output = (await execFileProcess({
+    program: 'agent-browser',
+    args: [
       ...options,
       ...args
-    ], options: {
+    ],
+    options: {
       env: environment,
       encoding: 'utf8',
       maxBuffer: VALUE_4 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    } }));
+    }
+  }));
   /**
    The result value.
    */
@@ -274,12 +284,18 @@ async function call(args: readonly string[]): Promise<unknown> {
   const result = findOutputFrom(output);
   
   assert.equal(
-    rowNamed({ name: 'positive-literal', result })
+    rowNamed({
+      name: 'positive-literal',
+      result
+    })
       .found,
     true
   );
   assert.equal(
-    rowNamed({ name: 'negative-literal', result })
+    rowNamed({
+      name: 'negative-literal',
+      result
+    })
       .found,
     false
   );

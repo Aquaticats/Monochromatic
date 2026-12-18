@@ -85,10 +85,14 @@ export const probeScript: string = resolve('bin/language-confinement-probe.cjs')
  the compiler the store holds instead of naming a layout or a catalog version that goes stale.
  */
 const store = join(
-  (await execFileProcess({ program: 'pnpm', args: [
+  (await execFileProcess({
+    program: 'pnpm',
+    args: [
       'store',
       'path'
-    ], options: { encoding: 'utf8' } }))
+    ],
+    options: { encoding: 'utf8' }
+  }))
     .trim(),
   'links'
 );

@@ -221,9 +221,15 @@ export function summarize(logs: readonly string[]): Tally {
   /**
    The failures value.
    */
-  const failures = [...counts.values()].reduce(function addFailures(total, counted) {
-    return total + counted.fail;
-  }, 0) + (noResults ? 1 : 0);
+  const failures = [...counts.values()].reduce(
+    function addFailures(
+      total,
+      counted
+    ) {
+      return total + counted.fail;
+    },
+    0
+  ) + (noResults ? 1 : 0);
   return {
     failures,
     report: blocks.join('\n\n')

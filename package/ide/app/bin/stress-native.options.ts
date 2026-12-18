@@ -134,12 +134,12 @@ function parse(argv: readonly string[]): Options {
    @returns The whole result.
    */
   function whole({
-  name,
-  fallback
-}: {
-  readonly name: string;
-  readonly fallback: number
-}): number {
+    name,
+    fallback
+  }: {
+    readonly name: string;
+    readonly fallback: number
+  }): number {
     /**
      The text value.
      */
@@ -163,20 +163,35 @@ function parse(argv: readonly string[]): Options {
     filter,
     count: Math.max(
       1,
-      whole({ name: 'count', fallback: VALUE_20 })
+      whole({
+        name: 'count',
+        fallback: VALUE_20
+      })
     ),
     copies: Math.max(
       1,
-      whole({ name: 'copies', fallback: VALUE_4 })
+      whole({
+        name: 'copies',
+        fallback: VALUE_4
+      })
     ),
-    retries: whole({ name: 'retries', fallback: 0 }),
+    retries: whole({
+      name: 'retries',
+      fallback: 0
+    }),
     threads: Math.max(
       1,
-      whole({ name: 'threads', fallback: 2 })
+      whole({
+        name: 'threads',
+        fallback: 2
+      })
     ),
     deadlineMinutes: Math.max(
       1,
-      whole({ name: 'deadline-minutes', fallback: VALUE_60 })
+      whole({
+        name: 'deadline-minutes',
+        fallback: VALUE_60
+      })
     ),
   };
 }

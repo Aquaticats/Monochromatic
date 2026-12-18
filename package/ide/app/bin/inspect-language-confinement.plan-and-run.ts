@@ -119,7 +119,10 @@ export async function run({
   /**
    The result value.
    */
-  const result = (await spawnProcess({ program: command, args: args, options: {
+  const result = (await spawnProcess({
+    program: command,
+    args,
+    options: {
       encoding: 'utf8',
       env: {
         ...environment,
@@ -127,7 +130,8 @@ export async function run({
       },
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    } }));
+    }
+  }));
   (await writeFile(
     join(
       results,
@@ -148,7 +152,10 @@ export async function run({
    */
   const events = (result.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): ConfinementEvent { return parseJsonAs({ text: line, guard: assertConfinementEvent }); });
+    .map(function mapLine(line): ConfinementEvent { return parseJsonAs({
+      text: line,
+      guard: assertConfinementEvent
+    }); });
   /**
    The steps value.
    */

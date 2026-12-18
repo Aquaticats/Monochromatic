@@ -73,7 +73,10 @@ checks['crate-licenses'] = async function valueCallback(): Promise<Record<string
   /**
    The list value.
    */
-  const list = parseJsonAs({ text: crateLicensesText, guard: assertCrateLicenses });
+  const list = parseJsonAs({
+    text: crateLicensesText,
+    guard: assertCrateLicenses
+  });
   demand({
     condition: Array.isArray(list.licenses) && (list.licenses
       .length
@@ -83,13 +86,17 @@ checks['crate-licenses'] = async function valueCallback(): Promise<Record<string
   /**
    The listing value.
    */
-  const listing = (await spawnProcess({ program: executable, args: ['--licenses'], options: {
+  const listing = (await spawnProcess({
+    program: executable,
+    args: ['--licenses'],
+    options: {
       env: {},
       cwd: artifact,
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE,
       timeout: 60_000
-    } }));
+    }
+  }));
   demand({
     condition: !listing.error,
     message: `could not run ${

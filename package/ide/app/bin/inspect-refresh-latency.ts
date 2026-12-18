@@ -85,7 +85,8 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
 /**
  The cargo home value.
  */
-const cargoHomeOption = process.env.usage_cargo;
+const cargoHomeOption = process.env
+  .usage_cargo;
 /**
  The cargo home value.
  */
@@ -246,7 +247,9 @@ for (let run = 1; run <= runs; run++) {
   /**
    The result value.
    */
-  const result = (await spawnProcess({ program: 'podman', args: [
+  const result = (await spawnProcess({
+    program: 'podman',
+    args: [
       'run',
       '--rm',
       '--network=none',
@@ -279,11 +282,13 @@ for (let run = 1; run <= runs; run++) {
       '--no-capture',
       '--filter-expr',
       `test(${  filter  })`,
-    ], options: {
+    ],
+    options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    } }));
+    }
+  }));
   /**
    The output value.
    */

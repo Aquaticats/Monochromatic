@@ -87,7 +87,10 @@ export const runtime: string | undefined = (await Promise.all([
  The private font cache is built once before the first session; otherwise the first window waits for it
  (38 s once at a load average of 90) and the two variants would start under different conditions.
  */
-const fontWarmup = (await spawnProcess({ program: 'fc-list', args: [], options: {
+const fontWarmup = (await spawnProcess({
+  program: 'fc-list',
+  args: [],
+  options: {
     env: {
       ...process.env,
       FONTCONFIG_FILE: fontConfig,
@@ -102,7 +105,8 @@ const fontWarmup = (await spawnProcess({ program: 'fc-list', args: [], options: 
       'pipe'
     ],
     encoding: 'utf8'
-  } }));
+  }
+}));
 if (fontWarmup.status !== 0) throw new Error(`fc-list failed while building the private font cache: ${  fontWarmup.stderr}`);
 /**
  One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
@@ -148,7 +152,10 @@ export async function control({
     /**
      The anonymous value.
      */
-    const response = await nextSocketData({ socket: socket, bound: bound });
+    const response = await nextSocketData({
+      socket,
+      bound
+    });
     return String(response)
       .trim();
   

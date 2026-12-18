@@ -110,7 +110,9 @@ async function run({
   /**
    The result value.
    */
-  const result = (await spawnProcess({ program: 'podman', args: [
+  const result = (await spawnProcess({
+    program: 'podman',
+    args: [
       'run',
       '--rm',
       '--network=none',
@@ -132,11 +134,13 @@ async function run({
       'HELIX_RUNTIME=/work/target/debug/runtime',
       'localhost/monochromatic/ide',
       ...command,
-    ], options: {
+    ],
+    options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    } }));
+    }
+  }));
   if (result.error) throw result.error;
   return {
     status: result.status,

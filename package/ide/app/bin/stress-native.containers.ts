@@ -120,7 +120,10 @@ export async function podman({
 }: {
   readonly args: readonly string[];
   readonly inherit?: boolean
-}): Promise<ProcessResult<string>> { return (await spawnProcess({ program: 'podman', args: args, options: {
+}): Promise<ProcessResult<string>> { return (await spawnProcess({
+  program: 'podman',
+  args,
+  options: {
     encoding: 'utf8',
     stdio: inherit ? 'inherit' : [
       'ignore',
@@ -129,7 +132,8 @@ export async function podman({
     ],
     maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
       * BYTES_PER_KIBIBYTE
-  } })); }
+  }
+})); }
 
 /**
  Remove both containers; safe to call twice.

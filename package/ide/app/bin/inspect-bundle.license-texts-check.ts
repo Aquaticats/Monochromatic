@@ -241,13 +241,17 @@ export async function licenseTextsCheck(): Promise<Record<string, unknown>> {
     /**
      The listing value.
      */
-  const listing = (await spawnProcess({ program: executable, args: ['--licenses'], options: {
+  const listing = (await spawnProcess({
+    program: executable,
+    args: ['--licenses'],
+    options: {
       env: {},
       cwd: artifact,
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE,
       timeout: 60_000
-    } }));
+    }
+  }));
   demand({
     condition: !listing.error,
     message: `could not run ${

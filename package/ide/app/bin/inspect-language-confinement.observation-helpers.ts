@@ -220,9 +220,16 @@ export function stateOf({
   /**
    The hash value.
    */
-  const hash = Buffer.from(project).reduce(function foldHash(current, byte) {
-    return ((current ^ BigInt(byte)) * BIGINT_DEFAULT_MASK) & BIGINT_ALL_BITS;
-  }, HEX_CB_F2_9C_E4_84_22_23_25N);
+  const hash = Buffer.from(project)
+    .reduce(
+    function foldHash(
+      current,
+      byte
+    ) {
+      return ((current ^ BigInt(byte)) * BIGINT_DEFAULT_MASK) & BIGINT_ALL_BITS;
+    },
+    HEX_CB_F2_9C_E4_84_22_23_25N
+    );
   /**
    The name value.
    */
@@ -322,7 +329,10 @@ export async function probeDocuments(directory: string): Promise< ProbeDocument[
         ),
         'utf8'
       ));
-      return parseJsonAs({ text: text, guard: assertProbeDocument });
+      return parseJsonAs({
+        text,
+        guard: assertProbeDocument
+      });
     }));
 }
 /**

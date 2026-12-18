@@ -178,67 +178,67 @@ export async function sampledColors(png: Buffer): Promise<number> {
   /**
    The image width in pixels.
    */
-  let width = 0;
+    let width = 0;
   /**
    The image height in rows.
    */
-  let height = 0;
+    let height = 0;
   /**
    The PNG header bit depth.
    */
-  let bitDepth = 0;
+    let bitDepth = 0;
   /**
    The PNG header color type.
    */
-  let colorType = 0;
+    let colorType = 0;
   /**
    The compressed image data chunks.
    */
-  const compressed: Buffer[] = [];
-  for (let offset = pngSignature.length; (offset + CHUNK_HEADER_BYTES) <= png.length;) {
+    const compressed: Buffer[] = [];
+    for (let offset = pngSignature.length; (offset + CHUNK_HEADER_BYTES) <= png.length;) {
     /**
      The length of the current chunk data.
      */
-    const length = png.readUInt32BE(offset);
+      const length = png.readUInt32BE(offset);
     /**
      The current chunk type.
      */
-    const type = png.toString(
-      'latin1',
-      offset + CHUNK_TYPE_OFFSET_BYTES,
-      offset + CHUNK_HEADER_BYTES
-    );
+      const type = png.toString(
+        'latin1',
+        offset + CHUNK_TYPE_OFFSET_BYTES,
+        offset + CHUNK_HEADER_BYTES
+      );
     /**
      The start of the current chunk data.
      */
-    const dataStart = offset + CHUNK_HEADER_BYTES;
+      const dataStart = offset + CHUNK_HEADER_BYTES;
     /**
      The end of the current chunk and its CRC.
      */
-    const chunkEnd = dataStart + length
-      + CHUNK_CRC_BYTES;
-    if (chunkEnd > png.length) throw new Error('a PNG chunk extends past the end of the screenshot');
-    if (type === 'IHDR') {
-      if (length < ihdrLength) throw new Error('the PNG IHDR chunk is too short');
+      const chunkEnd = dataStart + length
+        + CHUNK_CRC_BYTES;
+      if (chunkEnd > png.length) throw new Error('a PNG chunk extends past the end of the screenshot');
+      if (type === 'IHDR') {
+        if (length < ihdrLength) throw new Error('the PNG IHDR chunk is too short');
       /**
        The IHDR header bytes.
        */
-      const header = png.subarray(
-        dataStart,
-        dataStart + length
-      );
-      width = header.readUInt32BE(0);
-      height = header.readUInt32BE(IHDR_HEIGHT_OFFSET_BYTES);
-      bitDepth = header[IHDR_BIT_DEPTH_OFFSET_BYTES] ?? 0;
-      colorType = header[IHDR_COLOR_TYPE_OFFSET_BYTES] ?? 0;
-    } else if (type === 'IDAT') {
-      compressed.push(png.subarray(
-        dataStart,
-        dataStart + length
-      ));
+        const header = png.subarray(
+          dataStart,
+          dataStart + length
+        );
+        width = header.readUInt32BE(0);
+        height = header.readUInt32BE(IHDR_HEIGHT_OFFSET_BYTES);
+        bitDepth = header[IHDR_BIT_DEPTH_OFFSET_BYTES] ?? 0;
+        colorType = header[IHDR_COLOR_TYPE_OFFSET_BYTES] ?? 0;
+      } else if (type === 'IDAT') {
+        compressed.push(png.subarray(
+          dataStart,
+          dataStart + length
+        ));
+      }
+      offset = chunkEnd;
     }
-    offset = chunkEnd;
-  }
     return {
       width,
       height,
@@ -317,7 +317,11 @@ export async function sampledColors(png: Buffer): Promise<number> {
       if (filter === 1) predicted = left;
       else if (filter === 2) predicted = up;
       else if (filter === FILTER_AVERAGE) predicted = (left + up) >> AVERAGE_SHIFT;
-      else if (filter === FILTER_PAETH) predicted = paethPredictor({ left: left, up: up, upLeft: upLeft });
+      else if (filter === FILTER_PAETH) predicted = paethPredictor({
+        left,
+        up,
+        upLeft
+      });
       pixels[rowStart + index] = (value + predicted) & 0xFF;
     }
   }

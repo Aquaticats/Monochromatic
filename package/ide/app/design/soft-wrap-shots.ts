@@ -87,20 +87,20 @@ for (const scheme of [
    */
   const env = sessionEnvironment({ directory });
   await captureSession({
-      application,
-      project,
-      file: 'sample.rs',
-      scheme,
-      size: '1100x660',
-      directory,
-      env,
-      logPath: join(
-        output,
-        `session-${  scheme
+    application,
+    project,
+    file: 'sample.rs',
+    scheme,
+    size: '1100x660',
+    directory,
+    env,
+    logPath: join(
+      output,
+      `session-${  scheme
          }.log`
-      ),
-      ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-      body: async function controlCallback(control) {
+    ),
+    ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
+    body: async function controlCallback(control) {
       await wait(VALUE_4_000);
       await settleScreenshot({
         control,
@@ -136,7 +136,7 @@ for (const scheme of [
         )
       });
     }
-    });
+  });
 }
 console.log('done');
 /* oxlint-enable eslint/no-await-in-loop */

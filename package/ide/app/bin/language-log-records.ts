@@ -219,27 +219,27 @@ export function levelOf(line: string): string | undefined {
   /**
    The index value.
    */
-  let index = 0;
+    let index = 0;
   /**
    The field start value.
    */
-  const fieldStart = index;
-  while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
+    const fieldStart = index;
+    while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
   // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
-  if ((index === fieldStart) || (index === line.length)) return undefined;
-  while ((index < line.length) && isPatternWhitespace(line.codePointAt(index) ?? Number.NaN)) index += 1;
-  for (const level of LEVELS) {
-    if (!line.startsWith(
-      level,
-      index
-    )) continue;
+    if ((index === fieldStart) || (index === line.length)) return undefined;
+    while ((index < line.length) && isPatternWhitespace(line.codePointAt(index) ?? Number.NaN)) index += 1;
+    for (const level of LEVELS) {
+      if (!line.startsWith(
+        level,
+        index
+      )) continue;
     /**
      The after value.
      */
-    const after = index + level.length;
-    if ((after < line.length) && isPatternWhitespace(line.codePointAt(after) ?? Number.NaN)) return level;
-  }
-  return undefined;
+      const after = index + level.length;
+      if ((after < line.length) && isPatternWhitespace(line.codePointAt(after) ?? Number.NaN)) return level;
+    }
+    return undefined;
   })();
 }
 /**
@@ -270,7 +270,10 @@ const BARE_SHUTDOWN_PHRASES = [
  */
 export function isBareShutdownError(text: string): boolean {
   return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) {
-    return holdsIgnoringAsciiCase({ text: text, phrase: phrase });
+    return holdsIgnoringAsciiCase({
+      text,
+      phrase
+    });
   });
 }
 
@@ -367,7 +370,10 @@ function someHelixTransportTail({
  @internal
  */
 export function isServerStandardErrorLine(line: string): boolean {
-  return someHelixTransportTail({ line: line, answers: serverStandardErrorTail });
+  return someHelixTransportTail({
+    line,
+    answers: serverStandardErrorTail
+  });
 }
 
 /**
@@ -412,7 +418,10 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  @internal
  */
 export function isServerStandardErrorEnd(line: string): boolean {
-  return someHelixTransportTail({ line: line, answers: standardErrorEndTail });
+  return someHelixTransportTail({
+    line,
+    answers: standardErrorEndTail
+  });
 }
 
 /**
@@ -454,7 +463,10 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  @internal
  */
 export function isMootErrorAnswer(line: string): boolean {
-  return someHelixTransportTail({ line: line, answers: mootErrorAnswerTail });
+  return someHelixTransportTail({
+    line,
+    answers: mootErrorAnswerTail
+  });
 }
 
 /**
