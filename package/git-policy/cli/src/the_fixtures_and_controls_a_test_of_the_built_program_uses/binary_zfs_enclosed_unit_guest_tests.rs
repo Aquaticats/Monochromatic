@@ -2,10 +2,13 @@
 //!  The enclosed-unit guest arm of issue 7037:
 //!  a systemd unit built like a Pi run's enclosure holds a copy of every worktree mount,
 //!  its task works in one worktree,
+//!  its mount namespace hides its own /proc so the handler's table read from inside cannot find mountinfo,
 //!  and the removal of another worktree goes through while the unit runs.
 //! Why:
 //!  Only a real pool and a real unit's mount namespace show whether a holder that uses no file
-//!  in the worktree blocks its removal.
+//!  in the worktree blocks its removal;
+//!  the hidden /proc makes the handler's preflight keep the namespace as one whose table it could not read,
+//!  which is the blind read an enclosed unit's user-namespace mount table can give.
 //!  The arm runs where `CLI_GIT_ZFS_ENCLOSED_UNIT_GUEST` names the guest and prints `SKIP` elsewhere.
 //!
 //! In TS you'd write (pseudocode):
@@ -117,8 +120,15 @@ fn start_enclosed_unit(
         &format!("--property=ReadWritePaths={properties}"),
         &format!("--working-directory={}", shown(other_worktree)),
         "--",
-        "/bin/sleep",
-        "900",
+        "/usr/bin/unshare",
+        "--user",
+        "--map-root-user",
+        "--mount",
+        "--propagation",
+        "unchanged",
+        "/bin/sh",
+        "-c",
+        "mount --make-rslave /proc; mount -t tmpfs tmpfs /proc; sleep 900",
     ]);
     let started: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
         .expect("systemd-run starts the enclosed unit");
@@ -144,6 +154,10 @@ fn start_enclosed_unit(
         cwd,
         other_worktree,
         "the unit's only task works in the other worktree"
+    );
+    assert!(
+        !Path::new(format!("/proc/{pid}/root/proc/mountinfo").as_str()).exists(),
+        "the unit's own /proc is hidden, so the handler's table read from inside that namespace cannot find its mountinfo"
     );
     let namespaces: String = format!(
         "user={} mnt={} ours={}",

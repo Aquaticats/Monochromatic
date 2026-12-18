@@ -3484,6 +3484,12 @@ retry ordinary removal.
 A retry checks whether a rollback has already put the clone back at the worktree path.
 An empty staging folder alone cannot prove that the unmount finished.
 
+For an ordinary removal the root scan file names only the holders whose tasks are shown to use the clone,
+the ones the handler stops for;
+a holder that only keeps a copy,
+or whose namespace table the handler could not read,
+is left out of that file and the fresh scan after the unmount decides whether its destruction is owed.
+
 In the holder report,
 `doctor` reads root's scan file for the clone's last unmount request
 and lists each confirmed mount with its namespace and the program,

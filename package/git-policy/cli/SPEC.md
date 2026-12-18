@@ -8207,6 +8207,12 @@ root scans at every removal"),
 so a removal's report,
 `doctor`,
 and the refusal of a destroy whose scan file is missing work for every removal.
+For an ordinary removal the file names only the holders whose tasks are shown to use the clone,
+the ones the handler stops for;
+a holder that only keeps a copy,
+or whose namespace table the handler could not read,
+is left out of that file,
+and the fresh scan after the unmount decides whether its destruction is owed.
 At two forces that read is a read-only preflight,
 and it carries no never-end set:
 it refuses a holder namespace it cannot read from inside,
