@@ -96,7 +96,8 @@ pub fn hand_over_to_the_service(
             destination,
             entry,
             start,
-        ));
+        ))
+        .map_err(|refusal| format!("{refusal}"));
     return match answer {
         Ok(answer) => answered_for_merge(answer),
         Err(refusal) => Err(NotTaken {
@@ -205,6 +206,11 @@ pub fn hand_over_with(
 ///  and reports the manual command only when no service can take it;
 ///  this face lets a library control exercise both answers without a real session.
 ///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// handOverForAMergeWith({ realGit, commonDir, destination, entry, reach, start });
+/// ```
+#[cfg(test)]
 pub(crate) fn hand_over_for_a_merge_with(
     real_git: &Path,
     common_dir: &Path,
@@ -277,7 +283,7 @@ fn answered_for_merge(answer: Answer) -> Result<WrittenRecord, NotTaken> {
             id,
         }),
         Answer::Stays(reason, queued) => {
-            if let Some(queued) = queued
+            if let Some(queued) = queued_back(queued)
                 && let Err(refusal) = run_on_runtime(queued.take_back())
             {
                 debug(
