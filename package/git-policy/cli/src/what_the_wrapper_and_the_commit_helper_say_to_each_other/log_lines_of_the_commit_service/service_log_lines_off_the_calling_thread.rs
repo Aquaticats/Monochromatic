@@ -223,7 +223,8 @@ fn queue() -> SharedQueue {
 }
 
 /// What:
-///  The one queue of this process, made with its policy and message prefix.
+///  The one queue of this process,
+///  made with its policy and message prefix.
 /// Why:
 ///  `OnceLock::get_or_init` asks a named function rather than a closure this crate cannot keep.
 ///
