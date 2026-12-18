@@ -131,9 +131,15 @@ pub(crate) fn decimal_count(
     key: &'static str,
     value: &str,
 ) -> Result<usize, HolderScanRefusal> {
-    let canonical: bool = !value.is_empty()
-        && value.bytes().all(|byte| return byte.is_ascii_digit())
-        && !(value.len() > 1 && value.starts_with('0'));
+    let mut all_digits: bool = true;
+    for byte in value.bytes() {
+        if !byte.is_ascii_digit() {
+            all_digits = false;
+            break;
+        }
+    }
+    let canonical: bool =
+        !value.is_empty() && all_digits && !(value.len() > 1 && value.starts_with('0'));
     let Ok(count) = value.parse::<usize>() else {
         return Err(HolderScanRefusal::Count {
             key,
