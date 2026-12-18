@@ -277,6 +277,25 @@ pub(crate) fn filed(
 /// ```ts
 /// const place = (record) => `mount ${record.mountId} (table ${record.mountIdOld}) of ${record.checkout}, ${record.beneath.count} shared beneath`;
 /// ```
+/// What:
+///  Formats one optional number or a word when it is absent.
+/// Why:
+///  The record lines name a number or say none was recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (number, absent) => number === undefined ? absent : String(number)
+/// ```
+fn word_of<Number: std::fmt::Display>(
+    number: Option<Number>,
+    absent: &str,
+) -> String {
+    return match number {
+        Some(value) => value.to_string(),
+        None => String::from(absent),
+    };
+}
+
 fn where_the_run_stands(record: &PropagationRecord) -> String {
     let beneath: String = match record.beneath.word().as_str() {
         "unread" => String::from("the mounts beneath it were never read"),
@@ -287,12 +306,8 @@ fn where_the_run_stands(record: &PropagationRecord) -> String {
     };
     return format!(
         "mount {mount} (table {table}) of {checkout}; {beneath}",
-        mount = record
-            .mount_id
-            .map_or(String::from("none"), |number| return number.to_string()),
-        table = record
-            .mount_id_old
-            .map_or(String::from("none"), |number| return number.to_string()),
+        mount = word_of(record.mount_id, "none"),
+        table = word_of(record.mount_id_old, "none"),
         checkout = record
             .checkout
             .as_deref()
@@ -315,8 +330,8 @@ pub(crate) fn finished(
     places: &PropagationPlaces,
     record: &PropagationRecord,
 ) -> Result<PropagationDone, PropagationRefusal> {
-    places.record.publish(record).map_err(|failure| {
-        return PropagationRefusal {
+    if let Err(failure) = places.record.publish(record) {
+        return Err(PropagationRefusal {
             step: PropagationStep::Record,
             errno: None,
             message: format!(
@@ -324,8 +339,8 @@ pub(crate) fn finished(
                 outcome = record.outcome.word(),
                 reason = failure.message()
             ),
-        };
-    })?;
+        });
+    }
     return Ok(PropagationDone {
         outcome: record.outcome,
         line: summary_line(record),
@@ -372,16 +387,9 @@ fn summary_line(record: &PropagationRecord) -> String {
             .checkout
             .as_deref()
             .unwrap_or("a checkout the run never resolved"),
-        mount = record
-            .mount_id
-            .map_or(String::from("none"), |number| return number.to_string()),
-        table = record
-            .mount_id_old
-            .map_or(String::from("none"), |number| return number.to_string()),
-        namespace = record
-            .mount_namespace_id
-            .map_or(String::from("not reported"), |number| return number
-                .to_string()),
+        mount = word_of(record.mount_id, "none"),
+        table = word_of(record.mount_id_old, "none"),
+        namespace = word_of(record.mount_namespace_id, "not reported"),
         set = set,
         master = master,
         beneath = beneath

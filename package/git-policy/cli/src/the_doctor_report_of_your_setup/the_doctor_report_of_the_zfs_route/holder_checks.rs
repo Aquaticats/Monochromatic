@@ -112,27 +112,24 @@ impl HolderFacts {
 pub fn check_holders(facts: &HolderFacts) -> CheckOutcome {
     let clone: &str = facts.clone.as_str();
     if !facts.holders.is_empty() {
-        let described: Vec<String> = facts
-            .holders
-            .iter()
-            .map(|holder| {
-                // What: one holder named by its namespace, source, path, and the process behind its task.
-                // Why:  a namespace number and a task number alone leave a person without the program to act on,
-                //  so the holder's process words name the program, its process number and when it started.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return `${holder.namespace} mounts ${holder.source} at ${holder.mountPoint}: ${holder.processWords}`;
-                // ```
-                return format!(
-                    "{} mounts {} at {}: {}",
-                    holder.namespace,
-                    holder.source,
-                    holder.mount_point.display(),
-                    holder.process_words
-                );
-            })
-            .collect();
+        let mut described: Vec<String> = Vec::new();
+        for holder in &facts.holders {
+            // What: one holder named by its namespace, source, path, and the process behind its task.
+            // Why:  a namespace number and a task number alone leave a person without the program to act on,
+            //  so the holder's process words name the program, its process number and when it started.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return `${holder.namespace} mounts ${holder.source} at ${holder.mountPoint}: ${holder.processWords}`;
+            // ```
+            described.push(format!(
+                "{} mounts {} at {}: {}",
+                holder.namespace,
+                holder.source,
+                holder.mount_point.display(),
+                holder.process_words
+            ));
+        }
         let mut detail: String = format!(
             "{} namespace(s) hold `{clone}`: {}",
             facts.holders.len(),

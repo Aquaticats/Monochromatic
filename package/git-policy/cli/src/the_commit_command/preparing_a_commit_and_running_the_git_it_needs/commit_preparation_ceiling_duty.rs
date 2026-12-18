@@ -66,11 +66,13 @@ pub(crate) fn of(notice: &NativeCommitNotice) -> CeilingDuty<'_> {
     // ```ts
     // return { told: notice.stepNumber(), ceiling: notice.ceilingThatApplies() ? ceilingOf(notice, c) : undefined };
     // ```
+    let mut ceiling = None;
+    if let Some(the_ceiling) = notice.ceiling_that_applies() {
+        ceiling = Some(ceiling_of(notice, the_ceiling));
+    }
     return CeilingDuty {
         told: notice.step_number(),
-        ceiling: notice
-            .ceiling_that_applies()
-            .map(|the_ceiling: Duration| return ceiling_of(notice, the_ceiling)),
+        ceiling,
         // What: Nothing for the stop to sweep once it has ended the step.
         // Why:  The step commits into the scratch repository against a private copy of the commit index
         //       (`commit_preparation.rs`), so the reference locks a sweep judges belong to the real repository

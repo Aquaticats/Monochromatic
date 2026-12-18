@@ -278,9 +278,7 @@ pub(crate) fn open_the_made_marker(made: &Prestaged) -> Option<std::fs::File> {
         .open(&made.staged)
         .ok()?;
     let on_disk: std::fs::Metadata = opened.metadata().ok()?;
-    if !on_disk.file_type().is_file()
-        || on_disk.dev() != made.device
-        || on_disk.ino() != made.inode
+    if !on_disk.file_type().is_file() || on_disk.dev() != made.device || on_disk.ino() != made.inode
     {
         return None;
     }

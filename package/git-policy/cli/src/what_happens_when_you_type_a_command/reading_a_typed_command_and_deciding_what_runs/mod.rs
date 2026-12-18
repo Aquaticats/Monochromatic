@@ -212,6 +212,8 @@
 //!   the sweep of the shadow pools a gone worktree left,
 //!   and the discovery a manual push's scope is read from.
 //!
+//! - `wrapped_command_notices_snapshots_and_manual_push_git_short_name.rs`:
+//!   the commit namer that abbreviates a commit the way Git does at display time.
 //! - `wrapped_command_notices_snapshots_and_manual_push.rs`:
 //!   the notices a wrapped command shows before it runs,
 //!   and the record of an escape-hatch use:
@@ -433,6 +435,9 @@ pub mod deciding_what_a_wrapped_command_does_the_endings;
 ///  the real commit,
 ///  and a push's dry-run question.
 pub mod deciding_what_a_wrapped_command_does_the_preparation;
+
+/// The commit namer that abbreviates a commit the way Git does at display time.
+pub mod wrapped_command_notices_snapshots_and_manual_push_git_short_name;
 
 /// The steps of a wrapped command beside its guarded stages:
 /// escape-hatch record,

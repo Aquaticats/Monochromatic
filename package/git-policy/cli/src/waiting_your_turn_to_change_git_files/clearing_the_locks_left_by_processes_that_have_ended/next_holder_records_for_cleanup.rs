@@ -78,11 +78,11 @@ fn is_regular(
     match entry.file_type() {
         FileType::RegularFile => return true,
         FileType::Unknown => {
-            return statat(folder, entry.file_name(), AtFlags::SYMLINK_NOFOLLOW).is_ok_and(
-                |metadata| {
-                    return FileType::from_raw_mode(metadata.st_mode) == FileType::RegularFile;
-                },
-            );
+            let metadata = match statat(folder, entry.file_name(), AtFlags::SYMLINK_NOFOLLOW) {
+                Ok(metadata) => metadata,
+                Err(_) => return false,
+            };
+            return FileType::from_raw_mode(metadata.st_mode) == FileType::RegularFile;
         }
         _other => return false,
     }

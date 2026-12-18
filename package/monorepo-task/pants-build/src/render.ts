@@ -11,6 +11,7 @@ import {
   binaryTargetName,
 } from './words.ts';
 import {
+  externalInputsTargetName,
   renderTarget,
   workspaceSourcesTargetName,
 } from './render-target.ts';
@@ -48,9 +49,32 @@ export function collectBinaries({
   if ((plan.argv !== undefined) && (plan.argv[0] !== undefined)) {
     into.add(plan.argv[0],);
   }
+  for (const binary of plan.extraBinaries ?? []) {
+    into.add(binary,);
+  }
   for (const step of plan.steps ?? []) {
     if (step.argv?.[0] !== undefined) {
       into.add(step.argv[0],);
+    }
+    if (step.plan
+      ?.kind
+      === 'argv') {
+      if (step.plan
+        .argv?.[0]
+        !== undefined) {
+        into.add(step.plan
+          .argv[0],);
+      }
+    }
+    else if (step.plan
+      ?.kind
+      === 'node-inline') {
+      into.add('node',);
+    }
+    for (const binary of step.plan
+      ?.extraBinaries
+      ?? []) {
+      into.add(binary,);
     }
   }
 }
@@ -295,6 +319,29 @@ export function renderRootBuild({
         },);
       lines.push(
         `files(name="${workspaceSourcesTargetName(packagePath,)}", sources=[${sources.map(function quoteSource(source: string) { return JSON.stringify(source,); },)
+          .join(', ')}])`,
+        ''
+      );
+    }
+    for (const [packagePath, info] of [...packageInfos].toSorted(function compareExternalPackages(
+      left: readonly [
+        string,
+        PackageInfo,
+      ],
+      right: readonly [
+        string,
+        PackageInfo,
+      ],
+    ) { return left[0]
+      .localeCompare(right[0],); },)) {
+      if (info.externalInputs
+        .length
+        === 0) {
+        continue;
+      }
+      lines.push(
+        `files(name="${externalInputsTargetName(packagePath,)}", sources=[${info.externalInputs
+          .map(function quoteSource(source: string) { return JSON.stringify(source,); },)
           .join(', ')}])`,
         ''
       );

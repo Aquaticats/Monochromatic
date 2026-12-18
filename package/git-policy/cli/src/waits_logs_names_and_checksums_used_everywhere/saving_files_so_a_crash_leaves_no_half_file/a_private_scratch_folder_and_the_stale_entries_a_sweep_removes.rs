@@ -47,6 +47,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// Debug lines for problems that never fail a command.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// What a sweep's removal body is.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweepRemovalBody;
 /// What one removal answered,
 /// and the call that removes one entry within the ceiling the caller gives it.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
@@ -388,13 +390,7 @@ pub fn sweep_stale(
         //       (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
         match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
             path.as_path(),
-            |entry: &Path, claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>| {
-                return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
-                    entry,
-                    ceiling,
-                    claim,
-                );
-            },
+            RemovalWithinCeiling { ceiling },
         ) {
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Finished) => removed += 1,
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Unfinished) => debug(
@@ -413,6 +409,34 @@ pub fn sweep_stale(
         }
     }
     return removed;
+}
+
+/// What:
+///  One removal that runs within the control's ceiling.
+/// Why:
+///  The sweep's removal body carries its ceiling in a named type rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RemovalWithinCeiling { constructor(readonly ceiling: Duration) {} }
+/// ```
+struct RemovalWithinCeiling {
+    /// How long the removal may wait before it goes on alone.
+    ceiling: Duration,
+}
+
+impl SweepRemovalBody for RemovalWithinCeiling {
+    fn remove(
+        self,
+        path: &Path,
+        claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
+    ) -> Removal {
+        return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
+            path,
+            self.ceiling,
+            claim,
+        );
+    }
 }
 
 /// Which entries may go is controlled in the test module.

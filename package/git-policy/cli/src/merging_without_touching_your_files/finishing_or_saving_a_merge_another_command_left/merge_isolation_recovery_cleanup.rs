@@ -151,9 +151,14 @@ async fn the_name_is_gone(
 ) -> bool {
     let arguments: [&str; 4] = ["for-each-ref", "--count=1", "--format=%(objectname)", name];
     return match run_git_checked_awaiting(&place.git, &GitRequest::new(root, &arguments)).await {
-        Ok(output) => output.stdout.iter().all(|byte| {
-            return byte.is_ascii_whitespace();
-        }),
+        Ok(output) => {
+            for byte in &output.stdout {
+                if !byte.is_ascii_whitespace() {
+                    return false;
+                }
+            }
+            true
+        }
         Err(_) => false,
     };
 }

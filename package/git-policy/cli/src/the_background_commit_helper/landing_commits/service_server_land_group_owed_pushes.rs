@@ -290,9 +290,10 @@ pub(crate) fn hold_the_push(
             tries: 0,
             // The command that asked for this commit is the one whose push this record is, so it is the one whose transport
             //  choice the record remembers.
-            transport: request.programs.as_ref().is_some_and(|programs| {
-                return programs.transport;
-            }),
+            transport: match request.programs.as_ref() {
+                Some(programs) => programs.transport,
+                None => false,
+            },
         };
     let work_dir: std::path::PathBuf =
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(request.git_dir.as_path());

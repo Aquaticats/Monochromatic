@@ -28,6 +28,7 @@ use super::probe_walk_arm::{
     REFUSAL_TREE,
     WalkFailure,
     errno_of_call,
+    walk_call,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::symlink_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
@@ -65,25 +66,17 @@ pub fn refusal_controls(
     scratch: &Path,
     slot: &Path,
 ) -> Result<(), WalkFailure> {
-    let root: std::fs::File = open_root(scratch).map_err(|error| {
-        return WalkFailure::Call {
-            call: "open_root",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    let refusal: std::fs::File =
-        open_directory_at(&root, OsStr::new(REFUSAL_TREE)).map_err(|error| {
-            return WalkFailure::Call {
-                call: "open_directory_at",
-                errno: errno_of_call(&error),
-            };
-        })?;
-    symlink_at(slot, &refusal, OsStr::new(LINK_NAME)).map_err(|error| {
-        return WalkFailure::Call {
-            call: "symlink_at",
-            errno: errno_of_call(&error),
-        };
-    })?;
+    let root: std::fs::File = match open_root(scratch) {
+        Ok(root) => root,
+        Err(error) => return Err(walk_call("open_root", &error)),
+    };
+    let refusal: std::fs::File = match open_directory_at(&root, OsStr::new(REFUSAL_TREE)) {
+        Ok(refusal) => refusal,
+        Err(error) => return Err(walk_call("open_directory_at", &error)),
+    };
+    if let Err(error) = symlink_at(slot, &refusal, OsStr::new(LINK_NAME)) {
+        return Err(walk_call("symlink_at", &error));
+    }
     match open_directory_at(&refusal, OsStr::new(LINK_NAME)) {
         Ok(_) => {
             return Err(WalkFailure::Control {
@@ -120,14 +113,13 @@ pub fn refusal_controls(
             });
         }
     }
-    super::probe_mount_calls::bind_mount(slot, bound_slot_of(scratch).as_path()).map_err(
-        |error| {
-            return WalkFailure::Call {
-                call: error.call,
-                errno: Some(error.errno),
-            };
-        },
-    )?;
+    if let Err(error) = super::probe_mount_calls::bind_mount(slot, bound_slot_of(scratch).as_path())
+    {
+        return Err(WalkFailure::Call {
+            call: error.call,
+            errno: Some(error.errno),
+        });
+    }
     match open_beneath_components(&root, &[REFUSAL_TREE, BOUND_NAME, "slot"]) {
         Ok(_) => {
             return Err(WalkFailure::Control {
@@ -144,59 +136,37 @@ pub fn refusal_controls(
         }
     }
     let replaced: PathBuf = scratch.join(REFUSAL_TREE).join(REPLACED_NAME);
-    std::fs::create_dir_all(replaced.as_path()).map_err(|error| {
-        return WalkFailure::Call {
-            call: "mkdir",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    let recorded: ObjectId = identity_of(
-        &open_directory_at(&refusal, OsStr::new(REPLACED_NAME)).map_err(|error| {
-            return WalkFailure::Call {
-                call: "open_directory_at",
-                errno: errno_of_call(&error),
-            };
-        })?,
-    )
-    .map_err(|error| {
-        return WalkFailure::Call {
-            call: "identity_of",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    std::fs::rename(
+    if let Err(error) = std::fs::create_dir_all(replaced.as_path()) {
+        return Err(walk_call("mkdir", &error));
+    }
+    let original = match open_directory_at(&refusal, OsStr::new(REPLACED_NAME)) {
+        Ok(directory) => directory,
+        Err(error) => return Err(walk_call("open_directory_at", &error)),
+    };
+    let recorded: ObjectId = match identity_of(&original) {
+        Ok(recorded) => recorded,
+        Err(error) => return Err(walk_call("identity_of", &error)),
+    };
+    if let Err(error) = std::fs::rename(
         replaced.as_path(),
         scratch
             .join(REFUSAL_TREE)
             .join(REPLACED_ELSEWHERE_NAME)
             .as_path(),
-    )
-    .map_err(|error| {
-        return WalkFailure::Call {
-            call: "rename",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    std::fs::create_dir_all(replaced.as_path()).map_err(|error| {
-        return WalkFailure::Call {
-            call: "mkdir",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    let now: ObjectId = identity_of(
-        &open_directory_at(&refusal, OsStr::new(REPLACED_NAME)).map_err(|error| {
-            return WalkFailure::Call {
-                call: "open_directory_at",
-                errno: errno_of_call(&error),
-            };
-        })?,
-    )
-    .map_err(|error| {
-        return WalkFailure::Call {
-            call: "identity_of",
-            errno: errno_of_call(&error),
-        };
-    })?;
+    ) {
+        return Err(walk_call("rename", &error));
+    }
+    if let Err(error) = std::fs::create_dir_all(replaced.as_path()) {
+        return Err(walk_call("mkdir", &error));
+    }
+    let replacement = match open_directory_at(&refusal, OsStr::new(REPLACED_NAME)) {
+        Ok(directory) => directory,
+        Err(error) => return Err(walk_call("open_directory_at", &error)),
+    };
+    let now: ObjectId = match identity_of(&replacement) {
+        Ok(value) => value,
+        Err(error) => return Err(walk_call("identity_of", &error)),
+    };
     return if now == recorded {
         Err(WalkFailure::Control {
             control: "changed identity",
@@ -217,9 +187,10 @@ fn open_beneath_components(
     root: &std::fs::File,
     components: &[&str],
 ) -> Result<(), Option<i32>> {
-    let mut held: std::fs::File = root
-        .try_clone()
-        .map_err(|error| return errno_of_call(&error))?;
+    let mut held: std::fs::File = match root.try_clone() {
+        Ok(held) => held,
+        Err(error) => return Err(errno_of_call(&error)),
+    };
     for component in components {
         match open_directory_at(&held, OsStr::new(component)) {
             Ok(next) => held = next,

@@ -246,7 +246,10 @@ pub fn parse_add_plan(
     }
     let words: AddWords<'_> = add_operands(&arguments[word_index + 1..])?;
     let destination: PathBuf = recorded_destination(start, words.operands[0])?;
-    let target: Option<OsString> = words.operands.get(1).map(|named| return (*named).clone());
+    let mut target: Option<OsString> = None;
+    if let Some(named) = words.operands.get(1) {
+        target = Some((*named).clone());
+    }
     return Some(AddPlan {
         destination,
         insert_at: word_index + 1,
@@ -301,21 +304,39 @@ pub fn add_is_quiet(
     arguments: &[OsString],
     subcommand_index: usize,
 ) -> bool {
-    let word_is = |index: usize, wanted: &[u8]| {
-        return arguments.get(index).is_some_and(|word| {
-            return word.as_encoded_bytes() == wanted;
-        });
-    };
-    if !word_is(subcommand_index, b"worktree") {
+    if !word_is(arguments, subcommand_index, b"worktree") {
         return false;
     }
     let word_index: usize = subcommand_index + 1;
-    if !word_is(word_index, b"add") {
+    if !word_is(arguments, word_index, b"add") {
         return false;
     }
-    return add_operands(&arguments[word_index + 1..]).is_some_and(|words: AddWords<'_>| {
-        return words.quiet;
-    });
+    return match add_operands(&arguments[word_index + 1..]) {
+        Some(words) => words.quiet,
+        None => false,
+    };
+}
+
+/// What:
+///  Whether one argument of the command equals the wanted bytes.
+/// Why:
+///  `add_is_quiet` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wordIs(arguments: string[], index: number, wanted: Buffer): boolean {
+///   return arguments[index] === wanted;
+/// }
+/// ```
+fn word_is(
+    arguments: &[OsString],
+    index: usize,
+    wanted: &[u8],
+) -> bool {
+    return match arguments.get(index) {
+        Some(word) => word.as_encoded_bytes() == wanted,
+        None => false,
+    };
 }
 
 /// Plan controls,

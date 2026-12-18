@@ -119,10 +119,14 @@ pub(super) fn root_findings(
             value,
             ..
         } => {
-            if !value
-                .split(',')
-                .any(|name| return name.trim() == facts.decision.template)
-            {
+            let mut names_the_template: bool = false;
+            for name in value.split(',') {
+                if name.trim() == facts.decision.template {
+                    names_the_template = true;
+                    break;
+                }
+            }
+            if !names_the_template {
                 let detail: String = format!(
                     "the [{root}] section keeps the template `{value}`, which does not name `{}`",
                     facts.decision.template

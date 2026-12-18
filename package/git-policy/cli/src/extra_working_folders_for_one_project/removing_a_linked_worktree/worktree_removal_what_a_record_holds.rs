@@ -125,8 +125,15 @@ pub(super) fn as_git_prints_an_object_name(name: &str) -> String {
 /// ```
 pub(crate) fn is_an_object_name(word: &str) -> bool {
     let digits: usize = word.len();
-    return (digits == SHA1_DIGITS || digits == SHA256_DIGITS)
-        && word.bytes().all(|byte| return byte.is_ascii_hexdigit());
+    if digits != SHA1_DIGITS && digits != SHA256_DIGITS {
+        return false;
+    }
+    for byte in word.bytes() {
+        if !byte.is_ascii_hexdigit() {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -209,7 +216,14 @@ pub(super) fn push_object_names(
         // ```ts
         // if (isAnObjectName(word) && /[^0]/.test(word)) held.push([asGitPrintsAnObjectName(word), holder]);
         // ```
-        if is_an_object_name(word) && word.bytes().any(|byte| return byte != b'0') {
+        let mut has_nonzero: bool = false;
+        for byte in word.bytes() {
+            if byte != b'0' {
+                has_nonzero = true;
+                break;
+            }
+        }
+        if is_an_object_name(word) && has_nonzero {
             held.push((as_git_prints_an_object_name(word), holder.clone()));
         }
     }

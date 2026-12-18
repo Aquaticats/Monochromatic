@@ -2,7 +2,7 @@
  The build step's write: take what the installed Pi said, render the generated
  module and put it where the package imports it.
 
- The write is atomic (a unique temporary file beside the target, then one
+ The write is atomic (a unique temporary file in a staging folder, then one
  `rename`), so a bundle running beside a generation reads either the old file or
  the new one, never half of either. Nothing about the content is decided by a
  person: the rows come from the ids the table names, and the window and cap come
@@ -10,13 +10,18 @@
  */
 
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   mkdir,
   rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import {
+  basename,
   dirname,
+  join,
   relative,
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
@@ -54,6 +59,10 @@ export type PiOwnedFactsWrite = {
 
  @param rows - the ids the table carries, with their effort maps
 
+ @param temporaryDirectory - hidden cache folder the temporary file is written
+   to before its rename, so a Pants workspace run sees no transient file under
+   `src/`
+
  @returns the ids written, the ids Pi carried and left out, and the Pi version
 
  @throws QwenCatalogRowDroppedError when Pi carries no row for an id the table names
@@ -69,10 +78,12 @@ export async function writePiOwnedFactsFile({
   targetFile,
   facts,
   rows = QWEN_TOKEN_PLAN_CATALOG_ROWS,
+  temporaryDirectory,
 }: {
   readonly targetFile: URL;
   readonly facts: InstalledPiFacts;
   readonly rows?: readonly QwenTokenPlanCatalogRow[];
+  readonly temporaryDirectory?: string;
 }): Promise<PiOwnedFactsWrite> {
   /**
    The rows the table takes and the ids Pi carries that it leaves out.
@@ -106,10 +117,24 @@ export async function writePiOwnedFactsFile({
     { recursive: true, },
   );
   /**
+   Folder the temporary file lands in: the hidden cache folder when given, else
+   the target's own folder for a caller that names none.
+   */
+  const stagingFolder = temporaryDirectory ?? dirname(targetPath,);
+  if (temporaryDirectory !== undefined) {
+    await mkdir(
+      stagingFolder,
+      { recursive: true, },
+    );
+  }
+  /**
    Temporary file this write owns, unique per process so two generations running
    side by side cannot interleave into one another's text.
    */
-  const temporaryPath = `${targetPath}.${String(process.pid,)}.tmp`;
+  const temporaryPath = join(
+    stagingFolder,
+    `.${basename(targetPath,)}.${String(process.pid,)}.${randomUUID()}.tmp`,
+  );
   await writeFile(
     temporaryPath,
     text,

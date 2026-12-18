@@ -110,6 +110,27 @@ impl ChildStarted for ChildOfACreatingCommand<'_> {
 /// ```ts
 /// const before = isRegistered(destination); const status = await runLadder(); await synchronize(destination, before);
 /// ```
+/// What:
+///  The copy a selection asks to record when the source and selection name one.
+/// Why:
+///  `settle_creation` records a selection only when the observation names both,
+///  and this helper keeps that look out of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function owedCopyOf(source, selection) { const s = owedSelectionOf(selection); return s ? { source: source.clone(), selection: s } : undefined; }
+/// ```
+fn owed_copy_of(
+    source: &std::path::Path,
+    selection: &CopySelection,
+) -> Option<OwedCopy> {
+    let owed_selection = owed_selection_of(selection)?;
+    return Some(OwedCopy {
+        source: source.to_path_buf(),
+        selection: owed_selection,
+    });
+}
+
 pub(crate) fn settle_creation(
     invocation: &Invocation,
     observation: &WorktreeCopyObservation,
@@ -133,14 +154,10 @@ pub(crate) fn settle_creation(
     // The record names the source and the selection as well as the destination, so a command killed before its copy ran
     // leaves everything the next command needs to make that copy itself. A selection of named paths is not one of the
     // two listings a record can name, so such a command records nothing and its worktree is named instead.
-    let owed: Option<OwedCopy> = observation.source_root.as_ref().and_then(|source| {
-        return owed_selection_of(&observation.selection).map(|selection| {
-            return OwedCopy {
-                source: source.clone(),
-                selection,
-            };
-        });
-    });
+    let mut owed: Option<OwedCopy> = None;
+    if let Some(source) = observation.source_root.as_ref() {
+        owed = owed_copy_of(source, &observation.selection);
+    }
     let recorded = claim_stage_for_creation(
         observation.common_dir.as_path(),
         invocation.destination.as_deref(),

@@ -74,10 +74,10 @@ pub async fn put_back_awaiting(taken: &[TakenOnDisk]) -> Vec<String> {
     let mut left: Vec<String> = Vec::new();
     // The renames are file calls that can wait on a disk, so one job of the blocking pool makes them all and the names that
     //  could not go back are the job's answer.
-    let names: Vec<(PathBuf, PathBuf)> = taken
-        .iter()
-        .map(|entry| return (entry.aside.clone(), entry.location.clone()))
-        .collect();
+    let mut names: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for entry in taken {
+        names.push((entry.aside.clone(), entry.location.clone()));
+    }
     let moved: Result<
         Vec<(usize, std::io::Error)>,
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,

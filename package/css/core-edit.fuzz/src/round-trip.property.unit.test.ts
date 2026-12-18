@@ -32,7 +32,7 @@ await describe({
     it({
       name: 'a generated document parses and stringifies byte-identically',
       fn: async () => {
-        assert(
+        await assert(
           property(cssDocumentArb, (css,) => {
             /**
              Parsed state of the generated document.
@@ -48,7 +48,7 @@ await describe({
     it({
       name: 'an arbitrary string either round-trips or throws CssParseError',
       fn: async () => {
-        assert(
+        await assert(
           property(string({ unit: 'binary', },), (candidate,) => {
             try {
               /**
@@ -69,7 +69,7 @@ await describe({
     it({
       name: 'a keep-everything transform preserves reference identity',
       fn: async () => {
-        assert(
+        await assert(
           property(cssDocumentArb, (css,) => {
             /**
              Root of the generated document.

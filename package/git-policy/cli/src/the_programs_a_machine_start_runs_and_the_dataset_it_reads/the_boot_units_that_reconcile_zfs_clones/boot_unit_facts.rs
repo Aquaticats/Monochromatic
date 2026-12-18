@@ -197,9 +197,13 @@ impl NestedDatasetMount {
         check_path("the nested dataset's mountpoint", self.mountpoint.as_path())?;
         let mut letters = self.slug.chars();
         let first_ok: bool = matches!(letters.next(), Some(letter) if letter.is_ascii_lowercase() || letter.is_ascii_digit());
-        let rest_ok: bool = self.slug.chars().all(|letter| {
-            return letter.is_ascii_lowercase() || letter.is_ascii_digit() || letter == '-';
-        });
+        let mut rest_ok: bool = true;
+        for letter in self.slug.chars() {
+            if !(letter.is_ascii_lowercase() || letter.is_ascii_digit() || letter == '-') {
+                rest_ok = false;
+                break;
+            }
+        }
         if !first_ok || !rest_ok {
             return Err(UnitTextRefusal::Slug {
                 slug: self.slug.clone(),

@@ -1881,14 +1881,12 @@ fn btrfs_a_trash_whose_record_a_kill_prevented_is_recorded_and_emptied_by_the_ne
 }
 
 /// What:
-///  A ZFS clone's kept trash stands after the service has run,
-///  loses only its copied Git administration,
+///  A ZFS clone's kept trash stands untouched after the service has run
 ///  and goes with the worktree when the worktree is removed.
 /// Why:
 ///   A ZFS clone's trash shares blocks with the source snapshot,
-///  so removing its set-aside entries frees nothing;
-///  the service still takes the small copied Git administration away,
-///  leaves the manifest and entries,
+///  so removing its set-aside entries or its copied Git administration frees nothing;
+///  the service leaves the manifest and entries and the copy,
 ///  and a worktree removal takes the whole folder including the trash without needing the service.
 #[test]
 fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree() {
@@ -1960,7 +1958,10 @@ fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree()
         trash.join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME).is_file(),
         "the trash's manifest stays"
     );
-    assert!(!copied.exists(), "the copied Git administration is gone");
+    assert!(
+        copied.is_dir() && copied.join("HEAD").is_file(),
+        "the copied Git administration stays"
+    );
     assert!(
         trash.join(entry_name(0)).join("file").is_file()
             && trash.join(entry_name(1)).join("file").is_file(),
@@ -1969,7 +1970,7 @@ fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree()
     assert_eq!(
         empty_trash(&item),
         Verdict::Done,
-        "a second run finds the copy already gone and does nothing"
+        "a second run finds nothing the service removes and does nothing"
     );
     let root_handle: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root_path.as_path())
@@ -2090,13 +2091,12 @@ fn a_copied_or_snapshots_trash_is_still_emptied_wholly() {
 }
 
 /// What:
-///  A ZFS clone with nothing set aside keeps its trash place once the service has taken the
-///  copied Git administration away,
+///  A ZFS clone with nothing set aside keeps its trash place and its copied Git administration,
 ///  and the removal of its worktree takes the rest.
 /// Why:
 ///   Every ZFS clone's trash stands until the clone's worktree goes,
 ///  whether or not a set-aside directory was in it;
-///  the service removes only the copied Git administration the add made there.
+///  the service removes nothing of the add's trash.
 #[test]
 fn a_clones_trash_with_only_its_copied_administration_keeps_its_place() {
     let name: String = "6".repeat(40);
@@ -2132,8 +2132,8 @@ fn a_clones_trash_with_only_its_copied_administration_keeps_its_place() {
         Verdict::Done
     );
     assert!(
-        !copied.exists(),
-        "the service took the copied Git administration away"
+        copied.is_dir() && copied.join("HEAD").is_file(),
+        "the service leaves the copied Git administration"
     );
     assert!(
         trash.join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME).is_file(),
@@ -2196,15 +2196,15 @@ fn a_clones_kept_trash_goes_with_the_worktree_when_the_service_never_ran() {
 }
 
 /// What:
-///  A kept trash whose copied Git administration still stands and that no record accounts for is recorded
-///  once with words about the copied administration and the kept entries,
-///  and the service is woken for it.
+///  A kept trash whose copied Git administration still stands and that no record accounts for is not recorded,
+///  is not named,
+///  and wakes no service.
 /// Why:
-///   A kill between the trash's publication and its record leaves the service's copy of the Git administration
-///  waiting,
-///  while the set-aside entries stay until the worktree is removed.
+///   A ZFS clone's copied Git administration shares blocks with its source snapshot and stays with the set-aside
+///  entries until the worktree is removed;
+///  a kill between the trash's publication and its record leaves ordinary state of the worktree.
 #[test]
-fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_copy() {
+fn a_kept_trash_with_its_copied_administration_is_not_named_or_recorded() {
     let name: String = "a".repeat(39) + "b";
     let (root, worktree, git_dir, mut manifest) =
         worktree_with_planted_trash("trash-zfs-clone-record", name.as_str(), 1);
@@ -2233,23 +2233,25 @@ fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_c
     let woken = Woken::default();
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(git_dir.as_path(), worktree.as_path(), &mut say, &woken);
-    let said: String = String::from_utf8_lossy(say.as_slice()).into_owned();
     assert!(
-        said.contains("copied Git administration")
-            && said.contains("stays until the worktree is removed"),
-        "the record's line says what the service takes and what stays: {said}"
+        say.is_empty(),
+        "the kept trash is silent: {}",
+        String::from_utf8_lossy(say.as_slice())
     );
-    assert_eq!(
-        woken.named(),
-        vec![git_dir.clone()],
-        "the service is woken to take the copied administration"
+    assert!(
+        woken.named().is_empty(),
+        "no service is woken for the kept trash"
     );
     let item = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     assert!(
-        state_directory(work_directory(git_dir.as_path()).as_path(), "pending")
+        !state_directory(work_directory(git_dir.as_path()).as_path(), "pending")
             .join(item.id())
-            .is_file(),
-        "the record names the kept trash"
+            .exists(),
+        "no record names the kept trash"
+    );
+    assert!(
+        copied.is_dir(),
+        "the copied administration stays for the worktree's removal"
     );
     remove(root.as_path());
 }
@@ -2259,7 +2261,7 @@ fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_c
 /// Why:
 ///  The service must not keep descriptors inside a clone's trash that block the removal of its worktree;
 ///  with the trash kept,
-///  the service takes only the copied Git administration and holds nothing of what stays.
+///  the service leaves the whole trash and holds nothing of it.
 #[test]
 fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_the_service_runs() {
     struct WaitingHandler {
@@ -2363,11 +2365,12 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
 }
 
 /// What:
-///  A kept trash whose copied administration is gone but whose inherited entries still stand is recorded,
+///  A kept trash whose inherited entries still stand is recorded,
 ///  so the service empties the old trash this add inherited.
 /// Why:
 ///   The counted inherited entries are not what the add set aside and must not stay in a clone's trash;
-///  only when both the copy and those entries are gone is the kept trash ordinary state of the worktree.
+///  only when those entries are gone is the kept trash ordinary state of the worktree,
+///  while its copied Git administration stays until the worktree is removed.
 #[test]
 fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
     let name: String = "b".repeat(39) + "c";
@@ -2408,8 +2411,8 @@ fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
     );
     assert_eq!(woken.named(), vec![git_dir.clone()]);
     assert!(
-        String::from_utf8_lossy(say.as_slice()).contains("copied Git administration"),
-        "the line names the trash and what the service takes"
+        String::from_utf8_lossy(say.as_slice()).contains("earlier add left in a ZFS clone's trash"),
+        "the line names the trash and the inherited directories the service empties"
     );
     assert!(
         trash.join(entry_name(1)).is_dir(),

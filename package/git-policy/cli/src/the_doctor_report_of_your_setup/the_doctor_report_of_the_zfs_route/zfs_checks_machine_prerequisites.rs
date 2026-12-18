@@ -173,11 +173,10 @@ pub fn check_abi(facts: &AbiFacts) -> CheckOutcome {
             module,
             details,
         } => {
-            let release: String = module
-                .as_ref()
-                .map_or(String::from("no release text"), |text| {
-                    return format!("release {text}");
-                });
+            let release: String = match module.as_ref() {
+                Some(text) => format!("release {text}"),
+                None => String::from("no release text"),
+            };
             pass(format!(
                 "the loaded module's layout matches this build's request contract ({release}; {})",
                 details.join(", ")

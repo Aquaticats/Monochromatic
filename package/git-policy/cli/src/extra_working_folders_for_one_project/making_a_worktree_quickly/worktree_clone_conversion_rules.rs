@@ -480,7 +480,12 @@ pub fn conversion_rules_from_config(entries: &[ConfigEntry]) -> ConversionRules 
     // as an absent key and carried the files before the gate re-check's `p01`.
     let auto_crlf: AutoCrlf = match last_value(entries, "core.autocrlf") {
         None => AutoCrlf::False,
-        Some(value) if value.is_some_and(|held| return held.eq_ignore_ascii_case(b"input")) => {
+        Some(value)
+            if match value {
+                Some(held) => held.eq_ignore_ascii_case(b"input"),
+                None => false,
+            } =>
+        {
             AutoCrlf::Input
         }
         Some(value) => match parse_bool(value) {

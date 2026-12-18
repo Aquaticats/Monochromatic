@@ -138,10 +138,14 @@ pub(super) fn surviving_names(
         // ```ts
         // if (PER_WORKTREE_PREFIXES.some((prefix) => one.startsWith(prefix))) continue;
         // ```
-        if PER_WORKTREE_PREFIXES
-            .iter()
-            .any(|prefix| return one.starts_with(prefix))
-        {
+        let mut per_worktree: bool = false;
+        for prefix in PER_WORKTREE_PREFIXES.iter() {
+            if one.starts_with(prefix) {
+                per_worktree = true;
+                break;
+            }
+        }
+        if per_worktree {
             continue;
         }
         names.push(one.clone());
@@ -181,9 +185,14 @@ fn reference_names(
         without_prefix: true,
         ..GitRequest::default()
     };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("nothing proves which references this repository names ({error})");
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "nothing proves which references this repository names ({error})"
+            ));
+        }
+    };
     if output.code != Some(0) {
         return Err(format!(
             "nothing proves which references this repository names ({})",
@@ -318,7 +327,14 @@ fn surviving_log_names(
                 continue;
             }
             for object in [entry.old.as_str(), entry.new.as_str()] {
-                if object.bytes().all(|byte| return byte == b'0') {
+                let mut all_zero: bool = true;
+                for byte in object.bytes() {
+                    if byte != b'0' {
+                        all_zero = false;
+                        break;
+                    }
+                }
+                if all_zero {
                     continue;
                 }
                 names.push(object.to_owned());
@@ -342,9 +358,15 @@ fn surviving_log_names(
 /// ```
 fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, String> {
     let mut logs: Vec<OneLog> = Vec::new();
-    for path in files_beneath(common_dir.join("logs").as_path()).map_err(|error| {
-        return format!("nothing proves which logs outlive the worktree ({error})");
-    })? {
+    let paths = match files_beneath(common_dir.join("logs").as_path()) {
+        Ok(paths) => paths,
+        Err(error) => {
+            return Err(format!(
+                "nothing proves which logs outlive the worktree ({error})"
+            ));
+        }
+    };
+    for path in paths {
         let Some(name) = path.file_name() else {
             continue;
         };
@@ -447,9 +469,12 @@ fn git_names_this_reference(
     if reference == "HEAD" {
         return true;
     }
-    return references
-        .iter()
-        .any(|one| return one.as_str() == reference);
+    for one in references.iter() {
+        if one.as_str() == reference {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

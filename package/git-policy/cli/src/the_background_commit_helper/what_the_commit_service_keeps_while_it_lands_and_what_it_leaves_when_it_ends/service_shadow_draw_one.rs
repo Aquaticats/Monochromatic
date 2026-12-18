@@ -45,7 +45,10 @@ use std::time::SystemTime;
 /// ```
 pub(super) trait DrawnTreeStock {
     /// Notes one finished drawn tree in the stock.
-    fn note_ready(&self, tree: PathBuf);
+    fn note_ready(
+        &self,
+        tree: PathBuf,
+    );
 }
 
 /// What:

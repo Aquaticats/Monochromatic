@@ -118,11 +118,14 @@ pub(super) fn kinds_of(
         ..GitRequest::default()
     };
     let owned: GitContext = with_the_repository(context, common_dir);
-    let output: GitOutput = run_git(&owned, &request).map_err(|error| {
-        return format!(
-            "nothing proves which of the objects a record names this repository still holds ({error})"
-        );
-    })?;
+    let output: GitOutput = match run_git(&owned, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "nothing proves which of the objects a record names this repository still holds ({error})"
+            ));
+        }
+    };
     if output.code != Some(0) {
         return Err(format!(
             "nothing proves which of the objects a record names this repository still holds ({})",
@@ -222,9 +225,14 @@ pub(super) fn objects_no_surviving_name_reaches(
             ..GitRequest::default()
         };
         let owned: GitContext = with_the_repository(context, common_dir);
-        let output: GitOutput = run_git(&owned, &request).map_err(|error| {
-            return format!("nothing proves which objects no surviving name reaches ({error})");
-        })?;
+        let output: GitOutput = match run_git(&owned, &request) {
+            Ok(output) => output,
+            Err(error) => {
+                return Err(format!(
+                    "nothing proves which objects no surviving name reaches ({error})"
+                ));
+            }
+        };
         if output.code != Some(0) {
             return Err(format!(
                 "nothing proves which objects no surviving name reaches ({})",

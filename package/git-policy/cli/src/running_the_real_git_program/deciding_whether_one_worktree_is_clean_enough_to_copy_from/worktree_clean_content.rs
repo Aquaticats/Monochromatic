@@ -464,14 +464,12 @@ impl<'a> ContentJudge<'a> {
     ) -> Result<(), CleanRefusal> {
         // A filter can make a clean file differ from the stored bytes. Keep uncertainty
         // distinct from a confirmed edit all the way to the removal message.
-        let unproven =
-            |why: String| return CleanRefusal::new(CleanRefusalKind::ContentUnproven, why);
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
         if let Some((token, label)) = self
             .converting_attribute(entry.path.as_slice(), place.parents)
-            .map_err(unproven)?
+            .map_err(content_unproven)?
         {
-            return Err(unproven(if token == "a quoted line" {
+            return Err(content_unproven(if token == "a quoted line" {
                 format!(
                     "{shown} cannot be compared by content: {label} has a quoted line, whose pattern and attributes are not modelled, so what it sets cannot be ruled out"
                 )
@@ -482,14 +480,14 @@ impl<'a> ContentJudge<'a> {
             }));
         }
         let data: Vec<u8> = Self::read_stable(place, entry, index_seconds, shown.as_str(), seams)
-            .map_err(unproven)?;
+            .map_err(content_unproven)?;
         if blob_name(data.as_slice(), self.format) != id {
             return Err(file_changed(format!(
                 "{shown} differs from the committed content (its recorded size and times could not vouch for it, so its content was compared)"
             )));
         }
         if data.contains(&b'\r') {
-            return Err(unproven(format!(
+            return Err(content_unproven(format!(
                 "{shown} cannot be compared by content: it contains a carriage return, so a line-ending conversion may change its bytes on the way into the index"
             )));
         }
@@ -500,6 +498,21 @@ impl<'a> ContentJudge<'a> {
 #[cfg(test)]
 #[path = "worktree_clean_content_tests.rs"]
 mod tests;
+
+/// What:
+///  A refusal saying the bytes of one entry could not be compared by content.
+/// Why:
+///  Every content decision failure names the reason in the same refusal kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function contentUnproven(why: string): CleanRefusal {
+///   return new CleanRefusal(CleanRefusalKind.ContentUnproven, why);
+/// }
+/// ```
+fn content_unproven(why: String) -> CleanRefusal {
+    return CleanRefusal::new(CleanRefusalKind::ContentUnproven, why);
+}
 
 /// Controls for the findings of the review of the content decision,
 /// on real Git repositories.

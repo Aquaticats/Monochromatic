@@ -168,18 +168,23 @@ pub fn check_clone_snapshots(facts: &CloneSnapshotFacts) -> CheckOutcome {
         ));
     }
     let own: Vec<PlanSnapshot> = inventory.own_snapshots(facts.clone_createtxg);
-    let own_objects: Vec<LiveObject> = inventory
-        .snapshots()
-        .into_iter()
-        .filter(|object| return object.createtxg > facts.clone_createtxg)
-        .collect();
+    let mut own_objects: Vec<LiveObject> = Vec::new();
+    for object in inventory.snapshots() {
+        if object.createtxg > facts.clone_createtxg {
+            own_objects.push(object);
+        }
+    }
     let inherited: usize = inventory.snapshots().len() - own.len();
     let mut disagreements: Vec<String> = Vec::new();
     let mut late: Vec<String> = Vec::new();
     for recorded in &facts.recorded {
-        let live: Option<&LiveObject> = own_objects
-            .iter()
-            .find(|object| return object.full_name() == recorded.name);
+        let mut live: Option<&LiveObject> = None;
+        for object in &own_objects {
+            if object.full_name() == recorded.name {
+                live = Some(object);
+                break;
+            }
+        }
         match (live, recorded.outcome) {
             (Some(found), SnapshotOutcome::Destroyed) => disagreements.push(format!(
                 "the plan says `{}` (GUID {}) was destroyed on attempt {}, and the pool still lists it with GUID {} in group {}",
@@ -202,11 +207,14 @@ pub fn check_clone_snapshots(facts: &CloneSnapshotFacts) -> CheckOutcome {
     }
     if facts.plan_stands {
         for snapshot in &own {
-            if facts
-                .recorded
-                .iter()
-                .any(|recorded| return recorded.name == snapshot.name)
-            {
+            let mut recorded: bool = false;
+            for line in &facts.recorded {
+                if line.name == snapshot.name {
+                    recorded = true;
+                    break;
+                }
+            }
+            if recorded {
                 continue;
             }
             late.push(clause(snapshot));

@@ -111,6 +111,21 @@ pub(crate) fn worktree_entries(
 }
 
 /// What:
+///  Whether one configuration entry is not the `core.bare` key.
+/// Why:
+///  `Iterator::filter` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsNotCoreBare(entry: ConfigEntry): boolean {
+///   return entry.key !== 'core.bare';
+/// }
+/// ```
+fn entry_is_not_core_bare(entry: &&ConfigEntry) -> bool {
+    return entry.key != "core.bare";
+}
+
+/// What:
 ///  The entries with every direct `core.bare` removed when the last one leaves the repository non-bare;
 ///  `None` when it makes the repository bare or any of them is not a boolean.
 /// Why:
@@ -139,9 +154,9 @@ pub(crate) fn without_false_bare(
     }
     // Borrow the entries for discovery. The typed checks still need the original
     // slices, including every core.bare and the original include order.
-    return Some(files.map(|entries| {
-        return entries
-            .iter()
-            .filter(|entry| return entry.key != "core.bare");
-    }));
+    let [first, second] = files;
+    return Some([
+        first.iter().filter(entry_is_not_core_bare),
+        second.iter().filter(entry_is_not_core_bare),
+    ]);
 }

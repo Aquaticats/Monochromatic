@@ -195,10 +195,7 @@ fn an_outside_place_is_watched_instead_of_refused() {
     });
     assert_eq!(answer, None);
     assert!(notices.is_empty(), "{notices:?}");
-    assert_eq!(
-        watch,
-        Some(vec![an_outside_entry("/outside/a.txt")])
-    );
+    assert_eq!(watch, Some(vec![an_outside_entry("/outside/a.txt")]));
     // A look that failed still runs the command, and one line says the wrapper could not tell.
     let mut failed_facts: ScriptedFacts = scripted_facts();
     failed_facts.outside_entries_in_the_way = Err(String::from("permission denied"));
@@ -262,19 +259,20 @@ fn an_outside_place_is_watched_instead_of_refused() {
     read_facts.outside_entries_in_the_way = Ok(vec![an_outside_entry("/outside/a.txt")]);
     let mut read_notices: Vec<String> = Vec::new();
     let mut read_watch: Option<Vec<StandingOutsideEntry>> = None;
-    let read_answer: Option<PolicyOutcome> = refuse_entries_a_form_would_write_over(EntriesInTheWay {
-        facts: &mut read_facts,
-        command: GuardedCommand::ReadTree,
-        tree: Some(&TargetTree {
-            revision: Some(OsString::from("HEAD")),
-            form: TreeWordForm::AS_A_STORED_OBJECT,
-        }),
-        region: read_region.as_slice(),
-        location: &location,
-        seen: read_region.as_slice(),
-        notices: &mut read_notices,
-        outside_watch: &mut read_watch,
-    });
+    let read_answer: Option<PolicyOutcome> =
+        refuse_entries_a_form_would_write_over(EntriesInTheWay {
+            facts: &mut read_facts,
+            command: GuardedCommand::ReadTree,
+            tree: Some(&TargetTree {
+                revision: Some(OsString::from("HEAD")),
+                form: TreeWordForm::AS_A_STORED_OBJECT,
+            }),
+            region: read_region.as_slice(),
+            location: &location,
+            seen: read_region.as_slice(),
+            notices: &mut read_notices,
+            outside_watch: &mut read_watch,
+        });
     assert_eq!(read_answer, None);
     assert!(read_watch.is_some());
 }

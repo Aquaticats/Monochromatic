@@ -28,13 +28,19 @@
  */
 
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   mkdir,
   readdir,
   rename,
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import {
   NEURALWATT_API_KEY_ENV,
@@ -131,9 +137,29 @@ async function writeModule({
     moduleName,
   );
   /**
-   Temporary the source is written to first.
+   Hidden package cache folder the temporary file is written to first. It stays
+   outside `src/`, so a Pants workspace run never sees a transient `.writing`
+   file under the source tree it watches.
    */
-  const temporary = `${target}.writing`;
+  const temporaryFolder = resolve(
+    targetFolder,
+    '..',
+    '..',
+    '.cache',
+    'neuralwatt-listing-recording',
+  );
+  /**
+   Temporary the source is written to first, unique so concurrent runs cannot
+   share one name.
+   */
+  const temporary = join(
+    temporaryFolder,
+    `.${moduleName}.${randomUUID()}.writing`,
+  );
+  await mkdir(
+    temporaryFolder,
+    { recursive: true, },
+  );
   await writeFile(
     temporary,
     source,

@@ -230,10 +230,10 @@ pub(crate) fn renewal_readings(folder: &Path) -> Vec<PathBuf> {
 /// const theTreeAReadingNames = (record) => record.slice(0, -'.renewed'.length);
 /// ```
 pub(crate) fn the_tree_a_reading_names(record: &Path) -> PathBuf {
-    let name: String = record
-        .file_name()
-        .map(|name| return name.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let name: String = match record.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => String::new(),
+    };
     let tree: &str = name
         .strip_suffix(DRAWN_RENEWED_SUFFIX)
         .unwrap_or(name.as_str());
