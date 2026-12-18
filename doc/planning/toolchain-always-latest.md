@@ -798,7 +798,8 @@ The cost is one more pass over the packages every day,
 measured below.
 
 Each pass reads `RUSTUP_TOOLCHAIN` from `chromapm.lock.json` as it stands at the pass,
-and its checks inherit no `CARGO_BUILD_BUILD_DIR`, `CARGO_TARGET_DIR` or `CARGO_BUILD_TARGET_DIR`:
+and its checks inherit no `CARGO_BUILD_BUILD_DIR`,
+`CARGO_TARGET_DIR` or `CARGO_BUILD_TARGET_DIR`:
 the second pass compiles on the toolchain the update moved to,
 in cargo-shadow's folder keyed by that toolchain,
 never on the old toolchain or in a warm folder the old toolchain filled.
