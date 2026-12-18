@@ -225,6 +225,77 @@ fn a_fetch_is_tried_again_after_a_reset_connection() {
 }
 
 /// What:
+///  An ls-remote over ssh keeps the process replacement rather than getting the ssh sentence.
+/// Why:
+///  2026-12-18 made the typed relay cover ls-remote for HTTP(S) retry,
+///  and the ssh sentence the relay prints contains the word passphrase,
+///  which the terminal control forbids in a wrapper transcript.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(relayWhenATransportCarries(git, ['ls-remote', 'ssh://...'], overlay, 'person')).toBeUndefined();
+/// ```
+#[test]
+fn ls_remote_over_ssh_keeps_the_process_replacement() {
+    let arguments: Vec<OsString> = vec![
+        OsString::from("ls-remote"),
+        OsString::from("ssh://git@127.0.0.1:2222/served.git"),
+    ];
+    let result = relay_when_a_transport_carries(
+        std::path::Path::new(REAL_GIT),
+        arguments.as_slice(),
+        isolated_overlay().as_slice(),
+        StartOwner::Person,
+    );
+    assert!(
+        result.is_none(),
+        "an ls-remote over ssh keeps the process replacement it had"
+    );
+}
+
+/// What:
+///  A remote update over ssh keeps the process replacement too.
+/// Why:
+///  It is the other command HTTP(S) added to the typed relay,
+///  and over ssh it must keep the behaviour it had before the retry arrived.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(relayWhenATransportCarries(git, ['-C', repo, 'remote', 'update'], overlay, 'person')).toBeUndefined();
+/// ```
+#[test]
+fn remote_update_over_ssh_keeps_the_process_replacement() {
+    let root: PathBuf = fixture("relay-ssh-remote-update-keeps-process");
+    let seed: PathBuf = repository(root.as_path(), "seed");
+    git(
+        seed.as_path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            "ssh://git@127.0.0.1:2222/served.git",
+        ],
+    );
+    let arguments: Vec<OsString> = vec![
+        OsString::from("-C"),
+        seed.as_os_str().to_os_string(),
+        OsString::from("remote"),
+        OsString::from("update"),
+    ];
+    let result = relay_when_a_transport_carries(
+        std::path::Path::new(REAL_GIT),
+        arguments.as_slice(),
+        isolated_overlay().as_slice(),
+        StartOwner::Person,
+    );
+    assert!(
+        result.is_none(),
+        "a remote update over ssh keeps the process replacement it had"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A missing repository's server answer is returned at once and never tried again.
 /// Why:
 ///  The retry must cover only a lost connection,

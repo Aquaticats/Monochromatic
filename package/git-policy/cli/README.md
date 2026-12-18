@@ -8752,6 +8752,8 @@ fractional or non-numeric value is ignored.
   `pull` or `push` whose remote ssh or HTTP(S) carries gets its next step or its retry from the wrapper's
   own process instead,
   which keeps Git as its child and prints one sentence after a refusal (see "What a typed network command says").
+  A typed `ls-remote` or `remote update` gets that relay and retry only when its remote is HTTP(S);
+  over ssh both keep the process replacement they had.
   A command neither ssh nor HTTP(S) carries names no next step and is still handed to Git as it always was.
   An SSH key whose passphrase no agent holds therefore fails at once,
   at a terminal or without one,
@@ -11344,10 +11346,9 @@ and the `what_happens_when_you_type_a_command::reading_a_typed_command_and_decid
 
 A `clone`,
 `fetch`,
-`pull`,
-`push`,
-`ls-remote` or `remote update` whose remote ssh or HTTP(S) carries is the one place the wrapper still has a
-process after Git:
+`pull` or `push` whose remote ssh or HTTP(S) carries,
+or an `ls-remote` or `remote update` whose remote is HTTP(S),
+gets the wrapper's own process after Git:
 it reads the remote first (`git remote get-url`,
 with `--push` for a push,
 or `git ls-remote --get-url` for a URL in a clone's or ls-remote's own words),
@@ -11392,6 +11393,8 @@ A transport neither ssh nor HTTP(S) carries,
 a `git://` or `file://` remote for example,
 keeps the process replacement it always had,
 with its bytes and its signals.
+An `ls-remote` or `remote update` whose remote ssh carries keeps that process replacement too,
+because the sentence and relay belong to the four commands the decision names.
 
 Four limits stand with it.
 `kill -9` of the typed process number is not one of the four signals the relay carries,
