@@ -5,28 +5,38 @@
 //      config set no build-dir, so the control proved nothing about the comparator the confined case relies on.
 // Tested in home-write-control.test.ts.
 
-/** The paths a directory snapshot found added, removed, and changed between two readings. */
-export interface DirectoryDifference {
+/**
+ The paths a directory snapshot found added, removed, and changed between two readings.
+ */
+export type DirectoryDifference = {
   readonly added: readonly string[];
   readonly removed: readonly string[];
   readonly changed: readonly string[];
-}
+};
 
 /**
  Whether two directory snapshots have no difference.
 
- @param difference - the added, removed, and changed paths between them
 
  @returns true when all three lists are empty
+ 
+ @param difference - the added, removed, and changed paths between them
+ 
+ @internal
  */
 export function isEmptyDirectoryDifference(difference: DirectoryDifference): boolean {
-  return difference.added.length + difference.removed.length + difference.changed.length === 0;
+  return (difference.added
+    .length
+    + difference.removed
+      .length
+    + difference.changed
+      .length)
+    === 0;
 }
 
 /**
  The check and result the guard control records for the home snapshot comparator.
 
- @param options - whether cargo writes its build directory into the home, cargo's difference, and the probe file's difference
 
  @returns the check's name and whether it passed
 
@@ -34,12 +44,25 @@ export function isEmptyDirectoryDifference(difference: DirectoryDifference): boo
  ```ts
  homeWriteControl({ buildDirInHome: false, homeDifference: empty, probeDifference: { added: ['/.probe'], removed: [], changed: [] } });
  ```
+ 
+ @param buildDirInHome - whether cargo writes its build directory into the home, cargo's difference, and the probe file's difference
+ 
+ @param homeDifference - The homeDifference field of the options.
+ 
+ @param probeDifference - The probeDifference field of the options.
  */
-export function homeWriteControl({ buildDirInHome, homeDifference, probeDifference }: {
+export function homeWriteControl({
+  buildDirInHome,
+  homeDifference,
+  probeDifference
+}: {
   readonly buildDirInHome: boolean;
   readonly homeDifference: DirectoryDifference;
   readonly probeDifference: DirectoryDifference;
-}): { readonly check: string; readonly passed: boolean } {
+}): {
+  readonly check: string;
+  readonly passed: boolean
+} {
   if (buildDirInHome) {
     return {
       check: 'the home check can see cargo writing the cargo home',

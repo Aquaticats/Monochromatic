@@ -1,15 +1,16 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe the committed live color-scheme and accent regressions failing after guard removal in a disposable package copy.
-import { spawnSync } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
 import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -19,48 +20,87 @@ import {
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
+import {
+  cases,
+  type Guard,
+  scheme,
+  accent
+} from './inspect-theme-guards.cases.data.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
-let cargoHome = 'ide-cargo';
-if (process.env
-  .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
-    .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
-}
-const artifact = mkdtempSync(join(
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
+const cargoHomeOption = process.env
+  .usage_cargo;
+/**
+ The cargo home value.
+ */
+const cargoHome = ((cargoHomeOption !== undefined) && (cargoHomeOption !== ''))
+  ? (await realpath(cargoHomeOption))
+  : 'ide-cargo';
+if ((cargoHome !== 'ide-cargo') && ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
+  .isDirectory()))) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
+/**
+ The artifact value.
+ */
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-theme-guard-'
-));
+)));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
@@ -68,150 +108,94 @@ cpSync(
       origin,
       path
     )
-      .split(sep)[0] ?? '')
+      .split(sep)[0]
+      ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`THEME_GUARD_ARTIFACT=${  artifact}`);
 
-const scheme = 'live_color_scheme_repaints_source_overlays_tree_find_bar_and_divider';
-const accent = 'accent_color_change_keeps_the_source_image_current';
-const rows = 'selected_rows_use_the_ink_chosen_from_the_fill_with_measured_contrast';
-const stale = 'the live source image differs from a cold render';
 
-/**
- A guard: the edit that removes it and the test that must then fail.
- */
-interface Guard {
-  name: string;
-  file: string;
-  before: string;
-  after: string;
-  test: string;
-  failure: string;
-}
 
 /**
  What a run needs of a guard; the baseline and restored runs of a test have no edit and no expected failure.
  */
-interface RunItem {
-  name: string;
-  test: string;
-  failure?: string;
-}
+type RunItem = {
+  readonly name: string;
+  readonly test: string;
+  readonly failure?: string;
+};
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
-interface RunResult {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
-}
+type RunResult = {
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
+  readonly status: number | null;
+  readonly accepted: boolean;
+};
 
-const cases: Guard[] = [
-  // The markup notices a scheme flip; without it nothing asks native code to repaint the source image.
-  {
-    name: 'scheme-change-handler',
-    file: 'ui/app.slint',
-    before: '    changed dark-scheme => { root.theme-changed(); }\n',
-    after: '',
-    test: scheme,
-    failure: stale
-  },
-  // Native code repaints when told; a handler that does nothing leaves the old pixels in place.
-  {
-    name: 'theme-repaint',
-    file: 'src/native/render.rs',
-    before: '            render(&active, &theme_state);\n',
-    after: '',
-    test: scheme,
-    failure: stale
-  },
-  // Syntax ink variants follow the scheme only through this raster input.
-  {
-    name: 'syntax-scheme-input',
-    file: 'src/native/render.rs',
-    before: 'dark: window.get_dark_scheme(),',
-    after: 'dark: true,',
-    test: scheme,
-    failure: 'light: keyword ink for this scheme is missing'
-  },
-  // Selected-text ink is chosen from the drawn fill; the palette's own ink is black in the dark scheme.
-  {
-    name: 'selected-ink-from-fill',
-    file: 'src/native/render.rs',
-    before: 'selected: legible_ink(\n            rgba(window.get_selection_fill().color()),\n            rgba(window.get_selected_foreground().color()),\n        ),',
-    after: 'selected: rgba(window.get_selected_foreground().color()),',
-    test: scheme,
-    failure: 'dark: selected glyphs are not painted with the ink chosen from the selection fill'
-  },
-  // An ink that depends on the accent-tinted fill itself goes stale, because only a scheme flip repaints.
-  // Selected rows take the same chosen ink; the palette's own, their fallback, is black in the dark scheme.
-  {
-    name: 'row-ink-from-fill',
-    file: 'src/native/render.rs',
-    before: '    window.set_selected_row_ink(brush(colors.selected));\n',
-    after: '',
-    test: rows,
-    failure: 'selected row text is not drawn in the ink chosen from the selection fill'
-  },
-  // The hover and focus tint of a selected row moves its fill away from the ink, never toward it.
-  {
-    name: 'row-tint-away-from-ink',
-    file: 'src/native/render.rs',
-    before: 'let tint = if luminance(colors.selected) > 0.5 {',
-    after: 'let tint = if luminance(colors.selected) < 0.5 {',
-    test: rows,
-    failure: 'tint lowered the contrast of the selected row'
-  },
-  {
-    name: 'accent-dependent-ink',
-    file: 'src/native/render.rs',
-    before: 'selected: legible_ink(\n            rgba(window.get_selection_fill().color()),\n            rgba(window.get_selected_foreground().color()),\n        ),',
-    after: 'selected: rgba(window.get_selection_fill().color()),',
-    test: accent,
-    failure: stale
-  },
-];
-// An optional comma-separated list reruns only the named guards, for example after adding one.
-const only = process.env
-  .usage_only ? new Set(process.env
+/**
+ An optional comma-separated list reruns only the named guards, for example after adding one.
+ */
+const only = ((process.env
+  .usage_only
+  === undefined) || (process.env
     .usage_only
-    .split(',')) : undefined;
-const selected = only ? cases.filter(item => only.has(item.name)) : cases;
+    === '')) ? undefined : new Set((process.env
+      .usage_only
+      ?? '')
+      .split(','));
+/**
+ The selected value.
+ */
+const selected = only ? cases.filter(function filterItem(item) {
+  return only.has(item.name); 
+}) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
   .usage_only}`);
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
 
 /**
  Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
 
+
+
+ @throws when the run is not the expected result
+ 
  @param item - guard whose test runs
-
+ 
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
-
- @throws {Error} when the run is not the expected result
  */
-function run({
+async function run({
   item,
   phase
 }: {
-  item: RunItem;
-  phase: string;
-}): void {
+  readonly item: RunItem;
+  readonly phase: string;
+}): Promise< void > {
+  /**
+   The anonymous value.
+   */
   const {test} = item;
-  const result = spawnSync(
-    'podman',
-    [
+  /**
+   The result value.
+   */
+  const result = (await spawnProcess({
+    program: 'podman',
+    args: [
       'run',
       '--rm',
       '--network=none',
@@ -242,25 +226,37 @@ function run({
       '--filter-expr',
       `test(${  test  })`,
     ],
-    {
+    options: {
       encoding: 'utf8',
-      maxBuffer: 16 * 1_024
-        * 1_024
+      maxBuffer: 16 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
-  );
+  }));
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `${item.name  }-${  phase  }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
+  /**
+   The failed as expected value.
+   */
   const failedAsExpected = (result.status !== 0) && output.includes(test)
     && output.includes(item.failure ?? '');
+  /**
+   The passed as expected value.
+   */
   const passedAsExpected = (result.status === 0) && output.includes(test)
     && ranOneTest(output);
+  /**
+   The accepted value.
+   */
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   results.push({
     name: item.name,
@@ -269,7 +265,7 @@ function run({
     status: result.status,
     accepted
   });
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -279,7 +275,7 @@ function run({
       null,
       2
     )
-  );
+  ));
   if (!accepted) throw new Error(`Unexpected ${  phase
      } result for ${
      item.name
@@ -290,23 +286,46 @@ function run({
   );
 }
 // One unmodified run per test is the baseline for every guard of that test.
-for (const test of new Set(selected.map(item => item.test))) run({
+for (const test of new Set(selected.map(function mapItem(item) {
+  return item.test; 
+}))) (await run({
   item: {
     name: `unmodified-${  test}`,
     test
   },
   phase: 'baseline'
-});
+}));
 for (const item of selected) {
+  /**
+   The path value.
+   */
   const path = join(
     source,
     item.file
   );
-  const original = readFileSync(
+  /**
+   The original value.
+   */
+  const original = (await readFile(
     path,
     'utf8'
-  );
-  try {
+  ));
+  {
+    /**
+     The  finally cleanup value.
+     */
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        (await writeFile(
+          path,
+          original
+        )); 
+      }
+    };
+
+    /**
+     The start value.
+     */
     const start = original.indexOf(item.before);
     if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  item.before}`);
     if (original.includes(
@@ -315,7 +334,7 @@ for (const item of selected) {
         + item.before
           .length
     )) throw new Error(`Mutation source anchor is ambiguous: ${  item.before}`);
-    writeFileSync(
+    (await writeFile(
       path,
       original.slice(
         0,
@@ -324,22 +343,23 @@ for (const item of selected) {
         + original.slice(start
           + item.before
             .length)
-    );
-    run({
+    ));
+    (await run({
       item,
       phase: 'removed'
-    });
-  } finally { writeFileSync(
-    path,
-    original
-  ); }
+    }));
+  
+  }
 }
 // One restored run per test after the last guard shows the copy builds and passes again with every guard back.
-for (const test of new Set(selected.map(item => item.test))) run({
+for (const test of new Set(selected.map(function mapItem(item) {
+  return item.test; 
+}))) (await run({
   item: {
     name: `restored-${  test}`,
     test
   },
   phase: 'restored'
-});
+}));
 console.log(`Theme guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
+/* oxlint-enable eslint/no-await-in-loop */

@@ -8,13 +8,19 @@
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 import { isLineTerminator } from './scan-characters.ts';
 
-/// The phrase a notice mentions, in whatever case it spells it.
+/**
+ The phrase a notice mentions, in whatever case it spells it.
+ */
 const copyrightWord = 'copyright';
 
-/// The word a copyright line of a project-held notice puts before the holders: "The Inter Project Authors".
+/**
+ The word a copyright line of a project-held notice puts before the holders: "The Inter Project Authors".
+ */
 const projectAuthors = 'Project Authors';
 
-/// The label a copyright line opens with, followed by the year and the holders.
+/**
+ The label a copyright line opens with, followed by the year and the holders.
+ */
 const copyrightLabel = 'Copyright ';
 
 /**
@@ -22,11 +28,18 @@ const copyrightLabel = 'Copyright ';
 
  What: the answer an unanchored `copyright` pattern carrying the `i` flag gave to the same text.
 
- @param text - the notice text to read
+ 
  @returns whether the word occurs in the text
+ 
+ @param text - the notice text to read
+ 
+ @internal
  */
 export function mentionsCopyright(text: string): boolean {
-  return holdsIgnoringAsciiCase(text, copyrightWord);
+  return holdsIgnoringAsciiCase({
+    text,
+    phrase: copyrightWord
+  });
 }
 
 /**
@@ -36,18 +49,35 @@ export function mentionsCopyright(text: string): boolean {
  The line the label opens runs to the next line terminator of any kind, so a notice folded with a carriage return or
  a paragraph separator names nobody even when the phrase follows on the next line.
 
- @param text - the license text to read
+ 
  @returns whether the text carries such a line
+ 
+ @param text - the license text to read
+ 
+ @internal
  */
 export function hasProjectAuthorsCopyrightLine(text: string): boolean {
   // A match began only at the start of the text or right after a line terminator, so those are the only candidates.
   for (let at = 0; at < text.length; at++) {
-    if (at > 0 && !isLineTerminator(text[at - 1] ?? '')) continue;
-    if (!text.startsWith(copyrightLabel, at)) continue;
+    if ((at > 0) && (!isLineTerminator(text[at - 1] ?? ''))) continue;
+    if (!text.startsWith(
+      copyrightLabel,
+      at
+    )) continue;
+    /**
+     The after label value.
+     */
     const afterLabel = at + copyrightLabel.length;
+    /**
+     The line end value.
+     */
     let lineEnd = afterLabel;
-    while (lineEnd < text.length && !isLineTerminator(text[lineEnd] ?? '')) lineEnd++;
-    if (text.slice(afterLabel, lineEnd).includes(projectAuthors)) return true;
+    while ((lineEnd < text.length) && (!isLineTerminator(text[lineEnd] ?? ''))) lineEnd++;
+    if (text.slice(
+      afterLabel,
+      lineEnd
+    )
+      .includes(projectAuthors)) return true;
   }
   return false;
 }

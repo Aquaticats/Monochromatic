@@ -5,7 +5,11 @@
 // Why: the measurement collected the row through `trim().split(/\s+/)` and tested two of its columns through
 // patterns, and the repository lint bans a pattern where a walk over the row reads the same text.
 // Tested in strace-summary.test.ts.
-import { isAsciiDigit, isDecimalNumberCharacter, isWhitespace } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isDecimalNumberCharacter,
+  isWhitespace
+} from './scan-characters.ts';
 
 /**
  Columns one summary row holds.
@@ -23,13 +27,25 @@ import { isAsciiDigit, isDecimalNumberCharacter, isWhitespace } from './scan-cha
  ```
  */
 export function reportedColumns(line: string): string[] {
+  /**
+   The columns value.
+   */
   const columns: string[] = [];
+  /**
+   The cursor value.
+   */
   let cursor = 0;
   while (cursor < line.length) {
-    while (cursor < line.length && isWhitespace(line[cursor] ?? '')) cursor++;
+    while ((cursor < line.length) && isWhitespace(line[cursor] ?? '')) cursor++;
+    /**
+     The column start value.
+     */
     const columnStart = cursor;
-    while (cursor < line.length && !isWhitespace(line[cursor] ?? '')) cursor++;
-    if (cursor > columnStart) columns.push(line.slice(columnStart, cursor));
+    while ((cursor < line.length) && (!isWhitespace(line[cursor] ?? ''))) cursor++;
+    if (cursor > columnStart) columns.push(line.slice(
+      columnStart,
+      cursor
+    ));
   }
   return columns;
 }

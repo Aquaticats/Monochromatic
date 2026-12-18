@@ -9,13 +9,84 @@
 
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 
-/// The escape character that starts a colour sequence.
-const ESCAPE = '\u001b';
+/**
+ The ASCII_ZERO value used by this script.
+ */
+const ASCII_ZERO = 0x30;
+/**
+ The ASCII_NINE value used by this script.
+ */
+const ASCII_NINE = 0x39;
+/**
+ The ASCII_SEMICOLON value used by this script.
+ */
+const ASCII_SEMICOLON = 0x3B;
+/**
+ The CODE_TAB value used by this script.
+ */
+const CODE_TAB = 0x00_09;
+/**
+ The CODE_CARRIAGE_RETURN value used by this script.
+ */
+const CODE_CARRIAGE_RETURN = 0x00_0D;
+/**
+ The CODE_SPACE value used by this script.
+ */
+const CODE_SPACE = 0x00_20;
+/**
+ The CODE_NO_BREAK_SPACE value used by this script.
+ */
+const CODE_NO_BREAK_SPACE = 0x00_A0;
+/**
+ The CODE_OGHAM_SPACE value used by this script.
+ */
+const CODE_OGHAM_SPACE = 0x16_80;
+/**
+ The CODE_EN_QUAD value used by this script.
+ */
+const CODE_EN_QUAD = 0x20_00;
+/**
+ The CODE_LINE_SEPARATOR value used by this script.
+ */
+const CODE_LINE_SEPARATOR = 0x20_0A;
+/**
+ The CODE_LINE_SEPARATOR_10 value used by this script.
+ */
+const CODE_LINE_SEPARATOR_10 = 0x20_28;
+/**
+ The CODE_PARAGRAPH_SEPARATOR value used by this script.
+ */
+const CODE_PARAGRAPH_SEPARATOR = 0x20_29;
+/**
+ The CODE_WORD_JOINER value used by this script.
+ */
+const CODE_WORD_JOINER = 0x20_2F;
+/**
+ The CODE_MEDIUM_MATHEMATICAL_SPACE value used by this script.
+ */
+const CODE_MEDIUM_MATHEMATICAL_SPACE = 0x20_5F;
+/**
+ The CODE_IDEOGRAPHIC_SPACE value used by this script.
+ */
+const CODE_IDEOGRAPHIC_SPACE = 0x30_00;
+/**
+ The CODE_REPLACEMENT_CHARACTER value used by this script.
+ */
+const CODE_REPLACEMENT_CHARACTER = 0xFE_FF;
 
-/// The control sequence introducer that follows the escape character.
+/**
+ The escape character that starts a colour sequence.
+ */
+const ESCAPE = '\u001B';
+
+/**
+ The control sequence introducer that follows the escape character.
+ */
 const CONTROL_SEQUENCE_INTRODUCER = '[';
 
-/// The select-graphic-rendition command, the only control command a colour sequence ends with.
+/**
+ The select-graphic-rendition command, the only control command a colour sequence ends with.
+ */
 const SELECT_GRAPHIC_RENDITION = 'm';
 
 /**
@@ -27,10 +98,11 @@ const SELECT_GRAPHIC_RENDITION = 'm';
  those is not a colour sequence at all.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ 
  @returns whether the character may stand inside a colour sequence's parameter list
  */
 function isGraphicRenditionParameter(codeUnit: number): boolean {
-  return ((codeUnit >= 0x30) && (codeUnit <= 0x39)) || (codeUnit === 0x3b);
+  return ((codeUnit >= ASCII_ZERO) && (codeUnit <= ASCII_NINE)) || (codeUnit === ASCII_SEMICOLON);
 }
 
 /**
@@ -43,32 +115,47 @@ function isGraphicRenditionParameter(codeUnit: number): boolean {
  Why: a record states its level after its timestamp, so the escapes have to go before the level is read; the scan keeps
  the spans between them rather than joining one character at a time.
  
- @param text - the standard error of a run, holding one coloured record per line
+ 
  @returns the same text without its colour sequences
+ 
+ @param text - the standard error of a run, holding one coloured record per line
+ 
+ @internal
  */
 export function withoutColourSequences(text: string): string {
   if (!text.includes(ESCAPE)) return text;
+  /**
+   The kept value.
+   */
   const kept: string[] = [];
-  let keptFrom = 0;
-  let index = 0;
-  while (index < text.length) {
+  /**
+   The scan value.
+   */
+  const scan = { keptFrom: 0 };
+  for (let index = 0; index < text.length;) {
     if ((text[index] !== ESCAPE) || (text[index + 1] !== CONTROL_SEQUENCE_INTRODUCER)) {
       index += 1;
       continue;
     }
+    /**
+     The end value.
+     */
     let end = index + 2;
-    while (end < text.length && isGraphicRenditionParameter(text.charCodeAt(end))) end += 1;
+    while ((end < text.length) && isGraphicRenditionParameter(text.codePointAt(end) ?? Number.NaN)) end += 1;
     if (text[end] !== SELECT_GRAPHIC_RENDITION) {
       // Not this command: the scan resumes one character on, so an escape inside the rejected text still matches.
       index += 1;
       continue;
     }
-    kept.push(text.slice(keptFrom, index));
+    kept.push(text.slice(
+      scan.keptFrom,
+      index
+    ));
     index = end + 1;
-    keptFrom = index;
+    scan.keptFrom = index;
   }
-  if (keptFrom === 0) return text;
-  kept.push(text.slice(keptFrom));
+  if (scan.keptFrom === 0) return text;
+  kept.push(text.slice(scan.keptFrom));
   return kept.join('');
 }
 
@@ -82,24 +169,38 @@ export function withoutColourSequences(text: string): string {
  before it.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ 
  @returns whether the character is whitespace
  */
 function isPatternWhitespace(codeUnit: number): boolean {
-  return ((codeUnit >= 0x0009) && (codeUnit <= 0x000d))
-    || (codeUnit === 0x0020)
-    || (codeUnit === 0x00a0)
-    || (codeUnit === 0x1680)
-    || ((codeUnit >= 0x2000) && (codeUnit <= 0x200a))
-    || (codeUnit === 0x2028)
-    || (codeUnit === 0x2029)
-    || (codeUnit === 0x202f)
-    || (codeUnit === 0x205f)
-    || (codeUnit === 0x3000)
-    || (codeUnit === 0xfeff);
+  return ((codeUnit >= CODE_TAB) && (codeUnit <= CODE_CARRIAGE_RETURN))
+    || (codeUnit === CODE_SPACE)
+    || (codeUnit === CODE_NO_BREAK_SPACE)
+    || (codeUnit === CODE_OGHAM_SPACE)
+    || ((codeUnit >= CODE_EN_QUAD) && (codeUnit <= CODE_LINE_SEPARATOR))
+    || (codeUnit === CODE_LINE_SEPARATOR_10)
+    || (codeUnit === CODE_PARAGRAPH_SEPARATOR)
+    || (codeUnit === CODE_WORD_JOINER)
+    || (codeUnit === CODE_MEDIUM_MATHEMATICAL_SPACE)
+    || (codeUnit === CODE_IDEOGRAPHIC_SPACE)
+    || (codeUnit === CODE_REPLACEMENT_CHARACTER);
 }
 
-/// The level names a record states, the five `tracing` writes.
-const LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const;
+/**
+ Sentinel returned when a log line states no level.
+ A unique symbol; callers narrow with `=== NO_LEVEL`.
+ */
+export const NO_LEVEL: unique symbol = Symbol('log record states no level');
+/**
+ The level names a record states, the five `tracing` writes.
+ */
+const LEVELS = [
+  'TRACE',
+  'DEBUG',
+  'INFO',
+  'WARN',
+  'ERROR'
+] as const;
 
 /**
  The level a record states, or nothing when it states none.
@@ -110,26 +211,50 @@ const LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const;
  Why: the level is what decides whether a record reports a failure, so the line is read once from its start: a line
  whose first field is empty, whose level is spelled in another case, or whose level ends the line states no level.
 
+ 
+ @returns the level name the record states, or NO_LEVEL when it states none
+ 
  @param line - one record of the application's log, with its colour sequences already removed
- @returns the level name the record states, or `undefined`
+ 
+ @internal
  */
-export function levelOf(line: string): string | undefined {
-  let index = 0;
-  const fieldStart = index;
-  while ((index < line.length) && !isPatternWhitespace(line.charCodeAt(index))) index += 1;
-  // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
-  if ((index === fieldStart) || (index === line.length)) return undefined;
-  while ((index < line.length) && isPatternWhitespace(line.charCodeAt(index))) index += 1;
-  for (const level of LEVELS) {
-    if (!line.startsWith(level, index)) continue;
-    const after = index + level.length;
-    if ((after < line.length) && isPatternWhitespace(line.charCodeAt(after))) return level;
-  }
-  return undefined;
-}
+export function levelOf(line: string): string | typeof NO_LEVEL {
+  return (function findLevel(): string | typeof NO_LEVEL {
 
-/// The phrases a process prints when it reports its own shutdown as a failure, in lower case.
-const BARE_SHUTDOWN_PHRASES = ['context canceled', 'streamclosed', 'broken pipe'] as const;
+  /**
+   The index value.
+   */
+    let index = 0;
+  /**
+   The field start value.
+   */
+    const fieldStart = index;
+    while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
+  // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
+    if ((index === fieldStart) || (index === line.length)) return NO_LEVEL;
+    while ((index < line.length) && isPatternWhitespace(line.codePointAt(index) ?? Number.NaN)) index += 1;
+    for (const level of LEVELS) {
+      if (!line.startsWith(
+        level,
+        index
+      )) continue;
+    /**
+     The after value.
+     */
+      const after = index + level.length;
+      if ((after < line.length) && isPatternWhitespace(line.codePointAt(after) ?? Number.NaN)) return level;
+    }
+    return NO_LEVEL;
+  })();
+}
+/**
+ The phrases a process prints when it reports its own shutdown as a failure, in lower case.
+ */
+const BARE_SHUTDOWN_PHRASES = [
+  'context canceled',
+  'streamclosed',
+  'broken pipe'
+] as const;
 
 /**
  Whether a text reports a process's own shutdown as a failure.
@@ -141,17 +266,30 @@ const BARE_SHUTDOWN_PHRASES = ['context canceled', 'streamclosed', 'broken pipe'
  below WARN is labelled for what it is; the caller decides that by reading the record's level, so this reader answers
  the phrase alone and never the level.
  
- @param text - one record of the application's log, or text that reached the log outside any record
+ 
  @returns whether the text holds one of the phrases in some case
+ 
+ @param text - one record of the application's log, or text that reached the log outside any record
+ 
+ @internal
  */
 export function isBareShutdownError(text: string): boolean {
-  return BARE_SHUTDOWN_PHRASES.some(phrase => holdsIgnoringAsciiCase(text, phrase));
+  return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) {
+    return holdsIgnoringAsciiCase({
+      text,
+      phrase
+    });
+  });
 }
 
-/// The module path helix-lsp writes at the start of a record about one server's transport.
+/**
+ The module path helix-lsp writes at the start of a record about one server's transport.
+ */
 const HELIX_TRANSPORT_PREFIX = 'helix_lsp::transport: ';
 
-/// The wording a server's standard error line carries after the server's name.
+/**
+ The wording a server's standard error line carries after the server's name.
+ */
 const SERVER_STANDARD_ERROR = ' err <- "';
 
 /**
@@ -163,10 +301,13 @@ const SERVER_STANDARD_ERROR = ' err <- "';
  terminator closes nothing and the record is not this shape.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ 
  @returns whether the character is a line terminator
  */
 function isLineTerminator(codeUnit: number): boolean {
-  return (codeUnit === 0x000a) || (codeUnit === 0x000d) || (codeUnit === 0x2028) || (codeUnit === 0x2029);
+  return (codeUnit === 0x00_0A) || (codeUnit === CODE_CARRIAGE_RETURN)
+    || (codeUnit === CODE_LINE_SEPARATOR_10)
+    || (codeUnit === CODE_PARAGRAPH_SEPARATOR);
 }
 
 /**
@@ -181,17 +322,36 @@ function isLineTerminator(codeUnit: number): boolean {
  read it.
  
  @param line - one record of the application's log, with its colour sequences already removed
+ 
  @param answers - the shape's question about the text that follows one server's name
+ 
  @returns whether any of the tails answers yes
  */
-function someHelixTransportTail(line: string, answers: (tail: string) => boolean): boolean {
-  let searchFrom = 0;
-  for (;;) {
-    const prefixAt = line.indexOf(HELIX_TRANSPORT_PREFIX, searchFrom);
-    if (prefixAt < 0) return false;
+function someHelixTransportTail({
+  line,
+  answers
+}: {
+  readonly line: string;
+  readonly answers: (tail: string) => boolean
+}): boolean {
+  for (let searchFrom = 0;;) {
+    /**
+     The prefix at value.
+     */
+    const prefixAt = line.indexOf(
+      HELIX_TRANSPORT_PREFIX,
+      searchFrom
+    );
+    if (prefixAt === (-1)) return false;
+    /**
+     The index value.
+     */
     let index = prefixAt + HELIX_TRANSPORT_PREFIX.length;
+    /**
+     The name start value.
+     */
     const nameStart = index;
-    while ((index < line.length) && !isPatternWhitespace(line.charCodeAt(index))) index += 1;
+    while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
     // A server's name is one or more non-whitespace characters, and every shape continues past one.
     if ((index !== nameStart) && answers(line.slice(index))) return true;
     searchFrom = prefixAt + 1;
@@ -207,22 +367,43 @@ function someHelixTransportTail(line: string, answers: (tail: string) => boolean
  Why: helix-lsp re-labels every transport record, and this shape is the one a healthy server produces for each line it
  writes to standard error, so the lifetime check has to tell it from the records that report a failure.
  
- @param line - one record of the application's log, with its colour sequences already removed
+ 
  @returns whether the record is a server standard error line
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function isServerStandardErrorLine(line: string): boolean {
-  return someHelixTransportTail(line, tail => {
-    if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
-    const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
-    if (!quoted.endsWith('"')) return false;
-    for (let index = 0; index < (quoted.length - 1); index += 1) {
-      if (isLineTerminator(quoted.charCodeAt(index))) return false;
-    }
-    return true;
+  return someHelixTransportTail({
+    line,
+    answers: serverStandardErrorTail
   });
 }
 
-/// The wording a record carries when a server's standard error ends.
+/**
+ Whether a transport tail is a server standard error line.
+ 
+ @param tail - text after the server name
+ 
+ @returns whether the tail names a quoted standard error line
+ */
+function serverStandardErrorTail(tail: string): boolean {
+  if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
+  /**
+   The quoted value.
+   */
+  const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
+  if (!quoted.endsWith('"')) return false;
+  for (let index = 0; index < (quoted.length - 1); index += 1) {
+    if (isLineTerminator(quoted.codePointAt(index) ?? Number.NaN)) return false;
+  }
+  return true;
+}
+
+/**
+ The wording a record carries when a server's standard error ends.
+ */
 const STANDARD_ERROR_END = ' err: <- StreamClosed';
 
 /**
@@ -234,17 +415,39 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  Why: a server that closed its standard error is one of the three shapes a healthy server prints, so the lifetime
  check has to tell this record from one that reports a failure, and the wording ends the record it belongs to.
  
- @param line - one record of the application's log, with its colour sequences already removed
+ 
  @returns whether the record reports the end of a server's standard error
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function isServerStandardErrorEnd(line: string): boolean {
-  return someHelixTransportTail(line, tail => tail === STANDARD_ERROR_END);
+  return someHelixTransportTail({
+    line,
+    answers: standardErrorEndTail
+  });
 }
 
-/// The wording an answer carries after the server's name, up to the digits of its code.
+/**
+ Whether a transport tail states that a server's standard error ended.
+ 
+ @param tail - text after the server name
+ 
+ @returns whether the tail is the standard error end wording
+ */
+function standardErrorEndTail(tail: string): boolean {
+  return tail === STANDARD_ERROR_END;
+}
+
+/**
+ The wording an answer carries after the server's name, up to the digits of its code.
+ */
 const MOOT_ERROR_ANSWER = ' <- ServerError(-3280';
 
-/// The wording that follows the code of an answer the application treats as moot.
+/**
+ The wording that follows the code of an answer the application treats as moot.
+ */
 const MOOT_ERROR_ANSWER_REST = '): ';
 
 /**
@@ -257,15 +460,41 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  Why: the two codes are the answers a healthy server produces when a request is cancelled or modified, so the lifetime
  check has to tell them from an answer that reports a failure, and the other codes stay a failure.
  
- @param line - one record of the application's log, with its colour sequences already removed
+ 
  @returns whether the record is an error answer the application treats as moot
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function isMootErrorAnswer(line: string): boolean {
-  return someHelixTransportTail(line, tail => {
-    if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
-    const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
-    const digit = afterWording.slice(0, 1);
-    if ((digit !== '0') && (digit !== '1')) return false;
-    return afterWording.slice(1).startsWith(MOOT_ERROR_ANSWER_REST);
+  return someHelixTransportTail({
+    line,
+    answers: mootErrorAnswerTail
   });
+}
+
+/**
+ Whether a transport tail is a moot server error answer.
+ 
+ @param tail - text after the server name
+ 
+ @returns whether the tail names a moot answer code
+ */
+function mootErrorAnswerTail(tail: string): boolean {
+  if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
+  /**
+   The after wording value.
+   */
+  const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
+  /**
+   The digit value.
+   */
+  const digit = afterWording.slice(
+    0,
+    1
+  );
+  if ((digit !== '0') && (digit !== '1')) return false;
+  return afterWording.slice(1)
+    .startsWith(MOOT_ERROR_ANSWER_REST);
 }

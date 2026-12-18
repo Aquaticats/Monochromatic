@@ -5,16 +5,30 @@
 // what proves a lone copy highlighted from the runtime it carries rather than by accident. The path before the file
 // name is whatever the application was told to open, so the line is found by the file name and read from there.
 // Tested in prepared-syntax-record.test.ts.
-import { isAsciiDigit, isWhitespace } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isWhitespace
+} from './scan-characters.ts';
 
-/// The words that open the record.
+/**
+ The words that open the record.
+ */
 const recordPrefix = 'source syntax prepared path=';
 
-/// The file the bundle checks open, which the record names at the end of its path.
+/**
+ The file the bundle checks open, which the record names at the end of its path.
+ */
 const openedFile = 'fixture.sql';
 
-/// The words between the file name and the count.
+/**
+ The words between the file name and the count.
+ */
 const countPrefix = ' spans=';
+/**
+ Sentinel returned when the output holds no prepared-syntax record for the opened file.
+ A unique symbol; callers narrow with `=== NO_SPAN_COUNT`.
+ */
+export const NO_SPAN_COUNT: unique symbol = Symbol('output has no prepared syntax record for fixture.sql');
 
 /**
  The spans the output says were prepared for the opened file, or absence when it holds no such record.
@@ -26,21 +40,49 @@ const countPrefix = ' spans=';
  Why: the bundle checks read the count as the proof that highlighting came from the embedded runtime, and a record
  for another file or a missing count settles nothing.
  
- @param output - the session's combined output
+ 
  @returns The count of prepared spans, or absence when the output holds no record for the opened file.
+ 
+ @param output - the session's combined output
+ 
+ @internal
  */
-export function preparedSyntaxSpanCount(output: string): number | undefined {
-  for (let at = output.indexOf(recordPrefix); at >= 0; at = output.indexOf(recordPrefix, at + 1)) {
+export function preparedSyntaxSpanCount(output: string): number | typeof NO_SPAN_COUNT {
+  for (let at = output.indexOf(recordPrefix); at >= 0; at = output.indexOf(
+    recordPrefix,
+    at + 1
+  )) {
+    /**
+     The path start value.
+     */
     const pathStart = at + recordPrefix.length;
+    /**
+     The path end value.
+     */
     let pathEnd = pathStart;
-    while (pathEnd < output.length && !isWhitespace(output[pathEnd] ?? '')) pathEnd++;
-    if (!output.startsWith(openedFile, pathEnd - openedFile.length) || pathEnd - openedFile.length < pathStart) continue;
-    if (!output.startsWith(countPrefix, pathEnd)) continue;
+    while ((pathEnd < output.length) && (!isWhitespace(output[pathEnd] ?? ''))) pathEnd++;
+    if ((!output.startsWith(
+      openedFile,
+      pathEnd - openedFile.length
+    )) || ((pathEnd - openedFile.length) < pathStart)) continue;
+    if (!output.startsWith(
+      countPrefix,
+      pathEnd
+    )) continue;
+    /**
+     The count start value.
+     */
     const countStart = pathEnd + countPrefix.length;
+    /**
+     The count end value.
+     */
     let countEnd = countStart;
-    while (countEnd < output.length && isAsciiDigit(output[countEnd] ?? '')) countEnd++;
+    while ((countEnd < output.length) && isAsciiDigit(output[countEnd] ?? '')) countEnd++;
     if (countEnd === countStart) continue;
-    return Number(output.slice(countStart, countEnd));
+    return Number(output.slice(
+      countStart,
+      countEnd
+    ));
   }
-  return undefined;
+  return NO_SPAN_COUNT;
 }

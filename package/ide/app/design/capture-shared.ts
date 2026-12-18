@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- One compositor session is driven step by step: input, screenshots and shutdown follow the previous step's result. */
 // The nested-compositor session both design capture scripts drive.
 // What: the PNG flat-frame probe, one control-socket request, the readiness wait, the settled-screenshot loop,
 //       the disposable project a session opens, and the session lifecycle: spawn with a scrubbed environment,
@@ -8,10 +9,37 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createConnection } from 'node:net';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { endSession, sweepSessionLeftovers } from '../bin/nested-compositor.ts';
-import { MINIMUM_DRAWN_SAMPLED_COLORS, sampledColors } from '../bin/png-sampled-colors.ts';
+import {
+  mkdir,
+  readFile,
+  writeFile
+} from 'node:fs/promises';
+import {
+  join,
+  resolve
+} from 'node:path';
+import {
+  endSession,
+  sweepSessionLeftovers
+} from '../bin/nested-compositor.ts';
+import {
+  MINIMUM_DRAWN_SAMPLED_COLORS,
+  sampledColors
+} from '../bin/png-sampled-colors.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
+
+/**
+ Ask one compositor control socket to quit.
+
+ @param control - The compositor control request.
+
+ @returns The control reply.
+
+ @internal
+ */
+function askControl(control: (line: string) => Promise<string>): Promise<string> {
+  return control('quit');
+}
 
 /**
  The nested compositor of this repository's toolchain, for a script given no other.
@@ -19,7 +47,10 @@ import { MINIMUM_DRAWN_SAMPLED_COLORS, sampledColors } from '../bin/png-sampled-
  What: the build the compositor package of this checkout produces.
  Why: a capture script is run from this checkout, and the tool on PATH is the one the inspection tasks require.
  */
-export const defaultCompositor = resolve(import.meta.dirname, '../../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session');
+export const defaultCompositor: string = resolve(
+  import.meta.dirname,
+  '../../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session'
+);
 
 /**
  How many attempts the settled-frame loop may spend before it gives up.
@@ -39,7 +70,7 @@ export const SETTLE_DRAWN_ATTEMPTS = 5;
 /**
  Milliseconds a compositor gets to answer its control socket before the session fails.
  */
-export const READY_DEADLINE_MS = 120000;
+export const READY_DEADLINE_MS = 120_000;
 
 /**
  Milliseconds between two readiness pings.
@@ -49,42 +80,95 @@ export const READY_INTERVAL_MS = 100;
 /**
  Milliseconds a session gets to end after its quit request before it is killed.
  */
-export const QUIT_PATIENCE_MS = 2000;
+export const QUIT_PATIENCE_MS = 2_000;
 
 /**
  What: a promise that resolves after `ms` milliseconds.
  Why: a compositor needs time to start, to draw, and to stop, and nothing waits on it otherwise.
-
+ 
  @param ms - milliseconds to wait
- @returns a promise no value resolves
+ 
+ @internal
  */
-export const wait = (ms: number): Promise<void> => new Promise<void>(done => setTimeout(done, ms));
+export function wait(ms: number): Promise<void> {
+  /**
+   The deferred value.
+   */
+  const deferred = Promise.withResolvers<void>();
+  setTimeout(
+    function resolveWait() { deferred.resolve(); },
+    ms
+  );
+  return deferred.promise;
+}
 
 /**
- What: whether a PNG holds fewer sampled colors than a drawn window needs, which is what an undrawn window looks like.
+ What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
  Why: a window that has not drawn yet is one flat color, and a screenshot of it must not count as the frame.
 
+ 
+ @returns true when the sampled pixels hold at most eight distinct colors
+ 
  @param png - the encoded screenshot
- @returns true when the sampled decoded pixels hold fewer than nine distinct colors
+ 
+ @internal
  */
-export const flat = (png: Buffer): boolean => sampledColors(png) < MINIMUM_DRAWN_SAMPLED_COLORS;
+export async function flat(png: Buffer): Promise<boolean> {
+  return (await sampledColors(png)) < MINIMUM_DRAWN_SAMPLED_COLORS;
+}
 
 /**
  What: one request to a compositor's control socket, resolved with its reply line.
  Why: the compositor answers each line of its socket with one line, and every step of a session is such a request.
 
- @param socket - the control socket path the compositor was started with
+ 
  @returns a function that sends one line and resolves with the trimmed reply
+ 
+ @param socket - the control socket path the compositor was started with
+ 
+ @internal
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
-  return (line: string): Promise<string> => new Promise((resolveReply, reject) => {
+  return function lineCallback(line: string): Promise<string> {
+    /**
+     The control reply promise.
+     */
+    const {
+      promise,
+      resolve: _resolve,
+      reject
+    } = Promise.withResolvers<string>();
+    /**
+     The connection value.
+     */
     const connection = createConnection(socket);
-    let reply = '';
-    connection.on('error', reject);
-    connection.on('close', () => reject(new Error('the compositor closed the control connection without replying to ' + line)));
-    connection.on('data', chunk => { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } });
-    connection.write(line + '\n');
-  });
+    /**
+     The reply value.
+     */
+    const reply = { text: '' };
+    connection.on(
+      'error',
+      reject
+    );
+    connection.on(
+      'close',
+      function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
+    );
+    connection.on(
+      'data',
+      function chunkCallback(chunk) {
+        reply.text += chunk.toString();
+        if (reply.text
+          .includes('\n')) {
+          connection.end();
+          _resolve(reply.text
+            .trim());
+        }
+      }
+    );
+    connection.write(`${line  }\n`);
+    return promise;
+  };
 }
 
 /**
@@ -92,22 +176,37 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
  Why: a session started before the compositor listens fails at its first request, and the compositor's own start
       (its EGL setup) can take tens of seconds on a busy host.
 
+ 
+ 
+ @throws when the compositor has not answered `ok` by `deadline`, naming the last transport failure
+ 
  @param control - the control-socket request of this session
+ 
  @param deadline - the instant after which the session is declared unstarted
- @throws {Error} when the compositor has not answered `ok` by `deadline`, naming the last transport failure
+ 
+ @internal
  */
-export async function waitForCompositor(control: (line: string) => Promise<string>, deadline = Date.now() + READY_DEADLINE_MS): Promise<void> {
-  let failure = 'the control socket has not answered yet';
-  while (true) {
+export async function waitForCompositor({
+  control,
+  deadline = Date.now() + READY_DEADLINE_MS
+}: {
+  readonly control: (line: string) => Promise<string>;
+  readonly deadline?: number
+}): Promise<void> {
+  /**
+   The failure value.
+   */
+  const failure = { text: 'the control socket has not answered yet' };
+  for (;;) {
     try {
       if ((await control('ping')).startsWith('ok')) return;
-      failure = 'the compositor answered its ping without ok';
+      failure.text = 'the compositor answered its ping without ok';
     } catch (error) {
       // A compositor killed while it starts closes its socket instead of answering, and that is not a slow compositor:
       // keep the transport failure so the deadline report names what went wrong.
-      failure = error instanceof Error ? error.message : String(error);
+      failure.text = caughtValueText(error);
     }
-    if (Date.now() > deadline) throw new Error('the compositor did not answer: ' + failure);
+    if (Date.now() > deadline) throw new Error(`the compositor did not answer: ${  failure.text}`);
     await wait(READY_INTERVAL_MS);
   }
 }
@@ -117,42 +216,99 @@ export async function waitForCompositor(control: (line: string) => Promise<strin
  Why: a screenshot requested before the window settled shows a transitional frame, and the frame sets these scripts
       record are read as the settled state.
 
+ 
+ 
+ 
+ 
+ @throws when no two screenshots agree within `attempts`
+ 
  @param control - the control-socket request of this session
+ 
  @param path - where the compositor writes each screenshot
+ 
  @param attempts - how many screenshots may be taken
+ 
  @param intervalMs - milliseconds between two screenshots
- @throws {Error} when no two screenshots agree within `attempts`
+ 
+ @internal
  */
-export async function settleScreenshot({ control, path, attempts = SETTLE_ATTEMPTS, intervalMs = SETTLE_INTERVAL_MS }: {
-  control: (line: string) => Promise<string>;
-  path: string;
-  attempts?: number;
-  intervalMs?: number;
+export async function settleScreenshot({
+  control,
+  path,
+  attempts = SETTLE_ATTEMPTS,
+  intervalMs = SETTLE_INTERVAL_MS
+}: {
+  readonly control: (line: string) => Promise<string>;
+  readonly path: string;
+  readonly attempts?: number;
+  readonly intervalMs?: number;
 }): Promise<void> {
-  let previous: Buffer | undefined;
+  /**
+   The previous value.
+   */
+  const previous: { bytes?: Buffer } = {};
   for (let attempt = 0; attempt < attempts; attempt++) {
-    await control('screenshot ' + path);
-    const bytes = readFileSync(path);
-    if (previous?.equals(bytes) === true && attempt > SETTLE_DRAWN_ATTEMPTS && !flat(bytes)) return;
-    previous = bytes;
+    await control(`screenshot ${  path}`);
+    /**
+     The bytes value.
+     */
+    const bytes = (await readFile(path));
+    if ((previous.bytes
+      ?.equals(bytes)
+      === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
+      && (!(await flat(bytes)))) return;
+    previous.bytes = bytes;
     await wait(intervalMs);
   }
-  throw new Error('frame never settled: ' + path);
+  throw new Error(`frame never settled: ${  path}`);
 }
 
 /**
  What: the disposable project a capture session opens, holding one sample source file.
  Why: the window must open a file whose lines are known, and the compositor writes its own session data beside it.
 
- @param directory - the session's own directory
- @param sample - the source text written as `sample.rs`
+ 
+ 
  @returns the project directory
+ 
+ @param directory - the session's own directory
+ 
+ @param sample - the source text written as `sample.rs`
+ 
+ @internal
  */
-export function disposableProject({ directory, sample }: { directory: string; sample: string }): string {
-  const project = join(directory, 'project');
-  mkdirSync(project, { recursive: true });
-  mkdirSync(join(directory, 'data'), { recursive: true });
-  writeFileSync(join(project, 'sample.rs'), sample);
+export async function disposableProject({
+  directory,
+  sample
+}: {
+  readonly directory: string;
+  readonly sample: string
+}): Promise<string> {
+  /**
+   The project value.
+   */
+  const project = join(
+    directory,
+    'project'
+  );
+  (await mkdir(
+    project,
+    { recursive: true }
+  ));
+  (await mkdir(
+    join(
+      directory,
+      'data'
+    ),
+    { recursive: true }
+  ));
+  (await writeFile(
+    join(
+      project,
+      'sample.rs'
+    ),
+    sample
+  ));
   return project;
 }
 
@@ -161,21 +317,54 @@ export function disposableProject({ directory, sample }: { directory: string; sa
  Why: a window that reads the caller's own configuration, fonts, or backend setting does not show the frame the
       script means to capture, and the session's own directories must hold everything it writes.
 
- @param directory - the session's own directory
- @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
+ 
+ 
  @returns the environment for the spawned compositor
+ 
+ @param directory - the session's own directory
+ 
+ @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
+ 
+ @internal
  */
-export function sessionEnvironment({ directory, helixRuntime }: { directory: string; helixRuntime?: string }): NodeJS.ProcessEnv {
+export function sessionEnvironment({
+  directory,
+  helixRuntime
+}: {
+  readonly directory: string;
+  readonly helixRuntime?: string
+}): NodeJS.ProcessEnv {
+  /**
+   The env value.
+   */
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    XDG_CONFIG_HOME: join(directory, 'config'),
-    XDG_CACHE_HOME: join(directory, 'cache'),
-    XDG_DATA_HOME: join(directory, 'data'),
+    XDG_CONFIG_HOME: join(
+      directory,
+      'config'
+    ),
+    XDG_CACHE_HOME: join(
+      directory,
+      'cache'
+    ),
+    XDG_DATA_HOME: join(
+      directory,
+      'data'
+    ),
   };
   // A capture must not inherit the build directory, the window backend, or a scale the caller chose.
-  for (const key of ['CARGO_MANIFEST_DIR', 'SLINT_BACKEND', 'SLINT_SCALE_FACTOR']) delete env[key];
-  if (helixRuntime === undefined) delete env['HELIX_RUNTIME'];
-  else env['HELIX_RUNTIME'] = helixRuntime;
+  for (const key of [
+    'CARGO_MANIFEST_DIR',
+    'SLINT_BACKEND',
+    'SLINT_SCALE_FACTOR'
+  ]) {
+    Reflect.deleteProperty(
+      env,
+      key
+    );
+  }
+  if (helixRuntime === undefined) delete env.HELIX_RUNTIME;
+  else env.HELIX_RUNTIME = helixRuntime;
   return env;
 }
 
@@ -184,40 +373,139 @@ export function sessionEnvironment({ directory, helixRuntime }: { directory: str
  Why: every capture script must start the same session, wait for it the same way, and end it the same way: asked to
       quit, then killed when it does not, with its own output kept for a failed run.
 
- @param options - the session's application, project, file, screen, and environment
- @param body - the requests this session makes, given the session's control-socket request
- @throws {Error} when the compositor does not answer, or when `body` fails
+ 
+ 
+ @throws when the compositor does not answer, or when `body` fails
+ 
+ @param body - the session's application, project, file, screen, and environment, and the requests this session makes through the control socket
+ 
+ @internal
  */
-export async function captureSession({ application, project, file, scheme, size, directory, env, logPath, compositor = defaultCompositor }: {
-  application: string;
-  project: string;
-  file: string;
-  scheme: string;
-  size: string;
-  directory: string;
-  env: NodeJS.ProcessEnv;
-  logPath: string;
-  compositor?: string;
-}, body: (control: (line: string) => Promise<string>) => Promise<void>): Promise<void> {
-  const socket = join(directory, 'control.sock');
-  const child = spawn(compositor, ['--socket', socket, '--size', size, '--color-scheme', scheme, '--', application, project, '--file', file], { cwd: '/', env, stdio: ['ignore', 'pipe', 'pipe'] });
+export async function captureSession(
+  {
+    application,
+    project,
+    file,
+    scheme,
+    size,
+    directory,
+    env,
+    logPath,
+    compositor = defaultCompositor,
+    body
+  }: {
+    readonly application: string;
+    readonly project: string;
+    readonly file: string;
+    readonly scheme: string;
+    readonly size: string;
+    readonly directory: string;
+    readonly env: NodeJS.ProcessEnv;
+    readonly logPath: string;
+    readonly compositor?: string;
+    readonly body: (control: (line: string) => Promise<string>) => Promise<void>;
+  }): Promise<void> {
+  /**
+   The socket value.
+   */
+  const socket = join(
+    directory,
+    'control.sock'
+  );
+  /**
+   The child value.
+   */
+  const child = spawn(
+    compositor,
+    [
+      '--socket',
+      socket,
+      '--size',
+      size,
+      '--color-scheme',
+      scheme,
+      '--',
+      application,
+      project,
+      '--file',
+      file
+    ],
+    {
+      cwd: '/',
+      env,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe'
+      ]
+    }
+  );
+  /**
+   The chunks value.
+   */
   const chunks: Buffer[] = [];
-  child.stdout.on('data', chunk => chunks.push(chunk));
-  child.stderr.on('data', chunk => chunks.push(chunk));
-  const exited = once(child, 'exit');
+  child.stdout
+    .on(
+    'data',
+    function chunkCallback(chunk: Buffer) { chunks.push(chunk); }
+    );
+  child.stderr
+    .on(
+    'data',
+    function chunkCallback(chunk: Buffer) { chunks.push(chunk); }
+    );
+  /**
+   The exited value.
+   */
+  const exited = once(
+    child,
+    'exit'
+  );
+  /**
+   The control value.
+   */
   const control = controlTo(socket);
-  const leftovers = { compositorProcess: child.pid, application, project };
-  try {
-    await waitForCompositor(control);
-    await body(control);
-  } finally {
+  /**
+   The leftovers value.
+   */
+  const leftovers = {
+    ...(child.pid === undefined ? {} : { compositorProcess: child.pid }),
+    application,
+    project
+  };
+  {
+    /**
+     The  finally cleanup value.
+     */
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose](): Promise<void> {
+
     // A failed session is asked to quit first and stopped by a signal only when that does not end it; either way
     // what a signal-ended compositor leaves behind is swept before the script returns.
-    if (child.exitCode === null) {
-      await endSession({ ask: () => control('quit'), exited, kill: (signal) => child.kill(signal), patienceMs: QUIT_PATIENCE_MS, leftovers });
-    } else {
-      sweepSessionLeftovers(leftovers);
-    }
-    writeFileSync(logPath, Buffer.concat(chunks).toString());
+        await (child.exitCode === null
+          ? endSession({
+            ask: askControl.bind(
+              undefined,
+              control
+            ),
+            exited,
+            kill: function killSignal(signal) { child.kill(signal); },
+            patienceMs: QUIT_PATIENCE_MS,
+            leftovers
+          })
+          : sweepSessionLeftovers(leftovers));
+        (await writeFile(
+          logPath,
+          Buffer.concat(chunks)
+            .toString()
+        ));
+  
+      }
+    };
+
+    await waitForCompositor({ control });
+    await body(control);
+  
   }
 }
+/* oxlint-enable eslint/no-await-in-loop */

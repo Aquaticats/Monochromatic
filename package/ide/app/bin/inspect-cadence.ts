@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Record how the IDE's picture changes, frame by frame, while a scroll or a held minimap drag runs.
 //
 // The IDE binary of the chosen profile runs in the repository's nested compositor over a disposable copy of a project.
@@ -10,163 +11,376 @@
 //
 // A debug build of the dependencies draws too slowly to keep the cadence, a release build keeps it: that pair is the
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
+import { waitForChildExit } from './child-process-events.ts';
+import { createControl } from './inspect-cadence.control.ts';
+import type { CadenceRun } from './inspect-cadence.cadence-run.ts';
 import { spawn } from 'node:child_process';
-import { createConnection } from 'node:net';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import {
+  join,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endSession } from './nested-compositor.ts';
-import { analyzeCadence, formatCadenceReport, frameHash, inputWindow, recordFps } from './cadence.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  endSession
+} from './nested-compositor.ts';
+import {
+  analyzeCadence,
+  formatCadenceReport,
+  frameHash,
+  inputWindow,
+  recordFps
+} from './cadence.ts';
+import {
+  profile,
+  size,
+  VALUE_120_000,
+  VALUE_300,
+  settleMs,
+  VALUE_500,
+  scenario,
+  width,
+  VALUE_3,
+  height,
+  scrollDelta,
+  steps,
+  stepMs,
+  VALUE_55,
+  grab,
+  dragEnd,
+  VALUE_700
+} from './inspect-cadence.arguments.ts';
+import {
+  socket,
+  artifact,
+  fontConfig,
+  binary,
+  project,
+  sourceFile,
+  framesDirectory
+} from './inspect-cadence.disposable-inputs.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
-// region arguments
-// The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
-const scenario = process.env.usage_scenario;
-if (scenario !== 'scroll' && scenario !== 'drag') throw new Error('scenario must be scroll or drag, not ' + String(scenario));
-const profile = process.env.usage_profile ?? 'debug';
-if (profile !== 'debug' && profile !== 'release') throw new Error('profile must be debug or release, not ' + profile);
-const size = process.env.usage_size ?? '1100x660';
-if (!/^[1-9][0-9]*x[1-9][0-9]*$/.test(size)) throw new Error('size must be WIDTHxHEIGHT');
-const [widthText = '', heightText = ''] = size.split('x');
-const width = Number(widthText);
-const height = Number(heightText);
-const whole = ({ name, text, minimum = 1 }: { name: string; text: string; minimum?: number }): number => {
-  const value = Number(text);
-  if (!Number.isInteger(value) || value < minimum) throw new Error(name + ' must be a whole number of at least ' + String(minimum) + ', not ' + String(text));
-  return value;
-};
-const steps = whole({ name: 'steps', text: process.env.usage_steps ?? '120' });
-const stepMs = whole({ name: 'IDE_CADENCE_STEP_MS', text: process.env.IDE_CADENCE_STEP_MS ?? '16' });
-const settleMs = whole({ name: 'IDE_CADENCE_SETTLE', text: process.env.IDE_CADENCE_SETTLE ?? '10000', minimum: 0 });
-// The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
-const grab = whole({ name: 'IDE_CADENCE_GRAB', text: process.env.IDE_CADENCE_GRAB ?? '60', minimum: 0 });
-const dragEnd = Math.min(grab + whole({ name: 'IDE_CADENCE_DISTANCE', text: process.env.IDE_CADENCE_DISTANCE ?? '400' }), height - 1);
-const scrollDelta = whole({ name: 'IDE_CADENCE_SCROLL', text: process.env.IDE_CADENCE_SCROLL ?? '3000' });
-if (!process.env.usage_project || !process.env.usage_file) throw new Error('Name the project directory and the file in it');
-// endregion
+/**
+ Ask the compositor control socket to quit.
 
-// region disposable inputs
-// As inspect:native: language servers run confined and cannot write into the project, and a directory below the
-// agent scratch root is required so that a session never points real servers at a real project.
-const disposableRoot = join(homedir(), 'temp', 'agent');
-mkdirSync(disposableRoot, { recursive: true });
-const project = realpathSync(process.env.usage_project);
-if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error('The project must be a disposable directory below ' + disposableRoot);
-const sourceFile = realpathSync(resolve(project, process.env.usage_file));
-if (!sourceFile.startsWith(project + sep)) throw new Error('The file must be inside the project');
-const binary = resolve('target', profile, 'monochromatic-ide');
-if (!existsSync(binary)) throw new Error('Missing ' + binary + '; the inspect:cadence task builds it');
-demandCurrentCompositor();
-const privateRoot = join(homedir(), 'temp', 'agent');
-mkdirSync(privateRoot, { recursive: true, mode: 0o700 });
-if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const artifact = mkdtempSync(join(privateRoot, 'ide-cadence-'));
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(artifact, name));
-const fontConfig = join(artifact, 'fonts.conf');
-writeFileSync(fontConfig, '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>');
-const socket = join(artifact, 'nws.sock');
-const framesDirectory = join(artifact, 'frames');
-// endregion
+ @returns The control reply.
 
-// region session
-const control = (line: string): Promise<string> => new Promise((resolveReply, reject) => {
-  const connection = createConnection(socket);
-  let reply = '';
-  connection.on('error', reject);
-  connection.on('close', () => reject(new Error('closed without a reply to ' + line)));
-  connection.on('data', chunk => {
-    reply += chunk;
-    if (reply.includes('\n')) {
-      connection.end();
-      resolveReply(reply.trim());
-    }
-  });
-  connection.write(line + '\n');
-});
-const log = openSync(join(artifact, 'run.log'), 'w');
+ @internal
+ */
+function askValue(): Promise<string> {
+  return control('quit');
+}
+
+/**
+ Stop the compositor process with one signal.
+
+ @param signal - The signal to send.
+
+ @internal
+ */
+function killSignal(signal: NodeJS.Signals): void {
+  host.kill(signal);
+}
+
+
+
+/**
+ The control value.
+ */
+const control = createControl(socket);
+/**
+ The log value.
+ */
+const log = await open(
+  join(
+    artifact,
+    'run.log'
+  ),
+  'w'
+);
+/**
+ The environment value.
+ */
 const environment = {
   ...process.env,
-  HELIX_RUNTIME: resolve('target', profile, 'runtime'),
+  HELIX_RUNTIME: resolve(
+    'target',
+    profile,
+    'runtime'
+  ),
   SLINT_BACKEND: 'winit',
-  RUST_LOG: process.env.RUST_LOG ?? 'warn',
+  RUST_LOG: process.env
+    .RUST_LOG
+    ?? 'warn',
   FONTCONFIG_FILE: fontConfig,
-  XDG_CONFIG_HOME: join(artifact, 'config'),
-  XDG_CACHE_HOME: join(artifact, 'cache'),
-  XDG_DATA_HOME: join(artifact, 'data'),
+  XDG_CONFIG_HOME: join(
+    artifact,
+    'config'
+  ),
+  XDG_CACHE_HOME: join(
+    artifact,
+    'cache'
+  ),
+  XDG_DATA_HOME: join(
+    artifact,
+    'data'
+  ),
 };
-const host = spawn(compositor, ['--socket', socket, '--size', size, '--scale', '1', '--color-scheme', 'dark', '--', binary, project, '--file', sourceFile], { env: environment, stdio: ['ignore', log, log] });
-const exited = new Promise(done => host.on('exit', done));
-// What the compositor reported and when, collected while the input runs and read by the report.
-interface CadenceRun {
-  record: string;
-  command: string;
-  commandReply: string;
-  inputMs: number;
-  offsetMs: number;
-  recordStop: string;
-}
-let run: CadenceRun | undefined;
-try {
-  const deadline = Date.now() + 120000;
+/**
+ The host value.
+ */
+const host = spawn(
+  compositor,
+  [
+    '--socket',
+    socket,
+    '--size',
+    size,
+    '--scale',
+    '1',
+    '--color-scheme',
+    'dark',
+    '--',
+    binary,
+    project,
+    '--file',
+    sourceFile
+  ],
+  {
+    env: environment,
+    stdio: [
+      'ignore',
+      log.fd,
+      log.fd
+    ]
+  }
+);
+/**
+ The exited value.
+ */
+const exited = waitForChildExit(host);
+/**
+ The recorded cadence run holder.
+ */
+const cadenceRun: { value?: CadenceRun } = {};
+{
+  /**
+   The  finally cleanup value.
+   */
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+
+      await endSession({
+        ask: askValue,
+        exited,
+        kill: killSignal,
+        leftovers: {
+          ...(host.pid === undefined ? {} : { compositorProcess: host.pid }),
+          application: binary,
+          project
+        },
+      });
+      await log.close();
+
+    }
+  };
+
+  /**
+   The deadline value.
+   */
+  const deadline = Date.now() + VALUE_120_000;
+  /**
+   The failure value.
+   */
   let failure = 'the control socket has not answered yet';
-  while (true) {
-    if (existsSync(socket)) {
+  for (;;) {
+    if ((await pathExists(socket))) {
       try {
         if ((await control('ping')).startsWith('ok')) break;
         failure = 'the compositor answered its ping without ok';
       } catch (error) {
         // A compositor killed while it starts closes its socket instead of answering, which is not a slow compositor.
-        failure = error instanceof Error ? error.message : String(error);
+        failure = caughtValueText(error);
       }
     }
-    if (Date.now() > deadline) throw new Error('The compositor never answered ping: ' + failure);
-    if (host.exitCode !== null) throw new Error('The compositor ended early; read ' + join(artifact, 'run.log'));
-    await wait(300);
+    if (Date.now() > deadline) throw new Error(`The compositor never answered ping: ${  failure}`);
+    if (host.exitCode !== null) throw new Error(`The compositor ended early; read ${  join(
+      artifact,
+      'run.log'
+    )}`);
+    await wait(VALUE_300);
   }
   await wait(settleMs);
-  await control('screenshot ' + join(artifact, 'before.png'));
-  const record = await control('record ' + framesDirectory + ' ' + String(recordFps) + ' bmp');
+  await control(`screenshot ${  join(
+    artifact,
+    'before.png'
+  )}`);
+  /**
+   The record value.
+   */
+  const record = await control(`record ${  framesDirectory
+     } ${
+     String(recordFps)
+     } bmp`);
+  /**
+   The record started at value.
+   */
   const recordStartedAt = Date.now();
-  await wait(500);
+  await wait(VALUE_500);
+  /**
+   The command value.
+   */
   const command = scenario === 'scroll'
-    ? 'scroll ' + String(Math.round(width / 3)) + ' ' + String(Math.round(height / 2)) + ' 0 ' + String(scrollDelta) + ' steps=' + String(steps) + ' step-ms=' + String(stepMs)
-    : 'drag ' + String(width - 55) + ' ' + String(grab) + ' ' + String(width - 55) + ' ' + String(dragEnd) + ' left steps=' + String(steps) + ' step-ms=' + String(stepMs);
+    ? `scroll ${  String(Math.round(width / VALUE_3))
+       } ${
+       String(Math.round(height / 2))
+       } 0 ${
+       String(scrollDelta)
+       } steps=${
+       String(steps)
+       } step-ms=${
+       String(stepMs)}`
+    : `drag ${  String(width - VALUE_55)
+       } ${
+       String(grab)
+       } ${
+       String(width - VALUE_55)
+       } ${
+       String(dragEnd)
+       } left steps=${
+       String(steps)
+       } step-ms=${
+       String(stepMs)}`;
+  /**
+   The sent at value.
+   */
   const sentAt = Date.now();
+  /**
+   The command reply value.
+   */
   const commandReply = await control(command);
+  /**
+   The input ms value.
+   */
   const inputMs = Date.now() - sentAt;
+  /**
+   The offset ms value.
+   */
   const offsetMs = sentAt - recordStartedAt;
-  await wait(700);
+  await wait(VALUE_700);
+  /**
+   The record stop value.
+   */
   const recordStop = await control('record stop');
-  run = { record, command, commandReply, inputMs, offsetMs, recordStop };
-  await control('screenshot ' + join(artifact, 'after.png'));
-} finally {
-  await endSession({
-    ask: () => control('quit'),
-    exited,
-    kill: (signal) => host.kill(signal),
-    leftovers: { compositorProcess: host.pid, application: binary, project },
-  });
-  closeSync(log);
+  cadenceRun.value = {
+    record,
+    command,
+    commandReply,
+    inputMs,
+    offsetMs,
+    recordStop
+  };
+  await control(`screenshot ${  join(
+    artifact,
+    'after.png'
+  )}`);
+
 }
 // endregion
 
 // region report
 // The try block above assigns the run; a failure inside it ends the script before this point.
+/**
+ The recorded cadence run.
+ */
+const run = cadenceRun.value;
 if (run === undefined) throw new Error('The compositor session ended without a recorded run');
-const names = readdirSync(framesDirectory).filter(name => name.endsWith('.bmp')).sort();
-const hashes = names.map(name => frameHash(readFileSync(join(framesDirectory, name))));
-const window = inputWindow({ offsetMs: run.offsetMs, inputMs: run.inputMs });
-const cadence = analyzeCadence({ hashes, window });
-if (!process.env.IDE_CADENCE_KEEP_FRAMES) rmSync(framesDirectory, { recursive: true, force: true });
-writeFileSync(join(artifact, 'hashes.json'), JSON.stringify(hashes));
+/**
+ The names value.
+ */
+const names = (await readdir(framesDirectory))
+  .filter(function filterName(name) { return name.endsWith('.bmp'); })
+  .toSorted();
+/**
+ The hashes value.
+ */
+const hashes = await Promise.all(names.map(async function mapName(name) {
+  return frameHash(
+    (await readFile(join(
+      framesDirectory,
+      name
+    ))),
+  );
+}));
+/**
+ The window value.
+ */
+const window = inputWindow({
+  offsetMs: run.offsetMs,
+  inputMs: run.inputMs
+});
+/**
+ The cadence value.
+ */
+const cadence = analyzeCadence({
+  hashes,
+  window
+});
+if (((process.env
+  .IDE_CADENCE_KEEP_FRAMES
+  === undefined) || (process.env
+    .IDE_CADENCE_KEEP_FRAMES
+    === ''))) (await rm(
+      framesDirectory,
+      {
+        recursive: true,
+        force: true
+      }
+    ));
+(await writeFile(
+  join(
+    artifact,
+    'hashes.json'
+  ),
+  JSON.stringify(hashes)
+));
+/**
+ The report value.
+ */
 const report = formatCadenceReport({
   hashes,
   cadence,
   run: {
-    scenario, profile, size, sourceFile,
-    command: run.command, commandReply: run.commandReply, inputMs: run.inputMs,
-    record: run.record, recordStop: run.recordStop,
-    artifact, failureLog: join(artifact, 'run.log'),
+    scenario,
+    profile,
+    size,
+    sourceFile,
+    command: run.command,
+    commandReply: run.commandReply,
+    inputMs: run.inputMs,
+    record: run.record,
+    recordStop: run.recordStop,
+    artifact,
+    failureLog: join(
+      artifact,
+      'run.log'
+    ),
   },
 });
 for (const line of report) console.log(line);

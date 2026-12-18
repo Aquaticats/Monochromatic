@@ -5,10 +5,14 @@
 // Tested in grammar-library-name.test.ts.
 import { isWordCharacter } from './scan-characters.ts';
 
-/** Suffix every grammar library name ends with. */
+/**
+ Suffix every grammar library name ends with.
+ */
 const librarySuffix = '.so';
 
-/** Character that separates the words of a grammar's name. */
+/**
+ Character that separates the words of a grammar's name.
+ */
 const hyphen = '-';
 
 /**
@@ -26,12 +30,18 @@ const hyphen = '-';
  */
 export function isGrammarLibraryName(name: string): boolean {
   if (!name.endsWith(librarySuffix)) return false;
+  /**
+   The stem length value.
+   */
   const stemLength = name.length - librarySuffix.length;
   // A name with no stem before the suffix names no library.
   if (stemLength === 0) return false;
   for (let index = 0; index < stemLength; index++) {
+    /**
+     The character value.
+     */
     const character = name[index] ?? '';
-    if (!isWordCharacter(character) && character !== hyphen) return false;
+    if ((!isWordCharacter(character)) && (character !== hyphen)) return false;
   }
   return true;
 }

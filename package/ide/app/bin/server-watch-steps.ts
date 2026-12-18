@@ -8,14 +8,14 @@
 /**
  One plan step, identified by its label.
  */
-export interface PlanStep {
+export type PlanStep = {
   readonly label: string;
-}
+};
 
 /**
  One record of the inspection binary's event stream, with the fields read here.
  */
-export interface ServerEvent {
+export type ServerEvent = {
   readonly step?: number;
   readonly ms: number;
   readonly result?: {
@@ -23,38 +23,110 @@ export interface ServerEvent {
     readonly within?: boolean;
     readonly folders?: unknown;
   };
-}
+};
 
+/**
+ Sentinel returned when no planned step or event matches the label.
+ A unique symbol; callers narrow with `=== NO_STEP_EVENT`.
+ */
+export const NO_STEP_EVENT: unique symbol = Symbol('ide-app.server-watch.no-step-event');
 /**
  The event a labelled plan step recorded.
  
- @param options - the events, the plan steps, and the step's label
  
  @returns the event for the step's position, or undefined when no step has that label or no event names it
+ 
+ @param events - the events, the plan steps, and the step's label
+ 
+ @param steps - The steps field of the options.
+ 
+ @param label - The label field of the options.
+ 
+ @internal
  */
-export function stepEvent({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent | undefined {
-  const position = steps.findIndex(step => step.label === label);
-  return position < 0 ? undefined : events.find(event => event.step === position);
+export function stepEvent({
+  events,
+  steps,
+  label
+}: {
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStep[];
+  readonly label: string
+}): ServerEvent | typeof NO_STEP_EVENT {
+  /**
+   The position value.
+   */
+  const position = steps.findIndex(function findIndexStep(step) {
+    return step.label === label; 
+  });
+  if (position === (-1)) return NO_STEP_EVENT;
+  return events.find(function findEvent(event) {
+    return event.step === position;
+  }) ?? NO_STEP_EVENT;
 }
 
 /**
  What a labelled plan step returned.
  
- @param options - the events, the plan steps, and the step's label
  
  @returns the result of the step's event, or undefined when the step or its event is absent
+ 
+ @param events - the events, the plan steps, and the step's label
+ 
+ @param steps - The steps field of the options.
+ 
+ @param label - The label field of the options.
+ 
+ @internal
  */
-export function stepOutcome({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent['result'] {
-  return stepEvent({ events, steps, label })?.result;
+export function stepOutcome({
+  events,
+  steps,
+  label
+}: {
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStep[];
+  readonly label: string
+}): ServerEvent['result'] {
+  /**
+   The step event.
+   */
+  const event = stepEvent({
+    events,
+    steps,
+    label
+  });
+  return event === NO_STEP_EVENT ? undefined : event.result;
 }
 
 /**
  Whether the server started, read from the step labelled `ready`.
  
- @param options - the events and the plan steps
  
  @returns true only when the `ready` step's event carries `ready: true`
+ 
+ @param events - the events and the plan steps
+ 
+ @param steps - The steps field of the options.
+ 
+ @internal
  */
-export function readyFromEvents({ events, steps }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[] }): boolean {
-  return stepEvent({ events, steps, label: 'ready' })?.result?.ready === true;
+export function readyFromEvents({
+  events,
+  steps
+}: {
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStep[]
+}): boolean {
+  /**
+   The ready event.
+   */
+  const event = stepEvent({
+    events,
+    steps,
+    label: 'ready'
+  });
+  return (event !== NO_STEP_EVENT) && (event.result
+    ?.ready
+    === true);
 }

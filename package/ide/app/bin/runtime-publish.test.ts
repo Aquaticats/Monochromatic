@@ -1,3 +1,5 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the runtime publishing helpers that the mise task `runtime` uses.
 // What: staging names are unique, a write lands atomically or not at all, an unchanged file is left alone, a failed
 // write leaves no staging file, and concurrent processes publishing the same tree all succeed and agree. The lock
@@ -6,6 +8,7 @@
 // renamed it away, and the other failed with ENOENT. The concurrent test below fails when the staging name is fixed.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { waitForChildExit } from './child-process-events.ts';
 import { once } from 'node:events';
 import {
   lstatSync,
@@ -31,7 +34,7 @@ import {
   withExclusiveLock,
 } from './runtime-publish.ts';
 
-const modulePath = fileURLToPath(new URL('./runtime-publish.ts', import.meta.url));
+const modulePath = fileURLToPath(new URL('runtime-publish.ts', import.meta.url));
 
 // Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.
 const scratchBase = join(import.meta.dirname, '..', 'node_modules', '.monochromatic', 'ide');
@@ -48,7 +51,7 @@ const scratch = (): { readonly path: string; readonly [Symbol.dispose]: () => vo
   };
 };
 
-const namesBelow = (root: string): string[] => readdirSync(root, { recursive: true }).map(String).sort();
+const namesBelow = (root: string): string[] => readdirSync(root, { recursive: true }).map(String).toSorted();
 
 // Runs a TypeScript program in a child node process and resolves with its exit status and output.
 const runChild = async ({ program, args }: { program: string; args: string[] }) => {
@@ -64,56 +67,56 @@ const runChild = async ({ program, args }: { program: string; args: string[] }) 
     }
     return text;
   };
-  const [stdout, stderr, [status]] = await Promise.all([collect(child.stdout), collect(child.stderr), once(child, 'close')]);
-  return { status: status as number | null, output: stdout + stderr };
+  const [stdout, stderr, exited] = await Promise.all([collect(child.stdout), collect(child.stderr), waitForChildExit(child)]);
+  return { status: exited.code, output: stdout + stderr };
 };
 
-test('staging paths of one output differ between calls and match the sweep pattern', () => {
+void test('staging paths of one output differ between calls and match the sweep pattern', () => {
   const first = stagingPathFor({ output: '/x/awk.so' });
   const second = stagingPathFor({ output: '/x/awk.so' });
   assert.notEqual(first, second);
   assert.match(first, stagingSuffix);
-  assert.ok(first.startsWith('/x/awk.so.' + process.pid + '.'));
+  assert.ok(first.startsWith(`/x/awk.so.${  process.pid  }.`));
 });
 
-test('publishBytes writes a new file, replaces a different one, and leaves no staging file', () => {
+void test('publishBytes writes a new file, replaces a different one, and leaves no staging file', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const output = join(root, 'manifest.json');
-  publishBytes({ output, bytes: Buffer.from('one') });
+  await publishBytes({ output, bytes: Buffer.from('one') });
   assert.equal(readFileSync(output, 'utf8'), 'one');
-  publishBytes({ output, bytes: Buffer.from('two') });
+  await publishBytes({ output, bytes: Buffer.from('two') });
   assert.equal(readFileSync(output, 'utf8'), 'two');
   assert.deepEqual(namesBelow(root), ['manifest.json']);
 });
 
-test('publishFile leaves a file with equal bytes untouched and replaces one with other bytes', () => {
+void test('publishFile leaves a file with equal bytes untouched and replaces one with other bytes', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source.so');
   const output = join(root, 'out.so');
   writeFileSync(source, 'grammar');
-  publishFile({ source, output });
+  await publishFile({ source, output });
   const first = statSync(output);
-  publishFile({ source, output });
+  await publishFile({ source, output });
   assert.equal(statSync(output).ino, first.ino, 'an equal file is not replaced');
   assert.equal(statSync(output).mtimeMs, first.mtimeMs);
   writeFileSync(source, 'grammar changed');
-  publishFile({ source, output });
+  await publishFile({ source, output });
   assert.equal(readFileSync(output, 'utf8'), 'grammar changed');
   assert.deepEqual(namesBelow(root), ['out.so', 'source.so']);
 });
 
-test('publishFile keeps the permission bits of its source', () => {
+void test('publishFile keeps the permission bits of its source', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'tool');
   writeFileSync(source, 'x', { mode: 0o755 });
-  publishFile({ source, output: join(root, 'copy') });
+  await publishFile({ source, output: join(root, 'copy') });
   assert.equal(statSync(join(root, 'copy')).mode & 0o777, statSync(source).mode & 0o777);
 });
 
-test('a failed publish removes its staging file and keeps the error', () => {
+void test('a failed publish removes its staging file and keeps the error', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source');
@@ -121,12 +124,16 @@ test('a failed publish removes its staging file and keeps the error', () => {
   // A non-empty directory at the output path makes the final rename fail after the staging file exists.
   const blocked = join(root, 'blocked');
   mkdirSync(join(blocked, 'inside'), { recursive: true });
-  assert.throws(() => publishFile({ source, output: blocked }));
-  assert.throws(() => publishBytes({ output: blocked, bytes: Buffer.from('data') }));
+  await assert.rejects(function blockedFile() {
+    return publishFile({ source, output: blocked }); 
+  });
+  await assert.rejects(function blockedBytes() {
+    return publishBytes({ output: blocked, bytes: Buffer.from('data') }); 
+  });
   assert.deepEqual(namesBelow(root), ['blocked', 'blocked/inside', 'source']);
 });
 
-test('publishTree copies nested directories and single files, and merges into an existing tree', () => {
+void test('publishTree copies nested directories and single files, and merges into an existing tree', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source');
@@ -136,24 +143,24 @@ test('publishTree copies nested directories and single files, and merges into an
   const destination = join(root, 'destination');
   mkdirSync(destination);
   writeFileSync(join(destination, 'kept.scm'), 'kept');
-  publishTree({ source, destination });
+  await publishTree({ source, destination });
   assert.deepEqual(namesBelow(destination), ['a', 'a/b', 'a/b/deep.scm', 'kept.scm', 'top.scm']);
-  publishTree({ source: join(source, 'top.scm'), destination: join(root, 'single.scm') });
+  await publishTree({ source: join(source, 'top.scm'), destination: join(root, 'single.scm') });
   assert.equal(readFileSync(join(root, 'single.scm'), 'utf8'), 'top');
 });
 
-test('publishTree keeps a link a link and replaces a link that already exists', () => {
+void test('publishTree keeps a link a link and replaces a link that already exists', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   writeFileSync(join(root, 'real.txt'), 'real');
   symlinkSync(join(root, 'real.txt'), join(root, 'LICENSE'));
-  publishTree({ source: join(root, 'LICENSE'), destination: join(root, 'copy') });
-  publishTree({ source: join(root, 'LICENSE'), destination: join(root, 'copy') });
+  await publishTree({ source: join(root, 'LICENSE'), destination: join(root, 'copy') });
+  await publishTree({ source: join(root, 'LICENSE'), destination: join(root, 'copy') });
   assert.ok(lstatSync(join(root, 'copy')).isSymbolicLink());
   assert.equal(readFileSync(join(root, 'copy'), 'utf8'), 'real');
 });
 
-test('removeStaging deletes only names the staging scheme produces', () => {
+void test('removeStaging deletes only names the staging scheme produces', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   mkdirSync(join(root, 'queries'));
@@ -161,19 +168,19 @@ test('removeStaging deletes only names the staging scheme produces', () => {
   writeFileSync(join(root, 'queries', 'notes.new'), 'keep: not a staging name');
   writeFileSync(join(root, 'queries', 'highlights.scm.4242.0123abcd.new'), 'leftover');
   writeFileSync(join(root, 'manifest.json.7.deadbeef.new'), 'leftover');
-  removeStaging({ root });
+  await removeStaging({ root });
   assert.deepEqual(namesBelow(root), ['queries','queries/highlights.scm', 'queries/notes.new']);
-  removeStaging({ root: join(root, 'missing') });
+  await removeStaging({ root: join(root, 'missing') });
 });
 
-test('several processes publishing the same files at once all succeed and leave one complete tree', async () => {
+void test('several processes publishing the same files at once all succeed and leave one complete tree', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const source = join(root, 'source');
   mkdirSync(source);
   const names = Array.from({ length: 12 }, (_, index) => `grammar-${index}.so`);
   for (const name of names) {
-    writeFileSync(join(source, name), `${name}:`.repeat(20000));
+    writeFileSync(join(source, name), `${name}:`.repeat(20_000));
   }
   const destination = join(root, 'destination');
   mkdirSync(destination);
@@ -184,10 +191,10 @@ test('several processes publishing the same files at once all succeed and leave 
     const [source, destination, ...names] = process.argv.slice(1)
     for (let round = 0; round < 10; round++) {
       for (const name of names) {
-        publishFile({ source: source + '/' + name, output: destination + '/' + name })
+        await publishFile({ source: source + '/' + name, output: destination + '/' + name })
       }
     }
-    publishBytes({ output: destination + '/manifest.json', bytes: Buffer.from(JSON.stringify(names)) })
+    await publishBytes({ output: destination + '/manifest.json', bytes: Buffer.from(JSON.stringify(names)) })
   `;
   const results = await Promise.all(
     Array.from({ length: 4 }, () => runChild({ program, args: [source, destination, ...names] })),
@@ -195,13 +202,13 @@ test('several processes publishing the same files at once all succeed and leave 
   for (const result of results) {
     assert.equal(result.status, 0, result.output);
   }
-  assert.deepEqual(namesBelow(destination), [...names, 'manifest.json'].sort());
+  assert.deepEqual(namesBelow(destination), [...names, 'manifest.json'].toSorted());
   for (const name of names) {
     assert.equal(readFileSync(join(destination, name), 'utf8'), readFileSync(join(source, name), 'utf8'));
   }
 });
 
-test('the lock admits one holder at a time and returns the result of its work', async () => {
+void test('the lock admits one holder at a time and returns the result of its work', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const lockFile = join(root, 'runtime.lock');
@@ -225,16 +232,18 @@ test('the lock admits one holder at a time and returns the result of its work', 
   const lines = readFileSync(log, 'utf8').trim().split('\n');
   assert.equal(lines.length, 6);
   for (let index = 0; index < lines.length; index += 2) {
-    const label = lines[index]!.slice('start '.length);
-    assert.equal(lines[index], 'start ' + label);
-    assert.equal(lines[index + 1], 'end ' + label, 'a holder ends before the next one starts');
+    const line = lines[index];
+    assert.ok(line !== undefined);
+    const label = line.slice('start '.length);
+    assert.equal(lines[index], `start ${  label}`);
+    assert.equal(lines[index + 1], `end ${  label}`, 'a holder ends before the next one starts');
   }
   assert.equal(await withExclusiveLock({ lockFile, work: () => 42 }), 42);
-  await assert.rejects(withExclusiveLock({ lockFile, work: () => Promise.reject(new Error('work failed')) }), /work failed/);
+  await assert.rejects(withExclusiveLock({ lockFile, work: () => Promise.reject(new Error('work failed')) }), /work failed/u);
   assert.equal(await withExclusiveLock({ lockFile, work: () => 'released after a failure' }), 'released after a failure');
 });
 
-test('a lock whose holder is killed is released', async () => {
+void test('a lock whose holder is killed is released', async () => {
   using scratchDirectory = scratch();
   const root = scratchDirectory.path;
   const lockFile = join(root, 'runtime.lock');
@@ -255,3 +264,5 @@ test('a lock whose holder is killed is released', async () => {
   holder.kill('SIGKILL');
   assert.equal(await withExclusiveLock({ lockFile, work: () => 'taken over' }), 'taken over');
 });
+/* oxlint-enable test-import/require-eventual-artifact */
+/* oxlint-enable no-restricted-syntax/no-regex */

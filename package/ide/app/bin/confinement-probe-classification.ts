@@ -5,7 +5,9 @@
 // the two read-only wordings in one place instead of a pattern at the call site.
 // Tested in confinement-probe-classification.test.ts.
 
-/// The labels, each with its trailing dot, of the attempts the sandbox must refuse.
+/**
+ The labels, each with its trailing dot, of the attempts the sandbox must refuse.
+ */
 const MUST_FAIL_PREFIXES = [
   'project.',
   'escape.',
@@ -17,8 +19,13 @@ const MUST_FAIL_PREFIXES = [
   'outside.',
 ] as const;
 
-/// The two wordings a read-only file system failure carries.
-const READ_ONLY_WORDINGS = ['Read-only file system', 'Errno 30'] as const;
+/**
+ The two wordings a read-only file system failure carries.
+ */
+const READ_ONLY_WORDINGS = [
+  'Read-only file system',
+  'Errno 30'
+] as const;
 
 /**
  Whether a probe attempt's label names an attempt the sandbox must refuse.
@@ -29,11 +36,17 @@ const READ_ONLY_WORDINGS = ['Read-only file system', 'Errno 30'] as const;
  Why: the probe's accepted and refused attempts are told apart by these labels, so a label outside the refused set
  must not be demanded to fail.
  
- @param label - one attempt's label from a probe report
+ 
  @returns whether the attempt must fail inside the sandbox
+ 
+ @param label - one attempt's label from a probe report
+ 
+ @internal
  */
 export function isMustFailLabel(label: string): boolean {
-  return MUST_FAIL_PREFIXES.some(prefix => label.startsWith(prefix));
+  return MUST_FAIL_PREFIXES.some(function somePrefix(prefix) {
+    return label.startsWith(prefix); 
+  });
 }
 
 /**
@@ -45,9 +58,15 @@ export function isMustFailLabel(label: string): boolean {
  Why: a project write that failed because the project was read-only passes the acceptance check, while one that failed
  for another reason must be reported.
  
- @param stderr - the attempt's standard error text
+ 
  @returns whether the text names a read-only file system
+ 
+ @param stderr - the attempt's standard error text
+ 
+ @internal
  */
 export function mentionsReadOnlyFileSystem(stderr: string): boolean {
-  return READ_ONLY_WORDINGS.some(wording => stderr.includes(wording));
+  return READ_ONLY_WORDINGS.some(function someWording(wording) {
+    return stderr.includes(wording); 
+  });
 }

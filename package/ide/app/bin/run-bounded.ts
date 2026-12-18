@@ -3,9 +3,39 @@
 // Why: the argv used to be copied into every task body, so a mount, env, or limit change had to be made in thirty-six
 // places, and a missed copy only showed up when the task ran. The gpu arguments and the clippy config path live here for
 // the same reason. The pure argv builder is tested in run-bounded.test.ts with node:test.
-import { execFileSync, type ExecFileSyncOptions } from 'node:child_process';
+import type { ExecFileSyncOptions } from 'node:child_process';
+import { execFileProcess } from './async-child-process.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import type { ContainerBounds } from './container-bounds.ts';
+
+/**
+ Run one file process for the default bounded executor.
+
+ @param command - The program to run.
+
+ @param args - The program arguments.
+
+ @param options - The process options.
+
+ @returns The process result.
+
+ @internal
+ */
+async function executeProcess({
+  command,
+  args,
+  options
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly options: ExecFileSyncOptions
+}): Promise<unknown> {
+  return (await execFileProcess({
+    program: command,
+    args,
+    options
+  }));
+}
 
 /**
  Limits and environment a run needs from the container bound.
@@ -15,13 +45,19 @@ export type BoundedContainerLimits = Pick<ContainerBounds, 'limitArguments' | 'e
 /**
  Everything one bounded argv is built from.
 
- @property image - image the task runs in, already selected for the release or default build
- @property containerLimits - limit and environment arguments from the container bound
- @property rootClippyConfig - host path of the repository-root clippy.toml, mounted read-only
- @property workDirectory - host directory mounted at /work
- @property network - whether the run reaches the network, off unless a task needs it
- @property gpu - whether the run takes the host GPU's device arguments
- @property command - command and arguments inside the container
+ - image - image the task runs in, already selected for the release or default build
+ 
+ - containerLimits - limit and environment arguments from the container bound
+ 
+ - rootClippyConfig - host path of the repository-root clippy.toml, mounted read-only
+ 
+ - workDirectory - host directory mounted at /work
+ 
+ - network - whether the run reaches the network, off unless a task needs it
+ 
+ - gpu - whether the run takes the host GPU's device arguments
+ 
+ - command - command and arguments inside the container
  */
 export type BoundedRun = {
   readonly image: string;
@@ -36,9 +72,24 @@ export type BoundedRun = {
 /**
  Build the podman argv of one bounded container run.
 
- @param switches - image, bound, clippy config, work directory, switches, and command
 
  @returns podman arguments, ready for `execFileSync('podman', arguments)`
+ 
+ @param image - image, bound, clippy config, work directory, switches, and command
+ 
+ @param containerLimits - The containerLimits field of the options.
+ 
+ @param rootClippyConfig - The rootClippyConfig field of the options.
+ 
+ @param workDirectory - The workDirectory field of the options.
+ 
+ @param network - The network field of the options.
+ 
+ @param gpu - The gpu field of the options.
+ 
+ @param command - The command field of the options.
+ 
+ @internal
  */
 export function boundedArguments({
   image,
@@ -83,27 +134,40 @@ export function boundedArguments({
 /**
  Runs one podman argv and returns what the command printed; the injected form lets a test read the argv instead of running a container.
  */
-export type BoundedExecutor = (
-  command: string,
-  args: readonly string[],
-  options: ExecFileSyncOptions,
-) => unknown;
+export type BoundedExecutor = ({
+  command,
+  args,
+  options
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly options: ExecFileSyncOptions
+}) => unknown;
 
 /**
  Build the run helpers one task body uses.
 
- @param options - image, bound, clippy config, work directory, and an optional executor for tests
 
  @returns `runBounded`, which runs one podman argv, and `runCargo`, which runs cargo inside it
+ 
+ @param image - image, bound, clippy config, work directory, and an optional executor for tests
+ 
+ @param containerLimits - The containerLimits field of the options.
+ 
+ @param rootClippyConfig - The rootClippyConfig field of the options.
+ 
+ @param workDirectory - The workDirectory field of the options.
+ 
+ @param execute - The execute field of the options.
+ 
+ @internal
  */
 export function createRunBounded({
   image,
   containerLimits,
   rootClippyConfig,
   workDirectory = process.cwd(),
-  execute = function executeSync(command, args, options,): unknown {
-    return execFileSync(command, args, options,);
-  },
+  execute = executeProcess,
 }: {
   readonly image: string;
   readonly containerLimits: BoundedContainerLimits;
@@ -111,33 +175,41 @@ export function createRunBounded({
   readonly workDirectory?: string;
   readonly execute?: BoundedExecutor;
 },): {
-  readonly runBounded: (
-    args: readonly string[],
-    switches?: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions,
-  ) => unknown;
-  readonly runCargo: (
-    args: readonly string[],
-    switches?: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions,
-  ) => unknown;
+  readonly runBounded: (options: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions) => unknown;
+  readonly runCargo: (options: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions) => unknown;
 } {
   /**
    Run one command inside a bounded container.
-
+   
    @param args - command and arguments inside the container
-
-   @param switches - network and gpu switches plus the executor options the caller passes through
+   
+   @param network - network and gpu switches plus the executor options the caller passes through
+   
+   @param gpu - The gpu field of the options.
+   
+   @returns The runBounded result.
    */
-  function runBounded(
-    args: readonly string[],
-    {
-      network = false,
-      gpu = false,
-      ...options
-    }: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
-  ): unknown {
-    return execute(
-      'podman',
-      boundedArguments({
+  function runBounded({
+    args,
+    network = false,
+    gpu = false,
+    ...options
+  }: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions): unknown {
+    return execute({
+      command: 'podman',
+      args: boundedArguments({
         image,
         containerLimits,
         rootClippyConfig,
@@ -145,29 +217,44 @@ export function createRunBounded({
         network,
         gpu,
         command: args,
-      },),
-      {
+      }),
+      options: {
         stdio: 'inherit',
         ...options,
       },
-    );
+    });
   }
 
   /**
    Run cargo inside a bounded container.
-
+   
    @param args - cargo arguments
-
-   @param switches - network and gpu switches plus the executor options the caller passes through
+   
+   @param network - whether the run reaches the network
+   
+   @param gpu - whether the run takes the host GPU's device arguments
+   
+   @returns The runCargo result.
    */
-  function runCargo(
-    args: readonly string[],
-    switches: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
-  ): unknown {
-    return runBounded(
-      ['cargo', ...args,],
-      switches,
-    );
+  function runCargo({
+    args,
+    network = false,
+    gpu = false,
+    ...options
+  }: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions): unknown {
+    return runBounded({
+      args: [
+        'cargo',
+        ...args,
+      ],
+      network,
+      gpu,
+      ...options,
+    });
   }
 
   return {

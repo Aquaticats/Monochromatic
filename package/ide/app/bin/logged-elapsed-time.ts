@@ -6,7 +6,9 @@
 // Tested in logged-elapsed-time.test.ts.
 import { isAsciiDigit } from './scan-characters.ts';
 
-/// The field a record states its microseconds with.
+/**
+ The field a record states its microseconds with.
+ */
 const elapsedField = 'elapsed_us=';
 
 /**
@@ -18,15 +20,45 @@ const elapsedField = 'elapsed_us=';
  Why: the bundle checks read the unpacked and reused timings from the session output and print no measurement when a
  record states none.
  
- @param line - one line of a session's output
+ 
  @returns The stated microseconds, or absence when the line states none.
+ 
+ @param line - one line of a session's output
+ 
+ @internal
  */
-export function loggedElapsedMicroseconds(line: string): number | undefined {
-  for (let field = line.indexOf(elapsedField); field >= 0; field = line.indexOf(elapsedField, field + 1)) {
+/**
+ Sentinel returned when a line states no elapsed microsecond count.
+ A unique symbol; callers narrow with `=== NO_ELAPSED`.
+ */
+export const NO_ELAPSED: unique symbol = Symbol('line states no elapsed microsecond count');
+/**
+ The loggedElapsedMicroseconds function.
+ 
+ @param line - The line argument.
+ 
+ @returns The loggedElapsedMicroseconds result.
+ 
+ @internal
+ */
+export function loggedElapsedMicroseconds(line: string): number | typeof NO_ELAPSED {
+  for (let field = line.indexOf(elapsedField); field >= 0; field = line.indexOf(
+    elapsedField,
+    field + 1
+  )) {
+    /**
+     The digits start value.
+     */
     const digitsStart = field + elapsedField.length;
+    /**
+     The digits end value.
+     */
     let digitsEnd = digitsStart;
-    while (digitsEnd < line.length && isAsciiDigit(line[digitsEnd] ?? '')) digitsEnd++;
-    if (digitsEnd > digitsStart) return Number(line.slice(digitsStart, digitsEnd));
+    while ((digitsEnd < line.length) && isAsciiDigit(line[digitsEnd] ?? '')) digitsEnd++;
+    if (digitsEnd > digitsStart) return Number(line.slice(
+      digitsStart,
+      digitsEnd
+    ));
   }
-  return undefined;
+  return NO_ELAPSED;
 }

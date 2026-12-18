@@ -1,3 +1,16 @@
+
+/**
+ The ASCII_UPPERCASE_A value used by this script.
+ */
+const ASCII_UPPERCASE_A = 0x41;
+/**
+ The ASCII_UPPERCASE_Z value used by this script.
+ */
+const ASCII_UPPERCASE_Z = 0x5A;
+/**
+ The ASCII_SPACE value used by this script.
+ */
+const ASCII_SPACE = 0x20;
 // Whether a text holds a phrase, reading ASCII letters in either case.
 // What: the fold a pattern carrying the `i` flag applies, and the scan that asks whether one phrase stands in a text.
 // Why: two checks in this package ask it (a bare shutdown phrase in a log record, and a credential word in a variable
@@ -15,10 +28,11 @@
  text where it lies instead of building a lower-cased copy of it.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ 
  @returns the code unit of its ASCII lower case, or the code unit itself
  */
 function asciiLowerCase(codeUnit: number): number {
-  return ((codeUnit >= 0x41) && (codeUnit <= 0x5a)) ? codeUnit + 0x20 : codeUnit;
+  return ((codeUnit >= ASCII_UPPERCASE_A) && (codeUnit <= ASCII_UPPERCASE_Z)) ? codeUnit + ASCII_SPACE : codeUnit;
 }
 
 /**
@@ -30,16 +44,34 @@ function asciiLowerCase(codeUnit: number): number {
  Why: the phrases are short and the texts are one record or one variable name, so the scan costs the text's length
  times the phrase's, exactly what the pattern's engine walked.
  
- @param text - the text to read
- @param phrase - the phrase to look for, in lower-case ASCII, one character or longer
+ 
+ 
  @returns whether the text holds the phrase in some case
+ 
+ @param text - the text to read
+ 
+ @param phrase - the phrase to look for, in lower-case ASCII, one character or longer
+ 
+ @internal
  */
-export function holdsIgnoringAsciiCase(text: string, phrase: string): boolean {
+export function holdsIgnoringAsciiCase({
+  text,
+  phrase
+}: {
+  readonly text: string;
+  readonly phrase: string
+}): boolean {
+  /**
+   The last start value.
+   */
   const lastStart = text.length - phrase.length;
   for (let start = 0; start <= lastStart; start += 1) {
+    /**
+     The offset value.
+     */
     let offset = 0;
     while ((offset < phrase.length)
-      && (asciiLowerCase(text.charCodeAt(start + offset)) === phrase.charCodeAt(offset))) offset += 1;
+      && (asciiLowerCase(text.codePointAt(start + offset) ?? Number.NaN) === (phrase.codePointAt(offset) ?? Number.NaN))) offset += 1;
     if (offset === phrase.length) return true;
   }
   return false;
