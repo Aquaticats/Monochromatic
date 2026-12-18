@@ -229,11 +229,11 @@ impl HolderScan {
 
     /// How many mounts of the dataset those namespaces hold between them.
     pub fn holder_mounts(&self) -> usize {
-        return self
-            .holders
-            .iter()
-            .map(|holder| return holder.mount_count())
-            .sum();
+        let mut mounts: usize = 0;
+        for holder in &self.holders {
+            mounts += holder.mount_count();
+        }
+        return mounts;
     }
 
     /// How many reads the scan could not complete,
@@ -483,11 +483,12 @@ fn causes_of(
     namespace: &str,
 ) -> Vec<IncompleteRead> {
     let mut causes: Vec<IncompleteRead> = Vec::with_capacity(read.attempts.len());
-    let unreadable: Vec<&TaskTableAttempt> = read
-        .attempts
-        .iter()
-        .filter(|attempt| return matches!(attempt, TaskTableAttempt::Unreadable { .. }))
-        .collect();
+    let mut unreadable: Vec<&TaskTableAttempt> = Vec::new();
+    for attempt in &read.attempts {
+        if matches!(attempt, TaskTableAttempt::Unreadable { .. }) {
+            unreadable.push(attempt);
+        }
+    }
     if read.table().is_none() {
         if !unreadable.is_empty() {
             for attempt in unreadable {
@@ -495,11 +496,12 @@ fn causes_of(
             }
             return causes;
         }
-        let reason: &str = read
-            .attempts
-            .last()
-            .and_then(|attempt| return attempt.reason())
-            .unwrap_or("no thread of it was tried");
+        let mut reason: &str = "no thread of it was tried";
+        if let Some(attempt) = read.attempts.last() {
+            if let Some(named) = attempt.reason() {
+                reason = named;
+            }
+        }
         causes.push(IncompleteRead::NoLiveMember {
             namespace: String::from(namespace),
             tasks_tried: read.attempts.len(),

@@ -24,6 +24,20 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use std::path::Path;
 
+/// What:
+///  Whether one byte of the environment is the terminator between entries.
+/// Why:
+///  Each entry ends at a zero byte,
+///  so splitting on it gives one entry per variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (byte) => byte === 0
+/// ```
+fn is_entry_end(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
 /// The environment entry Podman writes into the process it clears the environment of before it execs its pause child.
 pub(crate) const PODMAN_PAUSE_MARKER: &[u8] = b"_PODMAN_PAUSE=1";
 
@@ -51,9 +65,12 @@ pub(crate) fn a_podman_idle_pause_process(task: &Path) -> bool {
     ) else {
         return false;
     };
-    return bytes
-        .split(|byte| return *byte == 0)
-        .any(|entry| return entry == PODMAN_PAUSE_MARKER);
+    for entry in bytes.split(is_entry_end) {
+        if entry == PODMAN_PAUSE_MARKER {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.
