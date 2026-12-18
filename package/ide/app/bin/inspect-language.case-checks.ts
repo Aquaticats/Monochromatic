@@ -166,5 +166,6 @@ export function caseChecks({
           key: 'diagnostics'
         }))
           .includes(item.diagnostic)
-    ];
+    ]
+  ];
 }
