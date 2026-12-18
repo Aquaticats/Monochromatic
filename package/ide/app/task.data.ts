@@ -179,7 +179,7 @@ const { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync }
 const output = 'target/crate-licenses.json'
 const stamp = 'target/crate-licenses.inputs'
 // cargo-about is installed in the build image (Containerfile); an image built before 2026-10-06 lacks it.
-export let version = ''
+let version = ''
 try {
   version = (await runBounded({ args: ['cargo-about', '--version'], ...{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] } })).trim()
 } catch (error) {
