@@ -944,7 +944,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:build"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
@@ -1089,7 +1089,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test:unit"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
@@ -1105,7 +1105,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
@@ -1137,7 +1137,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
@@ -1151,7 +1151,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test:unit"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
@@ -1165,12 +1165,12 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
 # mise task //:lint
-# Workspace: root task runs in the checkout
+# Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
     name="_lint_step_0",
     runnable="//:node",
@@ -1576,7 +1576,7 @@ adhoc_tool(
 )
 
 # mise task //:bootstrap
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="_bootstrap_step_0",
     runnable="//:node",
@@ -1623,7 +1623,7 @@ adhoc_tool(
 )
 
 # mise task //:prepare:pnpm
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="_prepare.pnpm_step_0",
     runnable="//:pnpm",
@@ -1939,7 +1939,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:sync:files"],
-    timeout=900,
+    timeout=86400,
     log_output=True,
 )
 
