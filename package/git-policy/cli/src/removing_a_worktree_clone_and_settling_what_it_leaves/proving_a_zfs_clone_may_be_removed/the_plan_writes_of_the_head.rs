@@ -30,10 +30,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 /// Import every way a removal stops,
 ///  and what became of the clone when a write refused.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
-    RemovalStop,
-    WhatBecameOfTheClone,
-};
+use super::removal_head_destroy::HeadDestroyed;
+use super::removal_stop::{RemovalStop, WhatBecameOfTheClone};
 /// Import the owned path buffer a plan's file is named by.
 use std::path::PathBuf;
 
@@ -127,6 +125,31 @@ pub(super) fn the_plan_write_the_head_could_not_record(
 }
 
 /// What:
+///  The stop of the head-present path,
+///  with the plan write the head could not record beside it.
+/// Why:
+///  A head the pool left standing keeps the write's file and words,
+///  and losing them would leave the path's stop saying less than the head does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = head.writeFailed ? { kind: 'the-stop-and-the-plan-write-that-failed', stop, planWrite } : stop;
+/// ```
+pub(super) fn the_stop_with_the_plan_write(
+    stop: RemovalStop,
+    head: &HeadDestroyed,
+    slot: &str,
+) -> RemovalStop {
+    let Some(failed) = head.the_write_that_failed.as_ref() else {
+        return stop;
+    };
+    return RemovalStop::TheStopAndThePlanWriteThatFailed {
+        stop: Box::new(stop),
+        plan_write: Box::new(the_plan_write_the_head_could_not_record(slot, failed)),
+    };
+}
+
+/// What:
 ///  The stop one arm of this step takes,
 ///  with the plan write that failed beside it.
 /// Why:
@@ -162,7 +185,8 @@ pub(crate) fn publish(
     slot: &str,
     what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
-    return the_plan_write(folder, plan).map_err(|failed| {
-        return the_plan_write_stop(slot, &failed, what_became_of_the_clone);
-    });
+    return match the_plan_write(folder, plan) {
+        Ok(()) => Ok(()),
+        Err(failed) => Err(the_plan_write_stop(slot, &failed, what_became_of_the_clone)),
+    };
 }

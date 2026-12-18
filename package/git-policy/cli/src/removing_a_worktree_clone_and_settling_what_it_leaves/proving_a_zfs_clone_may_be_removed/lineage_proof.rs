@@ -39,7 +39,13 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
+    RemovalPoolReads,
+    a_named_origin,
+    a_stop_for_a_reply,
+    an_inventory_or_its_refusal,
+    the_first_of_a_pair,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_own_objects::prove_every_object_belongs;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
@@ -169,12 +175,10 @@ pub fn prove_the_lineage(
     origin_inventory: &InventoryRecord,
     history: &RemovalHistory,
 ) -> Result<ProvenRemoval, RemovalStop> {
-    let pool_guid: DatasetGuid = reads.pool_guid(recorded.pool.as_str()).map_err(|reason| {
-        return RemovalStop::DoesNotAnswer {
-            object: recorded.pool.clone(),
-            reason,
-        };
-    })?;
+    let pool_guid: DatasetGuid = a_stop_for_a_reply(
+        reads.pool_guid(recorded.pool.as_str()),
+        recorded.pool.as_str(),
+    )?;
     if pool_guid != recorded.pool_guid {
         return Err(RemovalStop::IdentityDiffers {
             object: recorded.pool.clone(),
@@ -183,15 +187,10 @@ pub fn prove_the_lineage(
             live: pool_guid.file_name(),
         });
     }
-    let clone_identity: DatasetIdentity =
-        reads
-            .identity(recorded.clone_dataset.as_str())
-            .map_err(|reason| {
-                return RemovalStop::DoesNotAnswer {
-                    object: recorded.clone_dataset.clone(),
-                    reason,
-                };
-            })?;
+    let clone_identity: DatasetIdentity = a_stop_for_a_reply(
+        reads.identity(recorded.clone_dataset.as_str()),
+        recorded.clone_dataset.as_str(),
+    )?;
     let clone: ObjectIdentity = identity_from(&clone_identity, recorded.clone_dataset.as_str())?;
     if clone.guid != recorded.clone_guid {
         return Err(RemovalStop::IdentityDiffers {
@@ -209,8 +208,7 @@ pub fn prove_the_lineage(
             live: clone.createtxg.to_string(),
         });
     }
-    let live_origin: Option<String> =
-        Some(clone_identity.stats.origin()).filter(|origin| return !origin.is_empty());
+    let live_origin: Option<String> = a_named_origin(clone_identity.stats.origin());
     if live_origin.as_deref() != Some(recorded.origin_snapshot.as_str()) {
         return Err(RemovalStop::OriginIsNotTheRecordedOne {
             clone: recorded.clone_dataset.clone(),
@@ -218,14 +216,10 @@ pub fn prove_the_lineage(
             live: live_origin,
         });
     }
-    let origin_snapshot_identity: DatasetIdentity = reads
-        .identity(recorded.origin_snapshot.as_str())
-        .map_err(|reason| {
-            return RemovalStop::DoesNotAnswer {
-                object: recorded.origin_snapshot.clone(),
-                reason,
-            };
-        })?;
+    let origin_snapshot_identity: DatasetIdentity = a_stop_for_a_reply(
+        reads.identity(recorded.origin_snapshot.as_str()),
+        recorded.origin_snapshot.as_str(),
+    )?;
     let origin_snapshot: ObjectIdentity =
         identity_from(&origin_snapshot_identity, recorded.origin_snapshot.as_str())?;
     if origin_snapshot.guid != recorded.origin_snapshot_guid {
@@ -265,18 +259,14 @@ pub fn prove_the_lineage(
             history: history.clone(),
         });
     }
-    let inventory: LiveInventory =
+    let inventory: LiveInventory = an_inventory_or_its_refusal(
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::whole_inventory(
             reads,
             recorded.clone_dataset.as_str(),
             clone.guid,
-        )
-        .map_err(|reason| {
-            return RemovalStop::InventoryUnreadable {
-                clone: recorded.clone_dataset.clone(),
-                reason,
-            };
-        })?;
+        ),
+        recorded.clone_dataset.as_str(),
+    )?;
     // What: the inventory is judged against the record's own transaction group, which every identity above was just compared with.
     // Why: the two readings come before any plan is written, so a clone that inherited history stops with nothing destroyed.
     prove_every_object_belongs(&inventory, recorded.clone_createtxg, origin_inventory)?;
@@ -337,24 +327,16 @@ pub fn prove_the_live_lineage(
     recorded: &RecordedBinding,
     origin_inventory: &InventoryRecord,
 ) -> Result<ProvenRemoval, RemovalStop> {
-    let pool_guid: DatasetGuid = reads.pool_guid(recorded.pool.as_str()).map_err(|reason| {
-        return RemovalStop::DoesNotAnswer {
-            object: recorded.pool.clone(),
-            reason,
-        };
-    })?;
-    let clone_reply: DatasetIdentity =
-        reads
-            .identity(recorded.clone_dataset.as_str())
-            .map_err(|reason| {
-                return RemovalStop::DoesNotAnswer {
-                    object: recorded.clone_dataset.clone(),
-                    reason,
-                };
-            })?;
+    let pool_guid: DatasetGuid = a_stop_for_a_reply(
+        reads.pool_guid(recorded.pool.as_str()),
+        recorded.pool.as_str(),
+    )?;
+    let clone_reply: DatasetIdentity = a_stop_for_a_reply(
+        reads.identity(recorded.clone_dataset.as_str()),
+        recorded.clone_dataset.as_str(),
+    )?;
     let clone: ObjectIdentity = identity_from(&clone_reply, recorded.clone_dataset.as_str())?;
-    let live_origin: Option<String> =
-        Some(clone_reply.stats.origin()).filter(|origin| return !origin.is_empty());
+    let live_origin: Option<String> = a_named_origin(clone_reply.stats.origin());
     let Some(origin_snapshot_name) = live_origin else {
         return Err(RemovalStop::OriginIsNotTheRecordedOne {
             clone: recorded.clone_dataset.clone(),
@@ -362,33 +344,25 @@ pub fn prove_the_live_lineage(
             live: None,
         });
     };
-    let origin_snapshot_reply: DatasetIdentity = reads
-        .identity(origin_snapshot_name.as_str())
-        .map_err(|reason| {
-            return RemovalStop::DoesNotAnswer {
-                object: origin_snapshot_name.clone(),
-                reason,
-            };
-        })?;
+    let origin_snapshot_reply: DatasetIdentity = a_stop_for_a_reply(
+        reads.identity(origin_snapshot_name.as_str()),
+        origin_snapshot_name.as_str(),
+    )?;
     let origin_snapshot: ObjectIdentity =
         identity_from(&origin_snapshot_reply, origin_snapshot_name.as_str())?;
     let origin_dataset_name: &str = origin_snapshot_name
         .split_once('@')
-        .map(|(dataset, _snapshot)| return dataset)
+        .map(the_first_of_a_pair)
         .unwrap_or(origin_snapshot_name.as_str());
     let origin_dataset: ObjectIdentity = identity_of(reads, origin_dataset_name)?;
-    let inventory: LiveInventory =
+    let inventory: LiveInventory = an_inventory_or_its_refusal(
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::whole_inventory(
             reads,
             recorded.clone_dataset.as_str(),
             clone.guid,
-        )
-        .map_err(|reason| {
-            return RemovalStop::InventoryUnreadable {
-                clone: recorded.clone_dataset.clone(),
-                reason,
-            };
-        })?;
+        ),
+        recorded.clone_dataset.as_str(),
+    )?;
     // What: the pool's own list is judged exactly as a proved clone's list is, with the clone's live group as the boundary.
     // Why: two forces destroy what the clone made, so a snapshot the checkout made and an object the origin side holds must refuse before the list becomes a plan.
     prove_every_object_belongs(&inventory, clone.createtxg, origin_inventory)?;
@@ -416,12 +390,7 @@ fn identity_of(
     reads: &dyn RemovalPoolReads,
     name: &str,
 ) -> Result<ObjectIdentity, RemovalStop> {
-    let identity: DatasetIdentity = reads.identity(name).map_err(|reason| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from(name),
-            reason,
-        };
-    })?;
+    let identity: DatasetIdentity = a_stop_for_a_reply(reads.identity(name), name)?;
     return identity_from(&identity, name);
 }
 
@@ -437,12 +406,15 @@ fn identity_from(
             reason: String::from("the pool reported GUID 0, and no live object has that identity"),
         });
     }
-    let parsed: DatasetGuid = DatasetGuid::parse(guid.to_string().as_str()).map_err(|_| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from(name),
-            reason: String::from("the pool's GUID is not canonical"),
-        };
-    })?;
+    let parsed: DatasetGuid = match DatasetGuid::parse(guid.to_string().as_str()) {
+        Ok(guid) => guid,
+        Err(_) => {
+            return Err(RemovalStop::DoesNotAnswer {
+                object: String::from(name),
+                reason: String::from("the pool's GUID is not canonical"),
+            });
+        }
+    };
     return Ok(ObjectIdentity {
         guid: parsed,
         createtxg: identity.stats.dds_creation_txg,

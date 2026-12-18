@@ -52,6 +52,19 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// ```ts
 /// const settled = settleTheRegistration(input, plan);
 /// ```
+fn a_settle_debug_refusal<T, E: std::fmt::Debug>(
+    result: Result<T, E>,
+    step: &'static str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(refusal) => Err(RemovalStop::TheSettleRefused {
+            step: String::from(step),
+            said: format!("{refusal:?}"),
+        }),
+    };
+}
+
 pub(crate) fn settle_the_registration(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
@@ -81,13 +94,10 @@ pub(crate) fn settle_the_registration(
             });
         }
     }
-    let record =
-        read_the_recorded_facts(input.entry.common_dir, input.entry.slot).map_err(|refusal| {
-            return RemovalStop::TheSettleRefused {
-                step: String::from("the binding's lock facts"),
-                said: format!("{refusal:?}"),
-            };
-        })?;
+    let record = a_settle_debug_refusal(
+        read_the_recorded_facts(input.entry.common_dir, input.entry.slot),
+        "the binding's lock facts",
+    )?;
     let Some(_registration) = record.registration.clone() else {
         return Ok(SettleAnswer {
             wrote_the_lost_lock: false,
@@ -115,14 +125,19 @@ pub(crate) fn settle_the_registration(
             guid: record.clone.guid,
         },
     };
-    let proof: CloneDestructionProof =
-        prove_the_recorded_clone_is_gone(input.entry.slot, &clone, &TheLiveCloneAnswer::Absent)
-            .map_err(|refusal| {
-                return RemovalStop::TheSettleRefused {
-                    step: String::from("the destruction proof"),
-                    said: refusal.words(),
-                };
-            })?;
+    let proof: CloneDestructionProof = match prove_the_recorded_clone_is_gone(
+        input.entry.slot,
+        &clone,
+        &TheLiveCloneAnswer::Absent,
+    ) {
+        Ok(proof) => proof,
+        Err(refusal) => {
+            return Err(RemovalStop::TheSettleRefused {
+                step: String::from("the destruction proof"),
+                said: refusal.words(),
+            });
+        }
+    };
     return input.settle.settle_the_registration(&SettleRequest {
         common_dir: input.entry.common_dir,
         slot: input.entry.slot,
@@ -159,13 +174,10 @@ pub(crate) fn settle_the_registration_of_an_owed_clone(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
 ) -> Result<SettleAnswer, RemovalStop> {
-    let record =
-        read_the_recorded_facts(input.entry.common_dir, input.entry.slot).map_err(|refusal| {
-            return RemovalStop::TheSettleRefused {
-                step: String::from("the binding's lock facts"),
-                said: format!("{refusal:?}"),
-            };
-        })?;
+    let record = a_settle_debug_refusal(
+        read_the_recorded_facts(input.entry.common_dir, input.entry.slot),
+        "the binding's lock facts",
+    )?;
     let Some(_registration) = record.registration.clone() else {
         return Ok(SettleAnswer {
             wrote_the_lost_lock: false,

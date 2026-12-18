@@ -53,6 +53,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 ///  whose facts name the snapshot this run destroys.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 /// The seams one whole removal drives.
+use super::origin_cleanup_attempt::an_errno_number;
+use super::removal_reads::the_second_of_a_pair;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 /// One live object of a listing.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
@@ -92,7 +94,7 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
         .origin_dataset
         .split('/')
         .next()
-        .filter(|first| return !first.is_empty())
+        .filter(a_named_pool_part)
     else {
         return left_standing(
             snapshot.as_str(),
@@ -139,10 +141,7 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
         );
     }
     if let Err(error) = input.snapshots.destroy_snaps(pool, &[snapshot.as_str()]) {
-        let errno: u32 = error
-            .errno()
-            .and_then(|held| return u32::try_from(held).ok())
-            .unwrap_or(0);
+        let errno: u32 = error.errno().and_then(an_errno_number).unwrap_or(0);
         return left_standing(
             snapshot.as_str(),
             BlockReason::Refused,
@@ -257,12 +256,16 @@ enum TheLiveSnapshotsAnswer {
     },
 }
 
+fn a_named_pool_part(first: &&str) -> bool {
+    return !first.is_empty();
+}
+
 ///  The own name of one full snapshot name,
 ///  which is what a listing reports for one of its dataset's objects.
 fn the_own_name(full: &str) -> &str {
     return full
         .split_once('@')
-        .map(|pair| return pair.1)
+        .map(the_second_of_a_pair)
         .unwrap_or(full);
 }
 
@@ -357,6 +360,18 @@ pub(crate) fn the_stop_carrying_the_origins_line(
     return RemovalStop::TheActsOfForceBeforeTheStop {
         lines: vec![line.clone()],
         then: Box::new(stop),
+    };
+}
+
+/// What:
+///  One result whose stop carries the origin cleanup's line.
+pub(super) fn a_stop_carrying_the_origins_line_for<T>(
+    result: Result<T, RemovalStop>,
+    origin: &OriginCleanupDone,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(stop) => Err(the_stop_carrying_the_origins_line(stop, origin)),
     };
 }
 

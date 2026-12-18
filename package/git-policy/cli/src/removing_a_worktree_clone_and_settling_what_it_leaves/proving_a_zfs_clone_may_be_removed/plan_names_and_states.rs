@@ -26,34 +26,33 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// Every name of the plan whose current state is not `destroyed`,
 /// sorted.
 pub fn the_names_not_destroyed(plan: &DestructionPlan) -> Vec<String> {
-    let mut names: Vec<String> = plan
-        .named_snapshots()
-        .iter()
-        .filter(|snapshot| {
-            return plan
-                .current_state(snapshot.name.as_str())
-                .map(|held| return held.outcome != SnapshotOutcome::Destroyed)
-                .unwrap_or(true);
-        })
-        .map(|snapshot| return snapshot.name.clone())
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for snapshot in plan.named_snapshots().iter() {
+        let still_standing: bool = match plan.current_state(snapshot.name.as_str()) {
+            Some(held) => held.outcome != SnapshotOutcome::Destroyed,
+            None => true,
+        };
+        if still_standing {
+            names.push(snapshot.name.clone());
+        }
+    }
     names.sort();
     return names;
 }
 
 /// Every name of the plan whose current state is `destroyed`.
 pub(super) fn the_names_destroyed(plan: &DestructionPlan) -> Vec<String> {
-    return plan
-        .named_snapshots()
-        .iter()
-        .filter(|snapshot| {
-            return plan
-                .current_state(snapshot.name.as_str())
-                .map(|held| return held.outcome == SnapshotOutcome::Destroyed)
-                .unwrap_or(false);
-        })
-        .map(|snapshot| return snapshot.name.clone())
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for snapshot in plan.named_snapshots().iter() {
+        let destroyed: bool = match plan.current_state(snapshot.name.as_str()) {
+            Some(held) => held.outcome == SnapshotOutcome::Destroyed,
+            None => false,
+        };
+        if destroyed {
+            names.push(snapshot.name.clone());
+        }
+    }
+    return names;
 }
 
 /// The names with the state their history ends on,
@@ -64,9 +63,10 @@ pub fn the_states_of(
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for name in names {
-        let state: &str = plan
-            .current_state(name.as_str())
-            .map_or("planned", |held| return held.outcome.word());
+        let state: &str = match plan.current_state(name.as_str()) {
+            Some(held) => held.outcome.word(),
+            None => "planned",
+        };
         lines.push(format!("{name} ({state})"));
     }
     return lines;

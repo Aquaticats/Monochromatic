@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     settle_the_recorded_names,
     the_new_own_snapshots,
 };
+use super::removal_reads::{a_sendable_snapshot_set, an_inventory_or_its_refusal};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
@@ -95,13 +96,9 @@ pub(super) fn send_the_remaining(
         return Ok(());
     }
     let the_pool: String = String::from(pool);
-    let requested = plan_requests(the_pool.as_str(), remaining.as_slice(), input.budget).map_err(
-        |refusal| {
-            return RemovalStop::TheSnapshotSetIsNotSendable {
-                said: refusal.to_string(),
-                sent: requests.len(),
-            };
-        },
+    let requested = a_sendable_snapshot_set(
+        plan_requests(the_pool.as_str(), remaining.as_slice(), input.budget),
+        requests.len(),
     )?;
     for chunk in requested.chunks() {
         *residual = (*residual).max(
@@ -110,15 +107,10 @@ pub(super) fn send_the_remaining(
             )?,
         );
         refuse_a_marked_or_replaced_origin(input.check, planned, plan)?;
-        let answer: RequestResult =
-            send_request(input.snapshots, the_pool.as_str(), chunk.as_slice()).map_err(
-                |refusal| {
-                    return RemovalStop::TheSnapshotSetIsNotSendable {
-                        said: refusal.to_string(),
-                        sent: requests.len(),
-                    };
-                },
-            )?;
+        let answer: RequestResult = a_sendable_snapshot_set(
+            send_request(input.snapshots, the_pool.as_str(), chunk.as_slice()),
+            requests.len(),
+        )?;
         let RequestResult::Answered(outcome) = answer else {
             continue;
         };
@@ -149,15 +141,12 @@ pub(super) fn the_live_snapshots(
     Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject>,
     RemovalStop,
 >{
-    return input
-        .reads
-        .snapshots_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)
-        .map_err(|reason| {
-            return RemovalStop::InventoryUnreadable {
-                clone: plan.facts.clone_dataset.clone(),
-                reason,
-            };
-        });
+    return an_inventory_or_its_refusal(
+        input
+            .reads
+            .snapshots_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid),
+        plan.facts.clone_dataset.as_str(),
+    );
 }
 
 /// What:

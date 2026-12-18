@@ -39,10 +39,13 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheEndingsItMade;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::the_stop_naming_what_force_did;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::a_stop_naming_what_force_did_for;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::loss_names::NamesToBeLost;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
+    DestructionPlan,
+    the_snapshot_name,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
@@ -69,6 +72,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     RecordedBinding,
     read_the_recorded_binding,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::the_full_name_of;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_live_intent::refuse_the_live_intent;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
@@ -115,6 +119,29 @@ use std::path::PathBuf;
 /// ```ts
 /// const started = startTheRemoval({ entry, reads, unmount, clock, probe });
 /// ```
+fn the_absence_or_its_stop<T>(
+    result: Result<T, RemovalStop>,
+    entry: &RemovalEntry<'_>,
+    plan_path: &std::path::Path,
+    head: HeadWord,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(answer) => Ok(answer),
+        Err(stop) => Err(match stop {
+            RemovalStop::DoesNotAnswer {
+                reason,
+                ..
+            } => RemovalStop::TheClonesAbsenceCouldNotBeProved {
+                slot: String::from(entry.slot),
+                path: plan_path.to_path_buf(),
+                head: String::from(head.word()),
+                reason,
+            },
+            other => other,
+        }),
+    };
+}
+
 pub fn start_the_removal(
     entry: &RemovalEntry<'_>,
     reads: &dyn RemovalPoolReads,
@@ -203,28 +230,16 @@ pub fn start_the_removal_with_force(
     };
     refuse_a_plan_of_another_clone(&plan, &recorded)?;
     let head: HeadWord = plan.head;
-    let absence: CloneAbsence = the_clone_absence(
-        request.probe,
-        recorded.clone_dataset.as_str(),
-        recorded.clone_guid,
-    )
-    .map_err(|stop| {
-        // The design asks this refusal to name the plan and the failed read, and the settling command
-        //  for every head word but `gone` (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
-        //  "Which resume path a removal takes").
-        return match stop {
-            RemovalStop::DoesNotAnswer {
-                reason,
-                ..
-            } => RemovalStop::TheClonesAbsenceCouldNotBeProved {
-                slot: String::from(entry.slot),
-                path: plan_path.clone(),
-                head: String::from(head.word()),
-                reason,
-            },
-            other => other,
-        };
-    })?;
+    let absence: CloneAbsence = the_absence_or_its_stop(
+        the_clone_absence(
+            request.probe,
+            recorded.clone_dataset.as_str(),
+            recorded.clone_guid,
+        ),
+        entry,
+        plan_path.as_path(),
+        head,
+    )?;
     return match absence {
         CloneAbsence::There {
             ..
@@ -246,18 +261,15 @@ pub fn start_the_removal_with_force(
                     snapshots: plan
                         .named_snapshots()
                         .iter()
-                        .map(|snapshot| return snapshot.name.clone())
+                        .map(the_snapshot_name)
                         .collect(),
-                    bookmarks: request
+                    bookmarks: match request
                         .reads
                         .bookmarks_of(recorded.clone_dataset.as_str(), recorded.clone_guid)
-                        .map(|objects| {
-                            return objects
-                                .iter()
-                                .map(|object| return object.full_name())
-                                .collect();
-                        })
-                        .unwrap_or_default(),
+                    {
+                        Ok(objects) => objects.iter().map(the_full_name_of).collect(),
+                        Err(_) => Vec::new(),
+                    },
                 };
                 Ok(TheStart::Gone {
                     plan,
@@ -355,12 +367,14 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     // const made = endTheHoldersTheReadPassed(found, forcedArm, theStateTheArmIsTold(true, prepared.forced));
     // prepared.forced.lines.push(...made.lines);
     // ```
-    let made: TheEndingsItMade = end_the_holders_the_read_passed(
-        found.as_ref(),
-        request.forced_arm,
-        the_state_the_arm_is_told(true, &prepared.forced),
-    )
-    .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+    let made: TheEndingsItMade = a_stop_naming_what_force_did_for(
+        end_the_holders_the_read_passed(
+            found.as_ref(),
+            request.forced_arm,
+            the_state_the_arm_is_told(true, &prepared.forced),
+        ),
+        &prepared.forced,
+    )?;
     prepared.forced.lines.extend(made.lines);
     // What: the plan this run rewrites and the file it publishes it at, which every step after the endings makes.
     // Why:  those steps stand after the endings this entry made, so their stop carries the line of a person's lock this
@@ -391,7 +405,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         snapshots: rewritten_plan
             .named_snapshots()
             .iter()
-            .map(|snapshot| return snapshot.name.clone())
+            .map(the_snapshot_name)
             .collect(),
         bookmarks: prepared.lost.bookmarks.clone(),
     };

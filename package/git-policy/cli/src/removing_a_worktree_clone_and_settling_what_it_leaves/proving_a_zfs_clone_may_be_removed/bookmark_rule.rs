@@ -110,26 +110,23 @@ fn judge_one(
     explanations: &Explanations,
     origin_inventory: &InventoryRecord,
 ) -> Option<BookmarkRefusalReason> {
-    if origin_inventory
-        .entries
-        .iter()
-        .any(|entry| return entry.guid == bookmark.guid)
-    {
-        return Some(BookmarkRefusalReason::OriginSide);
+    for entry in origin_inventory.entries.iter() {
+        if entry.guid == bookmark.guid {
+            return Some(BookmarkRefusalReason::OriginSide);
+        }
     }
-    let by_a_live_snapshot: bool = explanations.live_snapshots.iter().any(|snapshot| {
-        return snapshot.guid == bookmark.guid
+    for snapshot in explanations.live_snapshots.iter() {
+        if snapshot.guid == bookmark.guid
             && snapshot.createtxg == bookmark.createtxg
-            && snapshot.owning_dataset == bookmark.owning_dataset;
-    });
-    if by_a_live_snapshot {
-        return None;
+            && snapshot.owning_dataset == bookmark.owning_dataset
+        {
+            return None;
+        }
     }
-    let by_the_plan: bool = explanations.planned_tuples.iter().any(|planned| {
-        return planned.guid == bookmark.guid && planned.createtxg == bookmark.createtxg;
-    });
-    if by_the_plan {
-        return None;
+    for planned in explanations.planned_tuples.iter() {
+        if planned.guid == bookmark.guid && planned.createtxg == bookmark.createtxg {
+            return None;
+        }
     }
     return Some(BookmarkRefusalReason::Unexplained);
 }

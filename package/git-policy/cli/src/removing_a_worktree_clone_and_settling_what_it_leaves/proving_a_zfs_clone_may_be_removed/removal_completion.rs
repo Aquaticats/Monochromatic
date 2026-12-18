@@ -39,10 +39,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheRestOfTheRemoval,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::the_stop_naming_what_force_did;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::{
+    a_stop_naming_what_force_did_for,
+    the_stop_naming_what_force_did,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::loss_names::NamesToBeLost;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::{
+    PlanFolder,
+    a_plan_folder_or_its_stop,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_act_the_order_asks_for::the_act_the_removal_asks_for;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_head_gone::the_head_gone_path;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_head_present::the_head_present_path;
@@ -63,7 +68,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
     RemovalStop,
-    WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_record_of_a_handed_on_removal::write_the_finished_record;
@@ -85,8 +89,41 @@ use std::sync::OnceLock;
 /// ```ts
 /// const done = completeTheRemoval(input);
 /// ```
+fn the_check_that_always_passes() -> Result<(), String> {
+    return Ok(());
+}
+
+fn a_kept_worktree(reason: String) -> RemovalStop {
+    return RemovalStop::WorktreeKept(reason);
+}
+
+fn at_the_unmount_of<T>(
+    result: Result<T, RemovalStop>,
+    input: &RemovalCompletion<'_>,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(stop) => Err(at_the_unmount(
+            input.entry,
+            input.cancelling,
+            input.force,
+            stop,
+        )),
+    };
+}
+
+fn a_hand_over_naming_what_force_did_for<T>(
+    result: Result<T, RemovalStop>,
+    forced: &ForcedActs,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(stop) => Err(the_hand_over_naming_what_force_did(stop, forced)),
+    };
+}
+
 pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
-    return complete_after_check(input, &|| return Ok(()));
+    return complete_after_check(input, &the_check_that_always_passes);
 }
 
 /// What:
@@ -109,9 +146,7 @@ pub(crate) fn complete_after_check(
     // interleaving with this run's records.
     let mut claim: RemovalClaim =
         take_the_removals_claim(input.entry.common_dir, input.entry.slot)?;
-    check().map_err(|reason| {
-        return RemovalStop::WorktreeKept(reason);
-    })?;
+    check().map_err(a_kept_worktree)?;
     let mounted = if input.force.is_given() {
         None
     } else {
@@ -183,18 +218,20 @@ fn the_ordered_removal(
     input: &RemovalCompletion<'_>,
     claim: &RemovalClaim,
 ) -> Result<TheRemovalDone, RemovalStop> {
-    let started: TheStart = start_the_removal_with_force(&TheStartingRemoval {
-        entry: input.entry,
-        reads: input.reads,
-        unmount: input.unmount,
-        clock: input.clock,
-        staging: input.staging,
-        probe: input.probe,
-        force: input.force,
-        holders: Some(input.holders),
-        forced_arm: Some(input.forced_arm),
-    })
-    .map_err(|stop| return at_the_unmount(input.entry, input.cancelling, input.force, stop))?;
+    let started: TheStart = at_the_unmount_of(
+        start_the_removal_with_force(&TheStartingRemoval {
+            entry: input.entry,
+            reads: input.reads,
+            unmount: input.unmount,
+            clock: input.clock,
+            staging: input.staging,
+            probe: input.probe,
+            force: input.force,
+            holders: Some(input.holders),
+            forced_arm: Some(input.forced_arm),
+        }),
+        input,
+    )?;
     // What: what this run did to the clone, which the sentence of a stop at the plan folder names:
     //       the entry unmounted it, or an earlier run had already taken it away.
     // Why:  the folder is opened before the two paths split and the sentence is read after that,
@@ -229,26 +266,20 @@ fn the_ordered_removal(
             ..
         } => ForcedActs::nothing(),
     };
-    let folder: PlanFolder =
-        PlanFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
-            // What: the stop, wrapped with the acts the entry made, so a person reads them before its own sentence.
-            // Why:  every later stop of this order is wrapped this way, and this one stood outside the wrapping.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return theStopNamingWhatForceDid({ kind: 'plan-unreadable', ... }, acts);
-            // ```
-            return the_stop_naming_what_force_did(
-                RemovalStop::PlanUnreadable {
-                    slot: String::from(input.entry.slot),
-                    path: plans_folder(input.entry.common_dir),
-                    refusal,
-                    what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
-                    what_this_run_did_to_the_clone: what_this_run_did,
-                },
+    let folder: PlanFolder = match a_plan_folder_or_its_stop(
+        PlanFolder::open_or_create(input.entry.common_dir),
+        input.entry.slot,
+        input.entry.common_dir,
+        what_this_run_did,
+    ) {
+        Ok(folder) => folder,
+        Err(stop) => {
+            return Err(the_stop_naming_what_force_did(
+                stop,
                 &the_acts_the_entry_made,
-            );
-        })?;
+            ));
+        }
+    };
     return match started {
         TheStart::Gone {
             plan,
@@ -297,8 +328,10 @@ fn the_ordered_removal(
                 // ```ts
                 // theActTheRemovalAsksFor(...).catch((stop) => theHandOverNamingWhatForceDid(stop, forced));
                 // ```
-                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim)
-                    .map_err(|stop| return the_hand_over_naming_what_force_did(stop, &forced))?;
+                a_hand_over_naming_what_force_did_for(
+                    the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim),
+                    &forced,
+                )?;
                 entered.forced = forced;
             }
             let lost: NamesToBeLost = entered.lost.clone();
@@ -312,8 +345,10 @@ fn the_ordered_removal(
             // const done = theHeadPresentPath(...).catch(stop => theStopNamingWhatForceDid(stop, acts));
             // ```
             let acts_a_force_made: ForcedActs = entered.forced.clone();
-            return the_head_present_path(input, folder, entered, lost)
-                .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
+            return a_stop_naming_what_force_did_for(
+                the_head_present_path(input, folder, entered, lost),
+                &acts_a_force_made,
+            );
         }
     };
 }

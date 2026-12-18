@@ -47,6 +47,9 @@
 //! - `plan_reading.rs`:
 //!   the two-stage file read and the folder and owner checks.
 //!
+//! - `removal_stop.rs`:
+//!   every way the removal stops.
+//!
 //! - `plan_publication.rs`:
 //!   the folder's creation and the one write a removal makes.
 //!
@@ -76,9 +79,6 @@
 //!
 //! - `origin_cleanup_attempt.rs`:
 //!   the seven steps of one attempt.
-//!
-//! - `removal_stop.rs`:
-//!   every way the removal stops.
 //!
 //! - `bookmark_rule.rs`:
 //!   the decided rule `A: Live or planned`.

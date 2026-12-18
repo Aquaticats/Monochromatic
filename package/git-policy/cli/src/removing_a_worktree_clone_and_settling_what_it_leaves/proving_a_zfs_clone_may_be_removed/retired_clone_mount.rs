@@ -109,10 +109,20 @@ impl MountedClone {
     ) {
         let home = home_folder(entry.common_dir);
         let binding = home.join(binding_name(entry.slot));
-        if done.slot != entry.slot || done.dataset != self.dataset || !fully_settled(done)
-            || [&self.target, &self.admin, &binding].iter().any(|path| {
-                return !matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
-            })
+        let mut one_still_present: bool = false;
+        for path in [&self.target, &self.admin, &binding] {
+            match std::fs::symlink_metadata(path) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                _ => {
+                    one_still_present = true;
+                    break;
+                }
+            }
+        }
+        if done.slot != entry.slot
+            || done.dataset != self.dataset
+            || !fully_settled(done)
+            || one_still_present
         {
             return;
         }

@@ -123,77 +123,98 @@ impl RecordedBinding {
 /// ```ts
 /// const recorded = readTheRecordedBinding(commonDir, slot);
 /// ```
+fn a_recorded_binding<T, E: std::fmt::Debug>(
+    result: Result<T, E>,
+    slot: &str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(record) => Ok(record),
+        Err(refusal) => Err(RemovalStop::NoBinding {
+            slot: String::from(slot),
+            reason: format!("{refusal:?}"),
+        }),
+    };
+}
+
+fn a_binding_field<T>(
+    value: Option<T>,
+    slot: &str,
+    field: &'static str,
+) -> Result<T, RemovalStop> {
+    return match value {
+        Some(found) => Ok(found),
+        None => Err(RemovalStop::BindingIncomplete {
+            slot: String::from(slot),
+            field,
+        }),
+    };
+}
+
+fn a_folder_identity<T, E: ToString>(
+    result: Result<T, E>,
+    registration: &Path,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(identity) => Ok(identity),
+        Err(error) => Err(RemovalStop::DoesNotAnswer {
+            object: registration.display().to_string(),
+            reason: error.to_string(),
+        }),
+    };
+}
+
+fn an_origin_inventory<T, E: std::fmt::Debug>(
+    result: Result<T, E>,
+    slot: &str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(inventory) => Ok(inventory),
+        Err(refusal) => Err(RemovalStop::OriginInventoryUnreadable {
+            slot: String::from(slot),
+            reason: format!("{refusal:?}"),
+        }),
+    };
+}
+
+fn is_a_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+fn is_not_empty(part: &&[u8]) -> bool {
+    return !part.is_empty();
+}
+
 pub fn read_the_recorded_binding(
     common_dir: &Path,
     slot: &str,
 ) -> Result<RecordedBinding, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
-    let record = read_binding(home.as_path(), slot).map_err(|refusal| {
-        return RemovalStop::NoBinding {
-            slot: String::from(slot),
-            reason: format!("{refusal:?}"),
-        };
-    })?;
+    let record = a_recorded_binding(read_binding(home.as_path(), slot), slot)?;
     let clone_dataset: String = record.clone_dataset.clone();
-    let clone_guid: DatasetGuid = record.clone_guid.ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "cloneGuid",
-        };
-    })?;
-    let clone_createtxg: u64 = record.clone_createtxg.ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "cloneCreatetxg",
-        };
-    })?;
-    let origin_dataset: String = record.origin_dataset.clone().ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "originDataset",
-        };
-    })?;
-    let origin_dataset_guid: DatasetGuid = record.origin_dataset_guid.ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "originDatasetGuid",
-        };
-    })?;
+    let clone_guid: DatasetGuid = a_binding_field(record.clone_guid, slot, "cloneGuid")?;
+    let clone_createtxg: u64 = a_binding_field(record.clone_createtxg, slot, "cloneCreatetxg")?;
+    let origin_dataset: String =
+        a_binding_field(record.origin_dataset.clone(), slot, "originDataset")?;
+    let origin_dataset_guid: DatasetGuid =
+        a_binding_field(record.origin_dataset_guid, slot, "originDatasetGuid")?;
     let origin_snapshot: String = record.origin_snapshot.clone();
-    let origin_snapshot_guid: DatasetGuid = record.origin_snapshot_guid.ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "originSnapshotGuid",
-        };
-    })?;
-    let origin_snapshot_createtxg: u64 = record.origin_snapshot_createtxg.ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "originSnapshotCreatetxg",
-        };
-    })?;
-    let registration: Vec<u8> = record.registration.clone().ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "registration",
-        };
-    })?;
-    let registration_identity: FolderIdentity = record.registration_identity.ok_or_else(|| {
-        return RemovalStop::BindingIncomplete {
-            slot: String::from(slot),
-            field: "registrationIdentity",
-        };
-    })?;
-    let slot_path: PathBuf =
+    let origin_snapshot_guid: DatasetGuid =
+        a_binding_field(record.origin_snapshot_guid, slot, "originSnapshotGuid")?;
+    let origin_snapshot_createtxg: u64 = a_binding_field(
+        record.origin_snapshot_createtxg,
+        slot,
+        "originSnapshotCreatetxg",
+    )?;
+    let registration: Vec<u8> = a_binding_field(record.registration.clone(), slot, "registration")?;
+    let registration_identity: FolderIdentity =
+        a_binding_field(record.registration_identity, slot, "registrationIdentity")?;
+    let slot_path: PathBuf = a_binding_field(
         crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_from_bytes(
             record.slot.as_slice(),
-        )
-        .ok_or_else(|| {
-            return RemovalStop::BindingIncomplete {
-                slot: String::from(slot),
-                field: "slot",
-            };
-        })?;
+        ),
+        slot,
+        "slot",
+    )?;
     let pool_guid: DatasetGuid = record.pool_guid;
     let registration_id: Vec<u8> = registration_path_name(slot, registration.as_slice())?;
     return Ok(RecordedBinding {
@@ -232,10 +253,7 @@ fn registration_path_name(
     slot: &str,
     path: &[u8],
 ) -> Result<Vec<u8>, RemovalStop> {
-    let parts: Vec<&[u8]> = path
-        .split(|byte| return *byte == b'/')
-        .filter(|part| return !part.is_empty())
-        .collect();
+    let parts: Vec<&[u8]> = path.split(is_a_slash).filter(is_not_empty).collect();
     let Some(name) = parts.last() else {
         return Err(RemovalStop::BindingIncomplete {
             slot: String::from(slot),
@@ -265,29 +283,21 @@ pub fn prove_the_adds_registration(
     common_dir: &Path,
     recorded: &RecordedBinding,
 ) -> Result<ObjectId, RemovalStop> {
-    let name: std::ffi::OsString = std::str::from_utf8(recorded.registration_id.as_slice())
-        .map_or_else(
-            |_| {
-                return std::ffi::OsString::from(
-                    String::from_utf8_lossy(recorded.registration_id.as_slice()).into_owned(),
-                );
-            },
-            std::ffi::OsString::from,
-        );
+    let name: std::ffi::OsString = match std::str::from_utf8(recorded.registration_id.as_slice()) {
+        Ok(text) => std::ffi::OsString::from(text),
+        Err(_) => std::ffi::OsString::from(
+            String::from_utf8_lossy(recorded.registration_id.as_slice()).into_owned(),
+        ),
+    };
     let registration: PathBuf = common_dir.join("worktrees").join(name);
-    let folder: std::fs::File = std::fs::File::open(registration.as_path()).map_err(|error| {
-        return RemovalStop::DoesNotAnswer {
-            object: registration.display().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
-    let identity: ObjectId =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&folder).map_err(|error| {
-            return RemovalStop::DoesNotAnswer {
-                object: registration.display().to_string(),
-                reason: error.to_string(),
-            };
-        })?;
+    let folder: std::fs::File = a_folder_identity(
+        std::fs::File::open(registration.as_path()),
+        registration.as_path(),
+    )?;
+    let identity: ObjectId = a_folder_identity(
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&folder),
+        registration.as_path(),
+    )?;
     let recorded_birth: Option<(i64, u32)> = recorded.registration_identity.birth();
     if identity.inode != recorded.registration_identity.inode() || identity.birth != recorded_birth
     {
@@ -323,17 +333,14 @@ pub fn read_the_origin_inventory(
     recorded: &RecordedBinding,
 ) -> Result<InventoryRecord, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
-    let inventory: InventoryRecord = read_inventory(
-        home.as_path(),
+    let inventory: InventoryRecord = an_origin_inventory(
+        read_inventory(
+            home.as_path(),
+            recorded.slot.as_str(),
+            InventoryKind::Origin,
+        ),
         recorded.slot.as_str(),
-        InventoryKind::Origin,
-    )
-    .map_err(|refusal| {
-        return RemovalStop::OriginInventoryUnreadable {
-            slot: recorded.slot.clone(),
-            reason: format!("{refusal:?}"),
-        };
-    })?;
+    )?;
     if inventory.dataset != recorded.origin_dataset {
         return Err(RemovalStop::OriginInventoryOfAnotherDataset {
             inventory_dataset: inventory.dataset.clone(),

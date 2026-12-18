@@ -29,6 +29,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_parse::parse_plan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::{
@@ -39,6 +40,12 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_refusal::{
     PlanRefusal,
     PlanRefusalCause,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
+    RemovalStop,
+    WhatBecameOfTheClone,
+    WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 use std::path::{
     Path,
@@ -62,6 +69,84 @@ impl std::fmt::Debug for PlanFolder {
     }
 }
 
+/// What:
+///  One plan folder,
+///  or the stop that says this run unmounted the clone and its plan folder was not made.
+pub(super) fn a_plan_folder_or_its_stop(
+    result: Result<PlanFolder, PlanRefusal>,
+    slot: &str,
+    common_dir: &Path,
+    what_this_run_did_to_the_clone: WhatThisRunDidToTheClone,
+) -> Result<PlanFolder, RemovalStop> {
+    return match result {
+        Ok(folder) => Ok(folder),
+        Err(refusal) => Err(RemovalStop::PlanUnreadable {
+            slot: String::from(slot),
+            path: plans_folder(common_dir),
+            refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+            what_this_run_did_to_the_clone,
+        }),
+    };
+}
+
+/// What:
+///  One plan answer the plan's file could not hold.
+/// What:
+///  One standing plan read for an entry,
+///  or the stop that names the plan file which refused.
+pub(super) fn a_standing_plan_or_its_read_stop(
+    result: Result<Option<DestructionPlan>, PlanRefusal>,
+    slot: &str,
+    common_dir: &Path,
+    clone_guid: DatasetGuid,
+) -> Result<Option<DestructionPlan>, RemovalStop> {
+    return match result {
+        Ok(plan) => Ok(plan),
+        Err(refusal) => Err(RemovalStop::PlanUnreadable {
+            slot: String::from(slot),
+            path: plans_folder(common_dir).join(clone_guid.file_name()),
+            refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
+            what_this_run_did_to_the_clone:
+                WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+        }),
+    };
+}
+
+pub(super) fn a_plan_could_not_hold_the_answer<T>(
+    result: Result<T, PlanRefusal>,
+    slot: &str,
+    path: &Path,
+    what_became_of_the_clone: WhatBecameOfTheClone,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(refusal) => Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
+            slot: Some(String::from(slot)),
+            path: path.to_path_buf(),
+            said: refusal.message(path),
+            what_became_of_the_clone,
+        }),
+    };
+}
+
+fn an_unwritable_folder(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::at(PlanRefusalCause::Unwritable, "folder", error.to_string());
+}
+
+fn an_unwritable_file(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::at(PlanRefusalCause::Unwritable, "file", error.to_string());
+}
+
+fn an_unreadable_common_directory(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::at(
+        PlanRefusalCause::Unreadable,
+        "common directory",
+        error.to_string(),
+    );
+}
+
 impl PlanFolder {
     /// What:
     ///  The plan folder,
@@ -80,9 +165,7 @@ impl PlanFolder {
     /// ```
     pub fn open_or_create(common_dir: &Path) -> Result<PlanFolder, PlanRefusal> {
         let path: PathBuf = plans_folder(common_dir);
-        create_private_directory_all(path.as_path()).map_err(|error| {
-            return PlanRefusal::at(PlanRefusalCause::Unwritable, "folder", error.to_string());
-        })?;
+        create_private_directory_all(path.as_path()).map_err(an_unwritable_folder)?;
         let owner: u32 = common_directory_owner(common_dir)?;
         check_the_folder(path.as_path(), owner)?;
         return Ok(PlanFolder {
@@ -137,22 +220,16 @@ impl PlanFolder {
             Err(refusal) => return Err(refusal),
         }
         let path: PathBuf = self.path.join(name.as_str());
-        replace_private_file_unsynced(path.as_path(), bytes.as_slice()).map_err(|error| {
-            return PlanRefusal::at(PlanRefusalCause::Unwritable, "file", error.to_string());
-        })?;
+        replace_private_file_unsynced(path.as_path(), bytes.as_slice())
+            .map_err(an_unwritable_file)?;
         return Ok(path);
     }
 }
 
 /// The account that owns the common Git directory.
 fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(common_dir).map_err(|error| {
-        return PlanRefusal::at(
-            PlanRefusalCause::Unreadable,
-            "common directory",
-            error.to_string(),
-        );
-    })?;
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(common_dir).map_err(an_unreadable_common_directory)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;

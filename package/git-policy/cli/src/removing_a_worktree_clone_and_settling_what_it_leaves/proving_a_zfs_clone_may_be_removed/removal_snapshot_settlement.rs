@@ -22,6 +22,7 @@
 //! amendThePlan(plan, added);
 //! ```
 
+use super::removal_reads::the_second_of_a_pair;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanAttempt,
@@ -55,6 +56,24 @@ use std::path::Path;
 /// ```ts
 /// const settled = settleTheRecordedNames(plan, live, 'standing');
 /// ```
+fn a_plan_line_or_its_stop<T>(
+    result: Result<
+        T,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_refusal::PlanRefusal,
+    >,
+    what_became_of_the_clone: WhatBecameOfTheClone,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(refusal) => Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
+            slot: None,
+            path: std::path::PathBuf::new(),
+            said: refusal.message(Path::new("the plan")),
+            what_became_of_the_clone,
+        }),
+    };
+}
+
 pub fn settle_the_recorded_names(
     plan: &mut DestructionPlan,
     live: &[LiveObject],
@@ -63,17 +82,21 @@ pub fn settle_the_recorded_names(
     let named: Vec<PlanSnapshot> = plan.named_snapshots();
     let mut settled: Vec<String> = Vec::new();
     for snapshot in named {
-        if plan
-            .current_state(snapshot.name.as_str())
-            .map(|held| return held.outcome == SnapshotOutcome::Destroyed)
-            .unwrap_or(false)
-        {
+        let destroyed: bool = match plan.current_state(snapshot.name.as_str()) {
+            Some(held) => held.outcome == SnapshotOutcome::Destroyed,
+            None => false,
+        };
+        if destroyed {
             continue;
         }
-        let Some(found) = live
-            .iter()
-            .find(|object| return object.guid == snapshot.guid)
-        else {
+        let mut found: Option<&LiveObject> = None;
+        for object in live.iter() {
+            if object.guid == snapshot.guid {
+                found = Some(object);
+                break;
+            }
+        }
+        let Some(found) = found else {
             push_a_line(
                 plan,
                 &snapshot,
@@ -87,7 +110,7 @@ pub fn settle_the_recorded_names(
         let own_name: &str = snapshot
             .name
             .rsplit_once('@')
-            .map_or(snapshot.name.as_str(), |pair| return pair.1);
+            .map_or(snapshot.name.as_str(), the_second_of_a_pair);
         if found.createtxg != snapshot.createtxg || found.name != own_name {
             return Err(RemovalStop::ASnapshotIsNotTheRecordedOne {
                 snapshot: snapshot.name.clone(),
@@ -137,11 +160,14 @@ pub fn the_new_own_snapshots(
         {
             continue;
         }
-        if plan
-            .named_snapshots()
-            .iter()
-            .any(|held| return held.guid == object.guid)
-        {
+        let mut already_named: bool = false;
+        for held in plan.named_snapshots().iter() {
+            if held.guid == object.guid {
+                already_named = true;
+                break;
+            }
+        }
+        if already_named {
             continue;
         }
         if object.createtxg <= plan.facts.clone_createtxg {
@@ -181,25 +207,21 @@ pub fn amend_the_plan(
     what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
     for snapshot in added {
-        let Some(existing) = plan
-            .attempts
-            .iter()
-            .find(|line| return line.snapshot.guid == snapshot.guid)
-        else {
+        let mut existing: Option<&PlanAttempt> = None;
+        for line in plan.attempts.iter() {
+            if line.snapshot.guid == snapshot.guid {
+                existing = Some(line);
+                break;
+            }
+        }
+        let Some(existing) = existing else {
             let line: PlanAttempt = PlanAttempt {
                 snapshot: snapshot.clone(),
                 attempt: 0,
                 outcome: SnapshotOutcome::Planned,
                 errno: None,
             };
-            plan.record_line(line).map_err(|refusal| {
-                return RemovalStop::ThePlanCouldNotHoldTheAnswer {
-                    slot: None,
-                    path: std::path::PathBuf::new(),
-                    said: refusal.message(Path::new("the plan")),
-                    what_became_of_the_clone,
-                };
-            })?;
+            a_plan_line_or_its_stop(plan.record_line(line), what_became_of_the_clone)?;
             continue;
         };
         if existing.snapshot.name != snapshot.name {
@@ -235,21 +257,15 @@ pub fn push_a_line(
     errno: Option<u32>,
     what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
-    let attempt: u64 = plan
-        .current_state(snapshot.name.as_str())
-        .map_or(1, |held| return held.attempt + 1);
+    let attempt: u64 = match plan.current_state(snapshot.name.as_str()) {
+        Some(held) => held.attempt + 1,
+        None => 1,
+    };
     let line: PlanAttempt = PlanAttempt {
         snapshot: snapshot.clone(),
         attempt,
         outcome,
         errno,
     };
-    return plan.record_line(line).map_err(|refusal| {
-        return RemovalStop::ThePlanCouldNotHoldTheAnswer {
-            slot: None,
-            path: std::path::PathBuf::new(),
-            said: refusal.message(Path::new("the plan")),
-            what_became_of_the_clone,
-        };
-    });
+    return a_plan_line_or_its_stop(plan.record_line(line), what_became_of_the_clone);
 }
