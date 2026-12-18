@@ -50,7 +50,7 @@ use crate::lean_run_steps::run_records;
 use crate::lean_service_units::{
     SERVICE_NAME,
     TIMER_NAME,
-    install_service,
+    install_service_outcome,
 };
 
 /// What:
@@ -190,12 +190,12 @@ fn install_service_action(
         None => home.join(".config").join("systemd").join("user"),
     };
     let binary: PathBuf = shadow_binary(&repository);
-    return match install_service(&repository, &binary, &units, !no_enable) {
-        Ok(lines) => {
-            for line in lines {
+    return match install_service_outcome(&repository, &binary, &units, !no_enable) {
+        Ok(outcome) => {
+            for line in outcome.lines {
                 println!("{line}");
             }
-            0
+            if outcome.complete { 0 } else { 1 }
         }
         Err(reason) => {
             eprintln!("cargo-shadow: lean {invoked_as}: {reason}");
