@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- Draining and stopping one session waits on each step in order. */
 // session cleanup for inspect-log-stall.
 import { join } from 'node:path';
 import {

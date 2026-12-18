@@ -24,6 +24,8 @@ import { isGrammarLibraryName } from './grammar-library-name.ts';
 
  @param value - The parsed manifest JSON.
 
+ @returns Whether the value has a grammar list.
+
  @internal
  */
 function assertRuntimeManifest(value: unknown): value is {

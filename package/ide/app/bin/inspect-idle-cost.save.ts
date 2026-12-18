@@ -20,10 +20,6 @@ import { results } from './inspect-idle-cost.sample-records.ts';
 
  @internal
  */
-/**
- The save function.
-
- */
 export async function save(): Promise<void> {
   (await writeFile(
     join(

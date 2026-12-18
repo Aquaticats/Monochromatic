@@ -51,6 +51,8 @@ export function nextSocketData(
   }
   /**
    Resolves the wait with the socket chunk.
+
+   @param chunk - The received socket chunk.
    */
   function onData(chunk: Buffer): void {
     removeAbort();
