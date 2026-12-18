@@ -71,6 +71,21 @@ if not,
 start it from the section "Start it again after a reboot" and reopen the issue.
 Tell the owner at once about any sign of a CPU or memory error.
 
+## systemd-pstore archived pstore into the journal
+
+`systemd-pstore.service` was enabled on 2026-12-18 at 14:46,
+by the owner's choice,
+so a crashed kernel's pstore record reaches the system journal at boot
+instead of staying in root-only `/sys/fs/pstore`.
+After the boot,
+read the unit's journal lines for the boot
+(`journalctl --boot --unit=systemd-pstore.service --output=cat`)
+and record whether it ran and what it archived in
+`doc/runbook/hardware-error-watch-on-this-machine.md`.
+The unit only runs when pstore holds a record,
+so an empty pstore leaves no line;
+say so if that is what the boot shows.
+
 ## Issue 1109 can be handed out
 
 mvm's Windows template check of the guest agent times out after the disk switch.

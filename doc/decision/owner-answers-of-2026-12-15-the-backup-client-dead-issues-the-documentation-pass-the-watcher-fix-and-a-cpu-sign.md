@@ -863,3 +863,20 @@ list its next checkable pieces;
 its plan keeps it.
 Waiting for or reacting to an event is no task;
 the handover keeps it."
+
+## pstore reaches the journal through systemd-pstore (recorded 2026-12-18T14:46:04-05:00)
+
+The hardware-error watcher could not read pstore,
+where a crashed kernel leaves its last record,
+because `/sys/fs/pstore` is readable only by root.
+Asked whether to enable `systemd-pstore.service`,
+give the watcher a narrow sudo read,
+or leave it,
+the owner chose "Enable systemd-pstore (Recommended)".
+The coordinating session ran `sudo --non-interactive systemctl --no-ask-password enable systemd-pstore.service` at 14:46:04,
+which linked the unit into `sysinit.target.wants`.
+From the next boot,
+the unit copies each pstore record into the system journal,
+which this account reads through the `wheel` group,
+and clears pstore;
+an agent makes `package/hardware-error/watch` read the records there.
