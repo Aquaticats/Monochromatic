@@ -53,7 +53,6 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// ```
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
-    TrackedMode,
     TrackedPath,
     WorkspaceContent,
 };
@@ -108,8 +107,8 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// ```ts
 /// import { CandidateMode, ObjectId, parse_object_id } from '../reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/object_names_and_modes';
 /// ```
+use super::merge_isolation_version_rises_tracked_mode::tracked_mode;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
-    CandidateMode,
     ObjectId,
     parse_object_id,
 };
@@ -300,24 +299,6 @@ impl WorkspaceContent for MergeWorkspace<'_> {
             Ok(bytes) => Ok(Some(bytes.to_vec())),
             Err(error) => Err(seam_failure(Some(path), error.message.as_str())),
         };
-    }
-}
-
-/// What:
-///  The planner's mode for one candidate mode.
-/// Why:
-///  The two enumerations name the same four Git modes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const trackedMode = (mode) => mode === 'gitlink' ? 'submodule' : mode;
-/// ```
-fn tracked_mode(mode: CandidateMode) -> TrackedMode {
-    match mode {
-        CandidateMode::Regular => return TrackedMode::Regular,
-        CandidateMode::Executable => return TrackedMode::Executable,
-        CandidateMode::Symlink => return TrackedMode::Symlink,
-        CandidateMode::Gitlink => return TrackedMode::Submodule,
     }
 }
 
