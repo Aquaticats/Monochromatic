@@ -44,6 +44,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     pending_record,
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over_on_the_runtime::{
+    WhenTheServiceDoesNotClaim,
     hand_over_to_the_service_awaiting as hand_over_on_the_runtime,
     hand_over_with as hand_over_with_a_reach,
 };
@@ -60,32 +61,22 @@ use std::path::{
 const TAG: &str = "packageRepairRelink";
 
 /// What:
-///  Write the relink's record and wake the service that runs it,
-/// or take the record back when no service holds it.
+///  Write a merged worktree's relink record and wake the service that runs it,
+///  keeping the record queued while a service can still drain it.
 /// Why:
-///   The record is written first,
-/// so a wake that cannot reach the service leaves the work named rather than lost,
-/// and the add never waits for the relinking.
-/// A record nobody took owes nothing,
-/// because the add relinks the worktree itself,
-/// and it must go:
-/// a record names a path and the tools for it,
-/// and a service that drained it later would run those tools in whatever directory holds that path by then,
-/// which need not be the worktree the add relinked.
-/// Taking the pending record back is one unlink,
-/// which the queue's claim answers by finding nothing to take,
-/// so the two never both do the work.
+///  A merge does not run pnpm itself:
+///  while a service holds the record or read the wake and left the record queued,
+///  the merge tells the person the service will bring the packages up to the lock;
+///  only a record no service can take is withdrawn and reported with the manual command.
 ///
 /// Ok:
 ///  A service holds the record,
-/// so the relinking is its work,
-/// and the answer is the record the queue holds,
-/// named so the add's line can say where its progress shows.
+///  or read the wake and left the record queued for its own later drain,
+///  and the answer names the record and where its progress shows.
 /// Err:
-///  No service holds the record and none can be given it,
-/// so the add relinks the worktree itself;
-/// the answer says why,
-/// and the record it leaves is taken back after that run finishes.
+///  No service can take the record,
+///  the answer says why,
+///  and any record this command held is withdrawn so no later service runs it beside the person's install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,19 +89,45 @@ pub fn hand_over_to_the_service(
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
-    return match run_on_runtime(hand_over_to_the_service_awaiting(
-        real_git,
-        common_dir,
-        destination,
-        entry,
-        start,
-    )) {
-        Ok(told) => told,
+    let answer: Result<Answer, String> =
+        run_on_runtime(hand_over_to_the_service_awaiting_for_a_merge(
+            real_git,
+            common_dir,
+            destination,
+            entry,
+            start,
+        ));
+    return match answer {
+        Ok(answer) => answered_for_merge(answer),
         Err(refusal) => Err(NotTaken {
             reason: format!("{refusal}"),
             queued: None,
         }),
     };
+}
+
+/// What:
+///  A merged worktree's hand-over as a wait of the runtime.
+/// Why:
+///  The record and wake are storage and socket work,
+///  and a service that read the wake but did not claim the record within the wait leaves it queued for itself.
+///
+async fn hand_over_to_the_service_awaiting_for_a_merge(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entry: &RelinkEntry,
+    start: &Result<PathBuf, String>,
+) -> Answer {
+    return hand_over_on_the_runtime(
+        real_git,
+        common_dir,
+        destination,
+        entry,
+        start,
+        WhenTheServiceDoesNotClaim::TheServiceRelinksLater,
+    )
+    .await;
 }
 
 /// What:
@@ -134,8 +151,15 @@ pub(super) async fn hand_over_to_the_service_awaiting(
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
-    let answer: Answer =
-        hand_over_on_the_runtime(real_git, common_dir, destination, entry, start).await;
+    let answer: Answer = hand_over_on_the_runtime(
+        real_git,
+        common_dir,
+        destination,
+        entry,
+        start,
+        WhenTheServiceDoesNotClaim::ThisCommandRelinks,
+    )
+    .await;
     return answered(answer);
 }
 
@@ -169,6 +193,34 @@ pub fn hand_over_with(
         entry,
         reach,
         start,
+        WhenTheServiceDoesNotClaim::ThisCommandRelinks,
+    ));
+}
+
+/// What:
+///  A merged worktree's hand-over with the route finder and starter injected,
+///  so a control reaches no service and no session bus.
+/// Why:
+///  The merge keeps a record queued for a service that read the wake and was busy,
+///  and reports the manual command only when no service can take it;
+///  this face lets a library control exercise both answers without a real session.
+///
+pub(crate) fn hand_over_for_a_merge_with(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entry: &RelinkEntry,
+    reach: &Reach<'_>,
+    start: &Result<PathBuf, String>,
+) -> Result<WrittenRecord, NotTaken> {
+    return answered_for_merge(hand_over_with_a_reach(
+        real_git,
+        common_dir,
+        destination,
+        entry,
+        reach,
+        start,
+        WhenTheServiceDoesNotClaim::TheServiceRelinksLater,
     ));
 }
 
@@ -179,10 +231,68 @@ fn answered(answer: Answer) -> Result<WrittenRecord, NotTaken> {
             work_dir,
             id,
         }),
+        Answer::AlreadyWithAService {
+            reason,
+            ..
+        }
+        | Answer::QueuedForTheService {
+            reason,
+            ..
+        } => Err(NotTaken {
+            reason,
+            queued: None,
+        }),
         Answer::Stays(reason, queued) => Err(NotTaken {
             reason,
             queued: queued_back(queued),
         }),
+        Answer::NotWritten(reason) => Err(NotTaken {
+            reason,
+            queued: None,
+        }),
+    };
+}
+
+/// What:
+///  Turn a merged worktree's hand-over answer into the service's record or the manual path.
+/// Why:
+///  A record a service holds or left queued is the service's work,
+///  while a record no service can take is withdrawn before the manual command is reported,
+///  so a later service cannot run a second install beside the person's.
+///
+fn answered_for_merge(answer: Answer) -> Result<WrittenRecord, NotTaken> {
+    return match answer {
+        Answer::Held(work_dir, id)
+        | Answer::AlreadyWithAService {
+            work_dir,
+            id,
+            ..
+        }
+        | Answer::QueuedForTheService {
+            work_dir,
+            id,
+            ..
+        } => Ok(WrittenRecord {
+            work_dir,
+            id,
+        }),
+        Answer::Stays(reason, queued) => {
+            if let Some(queued) = queued
+                && let Err(refusal) = run_on_runtime(queued.take_back())
+            {
+                debug(
+                    TAG,
+                    format!(
+                        "the relink record no service can take could not be withdrawn: {refusal}"
+                    )
+                    .as_str(),
+                );
+            }
+            Err(NotTaken {
+                reason,
+                queued: None,
+            })
+        }
         Answer::NotWritten(reason) => Err(NotTaken {
             reason,
             queued: None,

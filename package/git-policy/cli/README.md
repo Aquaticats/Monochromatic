@@ -4952,7 +4952,7 @@ and the add's own when none does:
   `pnpm install --offline --frozen-lockfile`,
   when `pnpm-lock.yaml` and `node_modules` are both there.
   A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
-  and says plainly when no service takes it or when the checkout is the main worktree
+  and says plainly when the service will relink it, when no service can take it, or when the checkout is the main worktree
   (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
@@ -6223,15 +6223,18 @@ and when the wrapper removes one".
 
 A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
 hands the commit service a relink record for that worktree's pnpm install,
-with the same frozen offline install a new worktree gets,
-and says on standard error that the merged lock is being relinked and which record names the work.
+with the same frozen offline install a new worktree gets.
+While a service holds the record or read the wake and leaves the record queued,
+the merge says on standard error that the commit service will bring that worktree's packages up to the lock,
+and names the record and the queue whose `done` folder shows that the packages are up to date.
 A merge that moved no lock,
 or ran where there is no installed layout,
 records nothing and prints nothing.
 The main checkout has no linked worktree registration for the service's proof,
-and a linked worktree whose record no service took,
+and a linked worktree whose record no service can take,
 so each of those prints one line saying the installed packages may be stale
 and naming `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+A record no service can take is withdrawn, so a later service does not run a second install beside the person's.
 A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
