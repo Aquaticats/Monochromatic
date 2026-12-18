@@ -11,4 +11,11 @@ extends = "lint:oxlint"
 extends = "format:oxlint"
 
 [tasks."test:unit"]
+description = "Run unit tests in the checkout, where the container start sites ledger can read every tracked file through Git"
+run = [
+  "git -C ../../.. rev-parse --show-toplevel",
+  "mise run //package/container-limit/core:test:unit:suite",
+]
+
+[tasks."test:unit:suite"]
 extends = "test:unit"
