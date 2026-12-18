@@ -521,6 +521,8 @@ files(name="external_inputs_package_test-harness_core-matrix", sources=[".github
 files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
 
 system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
+system_binary(name="age", binary_name="age", fingerprint_args=["--version"])
+system_binary(name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"])
 system_binary(name="agent-browser", binary_name="agent-browser", fingerprint_args=["--version"])
 system_binary(name="bfs", binary_name="bfs", fingerprint_args=["--version"])
 system_binary(name="btrfs", binary_name="btrfs", fingerprint_args=["--version"])
@@ -588,6 +590,7 @@ system_binary(name="setsid", binary_name="setsid", fingerprint_args=["--version"
 system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])
 system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
+system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])
 system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
 system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
 system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--version"])

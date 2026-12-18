@@ -8,9 +8,14 @@ import {
 } from '@monochromatic-dev/test-harness-core-expect';
 
 /**
- Base input size whose one-pass work clears the thread CPU clock's readable floor.
+ Base input size whose one-pass work clears the thread CPU clock's readable floor with room for host variation.
  */
-const LINEAR_SIZE = 1_000_000;
+const LINEAR_SIZE = 2_000_000;
+
+/**
+ Quadratic input size whose base round clears the thread CPU clock's readable floor with room for host variation.
+ */
+const QUADRATIC_SIZE = 3_000;
 
 await describe({
   name: 'two-size ratio',
@@ -83,7 +88,7 @@ await describe({
               }
               return ops;
             },
-            size: 2_000,
+            size: QUADRATIC_SIZE,
           },);
         } catch (error) {
           thrown = error;
@@ -108,7 +113,7 @@ await describe({
               }
               return ops;
             },
-            size: 2_000,
+            size: QUADRATIC_SIZE,
           },);
         } catch (error) {
           thrown = error;
@@ -161,7 +166,7 @@ await describe({
               }
               return ops;
             },
-            size: 2_000,
+            size: QUADRATIC_SIZE,
             maxRatio: 1.01,
           },);
         } catch (error) {
