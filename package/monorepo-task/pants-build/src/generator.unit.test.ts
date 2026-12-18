@@ -419,6 +419,22 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'names sandbox-deps.json when it differs from the installed store',
+          fn: async () => {
+            const fixture = await makeFixture();
+            writeBuilds({ rootDir: fixture.root, },);
+            expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([],);
+            await writeFile(
+              join(fixture.root, 'sandbox-deps.json',),
+              '{"storeRoot":"stale","packages":{}}\n',
+            );
+            expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([
+              'differs: sandbox-deps.json',
+            ],);
+            expect(runCli(['--check', '--root', fixture.root,],),).toBe(1,);
+          },
+        },),
+        it({
           name: 'checks that every generated target carries the root .gitignore input',
           fn: async () => {
             const fixture = await makeFixture();
