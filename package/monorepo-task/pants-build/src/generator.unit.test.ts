@@ -810,6 +810,109 @@ run = "node plain.ts"
           },
         },),
         it({
+          name: 'ignores host programs named only in inline TypeScript comments',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comments:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+// cargo-mutants is mentioned here only
+/* ffmpeg is mentioned here only */
+console.log('ok')
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comments:inline',);
+            expect(plan?.kind,).toBe('node-inline',);
+            expect(plan?.extraBinaries,).toEqual([],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+            expect(rootBuild,).not.toContain('system_binary(name="ffmpeg"',);
+          },
+        },),
+        it({
+          name: 'ignores host programs named only in shell comments',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comments:shell"]
+run = "echo ok && true # cargo-mutants"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comments:shell',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.extraBinaries,).toEqual([],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+          },
+        },),
+        it({
+          name: 'still counts host programs named by real commands',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."real:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+const opener = '/*'
+execFileSync('ffmpeg', ['-version'])
+"""
+
+[tasks."real:shell"]
+run = "podman ps"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const inlinePlan = generation.packagePlans.get('package/demo/commented\0real:inline',);
+            const shellPlan = generation.packagePlans.get('package/demo/commented\0real:shell',);
+            expect(inlinePlan?.extraBinaries,).toEqual(['ffmpeg'],);
+            expect(shellPlan?.extraBinaries,).toEqual(['podman'],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
+          name: 'keeps comment-like text in strings, templates and regular expressions',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comment-like:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+const ratio = 4 / 2
+const pattern = /[/*]/u
+const opener = '/*'
+const url = 'https://example.test/a//b'
+const template = \`/* opener \${1 /* cargo-mutants */} // end */\`
+// cargo-mutants
+/* ffmpeg */
+execFileSync('podman', ['--version'])
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comment-like:inline',);
+            expect(plan?.kind,).toBe('node-inline',);
+            expect(plan?.extraBinaries,).toEqual(['podman'],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+            expect(rootBuild,).not.toContain('system_binary(name="ffmpeg"',);
+          },
+        },),
+        it({
           name: 'gives sequence and array tasks session scope when a step starts a privileged program',
           fn: async () => {
             const fixture = await makeFixture();

@@ -345,6 +345,10 @@ The per-arm logs go to `--log-dir` when given.
   adding each as a root `system_binary` target and a `runnable_dependency`
   and placing the task in the workspace with session scope,
   alongside the generator's literal scan of task argv and package source.
+  That scan ignores comments in the task's script language:
+  `//` and `/* */`
+  comments of an inline TypeScript body and `#` comments of a shell line,
+  while real commands and quoted text stay part of the scan.
   A package uses these declarations instead of adding to the generator's fixed
   root configuration list.
 - `extra_env_vars` passes `PATH`,
@@ -931,7 +935,8 @@ unapproved and non-final,
 written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18,
 the comparison probe,
 mask and manual-skip round of 2026-12-18,
-the generator gaps round of 2026-12-18
+the generator gaps round of 2026-12-18,
+the task-comment host-scan round of 2026-12-18
 and the browser batch round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
