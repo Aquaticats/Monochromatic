@@ -1,6 +1,6 @@
 [tasks.build]
 description = "Write the generated Pi facts from the installed Pi, then bundle the package"
-run = ["mise run build:generate", "mise run build:js"]
+run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run build:js"]
 
 [tasks."build:generate"]
 description = "Write src/generated/pi-owned-model-facts.ts from the installed Pi's Qwen catalog and from its own default window and cap; the file is never checked in"
@@ -12,19 +12,24 @@ run = "node src/generate-pi-owned-facts.ts --check"
 
 [tasks."build:js"]
 description = "Bundle the package once the generated facts file is there"
-run = ["mise run check:generated", "mise run build:js:node"]
+run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run check:generated", "mise run build:js:node"]
 
 [tasks."build:js:node"]
 extends = "build:js:node"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."watch:build"]
 extends = "watch:build"
+timeout = "24h"
 
 [tasks."watch:build:js"]
-run = ["mise run check:generated", "mise run watch:build:js:node"]
+timeout = "24h"
+run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run check:generated", "mise run watch:build:js:node"]
 
 [tasks."watch:build:js:node"]
 extends = "watch:build:js:node"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
+timeout = "24h"
 
 [tasks.lint]
 extends = "lint"
@@ -36,16 +41,19 @@ run = ["mise run lint:types:check"]
 [tasks."buildAndLint:types"]
 description = "Write the generated Pi facts, then type check the package"
 extends = "buildAndLint:types"
-run = ["mise run build:generate", "mise run lint:types"]
+run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run lint:types"]
 
 [tasks."lint:types:check"]
 extends = "lint:types"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."test:unit"]
 extends = "test:unit"

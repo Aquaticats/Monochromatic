@@ -408,7 +408,7 @@ pub(super) fn swept_after_a_merge(
         return;
     };
     #[cfg(target_os = "linux")]
-    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_packages_follow_the_lock_a_merge_brought::packages_follow_the_lock_a_merge_brought(
+    crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::worktree_packages_follow_the_lock_a_merge_brought::packages_follow_the_lock_a_merge_brought(
         context, identity, window, code,
     );
     let _swept = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge(

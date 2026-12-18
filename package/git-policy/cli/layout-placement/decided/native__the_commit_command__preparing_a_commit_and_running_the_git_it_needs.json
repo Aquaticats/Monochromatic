@@ -1,0 +1,14 @@
+{
+  "native/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_objects_pack_workers.rs": {
+    "crate": "cli",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
+    "file": "commit_objects_pack_workers",
+    "why": "It gives the number of threads the pack writer starts for a window of blobs, which the pack deflation in this folder uses."
+  },
+  "native/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_objects_pack_deflate.rs": {
+    "crate": "cli",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
+    "file": "commit_objects_pack_deflate",
+    "why": "It deflates one pack's blobs across the machine's threads, one bounded window at a time, beside the pack writer it fills."
+  }
+}

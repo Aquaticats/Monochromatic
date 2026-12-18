@@ -267,7 +267,7 @@ struct TellTheServiceOnce<'place, 'inner> {
     place: &'place LandedPlace<'inner>,
 }
 
-impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold for TellTheServiceOnce<'_, '_> {
+impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold for TellTheServiceOnce<'_, '_> {
     fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
         if let Some(already) = self.wake_failed.borrow().as_ref() {
             return Err(already.clone());
