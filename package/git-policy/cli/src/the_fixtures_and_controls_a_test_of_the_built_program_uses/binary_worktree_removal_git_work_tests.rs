@@ -1069,6 +1069,281 @@ fn a_file_beside_a_cut_off_adds_git_file_keeps_the_worktree_and_is_named() {
     remove(&made.fixture);
 }
 
+/// The nonce the managed lock and binding of these controls share.
+const MANAGED_LOCK_NONCE: &str = "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f";
+
+/// What:
+///  Plant the wrapper's binding record and its managed Git lock on a cut-off add's registration.
+/// Why:
+///  The managed add writes both before the fork is killed (issue 7002),
+///  and a removal must serve that registration although the wrapper's own lock stands on it.
+fn plant_a_managed_lock_and_binding(
+    made: &ACutOffAddOfARepoWithACommittedFile,
+    phase: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase,
+) {
+    use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+        DatasetGuid,
+        RequestNonce,
+    };
+    use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+        BindingRecord,
+        FolderIdentity,
+        Request,
+        lock_file_bytes,
+        open_or_create_home,
+        write_binding,
+    };
+    use std::os::unix::ffi::OsStrExt as _;
+    fn path_bytes(path: &Path) -> Vec<u8> {
+        return path.as_os_str().as_bytes().to_vec();
+    }
+    let nonce: RequestNonce =
+        RequestNonce::parse(MANAGED_LOCK_NONCE).expect("the fixture nonce reads");
+    let guid: DatasetGuid = DatasetGuid::parse("1").expect("a canonical GUID");
+    let cloned: bool = phase
+        == git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Cloned;
+    let record: BindingRecord = BindingRecord {
+        claim: 1,
+        nonce: nonce.clone(),
+        request: Request::detached(),
+        phase,
+        settle_reason: None,
+        checkout_dataset: String::from("pool/checkout"),
+        checkout_dataset_guid: guid,
+        repository: path_bytes(made.common.as_path()),
+        repository_identity: FolderIdentity::of_folder(made.common.as_path())
+            .expect("the common directory's identity reads"),
+        slot: path_bytes(made.slot.as_path()),
+        slot_identity: Some(
+            FolderIdentity::of_folder(made.slot.as_path()).expect("the slot's identity reads"),
+        ),
+        registration: Some(path_bytes(made.admin.as_path())),
+        registration_identity: Some(
+            FolderIdentity::of_folder(made.admin.as_path())
+                .expect("the registration's identity reads"),
+        ),
+        pool: String::from("pool"),
+        pool_guid: guid,
+        origin_snapshot: String::from("pool/checkout@origin"),
+        origin_snapshot_guid: cloned.then_some(guid),
+        origin_snapshot_createtxg: cloned.then_some(1),
+        origin_dataset: cloned.then(|| return String::from("pool/checkout")),
+        origin_dataset_guid: cloned.then_some(guid),
+        clone_dataset: String::from("pool/clones/slot"),
+        clone_guid: cloned.then_some(guid),
+        clone_createtxg: cloned.then_some(1),
+        pointer: Some(std::fs::read(made.slot.join(".git")).expect("the pointer reads")),
+    };
+    let home: std::fs::File =
+        open_or_create_home(made.common.as_path()).expect("the record home opens");
+    write_binding(&home, "slot", &record).expect("the binding is written");
+    std::fs::write(made.admin.join("locked").as_path(), lock_file_bytes(&nonce))
+        .expect("the managed lock is written");
+}
+
+/// What:
+///  A cut-off add whose registration holds the wrapper's managed lock is removed before the clone is made,
+///  and its branch stays.
+/// Why:
+///  The fork killed after Git registered the worktree leaves the wrapper's lock on the registration,
+///  and linear Git refuses it as locked;
+///  the removal serves the exact cut-off shape without force.
+#[test]
+fn a_cut_off_add_with_the_wrappers_managed_lock_is_removed_before_the_clone() {
+    let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(
+        "binary-removal-of-locked-cut-off-before-clone",
+    );
+    plant_a_managed_lock_and_binding(
+        &made,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Registered,
+    );
+    let removed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "the locked cut-off add is removed: {}",
+        stderr_of(&removed)
+    );
+    assert!(!made.slot.exists(), "the worktree folder is gone");
+    assert!(!made.admin.exists(), "its registration is gone too");
+    let branches: Vec<u8> = git(
+        &made.fixture,
+        made.repo.as_path(),
+        &["branch", "--list", "side"],
+    )
+    .stdout;
+    assert!(
+        String::from_utf8_lossy(branches.as_slice()).contains("side"),
+        "the branch stays after the removal: {}",
+        String::from_utf8_lossy(branches.as_slice())
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A cut-off add whose registration holds the wrapper's managed lock is removed after the clone is made
+///  and before its checkout,
+///  and its branch stays.
+/// Why:
+///  The add records `phase=cloned` after the clone exists and before the mount and fill,
+///  so the slot still holds nothing but its own `.git` file and no index,
+///  and the removal serves it without force as the earlier cut-off point.
+#[test]
+fn a_cut_off_add_with_the_wrappers_managed_lock_is_removed_after_the_clone() {
+    let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(
+        "binary-removal-of-locked-cut-off-after-clone",
+    );
+    plant_a_managed_lock_and_binding(
+        &made,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Cloned,
+    );
+    let removed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "the locked cut-off add after the clone is removed: {}",
+        stderr_of(&removed)
+    );
+    assert!(!made.slot.exists(), "the worktree folder is gone");
+    assert!(!made.admin.exists(), "its registration is gone too");
+    let branches: Vec<u8> = git(
+        &made.fixture,
+        made.repo.as_path(),
+        &["branch", "--list", "side"],
+    )
+    .stdout;
+    assert!(
+        String::from_utf8_lossy(branches.as_slice()).contains("side"),
+        "the branch stays after the removal: {}",
+        String::from_utf8_lossy(branches.as_slice())
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A file beside the pointer of a locked cut-off add keeps the worktree,
+///  and the refusal names that file.
+/// Why:
+///  The wrapper's own lock on a cut-off registration is no licence to delete a person's file,
+///  and the refusal names what stands in the folder.
+#[test]
+fn a_file_beside_a_locked_cut_off_adds_git_file_keeps_the_worktree_and_is_named() {
+    let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(
+        "binary-removal-of-file-beside-locked-cut-off",
+    );
+    plant_a_managed_lock_and_binding(
+        &made,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Registered,
+    );
+    std::fs::write(made.slot.join("notes.txt").as_path(), b"a person's note\n")
+        .expect("a file beside the pointer");
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a file beside the pointer keeps the worktree: {said}"
+    );
+    assert!(
+        said.contains("notes.txt"),
+        "the refusal names the file in the folder: {said}"
+    );
+    assert!(
+        made.slot.join("notes.txt").is_file(),
+        "the person's file is still there"
+    );
+    assert!(made.admin.exists(), "the registration is kept");
+    remove(&made.fixture);
+}
+
+/// What:
+///  A live ZFS slot claim keeps a locked cut-off add's worktree untouched,
+///  and the removal serves it once the claim is released.
+/// Why:
+///  A managed lock stands on the registration while the add works on the slot,
+///  so the liveness question is what tells a live add from one that was cut off.
+#[test]
+fn a_live_zfs_slot_claim_keeps_a_locked_cut_off_adds_worktree_untouched() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-live-locked-cut-off");
+    plant_a_managed_lock_and_binding(
+        &made,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Registered,
+    );
+    let home: PathBuf = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
+        made.common.as_path(),
+    );
+    let __home: std::fs::File = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
+        made.common.as_path(),
+    )
+    .expect("the record home opens");
+    let mut claim = match git_policy_cli::converting_the_main_checkout::single_owner_claim::take_claim(
+        home.as_path(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(
+            "slot",
+        )
+        .as_os_str(),
+    )
+    .expect("the control takes the slot's claim")
+    {
+        git_policy_cli::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(held) => held,
+        git_policy_cli::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Busy(owner) => {
+            panic!("the fixture's slot is already claimed by process {}", owner.pid)
+        }
+    };
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a live slot claim keeps the locked worktree untouched: {said}"
+    );
+    assert!(
+        said.contains("still at work"),
+        "the refusal says the add is still at work: {said}"
+    );
+    assert!(
+        made.slot.join(".git").is_file(),
+        "the live add's folder is untouched"
+    );
+    assert!(
+        made.admin.exists(),
+        "the live add's registration is untouched"
+    );
+    claim
+        .release()
+        .expect("the control releases the slot's claim");
+    let removed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "a released claim proves the add was cut off and the folder may go: {}",
+        stderr_of(&removed)
+    );
+    assert!(!made.slot.exists(), "the worktree folder is gone");
+    remove(&made.fixture);
+}
+
 /// What:
 ///  A worktree whose ZFS clone slot still has a live add claim is not touched,
 ///  and the same worktree goes once the claim is released.

@@ -2111,6 +2111,9 @@ cherry-pick,
 revert,
 sequence or held index lock is recorded in its own Git directory,
 and no commit is named only by this worktree's records.
+The wrapper's own managed lock on the registration goes with it;
+a lock holding another's words keeps the folder and is left to Git's refusal.
+This covers an add cut off before its clone is made and one cut off after the clone is made and before its checkout.
 Each guard keeps the folder:
 one file of any kind in that folder keeps it and the refusal names that file,
 a live add claim keeps it and names the process holding its ZFS clone slot or its ordinary add claim,

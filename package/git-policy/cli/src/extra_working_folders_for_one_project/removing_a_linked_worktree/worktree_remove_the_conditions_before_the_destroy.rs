@@ -244,15 +244,40 @@ pub(super) fn a_registration_that_is_served_and_unlocked(
         //           goes on.
         // Why:      the ordinary worktree is unlocked and must be removed as before.
         Ok(false) => {}
-        // What:     `Ok(true)` is a locked registration, said in a debug line and answered with
-        //           the ending.
-        // Why:      a lock is the person's own "do not touch this", and Git removes nothing there.
+        // What:     `Ok(true)` is a locked registration; the wrapper's own lock on a cut-off add
+        //           lets the removal go on, and every other lock is said in a debug line and handed to Git.
+        // Why:      the managed add locks the registration before its clone exists, and a kill leaves
+        //           that lock on the cut-off shape this removal serves; a person's lock still keeps it.
         Ok(true) => {
-            debug(
-                TAG,
-                format!("{} is locked; Git decides", target.display()).as_str(),
-            );
-            return Err(RemoveOutcome::LeftToGit);
+            let managed_cut_off: bool =
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_registration_lock_is_the_managed_adds(
+                    target,
+                    registration.admin.as_path(),
+                    request.common_dir,
+                );
+            if managed_cut_off {
+                match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
+                    target,
+                    registration.admin.as_path(),
+                    request.common_dir,
+                ) {
+                    Ok(true) => {}
+                    Err(reason) => return Err(RemoveOutcome::Refused(reason)),
+                    Ok(false) => {
+                        debug(
+                            TAG,
+                            format!("{} is locked; Git decides", target.display()).as_str(),
+                        );
+                        return Err(RemoveOutcome::LeftToGit);
+                    }
+                }
+            } else {
+                debug(
+                    TAG,
+                    format!("{} is locked; Git decides", target.display()).as_str(),
+                );
+                return Err(RemoveOutcome::LeftToGit);
+            }
         }
         // What:     `Err(reason)` is a lock entry that could not be looked up, said in a debug line
         //           and answered with the ending.
@@ -524,11 +549,16 @@ pub(super) fn no_submodule_repository_stands_in_the_registration(
 pub(super) fn the_names_and_the_lock_still_hold(
     held: &Held,
     registration: &Registration,
+    cut_off: bool,
 ) -> Option<RemoveOutcome> {
     // What:     `if let Err(reason) = confirm(...)` runs the look and takes the reason it answered
     //           when the held directories and the lock no longer match the registration.
     // Why:      the destroy names the held subvolume, so a registration that moved is not its.
-    if let Err(reason) = confirm(held, registration) {
+    let common_dir: &Path = registration
+        .worktrees
+        .parent()
+        .unwrap_or(registration.worktrees.as_path());
+    if let Err(reason) = confirm(held, registration, cut_off, common_dir) {
         debug(TAG, format!("{reason}; Git decides").as_str());
         return Some(RemoveOutcome::LeftToGit);
     }

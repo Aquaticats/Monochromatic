@@ -6474,3 +6474,35 @@ put back `/var/lib/apparmor-profile-backups/zed-before-attach-disconnected-2026-
 as `/etc/apparmor.d/zed`,
 remove the three lines from the local file,
 and reload the profile.
+
+## Git clone into a tempfile folder under `/tmp`, rule prepared 2026-12-18T02:23:51-05:00
+
+Dylint 6.7.0's driver build clones `rust-lang/rust-clippy` into a `tempfile::tempdir()` folder named `/tmp/.tmpXXXXXX`.
+Under this workstation's `git` profile,
+`opendir` of that existing empty directory is refused with `EACCES`,
+so Git 2.56.1 exits with:
+`fatal: destination path '/tmp/.tmpXXXXXX' already exists and is not an empty directory.`
+A container of `localhost/git-policy-native-test-base:bd15ea2bc72c-bf40edb21ef2`
+reproduced the refusal with real Git and with the wrapper,
+and `strace` showed `openat(... O_DIRECTORY) = -1 EACCES`.
+The root cause and measurements are in
+[the temporary clone folder record](apparmor-git-profile-denies-a-clone-into-a-temporary-folder-under-tmp.md).
+
+The local file holds one rule for it,
+under the owner's "Always widen apparmor":
+
+```text
+# /etc/apparmor.d/local/git (append)
+owner @{tmp}/.tmp@{rand6}{,/**} rwlk -> @{tmp}/.tmp@{rand6}{,/**},
+```
+
+An offline check with `apparmor_parser 5.0.2` parsed a copy of `/etc/apparmor.d/git`;
+it used a copy of `/etc/apparmor.d/local/git` with that line appended and exited 0.
+The coordinating session appended the line at 2026-12-18T02:32:30-05:00
+and ran `apparmor_parser --replace /etc/apparmor.d/git` (exit 0);
+at 02:33:11 a fresh Dylint driver for `nightly-2026-12-18` built with `TMPDIR=/tmp`,
+cloning into `/tmp/.tmpXXXXXX`,
+and the closure rule checked its file with no error.
+To undo,
+restore `/etc/apparmor.d/local/git.before-the-tmp-tempdir-rule-2026-12-18`
+as `/etc/apparmor.d/local/git` and reload `/etc/apparmor.d/git`.
