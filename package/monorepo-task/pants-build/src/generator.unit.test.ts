@@ -143,6 +143,9 @@ run = ["mise run build:js:node", "mise run check"]
 depends = ["build:js:node"]
 run = "node after-build.ts"
 
+[tasks.run]
+run = "node run.ts"
+
 [tasks."dependencies:lock"]
 run = "pnpm install --filter @demo/ts --lockfile-only --ignore-scripts --offline"
 
@@ -457,6 +460,19 @@ run = "node test-unit.ts"
             }
             expect(blockOf.get('lint.oxlint',),).toContain('../../config/oxlint/src/**',);
             expect(blockOf.get('lint.types',),).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'runs a run task in the workspace with session scope and no invalidation list',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const runBlock = tsText.split('adhoc_tool(',)
+              .find((part) => part.includes('name="run"',),) ?? '';
+            expect(runBlock,).toContain('environment="workspace"',);
+            expect(runBlock,).toContain('cache_scope="session"',);
+            expect(runBlock,).not.toContain('sandbox-setup.ts',);
           },
         },),
         it({

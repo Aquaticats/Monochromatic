@@ -20,7 +20,7 @@ adhoc_tool(
 )
 
 # mise task //package/music-player/truepeak-core.bench:run
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: run tasks execute in the checkout and are never cached
 adhoc_tool(
     name="run",
     runnable="//:cargo",
@@ -28,9 +28,8 @@ adhoc_tool(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "analysis/**", "mise.toml", "out/**", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../.browserslistrc.resolved.local.json", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/**", "../truepeak-core/Cargo.lock", "../truepeak-core/Cargo.toml", "../truepeak-core/LICENSES/**", "../truepeak-core/README.md", "../truepeak-core/mise.toml", "../truepeak-core/src/**"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/music-player/truepeak-core.bench:run"],
     timeout=900,
     log_output=True,

@@ -392,6 +392,9 @@ function workspaceReasonFor({
   if (plan.writer) {
     return 'formats or generates files in the checkout, so it is never cached or replayed';
   }
+  if (task.name === 'run') {
+    return 'run tasks execute in the checkout and are never cached';
+  }
   if (packagePath === '') {
     return 'root task runs in the checkout';
   }
@@ -683,9 +686,13 @@ function environmentFor({
      */
     const {writer} = plan;
     /**
+     Whether this task runs without caching and without a workspace invalidation list.
+     */
+    const alwaysRuns = writer || (task.name === 'run');
+    /**
      Globs whose changes invalidate this workspace task.
      */
-    const workspaceInvalidation = writer || (packagePath === '')
+    const workspaceInvalidation = alwaysRuns || (packagePath === '')
       ? []
       : invalidationSourcesFor({
         packagePath,
@@ -705,7 +712,7 @@ function environmentFor({
     /**
      Whether this task checks committed bundle files and must invalidate on bundle changes.
      */
-    const shouldAddBundleInvalidation = (!writer)
+    const shouldAddBundleInvalidation = (!alwaysRuns)
       && (packagePath !== '')
       && readsBundle
       && (info?.hasBundle === true);
@@ -715,7 +722,7 @@ function environmentFor({
     return {
       workspace: true,
       reason,
-      cacheScope: writer ? 'session' : (packagePath === '' ? 'session' : 'success'),
+      cacheScope: alwaysRuns ? 'session' : (packagePath === '' ? 'session' : 'success'),
       workspaceInvalidation,
     };
   }

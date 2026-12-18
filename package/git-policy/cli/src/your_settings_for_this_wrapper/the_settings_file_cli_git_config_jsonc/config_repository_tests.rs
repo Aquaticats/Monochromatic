@@ -89,6 +89,7 @@ fn the_repository_configuration_lists_the_optional_policies() {
         (PolicyId::WorktreePlace, Severity::Error),
         (PolicyId::ForbiddenRootContext, Severity::Error),
         (PolicyId::DependentVersionBump, Severity::Error),
+        (PolicyId::ChangedPackageVersionBump, Severity::Error),
         (PolicyId::ForbiddenStrings, Severity::Error),
     ] {
         assert_eq!(
@@ -101,18 +102,6 @@ fn the_repository_configuration_lists_the_optional_policies() {
             "{id:?} must be listed in the repository configuration at the incumbent's severity"
         );
     }
-    assert_eq!(
-        loaded
-            .config
-            .policies
-            .setting(PolicyId::ChangedPackageVersionBump),
-        PolicySetting {
-            id: PolicyId::ChangedPackageVersionBump,
-            severity: Severity::Off,
-            explicit: false
-        },
-        "the changed-package version policy stays off until the coordinating session enables it after a wrapper release"
-    );
 }
 
 /// The scanner reads the two repository appendixes directly,
