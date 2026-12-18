@@ -95,11 +95,13 @@ pub(crate) fn verify_the_mount(
     calls: &dyn StagingCalls,
 ) -> Result<CheckedMount, String> {
     let fresh: FreshSlotLookup = lookups.fresh_lookup(checkout, candidate.slot.as_str())?;
-    let moved: Vec<&'static str> = recorded_parent
+    let mut moved: Vec<&'static str> = Vec::new();
+    for field in recorded_parent
         .differences_after_mount(&fresh.parent_identity)
         .iter()
-        .map(|field| return field.name())
-        .collect();
+    {
+        moved.push(field.name());
+    }
     if !moved.is_empty() {
         return Err(format!(
             "the folder {} hangs in is not the `.claude/worktrees` folder this route recorded: {} differ(s) ({}, and the record says {}), so a mount below it is no slot this boot verified. Ways forward: run the administrator's `adopt-worktree-parent` for the folder that stands there, and read `journalctl -u reconcile-git-worktree-clone-mounts.service` for the pass that recorded it",
@@ -109,26 +111,33 @@ pub(crate) fn verify_the_mount(
             recorded_parent.describe()
         ));
     }
-    let target: std::fs::File = walk
-        .open_the_slot(checkout, candidate.slot.as_str())
-        .map_err(|refusal| {
-            return refusal.message("the slot could not be opened across its mount");
-        })?;
-    let on_the_descriptor: u64 = calls
-        .mount_id(&target)
-        .map_err(|refusal| return refusal.message("the slot's descriptor could not be read"))?;
+    let target: std::fs::File = match walk.open_the_slot(checkout, candidate.slot.as_str()) {
+        Ok(target) => target,
+        Err(refusal) => {
+            return Err(refusal.message("the slot could not be opened across its mount"));
+        }
+    };
+    let on_the_descriptor: u64 = match calls.mount_id(&target) {
+        Ok(mount_id) => mount_id,
+        Err(refusal) => {
+            return Err(refusal.message("the slot's descriptor could not be read"));
+        }
+    };
     if on_the_descriptor != fresh.mount_id {
         return Err(format!(
             "the fresh walk of slot `{}` reached mount {}, and the descriptor opened across it is on mount {on_the_descriptor}, so the mount moved while this pass read it. Nothing was unmounted",
             candidate.slot, fresh.mount_id
         ));
     }
-    let facts: std::fs::Metadata = target.metadata().map_err(|error| {
-        return format!(
-            "the slot `{}` could not be examined ({error}), so nothing was unmounted there",
-            candidate.slot
-        );
-    })?;
+    let facts: std::fs::Metadata = match target.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(format!(
+                "the slot `{}` could not be examined ({error}), so nothing was unmounted there",
+                candidate.slot
+            ));
+        }
+    };
     if facts.dev() != fresh.slot_identity.device || facts.ino() != fresh.slot_identity.inode {
         return Err(format!(
             "the slot `{}` reports device {} inode {} and the fresh walk reports device {} inode {}, so the folder was replaced while this pass read it. Nothing was unmounted there",
@@ -139,9 +148,12 @@ pub(crate) fn verify_the_mount(
             fresh.slot_identity.inode
         ));
     }
-    let observed: std::path::PathBuf = calls
-        .observed_path(&target)
-        .map_err(|refusal| return refusal.message("the slot's observed path could not be read"))?;
+    let observed: std::path::PathBuf = match calls.observed_path(&target) {
+        Ok(observed) => observed,
+        Err(refusal) => {
+            return Err(refusal.message("the slot's observed path could not be read"));
+        }
+    };
     if observed != candidate.slot_path {
         return Err(format!(
             "the slot's descriptor shows {} and the slot this pass reads is {}, so the walk reached another place. Nothing was unmounted there",
@@ -149,18 +161,24 @@ pub(crate) fn verify_the_mount(
             candidate.slot_path.display()
         ));
     }
-    let again: u64 = walk
-        .look_again(checkout, candidate.slot.as_str())
-        .map_err(|refusal| return refusal.message("the slot could not be walked again"))?;
+    let again: u64 = match walk.look_again(checkout, candidate.slot.as_str()) {
+        Ok(again) => again,
+        Err(refusal) => {
+            return Err(refusal.message("the slot could not be walked again"));
+        }
+    };
     if again != fresh.mount_id {
         return Err(format!(
             "a second walk of slot `{}` reaches mount {again} and the first reached {}, so the mount moved while this pass read it. Nothing was unmounted there",
             candidate.slot, fresh.mount_id
         ));
     }
-    let row: MountFacts = calls
-        .mount_facts(fresh.mount_id)
-        .map_err(|refusal| return refusal.message("the mount's own row could not be read"))?;
+    let row: MountFacts = match calls.mount_facts(fresh.mount_id) {
+        Ok(row) => row,
+        Err(refusal) => {
+            return Err(refusal.message("the mount's own row could not be read"));
+        }
+    };
     let refusal: Option<String> = compare_the_row(&row, candidate, fresh.parent_mount_id);
     if let Some(said) = refusal {
         return Err(said);

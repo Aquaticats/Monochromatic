@@ -100,11 +100,14 @@ pub enum ProbeStanding {
 /// # Errors
 /// The kernel file could not be read.
 pub fn boot_identifier() -> Result<String, ProbeRefusal> {
-    let text: String = std::fs::read_to_string(BOOT_ID_PATH).map_err(|error| {
-        return ProbeRefusal::BootId {
-            reason: error.to_string(),
-        };
-    })?;
+    let text: String = match std::fs::read_to_string(BOOT_ID_PATH) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(ProbeRefusal::BootId {
+                reason: error.to_string(),
+            });
+        }
+    };
     return Ok(text.trim().to_string());
 }
 
@@ -125,10 +128,31 @@ fn line_of(
     key: &str,
 ) -> Option<String> {
     let prefix: String = format!("{key} ");
-    return record
-        .lines()
-        .find(|line| return line.starts_with(prefix.as_str()))
-        .map(|line| return String::from(line[prefix.len()..].trim()));
+    for line in record.lines() {
+        if line.starts_with(prefix.as_str()) {
+            return Some(String::from(line[prefix.len()..].trim()));
+        }
+    }
+    return None;
+}
+
+/// What:
+///  Reads one progress field when the record names a step there.
+/// Why:
+///  The record writes `none` when no step answered that field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const progress = lineOf(record, key)?.filter((word) => word && word !== 'none');
+/// ```
+fn progress_word(
+    record: &str,
+    key: &str,
+) -> Option<String> {
+    return match line_of(record, key) {
+        Some(word) if !word.is_empty() && word != "none" => Some(word),
+        _ => None,
+    };
 }
 
 /// What:
@@ -150,9 +174,14 @@ fn step_answer<'a>(
     step: &str,
 ) -> Option<(&'a str, Option<&'a str>)> {
     let prefix: String = format!("step {step} ");
-    let line = record
-        .lines()
-        .find(|line| return line.starts_with(prefix.as_str()))?;
+    let mut found = None;
+    for line in record.lines() {
+        if line.starts_with(prefix.as_str()) {
+            found = Some(line);
+            break;
+        }
+    }
+    let line = found?;
     let mut fields = line[prefix.len()..].split(' ');
     let answer = fields.next()?;
     let reason = match (
@@ -226,33 +255,36 @@ pub fn probe_standing(
             boot: String::from(boot),
         });
     }
-    let verdict: String = line_of(record, "verdict").ok_or_else(|| {
-        return ProbeRefusal::Unreadable {
-            path: path.to_path_buf(),
-            reason: String::from("the record holds no verdict line"),
-        };
-    })?;
+    let verdict: String = match line_of(record, "verdict") {
+        Some(verdict) => verdict,
+        None => {
+            return Err(ProbeRefusal::Unreadable {
+                path: path.to_path_buf(),
+                reason: String::from("the record holds no verdict line"),
+            });
+        }
+    };
     if verdict == "passed" {
         return Ok(ProbeStanding::Passed);
     }
     if verdict == "timed-out" {
         // Only a failed step fills verdict-step. A timeout reports its progress separately.
-        let progress = |key: &str| {
-            return line_of(record, key).filter(|word| return !word.is_empty() && word != "none");
-        };
         return Err(ProbeRefusal::TimedOut {
             path: path.to_path_buf(),
-            in_flight: progress("in-flight"),
-            last_finished: progress("last-finished"),
+            in_flight: progress_word(record, "in-flight"),
+            last_finished: progress_word(record, "last-finished"),
         });
     }
-    let named: Option<String> =
-        line_of(record, "verdict-step").filter(|word| return !word.is_empty() && word != "none");
+    let named: Option<String> = progress_word(record, "verdict-step");
     if let Some(step) = named {
         // A step the record names carries its reason only where its own line says it did not run.
-        let reason: Option<&'static str> = step_answer(record, step.as_str())
-            .filter(|(answer, _)| return *answer == "not-exercised")
-            .and_then(|(_, reason)| return reason.and_then(known_reason_word));
+        let reason: Option<&'static str> = match step_answer(record, step.as_str()) {
+            Some((answer, reason)) if answer == "not-exercised" => match reason {
+                Some(reason) => known_reason_word(reason),
+                None => None,
+            },
+            _ => None,
+        };
         return Err(ProbeRefusal::Blocked {
             path: path.to_path_buf(),
             verdict,
@@ -289,23 +321,28 @@ pub fn probe_standing(
 /// or blocks the route.
 pub fn read_probe_standing(path: &Path) -> Result<ProbeStanding, ProbeRefusal> {
     let boot: String = boot_identifier()?;
-    let record: String = std::fs::read_to_string(path).map_err(|error| {
-        return match error.kind() {
-            std::io::ErrorKind::NotFound => ProbeRefusal::Missing {
-                path: path.to_path_buf(),
-            },
-            _ => ProbeRefusal::Unreadable {
-                path: path.to_path_buf(),
-                reason: error.to_string(),
-            },
-        };
-    })?;
-    let running: ProbeFingerprint =
-        ProbeFingerprint::read(&FingerprintPaths::live()).map_err(|refusal| {
-            return ProbeRefusal::Running {
+    let record: String = match std::fs::read_to_string(path) {
+        Ok(record) => record,
+        Err(error) => {
+            return Err(match error.kind() {
+                std::io::ErrorKind::NotFound => ProbeRefusal::Missing {
+                    path: path.to_path_buf(),
+                },
+                _ => ProbeRefusal::Unreadable {
+                    path: path.to_path_buf(),
+                    reason: error.to_string(),
+                },
+            });
+        }
+    };
+    let running: ProbeFingerprint = match ProbeFingerprint::read(&FingerprintPaths::live()) {
+        Ok(running) => running,
+        Err(refusal) => {
+            return Err(ProbeRefusal::Running {
                 reason: refusal.message(),
-            };
-        })?;
+            });
+        }
+    };
     let standing: ProbeStanding = probe_standing(record.as_str(), boot.as_str(), path)?;
     probe_fingerprint_standing(record.as_str(), &running, path)?;
     return Ok(standing);
@@ -371,12 +408,15 @@ pub fn probe_fingerprint_standing(
             running.module_build_id.as_deref().unwrap_or(ABSENT),
         ),
     ] {
-        let named: String = line_of(record, line).ok_or_else(|| {
-            return ProbeRefusal::NotARecord {
-                path: path.to_path_buf(),
-                said: format!("it holds no `{line}` line"),
-            };
-        })?;
+        let named: String = match line_of(record, line) {
+            Some(named) => named,
+            None => {
+                return Err(ProbeRefusal::NotARecord {
+                    path: path.to_path_buf(),
+                    said: format!("it holds no `{line}` line"),
+                });
+            }
+        };
         if named != running_value {
             return Err(ProbeRefusal::Stale {
                 path: path.to_path_buf(),

@@ -185,12 +185,14 @@ pub(crate) fn parse_holder_scan(words: &[&str]) -> Result<HolderScanInvocation, 
                     option,
                 });
             }
-            check_dataset_name(value).map_err(|refusal| return ArgumentRefusal::DatasetName {
-                mode: "holder-scan",
-                what: "the clone's full dataset name, as `zfs list -H -o name` prints it, with no snapshot part",
-                name: String::from(value),
-                reason: refusal.message(),
-            })?;
+            if let Err(refusal) = check_dataset_name(value) {
+                return Err(ArgumentRefusal::DatasetName {
+                    mode: "holder-scan",
+                    what: "the clone's full dataset name, as `zfs list -H -o name` prints it, with no snapshot part",
+                    name: String::from(value),
+                    reason: refusal.message(),
+                });
+            }
             dataset = Some(String::from(value));
         } else {
             if nonce.is_some() {
@@ -198,11 +200,15 @@ pub(crate) fn parse_holder_scan(words: &[&str]) -> Result<HolderScanInvocation, 
                     option,
                 });
             }
-            nonce = Some(RequestNonce::parse(value).map_err(|refusal| {
-                return ArgumentRefusal::Nonce {
-                    reason: refusal.message(),
-                };
-            })?);
+            let parsed = match RequestNonce::parse(value) {
+                Ok(nonce) => nonce,
+                Err(refusal) => {
+                    return Err(ArgumentRefusal::Nonce {
+                        reason: refusal.message(),
+                    });
+                }
+            };
+            nonce = Some(parsed);
         }
         index += 2;
     }
@@ -320,12 +326,14 @@ pub(super) fn parse_mount_path_descendant(
                 option,
             });
         }
-        check_dataset_name(value).map_err(|refusal| return ArgumentRefusal::DatasetName {
-            mode: "mount-path-descendant",
-            what: "the nested dataset's full name, as `zfs list -H -o name` prints it, with no snapshot part",
-            name: String::from(value),
-            reason: refusal.message(),
-        })?;
+        if let Err(refusal) = check_dataset_name(value) {
+            return Err(ArgumentRefusal::DatasetName {
+                mode: "mount-path-descendant",
+                what: "the nested dataset's full name, as `zfs list -H -o name` prints it, with no snapshot part",
+                name: String::from(value),
+                reason: refusal.message(),
+            });
+        }
         dataset = Some(String::from(value));
         index += 2;
     }
@@ -356,7 +364,14 @@ fn decimal_count(
     option: &'static str,
     text: &str,
 ) -> Result<u64, ArgumentRefusal> {
-    if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
+    let mut all_digits: bool = true;
+    for byte in text.bytes() {
+        if !byte.is_ascii_digit() {
+            all_digits = false;
+            break;
+        }
+    }
+    if text.is_empty() || !all_digits {
         return Err(ArgumentRefusal::OptionNotACount {
             option,
             text: text.to_string(),

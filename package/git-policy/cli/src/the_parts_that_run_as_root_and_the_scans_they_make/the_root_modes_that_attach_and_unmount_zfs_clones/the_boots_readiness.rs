@@ -115,13 +115,15 @@ pub(crate) fn withdraw_before_draining(
 ) -> Result<BootsReadiness, String> {
     let boot: String = places.this_boot()?;
     let directory: &Path = places.readiness_directory();
-    let withdrawal: Withdrawal =
-        withdraw_the_record(directory, owner_of(places)).map_err(|refusal: WithdrawRefusal| {
-            return format!(
+    let withdrawal: Withdrawal = match withdraw_the_record(directory, owner_of(places)) {
+        Ok(withdrawal) => withdrawal,
+        Err(refusal) => {
+            return Err(format!(
                 "{}Nothing was unmounted and no durable intent was changed",
                 refusal.message()
-            );
-        })?;
+            ));
+        }
+    };
     return Ok(BootsReadiness {
         boot,
         withdrawal,

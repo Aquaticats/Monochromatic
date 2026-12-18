@@ -200,17 +200,17 @@ impl CopiedTable {
         }
         if !self.answered {
             self.answered = true;
-            return self
-                .mounts
-                .iter()
-                .find(|facts| return facts.mount_id == mount_id)
-                .cloned();
+            for facts in &self.mounts {
+                if facts.mount_id == mount_id {
+                    return Some(facts.clone());
+                }
+            }
+            return None;
         }
-        let by_number: HashMap<u64, MountFacts> = self
-            .mounts
-            .iter()
-            .map(|facts| return (facts.mount_id, facts.clone()))
-            .collect();
+        let mut by_number: HashMap<u64, MountFacts> = HashMap::new();
+        for facts in &self.mounts {
+            by_number.insert(facts.mount_id, facts.clone());
+        }
         let found: Option<MountFacts> = by_number.get(&mount_id).cloned();
         self.by_number = Some(by_number);
         return found;
@@ -307,7 +307,10 @@ impl LiveStandingMounts {
         if let Some(facts) = self.table.borrow_mut().look_up(mount_id) {
             return Ok(facts);
         }
-        return mount_facts_of(mount_id).map_err(|refusal| return refusal.message());
+        return match mount_facts_of(mount_id) {
+            Ok(facts) => Ok(facts),
+            Err(refusal) => Err(refusal.message()),
+        };
     }
 
     /// What:
@@ -358,10 +361,16 @@ impl LiveStandingMounts {
         clone: &str,
     ) -> (bool, String) {
         return match self.source.read() {
-            Ok(mounts) => match mounts
-                .into_iter()
-                .find(|facts| return facts.mount_id == mount_id)
-            {
+            Ok(mounts) => match {
+                let mut found = None;
+                for facts in mounts {
+                    if facts.mount_id == mount_id {
+                        found = Some(facts);
+                        break;
+                    }
+                }
+                found
+            } {
                 Some(facts) => (is_this_clones_own_mount(&facts, clone), facts.source),
                 None => {
                     debug(

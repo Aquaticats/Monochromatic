@@ -294,12 +294,15 @@ pub fn read_the_mount(descriptor: &std::fs::File) -> Result<DescriptorMount, Mou
             why: String::from("this architecture declares no statmount(2) number in this build"),
         });
     };
-    let unique: u64 = unique_mount_number_of(descriptor).map_err(|error| {
-        return MountReadFailure::Refused {
-            call: "statx",
-            errno: error.raw_os_error().unwrap_or(libc::EIO),
-        };
-    })?;
+    let unique: u64 = match unique_mount_number_of(descriptor) {
+        Ok(unique) => unique,
+        Err(error) => {
+            return Err(MountReadFailure::Refused {
+                call: "statx",
+                errno: error.raw_os_error().unwrap_or(libc::EIO),
+            });
+        }
+    };
     let request: MountNumberRequest = MountNumberRequest {
         size: MOUNT_NUMBER_REQUEST_BYTES,
         spare: 0,
@@ -475,8 +478,21 @@ fn string_at(
 ) -> Option<&str> {
     let start: usize = STATMOUNT_HEADER_BYTES.checked_add(usize::try_from(offset).ok()?)?;
     let rest: &[u8] = bytes.get(start..)?;
-    let end: usize = rest.iter().position(|byte| return *byte == 0)?;
+    let end: usize = rest.iter().position(is_nul)?;
     return std::str::from_utf8(&rest[..end]).ok();
+}
+
+/// What:
+///  Whether one byte ends a string in a statmount answer.
+/// Why:
+///  Every string in the answer is terminated by a zero byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (byte) => byte === 0
+/// ```
+fn is_nul(byte: &u8) -> bool {
+    return *byte == 0;
 }
 
 /// Controls stay out of the release executable.

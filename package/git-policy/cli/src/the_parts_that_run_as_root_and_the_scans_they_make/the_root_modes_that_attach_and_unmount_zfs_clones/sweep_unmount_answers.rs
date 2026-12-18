@@ -47,14 +47,16 @@ impl DatasetGuids for HandlerDatasetGuids<'_> {
         &self,
         dataset: &str,
     ) -> Result<crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid, String>{
-        let identity = self
-            .reader
-            .identity(dataset)
-            .map_err(|refusal| return refusal.message())?;
-        return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(
+        let identity = match self.reader.identity(dataset) {
+            Ok(identity) => identity,
+            Err(refusal) => return Err(refusal.message()),
+        };
+        return match crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(
             identity.stats.dds_guid.to_string().as_str(),
-        )
-        .map_err(|refusal| return refusal.message());
+        ) {
+            Ok(guid) => Ok(guid),
+            Err(refusal) => Err(refusal.message()),
+        };
     }
 }
 

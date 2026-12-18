@@ -73,13 +73,34 @@ impl StoreOpenedWhenRead {
             opened: OnceLock::new(),
         };
     }
+
+    /// What:
+    ///  Opens the folder once and answers the kept result.
+    /// Why:
+    ///  Every read of the pass sees the same proof of the folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const opened = this.opened ?? (this.opened = openStore(this.path));
+    /// ```
+    fn the_folder(&self) -> &Result<LiveWorktreesFolder, String> {
+        loop {
+            if let Some(opened) = self.opened.get() {
+                return opened;
+            }
+            let opened = LiveWorktreesFolder::open(self.path.as_path());
+            if self.opened.set(opened).is_ok()
+                && let Some(opened) = self.opened.get()
+            {
+                return opened;
+            }
+        }
+    }
 }
 
 impl WorktreesFolder for StoreOpenedWhenRead {
     fn recorded(&self) -> Result<CloneFolderIdentity, String> {
-        let opened: &Result<LiveWorktreesFolder, String> = self
-            .opened
-            .get_or_init(|| return LiveWorktreesFolder::open(self.path.as_path()));
+        let opened: &Result<LiveWorktreesFolder, String> = self.the_folder();
         return match opened {
             Ok(store) => store.recorded(),
             Err(said) => Err(said.clone()),
@@ -109,6 +130,24 @@ pub(crate) struct DeviceOpenedWhenAsked {
     opened: OnceLock<Result<ZfsDatasetReader, String>>,
 }
 
+/// What:
+///  Opens the ZFS device or reports why it could not open.
+/// Why:
+///  A holder scan opens the device on its first GUID question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// () => { try { return openZfsDevice(); } catch (error) { return String(error); } }
+/// ```
+fn open_the_device() -> Result<ZfsDatasetReader, String> {
+    return match ZfsDatasetReader::open() {
+        Ok(reader) => Ok(reader),
+        Err(error) => Err(format!(
+            "the handler could not open the ZFS device ({error}), so no clone's GUID could be read and no holder scan could be bound to one"
+        )),
+    };
+}
+
 impl DeviceOpenedWhenAsked {
     /// The device nothing opens until the pool is asked for a GUID.
     pub(crate) fn not_yet_opened() -> Self {
@@ -123,13 +162,7 @@ impl DatasetGuids for DeviceOpenedWhenAsked {
         &self,
         dataset: &str,
     ) -> Result<DatasetGuid, String> {
-        let opened: &Result<ZfsDatasetReader, String> = self.opened.get_or_init(|| {
-            return ZfsDatasetReader::open().map_err(|error| {
-                return format!(
-                    "the handler could not open the ZFS device ({error}), so no clone's GUID could be read and no holder scan could be bound to one"
-                );
-            });
-        });
+        let opened: &Result<ZfsDatasetReader, String> = self.opened.get_or_init(open_the_device);
         return match opened {
             Ok(reader) => LiveDatasetGuids {
                 reader,

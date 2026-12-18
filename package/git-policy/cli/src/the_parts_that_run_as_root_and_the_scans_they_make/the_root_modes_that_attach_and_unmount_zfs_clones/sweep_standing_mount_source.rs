@@ -270,8 +270,21 @@ fn string_at(
 ) -> Option<&str> {
     let start: usize = STATMOUNT_HEADER_BYTES.checked_add(offset)?;
     let rest: &[u8] = bytes.get(start..)?;
-    let end: usize = rest.iter().position(|byte| return *byte == 0)?;
+    let end: usize = rest.iter().position(is_nul)?;
     return std::str::from_utf8(&rest[..end]).ok();
+}
+
+/// What:
+///  Whether one byte ends a string in a statmount answer.
+/// Why:
+///  Every string in the answer is terminated by a zero byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (byte) => byte === 0
+/// ```
+fn is_nul(byte: &u8) -> bool {
+    return *byte == 0;
 }
 
 /// Controls stay out of the release executable.
