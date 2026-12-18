@@ -2,12 +2,14 @@
   "album": "超銀河鉄道 (Cosmic Polaris Express)",
   "song": "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)",
   "shared-album": "超銀河鉄道 (Cosmic Polaris Express)",
-  "shared-song": "Air-Chronicle (Sta…me Tsukimi) ver.)",
+  "shared-song": "Air-Chronicle (Star-Canvas) (…ver.)",
   "focus-album": "超銀河鉄道 (Cosmic Polaris Express)",
-  "focus-song": "Air-Chronicle (Sta…me Tsukimi) ver.)",
+  "focus-song": "Air-Chronicle (Star-Canvas) (…ver.)",
   "full": true,
-  "title-spacing": -0.08,
-  "album-spacing": -0.08,
-  "ink-overhang": 2,
-  "start-overhang": 0.3333333333333333
+  "title-spacing": 0.09,
+  "album-spacing": 0.09,
+  "ink-overhang": 2.3333333333333335,
+  "start-overhang": 0.3333333333333333,
+  "focus-album-spacing": 0.075,
+  "focus-title-spacing": 0.075
 }

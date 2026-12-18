@@ -2,12 +2,14 @@
   "album": "RadioTransmissionArchive",
   "song": "05_NorthernLightsAfterMidnight_InstrumentalMix_v12",
   "shared-album": "RadioTransmissionArchive",
-  "shared-song": "05_NorthernLightsAft…_InstrumentalMix_v12",
+  "shared-song": "05_NorthernLightsAfter…InstrumentalMix_v12",
   "focus-album": "RadioTransmissionArchive",
-  "focus-song": "05_NorthernLightsAft…_InstrumentalMix_v12",
+  "focus-song": "05_NorthernLightsAfter…InstrumentalMix_v12",
   "full": true,
-  "title-spacing": 0.04,
-  "album-spacing": 0.04,
-  "ink-overhang": 1,
-  "start-overhang": 1.3333333333333333
+  "title-spacing": -0.045000000000000005,
+  "album-spacing": -0.045000000000000005,
+  "ink-overhang": 1.6666666666666667,
+  "start-overhang": 1.3333333333333333,
+  "focus-album-spacing": -0.1,
+  "focus-title-spacing": -0.1
 }

@@ -2,12 +2,14 @@
   "album": "Les échos du printemps",
   "song": "07 Une nuit à Montréal avec le trio Mirage «Après la pluie»",
   "shared-album": "Les échos du printemps",
-  "shared-song": "07 Une nuit à Montréal av…age «Après la pluie»",
+  "shared-song": "07 Une nuit à Montréal…Mirage «Après la pluie»",
   "focus-album": "Les échos du printemps",
-  "focus-song": "07 Une nuit à Montréal av…age «Après la pluie»",
+  "focus-song": "07 Une nuit à Montréal…Mirage «Après la pluie»",
   "full": true,
-  "title-spacing": 0.07,
-  "album-spacing": 0.07,
-  "ink-overhang": 1.3333333333333333,
-  "start-overhang": 1.3333333333333333
+  "title-spacing": 0.037000000000000005,
+  "album-spacing": 0.037000000000000005,
+  "ink-overhang": 1.6666666666666667,
+  "start-overhang": 1.3333333333333333,
+  "focus-album-spacing": -0.02,
+  "focus-title-spacing": -0.02
 }

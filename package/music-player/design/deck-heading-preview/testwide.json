@@ -2,12 +2,14 @@
   "album": "灯台劇場 (Lantern Theatre)",
   "song": "12 月夜の旅人「花見列車と星の街」弦楽四重奏（夜の部・第三楽章）",
   "shared-album": "灯台劇場 (Lantern Theatre)",
-  "shared-song": "12 月夜の旅人「花見列車…（夜の部・第三楽章）",
+  "shared-song": "12 月夜の旅人…弦楽四重奏（夜の部・第三楽章）",
   "focus-album": "灯台劇場 (Lantern Theatre)",
-  "focus-song": "12 月夜の旅人「花見列車…（夜の部・第三楽章）",
+  "focus-song": "12 月夜の旅人…弦楽四重奏（夜の部・第三楽章）",
   "full": true,
-  "title-spacing": 0.265,
-  "album-spacing": 0.265,
-  "ink-overhang": 11.666666666666666,
-  "start-overhang": 0.6666666666666666
+  "title-spacing": 0.255,
+  "album-spacing": 0.255,
+  "ink-overhang": 11,
+  "start-overhang": 0.6666666666666666,
+  "focus-album-spacing": 0.195,
+  "focus-title-spacing": 0.195
 }

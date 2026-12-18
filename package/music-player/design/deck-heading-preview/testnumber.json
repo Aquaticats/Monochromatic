@@ -2,12 +2,14 @@
   "album": "Recordings Archive No. 073",
   "song": "04 Signals from the Edge of Winter, Field Recording 2026",
   "shared-album": "Recordings Archive No. 073",
-  "shared-song": "04 Signals from the E…Field Recording 2026",
+  "shared-song": "04 Signals from the…Field Recording 2026",
   "focus-album": "Recordings Archive No. 073",
-  "focus-song": "04 Signals from the E…Field Recording 2026",
+  "focus-song": "04 Signals from the…Field Recording 2026",
   "full": true,
-  "title-spacing": 0,
-  "album-spacing": 0,
+  "title-spacing": 0.215,
+  "album-spacing": 0.215,
   "ink-overhang": 1.3333333333333333,
-  "start-overhang": 1.3333333333333333
+  "start-overhang": 1.3333333333333333,
+  "focus-album-spacing": 0.055,
+  "focus-title-spacing": 0.055
 }
