@@ -171,21 +171,27 @@ function replaceOne({
   readonly occurrence?: number;
 }): string {
   /**
-   The offset value.
-   */
-  let offset = 0;
-  /**
    The start value.
    */
-  let start = -1;
-  for (let index = 0; index <= occurrence; index++) {
-    start = text.indexOf(
-      before,
-      offset
-    );
-    if (start < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
-    offset = start + before.length;
-  }
+  const start = (function findOccurrence(): number {
+    /**
+     The offset value.
+     */
+    let offset = 0;
+    /**
+     The position value.
+     */
+    let position = -1;
+    for (let index = 0; index <= occurrence; index++) {
+      position = text.indexOf(
+        before,
+        offset
+      );
+      if (position < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
+      offset = position + before.length;
+    }
+    return position;
+  })();
   return text.slice(
     0,
     start

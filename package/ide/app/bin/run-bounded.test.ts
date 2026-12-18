@@ -54,7 +54,7 @@ void test('a bounded run returns the captured output its executor gives', () => 
     execute: () => 'captured output',
   });
   assert.equal(
-    runCargo({ args: ['metadata', '--format-version', '1'], ...{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] } }),
+    runCargo({ args: ['metadata', '--format-version', '1'], encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }),
     'captured output',
   );
 });
@@ -71,7 +71,7 @@ void test('a cargo run is the bounded podman command with cargo in front', () =>
       calls.push({ command, args, options });
     },
   });
-  runCargo({ args: ['build'], ...{ network: true } });
+  runCargo({ args: ['build'], network: true });
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.command, 'podman');
   assert.deepEqual(calls[0]?.args.slice(-2), ['cargo', 'build']);

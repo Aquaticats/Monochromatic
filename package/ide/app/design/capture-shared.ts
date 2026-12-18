@@ -91,6 +91,9 @@ export const QUIT_PATIENCE_MS = 2_000;
  @internal
  */
 export function wait(ms: number): Promise<void> {
+  /**
+   The deferred value.
+   */
   const deferred = Promise.withResolvers<void>();
   setTimeout(
     function resolveWait() { deferred.resolve(); },
@@ -142,7 +145,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     /**
      The reply value.
      */
-      let reply = '';
+      const reply = { text: '' };
       connection.on(
         'error',
         reject
@@ -154,10 +157,10 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
       connection.on(
         'data',
         function chunkCallback(chunk) {
-          reply += chunk.toString();
-          if (reply.includes('\n')) {
+          reply.text += chunk.toString();
+          if (reply.text.includes('\n')) {
             connection.end();
-            _resolve(reply.trim());
+            _resolve(reply.text.trim());
           }
         }
       );
@@ -191,17 +194,17 @@ export async function waitForCompositor({
   /**
    The failure value.
    */
-  let failure = 'the control socket has not answered yet';
+  const failure = { text: 'the control socket has not answered yet' };
   for (;;) {
     try {
       if ((await control('ping')).startsWith('ok')) return;
-      failure = 'the compositor answered its ping without ok';
+      failure.text = 'the compositor answered its ping without ok';
     } catch (error) {
       // A compositor killed while it starts closes its socket instead of answering, and that is not a slow compositor:
       // keep the transport failure so the deadline report names what went wrong.
-      failure = caughtValueText(error);
+      failure.text = caughtValueText(error);
     }
-    if (Date.now() > deadline) throw new Error(`the compositor did not answer: ${  failure}`);
+    if (Date.now() > deadline) throw new Error(`the compositor did not answer: ${  failure.text}`);
     await wait(READY_INTERVAL_MS);
   }
 }
@@ -241,16 +244,16 @@ export async function settleScreenshot({
   /**
    The previous value.
    */
-  let previous: Buffer | undefined = Buffer.alloc(0);
+  const previous: { bytes?: Buffer } = {};
   for (let attempt = 0; attempt < attempts; attempt++) {
     await control(`screenshot ${  path}`);
     /**
      The bytes value.
      */
     const bytes = (await readFile(path));
-    if ((previous?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
+    if ((previous.bytes?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
       && (!(await flat(bytes)))) return;
-    previous = bytes;
+    previous.bytes = bytes;
     await wait(intervalMs);
   }
   throw new Error(`frame never settled: ${  path}`);

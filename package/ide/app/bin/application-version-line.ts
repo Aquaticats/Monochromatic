@@ -37,21 +37,23 @@ const releaseParts = 3;
  */
 export function namesApplicationVersion(text: string): boolean {
   if (!text.startsWith(applicationLabel)) return false;
-  /**
-   The at value.
-   */
-  let at = applicationLabel.length;
-  for (let part = 0; part < releaseParts; part++) {
+  return (function matchesVersion(): boolean {
     /**
-     The part start value.
+     The at value.
      */
-    const partStart = at;
-    while (isAsciiDigit(text[at] ?? '')) at++;
-    if (at === partStart) return false;
-    if (part === (releaseParts
-      - 1)) continue;
-    if (text[at] !== '.') return false;
-    at++;
-  }
-  return true;
+    let at = applicationLabel.length;
+    for (let part = 0; part < releaseParts; part++) {
+      /**
+       The part start value.
+       */
+      const partStart = at;
+      while (isAsciiDigit(text[at] ?? '')) at++;
+      if (at === partStart) return false;
+      if (part === (releaseParts
+        - 1)) continue;
+      if (text[at] !== '.') return false;
+      at++;
+    }
+    return true;
+  })();
 }

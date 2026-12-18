@@ -166,6 +166,16 @@ export async function sampledColors(png: Buffer): Promise<number> {
     throw new Error('the screenshot is not a PNG');
   }
   /**
+   The image chunks parsed from the PNG.
+   */
+  const parsedImage = (function readChunks(): {
+    readonly width: number;
+    readonly height: number;
+    readonly bitDepth: number;
+    readonly colorType: number;
+    readonly compressed: readonly Buffer[];
+  } {
+  /**
    The image width in pixels.
    */
   let width = 0;
@@ -229,6 +239,24 @@ export async function sampledColors(png: Buffer): Promise<number> {
     }
     offset = chunkEnd;
   }
+    return {
+      width,
+      height,
+      bitDepth,
+      colorType,
+      compressed
+    };
+  })();
+  /**
+   The image header fields.
+   */
+  const {
+    width,
+    height,
+    bitDepth,
+    colorType,
+    compressed
+  } = parsedImage;
   if ((bitDepth !== supportedBitDepth) || (colorType !== rgbaColorType)) {
     throw new Error('the screenshot is not an 8-bit RGBA PNG');
   }

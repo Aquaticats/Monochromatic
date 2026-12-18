@@ -220,8 +220,9 @@ export function stateOf({
   /**
    The hash value.
    */
-  let hash = HEX_CB_F2_9C_E4_84_22_23_25N;
-  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * BIGINT_DEFAULT_MASK) & BIGINT_ALL_BITS;
+  const hash = Buffer.from(project).reduce(function foldHash(current, byte) {
+    return ((current ^ BigInt(byte)) * BIGINT_DEFAULT_MASK) & BIGINT_ALL_BITS;
+  }, HEX_CB_F2_9C_E4_84_22_23_25N);
   /**
    The name value.
    */

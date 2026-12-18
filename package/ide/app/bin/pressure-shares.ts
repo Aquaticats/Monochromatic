@@ -71,12 +71,8 @@ export function pressureShares({
  @returns The average as a number, or undefined when the line states none.
  */
 function tenSecondAverage(line: string): number | undefined {
-  /**
-   The start value.
-   */
-  let start = line.indexOf(averageLabel);
   // A label followed by no number is not an average, so the search resumes at the next label.
-  while (start >= 0) {
+  for (let start = line.indexOf(averageLabel); start >= 0; start = line.indexOf(averageLabel, start + 1)) {
     /**
      The cursor value.
      */
@@ -90,10 +86,6 @@ function tenSecondAverage(line: string): number | undefined {
       numberStart,
       cursor
     ));
-    start = line.indexOf(
-      averageLabel,
-      start + 1
-    );
   }
   return undefined;
 }

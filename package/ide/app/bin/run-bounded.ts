@@ -230,13 +230,17 @@ export function createRunBounded({
    
    @param args - cargo arguments
    
-   @param switches - network and gpu switches plus the executor options the caller passes through
+   @param network - whether the run reaches the network
+   
+   @param gpu - whether the run takes the host GPU's device arguments
    
    @returns The runCargo result.
    */
   function runCargo({
     args,
-    ...switches
+    network = false,
+    gpu = false,
+    ...options
   }: {
     readonly args: readonly string[];
     readonly network?: boolean;
@@ -247,7 +251,9 @@ export function createRunBounded({
         'cargo',
         ...args,
       ],
-      ...switches,
+      network,
+      gpu,
+      ...options,
     });
   }
 

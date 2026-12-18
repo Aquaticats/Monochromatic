@@ -175,6 +175,10 @@ export function analyzeCadence({
   readonly window: InputWindow
 }): Cadence {
   /**
+   The measured values.
+   */
+  const measured = (function scanCadence(): Pick<Cadence, 'changed' | 'identical' | 'longestIdenticalRun' | 'identicalRuns'> {
+  /**
    The changed value.
    */
   let changed = 0;
@@ -229,6 +233,13 @@ export function analyzeCadence({
     start: (last + 1) - run,
     length: run
   });
+    return {
+      changed,
+      identical,
+      longestIdenticalRun,
+      identicalRuns
+    };
+  })();
   /**
    The pattern value.
    */
@@ -241,10 +252,10 @@ export function analyzeCadence({
     total: hashes.length,
     firstSlot: window.firstSlot,
     lastSlot: window.lastSlot,
-    changed,
-    identical,
-    longestIdenticalRun,
-    identicalRuns,
+    changed: measured.changed,
+    identical: measured.identical,
+    longestIdenticalRun: measured.longestIdenticalRun,
+    identicalRuns: measured.identicalRuns,
     pattern
   };
 }

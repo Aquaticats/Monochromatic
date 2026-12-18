@@ -129,14 +129,10 @@ export function withoutColourSequences(text: string): string {
    */
   const kept: string[] = [];
   /**
-   The kept from value.
+   The scan value.
    */
-  let keptFrom = 0;
-  /**
-   The index value.
-   */
-  let index = 0;
-  while (index < text.length) {
+  const scan = { keptFrom: 0 };
+  for (let index = 0; index < text.length;) {
     if ((text[index] !== ESCAPE) || (text[index + 1] !== CONTROL_SEQUENCE_INTRODUCER)) {
       index += 1;
       continue;
@@ -152,14 +148,14 @@ export function withoutColourSequences(text: string): string {
       continue;
     }
     kept.push(text.slice(
-      keptFrom,
+      scan.keptFrom,
       index
     ));
     index = end + 1;
-    keptFrom = index;
+    scan.keptFrom = index;
   }
-  if (keptFrom === 0) return text;
-  kept.push(text.slice(keptFrom));
+  if (scan.keptFrom === 0) return text;
+  kept.push(text.slice(scan.keptFrom));
   return kept.join('');
 }
 
@@ -218,6 +214,8 @@ const LEVELS = [
  @internal
  */
 export function levelOf(line: string): string | undefined {
+  return (function findLevel(): string | undefined {
+
   /**
    The index value.
    */
@@ -242,8 +240,8 @@ export function levelOf(line: string): string | undefined {
     if ((after < line.length) && isPatternWhitespace(line.codePointAt(after) ?? Number.NaN)) return level;
   }
   return undefined;
+  })();
 }
-
 /**
  The phrases a process prints when it reports its own shutdown as a failure, in lower case.
  */
@@ -328,11 +326,10 @@ function someHelixTransportTail({
   readonly line: string;
   readonly answers: (tail: string) => boolean
 }): boolean {
-  /**
-   The search from value.
-   */
-  let searchFrom = 0;
-  for (;;) {
+  for (let searchFrom = 0;;) {
+    /**
+     The prefix at value.
+     */
     const prefixAt = line.indexOf(
       HELIX_TRANSPORT_PREFIX,
       searchFrom
@@ -370,18 +367,27 @@ function someHelixTransportTail({
  @internal
  */
 export function isServerStandardErrorLine(line: string): boolean {
-  return someHelixTransportTail({ line: line, answers: function tailCallback(tail) {
-      if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
-      /**
-       The quoted value.
-       */
-      const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
-      if (!quoted.endsWith('"')) return false;
-      for (let index = 0; index < (quoted.length - 1); index += 1) {
-        if (isLineTerminator(quoted.codePointAt(index) ?? Number.NaN)) return false;
-      }
-      return true;
-    } });
+  return someHelixTransportTail({ line: line, answers: serverStandardErrorTail });
+}
+
+/**
+ Whether a transport tail is a server standard error line.
+ 
+ @param tail - text after the server name
+ 
+ @returns whether the tail names a quoted standard error line
+ */
+function serverStandardErrorTail(tail: string): boolean {
+  if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
+  /**
+   The quoted value.
+   */
+  const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
+  if (!quoted.endsWith('"')) return false;
+  for (let index = 0; index < (quoted.length - 1); index += 1) {
+    if (isLineTerminator(quoted.codePointAt(index) ?? Number.NaN)) return false;
+  }
+  return true;
 }
 
 /**
@@ -406,7 +412,18 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  @internal
  */
 export function isServerStandardErrorEnd(line: string): boolean {
-  return someHelixTransportTail({ line: line, answers: function tailCallback(tail) { return tail === STANDARD_ERROR_END; } });
+  return someHelixTransportTail({ line: line, answers: standardErrorEndTail });
+}
+
+/**
+ Whether a transport tail states that a server's standard error ended.
+ 
+ @param tail - text after the server name
+ 
+ @returns whether the tail is the standard error end wording
+ */
+function standardErrorEndTail(tail: string): boolean {
+  return tail === STANDARD_ERROR_END;
 }
 
 /**
@@ -437,21 +454,30 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  @internal
  */
 export function isMootErrorAnswer(line: string): boolean {
-  return someHelixTransportTail({ line: line, answers: function tailCallback(tail) {
-      if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
-      /**
-       The after wording value.
-       */
-      const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
-      /**
-       The digit value.
-       */
-      const digit = afterWording.slice(
-        0,
-        1
-      );
-      if ((digit !== '0') && (digit !== '1')) return false;
-      return afterWording.slice(1)
-        .startsWith(MOOT_ERROR_ANSWER_REST);
-    } });
+  return someHelixTransportTail({ line: line, answers: mootErrorAnswerTail });
+}
+
+/**
+ Whether a transport tail is a moot server error answer.
+ 
+ @param tail - text after the server name
+ 
+ @returns whether the tail names a moot answer code
+ */
+function mootErrorAnswerTail(tail: string): boolean {
+  if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
+  /**
+   The after wording value.
+   */
+  const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
+  /**
+   The digit value.
+   */
+  const digit = afterWording.slice(
+    0,
+    1
+  );
+  if ((digit !== '0') && (digit !== '1')) return false;
+  return afterWording.slice(1)
+    .startsWith(MOOT_ERROR_ANSWER_REST);
 }

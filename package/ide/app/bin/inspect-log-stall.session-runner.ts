@@ -119,17 +119,13 @@ export async function session(variant: Variant): Promise<Variant> {
     'picture.png'
   );
   /**
-   The keys value.
+   The measurement value.
    */
-  let keys = 0;
-  /**
-   The measured from value.
-   */
-  let measuredFrom: number | undefined = undefined;
-  /**
-   The measured to value.
-   */
-  let measuredTo: number | undefined = undefined;
+  const measurement: {
+    keys: number;
+    measuredFrom?: number;
+    measuredTo?: number;
+  } = { keys: 0 };
   /**
    The started value.
    */
@@ -158,8 +154,8 @@ export async function session(variant: Variant): Promise<Variant> {
           directory,
           variant,
           probes,
-          ...(measuredFrom === undefined ? {} : { measuredFrom }),
-          ...(measuredTo === undefined ? {} : { measuredTo })
+          ...(measurement.measuredFrom === undefined ? {} : { measuredFrom: measurement.measuredFrom }),
+          ...(measurement.measuredTo === undefined ? {} : { measuredTo: measurement.measuredTo })
         });
   
       }
@@ -201,7 +197,11 @@ export async function session(variant: Variant): Promise<Variant> {
      */
     const end = performance.now() + (seconds
       * MILLISECONDS_PER_SECOND);
-    measuredFrom = Date.now();
+    /**
+     The started measuring value.
+     */
+    const startedMeasuring = Date.now();
+    measurement.measuredFrom = startedMeasuring;
     /**
      The down value.
      */
@@ -218,8 +218,8 @@ export async function session(variant: Variant): Promise<Variant> {
           socketPath,
           line: `key ${  down ? 'down' : 'up'}`
         });
-        if (response.startsWith('ok')) keys += 1;
-        if ((keys % VALUE_40)
+        if (response.startsWith('ok')) measurement.keys += 1;
+        if ((measurement.keys % VALUE_40)
           === 0) down = !down;
         await wait(VALUE_50);
       }
@@ -243,7 +243,7 @@ export async function session(variant: Variant): Promise<Variant> {
       /**
        The at value.
        */
-      const at = Date.now() - measuredFrom;
+      const at = Date.now() - startedMeasuring;
       /**
        The hash value.
        */
@@ -262,15 +262,15 @@ export async function session(variant: Variant): Promise<Variant> {
       lastHash = hash;
     }
     await typing;
-    measuredTo = Date.now();
+    measurement.measuredTo = Date.now();
   
   }
   return finishSession({
     variant,
-    keys,
+    keys: measurement.keys,
     probes,
     changes,
-    measuredFrom,
-    measuredTo
+    measuredFrom: measurement.measuredFrom,
+    measuredTo: measurement.measuredTo
   });
 }

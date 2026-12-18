@@ -117,8 +117,7 @@ export function readVersion(text: string): [
   /**
    The start value.
    */
-  let start = 0;
-  while (start < text.length) {
+  for (let start = 0; start < text.length;) {
     if (!isDigit(start)) {
       start += 1;
       continue;

@@ -176,10 +176,6 @@ export function summarize(logs: readonly string[]): Tally {
     }
   }
   /**
-   The failures value.
-   */
-  let failures = 0;
-  /**
    The blocks value.
    */
   const blocks: string[] = [];
@@ -197,7 +193,6 @@ export function summarize(logs: readonly string[]): Tally {
      */
     const counted = counts.get(test);
     if (counted === undefined) throw new Error(`No counts were recorded for ${  test}`);
-    failures += counted.fail;
     /**
      The runs value.
      */
@@ -216,10 +211,19 @@ export function summarize(logs: readonly string[]): Tally {
   if (clean.length > 0) {
     blocks.push(`${clean.length} other tests had no failed attempt in any run.`);
   }
-  if (blocks.length === 0) {
+  /**
+   The no results value.
+   */
+  const noResults = blocks.length === 0;
+  if (noResults) {
     blocks.push('No test result was found in the logs: the filter selected no test, or nextest did not run.');
-    failures += 1;
   }
+  /**
+   The failures value.
+   */
+  const failures = [...counts.values()].reduce(function addFailures(total, counted) {
+    return total + counted.fail;
+  }, 0) + (noResults ? 1 : 0);
   return {
     failures,
     report: blocks.join('\n\n')

@@ -27,7 +27,7 @@ const {
   /**
    The reply value.
    */
-      let reply = '';
+      const reply = { text: '' };
       connection.on(
         'error',
         reject
@@ -39,10 +39,10 @@ const {
       connection.on(
         'data',
         function chunkCallback(chunk) {
-          reply += chunk.toString();
-          if (reply.includes('\n')) {
+          reply.text += chunk.toString();
+          if (reply.text.includes('\n')) {
             connection.end();
-            _resolve(reply.trim());
+            _resolve(reply.text.trim());
           }
         }
       );

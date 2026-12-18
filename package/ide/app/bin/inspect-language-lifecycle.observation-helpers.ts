@@ -148,9 +148,9 @@ export async function marked(marker: string): Promise< string[] > {
     /**
      The found value.
      */
-      let found = false;
+      const found = { value: false };
       try {
-        found = (await readFile(
+        found.value = (await readFile(
           join(
             '/proc',
             pid,
@@ -160,14 +160,14 @@ export async function marked(marker: string): Promise< string[] > {
         )).includes(`IDE_LANGUAGE_SESSION=${  marker}`);
       } catch (error) { /* another user's process, or it ended */ }
       try {
-        found ||= (await readlink(join(
+        found.value ||= (await readlink(join(
           '/proc',
           pid,
           'cwd'
         ))).startsWith(base);
       } catch (error) { /* as above */ }
       try {
-        return found ? [`${pid  } ${  (await readFile(
+        return found.value ? [`${pid  } ${  (await readFile(
       join(
         '/proc',
         pid,

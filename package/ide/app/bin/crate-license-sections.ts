@@ -241,39 +241,40 @@ function readUsedBy({
   /**
    The cursor value.
    */
-  let cursor = 0;
-  if (text.startsWith(
+  const cursor = text.startsWith(
     USED_BY_PREFIX,
     from
-  )) cursor = from + USED_BY_PREFIX.length;
-  else if (text.startsWith(
+  ) ? from + USED_BY_PREFIX.length : text.startsWith(
     CONTINUATION_INDENT,
     from
-  )) cursor = from + CONTINUATION_INDENT.length;
-  else return undefined;
+  ) ? from + CONTINUATION_INDENT.length : undefined;
+  if (cursor === undefined) return undefined;
   /**
    The first end value.
    */
   const firstEnd = endOfDotStarNewline({ text: text, from: cursor });
   if (firstEnd === undefined) return undefined;
-  cursor = firstEnd;
+  /**
+   The scan value.
+   */
+  const scan = { cursor: firstEnd };
   while (text.startsWith(
     CONTINUATION_INDENT,
-    cursor
+    scan.cursor
   )) {
     /**
      The next end value.
      */
-    const nextEnd = endOfDotStarNewline({ text: text, from: cursor + CONTINUATION_INDENT.length });
+    const nextEnd = endOfDotStarNewline({ text: text, from: scan.cursor + CONTINUATION_INDENT.length });
     if (nextEnd === undefined) return undefined;
-    cursor = nextEnd;
+    scan.cursor = nextEnd;
   }
   return {
     block: text.slice(
       from,
-      cursor
+      scan.cursor
     ),
-    next: cursor
+    next: scan.cursor
   };
 }
 

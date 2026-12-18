@@ -23,12 +23,8 @@ const pathLabel = 'path=';
  ```
  */
 export function listedDirectoryPath(line: string): string | undefined {
-  /**
-   The start value.
-   */
-  let start = line.indexOf(pathLabel);
   // A field followed by whitespace names no directory, so the search resumes at the next field.
-  while (start >= 0) {
+  for (let start = line.indexOf(pathLabel); start >= 0; start = line.indexOf(pathLabel, start + 1)) {
     /**
      The cursor value.
      */
@@ -43,10 +39,6 @@ export function listedDirectoryPath(line: string): string | undefined {
     if (cursor > pathStart) return line.slice(
       pathStart,
       cursor
-    );
-    start = line.indexOf(
-      pathLabel,
-      start + 1
     );
   }
   return undefined;

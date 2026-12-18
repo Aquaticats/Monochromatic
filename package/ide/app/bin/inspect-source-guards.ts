@@ -185,18 +185,7 @@ async function run({
 /**
    A case names a native test, a unit test of the library (`lib`), or an integration test file.
    */
-  let command = [
-    'cargo',
-    'test',
-    '--offline',
-    '--no-default-features',
-    '--test',
-    item.integration ?? '',
-    item.test,
-    '--',
-    '--nocapture'
-  ];
-  if (item.native === true) command = [
+  const command = item.native === true ? [
     'cargo',
     'nextest',
     'run',
@@ -206,13 +195,22 @@ async function run({
     '--filter-expr',
     `test(${  item.test
        })`
-  ];
-  if (item.lib === true) command = [
+  ] : item.lib === true ? [
     'cargo',
     'test',
     '--offline',
     '--no-default-features',
     '--lib',
+    item.test,
+    '--',
+    '--nocapture'
+  ] : [
+    'cargo',
+    'test',
+    '--offline',
+    '--no-default-features',
+    '--test',
+    item.integration ?? '',
     item.test,
     '--',
     '--nocapture'

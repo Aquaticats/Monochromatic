@@ -256,6 +256,9 @@ export async function session<Value>({
     );
   
   }
+  /**
+   The measured value.
+   */
   const value = measured.current;
   if (value === undefined) throw new Error('The session measurement did not run');
   return {

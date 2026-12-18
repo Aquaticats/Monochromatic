@@ -262,19 +262,25 @@ async function run({
   /**
    The result value.
    */
-  let result = (await start());
+  const result = await (async function startWithRetries(): Promise<ProcessResult<string>> {
+    /**
+     The current result.
+     */
+    let current = (await start());
   // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
   // that is not a test outcome, so the identical command is started again.
-  for (let attempt = 1; (attempt <= VALUE_3) && (result.status === VALUE_125)
-    && (result.stderr ?? '').includes('database is locked'); attempt++) {
+  for (let attempt = 1; (attempt <= VALUE_3) && (current.status === VALUE_125)
+    && (current.stderr ?? '').includes('database is locked'); attempt++) {
     console.log(`podman storage was locked; starting ${  item.name
        } ${
        phase
        } again (${
        attempt
        })`);
-    result = (await start());
+    current = (await start());
   }
+    return current;
+  })();
   /**
    The output value.
    */

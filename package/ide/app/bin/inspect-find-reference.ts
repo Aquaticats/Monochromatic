@@ -26,6 +26,9 @@ import { cases } from './inspect-find-reference.cases.data.ts';
  @internal
  */
 function rowNamed({ name, result }: { readonly name: string; readonly result: FindOutput }): FindRow {
+  /**
+   The matching row.
+   */
   const row = result.results
     .find(function findItem(item) { return item.name === name; });
   if (row === undefined) throw new Error(`The browser reported no result for ${  name}`);
