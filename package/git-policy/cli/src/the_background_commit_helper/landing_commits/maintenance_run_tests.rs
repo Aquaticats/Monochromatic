@@ -490,15 +490,24 @@ fn the_wait_for_maintenance_lets_other_tasks_run() {
 fn the_awaited_face_answers_what_the_synchronous_face_answers() {
     let root: PathBuf = fixture("maintenance-awaiting-same-answer");
     let context: GitContext = git_context();
+    // What: A snapshot that turns maintenance off, so the face answers before any wait is awaited.
+    // Why:  This is the false red the issue names: a future ready at once leaves the ticker count at zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const disabled = snapshot([['global', 'gc.auto\n0']], true);
+    // ```
+    let disabled: ConfigSnapshot = listing_snapshot(&[("global", "gc.auto\n0")], true);
     let answered: AutoMaintenanceOutcome =
-        run_auto_maintenance(&context, root.as_path()).expect("maintenance ran");
+        run_auto_maintenance_with(&context, root.as_path(), Some(&disabled))
+            .expect("maintenance decided");
     let (awaited, ticks): (Result<AutoMaintenanceOutcome, MaintenanceError>, u32) =
         with_a_ticker_beside(run_auto_maintenance_with_awaiting(
             &context,
             root.as_path(),
-            None,
+            Some(&disabled),
         ));
-    assert_eq!(awaited.expect("maintenance ran"), answered);
+    assert_eq!(awaited.expect("maintenance decided"), answered);
     assert!(
         ticks > 0,
         "the wait for maintenance held the thread: the task beside it never ran"
