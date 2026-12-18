@@ -1,14 +1,14 @@
 //! The unit tests of the private Cargo view's verb list and mount selection.
 
 /// Imports the mount-info decoder,
-/// the mount rows reader,
-/// the private-mount selector and the verb question.
-use crate::private_build_home::{
+/// the mount rows reader and the private-mount selector.
+use crate::private_build_home_mount_rows::{
     decode_mountinfo_path,
     mount_rows,
     mounts_to_make_private,
-    verb_is_private,
 };
+/// Imports the private-verb question.
+use crate::private_build_home::verb_is_private;
 /// Imports the borrowed path type for the mount targets.
 use std::path::Path;
 /// Imports the owned path type for expected selections.

@@ -6,8 +6,8 @@
 
 /// Process environment access for the private state and Cargo home paths.
 use std::env;
-/// NUL-terminated C strings for mount system-call arguments.
-use std::ffi::CString;
+/// NUL-terminated C strings and operating-system strings for mount arguments.
+use std::ffi::{CString, OsString};
 /// File-system operations for creating state and shared Cargo folders.
 use std::fs;
 /// Unix byte conversion for path strings handed to the kernel.
@@ -405,16 +405,3 @@ fn make_mounts_private(mounts: &[PathBuf]) -> Result<(), String> {
     }
     return Ok(());
 }
-
-/// What:
-/// `pub(crate) fn verb_is_private(verb: &str) -> bool` says whether one command word is safe in the private view.
-/// Why:
-/// The unit tests check the fixed list without starting `unshare`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function verbIsPrivate(verb: string): boolean {
-///   return PRIVATE_VERBS.includes(verb);
-/// }
-/// ```
-#[cfg(test)]

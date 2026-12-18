@@ -447,13 +447,6 @@ fn start_inside_without_capabilities(arguments: &[OsString]) -> i32 {
 
 /// Builds the namespace's private Cargo home view.
 use crate::private_build_home_mount_calls::mount_private_view;
-/// Re-exports the mount-info reader and selector that the module's tests and callers reach.
-pub(crate) use crate::private_build_home_mount_rows::{
-    MountRow,
-    decode_mountinfo_path,
-    mount_rows,
-    mounts_to_make_private,
-};
 
 /// What:
 /// `pub(crate) fn verb_is_private(verb: &str) -> bool` says whether one command word is safe in the private view.
