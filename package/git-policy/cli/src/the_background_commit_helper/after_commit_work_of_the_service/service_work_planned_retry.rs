@@ -24,7 +24,6 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     lfs_integrity_refusal,
     protected_branch_refusal,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before;
 /// The shorter wait before the next try after a connection refused or reset before data moved.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::wait_after_a_lost_connection;
 /// The reading that says Git's words name a connection lost before any data moved.
