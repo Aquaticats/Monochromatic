@@ -162,13 +162,30 @@ pub(super) fn left_behind(
         last = Some((output, text));
     }
     if let Some((output, text)) = last {
-        panic!(
-            "reading the newest commit of {} failed or did not answer every field: status {:?}, output {:?}, error {:?}",
-            repo.display(),
-            output.status,
-            text,
-            String::from_utf8_lossy(output.stderr.as_slice())
-        );
+        // An unborn branch has no commit for `git log` to answer, and each field reads that answer as its text.
+        if output.status.success() {
+            panic!(
+                "reading the newest commit of {} did not answer every field: output {:?}, error {:?}",
+                repo.display(),
+                text,
+                String::from_utf8_lossy(output.stderr.as_slice())
+            );
+        }
+        for format in formats {
+            add(
+                format!("stored {format}").as_str(),
+                text_of(
+                    fixture,
+                    repo,
+                    &[
+                        "log",
+                        "-1",
+                        "--date=iso-strict",
+                        format!("--format={format}").as_str(),
+                    ],
+                ),
+            );
+        }
     }
     add(
         "count",
