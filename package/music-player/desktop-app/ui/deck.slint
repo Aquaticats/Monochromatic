@@ -430,9 +430,9 @@ export component TransportDeck inherits Rectangle {
     }
     sep-text := Text {
         x: root.pad-x + root.plan.separator.origin;
-        y: root.pad-y;
+        y: root.pad-y + (title-text.height - root.line-height) / 2;
         width: self.preferred-width;
-        height: title-text.height;
+        height: root.line-height;
         text: root.plan.separator.text;
         font-family: root.font-family;
         font-size: root.font-title;
