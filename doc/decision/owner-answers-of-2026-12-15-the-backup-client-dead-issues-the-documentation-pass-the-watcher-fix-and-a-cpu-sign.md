@@ -760,7 +760,8 @@ Asked whether to delete only the merged ones,
 all of them,
 or none,
 against the recommendation to delete only the merged ones,
-the owner chose "Delete all 21, prototypes too".
+the owner chose "Delete all 21,
+prototypes too".
 All 21 were deleted from `origin` on 2026-12-18 by 10:15 -05:00,
 so the prototypes' commits no longer stand on any branch there.
 `feat/the-music-player-cut-over-to-pants` was left,
