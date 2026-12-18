@@ -230,7 +230,8 @@ val buildHeadingHost by tasks.registering(Exec::class) {
 
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricRuntime, buildHeadingHost)
-    systemProperty("java.library.path", headingHostDir.get().dir("debug").asFile.absolutePath)
+    systemProperty("musicplayer.test.headingLibrary", headingHostDir.get()
+        .file("debug/" + System.mapLibraryName("musicplayer_native")).asFile.absolutePath)
     inputs.files(buildHeadingHost)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
     // Robolectric reaches internal OpenJDK classes (for example jdk.internal.access.SharedSecrets, which the first

@@ -227,7 +227,7 @@ run = "./gradlew :app:testDebugUnitTest --no-daemon --console=plain"
 [tasks."test:heading"]
 description = "Exercise the shared Rust layout through the Compose deck and its semantics"
 dir = "{{config_root}}"
-run = "./gradlew :app:testDebugUnitTest --tests '*.DeckHeadingWiringTest' --tests '*.DeckLayoutRulesTest' --no-daemon --console=plain"
+run = "./gradlew :app:testDebugUnitTest --tests '*.DeckHeadingWiringTest' --tests '*.DeckLayoutRulesTest' --tests '*.AutoPlaySettingWiringTest' --tests '*.MusicPlayerApplicationWarmUpTest' --no-daemon --console=plain"
 
 [tasks."test:instrumented:build"]
 description = "Assemble the app + instrumented-test APKs (native .so included; no device). Run on device with am instrument or connectedAndroidTest."
