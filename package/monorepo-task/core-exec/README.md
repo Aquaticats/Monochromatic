@@ -1141,6 +1141,8 @@ The wrapper removes only cycle warnings whose every loop passes through a develo
 Status:
 unapproved and non-final,
 written by the round that built it on 2026-12-06,
+amended by the round of 2026-12-18 for workflow-level concurrency and the status job's removal of job-level
+replacement,
 no review by another vendor has read it.
 
 `src/ci-push-checks.ts` decides,
@@ -1176,6 +1178,7 @@ Its steps are the programs beside this README.
 Status:
 unapproved and non-final,
 written by the round that wired it,
+amended by the round of 2026-12-18 for workflow-level concurrency and the toml-edit fuzz step bound,
 no reviewer from another vendor has read it.
 
 - `quick`:
@@ -1211,7 +1214,7 @@ no reviewer from another vendor has read it.
   A check that passes at its own head writes its own record step there;
   an actual pass at the head beats any carried pass in the same run.
   A failed,
-  replaced or cut-off check writes no pass at its head and only the carry of its older pass remains,
+  cancelled or cut-off check writes no pass at its head and only the carry of its older pass remains,
   so it starts again until it passes.
   The scanner install is one check's own prerequisite:
   it carries the token `gh attestation verify` reads
@@ -1219,7 +1222,7 @@ no reviewer from another vendor has read it.
   so its failure reaches the scan and the last job names that one check red.
   A check the push did not need is carried here as a pass at this head,
   so its last pass advances without running it,
-  and a check that runs keeps its older pass carried even if its job is replaced.
+  and a check that runs keeps its older pass carried even if the run is cut off before its jobs finish.
 - every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
@@ -1274,18 +1277,21 @@ no reviewer from another vendor has read it.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
   and with the quick job's own conclusion,
   which is the one part of that job no check's outcome carries,
-  and gives the one status the commit gets.
-- the quick job keeps one run and one waiting under `cancel-in-progress: false`,
-  with a group of its own per event,
-  like each heavy job:
-  a waiting quick job whose commit a newer push already overtook is replaced before it spends a runner,
-  and the newer run's plan covers every change since the carried passes because the replaced run wrote no record.
-  The group carries `github.event_name`,
-  so a scheduled or dispatched run takes a group a push never replaces.
-  Each heavy job keeps the same one run and one waiting,
-  and its group carries `github.event_name` too.
-  A replaced quick job reads green with its whole set of checks moved to the later run,
-  the same rule as a replaced heavy job.
+  and gives the one status the finishing run's commit gets.
+  A job that concluded anything other than `success` or `skipped`,
+  and a planned check whose step did not succeed,
+  stay red;
+  no annotation is read and no job is treated as replaced.
+- the whole workflow takes one running run and one waiting run per event and ref,
+  under `cancel-in-progress: false`:
+  the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
+  and no job carries a concurrency group.
+  A newer push replaces only the waiting run before any of its jobs start,
+  and the running run finishes every job it selected.
+  The replaced waiting run writes no plan,
+  no carry and no check run,
+  so its commit shows no status from this workflow;
+  the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
 - every step is one command,
   because a new workflow file gets the repository shell rules' default budget:
   two code lines and no pipe,
@@ -1296,7 +1302,9 @@ no reviewer from another vendor has read it.
   and `forbidden-strings-cli-install.ts` holds the scanner's release download and provenance check.
 - `src/push-checks-workflow.unit.test.ts` pins the file:
   the triggers,
-  the concurrency rule,
+  the workflow-level concurrency group and its `cancel-in-progress`,
+  that no job carries a concurrency group,
+  the toml-edit fuzz step's own timeout,
   one record step per check guarded by that check's own outcome,
   every quick check's own `if`,
   the scanner install's token,
@@ -1304,10 +1312,7 @@ no reviewer from another vendor has read it.
   that every `outputs:` entry reads a step the job declares,
   that every value naming a runner value is an expression,
   each heavy job's `if`,
-  the status job's own inputs,
-  the job names the annotation read matches a cancelled job by,
-  and each job's concurrency group,
-  word for word as the status program composes it.
+  the status job's own inputs and that it has no annotation token.
 - `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,
@@ -1438,8 +1443,11 @@ What a broken run does to the chain:
 - A failed check writes no record at its head;
   its carry from the quick job keeps the older pass,
   so the range still holds the change that failed and the check starts again.
-- A cancelled or replaced job writes no pass;
+- A cancelled job writes no pass;
   its run's quick carry keeps the older pass.
+  A waiting run a newer push replaced never starts,
+  so it writes neither a plan nor a carry;
+  the next plan finds the older run's carries in the same page.
   If a quick job is cut off before writing carries,
   the next plan finds the older run's carries in the same page,
   and a token that cannot be read or names a non-ancestor commit is ignored,
@@ -1772,86 +1780,46 @@ the two families then exempted absorbed 80 of those errors
 14 `rust/max-lines`),
 and 866 error findings are outside them and fail the check.
 
-### A replaced waiting job
+### A replaced waiting run
 
 Status:
 unapproved and non-final,
-written by the round that built it on 2026-12-06,
+rewritten by the round of 2026-12-18 for the owner's "One at a time" answer of 2026-12-18,
 no review by another vendor has read it.
 
-The owner's decision of 2026-12-06T17:28Z,
-"Not red (Recommended)":
-a commit whose heavy job GitHub replaced while it waited reads green,
-because the next run of the same workflow covers that job's range,
-and the checks of the replaced job say they moved there.
-It gives up a green commit whose heavy checks never ran at exactly that commit;
-a failure shows on the later run.
+The owner's decision of 2026-12-18 (`doc/decision/ci-provider.md`,
+its amendment of 2026-12-18):
+one whole run on main at a time,
+plus one newer run waiting;
+a newer push replaces only the waiting run,
+before it starts.
+The workflow's own `concurrency` block therefore holds one group per event and ref with `cancel-in-progress: false`,
+and no job carries a concurrency group.
 
-Two things end a job `cancelled`:
-a higher-priority waiting request taking it off the queue,
-and a timeout or a person ending it.
-The result alone can never tell them apart,
-and a replaced job ran no step,
-so it publishes no `outputs` at all.
-So the last job reads the annotation GitHub wrote on each cancelled job's check run,
-and calls a job replaced only when one of those messages is exactly
+What a commit whose run was replaced shows:
+its waiting run is cancelled before any job starts,
+so it owns no check run and no `one status for this commit` job;
+the commit shows no check result from this workflow at all,
+while Actions lists its run cancelled.
+The next run that starts plans from the carried record chain,
+whose ranges include every change since the last carried pass,
+so the newest state still gets a whole result and a green status only from the run that finishes.
 
-```text
-Canceling since a higher priority waiting request for <the job's own concurrency group> exists
-```
+A run that starts finishes every job it selected,
+because `cancel-in-progress` is false.
+The last job compares the plan with each job's own `outputs` and with the quick job's own conclusion.
+A job that concluded anything other than `success` or `skipped`,
+and a planned check whose step did not succeed,
+keep the run red.
+No annotation is read,
+so the workflow asks for no `checks: read` permission.
 
-where the group is `GITHUB_WORKFLOW-<job>-GITHUB_EVENT_NAME-GITHUB_REF`,
-the expression the workflow's own `concurrency.group` holds.
-A job whose annotation says anything else,
-a job with no annotation,
-and a job whose annotation read failed all stay red,
-and the line that job gets prints the reason.
-
-The decision covers every job of the workflow that carries a concurrency group,
-the quick job included:
-the quick job,
-the heavy Linux job,
-the Oxlint package job,
-the shared Linux host-evidence job
-and the macOS and Windows host-evidence jobs.
-A cancelled quick job whose annotation is not GitHub's exact replacement message for its own group stays red,
-as a hand cancel or a timeout does.
-
-A replaced job's planned checks print as `moved`,
-with the job and the reason,
-and the summary line counts them:
-`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`.
-They are still counted as planned,
-because the plan did say the run had to prove them.
-The line says "a later run" and not a commit:
-an annotation names no run,
-so naming the run that covers the range would be a guess.
-A replaced quick job wrote no plan at all,
-so the last job prints one sentence instead of check lines,
-saying the quick job was replaced by a later run of this workflow whose annotation says so word for word,
-that the later run covers every check of this commit,
-and that this commit's status is green.
-It ends the step green.
-
-The reads go through `ci-push-checks-status-annotations.ts` in this package:
-this run's own jobs once,
-which gives each job its check run id matched by the `name:` that `ci-push-checks-job-names.ts` holds,
-and one check run's annotations per cancelled job.
-A read that fails is retried before it is refused,
-and a read that is still refused leaves its job `unread`,
-which keeps the run red.
-A run with nothing cancelled asks GitHub nothing.
-
-What was measured for it,
-run 47677572586 (2026-12-06T17:11Z):
-its heavy Linux job was replaced while it waited,
-its check run 146172162060 answers exactly the message above,
-and the status program of that day named all 14 heavy checks failed.
-With this decision the same plan and the same job results answer
-`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`
-and exit 0 against the real API.
-The same annotation read under a ref that makes a different group exits 1,
-and so does a run id the API refuses.
+Before 2026-12-18 each job had its own one-running-one-waiting group,
+and the last job treated a cancelled job whose check-run annotation carried GitHub's replacement message as green
+with its checks "moved to a later run" (owner's "Not red" answer of 2026-12-06).
+The planning page `doc/planning/push-runs-on-main-finish.md`,
+under "How the current design came to cancel",
+records the measured replacement rate and why the owner replaced that design.
 
 ### What the step is given
 
@@ -1947,8 +1915,13 @@ so the step appends plain lines rather than a heredoc.
 ### A push every minute
 
 Status:
-at work on GitHub since 40854c9f5aa (2026-12-17T04:44Z);
+unapproved and non-final,
+written by the round of 2026-12-17 under the job-level design,
+with the dated note of 2026-12-18 that workflow-level concurrency replaced that design;
+the measurements below remain the record the 2026-12-18 owner answer rests on;
 no review by another vendor has read it.
+
+The observations and measurements below were made under the job-level groups that the owner replaced on 2026-12-18.
 Seen there in the first ten minutes:
 
 - The quick job of 113d004c4 was replaced while it waited.
@@ -2012,7 +1985,7 @@ the four Linux host-evidence checks shared one job and the carry steps landed ea
   with 118 minutes at the 20-concurrent-job limit
   and 7,266 billed minutes in the day.
 
-What the change saves:
+What the 2026-12-17 change saved:
 replaying the measured push times and each quick job's measured duration
 through a one-running-one-waiting group
 (the durations are real;
@@ -2040,30 +2013,26 @@ not a live run):
   host-evidence and status jobs keep their measured durations and counts,
   so the change costs nothing and removes quick-job runner minutes only.
 
-Why the newest state still gets a whole result with a push every minute:
+Why the newest state still gets a whole result with a push every minute under the workflow-level concurrency:
 
-- The quick job takes one running and one waiting.
-  A push every minute is shorter than the current quick run median (133 s),
-  so `cancel-in-progress: true` would cancel every quick job before it finished;
-  `cancel-in-progress: false` keeps the running one and replaces the waiting one,
-  so one quick job still finishes every run length,
-  and the newest waiting push starts as soon as it ends.
-- A commit a newer push already overtook keeps at most its already-running quick job;
-  its waiting quick job is cancelled without billing a runner minute,
-  and the newer push's plan starts every check at the carried pass,
+- The workflow takes one running run and one waiting run per event and ref under `cancel-in-progress: false`.
+  Pushes a median 57 s apart are much shorter than a run's measured 20 to 27 minutes,
+  so each newer push replaces only the waiting run before it starts,
+  and the running run keeps its group and finishes every job it selected.
+- A commit whose waiting run was replaced gets no check run or status from this workflow;
+  the newest waiting run's plan starts every check at the carried pass,
   whose range includes every path the overtaken commits changed.
   A failed check still writes no pass,
   so a red never disappears behind a carried pass.
-- Heavy Linux and Oxlint each run one at a time from their own groups:
-  their measured medians are 1,078 s (18.0 min) and 1,173 s (19.6 min),
-  so each group's next result lands well inside half an hour,
-  and a run whose waiting heavy or Oxlint job was replaced reads green with those checks moved.
+- The run that finishes pays every job it selected and its status job,
+  and a replaced waiting run bills no runner minute.
+  With the measured job durations one run takes a median 24.5 min or 23.8 billed minutes,
+  so the 8,784 billed minutes per two days hold about 108 to 117 finished runs
+  (`doc/planning/push-runs-on-main-finish.md`).
 - `src/ci-push-checks-many-pushes.unit.test.ts` holds the case:
   sixty pushes at one-minute spacing,
-  fifty-nine waiting quick jobs replaced,
-  and the newest head's plan starts the changed check at the carried pass
-  over the whole range and ends its status green,
-  while each replaced quick run reads green and a hand cancel stays red.
+  and the newest head's plan starts the changed check at the carried pass over the whole range,
+  ending its status green while a cancelled job of a run that did start stays red.
 
 ### The record contract
 
