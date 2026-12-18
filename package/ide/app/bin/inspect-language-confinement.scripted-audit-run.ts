@@ -72,15 +72,6 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    The audit mounts value.
    */
   const auditMounts = audit?.writableMounts ?? [];
-  /**
-   The writes value.
-   */
-  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) {
-    return [
-      entry.path,
-      entry
-    ];
-  }));
   (await record({
     name: 'scripted-confined',
     checks: [
