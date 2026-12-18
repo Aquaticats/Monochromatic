@@ -1244,6 +1244,9 @@ await runCargo(['fmt', '--check'])
   "lint:types": {
     extends: "lint:types",
   },
+  "format:oxlint": {
+    extends: "format:oxlint",
+  },
   "lint": {
     run: [
       "task-run //package/ide/app:lint:clippy",

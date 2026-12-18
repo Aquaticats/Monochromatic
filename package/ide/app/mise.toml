@@ -804,6 +804,9 @@ extends = "lint:oxlint"
 [tasks."lint:types"]
 extends = "lint:types"
 
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
 [tasks.lint]
 # The avoidable_closure check is part of monochromatic-lint (the third command): the linter runs the Dylint library over
 # this package at error severity (monochromatic-lint.config.jsonc, block closure-check-ide). It needs the runtime and
