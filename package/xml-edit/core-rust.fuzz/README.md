@@ -78,6 +78,6 @@ The house rule for that isolation is in `AGENTS.md` under hazardous commands.
    because `cargo-fuzz` discovers targets through `cargo metadata`.
 - `dictionary/xml-edit.dict` gives libFuzzer the XML tokens worth splicing.
 - `seed/` holds committed starting inputs;
-   `corpus/` and `artifacts/` are gitignored scratch that libFuzzer owns.
-   Tasks copy seeds into `corpus/<target>` and pass only that one directory,
+   `artifacts/` is gitignored scratch that libFuzzer owns.
+   Tasks copy seeds into a temporary corpus directory outside the checkout and pass only that one directory,
    so libFuzzer cannot write discoveries into the tracked seeds.
