@@ -3370,6 +3370,30 @@ fn in_an_owner_mismatch_namespace(test: &str) -> bool {
         );
         return false;
     }
+    // What: `--map-auto` takes the second uid from this account's line in `/etc/subuid`, so a runner whose account has
+    //       no such line states that the control did not run.
+    // Why:  an image that installs newuidmap but gives its account no subordinate ids (Beam's stock image of 2026-12-18,
+    //       met by the gate after the release of 0.6.1-alpha.112) would otherwise fail this control for a reason that is
+    //       not the claim check's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!subuidOwners().includes(userName) && !subuidOwners().includes(String(uid))) { console.log('CONTROL NOT RUN'); return false; }
+    // ```
+    let uid: String = unsafe { libc::geteuid() }.to_string();
+    let user: Option<String> = std::env::var("USER").ok();
+    let has_subordinate_ids: bool = std::fs::read_to_string("/etc/subuid").is_ok_and(|text| {
+        return text.lines().any(|line| {
+            let owner: &str = line.split(':').next().unwrap_or("");
+            return owner == uid || user.as_deref() == Some(owner);
+        });
+    });
+    if !has_subordinate_ids {
+        println!(
+            "CLAIM-OWNER CONTROL NOT RUN: {test} needs a line for this account in /etc/subuid to map a second uid for the claim folder's owner"
+        );
+        return false;
+    }
     // What: the switches map this account to root and one subuid to uid 1 in a private mount namespace.
     // Why:  the fixture's tmpfs can then be owned by uid 1 while the handler runs as uid 0 with its own namespace's
     //       capabilities, which is the same ownership mismatch a root handler meets on the account's checkout.
