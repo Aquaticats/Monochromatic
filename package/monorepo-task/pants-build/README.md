@@ -82,12 +82,17 @@ Each arm's copy sits at a different absolute path,
 so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
-excluding `.git`,
+excluding `.cache`,
+`.git`,
 `node_modules`,
 `.pants.d`,
 Cargo's `target` build folder and Pants' `dist/codegen` export
 materialization,
 then compares the after states.
+`.cache` is excluded because it holds tool caches such as TypeScript's
+incremental build info,
+which a sandboxed task writes inside its sandbox and a workspace task writes in
+the checkout.
 Cargo's `target` folder is excluded because its fingerprints,
 incremental folders and some artifacts embed the copy's absolute path;
 a Cargo task is compared by its exit status and by the files outside `target`.
@@ -133,10 +138,16 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
-  Builds and Cargo packages also run in the workspace,
+  Builds,
+  watch builds,
+  Cargo packages and `check:bundle` tasks also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  `check:bundle` runs there because it reads Git metadata from the checkout,
+  a sequence step resolves its workspace environment and declared dependencies
+  from the task it names,
+  and `check:bundle` also invalidates on `bundle/**` changes.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
@@ -161,6 +172,12 @@ The per-arm logs go to `--log-dir` when given.
   Other targets,
   including read-only tasks of packages with a `package.json`,
   run in the local sandbox with `cache_scope="success"`.
+- A tracked `bundle/` folder is a build output:
+  package `sources` excludes it,
+  a `files(name="bundle", sources=["bundle/**"])` target holds it,
+  sandboxed tasks depend on `:bundle`,
+  and build targets neither read nor invalidate on it,
+  so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task has no implicit `:build` dependency;
   dependencies come only from the mise `depends` entries,
   and a task that declares one runs in the workspace so the build output stays

@@ -189,6 +189,26 @@ run = "mise run //package/demo/ts:lint:types"
   return { root, };
 }
 
+/**
+ Add a tracked bundle and a check:bundle task to the TypeScript fixture package.
+
+ @param options - fixture to extend and whether check:bundle depends on the build
+ */
+async function addBundleTask({ fixture, dependsOnBuild = true, }: {
+  readonly fixture: Fixture;
+  readonly dependsOnBuild?: boolean;
+},): Promise<void> {
+  const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+  const currentConfig = await readFile(configPath, 'utf8',);
+  const dependsLine = dependsOnBuild ? 'depends = ["build:js:node"]\n' : '';
+  await writeFixtureFile(
+    fixture.root,
+    'package/demo/ts/mise.toml',
+    `${currentConfig}\n[tasks."check:bundle"]\n${dependsLine}run = "node check.ts"\n`,
+  );
+  await writeFixtureFile(fixture.root, 'package/demo/ts/bundle/node/index.mjs', 'bundle\n',);
+}
+
 //endregion Fixtures
 
 //region Classification checks
@@ -285,6 +305,68 @@ run = "echo a | cat"
             expect(crateText,).toContain('HOME',);
             expect(crateText,).toContain('CARGO_HOME',);
             expect(crateText,).toContain('../crate-dep/Cargo.toml',);
+          },
+        },),
+        it({
+          name: 'runs watch build tasks in the workspace so their writes reach the checkout',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const watchBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="watch.build"',),) ?? '';
+            expect(watchBlock,).toContain('environment="workspace"',);
+          },
+        },),
+        it({
+          name: 'runs check:bundle in the workspace because it reads Git metadata',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await addBundleTask({ fixture, dependsOnBuild: false, },);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const checkBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="check.bundle"',),) ?? '';
+            expect(checkBlock,).toContain('environment="workspace"',);
+          },
+        },),
+        it({
+          name: 'runs a sequence step that resolves to check:bundle in the workspace and invalidates on bundle changes',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await addBundleTask({ fixture, },);
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/ts/mise.toml',
+              `${currentConfig}\n[tasks.verifybundle]\nrun = ["mise run check:bundle"]\n`,
+            );
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const stepBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="_verifybundle_step_0"',),) ?? '';
+            const checkBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="check.bundle"',),) ?? '';
+            expect(stepBlock,).toContain('environment="workspace"',);
+            expect(stepBlock,).not.toContain('sandbox-setup.ts',);
+            expect(stepBlock,).toContain('":build.js.node"',);
+            expect(stepBlock,).toContain('bundle/**',);
+            expect(checkBlock,).toContain('bundle/**',);
+          },
+        },),
+        it({
+          name: 'keeps tracked bundles out of build inputs and hands them to sandboxed tasks',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await addBundleTask({ fixture, },);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const buildBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="build.js.node"',),) ?? '';
+            const unitBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            const rustText = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="bundle", sources=["bundle/**"])',);
+            expect(tsText).toContain('"!bundle/**"',);
+            expect(rustText,).not.toContain('"!bundle/**"',);
+            expect(buildBlock,).not.toContain('"bundle/**"',);
+            expect(buildBlock,).not.toContain('":bundle"',);
+            expect(unitBlock,).toContain('":bundle"',);
           },
         },),
         it({
