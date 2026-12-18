@@ -69,12 +69,10 @@ pub fn remove_what_an_earlier_branch_wrote(git_dir: &Path) {
     if removed.is_empty() {
         return;
     }
-    let shown: Vec<String> = removed
-        .iter()
-        .map(|path| {
-            return path.display().to_string();
-        })
-        .collect();
+    let mut shown: Vec<String> = Vec::new();
+    for path in &removed {
+        shown.push(path.display().to_string());
+    }
     // The paths name no value of the record: what was in it is gone, and its own words could hold a password.
     debug(
         TAG,
