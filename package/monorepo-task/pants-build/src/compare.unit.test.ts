@@ -96,6 +96,9 @@ run = "node path.js"
 [tasks.stamponly]
 run = "node stamp.js"
 
+[tasks.stampfilename]
+run = "node stampfilename.js"
+
 [tasks.both]
 run = "node both.js"
 
@@ -153,6 +156,10 @@ if (task === 'same' || task === 'rootsame') {
   writeFileSync(join(cwd, 'path.txt'), 'root=' + cwd + '\\n')
 } else if (task === 'stamponly' || task === 'rootstamp') {
   writeFileSync(join(cwd, 'stamp.txt'), 'generatedAt=' + (ARM === 'task-run' ? '2026-12-17T10:00:00Z' : '2026-12-17T11:22:33Z') + '\\n')
+} else if (task === 'stampfilename') {
+  const stamp = ARM === 'task-run' ? '2026-12-17T10-00-00Z' : '2026-12-17T11-22-33Z'
+  mkdirSync(join(cwd, 'package/demo/ts/dist'), { recursive: true })
+  writeFileSync(join(cwd, 'package/demo/ts/dist/deps-' + stamp + '.html'), 'same report\\n')
 } else if (task === 'both') {
   writeFileSync(join(cwd, 'both.txt'), 'root=' + cwd + '\\ngeneratedAt=' + (ARM === 'task-run' ? '2026-12-17T10:00:00Z' : '2026-12-17T11:22:33Z') + '\\n')
 } else if (task === 'realdiff' || task === 'rootreal') {
@@ -349,6 +356,28 @@ await describe({
             const report = formatCompareReport(result,);
             expect(report,).toContain('unsupported //package/demo/ts:unsupported:',);
             expect(report,).toContain('path.txt: task-run added, pants added, absolute-path-only',);
+          },
+        },),
+        it({
+          name: 'treats a generated timestamp in a file name as a timestamp-only difference',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['stampfilename',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.differences,).toEqual([{
+              path: 'package/demo/ts/dist/deps-<TIMESTAMP>.html',
+              taskRun: 'added',
+              pants: 'added',
+              classification: 'timestamp-only',
+            },],);
           },
         },),
         it({
