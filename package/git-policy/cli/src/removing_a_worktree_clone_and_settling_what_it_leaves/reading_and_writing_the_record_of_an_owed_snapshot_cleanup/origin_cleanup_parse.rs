@@ -176,7 +176,7 @@ fn ordered(held: &[(&str, &str)]) -> Result<(), CleanupRefusal> {
                 }
             }
         }
-        let Some(found) = found else {
+        let Some(found_offset) = found else {
             if ORIGIN_CLEANUP_KEYS_IN_ORDER.contains(key) {
                 return Err(CleanupRefusal::at(
                     CleanupRefusalCause::OutOfOrder,
@@ -190,7 +190,7 @@ fn ordered(held: &[(&str, &str)]) -> Result<(), CleanupRefusal> {
                 String::from("the grammar holds no such key"),
             ));
         };
-        place += found + 1;
+        place += found_offset + 1;
     }
     return Ok(());
 }
