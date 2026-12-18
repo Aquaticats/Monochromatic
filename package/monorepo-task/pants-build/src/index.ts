@@ -34,7 +34,10 @@ export {
 } from './compare.ts';
 
 export type {
+  CompareFieldMask,
+  CompareFieldMaskKind,
   CompareFileDifference,
+  CompareMaskConfig,
   CompareOptions,
   CompareResult,
   CompareTaskResult,
