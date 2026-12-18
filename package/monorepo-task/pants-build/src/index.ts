@@ -22,10 +22,12 @@ export {
   classifyTextDifference,
   compareRunners,
   compareUsage,
+  createFreshCopy,
   DEFAULT_WATCH_TIMEOUT_SECONDS,
   formatCompareReport,
   normalizeTimestamps,
   parseCompareCli,
+  removeFreshCopy,
   runCompareCli,
   selectCompareTasks,
 } from './compare.ts';

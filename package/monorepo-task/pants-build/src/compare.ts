@@ -31,6 +31,7 @@ import {
 import {
   createReadStream,
   type Dirent,
+  type Stats,
 } from 'node:fs';
 import {
   chmod,
@@ -81,11 +82,20 @@ import {
  dependency links, Cargo build outputs or the Pants work directory.
  */
 const IGNORED_DIRECTORIES = new Set([
+  '.cache',
   '.git',
   '.pants.d',
   'node_modules',
   'target',
 ]);
+
+/**
+ Checkout-relative prebuilt Oxlint configuration directory every sandboxed lint task reads.
+
+ The directory is gitignored, so a fresh checkout lacks it until a build writes it;
+ copying it from the source checkout gives both arms the same prepared tree.
+ */
+const PREBUILT_OXLINT_CONFIG_DIRECTORY = 'package/config/oxlint/dist';
 
 /**
  Path prefix of Pants' export materialization, which is not a task's own file.
@@ -1179,6 +1189,81 @@ async function copyNodeModules({
 }
 
 /**
+ Read a path's metadata, answering null when it does not exist.
+
+ @param path - filesystem path
+
+ @returns metadata, or null when the path is absent
+ */
+async function lstatWhenPresent(path: string,): Promise<Stats | null> {
+  try {
+    return await lstat(path,);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ Copy the source checkout's prebuilt Oxlint configuration into a fresh copy when the
+ source has it.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @returns nothing
+ */
+async function copyPrebuiltOxlintConfig({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<void> {
+  /**
+   Value of sourcePath.
+   */
+  const sourcePath = join(
+    sourceRoot,
+    PREBUILT_OXLINT_CONFIG_DIRECTORY,
+  );
+  /**
+   Value of destPath.
+   */
+  const destPath = join(
+    destRoot,
+    PREBUILT_OXLINT_CONFIG_DIRECTORY,
+  );
+  /**
+   Metadata of the source directory, when it exists.
+   */
+  const metadata = await lstatWhenPresent(sourcePath,);
+  if (metadata === null) {
+    return;
+  }
+  if (metadata.isDirectory()) {
+    await copyDirectoryTree({
+      sourceRoot,
+      destRoot,
+      sourcePath,
+      destPath,
+    },);
+  }
+  else if (metadata.isSymbolicLink()) {
+    await copySymlink({
+      sourceRoot,
+      destRoot,
+      sourcePath,
+      destPath,
+    },);
+  }
+}
+
+/**
  Create a fresh copy of the source HEAD commit and prepare its generated files and
  dependency links.
 
@@ -1251,6 +1336,10 @@ async function createFreshCopy({
       .trim()}`,);
   }
   await copyNodeModules({
+    sourceRoot,
+    destRoot,
+  },);
+  await copyPrebuiltOxlintConfig({
     sourceRoot,
     destRoot,
   },);

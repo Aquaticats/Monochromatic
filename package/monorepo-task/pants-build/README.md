@@ -40,6 +40,8 @@ It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
 and copies the workspace and pnpm store `node_modules` links from the source
 checkout,
 re-pointing pnpm command shims at the fresh copy,
+and copies the gitignored prebuilt `package/config/oxlint/dist` when the source
+checkout holds it,
 so both arms start
 from the same prepared tree without a fresh install.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
@@ -64,12 +66,17 @@ Each arm's copy sits at a different absolute path,
 so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
-excluding `.git`,
+excluding `.cache`,
+`.git`,
 `node_modules`,
 `.pants.d`,
 Cargo's `target` build folder and Pants' `dist/codegen` export
 materialization,
 then compares the after states.
+`.cache` is excluded because it holds tool caches such as TypeScript's
+incremental build info,
+which a sandboxed task writes inside its sandbox and a workspace task writes in
+the checkout.
 Cargo's `target` folder is excluded because its fingerprints,
 incremental folders and some artifacts embed the copy's absolute path;
 a Cargo task is compared by its exit status and by the files outside `target`.
