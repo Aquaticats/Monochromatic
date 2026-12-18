@@ -303,7 +303,9 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
 /// What:
 ///  Give a `'static` nudge offer the boxed shape the receipt check asks for.
 /// Why:
-///  The closure ends here, where its callee requires `'static`, rather than at a borrowed `impl FnMut` argument.
+///  The closure ends here,
+///  where its callee requires `'static`,
+///  rather than at a borrowed `impl FnMut` argument.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
