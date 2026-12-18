@@ -130,7 +130,9 @@ The per-arm logs go to `--log-dir` when given.
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
-  `check:bundle` runs there because it reads Git metadata from the checkout.
+  `check:bundle` runs there because it reads Git metadata from the checkout,
+  a sequence step resolves its workspace environment from the task it names,
+  and `check:bundle` also invalidates on `bundle/**` changes.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.

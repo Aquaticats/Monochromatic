@@ -577,14 +577,41 @@ function environmentFor({
      Loop binding for the surrounding operation.
      */
     const {writer} = plan;
+    /**
+     Globs whose changes invalidate this workspace task.
+     */
+    const workspaceInvalidation = writer || (packagePath === '')
+      ? []
+      : invalidationSourcesFor({
+        packagePath,
+        repo,
+      },);
+    /**
+     Whether this task checks committed plugin bundle files.
+     */
+    const readsBundle = (task.name === 'check:bundle')
+      || (task.name
+        .startsWith('check:bundle:',));
+    /**
+     Package metadata for the current package, when present.
+     */
+    const info = repo.packageInfo
+      ?.get(packagePath,);
+    /**
+     Whether this task checks committed bundle files and must invalidate on bundle changes.
+     */
+    const shouldAddBundleInvalidation = (!writer)
+      && (packagePath !== '')
+      && readsBundle
+      && (info?.hasBundle === true);
+    if (shouldAddBundleInvalidation && (!workspaceInvalidation.includes('bundle/**',))) {
+      workspaceInvalidation.push('bundle/**',);
+    }
     return {
       workspace: true,
       reason,
       cacheScope: writer ? 'session' : (packagePath === '' ? 'session' : 'success'),
-      workspaceInvalidation: writer || (packagePath === '') ? [] : invalidationSourcesFor({
-        packagePath,
-        repo,
-      },),
+      workspaceInvalidation,
     };
   }
   return {
@@ -967,13 +994,26 @@ export function renderTarget({
            */
           const argv = inlinePlan.kind === 'argv' ? inlinePlan.argv ?? [] : inlinePlan.args ?? [];
           /**
+           Name of the task this sequence step resolves to.
+           */
+          let inlineTaskName = task.name;
+          for (const [candidateName, candidatePlan] of plansByName) {
+            if (candidatePlan === inlinePlan) {
+              inlineTaskName = candidateName;
+              break;
+            }
+          }
+          /**
            Value of stepEnvironment.
            */
           const stepEnvironment = environmentFor({
             plan: inlinePlan,
             packagePath,
             repo,
-            task,
+            task: {
+              ...task,
+              name: inlineTaskName,
+            },
           },);
           /**
            Value of command.

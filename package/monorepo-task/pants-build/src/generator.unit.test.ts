@@ -264,6 +264,27 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'runs a sequence step that resolves to check:bundle in the workspace and invalidates on bundle changes',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/ts/mise.toml',
+              `${currentConfig}\n[tasks.verifybundle]\nrun = ["mise run check:bundle"]\n`,
+            );
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const stepBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="_verifybundle_step_0"',),) ?? '';
+            const checkBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="check.bundle"',),) ?? '';
+            expect(stepBlock,).toContain('environment="workspace"',);
+            expect(stepBlock,).not.toContain('sandbox-setup.ts',);
+            expect(stepBlock,).toContain('bundle/**',);
+            expect(checkBlock,).toContain('bundle/**',);
+          },
+        },),
+        it({
           name: 'keeps tracked bundles out of build inputs and hands them to sandboxed tasks',
           fn: async () => {
             const fixture = await makeFixture();
