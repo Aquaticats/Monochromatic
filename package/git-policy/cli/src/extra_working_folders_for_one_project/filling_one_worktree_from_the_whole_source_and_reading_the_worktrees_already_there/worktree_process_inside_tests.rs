@@ -1299,11 +1299,9 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
 /// What:
 ///  A descriptor into the worktree's own Git directory does not keep it.
 /// Why:
-///   The wrapper's commit service holds its marker file inside its worktree's Git directory for as long as it lives
-///  (measured on this host:
-/// `.../.git/index.lock.cli-git-marker-<pid>...`),
-///  so counting those descriptors would keep every landed worktree whose service is up,
-///  and the sweep would remove nothing.
+///   Those files are the repository's administrative records,
+///   not checkout files a program works in;
+///   a commit service's marker or lock file opened there does not make the service a process working in the worktree.
 #[test]
 fn a_descriptor_into_the_worktrees_own_git_directory_does_not_count() {
     let root: PathBuf = fixture("process-open-file-git-dir");
