@@ -55,10 +55,10 @@ pub(super) fn before_the_colon_that_begins_the_path(url: &str) -> &str {
         // ```ts
         // const close = open === -1 ? undefined : url.indexOf(']', open);
         // ```
-        if let Some(rest) = url.get(open..) {
-            if let Some(close) = rest.find(']') {
-                after_the_address = open.saturating_add(close).saturating_add(1);
-            }
+        if let Some(rest) = url.get(open..)
+            && let Some(close) = rest.find(']')
+        {
+            after_the_address = open.saturating_add(close).saturating_add(1);
         }
     }
     // What: `find(':')` answers the first colon at or after the address, and `get(..)` keeps everything before it.
