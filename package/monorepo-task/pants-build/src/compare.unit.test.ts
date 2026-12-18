@@ -6,6 +6,8 @@
 
 /* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
 
+import { spawn as spawnProcess, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   chmod,
   mkdir,
@@ -450,6 +452,37 @@ await describe({
             );
             await removeFreshCopy({ destRoot, },);
             expect(copied,).toBe('prebuilt\n',);
+          },
+        },),
+        it({
+          name: 'stops a process left working inside a fresh copy before removing it',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const destRoot = join(fixture.workDir, 'lingering-copy',);
+            await mkdir(destRoot, { recursive: true, },);
+            const child = spawnProcess(
+              process.execPath,
+              ['-e', 'setInterval(function keepAlive() {}, 1000);',],
+              {
+                cwd: destRoot,
+                stdio: 'ignore',
+              },
+            );
+            await once(child, 'spawn',);
+            await removeFreshCopy({ destRoot, },);
+            await Promise.race([
+              once(child, 'exit',),
+              new Promise(function deadline(resolve) {
+                setTimeout(resolve, 500,);
+              },),
+            ]);
+            const stopped = (child.exitCode !== null)
+              || (child.signalCode !== null);
+            if (!stopped) {
+              child.kill('SIGKILL',);
+              await once(child, 'exit',);
+            }
+            expect(stopped,).toBe(true,);
           },
         },),
         it({

@@ -1347,6 +1347,80 @@ async function createFreshCopy({
 }
 
 /**
+ Stop every process whose working directory is inside a fresh copy.
+
+ A timed-out watch task can leave a child process in its own process group
+ writing into the copy after the arm's process group ended; stopping it keeps
+ the snapshot and the copy's removal from racing its writes.
+
+ @param root - fresh copy root
+
+ @returns nothing
+ */
+async function stopProcessesUnder({ root, }: {
+  readonly root: string;
+},): Promise<void> {
+  if (process.platform !== 'linux') {
+    return;
+  }
+  /**
+   Entries of the process filesystem, when it exists.
+   */
+  let entries: string[] = [];
+  try {
+    entries = await readdir('/proc',);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return;
+    }
+    throw error;
+  }
+  for (const entry of entries) {
+    if (!/^\d+$/u.test(entry,)) {
+      continue;
+    }
+    /**
+     Process number named by the entry.
+     */
+    const pid = Number(entry,);
+    if (pid === process.pid) {
+      continue;
+    }
+    /**
+     Working directory of the process, when it can be read.
+     */
+    let cwd = '';
+    try {
+      cwd = await readlink(`/proc/${entry}/cwd`,);
+    }
+    catch (error) {
+      if (![
+        'ENOENT',
+        'ESRCH',
+        'EACCES',
+      ].includes((error as NodeJS.ErrnoException).code ?? '',)) {
+        throw error;
+      }
+      continue;
+    }
+    if ((cwd === root) || cwd.startsWith(`${root}${sep}`,)) {
+      try {
+        process.kill(
+          pid,
+          'SIGKILL',
+        );
+      }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+          throw error;
+        }
+      }
+    }
+  }
+}
+
+/**
  Remove a fresh copy created for one arm.
 
  @param destRoot - fresh copy root
@@ -1356,6 +1430,7 @@ async function createFreshCopy({
 async function removeFreshCopy({ destRoot, }: {
   readonly destRoot: string;
 },): Promise<void> {
+  await stopProcessesUnder({ root: destRoot, },);
   await rm(
     destRoot,
     {
@@ -2234,6 +2309,12 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       logPath: pantsLog,
       timeoutSeconds,
     },);
+    if (taskRunRun.timedOut) {
+      await stopProcessesUnder({ root: taskRunCopy.root, },);
+    }
+    if (pantsRun.timedOut) {
+      await stopProcessesUnder({ root: pantsCopy.root, },);
+    }
     /**
      taskRunSnapshot value computed for this task.
      */

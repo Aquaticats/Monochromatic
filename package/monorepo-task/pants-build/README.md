@@ -55,6 +55,8 @@ so no daemon outlives the comparison and each task starts with an empty local st
 override flags are described by `pants-build compare --help`.
 Watch tasks end at the comparison deadline (15 seconds by default) and both
 statuses are reported.
+Any process a timed-out arm left working inside its fresh copy is stopped before
+the copies are snapshotted or removed.
 The command exits 1 when any compared task has a different exit status or
 timeout state,
 or any real file difference;
