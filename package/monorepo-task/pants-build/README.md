@@ -319,8 +319,8 @@ On the sized comparison container,
 `package/logger/core.fuzz:fuzz` timed out after 90 seconds at the same two
 scheduled-orchestration property checks in both arms,
 and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
-300 second comparison deadline in both arms while the first property file
-was still running;
+300 second comparison deadline in both arms after the first property file
+ran for 270 seconds and the second property file had started;
 their exit status and files agreed.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
