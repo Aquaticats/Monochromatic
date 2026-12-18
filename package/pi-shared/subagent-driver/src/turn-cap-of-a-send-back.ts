@@ -32,6 +32,12 @@ import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
+ The code the operating system gives a path whose parent is a plain file, as a summary beneath another command's record in the
+ runs folder is.
+ */
+const PARENT_IS_NOT_A_FOLDER_CODE = 'ENOTDIR';
+
+/**
  The end reason of a run that finished its work, which is the only kind whose length sizes the cap.
  */
 const FINISHED_END_REASON = 'idle';
@@ -241,8 +247,9 @@ export async function finishedTurnsInTheWindow({
       };
     }
     catch (error) {
-      // A folder with no summary is a run still going or a record not finished, which is no sample this cap reads.
-      if (errorCodeOf(error,) === MISSING_PATH_CODE) {
+      // A folder with no summary is a run still going or a record not finished, and a plain file beside the run folders is
+      // another command's record: neither is a sample this cap reads.
+      if ((errorCodeOf(error,) === MISSING_PATH_CODE) || (errorCodeOf(error,) === PARENT_IS_NOT_A_FOLDER_CODE)) {
         return {
           folder: entry,
           text: '',
