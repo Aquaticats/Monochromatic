@@ -6,6 +6,10 @@
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 
 export default {
+  "prototype:heading": {
+    description: "Assemble only the preview screens with a separate application ID",
+    run: "./gradlew :app:assembleDebug -PdebugApplicationIdSuffix=.headingstudy --no-daemon --console=plain",
+  },
   "build:native": {
   description: "Cross-compile the native engine .so for both 64-bit ABIs (arm64-v8a for real devices, x86_64 for emulators; 16KB-aligned via the NDK 29 linker default, API 26 floor) into app/src/main/jniLibs. Derives and exports ANDROID_NDK_HOME from the mise-provisioned $ANDROID_HOME/ndk (run prepare:android once).",
   dir: "rust",
