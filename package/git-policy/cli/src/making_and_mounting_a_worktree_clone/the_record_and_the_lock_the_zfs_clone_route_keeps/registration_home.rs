@@ -75,6 +75,16 @@ pub const CLONE_DESTRUCTION_PLANS_FOLDER: &str = "clone-destruction-plans";
 /// which is the same width the slot store's staging names hold.
 const STAGING_RANDOM_BYTES: usize = 16;
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// Whether a byte is an ASCII digit or a lowercase hexadecimal letter.
+fn is_lowercase_hex_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+}
+
 /// The wrapper's own folder inside a Git common directory.
 pub fn wrapper_folder(common_dir: &Path) -> PathBuf {
     return common_dir.join(DATA_FOLDER.current);
@@ -106,15 +116,20 @@ pub fn plans_folder(common_dir: &Path) -> PathBuf {
 /// the component is not UTF-8,
 /// or `slot_name_refusal` refuses it.
 pub fn slot_of(destination: &Path) -> Result<String, String> {
-    let name: OsString = destination
-        .file_name()
-        .ok_or_else(|| {
-            return String::from(
-                "the destination names no folder, so no slot name can key its record",
-            );
-        })?
-        .to_os_string();
-    let slot: String = name.into_string().map_err(|_| return String::from("the destination's last path component is not UTF-8, and the record's key is a name a person types"))?;
+    let Some(file_name) = destination.file_name() else {
+        return Err(String::from(
+            "the destination names no folder, so no slot name can key its record",
+        ));
+    };
+    let name: OsString = file_name.to_os_string();
+    let slot: String = match name.into_string() {
+        Ok(slot) => slot,
+        Err(_error) => {
+            return Err(String::from(
+                "the destination's last path component is not UTF-8, and the record's key is a name a person types",
+            ));
+        }
+    };
     if let Some(reason) =
         crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal(
             &slot,
@@ -268,11 +283,12 @@ pub fn is_claim_staging_name(name: &str) -> bool {
     if parts.len() != 3 {
         return false;
     }
-    return parts.iter().all(|part| {
-        return !part.is_empty()
-            && part.len() <= 20
-            && part.bytes().all(|byte| return byte.is_ascii_digit());
-    });
+    for part in &parts {
+        if part.is_empty() || part.len() > 20 || !part.bytes().all(is_decimal_byte) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// Whether one name is a record's `.partial` staging name.
@@ -289,9 +305,7 @@ fn is_record_staging_name(name: &str) -> bool {
     if record.is_empty() || random.len() != STAGING_RANDOM_BYTES * 2 {
         return false;
     }
-    return random
-        .bytes()
-        .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    return random.bytes().all(is_lowercase_hex_byte);
 }
 
 /// The staging name one record write fills before it takes the record's name.
@@ -299,10 +313,10 @@ pub fn record_staging_name(
     record_name: &str,
     random: &[u8; STAGING_RANDOM_BYTES],
 ) -> String {
-    let random_text: String = random
-        .iter()
-        .map(|byte| return format!("{byte:02x}"))
-        .collect();
+    let mut random_text: String = String::new();
+    for byte in random {
+        random_text.push_str(format!("{byte:02x}").as_str());
+    }
     return format!(".{record_name}.{random_text}{STAGING_SUFFIX}");
 }
 
@@ -314,10 +328,7 @@ pub fn claim_generation_of(
 ) -> Option<u64> {
     let prefix: String = format!("{slot}{CLAIM_PREFIX_SEPARATOR}{CLAIM_WORD}.");
     let number: &str = name.strip_prefix(prefix.as_str())?;
-    if number.is_empty()
-        || number.len() > 20
-        || !number.bytes().all(|byte| return byte.is_ascii_digit())
-    {
+    if number.is_empty() || number.len() > 20 || !number.bytes().all(is_decimal_byte) {
         return None;
     }
     let generation: u64 = number.parse().ok()?;

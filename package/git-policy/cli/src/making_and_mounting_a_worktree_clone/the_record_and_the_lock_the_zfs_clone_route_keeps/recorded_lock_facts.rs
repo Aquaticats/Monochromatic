@@ -145,12 +145,14 @@ pub fn read_the_recorded_facts(
         Reading::Refused(cause) => return Err(RecordedFactsRefusal::Refused(cause)),
         Reading::Bytes(found) => found,
     };
-    let metadata: std::fs::Metadata =
-        std::fs::symlink_metadata(path.as_path()).map_err(|error| {
-            return RecordedFactsRefusal::Refused(ARefusedReading::Unreadable {
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path.as_path()) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(RecordedFactsRefusal::Refused(ARefusedReading::Unreadable {
                 reason: error.to_string(),
-            });
-        })?;
+            }));
+        }
+    };
     let reader: u32 = effective_user();
     if metadata.uid() != reader {
         return Err(RecordedFactsRefusal::AnotherAccount {
@@ -164,20 +166,26 @@ pub fn read_the_recorded_facts(
             mode,
         });
     }
-    let text: &str = std::str::from_utf8(bytes.as_slice()).map_err(|_utf8| {
-        return RecordedFactsRefusal::NotThisGrammar {
-            line: 1,
-            found: String::from("bytes that are not UTF-8"),
-        };
-    })?;
+    let text: &str = match std::str::from_utf8(bytes.as_slice()) {
+        Ok(text) => text,
+        Err(_utf8) => {
+            return Err(RecordedFactsRefusal::NotThisGrammar {
+                line: 1,
+                found: String::from("bytes that are not UTF-8"),
+            });
+        }
+    };
     let fields: Fields = fields_of(text)?;
     let nonce_text: &String = required(fields.nonce.as_ref(), NONCE_KEY)?;
-    let nonce: RequestNonce = RequestNonce::parse(nonce_text.as_str()).map_err(|_refusal| {
-        return RecordedFactsRefusal::Malformed {
-            key: NONCE_KEY,
-            found: nonce_text.clone(),
-        };
-    })?;
+    let nonce: RequestNonce = match RequestNonce::parse(nonce_text.as_str()) {
+        Ok(nonce) => nonce,
+        Err(_refusal) => {
+            return Err(RecordedFactsRefusal::Malformed {
+                key: NONCE_KEY,
+                found: nonce_text.clone(),
+            });
+        }
+    };
     let slot_path: PathBuf =
         path_field(fields.slot.as_ref(), SLOT_KEY)?.ok_or(RecordedFactsRefusal::MissingField {
             key: SLOT_KEY,
@@ -187,12 +195,15 @@ pub fn read_the_recorded_facts(
         dataset: clone_text.clone(),
         guid: match fields.clone_guid.as_ref() {
             None => None,
-            Some(guid) => Some(DatasetGuid::parse(guid.as_str()).map_err(|_refusal| {
-                return RecordedFactsRefusal::Malformed {
-                    key: CLONE_GUID_KEY,
-                    found: guid.clone(),
-                };
-            })?),
+            Some(guid) => Some(match DatasetGuid::parse(guid.as_str()) {
+                Ok(guid) => guid,
+                Err(_refusal) => {
+                    return Err(RecordedFactsRefusal::Malformed {
+                        key: CLONE_GUID_KEY,
+                        found: guid.clone(),
+                    });
+                }
+            }),
         },
     };
     return Ok(RecordedLockFacts {

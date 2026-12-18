@@ -193,11 +193,11 @@ pub fn prove_the_recorded_clone_is_gone(
     clone: &RecordedClone,
     live: &TheLiveCloneAnswer,
 ) -> Result<CloneDestructionProof, DestructionRefusal> {
-    let guid: DatasetGuid = clone.guid.ok_or_else(|| {
-        return DestructionRefusal::NoGuidToProveGone {
+    let Some(guid) = clone.guid else {
+        return Err(DestructionRefusal::NoGuidToProveGone {
             dataset: clone.dataset.clone(),
-        };
-    })?;
+        });
+    };
     return match live {
         TheLiveCloneAnswer::Absent => Ok(CloneDestructionProof {
             slot: String::from(slot),

@@ -32,6 +32,24 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     DatasetGuid,
     RequestNonce,
 };
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// A field value refusal naming the line, key and reason.
+fn value_refusal(
+    line: usize,
+    key: &str,
+    reason: String,
+) -> RecordRefusal {
+    return RecordRefusal::Value {
+        line,
+        key: String::from(key),
+        reason,
+    };
+}
+
 /// What:
 ///  One line's key and value recorded into the fields,
 ///  or the value the field cannot hold.
@@ -52,46 +70,61 @@ impl Fields {
         value: &str,
         line: usize,
     ) -> Result<(), RecordRefusal> {
-        let refusal = |reason: String| {
-            return RecordRefusal::Value {
-                line,
-                key: String::from(key),
-                reason,
-            };
-        };
         return match key {
             "claim" => {
-                self.claim = Some(decimal(value, 20).ok_or_else(|| {
-                    return refusal(String::from(
-                        "a claim generation is decimal digits with no sign",
+                let Some(claim) = decimal(value, 20) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        String::from("a claim generation is decimal digits with no sign"),
                     ));
-                })?);
+                };
+                self.claim = Some(claim);
                 Ok(())
             }
             "nonce" => {
-                self.nonce = Some(
-                    RequestNonce::parse(value).map_err(|error| return refusal(error.message()))?,
-                );
+                let nonce: RequestNonce = match RequestNonce::parse(value) {
+                    Ok(nonce) => nonce,
+                    Err(error) => {
+                        return Err(value_refusal(line, key, error.message()));
+                    }
+                };
+                self.nonce = Some(nonce);
                 Ok(())
             }
             "request" => {
-                self.request = Some(Request::decode(value).ok_or_else(|| {
-                    return refusal(String::from(
-                        "a request is a form word, a space and a hexadecimal argument or `-`",
+                let Some(request) = Request::decode(value) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        String::from(
+                            "a request is a form word, a space and a hexadecimal argument or `-`",
+                        ),
                     ));
-                })?);
+                };
+                self.request = Some(request);
                 Ok(())
             }
             "phase" => {
-                self.phase = Some(Phase::parse(value).ok_or_else(|| {
-                    return refusal(format!("`{value}` is not one of the eight phases"));
-                })?);
+                let Some(phase) = Phase::parse(value) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        format!("`{value}` is not one of the eight phases"),
+                    ));
+                };
+                self.phase = Some(phase);
                 Ok(())
             }
             "settleReason" => {
-                self.settle_reason = Some(SettleReason::parse(value).ok_or_else(|| {
-                    return refusal(format!("`{value}` is not one of the seven settle reasons"));
-                })?);
+                let Some(reason) = SettleReason::parse(value) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        format!("`{value}` is not one of the seven settle reasons"),
+                    ));
+                };
+                self.settle_reason = Some(reason);
                 Ok(())
             }
             "checkoutDataset" | "pool" | "originSnapshot" | "originDataset" | "cloneDataset" => {
@@ -100,9 +133,11 @@ impl Fields {
                     || value.contains('=')
                     || value.contains('\n')
                 {
-                    return Err(refusal(String::from(
-                        "a ZFS name is one to 255 bytes with no newline and no `=`",
-                    )));
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        String::from("a ZFS name is one to 255 bytes with no newline and no `=`"),
+                    ));
                 }
                 match key {
                     "checkoutDataset" => self.checkout_dataset = Some(String::from(value)),
@@ -118,8 +153,12 @@ impl Fields {
             | "originSnapshotGuid"
             | "originDatasetGuid"
             | "cloneGuid" => {
-                let guid: DatasetGuid =
-                    DatasetGuid::parse(value).map_err(|error| return refusal(error.message()))?;
+                let guid: DatasetGuid = match DatasetGuid::parse(value) {
+                    Ok(guid) => guid,
+                    Err(error) => {
+                        return Err(value_refusal(line, key, error.message()));
+                    }
+                };
                 match key {
                     "checkoutDatasetGuid" => self.checkout_dataset_guid = Some(guid),
                     "poolGuid" => self.pool_guid = Some(guid),
@@ -130,9 +169,13 @@ impl Fields {
                 Ok(())
             }
             "originSnapshotCreatetxg" | "cloneCreatetxg" => {
-                let txg: u64 = decimal(value, 20).ok_or_else(|| {
-                    return refusal(String::from("a createtxg is decimal digits with no sign"));
-                })?;
+                let Some(txg) = decimal(value, 20) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        String::from("a createtxg is decimal digits with no sign"),
+                    ));
+                };
                 match key {
                     "originSnapshotCreatetxg" => self.origin_snapshot_createtxg = Some(txg),
                     _ => self.clone_createtxg = Some(txg),
@@ -140,11 +183,13 @@ impl Fields {
                 Ok(())
             }
             "repository" | "slot" | "registration" | "pointer" => {
-                let bytes: Vec<u8> = hexadecimal_as_bytes(value).ok_or_else(|| {
-                    return refusal(String::from(
-                        "this field is lowercase hexadecimal, two digits a byte",
+                let Some(bytes) = hexadecimal_as_bytes(value) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        String::from("this field is lowercase hexadecimal, two digits a byte"),
                     ));
-                })?;
+                };
                 match key {
                     "repository" => self.repository = Some(bytes),
                     "slot" => self.slot = Some(bytes),
@@ -154,11 +199,13 @@ impl Fields {
                 Ok(())
             }
             "repositoryIdentity" | "slotIdentity" | "registrationIdentity" => {
-                let identity: FolderIdentity = FolderIdentity::decode(value).ok_or_else(|| {
-                    return refusal(String::from(
-                        "an identity is `inode:seconds:nanoseconds`, or `inode:-:-`",
+                let Some(identity) = FolderIdentity::decode(value) else {
+                    return Err(value_refusal(
+                        line,
+                        key,
+                        String::from("an identity is `inode:seconds:nanoseconds`, or `inode:-:-`"),
                     ));
-                })?;
+                };
                 match key {
                     "repositoryIdentity" => self.repository_identity = Some(identity),
                     "slotIdentity" => self.slot_identity = Some(identity),
@@ -180,10 +227,7 @@ fn decimal(
     text: &str,
     widest: usize,
 ) -> Option<u64> {
-    if text.is_empty()
-        || text.len() > widest
-        || !text.bytes().all(|byte| return byte.is_ascii_digit())
-    {
+    if text.is_empty() || text.len() > widest || !text.bytes().all(is_decimal_byte) {
         return None;
     }
     return text.parse().ok();

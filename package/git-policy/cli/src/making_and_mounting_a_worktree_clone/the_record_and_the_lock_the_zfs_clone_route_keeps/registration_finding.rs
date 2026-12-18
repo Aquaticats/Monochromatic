@@ -149,10 +149,12 @@ pub fn find_the_slot_registration(
     nonce: &RequestNonce,
 ) -> WhatTheWalkFound {
     let worktrees: PathBuf = common_dir.join(WORKTREES_FOLDER);
-    let other_slots: Vec<String> = the_slots_the_home_names(common_dir)
-        .into_iter()
-        .filter(|other| return other != slot)
-        .collect();
+    let mut other_slots: Vec<String> = Vec::new();
+    for other in the_slots_the_home_names(common_dir) {
+        if other != slot {
+            other_slots.push(other);
+        }
+    }
     let names: Vec<String> = candidate_names(slot);
     let mut names_seen: Vec<String> = Vec::new();
     let mut attributing: Vec<(String, EntryDecision)> = Vec::new();
@@ -169,10 +171,10 @@ pub fn find_the_slot_registration(
         }
     }
     if attributing.len() > 1 {
-        let found: Vec<String> = attributing
-            .into_iter()
-            .map(|(name, _decision)| return name)
-            .collect();
+        let mut found: Vec<String> = Vec::with_capacity(attributing.len());
+        for (name, _decision) in attributing {
+            found.push(name);
+        }
         return WhatTheWalkFound {
             registration: TheRegistration::Two {
                 names: found,

@@ -31,6 +31,21 @@ use super::binding_words::{
 /// Why the fields are not yet a record.
 use super::record_refusal::RecordRefusal;
 
+/// One required field's value, or the refusal naming its key and phase.
+fn require<T>(
+    value: Option<T>,
+    key: &'static str,
+    phase: Phase,
+) -> Result<T, RecordRefusal> {
+    let Some(value) = value else {
+        return Err(RecordRefusal::Missing {
+            key: String::from(key),
+            phase: String::from(phase.word()),
+        });
+    };
+    return Ok(value);
+}
+
 /// What:
 ///  The record these fields describe,
 ///  or the first field its phase still lacks.
@@ -46,12 +61,12 @@ impl Fields {
     /// The record these fields describe,
     /// or the first field its phase still lacks.
     pub(super) fn into_record(self) -> Result<BindingRecord, RecordRefusal> {
-        let phase: Phase = self.phase.ok_or_else(|| {
-            return RecordRefusal::Missing {
+        let Some(phase) = self.phase else {
+            return Err(RecordRefusal::Missing {
                 key: String::from("phase"),
                 phase: String::from("-"),
-            };
-        })?;
+            });
+        };
         for key in required_keys_for(phase) {
             if !self.holds(key) {
                 return Err(RecordRefusal::Missing {
@@ -88,87 +103,31 @@ impl Fields {
             (_, None) => {}
         }
         return Ok(BindingRecord {
-            claim: self.claim.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("claim"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            nonce: self.nonce.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("nonce"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            request: self.request.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("request"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
+            claim: require(self.claim, "claim", phase)?,
+            nonce: require(self.nonce, "nonce", phase)?,
+            request: require(self.request, "request", phase)?,
             phase,
             settle_reason: self.settle_reason,
-            checkout_dataset: self.checkout_dataset.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("checkoutDataset"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            checkout_dataset_guid: self.checkout_dataset_guid.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("checkoutDatasetGuid"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            repository: self.repository.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("repository"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            repository_identity: self.repository_identity.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("repositoryIdentity"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            slot: self.slot.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("slot"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
+            checkout_dataset: require(self.checkout_dataset, "checkoutDataset", phase)?,
+            checkout_dataset_guid: require(
+                self.checkout_dataset_guid,
+                "checkoutDatasetGuid",
+                phase,
+            )?,
+            repository: require(self.repository, "repository", phase)?,
+            repository_identity: require(self.repository_identity, "repositoryIdentity", phase)?,
+            slot: require(self.slot, "slot", phase)?,
             slot_identity: self.slot_identity,
             registration: self.registration,
             registration_identity: self.registration_identity,
-            pool: self.pool.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("pool"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            pool_guid: self.pool_guid.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("poolGuid"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
-            origin_snapshot: self.origin_snapshot.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("originSnapshot"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
+            pool: require(self.pool, "pool", phase)?,
+            pool_guid: require(self.pool_guid, "poolGuid", phase)?,
+            origin_snapshot: require(self.origin_snapshot, "originSnapshot", phase)?,
             origin_snapshot_guid: self.origin_snapshot_guid,
             origin_snapshot_createtxg: self.origin_snapshot_createtxg,
             origin_dataset: self.origin_dataset,
             origin_dataset_guid: self.origin_dataset_guid,
-            clone_dataset: self.clone_dataset.ok_or_else(|| {
-                return RecordRefusal::Missing {
-                    key: String::from("cloneDataset"),
-                    phase: String::from(phase.word()),
-                };
-            })?,
+            clone_dataset: require(self.clone_dataset, "cloneDataset", phase)?,
             clone_guid: self.clone_guid,
             clone_createtxg: self.clone_createtxg,
             pointer: self.pointer,

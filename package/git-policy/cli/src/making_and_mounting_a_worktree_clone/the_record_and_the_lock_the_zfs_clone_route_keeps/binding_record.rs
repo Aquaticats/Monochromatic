@@ -113,9 +113,10 @@ impl BindingRecord {
     /// which is the record's own key.
     pub fn slot_name(&self) -> Option<String> {
         let path: PathBuf = super::binding_encoding::path_from_bytes(&self.slot)?;
-        return path
-            .file_name()
-            .map(|name| return name.to_string_lossy().into_owned());
+        let Some(name) = path.file_name() else {
+            return None;
+        };
+        return Some(name.to_string_lossy().into_owned());
     }
 
     /// The slot's whole path.
@@ -162,9 +163,10 @@ impl BindingRecord {
             "nonce" => Some(String::from(self.nonce.as_str())),
             "request" => Some(self.request.encode()),
             "phase" => Some(String::from(self.phase.word())),
-            "settleReason" => self
-                .settle_reason
-                .map(|reason| return String::from(reason.word())),
+            "settleReason" => match self.settle_reason {
+                Some(reason) => Some(String::from(reason.word())),
+                None => None,
+            },
             "checkoutDataset" => Some(self.checkout_dataset.clone()),
             "checkoutDatasetGuid" => Some(self.checkout_dataset_guid.file_name()),
             "repository" => Some(super::binding_encoding::bytes_as_hexadecimal(
@@ -182,14 +184,18 @@ impl BindingRecord {
             "poolGuid" => Some(self.pool_guid.file_name()),
             "originSnapshot" => Some(self.origin_snapshot.clone()),
             "originSnapshotGuid" => self.origin_snapshot_guid.map(DatasetGuid::file_name),
-            "originSnapshotCreatetxg" => self
-                .origin_snapshot_createtxg
-                .map(|txg| return txg.to_string()),
+            "originSnapshotCreatetxg" => match self.origin_snapshot_createtxg {
+                Some(txg) => Some(txg.to_string()),
+                None => None,
+            },
             "originDataset" => self.origin_dataset.clone(),
             "originDatasetGuid" => self.origin_dataset_guid.map(DatasetGuid::file_name),
             "cloneDataset" => Some(self.clone_dataset.clone()),
             "cloneGuid" => self.clone_guid.map(DatasetGuid::file_name),
-            "cloneCreatetxg" => self.clone_createtxg.map(|txg| return txg.to_string()),
+            "cloneCreatetxg" => match self.clone_createtxg {
+                Some(txg) => Some(txg.to_string()),
+                None => None,
+            },
             "pointer" => self
                 .pointer
                 .as_deref()

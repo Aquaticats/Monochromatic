@@ -187,6 +187,11 @@ impl FolderIdentity {
     }
 }
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
 /// One field of an identity,
 /// refused when it is empty,
 /// holds a non-digit,
@@ -195,10 +200,7 @@ fn decimal_part(
     text: &str,
     widest: usize,
 ) -> Option<u64> {
-    if text.is_empty()
-        || text.len() > widest
-        || !text.bytes().all(|byte| return byte.is_ascii_digit())
-    {
+    if text.is_empty() || text.len() > widest || !text.bytes().all(is_decimal_byte) {
         return None;
     }
     return text.parse().ok();

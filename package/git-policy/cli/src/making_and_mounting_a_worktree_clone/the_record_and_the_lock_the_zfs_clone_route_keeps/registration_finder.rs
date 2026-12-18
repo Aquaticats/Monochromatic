@@ -204,12 +204,17 @@ pub fn owned_by_another_slot(
     slot: &str,
     other_slots: &[String],
 ) -> bool {
-    return other_slots.iter().any(|other| {
-        return other != slot
-            && candidate_names(other)
-                .iter()
-                .any(|candidate| return candidate == name);
-    });
+    for other in other_slots {
+        if other == slot {
+            continue;
+        }
+        for candidate in candidate_names(other) {
+            if candidate == name {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.
