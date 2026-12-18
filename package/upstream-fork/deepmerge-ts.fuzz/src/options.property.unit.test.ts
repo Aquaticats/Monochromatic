@@ -269,9 +269,12 @@ await describe({
           'implicitMap',
           'implicitSet',
         ],);
-        for (const fast of [false, true,]) {
-          // The two arms share implicitTally, so they run one after the other.
-          // oxlint-disable-next-line eslint/no-await-in-loop -- see the comment above.
+        /**
+         Assert one FastUnsafe implicit-default arm against the options model.
+
+         @param fast - Whether the plan is for `deepmergeFastUnsafeCustom`.
+         */
+        const checkArm = async (fast: boolean,): Promise<void> => {
           await assert(
             property(
               implicitCollectionCases({ fast, },),
@@ -292,7 +295,9 @@ await describe({
             ),
             RUN.params,
           );
-        }
+        };
+        await checkArm(false,);
+        await checkArm(true,);
         expect(implicitTally.shortfalls(MINIMUM_REACH,),).toEqual([],);
       },
     },),
