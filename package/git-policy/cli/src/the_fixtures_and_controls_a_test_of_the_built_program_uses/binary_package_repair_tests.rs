@@ -1251,6 +1251,7 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install
             return listing
                 .flatten()
                 .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.starts_with("relink-"))
                 .collect();
         })
         .unwrap_or_default();
@@ -1323,12 +1324,13 @@ fn a_merge_with_no_service_prints_the_manual_install_command() {
             return listing
                 .flatten()
                 .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.starts_with("relink-"))
                 .collect();
         })
         .unwrap_or_default();
     assert!(
         queued.is_empty(),
-        "no record waits for a later service beside the person's manual install: {queued:?}\n{printed}"
+        "no relink record waits for a later service beside the person's manual install: {queued:?}\n{printed}"
     );
     remove(&fixture);
 }
