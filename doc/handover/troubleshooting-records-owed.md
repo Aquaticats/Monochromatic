@@ -377,6 +377,11 @@ window.
   issue #7027.
   Page:
   `doc/troubleshooting/caniuse-lite-packed-agents-format.md`.
+- Chrome's `SingletonSocket` path exceeding the Unix socket path limit inside a run's temporary folder.
+  Source:
+  issue #6696.
+  Page:
+  `doc/troubleshooting/chrome-singleton-socket-path-exceeds-the-unix-socket-path-limit-in-a-runs-temporary-folder.md`.
 
 ## Partly covered
 
@@ -393,6 +398,19 @@ window.
   its own page on the 107-byte Unix socket path limit,
   Chrome's singleton socket,
   and why the driver's short temporary path is the fix.
+- Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
+  behind the scope-start mark.
+  Source:
+  issue #6875,
+  `doc/handover/questions-for-the-owner.md:2781`.
+  Parts present:
+  `doc/troubleshooting/a-detached-container-ends-when-the-scope-that-started-it-hits-runtimemaxsec.md`
+  covers a detached container ending when its scope's `RuntimeMaxSec` fires.
+  Missing:
+  Ubuntu 26.04's user manager refusal of `RuntimeMaxSec=`,
+  what a person sees
+  there,
+  and the dash red-run capture.
 - The rented gate running on a kernel that cannot answer six of its controls.
   Source:
   issue #6855.
@@ -409,19 +427,6 @@ window.
   `NS_GET_ID` returning `ENOTTY`,
   and the outcome of all
   six controls on the chosen image.
-- Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
-  behind the scope-start mark.
-  Source:
-  issue #6875,
-  `doc/handover/questions-for-the-owner.md:2781`.
-  Parts present:
-  `doc/troubleshooting/a-detached-container-ends-when-the-scope-that-started-it-hits-runtimemaxsec.md`
-  covers a detached container ending when its scope's `RuntimeMaxSec` fires.
-  Missing:
-  Ubuntu 26.04's user manager refusal of `RuntimeMaxSec=`,
-  what a person sees
-  there,
-  and the dash red-run capture.
 - Steam's pressure-vessel container keeping a private copy of every worktree
   mount,
   so removals stand while Steam runs.
@@ -436,6 +441,19 @@ window.
   the wrapper naming the Steam holder before unmounting,
   the automatic retry,
   and the propagation check.
+- Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
+  behind the scope-start mark.
+  Source:
+  issue #6875,
+  `doc/handover/questions-for-the-owner.md:2781`.
+  Parts present:
+  `doc/troubleshooting/a-detached-container-ends-when-the-scope-that-started-it-hits-runtimemaxsec.md`
+  covers a detached container ending when its scope's `RuntimeMaxSec` fires.
+  Missing:
+  Ubuntu 26.04's user manager refusal of `RuntimeMaxSec=`,
+  what a person sees
+  there,
+  and the dash red-run capture.
 - The real-ZFS guest recipe failing to prepare on Beam's current image,
   which has no kernel headers or BTF for its kernel.
   Source:
@@ -465,7 +483,7 @@ window.
   covered by `podman-build-from-a-bare-image-id.md`.
 - #6696 closed:
   Chrome socket path longer than the Unix socket limit;
-  partly covered by the AppArmor tuning and browserslist records.
+  covered by `chrome-singleton-socket-path-exceeds-the-unix-socket-path-limit-in-a-runs-temporary-folder.md`.
 - #6739 closed:
   `dylint-link` build failure;
   covered by `dylint-link-fails-linking-build-scripts-when-cargo-is-not-a-rustup-proxy.md`.
@@ -490,12 +508,12 @@ window.
   and its reproduction folder.
 - #6855 closed:
   rented gate kernel lacks six controls;
-  partly covered by the
-  procfs,
-  statmount and gate records.
+  covered by `a-rented-gates-kernel-cannot-answer-six-of-its-controls.md`.
 - #6875 closed:
-  Ubuntu 26.04 user manager refuses `RuntimeMaxSec=`;
-  partly covered by the detached-container record;
+  Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
+  behind the scope-start mark;
+  covered by
+  `ubuntu-26-04-runtimemaxsec-refusal-and-dash-scope-start-mark-red-runs.md`;
   `doc/handover/questions-for-the-owner.md:2781` says "The Ubuntu runs for
   issue 6875 exposed a misleading warning",
   and the issue stays as it is.
@@ -540,7 +558,7 @@ window.
   covered by `node-permission-audit-drops-commonjs-self-reference.md`.
 - #6992 closed:
   Steam's container keeps private copies of worktree mounts;
-  partly covered by the AppArmor tuning record;
+  covered by `steam-pressure-vessel-keeps-copies-of-zfs-worktree-mounts.md`;
   the owner's answer of
   2026-12-16 stands:
   "Protection:
@@ -548,7 +566,11 @@ window.
   blocked too",
   and the launcher closes nothing to a run until both side
   effects named beside issue 6992 are gone
-  (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md:13`).
+  (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md:13`);
+  both side effects are gone on `main` and the driver encloses runs again
+  (`package/pi-shared/subagent-driver/README.md:2260-2280`);
+  for a mount-only holder the owner chose "Remove now,
+  free space later (Recommended)" (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:61-81`).
 - #6997 closed:
   `dylint-link` found no `RUSTUP_TOOLCHAIN`;
   covered by `dylint-library-build-needs-a-rustup-proxy-cargo.md`.
