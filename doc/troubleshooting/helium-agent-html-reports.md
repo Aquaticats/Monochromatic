@@ -109,6 +109,12 @@ printf 'disposable check\n' | aa-exec --profile helium -- /usr/bin/tee --append 
   There was no new denial for that page.
   The owner has not supplied a separate confirmation of the reload.
 
+### Browser check decision (2026-12-18T18:45:07-05:00)
+
+The owner declined a proposed extra launch for every local handoff and chose "Keep the current rule."
+Codex left the `AGENTS.md` browser rule unchanged.
+The two machine-local read grants remain in effect.
+
 ## What does not work
 
 The launch command returned successfully even on the failing attempt.
