@@ -422,20 +422,6 @@ window.
   what a person sees
   there,
   and the dash red-run capture.
-- Steam's pressure-vessel container keeping a private copy of every worktree
-  mount,
-  so removals stand while Steam runs.
-  Source:
-  issue #6992,
-  `doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md:21`.
-  Parts present:
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md:6444`
-  records the AppArmor widening and one successful removal while Steam held
-  copies.
-  Missing:
-  the wrapper naming the Steam holder before unmounting,
-  the automatic retry,
-  and the propagation check.
 - The real-ZFS guest recipe failing to prepare on Beam's current image,
   which has no kernel headers or BTF for its kernel.
   Source:
@@ -540,7 +526,7 @@ window.
   covered by `node-permission-audit-drops-commonjs-self-reference.md`.
 - #6992 closed:
   Steam's container keeps private copies of worktree mounts;
-  partly covered by the AppArmor tuning record;
+  covered by `steam-pressure-vessel-keeps-copies-of-zfs-worktree-mounts.md`;
   the owner's answer of
   2026-12-16 stands:
   "Protection:
@@ -548,7 +534,11 @@ window.
   blocked too",
   and the launcher closes nothing to a run until both side
   effects named beside issue 6992 are gone
-  (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md:13`).
+  (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md:13`);
+  both side effects are gone on `main` and the driver encloses runs again
+  (`package/pi-shared/subagent-driver/README.md:2260-2280`);
+  for a mount-only holder the owner chose "Remove now,
+  free space later (Recommended)" (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:61-81`).
 - #6997 closed:
   `dylint-link` found no `RUSTUP_TOOLCHAIN`;
   covered by `dylint-library-build-needs-a-rustup-proxy-cargo.md`.
