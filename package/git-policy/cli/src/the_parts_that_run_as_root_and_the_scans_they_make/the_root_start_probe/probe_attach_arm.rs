@@ -105,29 +105,37 @@ fn failed(
 ///
 /// Each step's line is written by `on_step` as that call returns,
 ///  so a timeout inside a call names the call in flight rather than the last one that finished.
-pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
+/// What:
+///  Attach the source and report each step through a context and named function.
+/// Why:
+///  The worker keeps its own state in one value beside the callback.
+///  It answers an error when a call failed,
+///  the read-back refused,
+///  or the mount could not be read through `fstatfs`.
+pub fn attach_snapshot_with<Context>(
     slot: &std::os::fd::OwnedFd,
     slot_path: &std::path::Path,
     source: &str,
     keep_descriptor: bool,
-    mut on_step: F,
+    context: &mut Context,
+    on_step: fn(&mut Context, super::probe_arms::ProbeStep),
 ) -> Result<AttachEvidence, AttachFailure> {
     use super::probe_arms::ProbeStep;
-    let context =
+    let filesystem =
         fsopen(ZFS_FILESYSTEM).map_err(|error| return failed(ProbeStep::AttachContext, error))?;
-    on_step(ProbeStep::AttachContext);
-    fsconfig_text(context.as_raw_fd(), SOURCE_OPTION, source)
+    on_step(context, ProbeStep::AttachContext);
+    fsconfig_text(filesystem.as_raw_fd(), SOURCE_OPTION, source)
         .map_err(|error| return failed(ProbeStep::AttachSource, error))?;
-    on_step(ProbeStep::AttachSource);
+    on_step(context, ProbeStep::AttachSource);
     for option in [READ_ONLY_OPTION, NOSUID_OPTION, NODEV_OPTION] {
-        fsconfig_flag(context.as_raw_fd(), option)
+        fsconfig_flag(filesystem.as_raw_fd(), option)
             .map_err(|error| return failed(ProbeStep::AttachOptions, error))?;
     }
-    on_step(ProbeStep::AttachOptions);
-    fsconfig_create(context.as_raw_fd(), true)
+    on_step(context, ProbeStep::AttachOptions);
+    fsconfig_create(filesystem.as_raw_fd(), true)
         .map_err(|error| return failed(ProbeStep::AttachExclusiveCreate, error))?;
-    on_step(ProbeStep::AttachExclusiveCreate);
-    let mount = fsmount(context.as_raw_fd())
+    on_step(context, ProbeStep::AttachExclusiveCreate);
+    let mount = fsmount(filesystem.as_raw_fd())
         .map_err(|error| return failed(ProbeStep::AttachMountDescriptor, error))?;
     let mount_id: u64 = match mount_id_of(mount.as_raw_fd()) {
         Ok(number) => number,
@@ -138,10 +146,10 @@ pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
             });
         }
     };
-    on_step(ProbeStep::AttachMountDescriptor);
+    on_step(context, ProbeStep::AttachMountDescriptor);
     move_mount_onto_descriptor(mount.as_raw_fd(), slot.as_raw_fd())
         .map_err(|error| return failed(ProbeStep::AttachPlace, error))?;
-    on_step(ProbeStep::AttachPlace);
+    on_step(context, ProbeStep::AttachPlace);
     // The mount descriptor holds a reference on the mount, and a reference the worker keeps would make the unmount arm answer EBUSY.
     if keep_descriptor {
         std::mem::forget(mount);
@@ -154,8 +162,67 @@ pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
             errno: failure.errno,
         };
     })?;
-    on_step(ProbeStep::VerifyMount);
+    on_step(context, ProbeStep::VerifyMount);
     return Ok(evidence);
+}
+
+/// What:
+///  The state one control's step function receives.
+/// Why:
+///  A control hands in a callable and keeps the attach path unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StepClosure { constructor(readonly onStep) {} }
+/// ```
+struct StepClosure<'a, OnStep: FnMut(super::probe_arms::ProbeStep)> {
+    /// The callable the control hands in.
+    on_step: &'a mut OnStep,
+}
+
+/// What:
+///  Calls a control's callable with one attach step.
+/// Why:
+///  The attach path hands each step through this named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (context, step) => context.onStep(step)
+/// ```
+fn call_step_closure<OnStep: FnMut(super::probe_arms::ProbeStep)>(
+    context: &mut StepClosure<'_, OnStep>,
+    step: super::probe_arms::ProbeStep,
+) {
+    (context.on_step)(step);
+}
+
+/// What:
+///  Attach the configured source read-only through the held slot descriptor.
+/// Why:
+///  A control supplies one callable that receives each step.
+///
+/// # Errors
+/// A call failed,
+///  the read-back refused,
+///  or the mount could not be read through `fstatfs`.
+pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
+    slot: &std::os::fd::OwnedFd,
+    slot_path: &std::path::Path,
+    source: &str,
+    keep_descriptor: bool,
+    mut on_step: F,
+) -> Result<AttachEvidence, AttachFailure> {
+    let mut context = StepClosure {
+        on_step: &mut on_step,
+    };
+    return attach_snapshot_with(
+        slot,
+        slot_path,
+        source,
+        keep_descriptor,
+        &mut context,
+        call_step_closure::<F>,
+    );
 }
 
 /// Controls stay out of the release executable.
