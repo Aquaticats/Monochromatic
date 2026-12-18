@@ -272,7 +272,10 @@ fn recover_a_whole_title_ending_without_losing_more_text_in_the_folder() {
     let title = "05_NorthernLightsAfterMidnight_InstrumentalMix_v12";
     let tight = "RadioTransmission".len() + "InstrumentalMix_v12".len() - 1;
     let pair = plan(folder, title, tight as i32, false);
-    assert_eq!(joined(&pair.second), "05_NorthernLights…InstrumentalMix_v12");
+    assert_eq!(
+        joined(&pair.second),
+        "05_NorthernLights…InstrumentalMix_v12"
+    );
     assert_eq!(joined(&pair.first), "Radio…Archive");
     assert_eq!(pair.first.len(), 1);
     let wider = plan(folder, title, tight as i32 + 1, false);

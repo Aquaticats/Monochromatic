@@ -103,6 +103,13 @@ fn choose<M: Metrics>(
     if clipped_b.min() < room - split && two_a.min() > split {
         clipped_a = two_a.shorten(m, em, &left, room - clipped_b.min())?;
     }
+    if two_a.min() <= split
+        && two_b.min() > room - split
+        && let Some((folder, title)) =
+            two_b.restore_ending(m, em, room, &two_a, &clipped_b, &left, &right)?
+    {
+        return Ok((folder, title, true));
+    }
     return Ok((clipped_a, clipped_b, true));
 }
 

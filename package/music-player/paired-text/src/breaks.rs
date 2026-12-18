@@ -113,6 +113,38 @@ impl<'a> Breaks<'a> {
         return Some((first.trim_end(), last.trim_start()));
     }
 
+    /// Remove the word next to a wrap on its wider line. Both ends must
+    /// still have a word. This is one candidate, independent of name length.
+    pub(super) fn compact(
+        &self,
+        wider_first: bool,
+    ) -> Option<(String, usize)> {
+        let (head, tail) = self.split()?;
+        let (start, end) = if wider_first {
+            let previous = self
+                .points
+                .iter()
+                .rev()
+                .find(|p| return p.word && p.byte < head.len())?;
+            (previous.byte, self.text.len() - tail.len())
+        } else {
+            let following = self
+                .points
+                .iter()
+                .find(|p| return p.word && p.byte > self.text.len() - tail.len())?;
+            (head.len(), following.byte)
+        };
+        let prefix = self.text[..start]
+            .trim_end()
+            .trim_end_matches(['-', '_', '‐']);
+        let suffix = self.text[end..].trim_start();
+        if prefix.is_empty() || suffix.is_empty() {
+            return None;
+        }
+        let missing = self.text[prefix.len()..self.text.len() - suffix.len()].trim();
+        return Some((format!("{prefix}…{suffix}"), graphemes(missing)));
+    }
+
     /// The prefix and suffix remain in reading order, even when the renderer
     /// paints them in another direction. A very long indivisible word may
     /// have to yield at a grapheme. Never discard an entire end by accident.
@@ -207,4 +239,12 @@ impl<'a> Breaks<'a> {
     pub(super) fn last_grapheme(&self) -> &'a str {
         return &self.text[self.points.last().map_or(0, |point| return point.byte)..];
     }
+}
+
+/// Count visible units, without favoring longer UTF-8 encodings or splitting emoji.
+pub(super) fn graphemes(text: &str) -> usize {
+    return GraphemeClusterSegmenter::new()
+        .segment_str(text)
+        .skip(1)
+        .count();
 }

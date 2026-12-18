@@ -308,6 +308,51 @@ impl Block {
         });
     }
 
+    /// A complete folder can occupy nearly half the row while only a few
+    /// letters of the title's ending remain. Try one narrower whole-word cut.
+    /// Never trade away more graphemes than the title ending recovers.
+    pub(super) fn restore_ending<M: Metrics>(
+        &self,
+        m: &mut M,
+        em: f32,
+        room: i32,
+        folder: &Self,
+        current: &Self,
+        left: &Breaks<'_>,
+        right: &Breaks<'_>,
+    ) -> Result<Option<(Self, Self)>, M::Error> {
+        let ([top, bottom], [head, tail]) = (folder.runs.as_slice(), current.runs.as_slice())
+        else {
+            return Ok(None);
+        };
+        let Some(prefix) = head.line.text.strip_suffix(MARK) else {
+            return Ok(None);
+        };
+        if tail.line.ink.width() >= head.line.ink.width() {
+            return Ok(None);
+        }
+        let Some((compact, lost)) = left.compact(top.line.ink.width() >= bottom.line.ink.width())
+        else {
+            return Ok(None);
+        };
+        let mut short = Self::single(m, Face::First, &compact)?;
+        short.tighten(m, em)?;
+        if short.min() >= folder.min() {
+            return Ok(None);
+        }
+        let longer = self.shorten(m, em, right, room - short.min())?;
+        let [start, end] = longer.runs.as_slice() else {
+            return Ok(None);
+        };
+        let Some(gain) = end.line.text.strip_suffix(tail.line.text.as_str()) else {
+            return Ok(None);
+        };
+        if start.line.text.starts_with(prefix) && crate::breaks::graphemes(gain.trim()) >= lost {
+            return Ok(Some((short, longer)));
+        }
+        return Ok(None);
+    }
+
     pub(super) fn max<M: Metrics>(
         &self,
         m: &mut M,
