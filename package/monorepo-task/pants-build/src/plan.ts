@@ -110,6 +110,69 @@ export function isWriterTask(task: TaskDefinition,): boolean {
 }
 
 /**
+ Repository-relative directory a Pants target runs in.
+
+ @param packagePath - package directory relative to repository root
+
+ @param workdir - Pants working directory from settings
+
+ @returns directory path relative to repository root
+ */
+function workdirRepoPathOf({
+  packagePath,
+  workdir,
+}: {
+  readonly packagePath: string;
+  readonly workdir: string;
+},): string {
+  if ((workdir === '') || (workdir === '.')) {
+    return packagePath;
+  }
+  if (workdir === '/') {
+    return '';
+  }
+  if (workdir.startsWith('/',)) {
+    return workdir.slice(1,);
+  }
+  if (packagePath === '') {
+    return workdir;
+  }
+  return `${packagePath}/${workdir}`;
+}
+
+/**
+ Value of `{{config_root}}` relative to a task's working directory.
+
+ @param packagePath - package directory relative to repository root
+
+ @param workdir - Pants working directory from settings
+
+ @returns path from the working directory to package directory, prefixed with `./` when a bare relative path would be read as a module name
+ */
+function runConfigRootOf({
+  packagePath,
+  workdir,
+}: {
+  readonly packagePath: string;
+  readonly workdir: string;
+},): string {
+  /**
+   Relative path from the task directory to the package directory.
+   */
+  const relative = relativeDir({
+    from: workdirRepoPathOf({
+      packagePath,
+      workdir,
+    },),
+    to: packagePath,
+  },);
+  if ((relative === '.') || relative.startsWith('..',)) {
+    return relative;
+  }
+  return `./${relative}`;
+}
+
+/**
  Decide how one task maps onto Pants.
 
  @param task - resolved task
@@ -198,7 +261,10 @@ export function planTask({
   /**
    ConfigRoot value computed for this task.
    */
-  const configRoot = task.packagePath === '' ? '.' : task.packagePath;
+  const configRoot = runConfigRootOf({
+    packagePath: task.packagePath,
+    workdir: settings.workdir,
+  },);
   /**
    Anonymous value computed for this task.
    */

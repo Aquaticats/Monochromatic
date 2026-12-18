@@ -161,6 +161,10 @@ execFileSync('git', ['log', '-1'])
 
 [tasks."git:argv"]
 run = "git status"
+
+[tasks."config-root:import"]
+shell = "node --input-type=module-typescript -e"
+run = "import { probe } from '{{config_root}}/src/probe.ts'"
 `,);
   await writeFixtureFile(root, 'package/demo/extends/mise.toml', `
 [tasks."lint:types"]
@@ -206,6 +210,11 @@ depends = ["build"]
 run = "cargo clippy"
 depends = ["//package/demo/ts:build:js:node"]
 env = { CARGO_BUILD_JOBS = "2" }
+
+[tasks."config-root:nested"]
+dir = "{{config_root}}/rust"
+shell = "node --input-type=module-typescript -e"
+run = "import { probe } from '{{config_root}}/src/probe.ts'"
 
 [tasks."test:unit"]
 run = "mise run //package/demo/ts:lint:types"
@@ -267,6 +276,17 @@ await describe({
             expect(plan?.kind,).toBe('argv',);
             expect(plan?.workdir,).toBe('/package/demo/rust/rust',);
             expect(plan?.argv,).toEqual(['cargo', 'build', '--release',],);
+          },
+        },),
+        it({
+          name: 'makes config_root a relative path from the task working directory',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const rustText = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(tsText,).toContain("import { probe } from './src/probe.ts'",);
+            expect(rustText,).toContain("import { probe } from '../src/probe.ts'",);
           },
         },),
         it({
