@@ -1,0 +1,8 @@
+{
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake_hand_over.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_remove_hand_over_queue_and_wake_hand_over",
+    "why": "It writes and queues one worktree removal's record and wakes the service that reads it, beside the queue and wake it calls."
+  }
+}

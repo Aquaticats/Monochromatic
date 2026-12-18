@@ -44,7 +44,9 @@ use super::reading_a_threads_mount_namespace_link::{
     TaskLink,
     task_link_at,
 };
+#[cfg(test)]
 use super::visit_threads_from_an_open_proc_folder::visit_threads;
+use super::visit_threads_from_an_open_proc_folder::visit_threads_with;
 use rustix::fs::{
     AtFlags,
     CWD,
@@ -256,25 +258,7 @@ impl MountNamespaceTasks {
             (RootAt::Known(_found), NamespaceRoot::Readers) => {
                 thread.is_at_the_readers_root(readers_root)
             }
-            (RootAt::Known(_found), NamespaceRoot::Unknown) => false,
-            (
-                RootAt::Unknown {
-                    ..
-                },
-                NamespaceRoot::Readers,
-            ) => false,
-            (
-                RootAt::Unknown {
-                    ..
-                },
-                NamespaceRoot::Shared(_wanted),
-            ) => false,
-            (
-                RootAt::Unknown {
-                    ..
-                },
-                NamespaceRoot::Unknown,
-            ) => false,
+            _ => false,
         };
     }
 
@@ -317,10 +301,12 @@ impl MountNamespaceTasks {
         &self,
         readers_root: Option<RootIdentity>,
     ) -> bool {
-        return self
-            .threads
-            .iter()
-            .any(|thread| return thread.is_at_the_readers_root(readers_root));
+        for thread in &self.threads {
+            if thread.is_at_the_readers_root(readers_root) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -429,6 +415,119 @@ pub(crate) struct GroupedThreads<T> {
 }
 
 /// What:
+///  Build a thread's relative path as the probe's evidence.
+/// Why:
+///  The probe keeps relative paths until it needs a table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (procRoot, proc, relative) => relative
+/// ```
+fn relative_thread_path(
+    _proc_root: &Path,
+    _proc: std::os::fd::BorrowedFd<'_>,
+    relative: &Path,
+) -> PathBuf {
+    return relative.to_path_buf();
+}
+
+/// What:
+///  Build one thread's folder and root answer as the holder scan's evidence.
+/// Why:
+///  The holder scan compares each thread's root with the reader's own root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (procRoot, proc, relative) => ({ thread: join(procRoot, relative), root: rootAt(proc, join(relative, 'root')) })
+/// ```
+fn thread_at(
+    proc_root: &Path,
+    proc: std::os::fd::BorrowedFd<'_>,
+    relative: &Path,
+) -> ThreadAt {
+    let root = match RootIdentity::of_at(proc, &relative.join(ROOT_LINK)) {
+        Some(identity) => RootAt::Known(identity),
+        None => RootAt::Unknown {
+            reason: String::from("its root could not be read"),
+        },
+    };
+    return ThreadAt {
+        thread: proc_root.join(relative),
+        root,
+    };
+}
+
+/// What:
+///  The accumulator one listing pass fills with grouped threads.
+/// Why:
+///  The visit function receives the maps it writes and the descriptor for each thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GroupingContext<T> = { procRoot; describe; namespaces; unreadable };
+/// ```
+struct GroupingContext<'a, T> {
+    /// The `/proc` root every unreadable link is named under.
+    proc_root: &'a Path,
+    /// Builds one thread's evidence.
+    describe: fn(&Path, std::os::fd::BorrowedFd<'_>, &Path) -> T,
+    /// Threads accumulated per namespace.
+    namespaces: &'a mut std::collections::BTreeMap<String, Vec<(u32, T)>>,
+    /// Links this reader could not read.
+    unreadable: &'a mut Vec<UnreadableLink>,
+}
+
+/// What:
+///  Group one visited thread by the namespace its link names.
+/// Why:
+///  One listing pass keeps one table per namespace and every unreadable link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function visitOneThread(context, proc, relative, tid) { ... }
+/// ```
+fn visit_one_thread<T>(
+    context: &mut GroupingContext<'_, T>,
+    proc: std::os::fd::BorrowedFd<'_>,
+    relative: &Path,
+    tid: u32,
+) {
+    match task_link_at(proc, relative) {
+        TaskLink::Namespace(namespace) => {
+            let described = (context.describe)(context.proc_root, proc, relative);
+            context
+                .namespaces
+                .entry(namespace)
+                .or_default()
+                .push((tid, described));
+        }
+        TaskLink::Ended => return,
+        TaskLink::Unreadable {
+            reason,
+        } => context.unreadable.push(UnreadableLink {
+            thread: context.proc_root.join(relative),
+            reason,
+        }),
+    }
+}
+
+/// What:
+///  Orders two threads by their numeric thread id.
+/// Why:
+///  The listing keeps each namespace's threads in increasing id order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (left, right) => left[0] - right[0]
+/// ```
+fn by_thread_id<T>(
+    left: &(u32, T),
+    right: &(u32, T),
+) -> std::cmp::Ordering {
+    return left.0.cmp(&right.0);
+}
+
+/// What:
 ///  Collect all namespace links and retain each caller's evidence for a thread.
 /// Why:
 ///  The probe and holder scan must visit the same threads and report the same unreadable links.
@@ -436,46 +535,40 @@ pub(crate) struct GroupedThreads<T> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// visitThreads(procRoot, (proc, relative, tid) => groupByNamespace(tid, describe(proc, relative)));
+/// visitThreads(procRoot, visitor);
 /// ```
 ///
 /// # Errors
 /// The procfs directory could not be listed.
 fn group_threads<T>(
     proc_root: &Path,
-    mut describe: impl FnMut(std::os::fd::BorrowedFd<'_>, &Path) -> T,
+    describe: fn(&Path, std::os::fd::BorrowedFd<'_>, &Path) -> T,
 ) -> Result<GroupedThreads<T>, ListingRefusal> {
     let mut namespaces: std::collections::BTreeMap<String, Vec<(u32, T)>> =
         std::collections::BTreeMap::new();
     let mut unreadable: Vec<UnreadableLink> = Vec::new();
-    let directory =
-        visit_threads(
-            proc_root,
-            THREADS_FOLDER,
-            |proc, relative, tid| match task_link_at(proc, relative) {
-                TaskLink::Namespace(namespace) => {
-                    namespaces
-                        .entry(namespace)
-                        .or_default()
-                        .push((tid, describe(proc, relative)));
-                }
-                TaskLink::Ended => return,
-                TaskLink::Unreadable {
-                    reason,
-                } => unreadable.push(UnreadableLink {
-                    thread: proc_root.join(relative),
-                    reason,
-                }),
-            },
-        )
-        .map_err(|error| {
-            return ListingRefusal {
+    let mut context = GroupingContext {
+        proc_root,
+        describe,
+        namespaces: &mut namespaces,
+        unreadable: &mut unreadable,
+    };
+    let directory = match visit_threads_with(
+        proc_root,
+        THREADS_FOLDER,
+        &mut context,
+        visit_one_thread::<T>,
+    ) {
+        Ok(directory) => directory,
+        Err(error) => {
+            return Err(ListingRefusal {
                 path: proc_root.to_path_buf(),
                 reason: error.to_string(),
-            };
-        })?;
+            });
+        }
+    };
     for threads in namespaces.values_mut() {
-        threads.sort_by_key(|(tid, _thread)| return *tid);
+        threads.sort_by(by_thread_id);
     }
     return Ok(GroupedThreads {
         directory,
@@ -492,7 +585,7 @@ fn group_threads<T>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return groupThreads(procRoot, (_proc, relative) => relative);
+/// return groupThreads(procRoot, relativeThreadPath);
 /// ```
 ///
 /// # Errors
@@ -500,7 +593,7 @@ fn group_threads<T>(
 pub(crate) fn threads_for_the_probe(
     proc_root: &Path
 ) -> Result<GroupedThreads<PathBuf>, ListingRefusal> {
-    return group_threads(proc_root, |_proc, relative| return relative.to_path_buf());
+    return group_threads(proc_root, relative_thread_path);
 }
 
 /// What:
@@ -520,26 +613,13 @@ pub(crate) fn threads_for_the_probe(
 pub fn threads_by_mount_namespace(
     request: &ListingRequest<'_>
 ) -> Result<NamespaceListing, ListingRefusal> {
-    let groups = group_threads(request.proc_root, |proc, relative| {
-        let root = match RootIdentity::of_at(proc, &relative.join(ROOT_LINK)) {
-            Some(identity) => RootAt::Known(identity),
-            None => RootAt::Unknown {
-                reason: String::from("its root could not be read"),
-            },
-        };
-        return ThreadAt {
-            thread: request.proc_root.join(relative),
-            root,
-        };
-    })?;
+    let groups = group_threads(request.proc_root, thread_at)?;
     let mut namespaces = Vec::with_capacity(groups.namespaces.len());
     for (namespace, threads) in groups.namespaces {
+        let (_, threads_in_order): (Vec<u32>, Vec<ThreadAt>) = threads.into_iter().unzip();
         namespaces.push(MountNamespaceTasks {
             namespace,
-            threads: threads
-                .into_iter()
-                .map(|(_tid, thread)| return thread)
-                .collect(),
+            threads: threads_in_order,
         });
     }
     return Ok(NamespaceListing {

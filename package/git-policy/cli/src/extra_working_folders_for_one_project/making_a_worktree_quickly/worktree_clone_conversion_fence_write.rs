@@ -61,8 +61,10 @@ fn paths_the_index_holds(
     index: &Path,
     hash_length: usize,
 ) -> Result<HashSet<Vec<u8>>, String> {
-    let bytes: Vec<u8> = read_worktree_index(index)
-        .map_err(|error| return format!("the new worktree's index cannot be read ({error})"))?;
+    let bytes: Vec<u8> = match read_worktree_index(index) {
+        Ok(bytes) => bytes,
+        Err(error) => return Err(format!("the new worktree's index cannot be read ({error})")),
+    };
     let format: ObjectFormat = if hash_length == 32 {
         ObjectFormat::Sha256
     } else {
@@ -73,10 +75,11 @@ fn paths_the_index_holds(
             "the new worktree's index has a layout the reader does not know",
         ));
     };
-    return Ok(entries
-        .iter()
-        .map(|entry| return entry.path.clone())
-        .collect());
+    let mut paths: HashSet<Vec<u8>> = HashSet::new();
+    for entry in entries.iter() {
+        paths.insert(entry.path.clone());
+    }
+    return Ok(paths);
 }
 
 /// What:
@@ -119,8 +122,10 @@ fn zero_the_entries(
     hash_length: usize,
     index: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
-    let bytes: Vec<u8> = read_worktree_index(index)
-        .map_err(|error| return format!("the new worktree's index cannot be read ({error})"))?;
+    let bytes: Vec<u8> = match read_worktree_index(index) {
+        Ok(bytes) => bytes,
+        Err(error) => return Err(format!("the new worktree's index cannot be read ({error})")),
+    };
     let format: ObjectFormat = if hash_length == 32 {
         ObjectFormat::Sha256
     } else {
@@ -131,7 +136,10 @@ fn zero_the_entries(
             "the new worktree's index has a layout the reader does not know",
         ));
     };
-    let wanted: HashSet<&[u8]> = paths.iter().map(|path| return path.as_slice()).collect();
+    let mut wanted: HashSet<&[u8]> = HashSet::new();
+    for path in paths.iter() {
+        wanted.insert(path.as_slice());
+    }
     let mut input: Vec<u8> = Vec::new();
     let mut zeroed: Vec<Vec<u8>> = Vec::new();
     for entry in &entries {
@@ -322,10 +330,11 @@ pub fn checkout_index_through_the_index_at(
     hash_length: usize,
 ) -> Result<(), String> {
     let held: HashSet<Vec<u8>> = paths_the_index_holds(index, hash_length)?;
-    let present: Vec<Vec<u8>> = paths
-        .iter()
-        .filter(|path| return held.contains(path.as_slice()))
-        .cloned()
-        .collect();
+    let mut present: Vec<Vec<u8>> = Vec::new();
+    for path in paths.iter() {
+        if held.contains(path.as_slice()) {
+            present.push(path.clone());
+        }
+    }
     return checkout_paths(admin, destination, context, present.as_slice(), index);
 }

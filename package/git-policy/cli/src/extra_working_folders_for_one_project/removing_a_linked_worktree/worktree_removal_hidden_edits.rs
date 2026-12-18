@@ -33,6 +33,7 @@
 // ```ts
 // import { parseIndex, type IndexEntry } from '../repo_read/repo_read_index';
 // ```
+use super::worktree_removal_hidden_edits_sentence::sentence;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
@@ -225,11 +226,11 @@ fn hidden_edits_in_one(
 ) -> Result<Vec<String>, String> {
     // The object format is a setting of the repository, whose configuration a linked worktree keeps in its common Git
     // directory and no copy of its own, so it is read there and never from the worktree's own directory.
-    let hash_length: usize = repository_hash_length(common_dir).ok_or_else(|| {
-        return String::from(
+    let Some(hash_length) = repository_hash_length(common_dir) else {
+        return Err(String::from(
             "the repository configuration cannot be read, so no marked entry can be compared with its file",
-        );
-    })?;
+        ));
+    };
     let format: ObjectFormat = if hash_length == SHA256_HASH_LENGTH {
         ObjectFormat::Sha256
     } else {
@@ -251,38 +252,40 @@ fn hidden_edits_in_one(
                 ));
             }
         };
-    let index_seconds: u32 = index_file
-        .metadata()
-        .map_err(|error| {
-            return format!(
+    let index_seconds: u32 = match index_file.metadata() {
+        Ok(metadata) => metadata.mtime() as u32,
+        Err(error) => {
+            return Err(format!(
                 "the index of {} cannot be examined ({error})",
                 worktree.display()
-            );
-        })?
-        .mtime() as u32;
+            ));
+        }
+    };
     let mut bytes: Vec<u8> = Vec::new();
-    std::io::Read::read_to_end(
+    match std::io::Read::read_to_end(
         &mut std::io::Read::take(index_file, INDEX_LIMIT),
         &mut bytes,
-    )
-    .map_err(|error| {
-        return format!(
-            "the index of {} cannot be read ({error})",
-            worktree.display()
-        );
-    })?;
-    let entries: Vec<IndexEntry> = parse_index(bytes.as_slice(), format).ok_or_else(|| {
-        return format!(
+    ) {
+        Ok(_) => {}
+        Err(error) => {
+            return Err(format!(
+                "the index of {} cannot be read ({error})",
+                worktree.display()
+            ));
+        }
+    }
+    let Some(entries) = parse_index(bytes.as_slice(), format) else {
+        return Err(format!(
             "the index of {} has a layout this program does not know, so no marked entry can be compared with its file",
             worktree.display()
-        );
-    })?;
-    let stats: Vec<StatEntry> = stored_stats(bytes.as_slice(), hash_length).ok_or_else(|| {
-        return format!(
+        ));
+    };
+    let Some(stats) = stored_stats(bytes.as_slice(), hash_length) else {
+        return Err(format!(
             "the index entries of {} have a layout this program does not know",
             worktree.display()
-        );
-    })?;
+        ));
+    };
     let mut marked: Vec<StatEntry> = Vec::new();
     let mut indexed: Vec<IndexEntry> = Vec::new();
     for (stat, entry) in stats.into_iter().zip(entries) {
@@ -303,15 +306,21 @@ fn hidden_edits_in_one(
         environment: &environment,
         format,
     };
-    let differing: Vec<Vec<u8>> =
-        paths_whose_content_differs(&target, marked.as_slice(), indexed.as_slice(), index_seconds)
-            .map_err(|refusal| {
-                return format!(
-                    "nothing proves the marked entries of {} hold what their index entries name, so nothing is removed: {}",
-                    worktree.display(),
-                    refusal.reason
-                );
-            })?;
+    let differing: Vec<Vec<u8>> = match paths_whose_content_differs(
+        &target,
+        marked.as_slice(),
+        indexed.as_slice(),
+        index_seconds,
+    ) {
+        Ok(differing) => differing,
+        Err(refusal) => {
+            return Err(format!(
+                "nothing proves the marked entries of {} hold what their index entries name, so nothing is removed: {}",
+                worktree.display(),
+                refusal.reason
+            ));
+        }
+    };
     let mut said: Vec<String> = Vec::new();
     let mut counted: usize = 0;
     for path in differing {
@@ -523,40 +532,6 @@ fn refusal_words(
             format!("the file system refused the read ({error})")
         }
     };
-}
-
-/// What:
-///  The sentence for one tracked file whose edit a mark hides.
-/// Why:
-///  The person decides about their own file,
-///  so the sentence names it,
-///  says why nothing has seen the edit,
-///  and gives the ways forward:
-///  commit it,
-///  move it,
-///  or remove the mark so Git itself refuses the removal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sentence(worktree, path) // 'the tracked file base.txt in /a/b is marked ..., and its bytes are not ...'
-/// ```
-fn sentence(
-    worktree: &Path,
-    path: &[u8],
-) -> String {
-    let shown: String = String::from_utf8_lossy(path).into_owned();
-    // The worktree the edit is in is named too: a removal of an outer worktree takes the worktrees registered inside it,
-    // and a sentence that named only the file left a person looking for it in the directory they typed.
-    let inside: String = worktree.display().to_string();
-    // The path is quoted where it enters the commands the person copies: a name with a space, a quote, a dollar sign
-    // or a line break otherwise turns one of them into another one.
-    let quoted: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(path);
-    return format!(
-        "the tracked file {shown} in {inside} is marked assume-unchanged or skip-worktree, and its bytes are not the \
-         ones its index entry names, so no command of Git sees that edit. Commit it, move it somewhere else, or remove \
-         the mark (`git update-index --no-assume-unchanged -- {quoted}` or `git update-index --no-skip-worktree -- \
-         {quoted}`), and remove the worktree again"
-    );
 }
 
 /// The controls of this question stay out of the release executable.

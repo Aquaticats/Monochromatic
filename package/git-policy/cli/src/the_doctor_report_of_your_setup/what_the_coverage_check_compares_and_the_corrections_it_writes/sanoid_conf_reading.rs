@@ -203,11 +203,12 @@ impl ReadSection {
         &self,
         key: &str,
     ) -> Option<&str> {
-        return self
-            .settings
-            .iter()
-            .find(|entry| return entry.setting.key == key)
-            .map(|entry| return entry.setting.value.as_str());
+        for entry in &self.settings {
+            if entry.setting.key == key {
+                return Some(entry.setting.value.as_str());
+            }
+        }
+        return None;
     }
 
     /// What the section says about one key.
@@ -255,10 +256,12 @@ impl ReadConfig {
         &self,
         dataset: &str,
     ) -> Option<usize> {
-        return self
-            .sections
-            .iter()
-            .position(|section| return section.dataset == dataset);
+        for (position, section) in self.sections.iter().enumerate() {
+            if section.dataset == dataset {
+                return Some(position);
+            }
+        }
+        return None;
     }
 
     /// One dataset's section.
@@ -266,10 +269,12 @@ impl ReadConfig {
         &self,
         dataset: &str,
     ) -> Option<&ReadSection> {
-        return self
-            .sections
-            .iter()
-            .find(|section| return section.dataset == dataset);
+        for section in &self.sections {
+            if section.dataset == dataset {
+                return Some(section);
+            }
+        }
+        return None;
     }
 }
 
@@ -305,15 +310,14 @@ pub fn read_sanoid_conf(text: &str) -> Result<ReadConfig, ConfigRefusal> {
                     problem: String::from("a section header must name a dataset"),
                 });
             }
-            if let Some(first) = sections
-                .iter()
-                .find(|section| return section.dataset == dataset)
-            {
-                return Err(ConfigRefusal::DuplicateSection {
-                    dataset: String::from(dataset),
-                    first_line: first.line,
-                    again_line: line,
-                });
+            for section in &sections {
+                if section.dataset == dataset {
+                    return Err(ConfigRefusal::DuplicateSection {
+                        dataset: String::from(dataset),
+                        first_line: section.line,
+                        again_line: line,
+                    });
+                }
             }
             sections.push(ReadSection {
                 dataset: String::from(dataset),
@@ -343,14 +347,17 @@ pub fn read_sanoid_conf(text: &str) -> Result<ReadConfig, ConfigRefusal> {
             });
         };
         let value: &str = written_value.trim();
-        if let Some(first) = section
-            .settings
-            .iter()
-            .find(|entry| return entry.setting.key == key)
-        {
+        let mut first_line: Option<usize> = None;
+        for entry in &section.settings {
+            if entry.setting.key == key {
+                first_line = Some(entry.line);
+                break;
+            }
+        }
+        if let Some(previous_line) = first_line {
             section.duplicates.push(DuplicateKey {
                 key: String::from(key),
-                first_line: first.line,
+                first_line: previous_line,
                 line,
             });
             continue;

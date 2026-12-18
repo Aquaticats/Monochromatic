@@ -238,10 +238,23 @@ impl ProbeFingerprint {
 /// The file could not be read or is longer than the bound.
 pub fn read_text(path: &Path) -> Result<String, String> {
     let bytes: Vec<u8> = read_bytes(path)?;
-    let text: String = String::from_utf8(bytes).map_err(|error| return error.to_string())?;
+    let text: String = String::from_utf8(bytes).map_err(error_text)?;
     return Ok(String::from(
         text.strip_suffix('\n').unwrap_or(text.as_str()),
     ));
+}
+
+/// What:
+///  Turns an error value into the text a caller reports.
+/// Why:
+///  This file reports every failure as one string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => String(error)
+/// ```
+fn error_text<Error: std::fmt::Display>(error: Error) -> String {
+    return error.to_string();
 }
 
 /// What:
@@ -260,14 +273,13 @@ pub fn read_text(path: &Path) -> Result<String, String> {
 /// The file could not be read or is longer than the bound.
 pub fn read_bytes(path: &Path) -> Result<Vec<u8>, String> {
     use std::io::Read;
-    let mut file: std::fs::File =
-        std::fs::File::open(path).map_err(|error| return error.to_string())?;
+    let mut file: std::fs::File = std::fs::File::open(path).map_err(error_text)?;
     let mut bytes: Vec<u8> = Vec::new();
     let read: usize = file
         .by_ref()
         .take((ATTRIBUTE_BOUND + 1) as u64)
         .read_to_end(&mut bytes)
-        .map_err(|error| return error.to_string())?;
+        .map_err(error_text)?;
     if read > ATTRIBUTE_BOUND {
         return Err(format!("longer than {ATTRIBUTE_BOUND} bytes"));
     }

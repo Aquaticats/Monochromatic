@@ -81,9 +81,16 @@ pub fn run(
         }
     }
     let placed: bool = match read_own_mount_table() {
-        Ok(table) => table.iter().any(|facts| {
-            return facts.mount_id == expected_mount_id && facts.mount_point == move_target;
-        }),
+        Ok(table) => {
+            let mut found: bool = false;
+            for facts in table {
+                if facts.mount_id == expected_mount_id && facts.mount_point == move_target {
+                    found = true;
+                    break;
+                }
+            }
+            found
+        }
         Err(_) => false,
     };
     if !placed {

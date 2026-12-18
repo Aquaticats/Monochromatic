@@ -8,7 +8,6 @@
 import {
   array,
   assert,
-  asyncProperty,
   integer,
   property,
   string,
@@ -83,7 +82,7 @@ await describe({
     it({
       name: 'worker sources carry the serialized function and the reply protocol keys',
       fn: async () => {
-        assert(
+        await assert(
           property(
             string(),
             function sourceCarries(serialized: string,) {
@@ -112,7 +111,7 @@ await describe({
       name: 'single calls settle with their specified outcome through the fork',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             wrappedFunctionSpecArb,
             string(),
             async function specifiedOutcome(spec: WrappedFunctionSpec, seed: string,) {
@@ -160,7 +159,7 @@ await describe({
       name: 'iterations drain generated values in order through the fork',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             iterableFunctionSpecArb,
             string(),
             async function specifiedValues(spec: IterableFunctionSpec, seed: string,) {
@@ -212,7 +211,7 @@ await describe({
     it({
       name: 'falsy results resolve and falsy failures reject through getResult',
       fn: async () => {
-        assert(
+        await assert(
           property(
             payloadArb,
             integer(),
@@ -249,7 +248,7 @@ await describe({
     it({
       name: 'withSignal stays enumerable on both wrapped forms',
       fn: async () => {
-        assert(
+        await assert(
           property(
             integer({
               max: 100,
@@ -300,7 +299,7 @@ await describe({
       name: 'concurrent calls stay isolated under generated payloads',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             array(
               payloadArb,
               {

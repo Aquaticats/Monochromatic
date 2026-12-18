@@ -175,11 +175,12 @@ impl WorkingProcesses {
             // ```ts
             // const ofThisFolder = processes.filter((one) => one.folder === folder);
             // ```
-            let of_this_folder: Vec<&WorkingProcess> = self
-                .processes
-                .iter()
-                .filter(|one| return one.folder == folder)
-                .collect();
+            let mut of_this_folder: Vec<&WorkingProcess> = Vec::new();
+            for one in self.processes.iter() {
+                if one.folder == folder {
+                    of_this_folder.push(one);
+                }
+            }
             // What: a kind no process gave is said in no sentence.
             // Why:  a sentence about no process would say nothing a person can act on.
             //
@@ -690,10 +691,10 @@ fn named_by_number(of_this_folder: &[&WorkingProcess]) -> String {
     // ```ts
     // const names = ofThisFolder.map((one) => `process ${one.pid}`);
     // ```
-    let names: Vec<String> = of_this_folder
-        .iter()
-        .map(|one| return format!("process {}", one.pid))
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for one in of_this_folder.iter() {
+        names.push(format!("process {}", one.pid));
+    }
     // What: the names joined the way a person reads a list.
     // Why:  the joining is one place, so every sentence of the reason reads the same.
     //
@@ -724,10 +725,10 @@ fn named_with_their_programs(of_this_folder: &[&WorkingProcess]) -> String {
     // ```ts
     // const names = ofThisFolder.map((one) => `process ${one.pid} (${one.nameText()})`);
     // ```
-    let names: Vec<String> = of_this_folder
-        .iter()
-        .map(|one| return format!("process {} ({})", one.pid, one.name_text()))
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for one in of_this_folder.iter() {
+        names.push(format!("process {} ({})", one.pid, one.name_text()));
+    }
     // What: the names joined the way a person reads a list.
     // Why:  the joining is one place, so every sentence of the reason reads the same.
     //
@@ -758,12 +759,10 @@ fn the_ps_commands(of_this_folder: &[&WorkingProcess]) -> String {
     // ```ts
     // const commands = ofThisFolder.map((one) => `ps --pid ${one.pid} --format lstart=,args=`);
     // ```
-    let commands: Vec<String> = of_this_folder
-        .iter()
-        .map(|one| {
-            return format!("`ps --pid {} --format lstart=,args=`", one.pid);
-        })
-        .collect();
+    let mut commands: Vec<String> = Vec::new();
+    for one in of_this_folder.iter() {
+        commands.push(format!("`ps --pid {} --format lstart=,args=`", one.pid));
+    }
     // What: the commands joined the way a person reads a list.
     // Why:  the joining is one place, so both sentences that name the command read the same.
     //

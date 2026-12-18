@@ -106,17 +106,23 @@ pub const A_REMOVALS_STEPS: &[(GrantPlace, &str)] = &[(GrantPlace::CheckoutDesce
 /// const isTheAddsOwn = (required) => THE_ADDS_OWN_STEPS.some(([place, permission]) => place === required.place && permission === required.permission);
 /// ```
 fn the_adds_own(required: &RequiredGrant) -> bool {
-    return THE_ADDS_OWN_STEPS.iter().any(|(place, permission)| {
-        return *place == required.place && *permission == required.permission;
-    });
+    for (place, permission) in THE_ADDS_OWN_STEPS.iter() {
+        if *place == required.place && *permission == required.permission {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The permissions the removal's steps own,
 /// which are the decided ones the add's table does not name.
 fn a_removals_own(required: &RequiredGrant) -> bool {
-    return A_REMOVALS_STEPS.iter().any(|(place, permission)| {
-        return *place == required.place && *permission == required.permission;
-    });
+    for (place, permission) in A_REMOVALS_STEPS.iter() {
+        if *place == required.place && *permission == required.permission {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -227,18 +233,17 @@ pub fn refuse_unless_the_decided_ones(facts: &DelegationFacts) -> Result<Vec<Str
     if missing.is_empty() {
         return Err(the_refusal(report.line()));
     }
-    let ours: Vec<String> = missing
-        .iter()
-        .filter(|required| return the_adds_own(required))
-        .map(|required| {
-            return format!(
+    let mut ours: Vec<String> = Vec::new();
+    for required in missing.iter() {
+        if the_adds_own(required) {
+            ours.push(format!(
                 "`{}` on `{}` ({})",
                 required.permission,
                 place_dataset(required.place, facts),
                 allow_command(required, facts)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
     if !ours.is_empty() {
         return Err(StepRefusal::refused(format!(
             "the ZFS clone route cannot run with this account's delegation: {} decided permission(s) the add's own steps use are not granted to the account: {}. Ways forward: run the command the finding names, then run the add again; the add changed nothing.",
@@ -246,11 +251,12 @@ pub fn refuse_unless_the_decided_ones(facts: &DelegationFacts) -> Result<Vec<Str
             ours.join("; ")
         )));
     }
-    let theirs: Vec<String> = missing
-        .iter()
-        .filter(|required| return a_removals_own(required))
-        .map(|required| return format!("{}\n", allow_command(required, facts)))
-        .collect();
+    let mut theirs: Vec<String> = Vec::new();
+    for required in missing.iter() {
+        if a_removals_own(required) {
+            theirs.push(format!("{}\n", allow_command(required, facts)));
+        }
+    }
     // What:
     //  A missing permission of the removal's group is one line the add prints
     //  and goes on past.
@@ -303,10 +309,10 @@ fn with_the_removals_granted(
     missing: &[RequiredGrant],
 ) -> DelegationFacts {
     let mut settled: DelegationFacts = facts.clone();
-    for required in missing
-        .iter()
-        .filter(|required| return a_removals_own(required))
-    {
+    for required in missing.iter() {
+        if !a_removals_own(required) {
+            continue;
+        }
         settled.grants.push(Grant {
             carried_by: String::from(place_dataset(required.place, facts)),
             permission: String::from(required.permission),
@@ -378,10 +384,7 @@ pub(crate) fn groups_of_this_account() -> Result<Vec<u32>, StepRefusal> {
         return Err(the_groups_cannot_be_read());
     }
     filled.truncate(read as usize);
-    return Ok(filled
-        .into_iter()
-        .map(|group| return group as u32)
-        .collect());
+    return Ok(filled.into_iter().map(u32::from).collect());
 }
 
 /// Why this account's groups could not be read,

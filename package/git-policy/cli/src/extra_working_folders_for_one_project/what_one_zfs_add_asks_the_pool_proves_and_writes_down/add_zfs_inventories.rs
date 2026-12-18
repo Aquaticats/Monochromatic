@@ -52,13 +52,18 @@ impl OpenedDevice {
     ) -> Result<InventoryRecord, String> {
         let mut entries: Vec<InventoryEntry> = Vec::new();
         let mut cursor: u64 = 0;
-        while let Some(object) =
-            self.device
-                .snapshot_list_next(dataset, cursor)
-                .map_err(|error| {
-                    return format!("the snapshots of {dataset} could not be listed ({error})");
-                })?
-        {
+        loop {
+            let next = match self.device.snapshot_list_next(dataset, cursor) {
+                Ok(next) => next,
+                Err(error) => {
+                    return Err(format!(
+                        "the snapshots of {dataset} could not be listed ({error})"
+                    ));
+                }
+            };
+            let Some(object) = next else {
+                break;
+            };
             cursor = object.cursor;
             let createtxg: u64 = object.stats.dds_creation_txg;
             if createtxg > bounds_identity.createtxg {
@@ -72,9 +77,14 @@ impl OpenedDevice {
                 name,
             });
         }
-        let bookmarks: NvList = self.device.get_bookmarks(dataset, &[]).map_err(|error| {
-            return format!("the bookmarks of {dataset} could not be listed ({error})");
-        })?;
+        let bookmarks: NvList = match self.device.get_bookmarks(dataset, &[]) {
+            Ok(bookmarks) => bookmarks,
+            Err(error) => {
+                return Err(format!(
+                    "the bookmarks of {dataset} could not be listed ({error})"
+                ));
+            }
+        };
         for pair in bookmarks.iter() {
             let monochromatic_zfs_request_to_openzfs_kernel_device::NvData::List {
                 value,
@@ -82,14 +92,15 @@ impl OpenedDevice {
             else {
                 continue;
             };
-            let guid: u64 = nested_u64(value, "guid")
-                .ok_or_else(|| return format!("the bookmark {} carries no GUID", pair.name))?;
-            let createtxg: u64 = nested_u64(value, "createtxg").ok_or_else(|| {
-                return format!(
+            let Some(guid) = nested_u64(value, "guid") else {
+                return Err(format!("the bookmark {} carries no GUID", pair.name));
+            };
+            let Some(createtxg) = nested_u64(value, "createtxg") else {
+                return Err(format!(
                     "the bookmark {} carries no creation transaction group",
                     pair.name
-                );
-            })?;
+                ));
+            };
             entries.push(InventoryEntry {
                 kind: EntryKind::Bookmark,
                 guid: guid_of(guid, pair.name.as_str())?,
@@ -122,13 +133,18 @@ impl OpenedDevice {
     ) -> Result<InventoryRecord, String> {
         let mut entries: Vec<InventoryEntry> = Vec::new();
         let mut cursor: u64 = 0;
-        while let Some(object) = self
-            .device
-            .snapshot_list_next(clone, cursor)
-            .map_err(|error| {
-                return format!("the clone's snapshots could not be listed ({error})");
-            })?
-        {
+        loop {
+            let next = match self.device.snapshot_list_next(clone, cursor) {
+                Ok(next) => next,
+                Err(error) => {
+                    return Err(format!(
+                        "the clone's snapshots could not be listed ({error})"
+                    ));
+                }
+            };
+            let Some(object) = next else {
+                break;
+            };
             cursor = object.cursor;
             entries.push(InventoryEntry {
                 kind: EntryKind::Snapshot,

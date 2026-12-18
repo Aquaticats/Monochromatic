@@ -107,17 +107,16 @@ adhoc_tool(
 
 # mise task //package/claude-code-plugin/statusline:generate:wordnet-nouns
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
-# Unsupported: run body uses shell syntax that cannot become an argv list
 adhoc_tool(
     name="generate.wordnet-nouns",
-    runnable="//:node",
-    args=["-e", "throw new Error(\"task //package/claude-code-plugin/statusline:generate:wordnet-nouns cannot run under Pants: run body uses shell syntax that cannot become an argv list\")"],
+    runnable="//:sh",
+    args=["-c", "node src/generate-wordnet-nouns.ts \"$usage_index_sense\""],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/claude-code-plugin/statusline:generate:wordnet-nouns"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/claude-code-plugin/statusline:generate:wordnet-nouns", "usage_index_sense"],
     timeout=900,
     log_output=True,
 )

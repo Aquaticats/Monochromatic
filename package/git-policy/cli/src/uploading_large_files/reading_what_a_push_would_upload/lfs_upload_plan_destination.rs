@@ -139,17 +139,11 @@ pub fn lfs_server_of(
     let text: String = remote.to_string_lossy().into_owned();
     let push_aliases: Vec<(&str, &str)> = url_aliases(all, true);
     let fetch_aliases: Vec<(&str, &str)> = url_aliases(all, false);
-    let endpoint_host = |value: &str| -> Option<String> {
-        let rewritten: Option<String> =
-            replace_url_alias(value, push_aliases.as_slice()).or_else(|| {
-                return replace_url_alias(value, fetch_aliases.as_slice());
-            });
-        return host_of(rewritten.as_deref().unwrap_or(value));
-    };
     // The two global keys answer first, whatever the remote's own keys say (git-lfs `getEndpoint`, lines 99 and 104).
     for key in ["lfs.pushurl", "lfs.url"] {
         if let Some(value) = setting(all, key)
-            && let Some(host) = endpoint_host(value)
+            && let Some(host) =
+                endpoint_host_of(value, push_aliases.as_slice(), fetch_aliases.as_slice())
         {
             return Some(host);
         }
@@ -166,7 +160,8 @@ pub fn lfs_server_of(
             format!("remote.{name}.lfsurl"),
         ] {
             if let Some(value) = setting(all, key.as_str())
-                && let Some(host) = endpoint_host(value)
+                && let Some(host) =
+                    endpoint_host_of(value, push_aliases.as_slice(), fetch_aliases.as_slice())
             {
                 return Some(host);
             }
@@ -176,14 +171,39 @@ pub fn lfs_server_of(
             setting(all, &format!("remote.{name}.pushurl")),
             setting(all, &format!("remote.{name}.url")),
         ] {
-            if let Some(host) = value.and_then(|endpoint| {
-                return endpoint_host(endpoint);
-            }) {
+            if let Some(host) = match value {
+                Some(endpoint) => {
+                    endpoint_host_of(endpoint, push_aliases.as_slice(), fetch_aliases.as_slice())
+                }
+                None => None,
+            } {
                 return Some(host);
             }
         }
     }
     return None;
+}
+
+/// What:
+///  The host of one configured LFS endpoint,
+///  after the push and then fetch aliases rewrite it.
+/// Why:
+///  Every key of the setting table reads the endpoint through the same alias tables and host parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endpointHostOf(value, pushAliases, fetchAliases): string | undefined;
+/// ```
+fn endpoint_host_of(
+    value: &str,
+    push_aliases: &[(&str, &str)],
+    fetch_aliases: &[(&str, &str)],
+) -> Option<String> {
+    let rewritten: Option<String> = match replace_url_alias(value, push_aliases) {
+        Some(rewritten) => Some(rewritten),
+        None => replace_url_alias(value, fetch_aliases),
+    };
+    return host_of(rewritten.as_deref().unwrap_or(value));
 }
 
 /// What:
@@ -227,17 +247,23 @@ fn url_aliases<'a>(
     let mut aliases: Vec<(&'a str, &'a str)> = Vec::new();
     // The last entry of a key wins, so the entries are read backwards and one alias is kept once.
     for (key, value) in all.iter().rev() {
-        let Some(base) = key.strip_prefix("url.").and_then(|rest| {
-            return rest.strip_suffix(suffix);
-        }) else {
+        let Some(rest) = key.strip_prefix("url.") else {
+            continue;
+        };
+        let Some(base) = rest.strip_suffix(suffix) else {
             continue;
         };
         if value.is_empty() {
             continue;
         }
-        if aliases.iter().any(|(alias, _replacement)| {
-            return *alias == value.as_str();
-        }) {
+        let mut known = false;
+        for (alias, _replacement) in &aliases {
+            if *alias == value.as_str() {
+                known = true;
+                break;
+            }
+        }
+        if known {
             continue;
         }
         aliases.push((value.as_str(), base));
@@ -266,15 +292,19 @@ fn replace_url_alias(
         if !rawurl.starts_with(alias) {
             continue;
         }
-        if longest.is_none_or(|(found, _replacement)| {
-            return alias.len() > found.len();
-        }) {
+        let longer = match longest {
+            Some((found, _replacement)) => alias.len() > found.len(),
+            None => true,
+        };
+        if longer {
             longest = Some((alias, replacement));
         }
     }
-    return longest.map(|(alias, replacement)| {
-        return format!("{replacement}{}", &rawurl[alias.len()..]);
-    });
+    let mut rewritten: Option<String> = None;
+    if let Some((alias, replacement)) = longest {
+        rewritten = Some(format!("{replacement}{}", &rawurl[alias.len()..]));
+    }
+    return rewritten;
 }
 
 /// The remotes the configuration defines (a `url` or a `pushurl`).

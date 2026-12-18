@@ -113,20 +113,23 @@ pub(crate) fn the_staging_facts(
     };
     let covered = covered_folders(cache.as_path(), rows);
     let folders: Vec<StagedFolder> = match the_staging_names(cache.as_path()) {
-        Ok(names) => names
-            .into_iter()
-            .map(|name| {
+        Ok(names) => {
+            let mut folders: Vec<StagedFolder> = Vec::new();
+            for name in names {
                 let path = cache.join(name.as_str());
                 let hidden = if rows.is_empty() {
                     Some("no mount rows show whether a clone covers it")
                 } else if covered.contains(path.as_path()) {
-                    Some("the mount table does not establish that this path shows the staging folder itself")
+                    Some(
+                        "the mount table does not establish that this path shows the staging folder itself",
+                    )
                 } else {
                     None
                 };
-                return the_staged_folder(path.as_path(), name, hidden);
-            })
-            .collect(),
+                folders.push(the_staged_folder(path.as_path(), name, hidden));
+            }
+            folders
+        }
         Err(why) => {
             return StagingFolderFacts {
                 cache: PathFacts {
@@ -171,12 +174,15 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
     };
     let mut names: Vec<String> = Vec::new();
     for listed in entries {
-        let one_entry: std::fs::DirEntry = listed.map_err(|error| {
-            return format!(
-                "the cache folder in {} could not be listed ({error}), so no staging folder is proved absent",
-                cache.display()
-            );
-        })?;
+        let one_entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the cache folder in {} could not be listed ({error}), so no staging folder is proved absent",
+                    cache.display()
+                ));
+            }
+        };
         let name: String = one_entry.file_name().to_string_lossy().into_owned();
         if !name.starts_with(STAGING_FOLDER_PREFIX) {
             continue;
@@ -188,12 +194,15 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
                 .strip_suffix(TEMPORARY_SUFFIX)
                 .is_some_and(is_derived_folder_name);
         if record {
-            let kind = one_entry.file_type().map_err(|error| {
-                return format!(
-                    "the type of {} could not be read ({error}), so the staging folder list is uncertain",
-                    one_entry.path().display()
-                );
-            })?;
+            let kind = match one_entry.file_type() {
+                Ok(kind) => kind,
+                Err(error) => {
+                    return Err(format!(
+                        "the type of {} could not be read ({error}), so the staging folder list is uncertain",
+                        one_entry.path().display()
+                    ));
+                }
+            };
             if kind.is_file() {
                 continue;
             }
@@ -237,18 +246,21 @@ fn covered_folders<'rows>(
     cache: &std::path::Path,
     rows: &'rows [MountFacts],
 ) -> HashSet<&'rows std::path::Path> {
-    let by_id: HashMap<u64, &MountFacts> =
-        rows.iter().map(|row| return (row.mount_id, row)).collect();
+    let mut by_id: HashMap<u64, &MountFacts> = HashMap::new();
+    for row in rows {
+        by_id.insert(row.mount_id, row);
+    }
     let mut covered: HashSet<&std::path::Path> = HashSet::new();
     for row in rows {
         let path = row.mount_point.as_path();
         if path.parent() != Some(cache) {
             continue;
         }
-        if !by_id
-            .get(&row.parent_id)
-            .is_some_and(|parent| return shows_the_same_folder(row, parent))
-        {
+        let same_folder: bool = match by_id.get(&row.parent_id) {
+            Some(parent) => shows_the_same_folder(row, parent),
+            None => false,
+        };
+        if !same_folder {
             covered.insert(path);
         }
     }

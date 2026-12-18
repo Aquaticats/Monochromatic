@@ -83,11 +83,13 @@ pub(crate) fn names_the_command_creates(arguments: &[OsString]) -> Vec<String> {
         // ```
         let action: Option<&OsString> = region.first();
         let after: &[OsString] = region.get(1..).unwrap_or(&[]);
-        if action.map(|written| return written.as_encoded_bytes()) == Some(&b"add"[..]) {
-            return worktree_add_names(after);
-        }
-        if action.map(|written| return written.as_encoded_bytes()) == Some(&b"move"[..]) {
-            return worktree_move_names(after);
+        if let Some(written) = action {
+            if written.as_encoded_bytes() == b"add" {
+                return worktree_add_names(after);
+            }
+            if written.as_encoded_bytes() == b"move" {
+                return worktree_move_names(after);
+            }
         }
     }
     return Vec::<String>::new();

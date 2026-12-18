@@ -153,10 +153,13 @@ pub(super) fn land_the_group(
         // ```ts
         // const refusal = admission.unavailable.find((one) => one.id === queued[0].id);
         // ```
-        let refusal = admission
-            .unavailable
-            .iter()
-            .find(|refusal| return refusal.id == queued.0.id);
+        let mut refusal = None;
+        for candidate in &admission.unavailable {
+            if candidate.id == queued.0.id {
+                refusal = Some(candidate);
+                break;
+            }
+        }
         match refusal {
             Some(refused) => unavailable.push((queued, refused.cause.clone())),
             None => admitted.push(queued),

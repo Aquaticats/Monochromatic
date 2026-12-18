@@ -477,6 +477,7 @@ fn is_a_failure(answered: &libc::c_int) -> bool {
 /// ```ts
 /// function recordFromAnswer(operation: string, path: string, filesystem: Uint8Array, answerTheRequest: (arguments: SubvolumeInfoArgs) => number): SubvolumeInfo
 /// ```
+#[cfg(test)]
 fn record_from_answer(
     operation: &'static str,
     path: &Path,
@@ -488,6 +489,26 @@ fn record_from_answer(
     // What: the answer the caller's request gave, read once.
     // Why: both the failure check and the record this returns need it, and `errno` stops being reliable after any call.
     let answered: libc::c_int = answer_the_request(&mut arguments);
+    return record_from_answered(operation, path, filesystem, arguments, answered);
+}
+
+/// What:
+///  The record one answered subvolume-info request describes,
+///  or the refusal a failed answer makes.
+/// Why:
+///  Both the production request and the test's stated answer share this read of the request's result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordFromAnswered(operation, path, filesystem, arguments, answered): SubvolumeInfo;
+/// ```
+fn record_from_answered(
+    operation: &'static str,
+    path: &Path,
+    filesystem: [u8; 16],
+    arguments: SubvolumeInfoArgs,
+    answered: libc::c_int,
+) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
     if is_a_failure(&answered) {
         return Err(PrimitiveError::last_os_error(operation, path));
     }
@@ -499,6 +520,35 @@ fn record_from_answer(
         transid_at_creation: arguments.otransid,
     };
     return Ok((info, arguments.ctransid));
+}
+
+/// What:
+///  The answered subvolume-info request for one opened directory.
+/// Why:
+///  The descriptor belongs to the one request,
+///  so the ioctl is written where the descriptor stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordFromDirectory(operation, path, filesystem, directory): SubvolumeInfo;
+/// ```
+fn record_from_directory(
+    operation: &'static str,
+    path: &Path,
+    filesystem: [u8; 16],
+    directory: &File,
+) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
+    // SAFETY: `SubvolumeInfoArgs` is plain integers and bytes, so the all-zero value is a valid value.
+    let mut arguments: SubvolumeInfoArgs = unsafe { std::mem::zeroed() };
+    // SAFETY: `directory` is open for the call and `arguments` matches the kernel request's checked size.
+    let answered: libc::c_int = unsafe {
+        libc::ioctl(
+            directory.as_raw_fd(),
+            BTRFS_IOC_GET_SUBVOL_INFO,
+            &mut arguments,
+        )
+    };
+    return record_from_answered(operation, path, filesystem, arguments, answered);
 }
 
 /// What:
@@ -545,13 +595,7 @@ pub(crate) fn subvolume_info_and_change(
     if is_a_failure(&answered) {
         return Err(PrimitiveError::last_os_error("BTRFS_IOC_FS_INFO", path));
     }
-    // What: the request itself, handed to the one reader so this call site never holds its answer.
-    // Why: a comparison here would answer for every nested subvolume with a stale `errno` and no portable control could see it.
-    let answer_the_request = |arguments: &mut SubvolumeInfoArgs| -> libc::c_int {
-        // SAFETY: `directory` is open for the call; `arguments` is the 504-byte structure the request number states.
-        return unsafe { libc::ioctl(directory.as_raw_fd(), BTRFS_IOC_GET_SUBVOL_INFO, arguments) };
-    };
-    return record_from_answer(operation, path, filesystem.fsid, answer_the_request);
+    return record_from_directory(operation, path, filesystem.fsid, &directory);
 }
 
 /// Btrfs ioctl controls stay out of the release executable.

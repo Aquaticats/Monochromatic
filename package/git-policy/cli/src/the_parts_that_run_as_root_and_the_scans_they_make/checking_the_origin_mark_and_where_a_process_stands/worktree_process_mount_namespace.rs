@@ -69,6 +69,11 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     mount_holding,
     parse_mount_table,
 };
+/// The shared answers for the line-feed and space bytes.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_line_feed_byte,
+    is_space_byte,
+};
 use std::path::Path;
 
 /// What:
@@ -162,10 +167,12 @@ pub(super) fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
     )
     .ok()?;
     let mounts: Vec<MountFacts> = parse_mount_table(bytes.as_slice());
-    let lines: usize = bytes
-        .split(|byte| return *byte == b'\n')
-        .filter(|line| return !line.is_empty())
-        .count();
+    let mut lines: usize = 0;
+    for line in bytes.split(is_line_feed_byte) {
+        if !line.is_empty() {
+            lines += 1;
+        }
+    }
     if mounts.len() != lines {
         return None;
     }
@@ -199,12 +206,14 @@ pub(super) fn shares_a_mount(
     one: &WrittenTable,
     other: &WrittenTable,
 ) -> bool {
-    return one.mounts.iter().any(|mine| {
-        return other
-            .mounts
-            .iter()
-            .any(|theirs| return theirs.mount_id == mine.mount_id);
-    });
+    for mine in &one.mounts {
+        for theirs in &other.mounts {
+            if theirs.mount_id == mine.mount_id {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -279,8 +288,8 @@ fn the_device_of(
     text: &[u8],
     mount_id: u64,
 ) -> Option<Vec<u8>> {
-    for line in text.split(|byte| return *byte == b'\n') {
-        let mut fields = line.split(|byte| return *byte == b' ');
+    for line in text.split(is_line_feed_byte) {
+        let mut fields = line.split(is_space_byte);
         let Some(numbered) = fields.next() else {
             continue;
         };
@@ -295,7 +304,7 @@ fn the_device_of(
         // ```ts
         // return fields[2];
         // ```
-        return fields.nth(1).map(|device| return device.to_vec());
+        return fields.nth(1).map(<[u8]>::to_vec);
     }
     return None;
 }

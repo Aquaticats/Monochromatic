@@ -293,10 +293,14 @@ pub(super) fn recorded_slot_explanation(
     if relative.as_os_str() != walk.component.as_str() {
         return None;
     }
-    let stored = store
-        .slots
-        .iter()
-        .find(|entry| return entry.name == slot.slot)?;
+    let mut found_stored = None;
+    for entry in &store.slots {
+        if entry.name == slot.slot {
+            found_stored = Some(entry);
+            break;
+        }
+    }
+    let stored = found_stored?;
     if !matches!(&stored.facts, RecordFacts::Read { recorded } if recorded == &slot.slot) {
         return None;
     }
@@ -317,20 +321,39 @@ pub(super) fn recorded_slot_explanation(
         ));
     }
     let target = mounts.checkout_path.join(relative);
-    let mut rows = mounts
-        .rows
-        .iter()
-        .filter(|row| return row.mount_point == target);
-    let row = rows.next()?;
-    if rows.next().is_some() || row.filesystem_type != "zfs" || row.root != Path::new("/") {
+    let mut found_row = None;
+    let mut matching_rows: usize = 0;
+    for candidate in &mounts.rows {
+        if candidate.mount_point == target {
+            matching_rows += 1;
+            if found_row.is_none() {
+                found_row = Some(candidate);
+            }
+        }
+    }
+    if matching_rows != 1 {
         return None;
     }
-    let container = datasets
-        .iter()
-        .find(|data| return matches!(data.role, DatasetRole::Container))?;
-    let dataset = datasets.iter().find(|data| {
-        return matches!(data.role, DatasetRole::Clone) && data.name == row.source;
-    })?;
+    let row = found_row?;
+    if row.filesystem_type != "zfs" || row.root != Path::new("/") {
+        return None;
+    }
+    let mut found_container = None;
+    for data in datasets {
+        if matches!(data.role, DatasetRole::Container) {
+            found_container = Some(data);
+            break;
+        }
+    }
+    let container = found_container?;
+    let mut found_dataset = None;
+    for data in datasets {
+        if matches!(data.role, DatasetRole::Clone) && data.name == row.source {
+            found_dataset = Some(data);
+            break;
+        }
+    }
+    let dataset = found_dataset?;
     let Reading::Read(object) = &dataset.reading else {
         return None;
     };

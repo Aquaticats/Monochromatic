@@ -106,48 +106,65 @@ pub(crate) fn read_record_owned_by(
     let Some(record_text) = text else {
         return Ok(None);
     };
-    let document: serde_json::Value =
-        serde_json::from_str(record_text.as_str()).map_err(|error| {
-            return RecordCheckoutFailure::RecordUnreadable {
+    let document: serde_json::Value = match serde_json::from_str(record_text.as_str()) {
+        Ok(document) => document,
+        Err(error) => {
+            return Err(RecordCheckoutFailure::RecordUnreadable {
                 path: path.to_path_buf(),
                 reason: format!("it is not JSON ({error})"),
-            };
-        })?;
+            });
+        }
+    };
     let Some(object) = document.as_object() else {
         return Err(RecordCheckoutFailure::RecordUnreadable {
             path: path.to_path_buf(),
             reason: String::from("it is not a JSON object"),
         });
     };
-    let version: u64 = object
-        .get("version")
-        .and_then(serde_json::Value::as_u64)
-        .ok_or_else(|| {
-            return RecordCheckoutFailure::RecordUnreadable {
+    let version: u64 = match object.get("version").and_then(serde_json::Value::as_u64) {
+        Some(version) => version,
+        None => {
+            return Err(RecordCheckoutFailure::RecordUnreadable {
                 path: path.to_path_buf(),
                 reason: String::from("it holds no `version` this mode wrote"),
-            };
-        })?;
-    let text_field = |key: &str| -> Result<String, RecordCheckoutFailure> {
-        return object
-            .get(key)
-            .and_then(serde_json::Value::as_str)
-            .map(String::from)
-            .ok_or_else(|| {
-                return RecordCheckoutFailure::RecordUnreadable {
-                    path: path.to_path_buf(),
-                    reason: format!("it holds no text `{key}`"),
-                };
             });
+        }
     };
     return Ok(Some(RecordedCheckout {
         version,
-        checkout: PathBuf::from(text_field("checkout")?),
-        dataset: text_field("dataset")?,
-        guid: text_field("guid")?,
-        container: text_field("container")?,
-        pool: text_field("pool")?,
+        checkout: PathBuf::from(text_field(object, "checkout", path)?),
+        dataset: text_field(object, "dataset", path)?,
+        guid: text_field(object, "guid", path)?,
+        container: text_field(object, "container", path)?,
+        pool: text_field(object, "pool", path)?,
     }));
+}
+
+/// What:
+///  Reads one text field of the record's JSON object.
+/// Why:
+///  Every field refuses in the same shape when it is absent or not text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function textField(object, key, path) { ... }
+/// ```
+fn text_field(
+    object: &serde_json::Map<String, serde_json::Value>,
+    key: &str,
+    path: &Path,
+) -> Result<String, RecordCheckoutFailure> {
+    return match object
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .map(String::from)
+    {
+        Some(text) => Ok(text),
+        None => Err(RecordCheckoutFailure::RecordUnreadable {
+            path: path.to_path_buf(),
+            reason: format!("it holds no text `{key}`"),
+        }),
+    };
 }
 
 /// What:
@@ -172,9 +189,10 @@ pub(crate) fn write_record(
     path: &Path,
     proved: &RecordedCheckout,
 ) -> Result<(), RecordCheckoutFailure> {
-    let folder: PathBuf = path
-        .parent()
-        .map_or(PathBuf::from("/"), |parent| return parent.to_path_buf());
+    let folder: PathBuf = match path.parent() {
+        Some(parent) => parent.to_path_buf(),
+        None => PathBuf::from("/"),
+    };
     make_the_record_folder(folder.as_path())?;
     #[allow(
         clippy::disallowed_methods,
@@ -189,15 +207,17 @@ pub(crate) fn write_record(
         "pool": proved.pool,
     });
     let document: String = format!("{object:#}\n");
-    let held: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(
+    let held: std::fs::File = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(
         folder.as_path(),
-    )
-    .map_err(|error| {
-        return RecordCheckoutFailure::RecordUnwritable {
-            path: path.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    ) {
+        Ok(held) => held,
+        Err(error) => {
+            return Err(RecordCheckoutFailure::RecordUnwritable {
+                path: path.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     let writing: std::fs::File = match rustix::fs::openat(
         &held,
         WRITING_NAME,
@@ -218,10 +238,13 @@ pub(crate) fn write_record(
         }
     };
     let mut writer: std::fs::File = writing;
-    let written: Result<(), std::io::Error> = writer
-        .write_all(document.as_bytes())
-        .and_then(|()| return writer.write_all(b"\n"))
-        .and_then(|()| return writer.sync_all());
+    let mut written: Result<(), std::io::Error> = writer.write_all(document.as_bytes());
+    if written.is_ok() {
+        written = writer.write_all(b"\n");
+    }
+    if written.is_ok() {
+        written = writer.sync_all();
+    }
     drop(writer);
     if let Err(error) = written {
         let _removed = rustix::fs::unlinkat(&held, WRITING_NAME, rustix::fs::AtFlags::empty());
@@ -267,12 +290,12 @@ pub(crate) fn write_record(
 /// or it is not root's or another account could write it.
 fn make_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
     if !folder.exists() {
-        std::fs::create_dir_all(folder).map_err(|error| {
-            return RecordCheckoutFailure::RecordUnwritable {
+        if let Err(error) = std::fs::create_dir_all(folder) {
+            return Err(RecordCheckoutFailure::RecordUnwritable {
                 path: folder.to_path_buf(),
                 reason: error.to_string(),
-            };
-        })?;
+            });
+        }
         let _moded = rustix::fs::chmod(
             folder,
             rustix::fs::Mode::from_bits_truncate(RECORD_FOLDER_MODE),
@@ -301,19 +324,24 @@ fn check_the_record_folder(
     folder: &Path,
     owner: u32,
 ) -> Result<(), RecordCheckoutFailure> {
-    let held: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(folder)
-        .map_err(|error| {
-            return RecordCheckoutFailure::RecordUnwritable {
+    let held: std::fs::File = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(folder) {
+        Ok(held) => held,
+        Err(error) => {
+            return Err(RecordCheckoutFailure::RecordUnwritable {
                 path: folder.to_path_buf(),
                 reason: error.to_string(),
-            };
-        })?;
-    let metadata: std::fs::Metadata = held.metadata().map_err(|error| {
-        return RecordCheckoutFailure::RecordUnwritable {
-            path: folder.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+            });
+        }
+    };
+    let metadata: std::fs::Metadata = match held.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(RecordCheckoutFailure::RecordUnwritable {
+                path: folder.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     use std::os::unix::fs::MetadataExt;
     if metadata.uid() != owner {
         return Err(RecordCheckoutFailure::RecordUnwritable {

@@ -41,6 +41,20 @@ import {
 } from './throwaway-repository-fixture.ts';
 
 /**
+ The variables that reach the owner's desktop display, which no program a run starts may inherit.
+ */
+const OWNER_DISPLAY_VARIABLES = [
+  'DISPLAY',
+  'WAYLAND_DISPLAY',
+  'XAUTHORITY',
+] as const;
+
+/**
+ The session bus address the settled-agent notification goes over, which a run must keep.
+ */
+const SESSION_BUS_ADDRESS_VARIABLE = 'DBUS_SESSION_BUS_ADDRESS';
+
+/**
  What one run's environment came to.
  */
 type BuiltEnvironment = {
@@ -80,6 +94,8 @@ type BuiltEnvironment = {
 
  @param repository - the home, main checkout and worktree this run's start reads, which a test's own fixture disposer removes
 
+ @param environment - extra variables the driver's own environment holds
+
  @returns what Pi is handed, the run folder, the tools' folder, and every line the feed was given
 
  @example
@@ -88,8 +104,9 @@ type BuiltEnvironment = {
  const built = await buildTheEnvironment({ repository });
  ```
  */
-async function buildTheEnvironment({ repository, }: {
+async function buildTheEnvironment({ repository, environment = {}, }: {
   readonly repository: ThrowawayRepository;
+  readonly environment?: Readonly<Record<string, string>>;
 }): Promise<BuiltEnvironment> {
   /**
    The run folder this run writes.
@@ -121,10 +138,11 @@ async function buildTheEnvironment({ repository, }: {
   /**
    What Pi is handed for this run.
    */
-  const environment = await environmentOfARun({
+  const started = await environmentOfARun({
     environment: {
       HOME: repository.home,
       PATH: pathOfTheRun,
+      ...environment,
     },
     temporaryFolder: join(repository.home, 'temporary-folder-links', 'ab',),
     workingFolder: repository.worktree,
@@ -136,10 +154,10 @@ async function buildTheEnvironment({ repository, }: {
     },
   },);
   return {
-    environment: environment.environment,
+    environment: started.environment,
     runFolder,
     toolFolder,
-    piArguments: environment.piArguments,
+    piArguments: started.piArguments,
     pathOfTheRun,
     noted,
   };
@@ -283,6 +301,42 @@ await describe({
             },);
             // The tool this test writes ends with 0, which is the status the stand-in hands back untouched.
             expect(run.printed,).toContain('status 0',);
+          },
+        },),
+        it({
+          name: 'starts a stand-in program with none of the three owner display variables and with the session bus address',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             What Pi is handed for the run, over a driver environment that holds the display of the owner session.
+             */
+            const built = await buildTheEnvironment({
+              repository,
+              environment: {
+                DISPLAY: ':0',
+                WAYLAND_DISPLAY: 'wayland-0',
+                XAUTHORITY: '/run/user/0/probe-xauthority',
+                [SESSION_BUS_ADDRESS_VARIABLE]: 'unix:path=/run/user/0/probe-bus',
+              },
+            },);
+            /**
+             The stand-in program, which reports only whether each named variable is there and never a value.
+             */
+            const program = `
+              const names = ${JSON.stringify([...OWNER_DISPLAY_VARIABLES, SESSION_BUS_ADDRESS_VARIABLE],)};
+              process.stdout.write(JSON.stringify(Object.fromEntries(names.map(name => [name, process.env[name] !== undefined]))));
+            `;
+            /**
+             What the stand-in program printed and ended with.
+             */
+            const run = spawnSync(process.execPath, ['--eval', program,], { encoding: 'utf8', env: built.environment, },);
+            expect(run.status,).toBe(0,);
+            expect(JSON.parse(run.stdout,),).toEqual(Object.fromEntries([
+              ...OWNER_DISPLAY_VARIABLES.map(function toAbsent(name,) {
+                return [name, false,];
+              },),
+              [SESSION_BUS_ADDRESS_VARIABLE, true,],
+            ],),);
           },
         },),
         it({

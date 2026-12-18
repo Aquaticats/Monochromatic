@@ -39,28 +39,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 pub const NOT_RECORDED: &str = "not recorded at this phase";
 
 /// What:
-///  One field's recorded value,
-///  or the words for a phase that has not proved it.
-/// Why:
-///  A record's fields appear phase by phase,
-///  so the same line prints a value for a filled clone and the absent words for one whose add stopped earlier,
-///  and a person can tell "no value" from "the value is empty".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const shown = shown(record.clone_guid?.fileName()); // '4821193048571903102' | 'not recorded at this phase'
-/// ```
-fn shown<T>(
-    value: Option<T>,
-    render: impl Fn(T) -> String,
-) -> String {
-    return match value {
-        Some(held) => render(held),
-        None => String::from(NOT_RECORDED),
-    };
-}
-
-/// What:
 ///  One slot's binding record as the line a person reads,
 ///  or unknown when the record cannot be read.
 /// Why:
@@ -92,9 +70,14 @@ pub fn check_binding_record(reading: &BindingReading) -> CheckOutcome {
                 Some(reason) => format!(", settle reason `{}`", reason.word()),
                 None => String::new(),
             };
-            let clone_guid: String = shown(record.clone_guid, |guid| return guid.file_name());
-            let clone_createtxg: String =
-                shown(record.clone_createtxg, |group| return group.to_string());
+            let clone_guid: String = match record.clone_guid {
+                Some(guid) => guid.file_name(),
+                None => String::from(NOT_RECORDED),
+            };
+            let clone_createtxg: String = match record.clone_createtxg {
+                Some(group) => group.to_string(),
+                None => String::from(NOT_RECORDED),
+            };
             let origin: String = match (&record.origin_dataset, record.origin_snapshot_guid) {
                 (Some(dataset), Some(guid)) => format!(
                     "the origin dataset `{dataset}` and the origin snapshot `{}` (GUID {})",
@@ -106,11 +89,13 @@ pub fn check_binding_record(reading: &BindingReading) -> CheckOutcome {
                     record.origin_snapshot
                 ),
             };
+            let slot_name: String = match record.slot_name() {
+                Some(name) => name,
+                None => String::from("its slot"),
+            };
             return pass(format!(
                 "the binding record filed under `{}` stands at `phase={}`{settling}: claim {}, the clone `{}` with GUID {clone_guid} and creation group {clone_createtxg}, {origin}, and the Git registration {registration}",
-                record
-                    .slot_name()
-                    .unwrap_or_else(|| return String::from("its slot")),
+                slot_name,
                 record.phase.word(),
                 record.claim,
                 record.clone_dataset,

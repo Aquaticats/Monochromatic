@@ -61,19 +61,19 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     queue_the_delete_again,
     record_a_leaving,
 };
-// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::{...}` imports the
-//           queue record, the wake and the item a hand-over writes.
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::{...}`
+//           imports the queue record, the wake and the item a hand-over writes.
 // Why:      The record a hand-over leaves is that file's subject, and this file is
 //           the one that makes it, so it names the definitions rather than a re-export.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { ThroughTheService, aRecordIsQueued, queueTheRemoval, theRemovalOf } from './worktree_remove_hand_over_queue_and_wake';
+// import { ThroughTheService, aRecordIsQueued, queueTheRemoval, theRemovalOf } from './worktree_remove_hand_over_queue_and_wake_hand_over';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::{
-    ThroughTheService,
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::ThroughTheService;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::{
     a_record_is_queued,
     queue_the_removal,
     the_removal_of,

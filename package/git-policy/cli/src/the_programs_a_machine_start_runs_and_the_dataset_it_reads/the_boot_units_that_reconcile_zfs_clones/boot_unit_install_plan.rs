@@ -72,10 +72,14 @@ pub fn install_plan(
 ) -> Result<Vec<InstalledUnitFile>, UnitTextRefusal> {
     facts.checked()?;
     let gate: String = boot_gate_unit(facts)?;
-    if !gate
-        .lines()
-        .any(|line| return line.starts_with("ExecReload="))
-    {
+    let mut has_exec_reload: bool = false;
+    for line in gate.lines() {
+        if line.starts_with("ExecReload=") {
+            has_exec_reload = true;
+            break;
+        }
+    }
+    if !has_exec_reload {
         return Err(UnitTextRefusal::MissingLine {
             line: "ExecReload=",
             unit: BOOT_GATE_UNIT_NAME,

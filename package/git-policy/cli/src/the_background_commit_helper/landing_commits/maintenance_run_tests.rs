@@ -86,7 +86,8 @@ fn stand_context(
 ///  `slow_maintenance_context` makes a `GitContext` whose Git is a script that answers the config read with exit 1
 ///  and then sleeps before its maintenance run exits 0.
 /// Why:
-///  The sleep outlasts the ticker's 1 ms tick, so a count of zero can only mean a wait that held its thread.
+///  The sleep outlasts the ticker's 1 ms tick,
+/// so a count of zero can only mean a wait that held its thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -501,7 +502,8 @@ fn the_wait_for_maintenance_lets_other_tasks_run() {
 /// Why:
 ///   The two faces read one configuration and run one command line;
 /// a difference between them would be a landing whose upkeep differs from a command's.
-/// The stand-in's maintenance sleeps after its config read, so the awaited future outlasts a tick before it answers,
+/// The stand-in's maintenance sleeps after its config read,
+///  so the awaited future outlasts a tick before it answers,
 /// and a count of zero can only mean a wait that held the thread.
 #[test]
 fn the_awaited_face_answers_what_the_synchronous_face_answers() {

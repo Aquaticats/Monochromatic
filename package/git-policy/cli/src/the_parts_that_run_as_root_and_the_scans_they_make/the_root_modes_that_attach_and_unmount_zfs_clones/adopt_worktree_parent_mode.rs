@@ -413,16 +413,19 @@ fn adopt_at(
     }
     let store: SlotIdentityStore =
         SlotIdentityStore::open_under_root_control(store_path).map_err(AdoptFailure::Store)?;
-    let recorded_parent: CloneFolderIdentity = store.parent().map_err(|refusal| {
-        return match refusal {
-            StoreRefusal::NoParentRecord {
-                path,
-            } => AdoptFailure::NoParentRecord {
-                path,
-            },
-            other => AdoptFailure::Store(other),
-        };
-    })?;
+    let recorded_parent: CloneFolderIdentity = match store.parent() {
+        Ok(parent) => parent,
+        Err(refusal) => {
+            return Err(match refusal {
+                StoreRefusal::NoParentRecord {
+                    path,
+                } => AdoptFailure::NoParentRecord {
+                    path,
+                },
+                other => AdoptFailure::Store(other),
+            });
+        }
+    };
     let policy: ParentPolicy = ParentPolicy::from_recorded(&recorded_parent);
     // The first listing is also the removal: the staging names a killed writer left are removed as this pass reads the
     // set, which is what makes one remover's reach the quiesced adoption rather than a lock.

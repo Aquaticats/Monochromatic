@@ -30,6 +30,8 @@
 //! const facts = statmount({ mntId: unique, mask: MNT_BASIC | POINT | FS_TYPE });
 //! ```
 
+/// The shared answer for the NUL byte.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use std::path::PathBuf;
@@ -294,12 +296,15 @@ pub fn read_the_mount(descriptor: &std::fs::File) -> Result<DescriptorMount, Mou
             why: String::from("this architecture declares no statmount(2) number in this build"),
         });
     };
-    let unique: u64 = unique_mount_number_of(descriptor).map_err(|error| {
-        return MountReadFailure::Refused {
-            call: "statx",
-            errno: error.raw_os_error().unwrap_or(libc::EIO),
-        };
-    })?;
+    let unique: u64 = match unique_mount_number_of(descriptor) {
+        Ok(unique) => unique,
+        Err(error) => {
+            return Err(MountReadFailure::Refused {
+                call: "statx",
+                errno: error.raw_os_error().unwrap_or(libc::EIO),
+            });
+        }
+    };
     let request: MountNumberRequest = MountNumberRequest {
         size: MOUNT_NUMBER_REQUEST_BYTES,
         spare: 0,
@@ -475,7 +480,7 @@ fn string_at(
 ) -> Option<&str> {
     let start: usize = STATMOUNT_HEADER_BYTES.checked_add(usize::try_from(offset).ok()?)?;
     let rest: &[u8] = bytes.get(start..)?;
-    let end: usize = rest.iter().position(|byte| return *byte == 0)?;
+    let end: usize = rest.iter().position(is_nul_byte)?;
     return std::str::from_utf8(&rest[..end]).ok();
 }
 
