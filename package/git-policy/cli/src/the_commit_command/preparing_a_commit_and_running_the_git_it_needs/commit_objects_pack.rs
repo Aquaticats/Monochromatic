@@ -29,6 +29,7 @@
 //! writeAtomically(objects, `pack-${sum}.pack`, packOf(blobs)); writeAtomically(objects, `pack-${sum}.idx`, indexOf(blobs));
 //! ```
 
+use super::commit_objects_pack_workers::workers_for;
 /// The whole index file reader and writer this pack's entries are described by,
 /// and the checksum of its bytes.
 use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::checksum_of;
@@ -242,27 +243,6 @@ fn entry_header(
     }
     out.push(first);
     return out;
-}
-
-/// What:
-///  How many threads the deflates may use:
-///  what the machine reports it can run,
-///  and never more than there are blobs.
-/// Why:
-///  The number comes from the machine and not from a constant,
-///  so a commit on a two-core machine starts two threads and one on thirty-two starts thirty-two,
-///  and a commit of three blobs starts three.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const workers = Math.max(1, Math.min(availableParallelism(), blobs.length));
-/// ```
-fn workers_for(blobs: usize) -> usize {
-    let reported: usize = match std::thread::available_parallelism() {
-        Ok(count) => count.get(),
-        Err(_) => 1,
-    };
-    return reported.max(1).min(blobs.max(1));
 }
 
 /// What:
