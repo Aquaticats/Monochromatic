@@ -296,6 +296,32 @@ depth of the mise task list.
 Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
 deliberate lint errors;
 the comparison matched their exit status and files.
+The fuzz,
+bench and conformance sidecars whose comparison matched `task-run`
+on every task in exit status and files are committed too:
+`package/css/core-edit.bench`,
+`package/css/core-edit.conformance`,
+`package/css/core-edit.fuzz`,
+`package/fuzz/coverage-gate`,
+`package/jsonc-edit/core-rust.bench`,
+`package/jsonc-edit/core-ts.bench`,
+`package/jsonc-edit/core-ts.fuzz`,
+`package/logger/core.fuzz`,
+`package/upstream-fork/conf.fuzz`,
+`package/upstream-fork/make-asynchronous.fuzz`,
+`package/upstream-fork/matcher.fuzz`,
+`package/upstream-fork/p-limit.fuzz`,
+`package/upstream-fork/p-map.fuzz`,
+`package/upstream-fork/p-memoize.fuzz`,
+`package/upstream-fork/pify.fuzz`
+and `package/upstream-fork/quick-lru.fuzz`.
+On the sized comparison container,
+`package/logger/core.fuzz:fuzz` timed out after 90 seconds at the same two
+scheduled-orchestration property checks in both arms,
+and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
+300 second comparison deadline in both arms while the first property file
+was still running;
+their exit status and files agreed.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 
@@ -391,6 +417,52 @@ non-deterministic:
   so two builds produce different OTF and WOFF2 bytes,
   and `buildAndLint:types` runs the font build too;
   its sandboxed `test:unit` passes on both runners with the `build_outputs` fix.
+
+These fuzz and conformance sidecars stay on `task-run`:
+
+- `package/jsonc-edit/core-ts.conformance`:
+  `test:shared-fixtures` reads
+  `package/jsonc-edit/core-rust/fixtures/jsonc-conformance.json`,
+  which is outside its package and not declared as a workspace dependency;
+  the Pants sandbox fails with `ENOENT` while `task-run` passes.
+- `package/toml-edit/core.conformance`:
+  `test:conformance` builds the runtime package through
+  `package/monorepo-task/cli/src/run.ts`, which the package's `package.json`
+  does not declare;
+  the Pants sandbox stops with `MODULE_NOT_FOUND` before `toml-test` starts,
+  while the `task-run` arm reaches `toml-test` and exits 1 on its test
+  failures.
+- `package/toml-edit/core.fuzz`:
+  its property test files read shared fixtures outside the package;
+  the Pants sandbox lacks them and fails with
+  `fc.constantFrom expects at least one parameter`,
+  while `task-run` passes.
+- `package/jsonc-edit/core-rust.fuzz` and
+  `package/xml-edit/core-rust.fuzz`:
+  `smoke` runs in the Pants workspace environment because the package is
+  Cargo, and libFuzzer writes new `corpus/` files into the checkout,
+  so Pants retries `Filesystem changed during run` until the deadline
+  while `task-run` writes the corpus files and passes;
+  their `run` task is unsupported because `{{ target }}` is not a Pants
+  build-time variable.
+- `package/forbidden-strings/core.fuzz`:
+  its `smoke` task is the same workspace Cargo fuzz script that writes
+  `corpus/` into the checkout, so it stays with the other two Rust fuzz
+  sidecars.
+- `package/forbidden-strings/cli.fuzz`:
+  `lint:clippy:container` and `smoke:embedding:container` start podman
+  containers.
+- `package/linter/monochromatic-lint.fuzz`:
+  `build` and `smoke` start podman containers.
+- `package/zfs/request-to-openzfs-kernel-device.fuzz`:
+  `build` and `smoke` start podman containers.
+- `package/upstream-fork/deepmerge-ts.fuzz`:
+  its fuzz, mutation, recall and surface tasks start podman containers.
+- `package/forbidden-strings/core.bench`:
+  its comparison did not complete in the sized container;
+  the `run` benchmark task finished in the `task-run` arm and exceeded the
+  300 second comparison deadline in the Pants arm,
+  so the package stays on `task-run` until it is compared on the host.
 
 ## Why not file-enforcer
 
