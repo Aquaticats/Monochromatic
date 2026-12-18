@@ -237,7 +237,7 @@ function plan({
 /**
  The LanguageCase type.
  */
-type LanguageCase = {
+export type LanguageCase = {
   readonly name: string;
   readonly plan: LanguagePlan;
   readonly definition: string;
