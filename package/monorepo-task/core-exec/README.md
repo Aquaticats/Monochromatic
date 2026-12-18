@@ -965,6 +965,30 @@ task-pnpm install
 task-pnpm install --frozen-lockfile
 ```
 
+## Starting a program from a workflow step
+
+Every step that `.github/workflows` and `.github/actions` run as one `node` command is a program in `src/`,
+and each one starts the programs it needs through `src/github-actions-step-support.ts`.
+`runProgram` passes a program on a POSIX host straight to `spawn`,
+as the shell steps it replaced did.
+On Windows,
+`spawn` without `shell` starts only a `.exe` or `.com` image,
+so a `.cmd` or `.bat` shim on `PATH` such as the `task-run` launcher `.github/actions/task-cli-setup` writes
+ended the step with `spawn task-run ENOENT`
+(`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
+`src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
+starts a native image directly,
+and starts a batch shim through `cmd.exe` with the batch-file quoting
+`src/github-actions-step-support-windows-quoting.ts` holds.
+The quoting and the lookup take the platform as an argument,
+so `src/github-actions-step-support-windows-program.unit.test.ts` exercises the Windows rules,
+it reaches through the built `testing-step-support.mjs` seam,
+on this Linux and macOS host.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-18,
+citing no owner acceptance and no review by another vendor.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for

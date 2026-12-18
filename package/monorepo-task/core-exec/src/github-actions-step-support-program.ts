@@ -11,6 +11,8 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { constants, } from 'node:os';
 
+import { windowsProgramLaunch, } from './github-actions-step-support-windows-program.ts';
+
 //region Ending a step with a given status
 
 /**
@@ -86,7 +88,8 @@ export type ProgramRequest = {
    */
   readonly file: string;
   /**
-   Arguments, passed as they are with no shell between.
+   Arguments, passed as they are with no shell between; a Windows batch shim is the one exception, since
+   `cmd.exe` starts it with escaping.
    */
   readonly args: readonly string[];
   /**
@@ -166,17 +169,31 @@ export async function runProgram(
   }: ProgramRequest,
 ): Promise<ProgramResult> {
   /**
+   Environment the child starts with, which Windows program lookup also searches.
+   */
+  const environment = env === undefined ? process.env : {
+    ...process.env,
+    ...env,
+  };
+  /**
+   The program, its arguments and whether Windows starts it through `cmd.exe`.
+   */
+  const launch = await windowsProgramLaunch({
+    file,
+    args,
+    cwd,
+    environment,
+  },);
+  /**
    The child, with standard error shared with the step unless captured or discarded.
    */
   const child = spawn(
-    file,
-    [...args,],
+    launch.file,
+    [...launch.args,],
     {
       cwd,
-      ...(env === undefined ? {} : { env: {
-        ...process.env,
-        ...env,
-      }, }),
+      ...(env === undefined ? {} : { env: environment, }),
+      ...(launch.shell ? { shell: true, } : {}),
       stdio: [
         input === undefined ? 'ignore' : 'pipe',
         captureStdout ? 'pipe' : 'inherit',
