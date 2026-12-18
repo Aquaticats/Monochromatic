@@ -6379,3 +6379,22 @@ so the local file of `git` got `/dev/zfs rw,`.
 To undo,
 put back `/etc/apparmor.d/local/git.before-the-zfs-device-2026-12-17`
 as `/etc/apparmor.d/local/git` and reload the profile.
+
+## The wrapper names a holder by its program and start time, loaded 2026-12-17T20:28:12-05:00
+
+A refused removal names each process that holds the clone with its program and the moment it started (issue 7006).
+Under the `git` profile the wrapper could not read another process's `/proc/<pid>/comm` or `/proc/uptime`,
+measured with `aa-exec` by the agent that mended the report,
+so a holder found by the scan could still print as `program unknown` and `start time unknown`.
+The wrapper now falls back to the `stat` line and the boot time of `/proc/stat`,
+and the local file of `git` also allows those reads:
+
+```text
+# /etc/apparmor.d/local/git
+@{PROC}/@{pids}/{comm,stat,task/@{tid}/comm} r,
+@{PROC}/{uptime,stat} r,
+```
+
+To undo,
+put back `/etc/apparmor.d/local/git.before-the-holder-names-2026-12-17`
+as `/etc/apparmor.d/local/git` and reload the profile.
