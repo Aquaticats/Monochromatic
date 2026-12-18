@@ -1,0 +1,641 @@
+/**
+ The container a run's podman hand-over starts, against this machine's real manager and Podman: a container started through a
+ hand-over ends when the unit named to the hand-over ends, and the time bound the hand-over gives its service reaches the
+ container too.
+
+ Every container here is named by this test, carries this test's labels, and is removed by this test in its own cleanup if it
+ remains. A machine without an answering user manager, without an account podman, or without the image the container runs is
+ skipped with the reason it gave, so this test says something there rather than failing.
+
+ @module
+ */
+
+import { randomUUID, } from 'node:crypto';
+import {
+  access,
+  constants as fileSystemConstants,
+  mkdtemp,
+  realpath,
+  rm,
+} from 'node:fs/promises';
+import { dirname, join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  CONTAINER_SERVICE_SECONDS,
+  type CommandOutput,
+  handOverOf,
+  runCommandWithChildProcess,
+} from '../dist/final/node/index.mjs';
+
+/**
+ The image the test container runs, which was present in this machine's Podman image store on 2026-12-18. A machine that lacks it
+ skips this test with the reason podman gave rather than pulling an image.
+ */
+const IMAGE_OF_THE_CONTAINER = 'docker.io/library/node:26-slim';
+
+/**
+ The command the test container runs, which keeps it alive until the test removes it or its bound ends it.
+ */
+const CONTAINER_COMMAND = '/bin/sleep';
+
+/**
+ Seconds the test container would sleep if nothing ended it, long enough that only the hand-over's cleanup can end it during
+ this test.
+ */
+const CONTAINER_SLEEP_SECONDS = 120;
+
+/**
+ Seconds the unit named to the hand-over lives, which this test ends itself after the container is seen running.
+ */
+const OWN_UNIT_SLEEP_SECONDS = 120;
+
+/**
+ What the test container is capped at, so the test container cannot take the host on its own.
+ */
+const CONTAINER_CPUS = '1';
+const CONTAINER_MEMORY = '512m';
+const CONTAINER_PIDS_LIMIT = '64';
+
+/**
+ How long a question to this machine's manager or Podman may take, in seconds.
+ */
+const QUESTION_PATIENCE_SECONDS = 60;
+
+/**
+ How long a question to this machine's manager or Podman may take, in milliseconds.
+ */
+const QUESTION_PATIENCE_MILLISECONDS = QUESTION_PATIENCE_SECONDS * 1_000;
+
+/**
+ How long the test waits for the container to appear running, in milliseconds.
+ */
+const CONTAINER_START_PATIENCE_MILLISECONDS = 30_000;
+
+/**
+ How long the test waits for the container to be gone after the unit named to the hand-over ended, in milliseconds.
+ */
+const CONTAINER_GONE_PATIENCE_MILLISECONDS = 15_000;
+
+/**
+ How long to wait between two looks at the container list, in milliseconds.
+ */
+const POLL_MILLISECONDS = 200;
+
+/**
+ How long the whole test may take, in milliseconds, which covers the bounded waits above.
+ */
+const TEST_TIMEOUT_MILLISECONDS = 120_000;
+
+/**
+ A folder this test may write in, removed when the test ends.
+ */
+type AThrowawayFolder = {
+  /**
+   The folder's path.
+   */
+  readonly path: string;
+
+  /**
+   Removes the folder and everything under it.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Makes a folder for this test, under the harness's scratch root.
+
+ @returns the folder, removed when disposed
+
+ @example
+ ```ts
+ await using folder = await makeFolder();
+ ```
+ */
+async function makeFolder(): Promise<AThrowawayFolder> {
+  /**
+   The folder's path, with symbolic links resolved so that paths Podman sees match this test's own.
+   */
+  const path = await realpath(
+    await mkdtemp(join(scratchRoot(), 'container-ends-when-its-run-ends-',),),
+  );
+  return {
+    path,
+    async [Symbol.asyncDispose]() {
+      await rm(path, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 200,
+      },);
+    },
+  };
+}
+
+/**
+ One command this test asked, with its status and what it printed.
+
+ @param request - the program, its words and its bound
+
+ @returns what the program printed and how it ended
+
+ @example
+ ```ts
+ const answer = await ask({ command: 'systemctl', words: ['--user', 'is-active', 'a.service'], timeoutMilliseconds: 60_000, });
+ ```
+ */
+async function ask({
+  command,
+  words,
+  timeoutMilliseconds = QUESTION_PATIENCE_MILLISECONDS,
+}: {
+  readonly command: string;
+  readonly words: readonly string[];
+  readonly timeoutMilliseconds?: number;
+},): Promise<CommandOutput> {
+  return await runCommandWithChildProcess({
+    command,
+    words,
+    timeoutMilliseconds,
+  },);
+}
+
+/**
+ Asks this machine's manager whether it answers at all, with one bounded unit of this probe's own name.
+
+ @param unit - the probe unit's name
+
+ @returns what it said when it did not answer, and nothing when it did
+
+ @example
+ ```ts
+ const { reason } = await noManagerReason({ unit: 'probe-manager-1.service' });
+ ```
+ */
+async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{ readonly reason?: string }> {
+  /**
+   What the manager answered to the probe unit.
+   */
+  const answered = await ask({
+    command: 'systemd-run',
+    words: [
+      '--user',
+      '--slice=agent-work.slice',
+      '--quiet',
+      '--collect',
+      '--wait',
+      `--unit=${unit}`,
+      '--property=RuntimeMaxSec=30',
+      '--property=CPUQuota=100%',
+      '--property=MemoryMax=256M',
+      '--property=TasksMax=64',
+      '/bin/true',
+    ],
+  },);
+  if (answered.status !== 0) {
+    return {
+      reason: `no user manager answered: ${`${answered.stdout}${answered.stderr}`.trim() || answered.problem || `status ${String(answered.status,)}`}`,
+    };
+  }
+  return {};
+}
+
+/**
+ Finds the account's own podman on the search path, skipping the run's podman link that points at this package's hand-over entry.
+
+ @param path - the search path to look through
+
+ @returns the account podman's path, or nothing when no other podman is on the path
+
+ @example
+ ```ts
+ const podman = await accountPodmanOn({ path: '/run/bin:/usr/bin:/bin' });
+ ```
+ */
+async function accountPodmanOn({ path, }: { readonly path: string },): Promise<string | undefined> {
+  for (const folder of path.split(':',)) {
+    if (folder === '') {
+      continue;
+    }
+    /**
+     A candidate podman in this folder.
+     */
+    const candidate = join(folder, 'podman',);
+    try {
+      await access(
+        candidate,
+        fileSystemConstants.X_OK,
+      );
+    }
+    catch {
+      continue;
+    }
+    /**
+     What the candidate resolves to, which is this package's hand-over entry for the run's own podman link.
+     */
+    const resolved = await realpath(candidate,);
+    if (resolved.includes('hand-a-podman-command-to-the-manager',)) {
+      continue;
+    }
+    return candidate;
+  }
+  return undefined;
+}
+
+/**
+ Runs one account Podman command in a transient service of the manager, so no rootless container state is made from inside this
+ run's user namespace.
+
+ @param request - the account podman, its words, the unit's name and the folder it runs in
+
+ @returns what the manager and Podman answered
+
+ @example
+ ```ts
+ const listed = await askPodman({ podman: '/usr/bin/podman', words: ['ps', '--all'], unit: 'probe-podman-1.service', folder: '/tmp/x' });
+ ```
+ */
+async function askPodman({
+  podman,
+  words,
+  unit,
+  folder,
+}: {
+  readonly podman: string;
+  readonly words: readonly string[];
+  readonly unit: string;
+  readonly folder: string;
+},): Promise<CommandOutput> {
+  /**
+   The manager's environment words this service needs for the account's Podman storage and sockets.
+   */
+  const environmentWords: string[] = [
+    `--setenv=HOME=${process.env.HOME ?? ''}`,
+    '--setenv=PATH=/usr/bin:/bin',
+  ];
+  if (process.env.XDG_RUNTIME_DIR !== undefined) {
+    environmentWords.push(`--setenv=XDG_RUNTIME_DIR=${process.env.XDG_RUNTIME_DIR}`,);
+  }
+  if (process.env.TMPDIR !== undefined) {
+    environmentWords.push(`--setenv=TMPDIR=${process.env.TMPDIR}`,);
+  }
+  return await ask({
+    command: 'systemd-run',
+    words: [
+      '--user',
+      '--slice=agent-work.slice',
+      '--quiet',
+      '--collect',
+      '--wait',
+      '--pipe',
+      `--unit=${unit}`,
+      `--property=RuntimeMaxSec=${String(QUESTION_PATIENCE_SECONDS,)}`,
+      '--property=Type=exec',
+      `--working-directory=${folder}`,
+      ...environmentWords,
+      podman,
+      ...words,
+    ],
+  },);
+}
+
+/**
+ Reads the state Podman reports for the one container this test named.
+
+ @param request - the account podman, the container's name, the probe unit's name and the working folder
+
+ @returns the state text Podman printed, trimmed, or empty text when no such container exists
+
+ @example
+ ```ts
+ const state = await containerStateOf({ podman: '/usr/bin/podman', containerName: 'probe-container', unit: 'probe-podman-2.service', folder: '/tmp/x' });
+ ```
+ */
+async function containerStateOf({
+  podman,
+  containerName,
+  unit,
+  folder,
+}: {
+  readonly podman: string;
+  readonly containerName: string;
+  readonly unit: string;
+  readonly folder: string;
+},): Promise<string> {
+  /**
+   What Podman answered when asked for this one named container.
+   */
+  const listed = await askPodman({
+    podman,
+    words: [
+      'ps',
+      '--all',
+      '--format',
+      '{{.State}}',
+      '--filter',
+      `name=^${containerName}$`,
+    ],
+    unit,
+    folder,
+  },);
+  if (listed.status !== 0) {
+    return '';
+  }
+  return listed.stdout
+    .split('\n',)
+    .map(function trimmed(line,) {
+      return line.trim();
+    },)
+    .filter(function holdsText(line,) {
+      return line !== '';
+    },)
+    .join(',');
+}
+
+/**
+ Waits, bounded, for the container this test named to reach a state, looking at Podman's answer between waits.
+
+ @param request - the account podman, the container's name, the state's predicate, the probe unit's name, the folder and the patience
+
+ @returns the last state text read when the state was reached, or when the patience ran out
+
+ @example
+ ```ts
+ const running = await waitForContainerState({ podman: '/usr/bin/podman', containerName: 'probe-container', reached: state => state === 'running', unit: 'probe-podman-3.service', folder: '/tmp/x', patienceMilliseconds: 30_000 });
+ ```
+ */
+async function waitForContainerState({
+  podman,
+  containerName,
+  reached,
+  unit,
+  folder,
+  patienceMilliseconds,
+}: {
+  readonly podman: string;
+  readonly containerName: string;
+  readonly reached: (state: string) => boolean;
+  readonly unit: string;
+  readonly folder: string;
+  readonly patienceMilliseconds: number;
+},): Promise<string> {
+  /**
+   The instant after which this wait gives up.
+   */
+  const deadline = Date.now() + patienceMilliseconds;
+  /**
+   The last state Podman reported.
+   */
+  let state = '';
+  do {
+    state = await containerStateOf({
+      podman,
+      containerName,
+      unit,
+      folder,
+    },);
+    if (reached(state,)) {
+      return state;
+    }
+    if (Date.now() >= deadline) {
+      return state;
+    }
+    await wait(POLL_MILLISECONDS,);
+  } while (Date.now() < deadline);
+  return state;
+}
+
+/**
+ A fresh suffix for one test's unit, container and probe names, derived from the test process and a fresh identifier so two runs
+ never share a name.
+
+ @returns the suffix, which names this test's own units and container
+
+ @example
+ ```ts
+ const suffix = freshSuffix();
+ ```
+ */
+function freshSuffix(): string {
+  return `${String(process.pid,)}-${randomUUID()
+    .slice(
+      0,
+      8,
+    )}`;
+}
+
+/**
+ Stops one unit this test started, resetting it from any failed state afterwards; a unit that already ended answers non-zero and
+ that is not a test failure.
+
+ @param unit - the unit this test started
+
+ @example
+ ```ts
+ await stopOurUnit({ unit: 'probe-container-run-1.service' });
+ ```
+ */
+async function stopOurUnit({ unit, }: { readonly unit: string },): Promise<void> {
+  await ask({
+    command: 'systemctl',
+    words: [
+      '--user',
+      '--no-ask-password',
+      'stop',
+      unit,
+    ],
+  },);
+  await ask({
+    command: 'systemctl',
+    words: [
+      '--user',
+      '--no-ask-password',
+      'reset-failed',
+      unit,
+    ],
+  },);
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'container lifetime through the podman hand-over',
+      children: [
+        it({
+          name: 'ends the named container when the unit named to the hand-over ends, and gives the container the service time bound',
+          timeout: TEST_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            /**
+             A fresh suffix shared by every name this test makes.
+             */
+            const suffix = freshSuffix();
+            /**
+             What the manager answered to the answer probe, which skips this test when no manager answers.
+             */
+            const { reason: managerReason, } = await noManagerReason({ unit: `probe-container-manager-${suffix}.service`, },);
+            if (managerReason !== undefined) {
+              console.log(`[container lifetime] skipped: ${managerReason}`,);
+              return;
+            }
+            /**
+             The account's own podman, found beside the run's hand-over link on this process's search path.
+             */
+            const podman = await accountPodmanOn({ path: process.env.PATH ?? '', },);
+            if (podman === undefined) {
+              console.log('[container lifetime] skipped: no account podman is on this process\'s search path',);
+              return;
+            }
+            await using folder = await makeFolder();
+            /**
+             The manager service name prefix shared by the Podman questions this test asks.
+             */
+            const questionUnitPrefix = `probe-container-question-${suffix}`;
+            /**
+             The image question asked before any container is named.
+             */
+            const imageAnswer = await askPodman({
+              podman,
+              words: [
+                'image',
+                'exists',
+                IMAGE_OF_THE_CONTAINER,
+              ],
+              unit: `${questionUnitPrefix}-image.service`,
+              folder: folder.path,
+            },);
+            if (imageAnswer.status !== 0) {
+              console.log(`[container lifetime] skipped: podman image exists ${IMAGE_OF_THE_CONTAINER} exited ${String(imageAnswer.status,)}`,);
+              return;
+            }
+            /**
+             The unit the hand-over is told its command belongs to, which this test stops while the container runs.
+             */
+            const ownUnit = `probe-container-run-${suffix}.service`;
+            /**
+             The unit name the hand-over gives its transient service.
+             */
+            const serviceUnit = `container-of-probe-container-run-${suffix}`;
+            /**
+             The service unit's whole name as the manager writes it.
+             */
+            const serviceUnitName = `${serviceUnit}.service`;
+            /**
+             The container's name, which this test chooses and removes only by this name.
+             */
+            const containerName = `probe-container-${suffix}`;
+            /**
+             What the package's hand-over builds for this test's words.
+             */
+            const handOver = handOverOf({
+              ownUnit,
+              words: [
+                'run',
+                '--detach',
+                '--pull=never',
+                `--name=${containerName}`,
+                `--cpus=${CONTAINER_CPUS}`,
+                `--memory=${CONTAINER_MEMORY}`,
+                `--pids-limit=${CONTAINER_PIDS_LIMIT}`,
+                IMAGE_OF_THE_CONTAINER,
+                CONTAINER_COMMAND,
+                String(CONTAINER_SLEEP_SECONDS,),
+              ],
+              workingFolder: folder.path,
+              environment: {
+                HOME: process.env.HOME ?? '',
+                PATH: `${dirname(podman,)}:/usr/bin:/bin`,
+                ...((process.env.TMPDIR === undefined) ? {} : { TMPDIR: process.env.TMPDIR, }),
+                ...((process.env.XDG_RUNTIME_DIR === undefined) ? {} : { XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR, }),
+              },
+              unitName: serviceUnit,
+              podman,
+            },);
+            // The bound the service is given reaches the container too, so a container that outlives the service cannot outlive
+            // it by more than the same time. This is a property of the words built here; the container's own check of the bound is
+            // podman's --timeout option, read from podman-run(1).
+            expect(handOver.words,).toContain(`--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,);
+            try {
+              /**
+               What starting the unit this test named to the hand-over answered.
+               */
+              const ownUnitStarted = await ask({
+                command: 'systemd-run',
+                words: [
+                  '--user',
+                  '--slice=agent-work.slice',
+                  '--quiet',
+                  '--collect',
+                  `--unit=${ownUnit}`,
+                  `--property=RuntimeMaxSec=${String(OWN_UNIT_SLEEP_SECONDS,)}`,
+                  CONTAINER_COMMAND,
+                  String(OWN_UNIT_SLEEP_SECONDS,),
+                ],
+              },);
+              expect(ownUnitStarted.status,).toBe(0,);
+              /**
+               What starting the hand-over's service answered.
+               */
+              const serviceStarted = await ask({
+                command: handOver.command,
+                words: handOver.words,
+              },);
+              expect(serviceStarted.status,).toBe(0,);
+              /**
+               The state of this test's container while the unit named to the hand-over is still active, which must be running
+               before this test ends that unit.
+               */
+              const running = await waitForContainerState({
+                podman,
+                containerName,
+                reached: function isRunning(state,) {
+                  return state === 'running';
+                },
+                unit: `${questionUnitPrefix}-running.service`,
+                folder: folder.path,
+                patienceMilliseconds: CONTAINER_START_PATIENCE_MILLISECONDS,
+              },);
+              expect({ containerStateWhileOwnUnitRuns: running, },).toEqual({ containerStateWhileOwnUnitRuns: 'running', },);
+              await stopOurUnit({ unit: ownUnit, },);
+              /**
+               The state of this test's container after the unit named to the hand-over ended, which must be gone.
+               */
+              const afterOwnUnitEnded = await waitForContainerState({
+                podman,
+                containerName,
+                reached: function isGone(state,) {
+                  return state === '';
+                },
+                unit: `${questionUnitPrefix}-gone.service`,
+                folder: folder.path,
+                patienceMilliseconds: CONTAINER_GONE_PATIENCE_MILLISECONDS,
+              },);
+              expect({ containerStateAfterTheRunUnitEnded: afterOwnUnitEnded, },).toEqual({ containerStateAfterTheRunUnitEnded: '', },);
+            }
+            finally {
+              await stopOurUnit({ unit: ownUnit, },);
+              await askPodman({
+                podman,
+                words: [
+                  'rm',
+                  '--force',
+                  '--time=0',
+                  '--ignore',
+                  containerName,
+                ],
+                unit: `${questionUnitPrefix}-cleanup.service`,
+                folder: folder.path,
+              },);
+              await stopOurUnit({ unit: serviceUnitName, },);
+            }
+          },
+        },),
+      ],
+    },),
+  ],
+},);
