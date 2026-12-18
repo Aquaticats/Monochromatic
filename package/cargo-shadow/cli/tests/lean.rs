@@ -25,7 +25,7 @@ use paths_of_a_replayed_build::{
 
 /// The programs the tool might start,
 /// each replaced by a logging fake.
-const FAKES: [&str; 4] = ["cargo", "rustup", "podman", "systemctl"];
+const FAKES: [&str; 5] = ["cargo", "rustup", "podman", "systemctl", "loginctl"];
 
 /// One disposable world.
 struct World {
@@ -390,6 +390,44 @@ fn service_install_without_enabling_writes_the_continuous_service_and_runs_no_sy
     assert_eq!(started(&world), "");
 }
 
+/// A hand-written stand-in for one line of the manager's `systemctl --user list-units --all --no-pager --no-legend --plain`
+/// answer, shaped like the `pi-plugins-refresh.service` line captured in
+/// `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` and naming this package's unit:
+/// no capture of this unit exists here.
+const HELD_SERVICE_LINE: &str = "cargo-shadow-lean.service loaded active running Remove build folders, run records, toolchains and container images nothing needs, continuously (cargo-shadow lean run)";
+
+/// Replaces one of the fixture's fake programs with the script this case needs.
+fn replace_fake(
+    world: &World,
+    name: &str,
+    script: &str,
+) {
+    let program: PathBuf = world.fakes.join(name);
+    std::fs::write(&program, script).expect("fake");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+}
+
+/// A hand-written stand-in for `systemctl` that logs every call,
+/// answers `list-units` with {@link HELD_SERVICE_LINE} while the `held` marker exists,
+/// and deletes the marker on `stop` when the manager is to let go of its copy.
+fn write_manager_stand_in(
+    world: &World,
+    held: &Path,
+    lets_go_on_stop: bool,
+) {
+    let stop_action: String = if lets_go_on_stop {
+        format!("rm --force \"{}\"\n", held.display())
+    } else {
+        String::new()
+    };
+    let script: String = format!(
+        "#!/bin/sh\necho \"systemctl $@\" >> \"{}\"\ncase \" $* \" in\n  *\" list-units \"*)\n    if [ -s \"{}\" ]; then printf '%s\\n' \"{HELD_SERVICE_LINE}\"; fi\n    ;;\n  *\" stop \"*)\n    {stop_action}    ;;\nesac\nexit 0\n",
+        world.log.display(),
+        held.display(),
+    );
+    replace_fake(world, "systemctl", &script);
+}
+
 #[test]
 fn service_install_stops_and_disables_the_once_a_day_timer_before_it_starts_the_service() {
     let world = make_world();
@@ -418,6 +456,10 @@ fn service_install_stops_and_disables_the_once_a_day_timer_before_it_starts_the_
         "the file the daily timer was installed from must go"
     );
     let log: String = started(&world);
+    assert!(
+        !log.contains("daemon-reload"),
+        "the install asks the manager for no reload: {log}"
+    );
     let at = |needle: &str| -> usize {
         return log
             .lines()
@@ -426,12 +468,189 @@ fn service_install_stops_and_disables_the_once_a_day_timer_before_it_starts_the_
             })
             .unwrap_or_else(|| panic!("no `systemctl` call contains `{needle}`: {log}"));
     };
-    let stopped: usize = at("disable --now cargo-shadow-lean.timer");
-    let reloaded: usize = at("daemon-reload");
-    let enabled: usize = at("enable --now cargo-shadow-lean.service");
+    let stopped: usize = at("disable --no-reload --now cargo-shadow-lean.timer");
+    let asked: usize = at("list-units --all --no-pager --no-legend --plain cargo-shadow-lean.service");
+    let enabled: usize = at("enable --no-reload --now cargo-shadow-lean.service");
     assert!(
-        stopped < reloaded && reloaded < enabled,
-        "the old timer goes before the service starts: {log}"
+        stopped < asked && asked < enabled,
+        "the old timer goes, the manager is asked what it holds, and the service starts without a reload: {log}"
+    );
+}
+
+#[test]
+fn service_install_makes_the_manager_let_go_of_a_copy_it_holds_before_enabling_without_a_reload() {
+    let world = make_world();
+    let units: PathBuf = installed_binary(&world);
+    let held: PathBuf = world.root().join("manager-holds-service");
+    std::fs::write(&held, b"held\n").expect("held marker");
+    write_manager_stand_in(&world, &held, true);
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &[
+            "lean",
+            "service-install",
+            "--unit-directory",
+            units.to_str().expect("text"),
+        ],
+    );
+    let printed: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    let log: String = started(&world);
+    assert!(
+        !log.contains("daemon-reload"),
+        "the install asks the manager for no reload: {log}"
+    );
+    let at = |needle: &str| -> usize {
+        return log
+            .lines()
+            .position(|line| {
+                return line.contains(needle);
+            })
+            .unwrap_or_else(|| panic!("no `systemctl` call contains `{needle}`: {log}"));
+    };
+    let reset: usize = at("reset-failed cargo-shadow-lean.service");
+    let stop: usize = at("stop cargo-shadow-lean.service");
+    let enabled: usize = at("enable --no-reload --now cargo-shadow-lean.service");
+    assert!(
+        reset < stop && stop < enabled,
+        "the manager clears the failed state and stops the service before enabling it: {log}"
+    );
+    assert!(
+        log.lines()
+            .filter(|line| {
+                return line.contains("list-units") && line.contains("cargo-shadow-lean.service");
+            })
+            .count()
+            >= 2,
+        "the manager is asked what it holds before and after the stop: {log}"
+    );
+}
+
+#[test]
+fn service_install_says_the_service_runs_the_older_words_when_the_manager_will_not_let_go() {
+    let world = make_world();
+    let units: PathBuf = installed_binary(&world);
+    let held: PathBuf = world.root().join("manager-holds-service");
+    std::fs::write(&held, b"held\n").expect("held marker");
+    write_manager_stand_in(&world, &held, false);
+    replace_fake(
+        &world,
+        "loginctl",
+        &format!(
+            "#!/bin/sh\necho \"loginctl $@\" >> \"{}\"\necho Linger=yes\nexit 0\n",
+            world.log.display()
+        ),
+    );
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &[
+            "lean",
+            "service-install",
+            "--unit-directory",
+            units.to_str().expect("text"),
+        ],
+    );
+    let printed: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(1), "{printed}");
+    let log: String = started(&world);
+    assert!(
+        !log.contains("daemon-reload"),
+        "the install asks the manager for no reload: {log}"
+    );
+    assert!(
+        log.contains("reset-failed cargo-shadow-lean.service"),
+        "{log}"
+    );
+    assert!(log.contains("stop cargo-shadow-lean.service"), "{log}");
+    assert!(
+        !log.lines().any(|line| {
+            return line.contains("enable");
+        }),
+        "nothing is enabled on words the manager holds instead of the file's: {log}"
+    );
+    let started_again: usize = log
+        .lines()
+        .position(|line| {
+            return line.contains("start cargo-shadow-lean.service");
+        })
+        .unwrap_or_else(|| panic!("no start of the service on the words the manager holds: {log}"));
+    let stopped: usize = log
+        .lines()
+        .position(|line| {
+            return line.contains("stop cargo-shadow-lean.service");
+        })
+        .expect("the stop before the start");
+    assert!(
+        stopped < started_again,
+        "the service is stopped, then started again with the words the manager holds: {log}"
+    );
+    assert!(
+        printed.contains("OLDER words the manager holds"),
+        "the report says which words run: {printed}"
+    );
+    assert!(printed.contains(HELD_SERVICE_LINE), "{printed}");
+    assert!(
+        printed.contains("which is the next boot, or after a reload a person runs with `systemctl --user daemon-reload`"),
+        "the report says when the written file counts and names the reload as the person's own: {printed}"
+    );
+    assert!(
+        printed.contains("doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md"),
+        "the report cites the recorded reload failure beside the command: {printed}"
+    );
+    assert!(
+        units.join("cargo-shadow-lean.service").is_file(),
+        "the written file stays in place for the manager's next read"
+    );
+}
+
+#[test]
+fn service_install_stops_before_enabling_when_the_manager_will_not_say_which_units_it_holds() {
+    let world = make_world();
+    let units: PathBuf = installed_binary(&world);
+    replace_fake(
+        &world,
+        "systemctl",
+        &format!(
+            "#!/bin/sh\necho \"systemctl $@\" >> \"{}\"\ncase \" $* \" in\n  *\" list-units \"*)\n    echo 'Failed to connect to bus: No such file or directory' >&2\n    exit 1\n    ;;\nesac\nexit 0\n",
+            world.log.display()
+        ),
+    );
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &[
+            "lean",
+            "service-install",
+            "--unit-directory",
+            units.to_str().expect("text"),
+        ],
+    );
+    let printed: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(1), "{printed}");
+    assert!(
+        printed.contains("could not ask the user manager which units it holds"),
+        "{printed}"
+    );
+    let log: String = started(&world);
+    assert!(
+        !log.lines().any(|line| {
+            return line.contains("enable");
+        }),
+        "nothing is enabled when the manager did not say what it holds: {log}"
     );
 }
 
