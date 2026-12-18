@@ -41,6 +41,9 @@ import {
   namedSizeRefusal,
   parseBeamJson,
   PREFERRED_TIER,
+  PUSH_COMPRESSION_MIN_BYTES,
+  pushRangePathOf,
+  pushRangesOf,
   TTL_ENV,
   validateBeamName,
   waitUntilBeamGone,
@@ -1070,6 +1073,77 @@ await describe({
         },);
         expect(result.removed,).toBe(false,);
         expect(result.failure,).not.toBe('',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'Beam push ranges',
+  children: [
+    it({
+      name: 'names a range file from the destination and its index',
+      fn: async () => {
+        expect(pushRangePathOf({
+          guestPath: '/root/a.bin',
+          index: 2,
+        },),).toBe('/root/a.bin.mvm-range-2',);
+      },
+    },),
+    it({
+      name: 'splits a hundred-mebibyte file into the cap of ranges that cover every byte once',
+      fn: async () => {
+        /**
+         Size of the split file.
+         */
+        const size = 104_857_600;
+        /**
+         Ranges the size splits into.
+         */
+        const ranges = pushRangesOf({
+          guestPath: '/root/payload.bin',
+          size,
+        },);
+        expect(ranges.length,).toBe(8,);
+        expect(ranges[0]?.start,).toBe(0,);
+        expect(ranges.at(-1,)?.end,).toBe(size - 1,);
+        for (let index = 1; index < ranges.length; index += 1) {
+          expect(ranges[index]?.start,).toBe((ranges[index - 1]?.end ?? 0) + 1,);
+          expect(ranges[index]?.guestPath,).toBe(`/root/payload.bin.mvm-range-${String(index,)}`,);
+        }
+      },
+    },),
+    it({
+      name: 'keeps a file at the compression floor in one range covering the whole file',
+      fn: async () => {
+        expect(pushRangesOf({
+          guestPath: '/root/floor.bin',
+          size: PUSH_COMPRESSION_MIN_BYTES,
+        },),).toEqual([
+          {
+            end: PUSH_COMPRESSION_MIN_BYTES - 1,
+            guestPath: '/root/floor.bin.mvm-range-0',
+            start: 0,
+          },
+        ],);
+      },
+    },),
+    it({
+      name: 'leaves out an empty trailing range for a size that divides evenly',
+      fn: async () => {
+        /**
+         Size whose range target divides it evenly.
+         */
+        const size = 8_388_608;
+        /**
+         Ranges the size splits into.
+         */
+        const ranges = pushRangesOf({
+          guestPath: '/root/even.bin',
+          size,
+        },);
+        expect(ranges.length,).toBe(2,);
+        expect(ranges[1]?.end,).toBe(size - 1,);
       },
     },),
   ],
