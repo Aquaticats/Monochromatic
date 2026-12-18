@@ -33,6 +33,11 @@ use std::path::{
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
+/// Imports `Scope` and `ScopeKind` from `super::scope`.
+use super::scope::{
+    Scope,
+    ScopeKind,
+};
 /// Imports the one place that says what the folders are called.
 use super::the_folder_names::{
     CACHE_DIRECTORY_NAME,
@@ -40,11 +45,6 @@ use super::the_folder_names::{
     LAUNCHER_DIRECTORY_NAME,
     LEGACY_EXPOSURE_DIRECTORY_NAME,
     LEGACY_LAUNCHER_DIRECTORY_NAME,
-};
-/// Imports `Scope` and `ScopeKind` from `super::scope`.
-use super::scope::{
-    Scope,
-    ScopeKind,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,

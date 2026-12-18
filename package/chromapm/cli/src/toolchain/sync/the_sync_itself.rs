@@ -57,8 +57,6 @@ use super::super::layout::tool_install_dir;
 /// Imports the one phase that writes the launchers and the links,
 /// under the one lock on them.
 use super::super::links_and_launchers::across_the_links_and_the_launchers;
-/// Imports the preparation of the new `.cache` folders before any state record is read or written.
-use super::super::the_old_folder_names_become_links::prepare_the_new_folders;
 /// Imports the record one successful install writes.
 use super::super::manager_installs::record_an_install;
 /// Imports the locked tool the sync installs,
@@ -82,6 +80,8 @@ use super::super::published_archive::{
     program_that_finishes_the_install,
     remove_older_archives,
 };
+/// Imports the preparation of the new `.cache` folders before any state record is read or written.
+use super::super::the_old_folder_names_become_links::prepare_the_new_folders;
 /// Imports `write_tool_env` from `super::super::tool_env`.
 use super::super::tool_env::write_tool_env;
 /// Imports the text of the hidden sibling's own name from `super::super::util`.

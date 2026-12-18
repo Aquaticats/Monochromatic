@@ -124,6 +124,23 @@ or asks for zero runs,
 so a campaign that would run no property cannot pass silently.
 The built artifact is published as `./fuzz-run-count`.
 
+## Node V8 coverage child environment
+
+`@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts`
+builds the environment a Node child needs to write V8 coverage files.
+Under `NODE_OPTIONS=--permission-audit` or `--permission`,
+Node creates no inspector,
+so `NODE_V8_COVERAGE` writes no file and says nothing
+(`doc/troubleshooting/node-permission-audit-leaves-node-without-an-inspector-so-v8-coverage-writes-nothing.md`).
+`nodeV8CoverageChildEnvironment({ coverageDirectory, environment })` sets
+`NODE_V8_COVERAGE` on a new environment object and appends `--allow-inspector`
+to the child's `NODE_OPTIONS` only when a permission flag is present and the
+grant is missing.
+It keeps the audit and every other session flag,
+and leaves the parent environment untouched;
+the tradeoff is one `[PERM0004]` security warning on that child's stderr.
+The built artifact is published as `./node-v8-coverage-child-environment`.
+
 ## Why not an existing framework
 
 Vitest was evaluated and rejected;
