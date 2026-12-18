@@ -42,7 +42,13 @@ use std::time::Duration;
 /// ```ts
 /// const CONNECTION_LOSS_PHRASES = ['Could not connect to server', 'Failed to connect to ', 'Connection reset by peer', 'Connection refused', 'Unexpected TLS EOF'];
 /// ```
-const CONNECTION_LOSS_PHRASES: &[&str] = &[];
+const CONNECTION_LOSS_PHRASES: &[&str] = &[
+    "Could not connect to server",
+    "Failed to connect to ",
+    "Connection reset by peer",
+    "Connection refused",
+    "Unexpected TLS EOF",
+];
 
 /// What:
 ///  The phrases that prove the server answered and refused the command itself.
