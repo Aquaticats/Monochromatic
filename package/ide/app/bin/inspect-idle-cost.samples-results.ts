@@ -1,5 +1,9 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // samples results for inspect-idle-cost.
+import type {
+  IdleRow,
+  IdleSample
+} from './inspect-idle-cost.sample-records.ts';
 import {
   readFile,
   rm,
@@ -43,28 +47,6 @@ import {
   live,
   session
 } from './inspect-idle-cost.session-and-wait.ts';
-/**
- One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
- the IDE logs every safety reread, so a silence longer than one sweep plus a second means the IDE or
- the whole host stood still for part of the interval, and its counts would understate the cost.
- */
-type IdleSample = {
-  readonly inotify_watches: number;
-  readonly cpu_ms_per_s: number;
-  readonly read_calls_per_s: number;
-  readonly read_bytes_per_s: number;
-  readonly listings_per_s: number;
-  readonly directories_listed: number;
-  readonly sweeps_started: number;
-  readonly sweep_gap_median_s?: number;
-  readonly longest_silence_s: number;
-  readonly log_lines_per_s: number;
-  readonly log_bytes_per_s: number;
-  readonly host_load: number;
-  readonly pressure_before: Record<string, number>;
-  readonly pressure_after: Record<string, number>;
-  rejected?: string;
-};
 /**
  The sample function.
 
@@ -217,32 +199,6 @@ function sample(sweep: number) {
  The `ATTEMPTS` constant.
  */
 const ATTEMPTS = 4;
-/**
- One measured row of the results file: a sample, or the system call counts of the strace run.
- */
-type IdleRow = {
-  readonly sweep_s: number;
-  readonly folders: number;
-  readonly run: number | string;
-  readonly attempt?: number;
-  readonly forced_close?: boolean;
-  readonly calls_per_s?: Record<string, number>;
-  readonly inotify_watches?: number;
-  readonly cpu_ms_per_s?: number;
-  readonly read_calls_per_s?: number;
-  readonly read_bytes_per_s?: number;
-  readonly listings_per_s?: number;
-  readonly directories_listed?: number;
-  readonly sweeps_started?: number;
-  readonly sweep_gap_median_s?: number;
-  readonly longest_silence_s?: number;
-  readonly log_lines_per_s?: number;
-  readonly log_bytes_per_s?: number;
-  readonly host_load?: number;
-  readonly pressure_before?: Record<string, number>;
-  readonly pressure_after?: Record<string, number>;
-  rejected?: string;
-};
 /**
  The results value.
  */
