@@ -488,7 +488,6 @@ export function planTask({
    */
   const command = commandOf({
     argv,
-    task,
     base,
   },);
   if ((typeof command) === 'string') {
@@ -703,7 +702,6 @@ function classifyRunString({
    */
   const classified = commandOf({
     argv,
-    task,
     base,
   },);
   if ((typeof classified) === 'string') {
@@ -720,19 +718,15 @@ function classifyRunString({
 
  @param argv - executable words
 
- @param task - owning task
-
  @param base - shared plan fields
 
  @returns argv/node-inline plan or unsupported reason
  */
 function commandOf({
   argv,
-  task,
   base,
 }: {
   readonly argv: readonly string[];
-  readonly task: TaskDefinition;
   readonly base: Omit<TaskPlan, 'kind' | 'argv' | 'args'>;
 },): TaskPlan | string {
   if (argv.length === 0) {
@@ -764,7 +758,6 @@ function commandOf({
    */
   const outputs = outputsFor({
     argv,
-    task,
   },);
   if ((first === 'node') && (argv[1] === '--input-type=module-typescript')
     && (argv[2] === '-e')) {
@@ -788,21 +781,17 @@ function commandOf({
 
  @param argv - executable words
 
- @param task - owning task
-
  @returns output directories
 
  @example
  ```ts
- outputsFor({ argv: ['rolldown', '--config', 'rolldown.node.config.ts'], task: task, },);
+ outputsFor({ argv: ['rolldown', '--config', 'rolldown.node.config.ts'], },);
  ```
  */
 function outputsFor({
   argv,
-  task,
 }: {
   readonly argv: readonly string[];
-  readonly task: TaskDefinition;
 },): string[] {
   /**
    Command value computed for this task.
@@ -810,12 +799,6 @@ function outputsFor({
   const command = argv[0];
   if ((command === 'rolldown') && (!argv.includes('--watch',))) {
     return ['dist',];
-  }
-  if ((command === 'cargo')
-    && (argv[1] === 'build')
-    && task.name
-      .includes('build',)) {
-    return ['target',];
   }
   return [];
 }
