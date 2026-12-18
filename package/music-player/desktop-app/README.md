@@ -1530,6 +1530,20 @@ Rejected alternatives:
 - Text-link index:
    rejected because it weakens the button affordance.
 
+## How the heading fits
+
+The folder and title share the width between the clock edges.
+When the complete pair needs more space,
+either name can wrap once before the player shortens its middle.
+A second line grows the deck upward by one line of text.
+The playback controls stay in place.
+Selecting a name still reveals its folder or track in the library.
+
+The [paired text library](../paired-text/README.md) supplies the breaks and positions.
+[`src/ui_deck_heading.rs`](src/ui_deck_heading.rs) measures the visible strokes with Slint's font context.
+[`ui/deck.slint`](ui/deck.slint) keeps each full name on its own action,
+independent of the visible lines.
+
 ## Library states and messages
 
 Titles follow D86:

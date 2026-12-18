@@ -18,7 +18,6 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.RoleSet
 import dev.monochromatic.musicplayer.core.PlaybackMode
-import dev.monochromatic.musicplayer.core.headingLineBudget
 import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
 import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
 import dev.monochromatic.musicplayer.core.shuffleLabelSlotWidthPx
@@ -49,7 +48,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -58,7 +56,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -123,10 +120,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -231,48 +226,6 @@ private val MIN_TARGET: Dp = 48.dp
 // ```
 /** Minimum horizontal gap between the transport buttons and the mode control when they share one row. */
 private val ONE_LINE_CONTROL_GAP: Dp = 16.dp
-
-// What:     `private const val FOLDER_MAX_WIDTH_FRACTION: Float = 0.4f` caps the folder part of the heading.
-// Why:      The folder name may take at most 40 percent of the heading width, so the track title keeps the rest.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FOLDER_MAX_WIDTH_FRACTION = 0.4;
-// ```
-/** Largest share of the heading width the folder part may take before it is cut with an ellipsis. */
-private const val FOLDER_MAX_WIDTH_FRACTION: Float = 0.4f
-
-// What:     `private const val LARGE_TEXT_FOLDER_FRACTION: Float = 0.5f` is the folder part's share at large text.
-// Why:      At 150 percent text and more each part wraps, and the folder name gets half the width so it needs fewer
-//           lines before it is cut.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const LARGE_TEXT_FOLDER_FRACTION = 0.5;
-// ```
-/** Largest share of the heading width the folder part may take at large text sizes. */
-private const val LARGE_TEXT_FOLDER_FRACTION: Float = 0.5f
-
-// What:     Extra breathing room beside the slash inside a heading button.
-// Why:      The focus ring is drawn outside the cell. The outer edge of the text belongs on the clock edge.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HEADING_PART_TEXT_PADDING = 4;
-// ```
-/** Space inside a tappable heading part on the separator side only. */
-private val HEADING_PART_TEXT_PADDING: Dp = 4.dp
-
-// What:     `private val HEADING_SEPARATOR_PADDING: Dp = 4.dp` is the space on each side of the heading's slash.
-// Why:      The spaces of the old ` / ` text are gone, so the slash gets its own small gap, which does not grow
-//           with the 48dp cells around the folder and title.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HEADING_SEPARATOR_PADDING = 4;
-// ```
-/** Horizontal padding on each side of the slash between the folder and the title. */
-private val HEADING_SEPARATOR_PADDING: Dp = 4.dp
 
 // What:     `private val SEGMENT_OVERLAP: Dp = (-1).dp` shares one hairline between adjacent segments.
 // Why:      Connected segments overlap by one dp so the outlines read as one control.
@@ -861,139 +814,6 @@ internal fun deckContainerColorOf(roles: RoleSet): Color = roles.deck.toComposeC
 /** Resolves the deck background from the derived roles of the appearance in use. */
 @Composable
 private fun deckContainerColor(): Color = deckContainerColorOf(LocalThemeRoles.current)
-
-/**
- * Draws the centered folder and title line above the subtitle, with each tappable part as its own button.
- *
- * At large text the folder and title can each wrap once. Center their actual lines against the separator
- * inside a row tall enough for either to wrap, so a short name has no blank line underneath it.
- */
-@Composable
-private fun deckHeading(
-    folder: String,
-    title: String,
-    subtitle: String,
-    onRevealFolder: (() -> Unit)?,
-    onRevealPlaying: (() -> Unit)?,
-) {
-    /** Both parts share the same line budget, independent of the playing track. */
-    val lines: Int = headingLineBudget(LocalDensity.current.fontScale)
-    /** A compact Material title still follows the user's text scale. */
-    val style = if (lines > 1) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
-    /** Measure the same paragraph as Text. Scaled line heights also depend on the actual font metrics. */
-    val measurer = rememberTextMeasurer()
-    /** Reserve the complete line budget once, independently of either name and its tap target. */
-    val headingHeight = with(LocalDensity.current) {
-        remember(measurer, style, lines) {
-            measurer.measure(text = "\n".repeat(lines - 1), style = style).size.height.toDp()
-        }
-    }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            /** Widest the folder part may be: the fixed share of the heading width, and half of it at large text. */
-            val folderMaxWidth: Dp = maxWidth * if (lines > 1) LARGE_TEXT_FOLDER_FRACTION else FOLDER_MAX_WIDTH_FRACTION
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = headingHeight),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                if (folder.isNotEmpty()) {
-                    deckHeadingPart(
-                        text = folder,
-                        style = style.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        onClick = onRevealFolder,
-                        clickLabel = "Show folder of playing track",
-                        modifier = Modifier.widthIn(max = folderMaxWidth),
-                        lines = lines,
-                        alignment = Alignment.CenterEnd,
-                        textAlign = TextAlign.End,
-                    )
-                    Text(
-                        text = "/",
-                        modifier = Modifier.padding(horizontal = HEADING_SEPARATOR_PADDING),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = style,
-                        maxLines = 1,
-                    )
-                }
-                deckHeadingPart(
-                    text = title,
-                    style = style,
-                    color = Color.Unspecified,
-                    // An idle deck has no title, so its part must not be an unlabeled button (M5).
-                    onClick = if (title.isEmpty()) null else onRevealPlaying,
-                    clickLabel = "Show playing track",
-                    modifier = Modifier.weight(1f, fill = false),
-                    lines = lines,
-                    alignment = if (folder.isNotEmpty()) Alignment.CenterStart else Alignment.Center,
-                    textAlign = if (folder.isNotEmpty()) TextAlign.Start else TextAlign.Center,
-                )
-            }
-        }
-        Text(
-            text = subtitle,
-            // The subtitle belongs to the heading group, which the deck moves whole when the band would cut it (E3).
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-// What:     `@Composable private fun deckHeadingPart(...)` draws one part of the heading in its own cell.
-// Why:      The folder and the title share the same button rules, so one helper draws both. A part with a tap action
-//           is a cell with a 48dp minimum width and height and the Button role; the text inside it is aligned toward
-//           the separator, so the cell's spare width is padding on the outer side (HZP). A part without one is plain
-//           text with no minimum size.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function deckHeadingPart(props: { text: string; style: TextStyle; color: Color; onClick?: () => void;
-//   clickLabel: string; lines: number; alignment: Alignment; textAlign: TextAlign }): UIElement;
-// ```
-/** Draws one heading part within a fixed number of lines, tappable with the given label when [onClick] is given. */
-@Composable
-private fun deckHeadingPart(
-    text: String,
-    style: TextStyle,
-    color: Color,
-    onClick: (() -> Unit)?,
-    clickLabel: String,
-    modifier: Modifier,
-    lines: Int,
-    alignment: Alignment,
-    textAlign: TextAlign,
-) {
-    /** Part modifier: a button with a 48dp minimum width and height when tappable, unchanged otherwise. */
-    val partModifier: Modifier = if (onClick == null) {
-        modifier
-    } else {
-        modifier
-            .defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
-            .focusRing(RectangleShape)
-            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
-    }
-    Box(modifier = partModifier, contentAlignment = alignment) {
-        Text(
-            text = text,
-            // On a full line keep the visible outer edges on the clocks, including when the parts are clickable.
-            modifier = when {
-                onClick == null -> Modifier
-                textAlign == TextAlign.End -> Modifier.padding(end = HEADING_PART_TEXT_PADDING)
-                textAlign == TextAlign.Start -> Modifier.padding(start = HEADING_PART_TEXT_PADDING)
-                else -> Modifier
-            },
-            color = color,
-            style = style,
-            textAlign = textAlign,
-            maxLines = lines,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
 
 // What:     `@Composable private fun seekRow(...)` draws elapsed time, a slider, and total time.
 // Why:      The slider reports a fraction that becomes an absolute position in seconds.
@@ -1884,6 +1704,8 @@ fun transportDeck(
     val hopBounds = remember { TabletopChildHop() }
     /** The strip the deck opens, from the bounds its three groups reported, recomputed only when they change it. */
     val hop: TabletopRowHop by remember(hopBounds, tabletopBand) { derivedStateOf { hopBounds.hop(tabletopBand) } }
+    /** Both controls and names clear the crease. The outer gutter also serves short tap targets. */
+    val inset = maxOf(paneStartInset(DECK_HORIZONTAL_PADDING), paneEndInset(DECK_HORIZONTAL_PADDING))
     Column(
         modifier = modifier
             .testTag(TRANSPORT_DECK_TAG)
@@ -1891,15 +1713,7 @@ fun transportDeck(
             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
             .windowInsetsPadding(WindowInsets.navigationBars)
             .verticalScroll(rememberScrollState())
-            .padding(vertical = DECK_VERTICAL_PADDING)
-            // Content keeps its own gutter and clears the crease on both sides, so it stays centered on the pane's
-            // axis (D18) while the background above still spans the whole pane.
-            .padding(
-                horizontal = maxOf(
-                    paneStartInset(DECK_HORIZONTAL_PADDING),
-                    paneEndInset(DECK_HORIZONTAL_PADDING),
-                ),
-            ),
+            .padding(vertical = DECK_VERTICAL_PADDING),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DECK_GROUP_SPACING),
     ) {
@@ -1918,18 +1732,28 @@ fun transportDeck(
                 .tabletopRowOffset(child = DECK_HEADING_GROUP, hop = hop)
                 .tabletopChildBounds(child = DECK_HEADING_GROUP, hop = hopBounds, drawnUnder = hop),
         ) {
-            deckHeading(
-                folder = model.folderLabel,
-                title = model.title,
-                subtitle = model.subtitle,
-                onRevealFolder = actions.onRevealFolder,
-                onRevealPlaying = actions.onRevealPlaying,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                pairedHeading(
+                    folder = model.folderLabel,
+                    title = model.title,
+                    inset = inset,
+                    minimum = MIN_TARGET,
+                    onRevealFolder = actions.onRevealFolder,
+                    onRevealPlaying = actions.onRevealPlaying,
+                )
+                Text(
+                    text = model.subtitle,
+                    modifier = Modifier.padding(horizontal = inset),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         Box(
             modifier = Modifier
                 .tabletopRowOffset(child = DECK_SEEK_GROUP, hop = hop)
-                .tabletopChildBounds(child = DECK_SEEK_GROUP, hop = hopBounds, drawnUnder = hop),
+                .tabletopChildBounds(child = DECK_SEEK_GROUP, hop = hopBounds, drawnUnder = hop)
+                .padding(horizontal = inset),
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 seekRow(
@@ -1942,7 +1766,8 @@ fun transportDeck(
         Box(
             modifier = Modifier
                 .tabletopRowOffset(child = DECK_CONTROLS_GROUP, hop = hop)
-                .tabletopChildBounds(child = DECK_CONTROLS_GROUP, hop = hopBounds, drawnUnder = hop),
+                .tabletopChildBounds(child = DECK_CONTROLS_GROUP, hop = hopBounds, drawnUnder = hop)
+                .padding(horizontal = inset),
         ) {
             deckControlsGroup(
                 playing = model.playing,

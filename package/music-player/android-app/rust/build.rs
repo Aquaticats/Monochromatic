@@ -5,7 +5,7 @@
 //!  and neither the Rust android target nor cargo-ndk requests `-llog`.
 //!  liblog ships with the Android platform,
 //!  so we ask the linker for it here (guarded to android targets,
-//!  though this cdylib only builds there).
+//!  the host test build only exposes heading layout).
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
         println!("cargo:rustc-link-lib=dylib=log");

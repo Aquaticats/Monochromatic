@@ -98,22 +98,26 @@ class DeckLayoutRulesTest {
         assertFalse(shuffleRoomHoldsReference(labelRoomPx = 40, prefixPx = 100, referencePx = 1))
     }
 
-    // What:     `headingsWrapOnlyAtLargeText` checks the line budget on the Android font scale ladder.
-    // Why:      One line at the ordinary steps keeps the deck height fixed, and two lines for both parts at 150 percent keep it
-    //           fixed there while a long name wraps.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("two lines from 1.5", () => { ... });
-    // ```
-    /** Confirms the budget is one line below 150 percent text and two lines from it. */
+    /** Both labels can wrap at every scale. Large text still uses the compact style. */
     @Test
-    fun headingsWrapOnlyAtLargeText() {
+    fun theTwoLineBudgetDoesNotDependOnCompactTypography() {
+        assertEquals(2, HEADING_MAX_LINES)
         for (scale in listOf(0.85f, 1.0f, 1.15f, 1.3f)) {
-            assertEquals("scale $scale", 1, headingLineBudget(scale))
+            assertEquals("scale $scale", false, compactHeading(scale))
         }
         for (scale in listOf(1.5f, 1.8f, 2.0f)) {
-            assertEquals("scale $scale", 2, headingLineBudget(scale))
+            assertEquals("scale $scale", true, compactHeading(scale))
         }
+    }
+
+    /** The Sun study at 356 dpi has a 107 px minimum hit target, a 36 px inset and a 19 px gap. */
+    @Test
+    fun theTapTargetCanUseTheMarginWithoutPushingTheSlash() {
+        val sun = headingTarget(36, 94, 0, 113, 107)
+        assertEquals(6 until 113, sun)
+        assertEquals(145 until 1044, headingTarget(145, 1044, 126, 1080, 107))
+        assertEquals(126 until 233, headingTarget(145, 155, 126, 1080, 107))
+        assertEquals(0 until 40, headingTarget(2, 10, 0, 40, 107))
+        assertEquals(IntRange.EMPTY, headingTarget(0, 0, 0, 0, 107))
     }
 }

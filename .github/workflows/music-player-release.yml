@@ -681,6 +681,7 @@ jobs:
             for sub in deps .fingerprint build; do
               if [ -d "${profile_dir}/${sub}" ]; then
                 find "${profile_dir}/${sub}" -maxdepth 1 \( -name 'musicplayer_native*' -o -name 'musicplayer-native*' -o -name 'libmusicplayer_native*' \
+                  -o -name 'paired_text-*' -o -name 'paired-text-*' -o -name 'libpaired_text-*' \
                   -o -name 'truepeak_core*' -o -name 'truepeak-core*' -o -name 'libtruepeak_core*' \) -exec rm -rf {} +
               fi
             done
