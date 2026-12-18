@@ -147,6 +147,16 @@ run = "pnpm install --filter @demo/ts --lockfile-only --ignore-scripts --offline
 [tasks."fixture:builtin-catalog"]
 shell = "node --input-type=module-typescript -e"
 run = "writeFileSync('./src/builtin-catalog.fixture.json', '{}')"
+
+[tasks."git:log"]
+shell = "node --input-type=module-typescript -e"
+run = """
+import { execFileSync } from 'node:child_process'
+execFileSync('git', ['log', '-1'])
+"""
+
+[tasks."git:argv"]
+run = "git status"
 `,);
   await writeFixtureFile(root, 'package/demo/extends/mise.toml', `
 [tasks."lint:types"]
@@ -166,16 +176,6 @@ arg "host" default="nginx.org" help="Hostname to resolve"
 flag "--count <n>" default="20" help="Count"
 '''
 run = "node probe.ts"
-
-[tasks."git:log"]
-shell = "node --input-type=module-typescript -e"
-run = """
-import { execFileSync } from 'node:child_process'
-execFileSync('git', ['log', '-1'])
-"""
-
-[tasks."git:argv"]
-run = "git status"
 `,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
@@ -402,6 +402,19 @@ run = "echo a | cat"
             const text = generation.files.get('package/demo/tofu/BUILD',) ?? '';
             expect(text,).toContain('"usage_host=nginx.org"',);
             expect(text,).toContain('"usage_count=20"',);
+          },
+        },),
+        it({
+          name: 'runs tasks that invoke git in the workspace because a sandbox has no git metadata',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            for (const name of ['git.log', 'git.argv',]) {
+              const block = text.split('adhoc_tool(',).find((part) => part.includes(`name="${name}"`,),) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).not.toContain('sandbox-setup.ts',);
+            }
           },
         },),
         it({

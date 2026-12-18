@@ -301,6 +301,43 @@ function planRunsOxlint(plan: TaskPlan,): boolean {
 }
 
 /**
+ Check whether one task plan invokes git, which needs repository metadata a
+ sandbox does not carry.
+
+ @param plan - planned target
+
+ @returns true when the plan runs git
+ */
+function planInvokesGit(plan: TaskPlan,): boolean {
+  /**
+   Command words of the plan.
+   */
+  const words = [
+    ...(plan.args ?? []),
+    ...(plan.argv ?? []),
+  ];
+  if (plan.argv?.[0] === 'git') {
+    return true;
+  }
+  if (words.some(function mentionsGitInvocation(word: string,): boolean {
+    return /(?:execFileSync|execFile|spawn|spawnSync)\(\s*['"]git['"]/u.test(word,);
+  },)) {
+    return true;
+  }
+  for (const step of plan.steps ?? []) {
+    if (step.argv?.[0] === 'git') {
+      return true;
+    }
+    if ((step.argv ?? []).some(function mentionsGitInvocation(word: string,): boolean {
+      return /(?:execFileSync|execFile|spawn|spawnSync)\(\s*['"]git['"]/u.test(word,);
+    },)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  Check whether a task's plan depends on a build target whose outputs it reads
  from the checkout.
 
@@ -408,6 +445,9 @@ function workspaceReasonFor({
   }
   if (info?.hasOpenTofu === true) {
     return 'OpenTofu reads and writes its provider cache, lock file and state in the checkout';
+  }
+  if (planInvokesGit(plan,)) {
+    return 'invokes git, whose repository metadata a Pants sandbox lacks';
   }
   if (planWritesTypeScriptCache(plan,)) {
     return 'writes its TypeScript build info into the package cache folder in the checkout';
