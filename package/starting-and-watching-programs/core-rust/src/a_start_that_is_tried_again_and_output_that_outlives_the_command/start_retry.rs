@@ -236,25 +236,34 @@ pub trait RefusableAwaitingStart<T> {
 ///  A refusal whose last output says the system refused Git is the caller's answer once the budget is spent,
 /// as `run_git_pausing` reads it for a synchronous caller.
 ///
+///  The future is boxed and declared `Send` here,
+///  from the bounds written on `T` and `Start`,
+/// so a caller awaiting it inside its own `Send` future never has to prove that through the start's opaque future:
+/// Rust `nightly-2026-12-18` could no longer prove it across the caller's lifetimes and refused the Git wrapper with
+/// `higher-ranked lifetime error`,
+///  which `nightly-2026-12-17` accepted on the same code.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// await retryRefusedAwaitingStart({ what, budgetMs, start }); // resolves with Git's last words after the budget
 /// ```
-pub async fn retry_refused_awaiting_start<T, Start: RefusableAwaitingStart<T>>(
-    what: &str,
+pub fn retry_refused_awaiting_start<'a, T: Send + 'a, Start: RefusableAwaitingStart<T> + Send + 'a>(
+    what: &'a str,
     budget: Duration,
-    start: &mut Start,
-) -> Result<T> {
-    // `mut` lets the loop count its refusals and the time it has paused.
-    let mut schedule: RefusalSchedule = RefusalSchedule::new();
-    loop {
-        let error: Error = match start.start().await {
-            Ok(started) => return Ok(started),
-            Err(error) if error.kind() == ErrorKind::WouldBlock => error,
-            Err(error) => return Err(error),
-        };
-        tokio::time::sleep(schedule.pause_after(what, budget, error)?).await;
-    }
+    start: &'a mut Start,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T>> + Send + 'a>> {
+    return Box::pin(async move {
+        // `mut` lets the loop count its refusals and the time it has paused.
+        let mut schedule: RefusalSchedule = RefusalSchedule::new();
+        loop {
+            let error: Error = match start.start().await {
+                Ok(started) => return Ok(started),
+                Err(error) if error.kind() == ErrorKind::WouldBlock => error,
+                Err(error) => return Err(error),
+            };
+            tokio::time::sleep(schedule.pause_after(what, budget, error)?).await;
+        }
+    });
 }
 
 /// What:
