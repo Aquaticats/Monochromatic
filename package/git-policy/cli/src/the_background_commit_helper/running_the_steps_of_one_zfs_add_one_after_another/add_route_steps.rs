@@ -307,7 +307,8 @@ pub fn step_mount(
 /// What:
 ///  Wait for a mount while one still-waiting report may be updated on the way.
 /// Why:
-///  `wait_for_the_mount` asks a callable without a `'static` bound, and the report is owned here so its closure can be `'static`.
+///  `wait_for_the_mount` asks a callable without a `'static` bound,
+///  and the report is owned here so its closure can be `'static`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

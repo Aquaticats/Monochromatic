@@ -203,7 +203,8 @@ pub(crate) fn the_tree_is_kept_line(
 /// What:
 ///  Order two names by their exact bytes.
 /// Why:
-///  The digest sorts entries by raw bytes, and `sort_unstable_by` asks a named function rather than a closure.
+///  The digest sorts entries by raw bytes,
+///  and `sort_unstable_by` asks a named function rather than a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -113,7 +113,8 @@ impl ChildStarted for ChildOfACreatingCommand<'_> {
 /// What:
 ///  The copy a selection asks to record when the source and selection name one.
 /// Why:
-///  `settle_creation` records a selection only when the observation names both, and this helper keeps that look out of a closure.
+///  `settle_creation` records a selection only when the observation names both,
+///  and this helper keeps that look out of a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

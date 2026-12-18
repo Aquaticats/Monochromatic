@@ -275,7 +275,8 @@ pub(crate) fn unmount_the_added_clone(
 /// What:
 ///  Ask a staged unmount with two callables the crate's closure rule accepts.
 /// Why:
-///  `AStagedUnmount::request` takes callables without a `'static` bound, so this wrapper names that bound
+///  `AStagedUnmount::request` takes callables without a `'static` bound,
+///  so this wrapper names that bound
 ///  where its callers pass closures.
 ///
 /// In TS you'd write (pseudocode):
@@ -298,7 +299,8 @@ where
 /// What:
 ///  Unmount the live clone through the handler and verify its receipt and mount view.
 /// Why:
-///  The staged request runs through named callables, and the state they carry is cloned first.
+///  The staged request runs through named callables,
+///  and the state they carry is cloned first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

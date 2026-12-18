@@ -292,7 +292,8 @@ fn path_of_the_answer(bytes: &[u8]) -> PathBuf {
 /// What:
 ///  Box one ask for a repository's common Git directory.
 /// Why:
-///  `CommonDirectoryAskedAtMostOnce::of` takes a boxed callable, and this names a `'static` bound
+///  `CommonDirectoryAskedAtMostOnce::of` takes a boxed callable,
+///  and this names a `'static` bound
 ///  where callers pass closures.
 ///
 /// In TS you'd write (pseudocode):
