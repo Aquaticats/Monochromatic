@@ -5,6 +5,10 @@
 // to watch only the folders whose rows meet the tree's viewport, with the safety sweep covering the rest.
 // Reports the kernel watch count with 60 expanded folders and how stale a folder that changed while out of
 // view is when it is scrolled back in. The patch exists only in the disposable copy.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { spawnProcess } from './async-child-process.ts';
 import {
   cp,
@@ -36,6 +40,16 @@ import {
   BYTES_PER_KIBIBYTE
 } from './inspect-watch-scope.disposable-inputs.ts';
 
+/**
+ Assert a parsed watch-scope measurement line.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertWatchScopeMeasurement(value: unknown): asserts value is WatchScopeMeasurement {
+  if (!isJsonObject(value) || !Array.isArray(value.stale_ms)) throw new Error('watch-scope record has no stale timings');
+}
 /**
  The copy function.
 
@@ -299,7 +313,7 @@ for (let run = 1; run <= runs; run++) {
     /**
      The measured value.
      */
-    const measured: WatchScopeMeasurement = JSON.parse(line);
+    const measured = parseJsonAs(line, assertWatchScopeMeasurement);
     /**
      The stale value.
      */

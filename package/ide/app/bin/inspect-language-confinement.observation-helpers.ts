@@ -2,6 +2,10 @@
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // observation helpers for inspect-language-confinement.
 import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
+import {
   lstat,
   readFile,
   readdir,
@@ -21,6 +25,16 @@ import {
   BIGINT_DEFAULT_MASK,
   BIGINT_ALL_BITS
 } from './inspect-language-confinement.fixtures.ts';
+/**
+ Assert a parsed probe document.
+
+ @param value - The parsed probe JSON.
+
+ @internal
+ */
+function assertProbeDocument(value: unknown): asserts value is ProbeDocument {
+  if (!isJsonObject(value) || !Array.isArray(value.results)) throw new Error('probe document has no result list');
+}
 /**
  region observation helpers
  Every path with type, size, mode, times, link count, inode, content hash, and link target.
@@ -293,13 +307,13 @@ export type ProbeDocument = {
 export async function probeDocuments(directory: string): Promise< ProbeDocument[] > {
   return await Promise.all(((await pathExists(directory)) ? (await readdir(directory)) : [])
     .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
-    .map(async function mapName(name) { return JSON.parse((await readFile(
+    .map(async function mapName(name): Promise<ProbeDocument> { return parseJsonAs((await readFile(
       join(
         directory,
         name
       ),
       'utf8'
-    ))); }));
+    )), assertProbeDocument); }));
 }
 /**
  The tomlTable function.

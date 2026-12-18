@@ -1,6 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // setup for inspect-bundle.
 import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
+import {
   lstat,
   mkdtemp,
   readFile,
@@ -14,6 +18,19 @@ import {
 } from 'node:path';
 import { homedir } from 'node:os';
 import { isGrammarLibraryName } from './grammar-library-name.ts';
+/**
+ Assert the runtime manifest shape read by the bundle checks.
+
+ @param value - The parsed manifest JSON.
+
+ @internal
+ */
+function assertRuntimeManifest(value: unknown): asserts value is {
+  readonly grammars: readonly string[];
+  readonly helixRevision: unknown
+} {
+  if (!isJsonObject(value) || !Array.isArray(value.grammars) || !value.grammars.every(function isString(item) { return typeof item === 'string'; })) throw new Error('runtime manifest has no grammar list');
+}
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
@@ -302,13 +319,13 @@ export async function listedGrammars(): Promise< {
   /**
    The manifest value.
    */
-  const manifest = JSON.parse((await readFile(
+  const manifest = parseJsonAs((await readFile(
     join(
       runtime,
       'manifest.json'
     ),
     'utf8'
-  )));
+  )), assertRuntimeManifest);
   demand({
     condition: Array.isArray(manifest.grammars) && (manifest.grammars
       .length

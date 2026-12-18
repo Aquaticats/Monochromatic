@@ -1,5 +1,22 @@
+/**
+ Assert a parsed SIGKILL event object.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertSigkillEvent(value: unknown): asserts value is {
+  readonly step?: unknown;
+  readonly result?: { readonly matched?: boolean }
+} {
+  if (!isJsonObject(value)) throw new Error('expected an event object');
+}
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // sigkill checks for inspect-language-lifecycle.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -142,7 +159,7 @@ for (const item of cases) {
         /**
          The parsed event record of this line.
          */
-          const event = JSON.parse(line);
+          const event = parseJsonAs(line, assertSigkillEvent);
           return (event.step === 2) && (event.result
             .matched
             === true);

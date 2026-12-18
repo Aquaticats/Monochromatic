@@ -1,5 +1,9 @@
 // leftovers and summary for inspect-language.
 import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
+import {
   readFile,
   readdir,
   readlink
@@ -11,6 +15,16 @@ import {
   base,
   ts
 } from './inspect-language.disposable-fixtures.ts';
+/**
+ Assert a package manifest carries a text version.
+
+ @param value - The parsed package JSON.
+
+ @internal
+ */
+function assertPackageVersion(value: unknown): asserts value is { readonly version: string } {
+  if (!isJsonObject(value) || typeof value.version !== 'string') throw new Error('package manifest has no version string');
+}
 /**
  Processes whose working directory is inside the fixture, read from /proc.
  
@@ -79,7 +93,7 @@ export const summary: {
       command: 'node',
       args: ['--version']
     })),
-    typescript: JSON.parse((await readFile(
+    typescript: parseJsonAs((await readFile(
       join(
         ts,
         'node_modules',
@@ -87,8 +101,7 @@ export const summary: {
         'package.json'
       ),
       'utf8'
-    )))
-      .version,
+    )), assertPackageVersion).version,
   },
   cases: [],
 };

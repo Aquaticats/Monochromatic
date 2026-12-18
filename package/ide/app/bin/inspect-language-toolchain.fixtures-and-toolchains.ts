@@ -1,6 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures and toolchains for inspect-language-toolchain.
 import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
+import {
   offsetOf,
   write
 } from './inspect-language-toolchain.fixture-writers.ts';
@@ -21,6 +25,20 @@ import {
 } from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { spawnProcess } from './async-child-process.ts';
+/**
+ Assert the bin lookup JSON answer.
+
+ @param value - The parsed lookup JSON.
+
+ @internal
+ */
+function assertBinAnswer(value: unknown): asserts value is {
+  readonly exposureDir: string;
+  readonly pathDirs: readonly string[];
+  readonly bins: Record<string, string>
+} {
+  if (!isJsonObject(value) || !Array.isArray(value.pathDirs) || !isJsonObject(value.bins)) throw new Error('bin lookup has no path list and binaries');
+}
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
@@ -189,7 +207,7 @@ async function answerOf(program: string): Promise<{
     }
   ));
   if (run.status !== 0) throw new Error(`the bin lookup failed: ${  run.stderr || run.stdout}`);
-  return JSON.parse(run.stdout);
+  return parseJsonAs(run.stdout, assertBinAnswer);
 }
 /**
  The provisioned value.

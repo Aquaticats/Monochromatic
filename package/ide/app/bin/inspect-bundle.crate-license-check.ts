@@ -1,4 +1,28 @@
+/**
+ Assert the crate-licenses list read by the license check.
+
+ @param value - The parsed licenses JSON.
+
+ @internal
+ */
+function assertCrateLicenses(value: unknown): asserts value is {
+  readonly licenses: readonly {
+    readonly name: string;
+    readonly id: string;
+    readonly text: string;
+    readonly crates: readonly {
+      readonly name: string;
+      readonly version: string
+    }[]
+  }[]
+} {
+  if (!isJsonObject(value) || !Array.isArray(value.licenses)) throw new Error('crate licenses file has no license list');
+}
 // crate license check for inspect-bundle.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { readFile } from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
 import { crateLicenseSections } from './crate-license-sections.ts';
@@ -39,18 +63,10 @@ checks['crate-licenses'] = async function valueCallback(): Promise<Record<string
   /**
    The list value.
    */
-  const list: { licenses: {
-    readonly name: string;
-    readonly id: string;
-    readonly text: string;
-    readonly crates: {
-      readonly name: string;
-      readonly version: string
-    }[]
-  }[] } = JSON.parse((await readFile(
+  const list = parseJsonAs((await readFile(
     crateLicensesFile,
     'utf8'
-  )));
+  )), assertCrateLicenses);
   demand({
     condition: Array.isArray(list.licenses) && (list.licenses
       .length
