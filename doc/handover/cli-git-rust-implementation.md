@@ -226,14 +226,29 @@ Each is landed when it ends:
   `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
   though their targets are unchanged since the cut-over that compared them equal,
   and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
-- `git-survives-a-refused-or-reset-connection-to-github`,
-  sent back for the regression the gate of alpha.116 found
-  (open item 1).
-- `the-generator-ignores-tool-names-in-comments`:
-  the generator's scan for known host programs reads comments
-  (the loop over `KNOWN_HOST_TOOL_NAMES` in `src/plan.ts`),
-  so `nested-wayland-session/cli` requires `cargo-mutants`,
-  which no lock provides.
+- `move-nested-wayland-session-to-pants`,
+  started once the generator stopped reading tool names in comments.
+- Ten retries of the packages earlier steps left on task-run,
+  queued at 18:48,
+  each brief naming the report that left its packages:
+  `move-the-host-service-install-packages-to-pants`,
+  `move-the-mutation-hardware-and-kwin-packages-to-pants`,
+  `move-the-configuration-packages-to-pants`,
+  `move-the-test-harness-and-file-edit-libraries-to-pants`,
+  `move-the-two-container-fuzz-packages-to-pants`,
+  `move-the-remaining-host-tool-packages-to-pants`,
+  `move-the-two-android-packages-to-pants`,
+  `move-the-rented-machine-tools-to-pants`,
+  `move-the-development-servers-and-the-run-driver-to-pants`
+  and `move-the-live-listing-and-infrastructure-packages-to-pants`.
+  Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+
+What stays on task-run with no agent:
+`crate-release/cli` (open item 2),
+`music-player/design` and `music-player/paired-text` while another writer edits them,
+and the task runner's own `monorepo-task/cli`,
+`monorepo-task/core-exec` and `monorepo-task/pants-build`,
+which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Units that stand
 
