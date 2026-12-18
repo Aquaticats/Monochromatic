@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session for inspect-bundle.
+import { createControl } from './inspect-bundle.control.ts';
 import {
   compositor,
   demandCurrentCompositor,
@@ -15,7 +16,6 @@ import {
 import { spawn } from 'node:child_process';
 import { withoutColourSequences } from './language-log-records.ts';
 import { once } from 'node:events';
-import { createConnection } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
 import {
   MINIMUM_DRAWN_SAMPLED_COLORS,
@@ -214,48 +214,7 @@ export async function session({
     child,
     'exit'
   );
-  /**
-   The control value.
-   
-   @param line - The line argument.
-   
-   @returns The control result.
-   */
-  function control(line: string): Promise<string> {
-    return new Promise(function resolveReplyCallback(
-      _resolve,
-      reject
-    ) {
-    /**
-     The connection value.
-     */
-      const connection = createConnection(socket);
-    /**
-     The reply value.
-     */
-      let reply = '';
-      connection.on(
-        'error',
-        reject
-      );
-    // A compositor that is going away may close the connection without a reply; that must not hang the check.
-      connection.on(
-        'close',
-        function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
-      );
-      connection.on(
-        'data',
-        function chunkCallback(chunk) {
-          reply += chunk.toString();
-          if (reply.includes('\n')) {
-            connection.end();
-            _resolve(reply.trim());
-          }
-        }
-      );
-      connection.write(`${line  }\n`);
-    });
-  }
+  const control = createControl(socket);
   /**
    The log value.
    */
