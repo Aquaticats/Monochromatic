@@ -250,11 +250,16 @@ the error says so and names
 A maker killed outright by `SIGKILL` cannot run that removal,
 so the TTL still pauses or stops its idle machine.
 [What run-commit removes when its create fails or its run ends](doc/what-run-commit-removes-when-its-create-fails-or-its-run-ends.md)
-records each route, the controls and the Beam documentation read for the limit.
+records each route,
+the controls and the Beam documentation read for the limit.
 A machine whose state is `error` does not count against Beam's account processor limit:
 Beam's pricing page read on 2026-12-18 says
-"Concurrent vCPUs is the total CPU running at once across VMs, sandboxes, and serverless apps,
-not a count of containers. A default VM uses 4 vCPUs, so the Developer plan can run 7 of them at once.
+"Concurrent vCPUs is the total CPU running at once across VMs,
+sandboxes,
+and serverless apps,
+not a count of containers.
+A default VM uses 4 vCPUs,
+so the Developer plan can run 7 of them at once.
 Paused and stopped VMs don't count.",
 and Beam's Lifecycle page names `error` among the states without mentioning it in any limit sentence;
 Beam publishes no sentence about the `error` state and its CLI help states no limit at all.
@@ -325,12 +330,16 @@ the checkout and its ignored build folders:
 a run boots from the template when it exists,
 then replaces it with the run's root before destroying its machine.
 A failure to update the template is logged and leaves the command's status and output alone.
-A create that fails, is refused, is interrupted or is ended at its deadline removes the machine it made,
+A create that fails,
+is refused,
+is interrupted or is ended at its deadline removes the machine it made,
 and an error-state machine it made is removed before its refusal is reported;
-when that removal fails, the error says so and names
+when that removal fails,
+the error says so and names
 `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
 A run ended by `SIGINT` or `SIGTERM` destroys its machine before it re-raises the signal,
-and a run that cannot confirm its machine gone says so and ends nonzero, as `mvm run` does.
+and a run that cannot confirm its machine gone says so and ends nonzero,
+as `mvm run` does.
 Two local callers of one template are kept apart by a lock,
 with a message saying to wait for the first command to finish or use another `--name`,
 and the guest script also holds `flock` on the checkout for callers on other hosts.
