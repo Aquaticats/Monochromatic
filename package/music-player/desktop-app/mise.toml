@@ -116,7 +116,7 @@ const containerCargo = (cargoArgs, containerOptions = {}) => {
   // with the same rules as the host lint (issue 1756).
   const { resolve } = process.getBuiltinModule('node:path')
   const { existsSync } = process.getBuiltinModule('node:fs')
-  const siblingMounts = [['../truepeak-core', '/truepeak-core'], ['../android-app/app/src/test/resources', '/android-app/app/src/test/resources'], ['../../../clippy.toml', '/clippy.toml']]
+  const siblingMounts = [['../truepeak-core', '/truepeak-core'], ['../paired-text', '/paired-text'], ['../android-app/app/src/test/resources', '/android-app/app/src/test/resources'], ['../../../clippy.toml', '/clippy.toml']]
   const siblingMountArgs = siblingMounts.flatMap(([relative, inside]) => {
     const host = resolve(process.cwd(), relative)
     if (!existsSync(host)) { throw new Error(`containerCargo needs ${host} (mounted read-only at ${inside}) but it does not exist; run the task from the checked-out package/music-player/desktop-app directory of a full checkout`) }
