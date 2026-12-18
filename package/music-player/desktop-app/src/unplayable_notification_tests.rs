@@ -330,7 +330,8 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
     );
 }
 
-/// A successful notification belongs to a particular version of a file, even across app restarts.
+/// A successful notification belongs to a particular version of a file,
+/// even across app restarts.
 #[test]
 fn unplayable_history_survives_restart_and_releases_a_changed_file() {
     let bus = PrivateBus::start("remember");

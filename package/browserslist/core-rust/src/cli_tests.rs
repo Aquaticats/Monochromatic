@@ -227,7 +227,8 @@ fn check_skips_when_the_registry_is_down() {
     assert!(output.contains("/caniuse-lite/latest"), "{output}");
 }
 
-/// `check` fails on data the parser refuses, naming the file and byte offset.
+/// `check` fails on data the parser refuses,
+/// naming the file and byte offset.
 #[test]
 fn check_fails_on_unreadable_data() {
     let registry = fixture_registry();

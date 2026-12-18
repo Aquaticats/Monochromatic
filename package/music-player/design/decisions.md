@@ -3595,10 +3595,13 @@ The owner chose a desktop notification and later specified how long to remember 
   the server's default expiry and no action buttons.
   Files in one engine report give one notification.
 - The desktop remembers a successful notification until the file changes or recovers.
-  A repeated report, another folder open or restarting the app leaves the warning quiet.
-  The version is the same path, size and modification time used by the peak cache.
+  A repeated report,
+  another folder open or restarting the app leaves the warning quiet.
+  The version is the same path,
+  size and modification time used by the peak cache.
   Missing metadata limits suppression to this process.
-  Each failed row still gets its mark, regardless of notification history.
+  Each failed row still gets its mark,
+  regardless of notification history.
 - The call runs on its own thread with its own session bus connection and a bounded wait,
   so the engine and the window never wait on the bus,
   and a failure here never disables the analysis indicator (D107) or the other way round.
@@ -3618,18 +3621,22 @@ The owner chose a desktop notification and later specified how long to remember 
 - Android is handled in D123.
 #### Desktop playback and notification history (2026-12-17T11:15:23-05:00)
 
-The owner chose "Notify once per unchanged file" and "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
+The owner chose "Notify once per unchanged file" and "HE-AAC uses an installed FFmpeg on desktop,
+without bundling it."
 This replaces the per-run interpretation in D122 and amends D113 and D128 for desktop.
 The notification service must accept the message before the player saves a record.
 A cached peak can describe the track when its decoder is no longer available.
 Only a new successful decode with a peak clears the row mark and saved warning.
 
 An unsupported HE-AAC track in MP4 can use FFmpeg through the same desktop audio source as peak measurement.
-The implementation streams audio. It does not rewrite the library or bundle a decoder.
-On a long track, probing different positions started a separate process for each seek.
+The implementation streams audio.
+It does not rewrite the library or bundle a decoder.
+On a long track,
+probing different positions started a separate process for each seek.
 The current-track worker now takes a single sequential pass for this decoder.
 Normal playback still supports seeking.
-Codex verified both paths on Linux. This record cites no owner acceptance of the build.
+Codex verified both paths on Linux.
+This record cites no owner acceptance of the build.
 
 ### D123. On Android the analysis-failure message is a system notification, never an in-app message (2026-10-14)
 

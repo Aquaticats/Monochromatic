@@ -656,6 +656,23 @@ Way 3 is first.
 
 ## What the first step does with the 148 that wait now
 
+Done on 2026-12-18:
+measured again that morning,
+73 packages had changes after their version line,
+118 with their publishable dependents.
+After `main` had raised 12 of them under the new policy,
+merge `f55535de0e3` (05:21:28 -05:00) raised the other 106 by one patch,
+prepared in five dependency-order waves whose every package passed the publisher's build,
+pack,
+install and run checks first.
+Publish run 50275150375 succeeded,
+and the registry then served `main`'s versions
+(`logger-core` 0.5.2,
+`test-harness-core` 0.0.5,
+`monorepo-task-pants-build` 0.0.8,
+checked by `npm view`).
+The rest of this section is the plan as it was written.
+
 Whichever way is chosen,
 the 148 waiting packages cannot receive one version per old change:
 the old history has no declaration of effect or per-change grouping.

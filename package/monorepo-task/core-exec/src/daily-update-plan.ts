@@ -311,6 +311,13 @@ export function dailyUpdateGroups({
               task: 'check:files',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
+            // The Pants sandbox manifest records the store entries of the installed dependencies, so it follows the
+            // lock and node_modules the step above just left final; it is in `DEPENDENCY_FILES`, so a later failure
+            // restores it with the lock and the commit lands both together.
+            miseTask({
+              task: '//package/monorepo-task/pants-build:write:sandbox-deps',
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),
           ],
           soft: false,
           touches: DEPENDENCY_FILES,

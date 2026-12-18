@@ -36,6 +36,59 @@ import type {
 //region Write and check
 
 /**
+ Serialize `sandbox-deps.json` for one repository checkout.
+
+ @param rootDir - repository root
+
+ @returns manifest text, or null when the checkout has no lockfile or node_modules
+ */
+function sandboxDepsText(rootDir: string,): string | null {
+  /**
+   Manifest value computed for this task.
+   */
+  const manifest = buildSandboxManifest(resolve(rootDir,),);
+  if (manifest === null) {
+    return null;
+  }
+  return `${JSON.stringify(
+    manifest,
+    undefined,
+    2,
+  )}
+`;
+}
+
+/**
+ Write `sandbox-deps.json` without writing any BUILD file.
+
+ @param rootDir - repository root
+
+ @returns true when a manifest was written
+
+ @example
+ ```ts
+ writeSandboxDeps('/repo');
+ ```
+ */
+export function writeSandboxDeps(rootDir: string,): boolean {
+  /**
+   Manifest text computed for this task.
+   */
+  const text = sandboxDepsText(rootDir,);
+  if (text === null) {
+    return false;
+  }
+  writeFileSync(
+    join(
+      resolve(rootDir,),
+      'sandbox-deps.json',
+    ),
+    text,
+  );
+  return true;
+}
+
+/**
  Write every generated BUILD file under a repository root.
 
  @param rootDir - repository root
@@ -83,24 +136,7 @@ export function writeBuilds({
       text,
     );
   }
-  /**
-   Manifest value computed for this task.
-   */
-  const manifest = buildSandboxManifest(repoRoot,);
-  if (manifest !== null) {
-    writeFileSync(
-      join(
-        repoRoot,
-        'sandbox-deps.json',
-      ),
-      `${JSON.stringify(
-        manifest,
-        undefined,
-        2,
-      )}
-`,
-    );
-  }
+  writeSandboxDeps(repoRoot,);
   return generation;
 }
 
@@ -165,6 +201,29 @@ export function checkBuilds({
       'utf8',
     ) !== text) {
       differences.push(`differs: ${relativePath}`,);
+    }
+  }
+  /**
+   Manifest text computed for this task.
+   */
+  const manifestText = sandboxDepsText(repoRoot,);
+  if (manifestText !== null) {
+    checked += 1;
+    /**
+     AbsolutePath value computed for this task.
+     */
+    const manifestPath = join(
+      repoRoot,
+      'sandbox-deps.json',
+    );
+    if (!existsSync(manifestPath,)) {
+      differences.push('missing: sandbox-deps.json',);
+    }
+    else if (readFileSync(
+      manifestPath,
+      'utf8',
+    ) !== manifestText) {
+      differences.push('differs: sandbox-deps.json',);
     }
   }
   return {

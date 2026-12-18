@@ -200,6 +200,13 @@ export function planTask({
    */
   const configRoot = task.packagePath === '' ? '.' : task.packagePath;
   /**
+   Whether the package manifest names dist as a published folder.
+   */
+  const packageBuildsDist = packageBuildsDistFor({
+    repo,
+    packagePath: task.packagePath,
+  },);
+  /**
    Anonymous value computed for this task.
    */
   const {merged} = task;
@@ -410,7 +417,7 @@ export function planTask({
      */
     const outputs = task.name
       .includes('build',)
-      && body.includes('rolldown',) ? ['dist'] : [];
+      && (body.includes('rolldown',) || packageBuildsDist) ? ['dist'] : [];
     return {
       ...base,
       kind: 'node-inline',
@@ -489,6 +496,8 @@ export function planTask({
   const command = commandOf({
     argv,
     base,
+    taskName: task.name,
+    packageBuildsDist,
   },);
   if ((typeof command) === 'string') {
     return unsupported(command,);
@@ -703,6 +712,11 @@ function classifyRunString({
   const classified = commandOf({
     argv,
     base,
+    taskName: task.name,
+    packageBuildsDist: packageBuildsDistFor({
+      repo,
+      packagePath: task.packagePath,
+    },),
   },);
   if ((typeof classified) === 'string') {
     return classified;
@@ -725,9 +739,13 @@ function classifyRunString({
 function commandOf({
   argv,
   base,
+  taskName,
+  packageBuildsDist,
 }: {
   readonly argv: readonly string[];
   readonly base: Omit<TaskPlan, 'kind' | 'argv' | 'args'>;
+  readonly taskName: string;
+  readonly packageBuildsDist: boolean;
 },): TaskPlan | string {
   if (argv.length === 0) {
     return 'command is empty';
@@ -758,6 +776,8 @@ function commandOf({
    */
   const outputs = outputsFor({
     argv,
+    taskName,
+    packageBuildsDist,
   },);
   if ((first === 'node') && (argv[1] === '--input-type=module-typescript')
     && (argv[2] === '-e')) {
@@ -777,27 +797,72 @@ function commandOf({
 }
 
 /**
+ Whether package.json for one package names dist as a published folder.
+
+ @param repo - repository task index
+
+ @param packagePath - repository-relative package path
+
+ @returns true when the package's manifest publishes dist
+ */
+function packageBuildsDistFor({
+  repo,
+  packagePath,
+}: {
+  readonly repo: RepositoryTasks;
+  readonly packagePath: string;
+},): boolean {
+  /**
+   Package metadata by repository-relative path.
+   */
+  const infos = repo.packageInfo;
+  if (infos === undefined) {
+    return false;
+  }
+  /**
+   The package's metadata.
+   */
+  const info = infos.get(packagePath,);
+  if (info === undefined) {
+    return false;
+  }
+  return info.buildsDist;
+}
+
+/**
  Infer output directories from a leaf command for sandbox capture.
 
  @param argv - executable words
+
+ @param taskName - owning task name
+
+ @param packageBuildsDist - whether the package manifest names dist
 
  @returns output directories
 
  @example
  ```ts
- outputsFor({ argv: ['rolldown', '--config', 'rolldown.node.config.ts'], },);
+ outputsFor({ argv: ['rolldown', '--config', 'rolldown.node.config.ts'], taskName: 'build', packageBuildsDist: false, },);
  ```
  */
 function outputsFor({
   argv,
+  taskName,
+  packageBuildsDist,
 }: {
   readonly argv: readonly string[];
+  readonly taskName: string;
+  readonly packageBuildsDist: boolean;
 },): string[] {
   /**
    Command value computed for this task.
    */
   const command = argv[0];
   if ((command === 'rolldown') && (!argv.includes('--watch',))) {
+    return ['dist',];
+  }
+  if ((command === 'node') && taskName.startsWith('build',)
+    && packageBuildsDist) {
     return ['dist',];
   }
   return [];

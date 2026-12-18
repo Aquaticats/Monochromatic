@@ -22,10 +22,12 @@
 
 /// Imports the bounded child runner from this crate.
 /// What:
-/// `output_within` runs one command with a deadline, `Bound` names that deadline and the words of a timeout, and `RunError`
-/// is the failure it returns.
+/// `output_within` runs one command with a deadline,
+/// `Bound` names that deadline and the words of a timeout,
+/// and `RunError` is the failure it returns.
 /// Why:
-/// The user manager and the login manager can both be slow to answer, and a wait must end.
+/// The user manager and the login manager can both be slow to answer,
+/// and a wait must end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +40,8 @@ use crate::bounded_run::{
 };
 /// Imports the child-process builder and the output type from the standard library.
 /// What:
-/// `Command` starts `systemctl` and `loginctl`, and `Command::output()` captures what they print.
+/// `Command` starts `systemctl` and `loginctl`,
+/// and `Command::output()` captures what they print.
 /// Why:
 /// Every manager question is one bounded program start.
 ///
@@ -49,7 +52,8 @@ use crate::bounded_run::{
 use std::process::Command;
 /// Imports `thread` and `Duration` from the standard library.
 /// What:
-/// `thread::sleep` pauses between two questions, and `Duration` states the bounds in milliseconds and seconds.
+/// `thread::sleep` pauses between two questions,
+/// and `Duration` states the bounds in milliseconds and seconds.
 /// Why:
 /// The wait for the manager to let go of a unit is bounded and polls at a fixed interval.
 ///
@@ -128,7 +132,8 @@ pub(crate) enum LingeringAnswer {
 /// `pub(crate) fn systemctl(arguments: &[&str]) -> Result<String, String>` runs `systemctl --user --no-ask-password`
 /// with a deadline and returns its standard output.
 /// Why:
-/// Every manager call of the service install names the user manager, never puts a password prompt on the desktop,
+/// Every manager call of the service install names the user manager,
+/// never puts a password prompt on the desktop,
 /// and has a bound on how long it may take.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,7 +194,8 @@ pub(crate) fn systemctl(arguments: &[&str]) -> Result<String, String> {
 /// What:
 /// `fn loginctl(arguments: &[&str]) -> Result<String, String>` runs `loginctl` with a deadline and returns its standard output.
 /// Why:
-/// The question whether the account lingers is one read-only question of the login manager, and it must end.
+/// The question whether the account lingers is one read-only question of the login manager,
+/// and it must end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -380,7 +386,9 @@ pub(crate) fn stop_unit(unit_name: &str) -> Result<(), String> {
 
 /// What:
 /// `pub(crate) fn wait_for_the_manager_to_let_go(unit_names: &[&str]) -> Result<Vec<String>, String>`
-/// waits, bounded, until the manager lists none of these units.
+/// waits,
+/// bounded,
+/// until the manager lists none of these units.
 /// Why:
 /// A manager that lists none of them reads their files again when it next loads either unit,
 /// so a reload is not needed to make it read the file this install just wrote.
@@ -487,7 +495,8 @@ fn account_of_the_manager() -> String {
 /// `pub(crate) fn the_lingering_answer_of() -> LingeringAnswer` asks the login manager whether the account lingers.
 /// Why:
 /// The answer decides whether the manager's next read of its unit files is the next boot or also the next login
-/// after every session ended, and a sentence that says when a written file counts must not guess.
+/// after every session ended,
+/// and a sentence that says when a written file counts must not guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -562,9 +571,11 @@ pub(crate) fn the_lingering_answer_of() -> LingeringAnswer {
 
 /// What:
 /// `pub(crate) fn when_the_manager_next_reads_its_unit_files(lingering: LingeringAnswer) -> &'static str`
-/// gives the words that say when a written unit file counts, for one answer of the lingering question.
+/// gives the words that say when a written unit file counts,
+/// for one answer of the lingering question.
 /// Why:
-/// A lingering account's manager survives logout, so only a boot reads the files again;
+/// A lingering account's manager survives logout,
+/// so only a boot reads the files again;
 /// an account that does not linger reads them at the next login after every session ended as well.
 ///
 /// In TS you'd write (pseudocode):
@@ -606,7 +617,9 @@ pub(crate) fn when_the_manager_next_reads_its_unit_files(
 /// is the one sentence a person reads when the manager kept the older copy of the service.
 /// Why:
 /// The service was started again on the words the manager holds so the machine is no worse than the install found it,
-/// and the sentence says which words those are, when the written file counts, and that a reload is the person's own step
+/// and the sentence says which words those are,
+/// when the written file counts,
+/// and that a reload is the person's own step
 /// with the recorded failure beside it.
 ///
 /// In TS you'd write (pseudocode):

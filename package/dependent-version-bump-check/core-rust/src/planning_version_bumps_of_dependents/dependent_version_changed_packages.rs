@@ -15,7 +15,8 @@
 //! ```
 
 /// What:
-///  The content seam, failures and tracked paths.
+///  The content seam,
+///  failures and tracked paths.
 /// Why:
 ///  Manifests and the registry list are read through the same provider the dependent plan uses.
 ///
@@ -83,7 +84,8 @@ use crate::planning_version_bumps_of_dependents::dependent_version_plan::{
 /// What:
 ///  The unsupported-version record.
 /// Why:
-///  A version that cannot be raised automatically is reported, not guessed at.
+///  A version that cannot be raised automatically is reported,
+///  not guessed at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,9 +182,11 @@ fn package_directory_of(path: &[u8]) -> Option<&[u8]> {
 }
 
 /// What:
-///  The unique package directories changed paths touch, in first appearance order.
+///  The unique package directories changed paths touch,
+///  in first appearance order.
 /// Why:
-///  A plan needs one manifest read per changed package, not one per changed file.
+///  A plan needs one manifest read per changed package,
+///  not one per changed file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

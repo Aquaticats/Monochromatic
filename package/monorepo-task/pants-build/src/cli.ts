@@ -14,6 +14,7 @@ import {
   checkBuilds,
   printNotices,
   writeBuilds,
+  writeSandboxDeps,
 } from './commands.ts';
 import {
   findRepositoryRoot,
@@ -39,6 +40,7 @@ export function parseCli(args: readonly string[],): {
   readonly all: boolean;
   readonly packagePath: string | null;
   readonly write: boolean;
+  readonly sandboxDepsOnly: boolean;
   readonly check: boolean;
   readonly report: boolean;
 } | { readonly error: string } {
@@ -62,8 +64,15 @@ export function parseCli(args: readonly string[],): {
    Report value computed for this task.
    */
   const report = args.includes('--report',);
+  /**
+   SandboxDepsOnly value computed for this task.
+   */
+  const sandboxDepsOnly = args.includes('--sandbox-deps-only',);
   if (write && check) {
     return { error: '--write and --check cannot be used together', };
+  }
+  if (sandboxDepsOnly && (!write)) {
+    return { error: '--sandbox-deps-only can only be used with --write', };
   }
   if ((!write) && (!check)
     && (!report)) {
@@ -85,6 +94,7 @@ export function parseCli(args: readonly string[],): {
       || check,
     packagePath: packageArgument ?? null,
     write,
+    sandboxDepsOnly,
     check,
     report,
   };
@@ -126,6 +136,16 @@ export function runCli(args: readonly string[] = process.argv
       .rootEmitted,)}/${String(generation.counts
         .rootTasks,)}`,);
     printNotices(generation.notices,);
+    return 0;
+  }
+  if (parsed.write && parsed.sandboxDepsOnly) {
+    /**
+     Whether a manifest was written.
+     */
+    const wrote = writeSandboxDeps(parsed.rootDir,);
+    console.log(wrote
+      ? 'wrote sandbox-deps.json'
+      : 'no pnpm-lock.yaml or node_modules: sandbox-deps.json was not written',);
     return 0;
   }
   if (parsed.check) {

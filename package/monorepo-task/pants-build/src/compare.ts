@@ -81,6 +81,7 @@ import {
  dependency links, Cargo build outputs or the Pants work directory.
  */
 const IGNORED_DIRECTORIES = new Set([
+  '.cache',
   '.git',
   '.pants.d',
   'node_modules',
@@ -1504,6 +1505,9 @@ async function createFreshCopy({
 async function removeFreshCopy({ destRoot, }: {
   readonly destRoot: string;
 },): Promise<void> {
+  await killProcessesUnderRoots({
+    roots: [destRoot],
+  },);
   await rm(
     destRoot,
     {
