@@ -6224,7 +6224,9 @@ A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yam
 hands the commit service a relink record for that worktree's pnpm install,
 with the same frozen offline install a new worktree gets,
 and says on standard error that the merged lock is being relinked and which record names the work.
-A merge that moved no lock, or ran where there is no installed layout, records nothing and prints nothing.
+A merge that moved no lock,
+or ran where there is no installed layout,
+records nothing and prints nothing.
 The main checkout has no linked worktree registration for the service's proof,
 and a linked worktree whose record no service took,
 so each of those prints one line saying the installed packages may be stale
