@@ -39,11 +39,11 @@ export const CREDENTIAL_NAME_WORDS: readonly string[] = [
  The names that reach the owner's desktop display: X11's display and its cookie file, and Wayland's display name. The driver
  removes them from Pi's environment so no program an agent starts can open a window on the owner's desktop.
  */
-const OWNER_DESKTOP_DISPLAY_VARIABLES: readonly string[] = [
+const OWNER_DESKTOP_DISPLAY_VARIABLES: ReadonlySet<string> = new Set([
   'DISPLAY',
   'WAYLAND_DISPLAY',
   'XAUTHORITY',
-];
+]);
 
 /**
  A variable kept although its name holds a credential word, with what fails without it.
@@ -142,7 +142,7 @@ export function stripCredentialsFromEnvironment(
    */
   const removedNames: string[] = [];
   for (const [name, value,] of Object.entries(environment,)) {
-    if (OWNER_DESKTOP_DISPLAY_VARIABLES.includes(name,) || (carriesCredentialName({ name, },) && (!isKeptDespiteItsName(name,)))) {
+    if (OWNER_DESKTOP_DISPLAY_VARIABLES.has(name,) || (carriesCredentialName({ name, },) && (!isKeptDespiteItsName(name,)))) {
       removedNames.push(name,);
       continue;
     }
