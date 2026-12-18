@@ -8,6 +8,7 @@
 // the folders watched for the language servers and the changes forwarded to them, rust-analyzer's
 // client-side watching, the highlighting warning, and the native wiring that turns notifications into
 // reads and keeps a save in progress off the screen. A case with `lib` runs a library unit test.
+import type { RunResult } from './inspect-watch-guards.run-result.ts';
 import {
   spawnProcess,
   type ProcessResult
@@ -147,17 +148,6 @@ console.log(`WATCH_GUARD_ARTIFACT=${  artifact}`);
 
 
 
-/**
- A container run recorded in `results.json` and echoed as one JSON line.
- */
-type RunResult = {
-  readonly name: string;
-  readonly phase: string;
-  readonly test: string;
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-  readonly status: number | null;
-  readonly accepted: boolean;
-};
 
 /**
  An optional comma-separated list reruns only the named guards, for example after adding one.
