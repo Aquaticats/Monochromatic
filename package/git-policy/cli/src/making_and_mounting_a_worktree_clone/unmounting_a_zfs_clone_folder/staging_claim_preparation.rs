@@ -69,7 +69,7 @@ pub(crate) fn open_claims(
         }
         let held = open_directory_at(&parent, name)?;
         let facts = held.metadata()?;
-        if facts.uid() != rustix::process::geteuid().as_raw() || facts.mode() & 0o777 != PRIVATE {
+        if facts.uid() != account_owner || facts.mode() & 0o777 != PRIVATE {
             return Err(Error::new(
                 ErrorKind::PermissionDenied,
                 format!(
