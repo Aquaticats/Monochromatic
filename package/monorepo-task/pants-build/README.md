@@ -345,7 +345,8 @@ The per-arm logs go to `--log-dir` when given.
   adding each as a root `system_binary` target and a `runnable_dependency`
   and placing the task in the workspace with session scope,
   alongside the generator's literal scan of task argv and package source.
-  That scan ignores comments in the task's script language: `//` and `/* */`
+  That scan ignores comments in the task's script language:
+  `//` and `/* */`
   comments of an inline TypeScript body and `#` comments of a shell line,
   while real commands and quoted text stay part of the scan.
   A package uses these declarations instead of adding to the generator's fixed
