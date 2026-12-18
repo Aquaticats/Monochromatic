@@ -21,6 +21,10 @@ The watcher in this package reads what an account may read and names the rest at
   `https://elixir.bootlin.com/linux/latest/source/arch/x86/kernel/cpu/mce/core.c`;
   `https://elixir.bootlin.com/linux/latest/source/drivers/pci/pcie/aer.c`;
   `https://www.freedesktop.org/software/systemd/man/latest/systemctl.html`.
+- `man systemd-pstore` and `man pstore.conf` from systemd 262.2 on this machine,
+  plus systemd v262's `src/pstore/pstore.c` (`move_file` at lines 113 to 129),
+  and `src/libsystemd/sd-journal/journal-send.c` (`sd_journal_sendv` at lines 276 to 283),
+  were read on 2026-12-18 for what systemd-pstore writes to the journal and under which identifier and fields.
 - Kernel source pages were read as their rendered text,
   so a format string quoted below is the string the page showed.
   `git.kernel.org` and some Elixir pages answer a bot challenge instead of the file;
@@ -182,17 +186,37 @@ and this machine has no table worth the root read.
 whose file names begin `dmesg-` for a saved console log and `mce-` for architecture data from a fatal hardware error,
 and says the kernel saves them across a reboot and expects userspace to remove them after reading.
 
-Measured on this machine:
+Measured on 2026-11-29:
 `/sys/fs/pstore` is `drwxr-x--- root`,
 so an account gets `Permission denied`.
 The kernel keeps pstore in RAM only (`PSTORE_RAM=m`,
 and `EFI_VARS_PSTORE_DEFAULT_DISABLE=y` stops the EFI variable backend),
 so a reset that loses the RAM loses the record with it.
 
+On 2026-12-18 at 14:46 the owner chose to enable `systemd-pstore.service` instead of giving the watcher root,
+and the coordinating session enabled it.
+At each boot `systemd-pstore` reads `/etc/systemd/pstore.conf` and its drop-ins.
+From `pstore.conf(5)` at systemd 262.2:
+`Storage=external` (the default) archives each pstore file under `/var/lib/systemd/pstore/`
+and logs it to the journal;
+`Storage=journal` logs it to the journal alone;
+and `Unlink=yes` (the default) removes the pstore file after archiving.
+For each file `move_file` in `src/pstore/pstore.c` at systemd v262 (lines 113 to 129) writes a journal record
+whose message begins `PStore <filename>`,
+followed by ` moved to <path>` for `Storage=external` or by `.` for `Storage=journal`,
+and a `FILE=<contents>` field when the file has content.
+`sd_journal_sendv` adds `SYSLOG_IDENTIFIER=systemd-pstore`
+(from `src/libsystemd/sd-journal/journal-send.c` at lines 276 to 283),
+and journald attaches `_SYSTEMD_UNIT=systemd-pstore.service` and `_TRANSPORT=journal`.
+An account in the `wheel` group reads the system journal,
+so the record is now read there.
+
 Reader:
-a read of `/sys/fs/pstore/`.
-Root,
-and the watcher says it was not given.
+the system journal's `systemd-pstore.service` records,
+at every start and in the live follower.
+The watcher reports each as an observed `pstore-record` finding with the message and the `FILE` contents;
+it no longer reads `/sys/fs/pstore/`,
+and its source inventory names `pstore` as read by this account.
 
 ### The previous boot's journal
 
@@ -422,8 +446,10 @@ as the since-boot command prints it:
   absent,
   neither `rasdaemon` nor `mcelog` is installed.
 - `pstore`:
-  root only,
-  and this machine's folder refuses an account.
+  account,
+  read from the system journal's `systemd-pstore.service` records,
+  after the owner enabled the service on 2026-12-18;
+  `/sys/fs/pstore` itself stays root-only and the watcher no longer reads it.
 - `kernel-buffer`:
   root only,
   `dmesg_restrict` is 1.

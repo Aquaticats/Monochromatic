@@ -13,7 +13,6 @@ import type {
 } from '../read-tree.ts';
 import type { Found, } from '../found.ts';
 import {
-  pstoreDetail,
   probeHost,
   stateOfProbe,
   tablesDetail,
@@ -193,11 +192,13 @@ export async function surveySources({
     },
     {
       id: 'pstore',
-      what: 'A crashed kernel\'s last words, kept by firmware (ramoops or ERST) across the reset',
-      reader: 'a read of /sys/fs/pstore/',
-      privilege: 'root',
-      state: stateOfProbe(probes.pstore,),
-      detail: pstoreDetail(probes.pstore,),
+      what: 'A crashed kernel\'s last words, kept across the reset by pstore and copied into the system journal by systemd-pstore.service',
+      reader: 'the system journal\'s systemd-pstore.service records (`MESSAGE=PStore <file>` with the file\'s contents in `FILE=`)',
+      privilege: 'account',
+      state: hasJournalctl ? 'read' : 'absent',
+      detail: hasJournalctl
+        ? 'read at every start and in the live follower; systemd-pstore.service copies each pstore file into the journal at boot and clears pstore, and an account in the wheel group reads the system journal'
+        : 'journalctl is not on the account\'s path, so the journal\'s systemd-pstore records cannot be read at all',
     },
     {
       id: 'kernel-buffer',
@@ -283,7 +284,7 @@ export async function surveySources({
 
  @example
  ```ts
- sourcesWithState({ reports, state: 'not-given', },); // ['pstore', 'kernel-buffer']
+ sourcesWithState({ reports, state: 'not-given', },); // ['kernel-buffer', 'drive-error-log']
  ```
  */
 export function sourcesWithState({
