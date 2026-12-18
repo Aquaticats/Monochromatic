@@ -60,6 +60,11 @@
 //! - `repository_facts_untracked_files.rs`:
 //!   the worktree's untracked files whose paths a revision's tree tracks,
 //!   read beside the provider so its interface file stays within its line bound.
+//! - `repository_facts_policies_need_remote_and_tool_facts.rs`:
+//!   the real-Git provider's branch,
+//!   index,
+//!   stash,
+//!   dirty-worktree and clean questions.
 //! - `repository_facts_policies_need.rs`:
 //!   lazily fetched repository facts behind one interface,
 //!   with the real-Git provider.
@@ -81,6 +86,12 @@
 //! ```ts
 //! // the_repository_facts_the_transforms_and_the_events_of_a_check/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The real-Git provider's branch,
+/// index,
+/// stash,
+/// dirty-worktree and clean questions.
+pub mod repository_facts_policies_need_remote_and_tool_facts;
+
 /// Lazily fetched repository facts behind one interface,
 ///  with the real-Git provider.
 pub mod repository_facts_policies_need;

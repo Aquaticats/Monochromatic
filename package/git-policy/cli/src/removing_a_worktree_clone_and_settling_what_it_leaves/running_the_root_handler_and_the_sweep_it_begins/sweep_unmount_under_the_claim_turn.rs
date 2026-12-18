@@ -11,6 +11,7 @@
 
 use super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered;
 use super::sweep_unmount_under_the_claim_end_record::{canonical_slot_for_the_answer, end_the_slot_record_after_unmount};
+use super::sweep_unmount_under_the_claim_turn_slot_record_state::previous_done_and_still_mounted;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::VerifiedClone;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::{
     CloneOutcome,
@@ -26,16 +27,6 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     look_again_at_the_slot,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::MountIntent;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
-    MOUNTINFO_PATH,
-    parse_mount_table,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
-    MOUNT_TABLE_LIMIT,
-    read_plain_text_at,
-};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::LiveSlotWalk;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
@@ -84,22 +75,11 @@ pub(super) fn answer_unmount_under_the_claim(
         Err(StoreRefusal::NoSlotRecord {
             ..
         }) => {
-            let previous_done: bool = context
-                .receipts
-                .read(verified.dataset)
-                .ok()
-                .flatten()
-                .is_some_and(|receipt| {
-                    return receipt.operation == MountOperation::Unmount
-                        && receipt.outcome == ReceiptOutcome::Done;
-                });
-            let table: String = read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT)
-                .unwrap_or_default();
-            let rows = parse_mount_table(table.as_bytes());
-            let still_mounted: bool = rows.iter().any(|row| {
-                return row.mount_point == canonical_slot_for_the_answer
-                    || (row.filesystem_type == "zfs" && row.source == verified.dataset_name);
-            });
+            let (previous_done, still_mounted): (bool, bool) = previous_done_and_still_mounted(
+                context,
+                verified,
+                canonical_slot_for_the_answer.as_path(),
+            );
             if previous_done && !still_mounted {
                 let preflight: ThePreflightTheUnmountTurnMakes<'static> =
                     ThePreflightTheUnmountTurnMakes::live();

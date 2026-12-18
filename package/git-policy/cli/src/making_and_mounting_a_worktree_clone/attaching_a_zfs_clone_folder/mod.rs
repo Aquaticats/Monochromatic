@@ -83,6 +83,8 @@
 //!   the one rule the store,
 //!   the walk and the per-slot claim share.
 //! - `clone_slot_walk_names.rs`
+//! - `the_checkout_dataset_of_a_held_folder_root_copy_version.rs`:
+//!   The installed root copy's version and the sentences naming an old one.
 //! - `the_checkout_dataset_of_a_held_folder.rs`:
 //!   The permanent ZFS dataset identifier for a parent and slot on one checked mount.
 //! - `clone_slot_walk_to_the_parent.rs`

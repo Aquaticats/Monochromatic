@@ -10679,8 +10679,7 @@ a done unmount carries `none` for every mount field,
 because an unmount that verified absence has no mount to identify;
 a refused or failed result names the step and carries no mount identity.
 The handler's sentence is one line of at most 1,024 bytes,
-with a control character
-written as a space and a longer sentence cut on a character boundary with a trailing ellipsis,
+with a control character written as a space and a longer sentence cut on a character boundary with a trailing ellipsis,
 so filing a refusal never fails for its wording;
 a `done` result names no sentence and a sentence on a `done` receipt is refused.
 A result is published by writing a staging sibling,

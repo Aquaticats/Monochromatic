@@ -762,7 +762,8 @@ fn a_reversal_whose_mount_is_back_after_a_deadline_exits_zero_and_names_what_is_
 ///  A reversal whose request timed out while the clone is still nowhere
 ///  refuses with status one and says what is still open.
 /// Why:
-///  The mount did not come back, so this is a failure whose sentence must name the standing request and kept records.
+///  The mount did not come back,
+///  so this is a failure whose sentence must name the standing request and kept records.
 #[test]
 fn a_reversal_whose_mount_never_came_back_refuses_and_names_what_is_open() {
     let (repository, checkout): (RemovalFixture, PathBuf) =

@@ -122,7 +122,8 @@ fn an_answer_of_another_dataset_operation_or_nonce_authorizes_nothing() {
 /// What:
 ///  The handler's own sentence in a receipt reaches the removal's refusal.
 /// Why:
-///  Issue 7036: the refusal at `removal-request` named only the outcome and errno,
+///  Issue 7036:
+///  the refusal at `removal-request` named only the outcome and errno,
 ///  and the handler's reason went only to a standard error no log kept.
 ///
 /// In TS you'd write (pseudocode):

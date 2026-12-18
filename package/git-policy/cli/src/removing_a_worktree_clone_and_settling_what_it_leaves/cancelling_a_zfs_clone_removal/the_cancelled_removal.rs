@@ -76,7 +76,8 @@ pub enum WhereItStopped {
     /// The root service's report was missing,
     /// mismatched or named another mount.
     AtTheRootScan,
-    /// The unmount request was refused, did not answer or did not prove the clone absent.
+    /// The unmount request was refused,
+    /// did not answer or did not prove the clone absent.
     AtTheUnmount,
     /// The removal stopped after its unmount was proved and before its plan was written.
     AfterTheUnmount,

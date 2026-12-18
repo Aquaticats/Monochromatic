@@ -3438,8 +3438,8 @@ fn in_an_owner_mismatch_namespace(test: &str) -> bool {
 /// What:
 ///  Mount one tmpfs at `path` in this control's own mount namespace.
 /// Why:
-///  capabilities a user namespace grants cover only filesystems its own namespace mounted, so the fixture lives on a
-///  tmpfs here rather than on the host's filesystem.
+///  capabilities a user namespace grants cover only filesystems its own namespace mounted,
+///  so the fixture lives on a tmpfs here rather than on the host's filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3476,8 +3476,8 @@ fn mount_a_tmpfs_at(path: &Path) {
 /// Why:
 ///  root's handler of 0.6.1-alpha.111 refused every ZFS worktree removal at `removal-request` because it compared the
 ///  staging claim folder's owner with its own effective user id rather than the checkout account's (issue 7036).
-///  A claim and request made here go through the removal's own writers, so the control sees the state a real removal
-///  leaves while it waits for the handler's answer.
+///  A claim and request made here go through the removal's own writers,
+///  so the control sees the state a real removal leaves while it waits for the handler's answer.
 #[test]
 fn an_account_owned_claim_is_answered_by_a_handler_of_another_user() {
     if !in_an_owner_mismatch_namespace(
