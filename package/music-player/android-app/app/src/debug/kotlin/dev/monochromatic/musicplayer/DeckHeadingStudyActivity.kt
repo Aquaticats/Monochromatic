@@ -69,6 +69,143 @@ private val samples = mapOf(
         "Meadow", "05 Tide"),
 )
 
+// Designer-provided word and phrase boundaries for the invented examples, including Japanese.
+private val words = mapOf(
+    "solid" to Pair(
+        listOf(
+            listOf("RadioTransmission", "Archive"),
+            listOf("Radio", "TransmissionArchive"),
+            listOf("Radio…Archive"),
+        ),
+        listOf(
+            listOf("05_NorthernLightsAfter", "Midnight_InstrumentalMix_v12"),
+            listOf("05_NorthernLightsAfter…", "InstrumentalMix_v12"),
+            listOf("05_NorthernLights…", "InstrumentalMix_v12"),
+            listOf("05_NorthernLights…", "Mix_v12"),
+            listOf("05_Northern…", "Mix_v12"),
+            listOf("05_NorthernLights…Mix_v12"),
+            listOf("05_Northern…Mix_v12"),
+            listOf("05_Northern…v12"),
+            listOf("05…Mix_v12"),
+            listOf("05…v12"),
+        ),
+    ),
+    "pixel" to Pair(
+        listOf(
+            listOf("超銀河鉄道 (Cosmic", "Polaris Express)"),
+            listOf("超銀河鉄道 (…", "Polaris Express)"),
+            listOf("超銀河鉄道 (…", "Express)"),
+            listOf("超銀河鉄道 (…Express)"),
+        ),
+        listOf(
+            listOf("Air-Chronicle (Star-Canvas)", "(月見ユメ (Yume Tsukimi) ver.)"),
+            listOf("Air-Chronicle (Star…", "(Yume Tsukimi) ver.)"),
+            listOf("Air-Chronicle (…", "(Yume Tsukimi) ver.)"),
+            listOf("Air-Chronicle (Star…", "Tsukimi) ver.)"),
+            listOf("Air-Chronicle (…", "Tsukimi) ver.)"),
+            listOf("Air-Chronicle…", "ver.)"),
+            listOf("Air-Chronicle (…ver.)"),
+            listOf("Air…ver.)"),
+            listOf("Air…"),
+            listOf("Air-Chronicle (…", "ver.)"),
+        ),
+    ),
+    "wide" to Pair(
+        listOf(
+            listOf("灯台劇場", "(Lantern Theatre)"),
+            listOf("灯台劇場 (…Theatre)"),
+            listOf("灯台劇場 (…)"),
+        ),
+        listOf(
+            listOf("12 月夜の旅人「花見列車と星の街」", "弦楽四重奏（夜の部・第三楽章）"),
+            listOf("12 月夜の旅人…", "四重奏（夜の部・第三楽章）"),
+            listOf("12 月夜の旅人…", "（夜の部・第三楽章）"),
+            listOf("12 月夜の旅人…第三楽章）"),
+            listOf("12…第三楽章）"),
+            listOf("12 月夜の旅人…（夜の部・第三楽章）"),
+            listOf("12 月夜の旅人…", "第三楽章）"),
+        ),
+    ),
+    "both" to Pair(
+        listOf(
+            listOf("Winter Garden", "Sessions in Osaka vol.4"),
+            listOf("Winter Garden Sessions", "in Osaka vol.4"),
+            listOf("Winter Garden…", "in Osaka vol.4"),
+            listOf("Winter Garden…", "Osaka vol.4"),
+            listOf("Winter Garden…in Osaka vol.4"),
+            listOf("Winter Garden…Osaka vol.4"),
+            listOf("Winter…Osaka vol.4"),
+            listOf("Winter…vol.4"),
+        ),
+        listOf(
+            listOf("06 The Last Tram Home", "(Acoustic edition)"),
+            listOf("06 The Last Tram", "Home (Acoustic edition)"),
+            listOf("06 The Last Tram…", "(Acoustic edition)"),
+            listOf("06 The Last…", "(Acoustic edition)"),
+            listOf("06 The Last…", "edition)"),
+            listOf("06 The Last…(Acoustic edition)"),
+            listOf("06 The Last Tram…edition)"),
+            listOf("06 The Last…edition)"),
+            listOf("06 The…edition)"),
+            listOf("06…edition)"),
+        ),
+    ),
+    "number" to Pair(
+        listOf(
+            listOf("Recordings", "Archive No. 073"),
+            listOf("Recordings Archive", "No. 073"),
+            listOf("Recordings…No. 073"),
+            listOf("Recordings…073"),
+        ),
+        listOf(
+            listOf("04 Signals from the Edge of", "Winter, Field Recording 2026"),
+            listOf("04 Signals from the Edge…", "Field Recording 2026"),
+            listOf("04 Signals from the…", "Field Recording 2026"),
+            listOf("04 Signals from…", "Field Recording 2026"),
+            listOf("04 Signals from…", "Recording 2026"),
+            listOf("04 Signals…", "Recording 2026"),
+            listOf("04 Signals from…Recording 2026"),
+            listOf("04 Signals…Recording 2026"),
+            listOf("04 Signals from…2026"),
+            listOf("04 Signals…2026"),
+            listOf("04…2026"),
+        ),
+    ),
+    "quotes" to Pair(
+        listOf(
+            listOf("Les échos", "du printemps"),
+            listOf("Les échos…printemps"),
+            listOf("Les…printemps"),
+        ),
+        listOf(
+            listOf("07 Une nuit à Montréal avec", "le trio Mirage «Après la pluie»"),
+            listOf("07 Une nuit à Montréal…", "Mirage «Après la pluie»"),
+            listOf("07 Une nuit à Montréal…", "«Après la pluie»"),
+            listOf("07 Une nuit…", "«Après la pluie»"),
+            listOf("07 Une nuit à…«Après la pluie»"),
+            listOf("07 Une nuit…«Après la pluie»"),
+            listOf("07 Une…«Après la pluie»"),
+            listOf("07…«Après la pluie»"),
+            listOf("07…pluie»"),
+        ),
+    ),
+    "track" to Pair(
+        listOf(
+            listOf("Sun"),
+        ),
+        listOf(
+            listOf("08 星の降る街 (Over the Moon)", "Live at Orion Hall, 2026"),
+            listOf("08 星の降る街 (Over the Moon)…", "at Orion Hall, 2026"),
+            listOf("08 星の降る街 (Over…", "Orion Hall, 2026"),
+            listOf("08 星の降る街…Orion Hall, 2026"),
+            listOf("08 星の降る街…2026"),
+        ),
+    ),
+)
+
+private data class Spelling(val lines: List<String>, val natural: Int, val min: Int, val kept: Int)
+private data class WordColumns(val folder: Spelling, val title: Spelling, val albumWidth: Int, val titleWidth: Int, val fill: Boolean)
+
 class DeckHeadingStudyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -262,6 +399,11 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         measurer.measure(value, style = style, softWrap = false, maxLines = 1).size.width
     fun width(text: String): Int = width(AnnotatedString(text))
     fun needed(text: String): Int = text.lines().maxOf(::width)
+    fun spellings(whole: String, forms: List<List<String>>, wrap: Boolean, minimum: Int): List<Spelling> =
+        (listOf(listOf(whole)) + forms).filter { wrap || it.size == 1 }.map { lines ->
+            Spelling(lines, maxOf(minimum, lines.maxOf(::width)), maxOf(minimum, lines.maxOf(::tight)),
+                lines.sumOf { name -> name.count { it != '…' && it != ' ' } })
+        }
     fun tightPair(first: String, second: String) = maxOf(tight(first), tight(second))
     private fun tight(text: String) = width(letters(text, -0.018f))
 
@@ -323,6 +465,48 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
     }
 }
 
+// Measure each authored break, reserve complete names when possible and distribute the rest to their peers.
+private fun wordColumns(sample: Sample, scene: String, folder: StudyType, song: StudyType, room: Int, minimum: Int,
+    wrap: Boolean): WordColumns {
+    val (albumForms, titleForms) = words.getValue(scene.dropLast(3))
+    val albums = folder.spellings(sample.album, albumForms, wrap, minimum)
+    val titles = song.spellings(sample.song, titleForms, wrap, minimum)
+    val candidates = albums.flatMap { a -> titles.filter { t -> a.min + t.min <= room }.map { t -> a to t } }
+    val (a,t) = candidates.maxWith(
+        compareBy<Pair<Spelling,Spelling>> { it.first.kept + it.second.kept }
+            .thenBy { minOf(it.first.kept.toFloat()/albums.first().kept, it.second.kept.toFloat()/titles.first().kept) }
+            .thenBy { -it.first.lines.size - it.second.lines.size }
+            .thenBy { -maxOf(it.first.natural, it.second.natural) }
+    )
+    val natural = a.natural + t.natural
+    val cut = a.kept + t.kept < albums.first().kept + titles.first().kept
+    val fill = cut || natural >= room
+    val spare = room - natural
+    val portion = (a.natural + spare/2).coerceIn(a.min, room - t.min)
+    val albumWidth = if (fill) portion else a.natural
+    val titleWidth = if (fill) room - portion else t.natural
+    Log.i(STUDY_LOG,"words $scene album=${a.lines} title=${t.lines} widths=$albumWidth/$titleWidth fill=$fill")
+    return WordColumns(a,t,albumWidth,titleWidth,fill)
+}
+
+@Composable
+private fun wordsPart(type: StudyType, spelling: Spelling, room: Int, isFolder: Boolean, fill: Boolean,
+    h: androidx.compose.ui.unit.Dp) {
+    val drawn = remember(type, spelling, room, fill, isFolder) {
+        val lines = spelling.lines.map { type.line(it, room, fill) }
+        // The candidates were cut only at word boundaries. Do not reinsert part of an omitted word.
+        type.align(lines, "", room, fill, isFolder)
+    }
+    val tint = if (isFolder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    val width = with(LocalDensity.current) { room.toDp() }
+    Column(Modifier.width(width).height(h), verticalArrangement = Arrangement.Center,
+        horizontalAlignment = if (!fill && isFolder && drawn.size == 1) Alignment.End else Alignment.Start) {
+        for (part in drawn) Text(part.text,
+            modifier = Modifier.offset { IntOffset(part.shift, 0) }.wrapContentWidth(Alignment.Start, unbounded = true),
+            style = type.style, color = tint, softWrap = false, maxLines = 1)
+    }
+}
+
 @Composable
 private fun studyDeck(sample: Sample, treatment: String, scene: String) {
     val density = LocalDensity.current
@@ -352,6 +536,19 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                 val minimum = with(density) { touch.roundToPx() }
                 val separator = songType.width("/") + with(density) { gap.roundToPx() * 2 }
                 val room = available - separator
+                if (treatment == "words") {
+                    val columns = remember(folderType, songType, scene, room) {
+                        wordColumns(sample, scene, folderType, songType, room, minimum, wrap)
+                    }
+                    Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
+                        wordsPart(folderType, columns.folder, columns.albumWidth, true, columns.fill, height)
+                        Text("/", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(with(density) { separator.toDp() }),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        wordsPart(songType, columns.title, columns.titleWidth, false, columns.fill, height)
+                    }
+                    return@BoxWithConstraints
+                }
                 val naturalAlbum = folderType.width(sample.album)
                 val naturalSong = songType.width(sample.song)
                 val fitsOne = maxOf(minimum, naturalAlbum) + maxOf(minimum, naturalSong) <= room
