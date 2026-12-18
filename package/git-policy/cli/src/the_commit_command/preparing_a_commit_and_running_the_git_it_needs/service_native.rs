@@ -310,9 +310,10 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
             input.service,
         )?;
         let shadow: PathBuf = tree.path.clone();
-        let drawn: Option<PathBuf> = tree.handed.as_ref().map(|handed| {
-            return handed.path().to_path_buf();
-        });
+        let drawn: Option<PathBuf> = match tree.handed.as_ref() {
+            Some(handed) => Some(handed.path().to_path_buf()),
+            None => None,
+        };
         *input.handed = tree.handed;
         // What: A control may hold the commit at this instant, with its shadow built and Git not yet run in it
         //       (`phase_markers_for_crash_tests.rs`, `Phase::ShadowBuilt`).
