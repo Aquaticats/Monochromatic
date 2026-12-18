@@ -188,8 +188,10 @@ pub(crate) fn at_the_unmount(
         ),
         _ => return stop,
     };
+    // What: the holder lines of the handler's rollback, which only an `UnmountFailed` stop reaches.
+    // Why: `root_report` already holds that stop's `said`, whose own binding ended with the match above.
     let rollback_holders: Vec<String> = if point == TheStopPoint::InStaging {
-        said.lines().map(String::from).collect()
+        root_report.lines().map(String::from).collect()
     } else {
         Vec::new()
     };
