@@ -251,7 +251,8 @@ pub fn the_removal_of_a_bound_clone(
 /// What:
 ///  Complete this bound clone's removal with the slot and options this command read.
 /// Why:
-///  `TheRemovalSaidBeforeItRuns` takes a named type or a plain closure, not a capturing closure.
+///  `TheRemovalSaidBeforeItRuns` takes a named type or a plain closure,
+///  not a capturing closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

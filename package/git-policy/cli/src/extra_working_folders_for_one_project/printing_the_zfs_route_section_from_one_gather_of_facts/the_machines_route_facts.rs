@@ -606,7 +606,8 @@ fn check_of_report(report: &CheckReport) -> Check {
 }
 
 /// What:
-///  The check one report belongs to, read through a mutable borrow.
+///  The check one report belongs to,
+///  read through a mutable borrow.
 /// Why:
 ///  `dedup_by_key` hands its key function a mutable report and the sort hand function takes a shared one.
 ///

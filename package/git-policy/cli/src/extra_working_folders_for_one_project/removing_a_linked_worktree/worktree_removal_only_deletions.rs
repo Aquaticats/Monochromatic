@@ -205,7 +205,8 @@ fn names_only_volumes(
 /// What:
 ///  The next entry of a NUL-separated listing that is not empty.
 /// Why:
-///  A `-z` listing ends with a NUL, whose split leaves an empty tail that names nothing.
+///  A `-z` listing ends with a NUL,
+///  whose split leaves an empty tail that names nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

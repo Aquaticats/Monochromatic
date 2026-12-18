@@ -384,7 +384,9 @@ pub(crate) fn maker_standing_in(
 /// What:
 ///  Give a `'static` maker question the boxed shape the holder check asks for.
 /// Why:
-///  The closure ends here, where its callee requires `'static`, rather than at a borrowed `&dyn Fn` argument.
+///  The closure ends here,
+///  where its callee requires `'static`,
+///  rather than at a borrowed `&dyn Fn` argument.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

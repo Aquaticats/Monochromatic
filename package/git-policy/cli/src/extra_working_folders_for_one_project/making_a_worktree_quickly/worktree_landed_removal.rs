@@ -253,7 +253,8 @@ pub(crate) fn sweep_landed_worktrees_for_record(
 }
 
 /// What:
-///  Tell the service once, keeping the first refusal for every later candidate.
+///  Tell the service once,
+///  keeping the first refusal for every later candidate.
 /// Why:
 ///  `examine_and_remove` asks a named type rather than a capturing closure this crate cannot keep.
 ///

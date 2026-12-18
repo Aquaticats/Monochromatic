@@ -88,7 +88,8 @@ use std::path::{
 /// type TakeAMember = (member: string) => void; // throws the reason it did not
 /// ```
 pub(crate) trait TheMemberTaker {
-    /// Take one member for the service, or answer why it could not be taken.
+    /// Take one member for the service,
+    /// or answer why it could not be taken.
     fn take(&self, member: &Path) -> std::io::Result<()>;
 }
 

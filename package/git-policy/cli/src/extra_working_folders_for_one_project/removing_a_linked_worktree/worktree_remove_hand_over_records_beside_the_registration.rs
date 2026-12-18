@@ -145,7 +145,8 @@ pub fn removal_named_by(
 /// const identity = (target, registration) => `${dev}:${ino(registration)} ${dev}:${ino(target)}`;
 /// ```
 /// What:
-///  The device and inode of one path, or `nothing` when it cannot be read.
+///  The device and inode of one path,
+///  or `nothing` when it cannot be read.
 /// Why:
 ///  `identity_standing_there` names this answer rather than a closure this crate cannot keep.
 ///
@@ -162,7 +163,8 @@ fn identity_of(path: &Path) -> String {
 }
 
 /// What:
-///  The device and inode of the target and registration folders, spaced.
+///  The device and inode of the target and registration folders,
+///  spaced.
 /// Why:
 ///  A record compares the pair before it destroys anything.
 ///

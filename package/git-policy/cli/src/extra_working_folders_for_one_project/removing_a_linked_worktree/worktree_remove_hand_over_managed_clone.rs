@@ -27,7 +27,8 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
 /// What:
 ///  The owned facts one managed clone removal checks before it asks for the removal.
 /// Why:
-///  `remove_after_check` asks a `'static` callback, so its closure owns this state instead of borrowing the frame.
+///  `remove_after_check` asks a `'static` callback,
+///  so its closure owns this state instead of borrowing the frame.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +49,9 @@ struct ManagedCloneCheck {
 /// What:
 ///  Give a `'static` before-removal check the shape `remove_after_check` asks for.
 /// Why:
-///  The closure ends here, where its callee requires `'static`, rather than at a borrowed `&dyn Fn` argument.
+///  The closure ends here,
+///  where its callee requires `'static`,
+///  rather than at a borrowed `&dyn Fn` argument.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
