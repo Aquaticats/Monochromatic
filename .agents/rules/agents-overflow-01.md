@@ -6,6 +6,11 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+HOM:
+Take the current user's paths from an injected home or the runtime's homedir,
+never a hardcoded username or `/home`;
+environment-sensitive tests inject disposable homes.
+
 SCR:
 Never write bash or PowerShell scripts or `mise.<action>.ts` files.
 Put task logic in a package bin or inline with `shell = "node --input-type=module-typescript -e"`.

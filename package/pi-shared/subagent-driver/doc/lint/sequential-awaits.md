@@ -53,11 +53,15 @@ and the tests use one per wait inside a polling loop.
   whole or not at all.
 - The test polling helpers (`src/drive-pi-subagent.unit.test.ts`,
   `src/connection-to-pi.unit.test.ts`,
-  `src/record-of-pi-run.unit.test.ts`):
+  `src/record-of-pi-run.unit.test.ts`,
+  `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`):
   a test waits for a feed line,
   a log line or a reported problem until a deadline,
   reading the file again after each look.
   Reading once and giving up would make every such test a sleep in disguise.
+  The container lifetime test waits for Podman's answer about its own named container to change from running to gone,
+  asking Podman in a transient service each look,
+  so the next look has to come after one wait and the bound.
 
 - The wait for another start's refresh of the built files
   (`src/building-every-pi-plugin-that-owes-a-build.ts`):
