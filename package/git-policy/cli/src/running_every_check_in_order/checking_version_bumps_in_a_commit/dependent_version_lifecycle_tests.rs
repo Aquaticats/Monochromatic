@@ -132,7 +132,7 @@ fn reads_the_index_and_head_from_any_directory() {
     let mut subject_store: CandidateStore = store(repo.join("package").as_path());
     let corrected: BTreeMap<Vec<u8>, InstallChange> = BTreeMap::new();
     let candidates: [Vec<u8>; 1] = [b"new.txt".to_vec()];
-    let mut view = lifecycle_workspace(&mut subject_store, &corrected, &candidates);
+    let mut view = lifecycle_workspace(&mut subject_store, &corrected, &candidates, &[]);
     assert_eq!(
         view.tracked_paths().expect("listing"),
         vec![
@@ -210,7 +210,7 @@ fn corrections_are_read_before_the_index() {
             replacement: Rc::from(&b"corrected\n"[..]),
         },
     );
-    let mut view = lifecycle_workspace(&mut subject_store, &corrected, &[]);
+    let mut view = lifecycle_workspace(&mut subject_store, &corrected, &[], &[]);
     assert_eq!(
         view.candidate_bytes(b"new.txt").expect("corrected"),
         b"corrected\n"
@@ -236,7 +236,7 @@ fn an_unborn_head_has_no_copies() {
     git(repo.as_path(), &["add", "a.txt"]);
     let mut subject_store: CandidateStore = store(repo.as_path());
     let corrected: BTreeMap<Vec<u8>, InstallChange> = BTreeMap::new();
-    let mut view = lifecycle_workspace(&mut subject_store, &corrected, &[]);
+    let mut view = lifecycle_workspace(&mut subject_store, &corrected, &[], &[]);
     assert_eq!(view.base_bytes(b"a.txt").expect("no head"), None);
     assert_eq!(view.candidate_bytes(b"a.txt").expect("index"), b"a\n");
     remove(root.as_path());
@@ -271,14 +271,14 @@ fn refuses_listings_that_are_not_the_candidate_state() {
     );
     let corrected: BTreeMap<Vec<u8>, InstallChange> = BTreeMap::new();
     let mut conflicted_store: CandidateStore = store(repo.as_path());
-    let mut conflicted = lifecycle_workspace(&mut conflicted_store, &corrected, &[]);
+    let mut conflicted = lifecycle_workspace(&mut conflicted_store, &corrected, &[], &[]);
     let unmerged: ContentUnavailable = refusal(conflicted.tracked_paths());
     assert_eq!(unmerged.path, Some(b"c.txt".to_vec()));
     assert!(unmerged.reason.contains("unmerged"), "{}", unmerged.reason);
     git(repo.as_path(), &["merge", "--abort"]);
     let mut unlisted_store: CandidateStore = store(repo.as_path());
     let candidates: [Vec<u8>; 1] = [b"gone.txt".to_vec()];
-    let mut unlisted = lifecycle_workspace(&mut unlisted_store, &corrected, &candidates);
+    let mut unlisted = lifecycle_workspace(&mut unlisted_store, &corrected, &candidates, &[]);
     let missing: ContentUnavailable = refusal(unlisted.tracked_paths());
     assert_eq!(missing.path, Some(b"gone.txt".to_vec()));
     assert!(
@@ -289,7 +289,7 @@ fn refuses_listings_that_are_not_the_candidate_state() {
     let outside: PathBuf = root.join("not-a-repository");
     std::fs::create_dir(&outside).expect("plain directory");
     let mut failing_store: CandidateStore = store(outside.as_path());
-    let mut failing = lifecycle_workspace(&mut failing_store, &corrected, &[]);
+    let mut failing = lifecycle_workspace(&mut failing_store, &corrected, &[], &[]);
     assert_eq!(refusal(failing.tracked_paths()).path, None);
     assert_eq!(refusal(failing.base_bytes(b"c.txt")).path, None);
     remove(root.as_path());
