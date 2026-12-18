@@ -377,22 +377,14 @@ window.
   issue #7027.
   Page:
   `doc/troubleshooting/caniuse-lite-packed-agents-format.md`.
+- Chrome's `SingletonSocket` path exceeding the Unix socket path limit inside a run's temporary folder.
+  Source:
+  issue #6696.
+  Page:
+  `doc/troubleshooting/chrome-singleton-socket-path-exceeds-the-unix-socket-path-limit-in-a-runs-temporary-folder.md`.
 
 ## Partly covered
 
-- Chrome's `SingletonSocket` path exceeding the Unix socket path limit inside
-  a run's temporary folder.
-  Source:
-  issue #6696.
-  Parts present:
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md:3680`
-  records the crash context and
-  `doc/troubleshooting/browserslist-chrome-extended-stable.md:174`
-  records the `Socket path too long` failure and the short `TMPDIR` workaround.
-  Missing:
-  its own page on the 107-byte Unix socket path limit,
-  Chrome's singleton socket,
-  and why the driver's short temporary path is the fix.
 - The rented gate running on a kernel that cannot answer six of its controls.
   Source:
   issue #6855.
@@ -478,7 +470,7 @@ window.
   covered by `podman-build-from-a-bare-image-id.md`.
 - #6696 closed:
   Chrome socket path longer than the Unix socket limit;
-  partly covered by the AppArmor tuning and browserslist records.
+  covered by `chrome-singleton-socket-path-exceeds-the-unix-socket-path-limit-in-a-runs-temporary-folder.md`.
 - #6739 closed:
   `dylint-link` build failure;
   covered by `dylint-link-fails-linking-build-scripts-when-cargo-is-not-a-rustup-proxy.md`.
