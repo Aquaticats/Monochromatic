@@ -43,6 +43,8 @@ import {
   addLineToARunsSummary,
   failureOf,
   fixTheLineBreaksOfARunsMarkdown,
+  holdsSameRustCodeOutsideComments,
+  holdsSameRustWords,
   holdsSameWords,
   makeWorktree,
   markdownFilesTheBranchChangedIn,
@@ -528,6 +530,60 @@ await describe({
           fn: async () => {
             expect(holdsSameWords({ before: 'one two', after: 'one three', },),).toBe(false,);
             expect(holdsSameWords({ before: 'BROKEN here', after: 'BROKEN_MORE here', },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: holdsSameRustWords.name,
+      children: [
+        it({
+          name: 'holds for a Rust doc comment whose breaks add comment markers and drops the markers from comparison',
+          fn: async () => {
+            expect(holdsSameRustWords({
+              before: '/// one two\n',
+              after: '/// one\n/// two\n',
+            },),).toBe(true,);
+            expect(holdsSameRustWords({
+              before: '/** one two */\nfn a() {}\n',
+              after: '/** one\n * two */\nfn a() {}\n',
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'fails for a Rust comment whose word changed',
+          fn: async () => {
+            expect(holdsSameRustWords({
+              before: '/// one two\n',
+              after: '/// one three\n',
+            },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: holdsSameRustCodeOutsideComments.name,
+      children: [
+        it({
+          name: 'holds for a Rust doc comment fixed while its code stands and fails when code whitespace changed',
+          fn: async () => {
+            expect(holdsSameRustCodeOutsideComments({
+              before: '/// one two\nfn a() {}\n',
+              after: '/// one\n/// two\nfn a() {}\n',
+            },),).toBe(true,);
+            expect(holdsSameRustCodeOutsideComments({
+              before: '/// one two\nfn a() {}\n',
+              after: '/// one\n/// two\nfn a() { }\n',
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'keeps code after a raw string that holds a block comment opener, so a code change there is seen',
+          fn: async () => {
+            expect(holdsSameRustCodeOutsideComments({
+              before: 'const S: &str = r"#/* one two"#;\nfn a() {}\n',
+              after: 'const S: &str = r"#/* one two"#;\nfn a() { }\n',
+            },),).toBe(false,);
           },
         },),
       ],

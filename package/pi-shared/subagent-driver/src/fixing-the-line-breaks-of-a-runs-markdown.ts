@@ -1,7 +1,7 @@
 /**
- The step a launcher takes once a run's unit has ended: the Markdown files the run's branch changed against the place it began are run
- through `monochromatic-lint --fix`, and what the fixer changed in the files whose words stand the same is committed as one commit of
- its own on that branch, with a message that says the driver wrote it (issue 6267,
+ The step a launcher takes once a run's unit has ended: the Markdown files and Rust source files the run's branch changed against
+ the place it began are run through `monochromatic-lint --fix`, and what the fixer changed in the files that pass the step's
+ checks is committed as one commit of its own on that branch, with a message that says the driver wrote it (issue 6267,
  `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
  "The program that runs the agents inserts missing line breaks").
 
@@ -12,10 +12,11 @@
 
  - only a run with a worktree of its own is touched: a run that works in the checkout itself has no branch of its own to commit to;
  - a run that ended by an error is left alone, and one line says so;
- - the Markdown files are the branch's own commits against the merge base of its base and its HEAD, so a base branch that moved while
-   the run worked adds nothing to them;
+ - the Markdown files and the Rust files whose doc comments the linter reads are the branch's own commits against the merge base of
+   its base and its HEAD, so a base branch that moved while the run worked adds nothing to them;
  - a file holding uncommitted changes is left out and named, and no other uncommitted path is ever staged or committed;
- - a file the fixer's text does not hold the same words of is put back from the bytes it had before and named;
+ - a Markdown file whose words differ, and a Rust file whose code lines outside comments differ or whose comment words differ, is put
+   back from the bytes it had before and named;
  - a missing linter, a refusal of the fixer, an unreadable file and a failed commit each leave the run ending as it would have and
    report one line more in its summary.
 
@@ -286,8 +287,8 @@ async function runTheStepOf({ request, }: { readonly request: MarkdownLineBreaks
 }
 
 /**
- Fixes the missing line breaks of the Markdown files a run's branch changed, commits what the fixer changed, and answers with the
- one line the run's summary carries.
+ Fixes the missing line breaks of the Markdown files and of the doc comments of the Rust files a run's branch changed, commits what
+ the fixer changed, and answers with the one line the run's summary carries.
 
  A run without a worktree of its own is left alone, and so is one whose unit did not end on the run's own terms: each answers with
  no line or with a line saying why it was left alone. No failure of this step throws, so the run ends as it would have and its
@@ -314,7 +315,8 @@ export async function fixTheLineBreaksOfARunsMarkdown(request: MarkdownLineBreak
 }
 
 /**
- Fixes the missing line breaks of a run's Markdown, reports the one line it owes, and adds that line to the run's summary.
+ Fixes the missing line breaks of a run's Markdown and source doc comments, reports the one line it owes, and adds that line to the
+ run's summary.
 
  A failure of the step never throws, so the run continues to end as it would have.
 

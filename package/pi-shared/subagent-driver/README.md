@@ -2843,10 +2843,15 @@ What the step does:
   it has no branch of its own to commit to.
   A run whose unit did not end `idle` or on its stop file is left alone too,
   and one line says which ending kept it out.
-- It finds the Markdown files the branch changed among its own commits,
+- It finds the Markdown and Rust files the branch changed among its own commits,
   against the merge base of `--base` and `HEAD`,
   so a base branch that moved while the run worked adds nothing.
-  Only `.md` and `.mdx` files are Markdown here.
+  Only `.md` files,
+  `.mdx` files and `.rs` files are checked:
+  the linter runs `markdown/semantic-line-breaks` over Markdown and MDX files and over the doc comments of Rust files,
+  which it extracts as virtual Markdown files,
+  and it reads no line breaks in Actions YAML files,
+  which it checks for shell rules alone.
 - A file holding uncommitted changes,
   staged,
   unstaged or untracked,
@@ -2859,9 +2864,16 @@ What the step does:
   a missing linter or any other status puts every file back with the bytes it held before
   and reports the failure in one line.
 - For each file the fixer changed,
+  it checks that only whitespace changed.
+  For a Markdown or MDX file,
   it compares the words before and after,
   with every run of whitespace standing for one space.
+  For a Rust file,
+  it also requires every line outside comments to stand unchanged,
+  with comment-only lines dropped,
+  and compares the words with the comment markers a broken doc-comment line adds removed.
   A file whose words differ,
+  whose Rust code line changed,
   or whose text after the fixer is not UTF-8,
   is put back with the bytes it held before and named in the line.
 - The files whose bytes changed while their words stood the same are committed together as one commit on the branch,
@@ -2875,7 +2887,7 @@ and the run's summary gains one line under `markdownLineBreaks`,
 which the launcher also prints.
 The summary is rewritten whole under a temporary name and renamed into place,
 so a reader sees either the driver's record or the record with that line.
-A markdown file that cannot be read before the fixer runs is named there too,
+A file that cannot be read before the fixer runs is named there too,
 and nothing is changed.
 A run folder whose summary is absent gets none:
 a run that wrote no summary is not made to look finished.
@@ -2884,7 +2896,10 @@ The commit sits on the run's branch before the worktree is weighed,
 so a clean worktree the commit cleaned is still removed as it was before,
 and a later start that continues the run finds its branch with the commit on it.
 `src/fixing-the-line-breaks-of-a-runs-markdown.unit.test.ts` holds the controls,
-whose linter is a stand-in written in the test file.
+whose linter is a stand-in written in the test file,
+covering a Rust file whose doc comment is fixed and committed,
+a Rust file whose fix would change code and is put back,
+and a Markdown file as before.
 
 ### The package lock a run's branch owes
 
