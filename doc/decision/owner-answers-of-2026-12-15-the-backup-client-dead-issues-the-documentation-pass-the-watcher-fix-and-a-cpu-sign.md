@@ -753,8 +753,7 @@ and four that held commits `main` lacks,
 `prototype/music-player-cover-picker`,
 `prototype/music-player-first-run-access`,
 `prototype/music-player-theme-compose`
-(each 200 to 236 commits past `main`)
-and `test/music-player-ui-fix-variants-prototype`
+(each 200 to 236 commits past `main`) and `test/music-player-ui-fix-variants-prototype`
 (one commit past `main`).
 Asked whether to delete only the merged ones,
 all of them,
@@ -794,8 +793,7 @@ quoted:
 What it gives up:
 each run is slower than on eight vCPUs,
 and the 30-vCPU cap still binds when several agents check at once.
-Built as `RENTED_GATE_BEAM_VCPUS` in
-`package/git-policy/cli/bin/native-rented-gate-machine-size.ts`:
+Built as `RENTED_GATE_BEAM_VCPUS` in `package/git-policy/cli/bin/native-rented-gate-machine-size.ts`:
 Beam is asked for four vCPUs and the same sixteen gibibytes,
 the memory a whole-library run needs;
 libvirt keeps eight.
