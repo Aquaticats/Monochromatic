@@ -190,14 +190,18 @@ impl RuntimeFolder {
 /// A directory could not be made.
 pub fn make_run_directory(runtime: &RuntimeFolder) -> Result<RunDirectory, ScratchRefusal> {
     let folder: PathBuf = runtime.path().join(COMPANION_FOLDER);
-    std::fs::create_dir_all(folder.as_path())
-        .map_err(|error| return refused(folder.as_path(), error))?;
+    if let Err(error) = std::fs::create_dir_all(folder.as_path()) {
+        return Err(refused(folder.as_path(), error));
+    }
     sweep(folder.as_path());
     let root: PathBuf = folder.join(run_name());
-    std::fs::create_dir(root.as_path()).map_err(|error| return refused(root.as_path(), error))?;
+    if let Err(error) = std::fs::create_dir(root.as_path()) {
+        return Err(refused(root.as_path(), error));
+    }
     let scratch: PathBuf = root.join("scratch");
-    std::fs::create_dir(scratch.as_path())
-        .map_err(|error| return refused(scratch.as_path(), error))?;
+    if let Err(error) = std::fs::create_dir(scratch.as_path()) {
+        return Err(refused(scratch.as_path(), error));
+    }
     return Ok(RunDirectory {
         root,
         scratch,
@@ -236,9 +240,10 @@ static RUNS_OF_THIS_PROCESS: std::sync::atomic::AtomicU64 = std::sync::atomic::A
 /// The digits of this process's PID namespace,
 /// and zero where the kernel names none.
 fn namespace_digits() -> String {
-    let named: Option<String> = std::fs::read_link("/proc/self/ns/pid")
-        .ok()
-        .map(|path| return path.to_string_lossy().into_owned());
+    let named: Option<String> = match std::fs::read_link("/proc/self/ns/pid") {
+        Ok(path) => Some(path.to_string_lossy().into_owned()),
+        Err(_error) => None,
+    };
     let Some(text) = named else {
         return String::from("0");
     };
@@ -267,12 +272,12 @@ fn sweep(folder: &Path) {
         let Some(rest) = name.strip_prefix(RUN_PREFIX) else {
             continue;
         };
-        let (Some(pid), Some(namespace)) = (
-            rest.split('-')
-                .next()
-                .and_then(|text| return text.parse::<libc::pid_t>().ok()),
-            rest.split('-').nth(1),
-        ) else {
+        let pid_text: Option<&str> = rest.split('-').next();
+        let namespace: Option<&str> = rest.split('-').nth(1);
+        let (Some(pid_text), Some(namespace)) = (pid_text, namespace) else {
+            continue;
+        };
+        let Ok(pid) = pid_text.parse::<libc::pid_t>() else {
             continue;
         };
         if namespace != ours || is_alive(pid) {

@@ -112,17 +112,15 @@ pub fn parse(value: Option<&str>) -> Switch {
     if word == "no-status" {
         return Switch::NoStatus;
     }
-    if let Some(number) = word
-        .strip_prefix("signal-")
-        .and_then(|text| return text.parse::<i32>().ok())
+    if let Some(rest) = word.strip_prefix("signal-")
+        && let Ok(number) = rest.parse::<i32>()
     {
         return Switch::Signal {
             number,
         };
     }
-    if let Some(step_name) = word
-        .strip_prefix("hold-")
-        .and_then(|text| return CompanionStep::from_name(text))
+    if let Some(rest) = word.strip_prefix("hold-")
+        && let Some(step_name) = CompanionStep::from_name(rest)
     {
         return Switch::Hold {
             step: step_name,

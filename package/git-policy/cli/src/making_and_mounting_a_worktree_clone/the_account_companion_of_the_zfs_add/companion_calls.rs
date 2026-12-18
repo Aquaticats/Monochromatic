@@ -133,10 +133,12 @@ impl CompanionCall {
     /// The call one number names,
     /// or nothing when the number names no call of this build.
     pub fn from_number(number: u8) -> Option<CompanionCall> {
-        return CALLS_IN_ORDER
-            .iter()
-            .copied()
-            .find(|call| return *call as u8 == number);
+        for call in CALLS_IN_ORDER {
+            if *call as u8 == number {
+                return Some(*call);
+            }
+        }
+        return None;
     }
 
     /// The name the lines print,

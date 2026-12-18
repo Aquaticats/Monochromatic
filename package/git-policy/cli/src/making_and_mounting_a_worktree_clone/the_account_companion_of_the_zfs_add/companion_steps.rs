@@ -99,10 +99,12 @@ impl CompanionStep {
     /// The step one record's number names,
     /// or nothing when the number names no step of this build.
     pub fn from_number(number: u8) -> Option<CompanionStep> {
-        return STEPS_IN_ORDER
-            .iter()
-            .copied()
-            .find(|step| return *step as u8 == number);
+        for step in &STEPS_IN_ORDER {
+            if *step as u8 == number {
+                return Some(*step);
+            }
+        }
+        return None;
     }
 
     /// The word the step is named by,
@@ -128,10 +130,12 @@ impl CompanionStep {
     /// The step one word names,
     /// or nothing when the word names no step of this build.
     pub fn from_name(word: &str) -> Option<CompanionStep> {
-        return STEPS_IN_ORDER
-            .iter()
-            .copied()
-            .find(|step| return step.name() == word);
+        for step in &STEPS_IN_ORDER {
+            if step.name() == word {
+                return Some(*step);
+            }
+        }
+        return None;
     }
 
     /// Whether the step is one of the setup's calls,

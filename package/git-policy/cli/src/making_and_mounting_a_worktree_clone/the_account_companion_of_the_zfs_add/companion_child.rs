@@ -137,31 +137,55 @@ pub fn run(
         CompanionStep::MountNamespace,
         unshare_mount_namespace,
     );
-    check(status, buffers, CompanionStep::PrivatePropagation, || {
-        return make_mounts_private(buffers.root.as_c_str());
-    });
-    check(status, buffers, CompanionStep::ScratchTmpfs, || {
-        return mount_tmpfs(
+    stop_on_fixture(status, buffers, CompanionStep::PrivatePropagation);
+    check(
+        status,
+        buffers,
+        CompanionStep::PrivatePropagation,
+        make_mounts_private(buffers.root.as_c_str()),
+    );
+    stop_on_fixture(status, buffers, CompanionStep::ScratchTmpfs);
+    check(
+        status,
+        buffers,
+        CompanionStep::ScratchTmpfs,
+        mount_tmpfs(
             buffers.tmpfs.as_c_str(),
             buffers.scratch.as_c_str(),
             buffers.tmpfs_options.as_c_str(),
-        );
-    });
-    check(status, buffers, CompanionStep::ScratchTree, || {
-        return make_the_tree(buffers);
-    });
-    let slots: Slots = guarded(status, buffers, CompanionStep::Walk, || {
-        return walk_to_the_slot(buffers);
-    });
+        ),
+    );
+    stop_on_fixture(status, buffers, CompanionStep::ScratchTree);
+    check(
+        status,
+        buffers,
+        CompanionStep::ScratchTree,
+        make_the_tree(buffers),
+    );
+    stop_on_fixture(status, buffers, CompanionStep::Walk);
+    let slots: Slots = guarded(
+        status,
+        buffers,
+        CompanionStep::Walk,
+        walk_to_the_slot(buffers),
+    );
     pass(status, buffers, CompanionStep::Walk);
-    let mount_id: u64 = guarded(status, buffers, CompanionStep::Attach, || {
-        return attach(buffers, slots, mount_table);
-    });
+    stop_on_fixture(status, buffers, CompanionStep::Attach);
+    let mount_id: u64 = guarded(
+        status,
+        buffers,
+        CompanionStep::Attach,
+        attach(buffers, slots, mount_table),
+    );
     pass(status, buffers, CompanionStep::Attach);
     pass(status, buffers, CompanionStep::MountFacts);
-    check(status, buffers, CompanionStep::RefusalControls, || {
-        return run_the_controls(buffers, slots);
-    });
+    stop_on_fixture(status, buffers, CompanionStep::RefusalControls);
+    check(
+        status,
+        buffers,
+        CompanionStep::RefusalControls,
+        run_the_controls(buffers, slots),
+    );
     match move_and_unmount(buffers, mount_id, mount_table, status) {
         Ok(()) => exit_now(0),
         Err(failure) => end_failed(status, buffers, CompanionStep::MoveUnmount, failure),
@@ -189,23 +213,34 @@ fn own_process(status: RawFd) {
 }
 
 /// What:
+///  End the child at the fixture's failure for one step before its call runs.
+/// Why:
+///  The test-only fixture answers before the real call is made, so no
+///  call of a step a fixture names has side effects.
+fn stop_on_fixture(
+    status: RawFd,
+    buffers: &CompanionBuffers,
+    step: CompanionStep,
+) {
+    if let Some(failure) = fixture_at(buffers, step) {
+        end_failed(status, buffers, step, failure);
+    }
+}
+
+/// What:
 ///  Run one step's call,
 ///  announcing its outcome,
 ///  and end the child at its first failure.
 /// Why:
 ///  Each step has one call and one record,
-///  so the sequence reads as the design's list,
-///  and the test-only fixture answers before the real call is made.
+///  so the sequence reads as the design's list.
 fn check(
     status: RawFd,
     buffers: &CompanionBuffers,
     step: CompanionStep,
-    call: impl FnOnce() -> Result<(), Failure>,
+    result: Result<(), Failure>,
 ) {
-    if let Some(failure) = fixture_at(buffers, step) {
-        end_failed(status, buffers, step, failure);
-    }
-    match call() {
+    match result {
         Ok(()) => pass(status, buffers, step),
         Err(failure) => end_failed(status, buffers, step, failure),
     }
@@ -223,12 +258,9 @@ fn guarded<T>(
     status: RawFd,
     buffers: &CompanionBuffers,
     step: CompanionStep,
-    call: impl FnOnce() -> Result<T, Failure>,
+    result: Result<T, Failure>,
 ) -> T {
-    if let Some(failure) = fixture_at(buffers, step) {
-        end_failed(status, buffers, step, failure);
-    }
-    return match call() {
+    return match result {
         Ok(value) => value,
         Err(failure) => end_failed(status, buffers, step, failure),
     };

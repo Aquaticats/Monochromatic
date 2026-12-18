@@ -16,11 +16,7 @@
 //! return theVerdict(decoded, ended, settings); // passed, skipped with its line, or refused with its reason
 //! ```
 
-use super::companion_calls::CompanionCall;
-use super::companion_calls::{
-    Failure,
-    failed,
-};
+use super::companion_calls::Failure;
 use super::companion_lines::{
     CompanionVerdict,
     Refusal,
@@ -69,14 +65,10 @@ pub(super) fn the_verdict(
             },
         };
     }
-    if let Some(failed_record) = decoded
-        .records
-        .iter()
-        .find(|record| return record.failure.is_some())
-    {
-        let failure: Failure = failed_record
-            .failure
-            .unwrap_or_else(|| return failed(CompanionCall::WriteRecord));
+    for failed_record in &decoded.records {
+        let Some(failure) = failed_record.failure else {
+            continue;
+        };
         if is_skip(
             failed_record.step,
             failure.call,

@@ -48,12 +48,15 @@ pub fn mount_id_of(descriptor: RawFd) -> Result<u64, Failure> {
         path[prefix.len()..].as_mut(),
     );
     path[prefix.len() + written] = 0;
-    let name: &CStr = CStr::from_bytes_until_nul(path.as_slice()).map_err(|_none| {
-        return Failure {
-            call: CompanionCall::ReadFdinfo,
-            errno: libc::EINVAL,
-        };
-    })?;
+    let name: &CStr = match CStr::from_bytes_until_nul(path.as_slice()) {
+        Ok(name) => name,
+        Err(_none) => {
+            return Err(Failure {
+                call: CompanionCall::ReadFdinfo,
+                errno: libc::EINVAL,
+            });
+        }
+    };
     let mut table: [u8; FDINFO_BYTES] = [0; FDINFO_BYTES];
     let read: usize = read_at_most(name, table.as_mut_slice())?;
     return found_mount_id(table[..read].as_ref());
@@ -90,7 +93,7 @@ pub fn names_mount(
     mount_id: u64,
     mount_point: &[u8],
 ) -> bool {
-    for line in table.split(|byte| return *byte == b'\n') {
+    for line in table.split(is_newline) {
         if !starts_with_number(line, mount_id) {
             continue;
         }
@@ -108,9 +111,39 @@ pub fn names_mount_id(
     table: &[u8],
     mount_id: u64,
 ) -> bool {
-    return table
-        .split(|byte| return *byte == b'\n')
-        .any(|line| return starts_with_number(line, mount_id));
+    for line in table.split(is_newline) {
+        if starts_with_number(line, mount_id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Whether one byte of a mount table is a newline.
+/// Why:
+///  Three table walks split on the same byte, and a named predicate
+///  keeps each split free of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNewline(byte: number): boolean { return byte === 10; }
+/// ```
+fn is_newline(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// What:
+///  Whether one byte of a mount-table line is a space.
+/// Why:
+///  The field split names its separator once as a function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isSpace(byte: number): boolean { return byte === 32; }
+/// ```
+fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
 }
 
 /// Whether one mount-table line begins with this number and the space after it.
@@ -129,22 +162,22 @@ fn field_of(
     line: &[u8],
     index: usize,
 ) -> Option<&[u8]> {
-    return line.split(|byte| return *byte == b' ').nth(index);
+    return line.split(is_space).nth(index);
 }
 
 /// What:
 ///  The mount ID one `fdinfo` table names,
 ///  or the refusal that says its line is missing.
 fn found_mount_id(table: &[u8]) -> Result<u64, Failure> {
-    for line in table.split(|byte| return *byte == b'\n') {
+    for line in table.split(is_newline) {
         let Some(rest) = line.strip_prefix(b"mnt_id:".as_ref()) else {
             continue;
         };
         // The kernel separates the key from its value with a tab, and a build that writes a space is read the same way.
-        let digits: &[u8] = rest
-            .strip_prefix(b"\t".as_ref())
-            .or_else(|| return rest.strip_prefix(b" ".as_ref()))
-            .unwrap_or(rest);
+        let digits: &[u8] = match rest.strip_prefix(b"\t".as_ref()) {
+            Some(trimmed) => trimmed,
+            None => rest.strip_prefix(b" ".as_ref()).unwrap_or(rest),
+        };
         let number: u64 = parse_number(digits).ok_or(Failure {
             call: CompanionCall::ReadFdinfo,
             errno: libc::EINVAL,
