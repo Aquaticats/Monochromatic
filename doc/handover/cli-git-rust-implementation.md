@@ -186,6 +186,90 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
+### The coordinating session's open work (2026-12-18T16:15:00-05:00)
+
+This section replaces nothing below it;
+the older sections are history this page has not yet been cut down from.
+
+#### What runs the work
+
+- The state folder is `~/temp/agent/small-code-repairs-2026-12-15`:
+  `queue.txt`,
+  `started.txt`,
+  `handled.txt`,
+  and `level.txt`,
+  which says 24 agents at once.
+- The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
+  It needs `MISE_PATH` and `MISE_BIN` set,
+  and its deadline is 2026-12-18 at 22:33:18,
+  so a later session starts it again with the same settings.
+- Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
+  read with `digest-ended-agents.py` in the state folder,
+  landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
+  and sent back with the driver's `send-back-an-ended-agent.ts`,
+  which since 2026-12-18 at 14:57 clears the agent's handled key itself.
+
+#### Agents running
+
+Each is landed when it ends:
+
+- `route-the-application-container-batch-through-pants`,
+- `route-the-first-browser-packages-through-pants`,
+- `route-the-git-wrapper-and-its-fuzz-sidecar-through-pants`,
+- `route-the-upstream-fork-mutation-batch-through-pants`,
+- `the-generator-closes-step-16s-four-gaps`.
+
+#### Units that stand
+
+- `github-refusal-watch-20261218` reads who sends the next refusals from `github.com`;
+  see `doc/handover/what-to-check-after-the-owners-next-reboot.md`.
+- `file-enforcer-watch-trial-2026-12-18` runs until 2026-12-19 at 08:30;
+  then its result goes into `package/file-enforcer/core-rust/README.md`,
+  section "Running watch all day",
+  and the trial's worktree is removed.
+
+#### Open, in the order to take them
+
+1.  The runner comparison (`compare:runners`) exits 1 at once with no output when started in a loop,
+    while a comparison started alone runs for tens of minutes.
+    Find why from the single run's log,
+    `~/temp/agent/small-code-repairs-2026-12-15/compare-ask-user-question-1534.log`.
+2.  Then compare the six packages whose BUILD files were regenerated after their cut-over:
+    `pi-plugin/ask-user-question`,
+    `pi-plugin/qwen-token-plan-individual`,
+    `pi-plugin/rate-limit-fallback`,
+    `forbidden-strings/core`,
+    `forbidden-strings/cli`
+    and `forbidden-strings/cli.fuzz`.
+3.  Then brief retries of the seven packages left on task-run with mismatches,
+    now that the comparison has probe and masking modes:
+    `crate-release/cli`,
+    `upstream-fork/conf`,
+    `music-player/readme-gallery`,
+    `music-player/design`,
+    `nested-wayland-session/cli`,
+    `ssg/aquati.cat`
+    and `pi-plugin/neuralwatt`.
+4.  Release the next wrapper alpha once the connection retry has landed
+    (branch `fix/git-survives-a-refused-or-reset-connection-to-github`),
+    install it for the account and root,
+    and run the gate after release.
+5.  The last finished push-checks run,
+    at `7965b4ff5b7`,
+    failed;
+    read which planned check failed before correcting the README section "A push every minute".
+6.  Two landings at 15:22 were red on `//:check:files`,
+    which passed when run again;
+    the cause is not known.
+7.  The commit service retries the owed destruction of two clone plans on every pass;
+    that is the held-worktree retry the wrapper still owes a fix for.
+
+The questions for the owner that wait are in `doc/handover/questions-for-the-owner.md`.
+The day's corrections,
+the firewall and the VPN path read wrongly for the `github.com` refusals,
+are recorded in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+section "Refused GitHub connections are survived on our side".
+
 ### After the restart: the owner's cleanup, a cap of four runs raised by bisecting, scratch left uncleaned (2026-11-13T10:27:50-05:00)
 
 #### What the owner did and said
