@@ -343,9 +343,10 @@ fn can_inherit_the_starting_directory(
     if !Path::new(first).is_absolute() {
         return false;
     }
-    return std::env::current_dir().is_ok_and(|here| {
-        return here.as_os_str() == request.cwd.as_os_str();
-    });
+    return match std::env::current_dir() {
+        Ok(here) => here.as_os_str() == request.cwd.as_os_str(),
+        Err(_) => false,
+    };
 }
 
 /// What:
@@ -418,12 +419,7 @@ fn end_with_the_starting_thread(command: &mut Command) {
     // SAFETY: the closure runs in the child between `fork` and `exec`, where only async-signal-safe
     // calls are allowed; `prctl` is one, and it reads no memory the child shares with this process.
     let _ = unsafe {
-        command.pre_exec(|| {
-            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL as libc::c_ulong) != 0 {
-                return Err(std::io::Error::last_os_error());
-            }
-            return Ok(());
-        })
+        command.pre_exec(die_with_parent)
     };
 }
 
@@ -633,4 +629,25 @@ pub(crate) fn step_is_run_again(request: &GitRequest) {
         "monochromatic-git-policy-cli: {} showed no sign of work and was ended; running it again",
         step_subject(request)
     );
+}
+
+/// What:
+///  Ask the kernel to end a child when its parent ends.
+/// Why:
+///  `CommandExt::pre_exec` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dieWithParent(): void {
+///   if (prctl(PR_SET_PDEATHSIG, SIGKILL) !== 0) throw new Error('prctl failed');
+/// }
+/// ```
+fn die_with_parent() -> std::io::Result<()> {
+    // SAFETY: `prctl` with `PR_SET_PDEATHSIG` reads no memory shared with this process and only sets
+    // the child's parent-death signal; the call runs between `fork` and `exec`.
+    let refused = unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL as libc::c_ulong) != 0 };
+    if refused {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(());
 }
