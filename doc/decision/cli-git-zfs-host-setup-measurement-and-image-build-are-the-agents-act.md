@@ -155,7 +155,8 @@ no mount,
 dataset,
 unit or boot setting changes),
 the owner answered:
-"Replace it, and I'm giving standing authorization for replacing this session."
+"Replace it,
+and I'm giving standing authorization for replacing this session."
 So in that session root's copy follows each wrapper release without a new question,
 by those steps only.
 The same evening the owner pre-approved every AppArmor change for that session
