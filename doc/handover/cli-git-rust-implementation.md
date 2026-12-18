@@ -261,20 +261,13 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  The wrapper's 0.6.1-alpha.116,
-    which carries the connection retry,
-    is published and installed for the account and root,
-    but its gate after release failed one test of 14414,
-    `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
-    which passed in the gates of alpha.113 to alpha.115
-    (log `~/temp/agent/small-code-repairs-2026-12-15/rented-gate-116.log`).
-    When the sent-back agent's fix lands,
-    release alpha.117 with `release-wrapper-116.py` in the state folder as the pattern,
-    install it,
-    gate it,
-    and close the retry's work only on a green gate.
-2.  `nested-wayland-session/cli` moves to Pants once the generator stops reading comments,
-    and `music-player/design` once nobody else is editing it.
+1.  The connection retry is finished:
+    the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
+    is installed for the account and root since 2026-12-18 at 18:21:55,
+    and its gate after release passed 14416 of 14416.
+    The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
+2.  `music-player/design` moves to Pants once nobody else is editing it;
+    `nested-wayland-session/cli` has its own agent now.
     `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
     the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
     while the Pants arm passes the `PATH` of the shell that started it.
