@@ -101,7 +101,8 @@ fn settled_answer(
 /// All successful paths still require a complete fresh mount table,
 /// the held identity and an empty directory.
 trait AnswerSource {
-    /// The saved answer, fetched at the point the checks reach it.
+    /// The saved answer,
+    /// fetched at the point the checks reach it.
     fn saved_answer(
         self,
         guid: DatasetGuid,

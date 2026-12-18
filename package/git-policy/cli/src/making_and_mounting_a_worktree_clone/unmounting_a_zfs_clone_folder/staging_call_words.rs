@@ -136,7 +136,8 @@ pub(crate) fn refused(
     };
 }
 
-/// A result from one staging call, with its error turned into the call refusal.
+/// A result from one staging call,
+/// with its error turned into the call refusal.
 pub(super) fn refused_io<T>(
     call: StagingCall,
     result: std::io::Result<T>,
