@@ -43,7 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 ///  which the guard decided on.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::GitRemoteRecord;
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name;
+use super::wrapped_command_notices_snapshots_and_manual_push_git_short_name::GitShortName;
 /// The two forms that are recorded and never refused.
 use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
@@ -487,36 +487,6 @@ pub(crate) fn push_notices_for(
     let mut notices: Vec<Notice> = push_failures_for(git_dir, None, abbreviate);
     notices.extend(orphaned_push_failures(common_dir, abbreviate));
     return notices;
-}
-
-/// What:
-///  The name Git gives a commit in this repository as it is now,
-/// for the failure notices.
-/// Why:
-///   The notices abbreviate each commit the way Git does at the moment they are shown;
-/// the Git context,
-/// the directory and the object directory are the state each question needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class GitShortName implements CommitNamer { nameOf(commit) { return shortName(context, cwd, objects, undefined, commit); } }
-/// ```
-struct GitShortName<'a> {
-    /// The Git program and the directories the question uses.
-    context: &'a GitContext,
-    /// The directory the question is asked in.
-    cwd: &'a Path,
-    /// The repository's object directory.
-    objects: &'a Path,
-}
-
-impl CommitNamer for GitShortName<'_> {
-    fn name_of(
-        &self,
-        commit: &str,
-    ) -> String {
-        return short_name(self.context, self.cwd, self.objects, None, commit);
-    }
 }
 
 /// What:
