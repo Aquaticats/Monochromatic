@@ -96,7 +96,8 @@ fn builds_a_lock_from_the_newest_data() {
     );
 }
 
-/// The live check reads the newest data, and a network failure is a skip rather than a failure.
+/// The live check reads the newest data,
+/// and a network failure is a skip rather than a failure.
 #[test]
 fn live_check_reads_and_skips_when_the_network_is_down() {
     let registry = updating_registry("1.0.30009999");
@@ -129,7 +130,9 @@ fn live_check_reads_and_skips_when_the_network_is_down() {
     }
 }
 
-/// The live check returns a data failure, naming the file and place, rather than skipping it.
+/// The live check returns a data failure,
+/// naming the file and place,
+/// rather than skipping it.
 #[test]
 fn live_check_reports_unreadable_data() {
     let registry = fixture_registry();

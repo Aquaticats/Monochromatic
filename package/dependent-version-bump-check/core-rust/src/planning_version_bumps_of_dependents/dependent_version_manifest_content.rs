@@ -7,7 +7,8 @@
 //!  `pnpm pack` keeps the files a manifest lists and a few always-included files,
 //!  while a manifest whose entries name `dist` or `bundle` ships the output its build
 //!  makes from tracked package inputs.
-//!  This reader answers from the manifest's exact JSON text, as the dependency facts do,
+//!  This reader answers from the manifest's exact JSON text,
+//!  as the dependency facts do,
 //!  and reads no file itself.
 //!
 //! In TS you'd write (pseudocode):

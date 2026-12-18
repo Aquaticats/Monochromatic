@@ -353,7 +353,10 @@ impl PendingPeakMeasurement {
 /// while its measurement worker runs.
 pub(crate) enum TrackGainResolution {
     /// The active source has decoded audio with a known gain and peak.
-    Ready(Decision),
+    Ready(
+        /// The cached decision for the active track.
+        Decision,
+    ),
     /// What:
     ///      `Pending(PendingPeakMeasurement)` carries a measurement handle.
     /// Why:

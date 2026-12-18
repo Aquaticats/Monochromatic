@@ -10,7 +10,8 @@
 //! only this step does,
 //! and only when a person runs the update task,
 //! so a version bump is always a reviewed lock diff.
-//! The live check is run by the package's `lint:clippy` task, which the daily update discovers,
+//! The live check is run by the package's `lint:clippy` task,
+//!  which the daily update discovers,
 //! so a publisher format change is noticed without a person running the update task.
 //!
 //! In TS you'd write (pseudocode):
@@ -232,7 +233,8 @@ pub fn build_lock(
 
 /// What:
 ///  What the live data check found:
-///  either it read and decoded the newest published data, or the network was unavailable and the check
+///  either it read and decoded the newest published data,
+///  or the network was unavailable and the check
 ///  says why it skipped.
 /// Why:
 ///  A push or a daily update must not turn red because npm or Mozilla is down;
@@ -244,12 +246,14 @@ pub fn build_lock(
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LiveDataCheck {
-    /// The newest published data was downloaded, verified and decoded.
+    /// The newest published data was downloaded,
+    /// verified and decoded.
     Read(
         /// The lock that names the verified data just read.
         DataLock,
     ),
-    /// The network was unavailable, so the check did not run.
+    /// The network was unavailable,
+    /// so the check did not run.
     Skipped(
         /// The network error that stopped the check.
         String,
@@ -261,7 +265,8 @@ pub enum LiveDataCheck {
 ///  Build the lock from the latest published packages and decode them;
 ///  a network failure is reported as a skip and any data failure is returned.
 /// Why:
-///  This is the check the daily update runs at this package, so a change in the publisher's packed
+///  This is the check the daily update runs at this package,
+/// so a change in the publisher's packed
 ///  files is seen before a person runs `update` by hand.
 ///
 /// In TS you'd write (pseudocode):

@@ -508,11 +508,12 @@ if (await tmuxIsInstalled()) {
           await sendLine({ name: session.name, text: `!! printf ${marker}`, }, );
 
           /**
-           Pane captured once Pi's own execution has shown the output.
+           Pane captured once Pi's own execution has shown its command line, which the
+           editor's `!!` input does not carry.
            */
           const pane = await waitForPaneText({
             name: session.name,
-            needle: marker,
+            needle: `$ printf ${marker}`,
             deadlineMs: PANE_DEADLINE_MS,
           }, );
           expect(pane.includes(`$ printf ${marker}`, ), ).toBe(true);
