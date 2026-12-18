@@ -301,7 +301,12 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                 val songWant = maxOf(minimum, if (fitsOne) naturalSong else songType.needed(sample.songBreak))
                 // Try a word break before "Home" in this sample, if the full album still fits.
                 val balanced = minOf(albumWant, maxOf(room - songWant, room / 2))
-                val even = if (scene == "both150") {
+                val even = if (scene == "wide150") {
+                    // The visible width of the next Japanese glyph was just beyond the original budget.
+                    // Try the tightest uncut folder before leaving that character out.
+                    val pair = sample.albumBreak.lines()
+                    folderType.tightPair(pair.first(), pair.last())
+                } else if (scene == "both150") {
                     val album = folderType.tightPair("Winter Garden Ses", "sions in Osaka vol.4")
                     val song = songType.tightPair("06 The Last Tram", "Home (Acoustic edition)")
                     Log.i(STUDY_LOG, "word break needs album=$album song=$song room=$room")
