@@ -19,7 +19,10 @@ fn separators_case_changes_and_acronyms_are_breaks_without_changing_the_spelling
         let candidates = Breaks::new(&text, &cells(&text));
         let starts = text[..left.len()].encode_utf16().count() as f32;
         assert_eq!(candidates.edge(true, starts, true), left);
-        assert_eq!(candidates.edge(false, text.encode_utf16().count() as f32 - starts, true), right);
+        assert_eq!(
+            candidates.edge(false, text.encode_utf16().count() as f32 - starts, true),
+            right
+        );
     }
 }
 
@@ -42,5 +45,8 @@ fn indivisible_words_never_split_an_accent_a_flag_or_an_emoji_sequence() {
         assert_eq!(parts.last_grapheme(), text);
     }
     let packed = "👩‍🎤🇯🇵";
-    assert_eq!(Breaks::new(packed, &cells(packed)).split(), Some(("👩‍🎤", "🇯🇵")));
+    assert_eq!(
+        Breaks::new(packed, &cells(packed)).split(),
+        Some(("👩‍🎤", "🇯🇵"))
+    );
 }

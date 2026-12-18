@@ -3,6 +3,10 @@
 //! Positions, widths and tracking are physical pixels, independent of DPI.
 
 mod breaks;
+mod fitting;
+mod layout;
+
+pub use layout::layout;
 
 /// Which host style to use for a shaped run.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -36,10 +40,19 @@ pub trait Metrics {
     /// A shaping or host error must abort the plan instead of hiding a name.
     type Error;
     /// Shape with the supplied additional inter-letter spacing.
-    fn ink(&mut self, face: Face, text: &str, tracking: f32) -> Result<Ink, Self::Error>;
+    fn ink(
+        &mut self,
+        face: Face,
+        text: &str,
+        tracking: f32,
+    ) -> Result<Ink, Self::Error>;
     /// Unadjusted advance of each UTF-16 code unit in logical order. Attribute
     /// a cluster's width to its first unit, leaving continuations at zero.
-    fn advances(&mut self, face: Face, text: &str) -> Result<Vec<f32>, Self::Error>;
+    fn advances(
+        &mut self,
+        face: Face,
+        text: &str,
+    ) -> Result<Vec<f32>, Self::Error>;
 }
 
 /// The original names remain with the caller for accessibility and actions.

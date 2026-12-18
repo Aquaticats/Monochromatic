@@ -2,7 +2,11 @@
 //! grapheme boundary, then a possible word boundary. Font advances use the
 //! host's UTF-16 indices. Never index a Rust string with a host offset.
 
-use icu_segmenter::{GraphemeClusterSegmenter, WordSegmenter, options::WordBreakInvariantOptions};
+use icu_segmenter::{
+    GraphemeClusterSegmenter,
+    WordSegmenter,
+    options::WordBreakInvariantOptions,
+};
 
 /// One safe byte offset and its distance from the start of the shaped run.
 #[derive(Clone, Copy, Debug)]
@@ -20,7 +24,12 @@ pub(super) struct Breaks<'a> {
     total: f32,
 }
 
-fn word_break(before: char, after: char, next: Option<char>, dictionary: bool) -> bool {
+fn word_break(
+    before: char,
+    after: char,
+    next: Option<char>,
+    dictionary: bool,
+) -> bool {
     // A separator belongs to the preceding segment. Avoid detaching punctuation,
     // the apostrophe of a contraction or the period of a volume number.
     if after.is_whitespace()
@@ -34,14 +43,18 @@ fn word_break(before: char, after: char, next: Option<char>, dictionary: bool) -
     }
     // XMLParser splits before P. Keep FM, 2026 and v12 whole.
     let case_change = after.is_uppercase()
-        && (before.is_lowercase() || (before.is_uppercase() && next.is_some_and(char::is_lowercase)));
+        && (before.is_lowercase()
+            || (before.is_uppercase() && next.is_some_and(char::is_lowercase)));
     return case_change || (dictionary && before != '.');
 }
 
 impl<'a> Breaks<'a> {
     /// The two iterators only advance. A script transition by itself does not
     /// permit a cut inside a combining sequence or an emoji ZWJ sequence.
-    pub(super) fn new(text: &'a str, advances: &[f32]) -> Self {
+    pub(super) fn new(
+        text: &'a str,
+        advances: &[f32],
+    ) -> Self {
         let segmenter = WordSegmenter::new_dictionary(WordBreakInvariantOptions::default());
         let mut words = segmenter.segment_str(text).peekable();
         let graphemes = GraphemeClusterSegmenter::new();
@@ -65,9 +78,17 @@ impl<'a> Breaks<'a> {
             }
             let dictionary = words.peek() == Some(&end);
             let word = word_break(before, after, remainder.next(), dictionary);
-            points.push(Boundary { byte: end, width, word });
+            points.push(Boundary {
+                byte: end,
+                width,
+                word,
+            });
         }
-        return Self { text, points, total: width };
+        return Self {
+            text,
+            points,
+            total: width,
+        };
     }
 
     /// Prefer balanced words. Only a name with no ordinary breaks needs a
@@ -90,14 +111,21 @@ impl<'a> Breaks<'a> {
     /// The prefix and suffix remain in reading order, even when the renderer
     /// paints them in another direction. A very long indivisible word may
     /// have to yield at a grapheme. Never discard an entire end by accident.
-    pub(super) fn edge(&self, prefix: bool, budget: f32, words: bool) -> &'a str {
+    pub(super) fn edge(
+        &self,
+        prefix: bool,
+        budget: f32,
+        words: bool,
+    ) -> &'a str {
         let mut best = if prefix { 0 } else { self.text.len() };
         for point in &self.points {
             if words && !point.word {
                 continue;
             }
             if prefix {
-                if point.width > budget { break; }
+                if point.width > budget {
+                    break;
+                }
                 best = point.byte;
             } else if self.total - point.width <= budget {
                 best = point.byte;
@@ -111,7 +139,10 @@ impl<'a> Breaks<'a> {
     }
 
     pub(super) fn first_grapheme(&self) -> &'a str {
-        return &self.text[..self.points.first().map_or(self.text.len(), |point| return point.byte)];
+        return &self.text[..self
+            .points
+            .first()
+            .map_or(self.text.len(), |point| return point.byte)];
     }
 
     pub(super) fn last_grapheme(&self) -> &'a str {
