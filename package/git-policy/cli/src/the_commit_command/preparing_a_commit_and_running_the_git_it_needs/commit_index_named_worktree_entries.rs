@@ -340,10 +340,14 @@ pub(crate) fn write_named_worktree_entries(
             continue;
         };
         // A path the command line spells twice is one entry, and the tree holds it once.
-        if written
-            .iter()
-            .any(|seen| return seen.as_slice() == path.as_slice())
-        {
+        let mut seen = false;
+        for known in &written {
+            if known.as_slice() == path.as_slice() {
+                seen = true;
+                break;
+            }
+        }
+        if seen {
             continue;
         }
         written.push(path.clone());
@@ -383,9 +387,7 @@ pub(crate) fn write_named_worktree_entries(
     }
     let mut held: Vec<FullEntry> = std::mem::take(&mut whole.entries);
     for entry in &replacements {
-        if let Ok(at) = held.binary_search_by_key(&entry.path.as_slice(), |each| {
-            return each.path.as_slice();
-        }) {
+        if let Ok(at) = held.binary_search_by_key(&entry.path.as_slice(), entry_path) {
             held[at] = entry.clone();
         }
     }
@@ -403,6 +405,21 @@ pub(crate) fn write_named_worktree_entries(
         bytes: seeded,
         pack: Some(pack),
     };
+}
+
+/// What:
+///  The path bytes of one full index entry.
+/// Why:
+///  `binary_search_by_key` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryPath(entry: FullEntry): Uint8Array {
+///   return entry.path;
+/// }
+/// ```
+fn entry_path(entry: &FullEntry) -> &[u8] {
+    return entry.path.as_slice();
 }
 
 /// Controls for the decisions this file makes stay out of the release executable.

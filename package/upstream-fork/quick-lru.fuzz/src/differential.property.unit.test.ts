@@ -194,7 +194,7 @@ await describe({
     it({
       name: 'produces identical traces on identical generated workloads',
       fn: async () => {
-        assert(
+        await assert(
           property(
             workloadArb,
             function compareTraces(workload,): void {
@@ -240,7 +240,7 @@ await describe({
     it({
       name: 'fails or builds identically on every junk constructor input',
       fn: async () => {
-        assert(
+        await assert(
           property(
             junkInputArb,
             function compareConstruction(input,): void {

@@ -208,9 +208,10 @@ fn publish(
     };
     // The route the add is on outlives its steps: an add the ladder does not serve runs plainly from its
     // first step to its answer, so every line it prints while waiting says so.
-    let plain: Option<String> = standing.as_ref().and_then(|held| {
-        return held.plain.clone();
-    });
+    let plain: Option<String> = match standing.as_ref() {
+        Some(held) => held.plain.clone(),
+        None => None,
+    };
     *standing = Some(Standing {
         step: step.map(str::to_string),
         began,

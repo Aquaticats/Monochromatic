@@ -164,7 +164,22 @@ pub(crate) fn entries_oldest_first(
     work_dir: &Path,
     state: &str,
 ) -> Vec<(String, SystemTime)> {
-    return matching_entries_oldest_first(work_dir, state, |_| return true);
+    return matching_entries_oldest_first(work_dir, state, accept_every_name);
+}
+
+/// What:
+///  Whether a listed name is one this reader takes.
+/// Why:
+///  `matching_entries_oldest_first` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function acceptEveryName(_name: string): boolean {
+///   return true;
+/// }
+/// ```
+fn accept_every_name(_name: &str) -> bool {
+    return true;
 }
 
 /// What:

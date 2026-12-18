@@ -322,15 +322,14 @@ pub fn listening_names_of(
     proc_root: &Path,
 ) -> Vec<String> {
     let prefix: String = format!("@{}/", abstract_name_prefix_of(runtime_dir));
-    return crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::listening_names_starting_with(
+    let mut columns: Vec<String> = Vec::new();
+    for column in crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::listening_names_starting_with(
         proc_root,
         prefix.as_bytes(),
-    )
-    .into_iter()
-    .map(|column| {
-        return String::from(column.trim_start_matches('@'));
-    })
-    .collect();
+    ) {
+        columns.push(String::from(column.trim_start_matches('@')));
+    }
+    return columns;
 }
 
 /// Address controls stay out of the release executable.

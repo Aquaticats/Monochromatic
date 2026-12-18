@@ -175,9 +175,10 @@ pub(super) async fn settle_after_the_push(
                 ),
                 _ => None,
             };
-            let planned_again: bool = planned.as_ref().is_some_and(|kept| {
-                return kept.kept;
-            });
+            let planned_again: bool = match planned.as_ref() {
+                Some(kept) => kept.kept,
+                None => false,
+            };
             let outcome: PushOutcome = outcome_of(text.as_str(), planned_again);
             let said: String = match planned {
                 Some(kept) => kept.words,

@@ -123,24 +123,22 @@ fn repair_created(
         // What: the one ask the repair makes for the repository's common Git directory,
         //       written here because this folder is where the Git call belongs and the repair runs none.
         // Why:  the two facts are copied into the closure, so the wait it makes borrows nothing of this frame.
-        let common_directory_ask = {
-            let the_git = invocation.context.clone();
-            let the_destination: PathBuf = root.clone();
-            Box::new(move || {
-                let git = the_git.clone();
-                let destination: PathBuf = the_destination.clone();
-                return Box::pin(async move {
-                    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
-                        &git,
-                        destination.as_path(),
-                    )
-                    .await;
-                })
-                    as std::pin::Pin<
-                        Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
-                    >;
+        let the_git = invocation.context.clone();
+        let the_destination: PathBuf = root.clone();
+        let common_directory_ask = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::boxed_common_directory_ask(move || {
+            let git = the_git.clone();
+            let destination: PathBuf = the_destination.clone();
+            return Box::pin(async move {
+                return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                    &git,
+                    destination.as_path(),
+                )
+                .await;
             })
-        };
+                as std::pin::Pin<
+                    Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
+                >;
+        });
         let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
             monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
         let request: RepairRequest<'_> = RepairRequest {
@@ -224,12 +222,37 @@ pub(crate) fn finish_trash_and_repair(
         &invocation.context,
         after.trash.as_ref(),
         &mut notices,
-        || repair_created(invocation, after, &mut findings),
+        RepairCreatedAfterLock {
+            invocation,
+            after,
+            findings: &mut findings,
+        },
     ) {
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "worktreeCopyAfterLock",
             format!("monochromatic-git-policy-cli: {reason}").as_str(),
         );
+    }
+}
+
+/// What:
+///  Repair the worktree with the invocation and findings this command holds.
+/// Why:
+///  `repair_and_hand_over` asks a named type rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RepairCreatedAfterLock { repair() { repairCreated(this.invocation, this.after, this.findings); } }
+/// ```
+struct RepairCreatedAfterLock<'invocation, 'after, 'findings> {
+    invocation: &'invocation Invocation,
+    after: &'after AfterLock,
+    findings: &'findings mut dyn Write,
+}
+
+impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::TheRepairAfterHandOver for RepairCreatedAfterLock<'_, '_, '_> {
+    fn repair(self) {
+        repair_created(self.invocation, self.after, self.findings);
     }
 }
 

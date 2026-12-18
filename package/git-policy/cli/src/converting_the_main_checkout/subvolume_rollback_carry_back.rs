@@ -189,6 +189,36 @@ pub(super) fn drop_the_loose_refs_the_checkout_packed(
 }
 
 /// What:
+///  Whether one byte is the line end a packed-refs file writes.
+/// Why:
+///  `slice::split` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsNewline(byte: Uint8Array): boolean {
+///   return byte === 0x0a;
+/// }
+/// ```
+fn byte_is_newline(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// What:
+///  Whether one byte is the space between a packed ref's hash and its name.
+/// Why:
+///  `slice::iter` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsSpace(byte: Uint8Array): boolean {
+///   return byte === 0x20;
+/// }
+/// ```
+fn byte_is_space(byte: &u8) -> bool {
+    return *byte == b' ';
+}
+
+/// What:
 ///  The ref names a `packed-refs` file holds,
 ///  each with the value written beside it,
 ///  by the path a checkout names that ref under.
@@ -213,11 +243,11 @@ pub(super) fn drop_the_loose_refs_the_checkout_packed(
 /// ```
 fn packed_refs_entries(packed: &[u8]) -> Vec<(PathBuf, String)> {
     let mut entries: Vec<(PathBuf, String)> = Vec::new();
-    for line in packed.split(|byte| return *byte == b'\n') {
+    for line in packed.split(byte_is_newline) {
         if line.is_empty() || line.first() == Some(&b'#') || line.first() == Some(&b'^') {
             continue;
         }
-        let Some(space) = line.iter().position(|byte| return *byte == b' ') else {
+        let Some(space) = line.iter().position(byte_is_space) else {
             continue;
         };
         let value: String = String::from_utf8_lossy(line.get(..space).unwrap_or_default())

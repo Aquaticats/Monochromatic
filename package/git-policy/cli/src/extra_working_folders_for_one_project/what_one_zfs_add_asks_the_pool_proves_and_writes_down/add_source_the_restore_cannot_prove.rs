@@ -132,9 +132,14 @@ fn a_directory_where_the_index_records_a_file(
             "the index of the main checkout has a layout the reader does not know",
         ));
     };
-    let held: std::fs::File = open_root(source.root.as_path()).map_err(|error| {
-        return format!("the main checkout cannot be opened without following a link ({error})");
-    })?;
+    let held: std::fs::File = match open_root(source.root.as_path()) {
+        Ok(held) => held,
+        Err(error) => {
+            return Err(format!(
+                "the main checkout cannot be opened without following a link ({error})"
+            ));
+        }
+    };
     let Ok(mut chain) = DirectoryChain::new(&held) else {
         return Err(String::from("the main checkout cannot be examined"));
     };
@@ -218,8 +223,15 @@ fn listed_names(
         without_prefix: true,
         ..GitRequest::default()
     };
-    let output: GitOutput = run_git(context, &request)
-        .map_err(|error| return format!("`git {}` could not start ({error})", words.join(" ")))?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "`git {}` could not start ({error})",
+                words.join(" ")
+            ));
+        }
+    };
     if output.code != Some(0) {
         return Err(format!(
             "`git {}` ended with {:?} ({})",

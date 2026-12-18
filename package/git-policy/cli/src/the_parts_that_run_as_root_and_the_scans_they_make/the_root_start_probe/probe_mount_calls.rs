@@ -193,12 +193,15 @@ pub fn bind_mount(
 /// The descriptor's `fdinfo` could not be read or carries no mount ID.
 pub fn mount_id_of(fd: RawFd) -> Result<u64, CallError> {
     let path: String = format!("/proc/self/fdinfo/{fd}");
-    let text: String = std::fs::read_to_string(path.as_str()).map_err(|_| {
-        return CallError {
-            call: "fdinfo",
-            errno: libc::ENOENT,
-        };
-    })?;
+    let text: String = match std::fs::read_to_string(path.as_str()) {
+        Ok(text) => text,
+        Err(_) => {
+            return Err(CallError {
+                call: "fdinfo",
+                errno: libc::ENOENT,
+            });
+        }
+    };
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("mnt_id:") {
             let Ok(number) = rest.trim().parse::<u64>() else {
@@ -227,16 +230,18 @@ pub fn mount_id_of(fd: RawFd) -> Result<u64, CallError> {
 /// The table could not be read or is longer than the bound.
 pub fn read_own_mount_table()
 -> Result<Vec<crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts>, CallError>{
-    let text: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let text: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         Path::new(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH),
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
-    )
-    .map_err(|_| {
-        return CallError {
-            call: "mountinfo",
-            errno: libc::E2BIG,
-        };
-    })?;
+    ) {
+        Ok(text) => text,
+        Err(_) => {
+            return Err(CallError {
+                call: "mountinfo",
+                errno: libc::E2BIG,
+            });
+        }
+    };
     return Ok(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table(
         text.as_slice(),
     ));

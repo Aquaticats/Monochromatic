@@ -46,6 +46,9 @@
 //! - `repository_facts_the_remote_branch_a_checkout_guesses.rs`:
 //!   whether a repository leaves a remote branch to be guessed,
 //!   and the remote-tracking ref a checkout or switch would create.
+//! - `repository_facts_the_tree_word_object_queries.rs`:
+//!   the Git object questions one tree-word resolution asks,
+//!   from a word's object id and kind to the paths of its tree.
 //! - `repository_facts_the_tree_word_resolution.rs`:
 //!   the tree a forced form writes when its revision word is resolved as its own Git command resolves it.
 //! - `repository_facts_written_places.rs`:
@@ -103,6 +106,10 @@ pub mod repository_facts_staged_selection;
 /// Whether a repository leaves a remote branch to be guessed,
 ///  and the remote-tracking ref a checkout or switch would create.
 pub mod repository_facts_the_remote_branch_a_checkout_guesses;
+
+/// The Git object questions one tree-word resolution asks,
+///  from a word's object id and kind to the paths of its tree.
+pub(crate) mod repository_facts_the_tree_word_object_queries;
 
 /// The tree a forced form writes when its revision word is resolved as its own Git command resolves it.
 pub mod repository_facts_the_tree_word_resolution;

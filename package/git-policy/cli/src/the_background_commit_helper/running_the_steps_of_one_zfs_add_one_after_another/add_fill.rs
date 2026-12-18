@@ -132,15 +132,19 @@ impl From<String> for FillRefusal {
 pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     input: &FillInput<'_>
 ) -> Result<Filled, FillRefusal> {
-    let root: std::fs::File = open_root(input.clone_root).map_err(|error| {
-        return format!(
-            "the clone root {} cannot be opened without a link ({error})",
-            input.clone_root.display()
-        );
-    })?;
-    let already_exchanged: bool = entry_metadata_at(&root, OsStr::new(".git"))
-        .map(|found| return found.is_file())
-        .unwrap_or(false);
+    let root: std::fs::File = match open_root(input.clone_root) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(FillRefusal::from(format!(
+                "the clone root {} cannot be opened without a link ({error})",
+                input.clone_root.display()
+            )));
+        }
+    };
+    let already_exchanged: bool = match entry_metadata_at(&root, OsStr::new(".git")) {
+        Ok(found) => found.is_file(),
+        Err(_) => false,
+    };
     if !already_exchanged {
         if marker_is_ours(input.home, input.slot, input.nonce)? {
             // The proof passed before the first write; the tree has been written
@@ -148,25 +152,29 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         } else {
             end_step_with(
                 begin_step("zfsProof"),
-                prove_the_clone(input.capture, input.clone_root).map_err(|message| {
-                    return FillRefusal {
+                match prove_the_clone(input.capture, input.clone_root) {
+                    Ok(()) => Ok(()),
+                    Err(message) => Err(FillRefusal {
                         message,
                         proof: true,
-                    };
-                }),
+                    }),
+                },
             )?;
             input.stops.after("proof");
-            publish_marker(
-                &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home).map_err(|error| {
-                    return format!(
+            let home: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home) {
+                Ok(home) => home,
+                Err(error) => {
+                    return Err(FillRefusal::from(format!(
                         "the record home {} cannot be opened ({error})",
                         input.home.display()
-                    );
-                })?,
-                input.slot,
-                input.nonce,
-            )
-            .map_err(|error| return format!("the proof's marker cannot be published ({error})"))?;
+                    )));
+                }
+            };
+            if let Err(error) = publish_marker(&home, input.slot, input.nonce) {
+                return Err(FillRefusal::from(format!(
+                    "the proof's marker cannot be published ({error})"
+                )));
+            }
             input.nonce.as_str();
         }
     }
@@ -190,18 +198,24 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         // ```ts
         // const bound = Math.max(capture.index.size, statSync(copiedIndex).size) + 1;
         // ```
-        let copied_length: u64 = std::fs::metadata(copied_index.as_path())
-            .map(|found| return found.len())
-            .unwrap_or(0);
+        let copied_length: u64 = match std::fs::metadata(copied_index.as_path()) {
+            Ok(found) => found.len(),
+            Err(_) => 0,
+        };
         let seed_bound: u64 = input
             .capture
             .index
             .size
             .max(copied_length)
             .saturating_add(1);
-        let seed: Vec<u8> = read_regular_file(copied_index.as_path(), seed_bound).map_err(|refusal| {
-            return format!("the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again at the same slot, which resumes this add, or make the worktree with Git's own checkout");
-        })?;
+        let seed: Vec<u8> = match read_regular_file(copied_index.as_path(), seed_bound) {
+            Ok(seed) => seed,
+            Err(refusal) => {
+                return Err(FillRefusal::from(format!(
+                    "the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again at the same slot, which resumes this add, or make the worktree with Git's own checkout"
+                )));
+            }
+        };
         let bytes: Vec<u8> = end_step_with(
             begin_step("zfsPrivateIndex"),
             index_for_the_fill(seed.as_slice(), input.hash_length),
@@ -211,12 +225,15 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement::clear_the_waiting_index(
             input.admin_path,
         );
-        let admin: std::fs::File = open_root(input.admin_path).map_err(|error| {
-            return format!(
-                "the registration {} cannot be opened ({error})",
-                input.admin_path.display()
-            );
-        })?;
+        let admin: std::fs::File = match open_root(input.admin_path) {
+            Ok(admin) => admin,
+            Err(error) => {
+                return Err(FillRefusal::from(format!(
+                    "the registration {} cannot be opened ({error})",
+                    input.admin_path.display()
+                )));
+            }
+        };
         write_the_private_index(&admin, bytes.as_slice())?;
         input.stops.after("index");
     }
@@ -229,12 +246,15 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         prepare_the_exchange(input.clone_root, input.pointer, manifest),
     )?;
     input.stops.after("trash-entry");
-    let admin: std::fs::File = open_root(input.admin_path).map_err(|error| {
-        return format!(
-            "the registration {} cannot be opened ({error})",
-            input.admin_path.display()
-        );
-    })?;
+    let admin: std::fs::File = match open_root(input.admin_path) {
+        Ok(admin) => admin,
+        Err(error) => {
+            return Err(FillRefusal::from(format!(
+                "the registration {} cannot be opened ({error})",
+                input.admin_path.display()
+            )));
+        }
+    };
     if !published_stands(input.admin_path) {
         publish_the_private_index(&admin, input.admin_path)?;
     }
@@ -269,7 +289,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
 /// the exchange refused,
 /// or the result is not the worktree the record names.
 pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
-    return fill_the_clone_telling_a_proof_refusal(input).map_err(|refusal| return refusal.message);
+    return match fill_the_clone_telling_a_proof_refusal(input) {
+        Ok(filled) => Ok(filled),
+        Err(refusal) => Err(refusal.message),
+    };
 }
 
 /// Controls stay out of the release executable.

@@ -70,18 +70,24 @@ pub(super) fn entries(
     checkout: &Path,
     path: &Path,
 ) -> Result<Vec<OsString>, String> {
-    let suffix = path.strip_prefix(checkout).map_err(|error| {
-        return format!("cannot list {path:?} outside the checkout {checkout:?} ({error})");
-    })?;
+    let suffix = match path.strip_prefix(checkout) {
+        Ok(suffix) => suffix,
+        Err(error) => {
+            return Err(format!(
+                "cannot list {path:?} outside the checkout {checkout:?} ({error})"
+            ));
+        }
+    };
     let mut here = PathBuf::from(checkout);
     for part in suffix {
         here.push(part);
         match open_folder(&here) {
             Ok(folder) => {
                 if here == path {
-                    let mut names = entry_names(&folder).map_err(|error| {
-                        return format!("could not list {path:?} ({error})");
-                    })?;
+                    let mut names = match entry_names(&folder) {
+                        Ok(names) => names,
+                        Err(error) => return Err(format!("could not list {path:?} ({error})")),
+                    };
                     names.sort_unstable();
                     return Ok(names);
                 }

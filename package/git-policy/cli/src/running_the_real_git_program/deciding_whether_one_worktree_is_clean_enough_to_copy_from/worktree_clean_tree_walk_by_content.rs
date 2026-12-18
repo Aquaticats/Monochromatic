@@ -143,7 +143,10 @@ fn tree_fields_at_index_time(
     index_time: (u32, Option<u32>),
 ) -> Result<Vec<StatFields>, CleanRefusal> {
     let (index_seconds, index_nanos) = index_time;
-    let tick: Option<u64> = index_nanos.and_then(|_| return coarse_tick_nanos());
+    let tick: Option<u64> = match index_nanos {
+        Some(_) => coarse_tick_nanos(),
+        None => None,
+    };
     if entries.len() != indexed.len() {
         return Err(CleanRefusal::unreadable(String::from(
             "the index entries and their stat data are not the same files",

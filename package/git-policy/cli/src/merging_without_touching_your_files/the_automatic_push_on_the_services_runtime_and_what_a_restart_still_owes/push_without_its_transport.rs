@@ -82,10 +82,15 @@ pub fn gone(
     let Some(programs) = held else {
         return Some(TransportGone::TheServiceWasStartedAgain);
     };
-    let unspellable: bool = programs.not_text.iter().any(|name| {
-        return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::TRANSPORT
-            .contains(&name.as_str());
-    });
+    let mut unspellable: bool = false;
+    for name in &programs.not_text {
+        if crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::TRANSPORT
+            .contains(&name.as_str())
+        {
+            unspellable = true;
+            break;
+        }
+    }
     return if unspellable {
         Some(TransportGone::TheValueCouldNotTravel)
     } else {
@@ -178,9 +183,9 @@ async fn push_command(
     };
     let arguments: Vec<String> = push_arguments(item.branch_ref.as_str(), &sent, set_upstream);
     let mut quoted: Vec<String> = vec![String::from("git")];
-    quoted.extend(arguments.iter().map(|argument| {
-        return shell_quote(argument.as_bytes());
-    }));
+    for argument in &arguments {
+        quoted.push(shell_quote(argument.as_bytes()));
+    }
     return Some(quoted.join(" "));
 }
 

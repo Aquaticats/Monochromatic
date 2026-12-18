@@ -116,7 +116,7 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         &mut self,
         command: GuardedCommand,
         region: &[OsString],
-    ) -> Result<Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>, String> {
+    ) -> Result<Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>, String>{
         return (**self).outside_entries_a_form_would_write_over(command, region);
     }
 

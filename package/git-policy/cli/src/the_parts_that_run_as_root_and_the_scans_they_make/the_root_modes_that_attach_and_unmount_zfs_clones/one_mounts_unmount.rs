@@ -167,33 +167,34 @@ fn holders_of(
 ) -> Result<Holdings, String> {
     // The scan is bound to the dataset's GUID, so a GUID this pool cannot
     // answer stops the scan rather than producing a result no reader may match.
-    let dataset: DatasetGuid = request.guids.live_guid(candidate.clone.as_str()).map_err(
-        |said| {
-            return format!(
+    let dataset: DatasetGuid = match request.guids.live_guid(candidate.clone.as_str()) {
+        Ok(dataset) => dataset,
+        Err(said) => {
+            return Err(format!(
                 "no holder scan could be made, because `{}` answered no GUID to bind one to ({said})",
                 candidate.clone
-            );
-        },
-    )?;
-    let scan: HolderScan = request
+            ));
+        }
+    };
+    let scan: HolderScan = match request
         .holders
         .holders_of(candidate.clone.as_str(), dataset)
-        .map_err(|said| {
-            return format!(
+    {
+        Ok(scan) => scan,
+        Err(said) => {
+            return Err(format!(
                 "no holder scan could be made, because it could answer under no nonce of its own ({said})"
-            );
-        })?;
-    let holders: Vec<Holder> = scan
-        .holders
-        .iter()
-        .map(|namespace| {
-            return Holder {
-                namespace: namespace.namespace().to_string(),
-                task: namespace.task.clone(),
-                mounts: namespace.mount_count(),
-            };
-        })
-        .collect();
+            ));
+        }
+    };
+    let mut holders: Vec<Holder> = Vec::new();
+    for namespace in &scan.holders {
+        holders.push(Holder {
+            namespace: namespace.namespace().to_string(),
+            task: namespace.task.clone(),
+            mounts: namespace.mount_count(),
+        });
+    }
     return Ok(Holdings {
         holders,
         own_mounts: scan.own_mounts.len(),

@@ -43,14 +43,16 @@ use std::path::Path;
 /// `MountpointUnusable` when the walk refuses,
 /// and `MountFailed` when the primitive does.
 pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDescendantFailure> {
-    let root: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(plan.checkout.as_path())
-        .map_err(|error| {
-            return MountPathDescendantFailure::MountpointUnusable {
+    let root: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(plan.checkout.as_path()) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(MountPathDescendantFailure::MountpointUnusable {
                 dataset: plan.dataset.clone(),
                 mountpoint: plan.mountpoint.clone(),
                 because: error.to_string(),
-            };
-        })?;
+            });
+        }
+    };
     let names = relative_names(plan.checkout.as_path(), plan.mountpoint.as_path());
     let Some((last, between)) = names.split_last() else {
         return Err(MountPathDescendantFailure::MountpointUnusable {
@@ -59,16 +61,18 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
             because: String::from("the mountpoint is the checkout itself"),
         });
     };
-    let held: Vec<std::fs::File> = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_chain_beneath(
+    let held: Vec<std::fs::File> = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_chain_beneath(
         &root, between,
-    )
-    .map_err(|refusal| {
-        return MountPathDescendantFailure::MountpointUnusable {
-            dataset: plan.dataset.clone(),
-            mountpoint: plan.mountpoint.clone(),
-            because: describe_chain_refusal(&refusal),
-        };
-    })?;
+    ) {
+        Ok(held) => held,
+        Err(refusal) => {
+            return Err(MountPathDescendantFailure::MountpointUnusable {
+                dataset: plan.dataset.clone(),
+                mountpoint: plan.mountpoint.clone(),
+                because: describe_chain_refusal(&refusal),
+            });
+        }
+    };
     // What: the folder the mount is placed on,
     //  the last folder the walk held,
     //  or the checkout's own descriptor when nothing stood between.
@@ -88,13 +92,16 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
         ) {
             Ok(opened) => opened,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                create_and_open(parent, last.as_os_str()).map_err(|why| {
-                    return MountPathDescendantFailure::MountpointUnusable {
-                        dataset: plan.dataset.clone(),
-                        mountpoint: plan.mountpoint.clone(),
-                        because: why,
-                    };
-                })?
+                match create_and_open(parent, last.as_os_str()) {
+                    Ok(folder) => folder,
+                    Err(why) => {
+                        return Err(MountPathDescendantFailure::MountpointUnusable {
+                            dataset: plan.dataset.clone(),
+                            mountpoint: plan.mountpoint.clone(),
+                            because: why,
+                        });
+                    }
+                }
             }
             Err(error) => {
                 return Err(MountPathDescendantFailure::MountpointUnusable {
@@ -104,12 +111,12 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
                 });
             }
         };
-    attach_with_attributes(plan.dataset.as_str(), &folder, plan.attributes).map_err(|refusal| {
-        return MountPathDescendantFailure::MountFailed {
+    if let Err(refusal) = attach_with_attributes(plan.dataset.as_str(), &folder, plan.attributes) {
+        return Err(MountPathDescendantFailure::MountFailed {
             dataset: plan.dataset.clone(),
             refusal,
-        };
-    })?;
+        });
+    }
     return Ok(mounted_line(
         plan.dataset.as_str(),
         plan.mountpoint.as_path(),
@@ -170,9 +177,12 @@ fn create_and_open(
     parent: &std::fs::File,
     name: &std::ffi::OsStr,
 ) -> Result<std::fs::File, String> {
-    rustix::fs::mkdirat(parent, name, rustix::fs::Mode::from_bits_truncate(0o755))
-        .map_err(|error| return format!("the last component could not be created: {error}"))?;
-    return rustix::fs::openat(
+    if let Err(error) =
+        rustix::fs::mkdirat(parent, name, rustix::fs::Mode::from_bits_truncate(0o755))
+    {
+        return Err(format!("the last component could not be created: {error}"));
+    }
+    return match rustix::fs::openat(
         parent,
         name,
         rustix::fs::OFlags::RDONLY
@@ -182,7 +192,10 @@ fn create_and_open(
         rustix::fs::Mode::empty(),
     )
     .map(std::fs::File::from)
-    .map_err(|error| return format!("the folder could not be reopened: {error}"));
+    {
+        Ok(folder) => Ok(folder),
+        Err(error) => Err(format!("the folder could not be reopened: {error}")),
+    };
 }
 
 /// The components of a mountpoint below a checkout,
@@ -193,10 +206,11 @@ fn relative_names(
     mountpoint: &Path,
 ) -> Vec<std::ffi::OsString> {
     let relative: &Path = mountpoint.strip_prefix(checkout).unwrap_or(mountpoint);
-    return relative
-        .components()
-        .map(|component| return component.as_os_str().to_os_string())
-        .collect();
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    for component in relative.components() {
+        names.push(component.as_os_str().to_os_string());
+    }
+    return names;
 }
 
 /// The line a run that placed a mount answers.

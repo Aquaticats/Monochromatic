@@ -21,6 +21,9 @@
 //! - `settings_the_upload_plan_reads.rs`:
 //!   the configuration the Git LFS upload plan reads,
 //!   and the default remote derived from it.
+//! - `lfs_destination_confirms_tracking_refs_reading.rs`:
+//!   one tracking ref this clone holds,
+//!   and whether a listing field holds text.
 //! - `lfs_destination_confirms_tracking_refs.rs`:
 //!   whether this clone's tracking refs for a remote describe the server a push goes to,
 //!   asked of the destination itself.
@@ -61,6 +64,10 @@ pub mod lfs_upload_plan_destination;
 /// The configuration the Git LFS upload plan reads,
 /// and the default remote derived from it.
 pub mod settings_the_upload_plan_reads;
+
+/// One tracking ref this clone holds,
+/// and whether a listing field holds text.
+pub mod lfs_destination_confirms_tracking_refs_reading;
 
 /// Whether this clone's tracking refs for a remote describe the server a push goes to,
 /// asked of the destination itself.

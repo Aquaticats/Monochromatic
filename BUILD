@@ -480,38 +480,129 @@ files(name="workspace_sources_package_zfs_request-to-openzfs-kernel-device.fuzz"
 
 files(name="workspace_sources_package_zip-writer_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
+files(name="external_inputs_package_chromapm_cli", sources=[".github/workflows/cargo-publish.yml"])
+
+files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
+
+files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/test-fixture/**"])
+
+files(name="external_inputs_package_container-limit_core", sources=[".github/workflows/ide-release.yml", ".github/workflows/music-player-release.yml", ".github/workflows/pnpr-publish.yml", ".github/workflows/push-checks.yml", ".github/workflows/site-publish.yml"])
+
+files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/task-cli-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
+
+files(name="external_inputs_package_file-enforcer_core-rust", sources=["package/*/*/package.json"])
+
+files(name="external_inputs_package_forbidden-strings_cli", sources=[".github/**", ".github/workflows/push-checks.yml"])
+
+files(name="external_inputs_package_git-executable_core", sources=["package/*/*/package.json"])
+
+files(name="external_inputs_package_git-policy_cli", sources=[".github/workflows/cargo-publish.yml", ".github/workflows/monochromatic-lint.config.jsonc", ".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
+
+files(name="external_inputs_package_git-policy_cli.fuzz", sources=[".github/workflows/push-checks.yml"])
+
+files(name="external_inputs_package_linter_monochromatic-lint", sources=[".github/actions/**", ".github/actions/**/action.yml/*.sh", ".github/workflows/**", ".github/workflows/*.yml", ".github/workflows/*.yml/*.cmd", ".github/workflows/*.yml/*.fish", ".github/workflows/*.yml/*.ps1", ".github/workflows/*.yml/*.sh", ".github/workflows/music-player-release.yml"])
+
+files(name="external_inputs_package_monorepo-task_core-exec", sources=[".github/actions/**", ".github/actions/**/action.yaml", ".github/actions/**/action.yml", ".github/actions/music-player-alpine/action.yml", ".github/actions/music-player-desktop/action.yml", ".github/actions/music-player-notices/action.yml", ".github/actions/music-player-windows-tests/action.yml", ".github/actions/repo-tools-setup/**", ".github/actions/repo-tools-setup/action.yml", ".github/actions/rust-toolchain-setup/**", ".github/actions/rust-toolchain-setup/action.yml", ".github/actions/task-cli-setup/**", ".github/actions/task-cli-setup/action.yml", ".github/workflows/**", ".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/cargo-publish.yml", ".github/workflows/music-player-release.yml", ".github/workflows/npm-release.yml", ".github/workflows/playwright-image.yml", ".github/workflows/push-checks.yml", "package/*/*/package.json", "package/test-fixture/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-fixture/toml-edit/**"])
+
+files(name="external_inputs_package_monorepo-task_pants-build", sources=[".github/**", "package/*/*/package.json", "package/test-fixture/**"])
+
+files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
+
+files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
+
+files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/test-fixture/oxlint-test-import/case/standard/package.json"])
+
+files(name="external_inputs_package_search-shadow_cli", sources=[".github/workflows/cargo-publish.yml"])
+
+files(name="external_inputs_package_ssg_aquati.cat", sources=[".github/actions/repo-tools-setup/**", ".github/actions/task-cli-setup/**", ".github/workflows/site-publish.yml"])
+
+files(name="external_inputs_package_test-harness_core-matrix", sources=[".github/actions/repo-tools-setup/action.yml"])
+
+files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
+
+system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
+system_binary(name="agent-browser", binary_name="agent-browser", fingerprint_args=["--version"])
+system_binary(name="bfs", binary_name="bfs", fingerprint_args=["--version"])
+system_binary(name="btrfs", binary_name="btrfs", fingerprint_args=["--version"])
 system_binary(name="bun", binary_name="bun", fingerprint_args=["--version"])
+system_binary(name="busctl", binary_name="busctl", fingerprint_args=["--version"])
 system_binary(name="caddy", binary_name="caddy", fingerprint_args=["--version"])
 system_binary(name="cargo", binary_name="cargo", fingerprint_args=["--version"])
+system_binary(name="cargo-mutants", binary_name="cargo-mutants", fingerprint_args=["--version"])
 system_binary(name="cargo-nextest", binary_name="cargo-nextest", fingerprint_args=["--version"])
 system_binary(name="cargo-shadow", binary_name="cargo-shadow", fingerprint_args=["--version"])
 system_binary(name="changeset", binary_name="changeset", fingerprint_args=["--version"])
+system_binary(name="claude", binary_name="claude", fingerprint_args=["--version"])
+system_binary(name="corepack", binary_name="corepack", fingerprint_args=["--version"])
 system_binary(name="cp", binary_name="cp", fingerprint_args=["--version"])
+system_binary(name="dbus-daemon", binary_name="dbus-daemon", fingerprint_args=["--version"])
+system_binary(name="dbus-monitor", binary_name="dbus-monitor", fingerprint_args=["--version"])
+system_binary(name="dbus-send", binary_name="dbus-send", fingerprint_args=["--version"])
+system_binary(name="dd", binary_name="dd", fingerprint_args=["--version"])
 system_binary(name="desktop-file-validate", binary_name="desktop-file-validate", fingerprint_args=["--version"])
 system_binary(name="dprint", binary_name="dprint", fingerprint_args=["--version"])
 system_binary(name="echo", binary_name="echo", fingerprint_args=["--version"])
+system_binary(name="emulator", binary_name="emulator", fingerprint_args=["--version"])
+system_binary(name="explorer", binary_name="explorer", fingerprint_args=["--version"])
+system_binary(name="fc-match", binary_name="fc-match", fingerprint_args=["--version"])
+system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])
+system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["--version"])
 system_binary(name="file-enforcer", binary_name="file-enforcer", fingerprint_args=["--version"])
+system_binary(name="flock", binary_name="flock", fingerprint_args=["--version"])
+system_binary(name="gdbus", binary_name="gdbus", fingerprint_args=["--version"])
+system_binary(name="gh", binary_name="gh", fingerprint_args=["--version"])
+system_binary(name="gio", binary_name="gio", fingerprint_args=["--version"])
+system_binary(name="git-lfs", binary_name="git-lfs", fingerprint_args=["--version"])
+system_binary(name="kwriteconfig6", binary_name="kwriteconfig6", fingerprint_args=["--version"])
+system_binary(name="ldd", binary_name="ldd", fingerprint_args=["--version"])
 system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=["--version"])
+system_binary(name="magick", binary_name="magick", fingerprint_args=["--version"])
 system_binary(name="mise", binary_name="mise", fingerprint_args=["--version"])
 system_binary(name="mkdir", binary_name="mkdir", fingerprint_args=["--version"])
+system_binary(name="mkfifo", binary_name="mkfifo", fingerprint_args=["--version"])
 system_binary(name="monochromatic-git-policy-cli", binary_name="monochromatic-git-policy-cli", fingerprint_args=["--version"])
 system_binary(name="monochromatic-lint", binary_name="monochromatic-lint", fingerprint_args=["--version"])
+system_binary(name="mutation-test", binary_name="mutation-test", fingerprint_args=["--version"])
+system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
+system_binary(name="nft", binary_name="nft", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
+system_binary(name="notify-send", binary_name="notify-send", fingerprint_args=["--version"])
+system_binary(name="nsenter", binary_name="nsenter", fingerprint_args=["--version"])
+system_binary(name="open", binary_name="open", fingerprint_args=["--version"])
 system_binary(name="oxlint", binary_name="oxlint", fingerprint_args=["--version"])
 system_binary(name="pagefind", binary_name="pagefind", fingerprint_args=["--version"])
 system_binary(name="pandoc", binary_name="pandoc", fingerprint_args=["--version"])
+system_binary(name="pi", binary_name="pi", fingerprint_args=["--version"])
 system_binary(name="pnpm", binary_name="pnpm", fingerprint_args=["--version"])
 system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])
+system_binary(name="qdbus6", binary_name="qdbus6", fingerprint_args=["--version"])
+system_binary(name="rcodesign", binary_name="rcodesign", fingerprint_args=["--version"])
+system_binary(name="rg", binary_name="rg", fingerprint_args=["--version"])
 system_binary(name="rm", binary_name="rm", fingerprint_args=["--version"])
 system_binary(name="rolldown", binary_name="rolldown", fingerprint_args=["--version"])
+system_binary(name="rsync", binary_name="rsync", fingerprint_args=["--version"])
 system_binary(name="rustc", binary_name="rustc", fingerprint_args=["--version"])
 system_binary(name="rustfmt", binary_name="rustfmt", fingerprint_args=["--version"])
+system_binary(name="setpriv", binary_name="setpriv", fingerprint_args=["--version"])
+system_binary(name="setsid", binary_name="setsid", fingerprint_args=["--version"])
+system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])
 system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
+system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
+system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
+system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--version"])
+system_binary(name="task-run", binary_name="task-run", fingerprint_args=["--version"])
 system_binary(name="tofu", binary_name="tofu", fingerprint_args=["--version"])
 system_binary(name="tsc", binary_name="tsc", fingerprint_args=["--version"])
 system_binary(name="tsrs", binary_name="tsrs", fingerprint_args=["--version"])
+system_binary(name="unshare", binary_name="unshare", fingerprint_args=["--version"])
+system_binary(name="update-desktop-database", binary_name="update-desktop-database", fingerprint_args=["--version"])
+system_binary(name="uv", binary_name="uv", fingerprint_args=["--version"])
+system_binary(name="wl-copy", binary_name="wl-copy", fingerprint_args=["--version"])
+system_binary(name="wl-paste", binary_name="wl-paste", fingerprint_args=["--version"])
 system_binary(name="wrangler", binary_name="wrangler", fingerprint_args=["--version"])
+system_binary(name="xdg-open", binary_name="xdg-open", fingerprint_args=["--version"])
+system_binary(name="xdg-user-dir", binary_name="xdg-user-dir", fingerprint_args=["--version"])
 
 # mise task //:try
 # Workspace: root task runs in the checkout
@@ -578,7 +669,7 @@ adhoc_tool(
 )
 
 # mise task //:chromapm:install
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="chromapm.install",
     runnable="//:node",
@@ -588,8 +679,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -706,7 +798,7 @@ adhoc_tool(
 )
 
 # mise task //:chromapm:install:global
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="chromapm.install.global",
     runnable="//:node",
@@ -716,8 +808,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install:global"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install:global", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -802,7 +895,7 @@ adhoc_tool(
 )
 
 # mise task //:chromapm:timer:install
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="chromapm.timer.install",
     runnable="//:node",
@@ -812,8 +905,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:timer:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:timer:install", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -914,7 +1008,7 @@ adhoc_tool(
 )
 
 # mise task //:test:e2e
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="test.e2e",
     runnable="//:node",
@@ -926,6 +1020,7 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:e2e"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1164,7 +1259,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:chromapm-cache-folder-names"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:chromapm-cache-folder-names", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
     log_output=True,
 )
@@ -1296,7 +1391,7 @@ adhoc_tool(
 )
 
 # mise task //:lint:chromapm-cache-folder-names
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="lint.chromapm-cache-folder-names",
     runnable="//:node",
@@ -1306,7 +1401,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:chromapm-cache-folder-names"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:chromapm-cache-folder-names", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
     log_output=True,
 )
@@ -1486,8 +1581,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1532,8 +1628,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1594,7 +1691,7 @@ adhoc_tool(
 )
 
 # mise task //:prepare:pnpm:install
-# Workspace: root task runs in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="prepare.pnpm.install",
     runnable="//:pnpm",
@@ -1604,8 +1701,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1674,7 +1772,7 @@ adhoc_tool(
 )
 
 # mise task //:prepare:android
-# Workspace: root task runs in the checkout
+# Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
     name="_prepare.android_step_0",
     runnable="//:node",
@@ -1684,8 +1782,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1698,7 +1797,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:android"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:android", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "JAVA_HOME"],
     timeout=900,
     log_output=True,
 )
@@ -1749,12 +1848,39 @@ adhoc_tool(
 
 # mise task //:prepareAndBuild--allowFailure
 # Workspace: root task runs in the checkout
-# Unsupported: mise run with forwarded arguments cannot become one Pants dependency
+adhoc_tool(
+    name="_prepareAndBuild--allowFailure_step_0",
+    runnable="//:node",
+    args=["--input-type=module-typescript", "-e", "const parseUsageArgs = (raw) => {\n  const argv = []\n  let current = null\n  let index = 0\n  while (index < raw.length) {\n    const char = raw[index]\n    if (current === null) {\n      if (char === ' ') { index += 1; continue }\n      current = ''\n    }\n    if (char === '\\\\') { current += raw[index + 1] ?? ''; index += 2; continue }\n    if (char === \"'\" || char === '\"') {\n      index += 1\n      while (index < raw.length && raw[index] !== char) { current += raw[index]; index += 1 }\n      index += 1\n      continue\n    }\n    if (char === ' ') { argv.push(current); current = null; index += 1; continue }\n    current += char\n    index += 1\n  }\n  if (current !== null) { argv.push(current) }\n  return argv\n}\n// The words mise appended past this script instead of setting usage_args; the tail of the\n// marker comment that ends the body, so they cannot break the TypeScript above them.\nconst forwardedArgumentsMarker = '// mise appends forwarded arguments after this comment'\n// A word whose escaping still holds a line break ends the marker comment early, leaving the words after\n// it as source or as nothing; the recovery refuses rather than handing the body other arguments. The\n// message joins with `+` instead of a template so mise does not read its numbers as env-var references.\nconst forwardedLineBreak = /[\\n\\r\\u2028\\u2029]/u\nconst forwardedArgumentWords = () => {\n  const source = process.execArgv.at(-1) ?? ''\n  const markerStart = source.indexOf('\\n' + forwardedArgumentsMarker)\n  if (markerStart === -1) { return '' }\n  // mise appends nothing when it forwards no words and otherwise one space plus the shell-escaped words\n  // joined by single spaces (`append_inline_args` in its `task_executor.rs`), so this tail is empty or starts\n  // with a space, and it keeps every character mise wrote, the last word's last one included.\n  const forwarded = source.slice(markerStart + 1 + forwardedArgumentsMarker.length)\n  if (forwarded === '') { return '' }\n  if (!forwarded.startsWith(' ')) {\n    throw new Error('cannot read the arguments mise pasted into this script: the body continues past the forwarded-arguments marker comment, so any words mise appends would run as source after that code. End the task body with the marker comment.')\n  }\n  const lineBreak = forwarded.search(forwardedLineBreak)\n  if (lineBreak !== -1) {\n    // A placeholder continues the word the break ends, so the parser counts that word whether the break starts it\n    // or lands inside one mise quoted.\n    const position = parseUsageArgs(forwarded.slice(0, lineBreak) + 'x').length\n    throw new Error('cannot read the arguments mise pasted into this script: argument ' + position + ' contains a line break at character ' + (lineBreak + 1) + ' of the pasted words, so the rest of them became script source instead of arguments. Rerun without that argument.')\n  }\n  return forwarded\n}\n// mise's shell-escaped argument string, or the words it appended to the script instead.\nconst usageArgWords = () => process.env.usage_args ?? forwardedArgumentWords()\n\nconst { execFileSync } = await import('node:child_process')\n// Deliberately tolerant: the child's stderr is inherited (so its failure is\n// visible), and try only stops the non-zero exit from propagating.\nconst task = process.env.usage_task ?? parseUsageArgs(usageArgWords()).at(0) ?? ''\ntry { execFileSync('mise', ['run', task], { stdio: 'inherit' }) } catch { /* tolerated */ }\n// mise appends forwarded arguments after this comment prepare"],
+    execution_dependencies=["//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:try"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="_prepareAndBuild--allowFailure_step_1",
+    runnable="//:node",
+    args=["--input-type=module-typescript", "-e", "const parseUsageArgs = (raw) => {\n  const argv = []\n  let current = null\n  let index = 0\n  while (index < raw.length) {\n    const char = raw[index]\n    if (current === null) {\n      if (char === ' ') { index += 1; continue }\n      current = ''\n    }\n    if (char === '\\\\') { current += raw[index + 1] ?? ''; index += 2; continue }\n    if (char === \"'\" || char === '\"') {\n      index += 1\n      while (index < raw.length && raw[index] !== char) { current += raw[index]; index += 1 }\n      index += 1\n      continue\n    }\n    if (char === ' ') { argv.push(current); current = null; index += 1; continue }\n    current += char\n    index += 1\n  }\n  if (current !== null) { argv.push(current) }\n  return argv\n}\n// The words mise appended past this script instead of setting usage_args; the tail of the\n// marker comment that ends the body, so they cannot break the TypeScript above them.\nconst forwardedArgumentsMarker = '// mise appends forwarded arguments after this comment'\n// A word whose escaping still holds a line break ends the marker comment early, leaving the words after\n// it as source or as nothing; the recovery refuses rather than handing the body other arguments. The\n// message joins with `+` instead of a template so mise does not read its numbers as env-var references.\nconst forwardedLineBreak = /[\\n\\r\\u2028\\u2029]/u\nconst forwardedArgumentWords = () => {\n  const source = process.execArgv.at(-1) ?? ''\n  const markerStart = source.indexOf('\\n' + forwardedArgumentsMarker)\n  if (markerStart === -1) { return '' }\n  // mise appends nothing when it forwards no words and otherwise one space plus the shell-escaped words\n  // joined by single spaces (`append_inline_args` in its `task_executor.rs`), so this tail is empty or starts\n  // with a space, and it keeps every character mise wrote, the last word's last one included.\n  const forwarded = source.slice(markerStart + 1 + forwardedArgumentsMarker.length)\n  if (forwarded === '') { return '' }\n  if (!forwarded.startsWith(' ')) {\n    throw new Error('cannot read the arguments mise pasted into this script: the body continues past the forwarded-arguments marker comment, so any words mise appends would run as source after that code. End the task body with the marker comment.')\n  }\n  const lineBreak = forwarded.search(forwardedLineBreak)\n  if (lineBreak !== -1) {\n    // A placeholder continues the word the break ends, so the parser counts that word whether the break starts it\n    // or lands inside one mise quoted.\n    const position = parseUsageArgs(forwarded.slice(0, lineBreak) + 'x').length\n    throw new Error('cannot read the arguments mise pasted into this script: argument ' + position + ' contains a line break at character ' + (lineBreak + 1) + ' of the pasted words, so the rest of them became script source instead of arguments. Rerun without that argument.')\n  }\n  return forwarded\n}\n// mise's shell-escaped argument string, or the words it appended to the script instead.\nconst usageArgWords = () => process.env.usage_args ?? forwardedArgumentWords()\n\nconst { execFileSync } = await import('node:child_process')\n// Deliberately tolerant: the child's stderr is inherited (so its failure is\n// visible), and try only stops the non-zero exit from propagating.\nconst task = process.env.usage_task ?? parseUsageArgs(usageArgWords()).at(0) ?? ''\ntry { execFileSync('mise', ['run', task], { stdio: 'inherit' }) } catch { /* tolerated */ }\n// mise appends forwarded arguments after this comment build"],
+    execution_dependencies=["//:gitignore", ":_prepareAndBuild--allowFailure_step_0"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:try"],
+    timeout=900,
+    log_output=True,
+)
+
 adhoc_tool(
     name="prepareAndBuild--allowFailure",
     runnable="//:node",
-    args=["-e", "throw new Error(\"task //:prepareAndBuild--allowFailure cannot run under Pants: mise run with forwarded arguments cannot become one Pants dependency\")"],
-    execution_dependencies=["//:gitignore"],
+    args=["-e", ""],
+    execution_dependencies=["//:gitignore", ":_prepareAndBuild--allowFailure_step_1"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1869,6 +1995,7 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1883,6 +2010,7 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1897,6 +2025,7 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -1965,36 +2094,35 @@ adhoc_tool(
 )
 
 # mise task //:npm:package:pack
-# Workspace: root task runs in the checkout
-# Unsupported: run body uses shell syntax that cannot become an argv list
+# Workspace: runs shell text or a checkout executable from the workspace
 adhoc_tool(
     name="npm.package.pack",
-    runnable="//:node",
-    args=["-e", "throw new Error(\"task //:npm:package:pack cannot run under Pants: run body uses shell syntax that cannot become an argv list\")"],
+    runnable="//:sh",
+    args=["-c", "pnpm --filter \"./package/$NPM_PACKAGE\" pack --pack-destination \"$NPM_PACK_DIR\""],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:pack"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:pack", "NPM_PACKAGE", "NPM_PACK_DIR"],
     timeout=900,
     log_output=True,
 )
 
 # mise task //:npm:package:publish
-# Workspace: root task runs in the checkout
-# Unsupported: run body uses shell syntax that cannot become an argv list
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="npm.package.publish",
-    runnable="//:node",
-    args=["-e", "throw new Error(\"task //:npm:package:publish cannot run under Pants: run body uses shell syntax that cannot become an argv list\")"],
+    runnable="//:sh",
+    args=["-c", "npm publish \"$NPM_PACK_DIR\"/*.tgz --access public --provenance --registry=https://registry.npmjs.org"],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:publish"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:publish", "NPM_PACK_DIR"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
@@ -2089,13 +2217,14 @@ adhoc_tool(
 )
 
 # mise task //:changeset:build
-# Workspace: root task runs in the checkout
+# Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
     name="changeset.build",
     runnable="//:node",
     args=["--input-type=module-typescript", "-e", "{\n  const forwardedSource = process.execArgv.at(-1) ?? ''\n  const forwardedMarker = '// mise appends forwarded arguments after this comment'\n  const forwardedMarkerStart = forwardedSource.indexOf('\\n' + forwardedMarker)\n  if (forwardedMarkerStart !== -1) {\n    const forwardedTail = forwardedSource.slice(forwardedMarkerStart + 1 + forwardedMarker.length)\n    if (forwardedTail !== '') {\n      const taskName = process.env.MISE_TASK_NAME ?? 'this task'\n      if (!forwardedTail.startsWith(' ')) {\n        throw new Error('cannot read the arguments mise pasted into this script: ' + taskName + ' takes no arguments, but its body continues past the forwarded-arguments marker comment. End the task body with the marker comment.')\n      }\n      const givenWords = forwardedTail.slice(1)\n      const hasLineBreak = /[\\n\\r\\u2028\\u2029]/u.test(givenWords)\n      throw new Error(taskName + ' takes no arguments, but was given ' + JSON.stringify(givenWords) + ' after --' + (hasLineBreak ? ', and a word contains a line break that ended the marker comment so the rest was read as script source' : '') + '; none of its body ran. Remove the arguments.')\n    }\n  }\n}\n\nimport { execFileSync, } from 'node:child_process';\nimport { mkdirSync, mkdtempDisposableSync, readFileSync, } from 'node:fs';\nimport { join, relative, } from 'node:path';\n\nconst scratchBase = join(process.env.MISE_MONOREPO_ROOT ?? process.cwd(), 'node_modules', '.monochromatic', 'task-scratch');\nmkdirSync(scratchBase, { recursive: true, });\n\ntype PlanEntry = { readonly kind: string; readonly name: string; };\ntype WorkspacePackage = { readonly name: string; readonly path: string; };\n\nfunction buildPublishPlan(): void {\n  using planDirectory = mkdtempDisposableSync(join(scratchBase, 'changeset-plan-',),);\n  const planPath = join(planDirectory.path, 'plan.json',);\n  execFileSync('changeset', ['publish-plan', '--output', planPath,], { stdio: 'inherit', },);\n  const { plan, } = JSON.parse(readFileSync(planPath, 'utf8',),) as { readonly plan: readonly (readonly PlanEntry[])[]; };\n  const names = plan.flat().filter(function isPublish(entry,) { return entry.kind === 'publish'; },).map(function toName(entry,) { return entry.name; },);\n  if (names.length === 0) {\n    console.log('changeset:build: the publish plan is empty; nothing to build',);\n    return;\n  }\n  const workspace = JSON.parse(execFileSync('pnpm', ['list', '--recursive', '--depth', '-1', '--json',], { encoding: 'utf8', },),) as readonly WorkspacePackage[];\n  for (const name of names) {\n    const entry = workspace.find(function byName(candidate,) { return candidate.name === name; },);\n    if (entry === undefined)\n      throw new Error(`changeset:build: workspace package ${name} is in the publish plan but not in the workspace`,);\n    const task = `//${relative(process.cwd(), entry.path,)}:build`;\n    console.log(`changeset:build: ${name} -> mise run ${task}`,);\n    execFileSync('mise', ['run', task,], { stdio: 'inherit', },);\n  }\n}\n\nbuildPublishPlan();\n// mise appends forwarded arguments after this comment"],
     execution_dependencies=["//:gitignore"],
     workdir=".",
+    runnable_dependencies=["//:changeset"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

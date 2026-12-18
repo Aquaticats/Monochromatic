@@ -1,0 +1,8 @@
+{
+  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/worktree_packages_follow_the_lock_a_merge_brought.rs": {
+    "crate": "cli",
+    "folder": "repairs_the_service_runs_for_a_new_worktree",
+    "file": "worktree_packages_follow_the_lock_a_merge_brought",
+    "why": "It hands the commit service the relink a merge that moves pnpm-lock.yaml needs for a linked worktree, so it stands with the repair hand-over it calls."
+  }
+}

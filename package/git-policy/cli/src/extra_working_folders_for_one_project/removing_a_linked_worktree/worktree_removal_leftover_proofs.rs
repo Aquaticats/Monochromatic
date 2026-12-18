@@ -298,10 +298,10 @@ pub(crate) fn proof_path(
 /// function encodeProof(proof: Proof): string
 /// ```
 fn encode_proof(proof: &LeftoverProof) -> String {
-    let main: String = proof
-        .main
-        .clone()
-        .unwrap_or_else(|| return String::from(ABSENT));
+    let main: String = match proof.main.clone() {
+        Some(main) => main,
+        None => String::from(ABSENT),
+    };
     let (blocker, stamp): (String, String) = match proof.blocker.as_ref() {
         Some(found) => (hex_of_bytes(found.relative.as_slice()), found.stamp.clone()),
         None => (String::from(ABSENT), String::from(ABSENT)),
@@ -447,9 +447,10 @@ pub(crate) fn read_proofs(common_dir: &Path) -> Vec<LeftoverProof> {
     let mut paths: Vec<PathBuf> = Vec::new();
     for entry in listing.flatten() {
         let path: PathBuf = entry.path();
-        let is_proof_name: bool = path
-            .file_name()
-            .is_some_and(|name| return name.to_string_lossy().ends_with(PROOF_SUFFIX));
+        let is_proof_name: bool = match path.file_name() {
+            Some(name) => name.to_string_lossy().ends_with(PROOF_SUFFIX),
+            None => false,
+        };
         if is_proof_name {
             paths.push(path);
         }

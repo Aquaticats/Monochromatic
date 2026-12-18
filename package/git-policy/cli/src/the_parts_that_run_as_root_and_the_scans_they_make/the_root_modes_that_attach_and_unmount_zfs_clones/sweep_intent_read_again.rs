@@ -77,16 +77,19 @@ pub(crate) fn reread_under_the_claim(
             });
         }
     };
-    let verified: VerifiedClone = verify(&facts, context.parent_dataset, context.checkout_dataset)
-        .map_err(|refusal| {
-            warn(TAG, refusal.message().as_str());
-            return CloneOutcome::Refused {
-                name: String::from(name),
-                slot: None,
-                step: String::from(refusal.step()),
-                said: refusal.message(),
-            };
-        })?;
+    let verified: VerifiedClone =
+        match verify(&facts, context.parent_dataset, context.checkout_dataset) {
+            Ok(verified) => verified,
+            Err(refusal) => {
+                warn(TAG, refusal.message().as_str());
+                return Err(CloneOutcome::Refused {
+                    name: String::from(name),
+                    slot: None,
+                    step: String::from(refusal.step()),
+                    said: refusal.message(),
+                });
+            }
+        };
     return match read_intent(Some(&facts.properties), name) {
         IntentReading::Request(request) => Ok((verified, request)),
         IntentReading::Absent => Err(CloneOutcome::Refused {

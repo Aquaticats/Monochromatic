@@ -440,9 +440,14 @@ pub fn queued_push_notices(
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
             continue;
         }
-        if waiting_for_programs.iter().any(|named| {
-            return named.item.id() == name;
-        }) {
+        let mut named = false;
+        for waiting_item in &waiting_for_programs {
+            if waiting_item.item.id() == name {
+                named = true;
+                break;
+            }
+        }
+        if named {
             continue;
         }
         if now

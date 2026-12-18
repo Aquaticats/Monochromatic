@@ -83,9 +83,9 @@ const TAG: &str = "snapshotAheadJob";
 /// ```
 fn git_directory_of_worktree(root: &Path) -> Option<PathBuf> {
     let pointer: PathBuf = root.join(".git");
-    if std::fs::metadata(pointer.as_path()).is_ok_and(|found| {
-        return found.is_dir();
-    }) {
+    if let Ok(found) = std::fs::metadata(pointer.as_path())
+        && found.is_dir()
+    {
         return Some(pointer);
     }
     // A `.git` pointer that is a named pipe is no pointer, and it answers at once rather than waiting for a writer.

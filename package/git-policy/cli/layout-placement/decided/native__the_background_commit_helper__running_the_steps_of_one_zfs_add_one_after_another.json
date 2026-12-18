@@ -46,5 +46,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_route_claim",
     "why": "It takes one slot's single-owner claim for the add route and refuses with the live owner's process id, the claim step this folder's route runs."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_mount_request_back.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_mount_request_back",
+    "why": "It puts the clone's durable mount request back after a refused unmount so a later sweep does not unmount it behind the add, a step of the add route this folder holds."
   }
 }

@@ -153,10 +153,13 @@ pub(crate) fn standing_records_of(
     };
     // What: every standing record of that object, in record-name order.
     // Why: the caller's answer is taken over all of them, so none may be dropped here.
-    return Ok(standing_records(common_dir)?
-        .into_iter()
-        .filter(|record| return record.identity == asked)
-        .collect());
+    let mut found: Vec<StandingRecord> = Vec::new();
+    for record in standing_records(common_dir)? {
+        if record.identity == asked {
+            found.push(record);
+        }
+    }
+    return Ok(found);
 }
 
 /// What:

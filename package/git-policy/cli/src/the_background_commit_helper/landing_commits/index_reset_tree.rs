@@ -187,9 +187,7 @@ fn entries_below(
     // Git stores a directory's entries in an order that treats a directory as if its own name ended in a slash,
     // while the names here are plain paths, so the entries are put in plain byte order first: the three looks below
     // are then binary searches over one order.
-    entries.sort_unstable_by(|left, right| {
-        return left.name.cmp(&right.name);
-    });
+    entries.sort_unstable_by(entry_name_order);
     // The length of the path every name of this call continues, which is where each name's own part begins.
     let outer: usize = prefix.len();
     for entry in &entries {
@@ -199,21 +197,47 @@ fn entries_below(
         let mut below: Vec<u8> = component.to_vec();
         below.push(b'/');
         // The position of the first name that is not before anything below the entry, which is where those names begin.
-        let first: usize = names.partition_point(|name| {
-            let rest: &[u8] = &(*name)[outer..];
-            return rest < below.as_slice();
-        });
+        let mut first_low: usize = 0;
+        let mut first_high: usize = names.len();
+        while first_low < first_high {
+            let middle: usize = first_low + (first_high - first_low) / 2;
+            let rest: &[u8] = &names[middle][outer..];
+            if rest < below.as_slice() {
+                first_low = middle + 1;
+            } else {
+                first_high = middle;
+            }
+        }
+        let first: usize = first_low;
         // The position of the first name after every name below the entry: those names are one stretch of the list.
-        let after: usize = names.partition_point(|name| {
-            let rest: &[u8] = &(*name)[outer..];
-            return rest < below.as_slice() || rest.starts_with(below.as_slice());
-        });
+        let mut after_low: usize = 0;
+        let mut after_high: usize = names.len();
+        while after_low < after_high {
+            let middle: usize = after_low + (after_high - after_low) / 2;
+            let rest: &[u8] = &names[middle][outer..];
+            if rest < below.as_slice() || rest.starts_with(below.as_slice()) {
+                after_low = middle + 1;
+            } else {
+                after_high = middle;
+            }
+        }
+        let after: usize = after_low;
         // Whether a name of the list is exactly this entry's own path, which is what one entry answers by itself.
-        let itself: bool = names
-            .binary_search_by(|name| {
-                return (*name)[outer..].cmp(component);
-            })
-            .is_ok();
+        let mut itself: bool = false;
+        let mut itself_low: usize = 0;
+        let mut itself_high: usize = names.len();
+        while itself_low < itself_high {
+            let middle: usize = itself_low + (itself_high - itself_low) / 2;
+            let rest: &[u8] = &names[middle][outer..];
+            match rest.cmp(component) {
+                std::cmp::Ordering::Less => itself_low = middle + 1,
+                std::cmp::Ordering::Greater => itself_high = middle,
+                std::cmp::Ordering::Equal => {
+                    itself = true;
+                    break;
+                }
+            }
+        }
         // The length of the path every name of this call continues, restored after this entry's own path is built.
         let length: usize = prefix.len();
         // The entry's own path: the path every name here continues, then the entry's name.
@@ -323,6 +347,22 @@ pub fn changed_paths(
     paths.sort();
     paths.dedup();
     return Some(paths);
+}
+
+/// What:
+///  Order two tree entries by their names.
+/// Why:
+///  `sort_unstable_by` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryNameOrder(left: TreeEntry, right: TreeEntry): number { return Buffer.compare(left.name, right.name); }
+/// ```
+fn entry_name_order(
+    left: &TreeEntry,
+    right: &TreeEntry,
+) -> std::cmp::Ordering {
+    return left.name.cmp(&right.name);
 }
 
 #[cfg(test)]

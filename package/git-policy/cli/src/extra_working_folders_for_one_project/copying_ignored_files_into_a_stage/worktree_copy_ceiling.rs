@@ -98,9 +98,10 @@ impl CopyCeiling {
     /// reached(): boolean { return this.deadline !== undefined && performance.now() >= this.deadline; }
     /// ```
     pub fn reached(&self) -> bool {
-        return self.deadline.is_some_and(|deadline| {
-            return Instant::now() >= deadline;
-        });
+        return match self.deadline {
+            Some(deadline) => Instant::now() >= deadline,
+            None => false,
+        };
     }
 
     /// What a stopped copy's failure says.
@@ -115,9 +116,10 @@ impl CopyCeiling {
     /// stoppedSentence(): string { return `... did not finish within the ${seconds}-second ceiling ...`; }
     /// ```
     pub fn stopped_sentence(&self) -> String {
-        let seconds: u64 = self.longest.map_or(0, |longest| {
-            return longest.as_secs();
-        });
+        let seconds: u64 = match self.longest {
+            Some(longest) => longest.as_secs(),
+            None => 0,
+        };
         return format!(
             "monochromatic-git-policy-cli: the ignored-state copy did not finish within the {seconds}-second ceiling one command holds for a copy it did not start, so it was stopped and its worktree's ignored files are still missing."
         );

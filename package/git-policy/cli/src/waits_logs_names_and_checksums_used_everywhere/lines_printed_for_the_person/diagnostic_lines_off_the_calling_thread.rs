@@ -212,9 +212,10 @@ fn dropped_notice(dropped: u64) -> Vec<u8> {
     // ```ts
     // return encoder.encode(`${theWords()?.messagePrefix ? `${theWords().messagePrefix}: ` : ''}${DROPPED_NOTICE}${dropped}${DROPPED_NOTICE_TAIL}`);
     // ```
-    let prefix: String = the_words().map_or(String::new(), |words| {
-        return format!("{}: ", words.message_prefix);
-    });
+    let prefix: String = match the_words() {
+        Some(words) => format!("{}: ", words.message_prefix),
+        None => String::new(),
+    };
     return format!("{prefix}{DROPPED_NOTICE}{dropped}{DROPPED_NOTICE_TAIL}").into_bytes();
 }
 
@@ -278,8 +279,26 @@ fn queue() -> SharedQueue {
     // ```ts
     // return QUEUE.value ??= startTheQueue(THE_POLICY, theWords()?.messagePrefix ?? '');
     // ```
-    let prefix: &'static str = the_words().map_or("", |words| return words.message_prefix);
-    return QUEUE.get_or_init(|| return start_the_queue(&THE_POLICY, prefix));
+    return QUEUE.get_or_init(start_the_queue_for_the_current_words);
+}
+
+/// What:
+///  Make the diagnostics queue with the prefix the program's current words carry.
+/// Why:
+///  `OnceLock::get_or_init` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startTheQueueForTheCurrentWords(): SharedQueue {
+///   return startTheQueue(THE_POLICY, theWords()?.messagePrefix ?? '');
+/// }
+/// ```
+fn start_the_queue_for_the_current_words() -> SharedQueue {
+    let prefix: &'static str = match the_words() {
+        Some(words) => words.message_prefix,
+        None => "",
+    };
+    return start_the_queue(&THE_POLICY, prefix);
 }
 
 /// What:
@@ -364,7 +383,10 @@ fn say_the_reader_stopped(
     let line: String = diagnostic_line(
         "debug",
         now_iso().as_str(),
-        the_words().map_or("", |words| return words.message_prefix),
+        match the_words() {
+            Some(words) => words.message_prefix,
+            None => "",
+        },
         tag,
         the_reader_stopped_sentence(within).as_str(),
     );
@@ -419,9 +441,10 @@ pub fn write_bytes(line: &[u8]) -> HandedOver {
     // ```ts
     // return waitUntilWritten(queue, ticket, theWords()?.longestWaitMs ?? 0);
     // ```
-    let within: std::time::Duration = the_words().map_or(std::time::Duration::ZERO, |words| {
-        return words.longest_wait;
-    });
+    let within: std::time::Duration = match the_words() {
+        Some(words) => words.longest_wait,
+        None => std::time::Duration::ZERO,
+    };
     return wait_until_written(queue, ticket, within);
 }
 

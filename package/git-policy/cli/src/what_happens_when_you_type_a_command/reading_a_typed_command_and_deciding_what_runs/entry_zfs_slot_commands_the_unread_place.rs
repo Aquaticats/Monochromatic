@@ -95,16 +95,19 @@ impl ACommandThatReadsASlot {
 /// const namesItsOwnPlace = (command) => command.args.slice(0, command.subcommandIndex).some(namesThePlace);
 /// ```
 fn names_a_place_of_its_own(command: &ResolvedCommand) -> bool {
-    return command
+    for token in command
         .arguments
         .get(..command.subcommand_index)
         .unwrap_or(&[])
         .iter()
-        .any(|token| {
-            return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::names_the_place_the_command_acts(
-                token.as_encoded_bytes(),
-            );
-        });
+    {
+        if crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::names_the_place_the_command_acts(
+            token.as_encoded_bytes(),
+        ) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

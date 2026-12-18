@@ -155,9 +155,10 @@ pub(crate) fn stop_units_with(
             // case 'ran-out': { const hand = handBack ?? endAndReapOffThePath; handBack = undefined; thread(() => hand(child)); break; }
             // ```
             Asked::RanOut(child) => {
-                let hand: Box<dyn FnOnce(Child) + Send> = hand_back.take().unwrap_or_else(|| {
-                    return Box::new(end_and_reap_off_the_path);
-                });
+                let hand: Box<dyn FnOnce(Child) + Send> = match hand_back.take() {
+                    Some(hand) => hand,
+                    None => Box::new(end_and_reap_off_the_path),
+                };
                 std::thread::spawn(move || {
                     hand(child);
                 });

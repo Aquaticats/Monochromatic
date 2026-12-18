@@ -113,7 +113,11 @@ pub(super) fn refuse_unmountable(
         });
     }
     let redacted: PropertyValue = value_of(&facts.properties, REDACTED_PROPERTY);
-    if redacted.number().is_some_and(|count| return count != 0) {
+    let is_redacted: bool = match redacted.number() {
+        Some(count) => count != 0,
+        None => false,
+    };
+    if is_redacted {
         return Err(MountPathDescendantFailure::DatasetNotMountable {
             dataset: String::from(dataset),
             property: String::from(REDACTED_PROPERTY),
@@ -123,7 +127,11 @@ pub(super) fn refuse_unmountable(
     }
     let inconsistent: bool = value_of(&facts.properties, INCONSISTENT_PROPERTY).number() == Some(1);
     let token: PropertyValue = value_of(&facts.properties, RECEIVE_RESUME_TOKEN_PROPERTY);
-    if inconsistent && token.text().is_some_and(|text| return !text.is_empty()) {
+    let has_token: bool = match token.text() {
+        Some(text) => !text.is_empty(),
+        None => false,
+    };
+    if inconsistent && has_token {
         return Err(MountPathDescendantFailure::DatasetNotMountable {
             dataset: String::from(dataset),
             property: String::from(INCONSISTENT_PROPERTY),
@@ -135,17 +143,17 @@ pub(super) fn refuse_unmountable(
     }
     let encryption: PropertyValue = value_of(&facts.properties, ENCRYPTION_PROPERTY);
     let keystatus: PropertyValue = value_of(&facts.properties, KEY_STATUS_PROPERTY);
-    if encryption
-        .text()
-        .is_some_and(|cipher| return cipher != SWITCHED_OFF)
-        && keystatus.text() != Some(KEY_STATUS_AVAILABLE)
-    {
+    let encrypted: bool = match encryption.text() {
+        Some(cipher) => cipher != SWITCHED_OFF,
+        None => false,
+    };
+    if encrypted && keystatus.text() != Some(KEY_STATUS_AVAILABLE) {
         return Err(MountPathDescendantFailure::EncryptionKeyNotLoaded {
             dataset: String::from(dataset),
-            keystatus: keystatus.text().map_or_else(
-                || return keystatus.describe(KEY_STATUS_PROPERTY),
-                String::from,
-            ),
+            keystatus: match keystatus.text() {
+                Some(text) => String::from(text),
+                None => keystatus.describe(KEY_STATUS_PROPERTY),
+            },
         });
     }
     return Ok(());
@@ -191,12 +199,15 @@ pub(crate) fn attributes_of(
     if value_of(&facts.properties, SETUID_PROPERTY).text() == Some(SWITCHED_OFF) {
         attributes |= libc::MOUNT_ATTR_NOSUID;
     }
-    let identity: DatasetIdentity = datasets.identity(pool).map_err(|failure| {
-        return MountPathDescendantFailure::DatasetRead {
-            dataset: String::from(pool),
-            failure,
-        };
-    })?;
+    let identity: DatasetIdentity = match datasets.identity(pool) {
+        Ok(identity) => identity,
+        Err(failure) => {
+            return Err(MountPathDescendantFailure::DatasetRead {
+                dataset: String::from(pool),
+                failure,
+            });
+        }
+    };
     let pool_readonly: bool =
         value_of(&identity.properties, READONLY_PROPERTY).text() == Some(SWITCHED_ON);
     if pool_readonly || value_of(&facts.properties, READONLY_PROPERTY).text() == Some(SWITCHED_ON) {
