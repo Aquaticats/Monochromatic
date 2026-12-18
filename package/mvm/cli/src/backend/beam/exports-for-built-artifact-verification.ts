@@ -82,6 +82,10 @@ export {
   beamRun,
   beamShell,
   PULL_CHUNK_BYTES,
+  PUSH_COMPRESSION_MIN_BYTES,
+  pushRangePathOf,
+  pushRangesOf,
+  type PushRange,
 } from './exec.ts';
 export {
   beamDestroy,

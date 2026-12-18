@@ -50,19 +50,28 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
-const { mkdirSync } = await import('node:fs')
+const { mkdirSync, mkdtempSync, rmSync } = await import('node:fs')
+const { homedir } = await import('node:os')
+const { join } = await import('node:path')
 const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\\n').map((line) => line.trim()).filter(Boolean)
-for (const target of targets) {
-  console.log(`--- ${target} ---`)
-  // Dual corpus: gitignored scratch first (libFuzzer writes new discoveries
-  // only to the first dir), seeds/<target> second. This package tracks no seed
-  // files, so seeds/<target> starts empty; the cli.fuzz mirror commits its
-  // seeds under seed/<target>. Explicit corpus positionals replace cargo-fuzz's
-  // default corpus/<target>, and cargo-fuzz only auto-creates the default, so
-  // both dirs are created here.
-  mkdirSync(`corpus/${target}`, { recursive: true })
-  mkdirSync(`seeds/${target}`, { recursive: true })
-  execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, `seeds/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048'], { stdio: 'inherit' })
+const scratchParent = join(homedir(), '.cache', 'monochromatic-dev')
+mkdirSync(scratchParent, { recursive: true })
+const scratch = mkdtempSync(join(scratchParent, 'forbidden-strings-fuzz-smoke-'))
+try {
+  for (const target of targets) {
+    console.log(`--- ${target} ---`)
+    // Dual corpus outside the checkout: libFuzzer writes new discoveries only to
+    // the first dir; this package tracks no seed files, so the second starts empty.
+    // Explicit corpus positionals replace cargo-fuzz's default corpus/<target>, and
+    // cargo-fuzz only auto-creates the default, so both dirs are created here.
+    const corpus = join(scratch, 'corpus', target)
+    const seeds = join(scratch, 'seeds', target)
+    mkdirSync(corpus, { recursive: true })
+    mkdirSync(seeds, { recursive: true })
+    execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', corpus, seeds, '--', '-max_total_time=30', '-rss_limit_mb=2048'], { stdio: 'inherit' })
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
 }
 {{vars.forwarded_arguments_marker}}
 """
@@ -75,17 +84,19 @@ arg "[args]" var=#true help="libFuzzer flags (-flag=v) and/or input paths to rep
 """
 # `--target x86_64-unknown-linux-gnu` rationale: see build. Inputs (crash artifacts or
 # corpus dirs) go BEFORE `--` (cargo-fuzz CORPUS slot, suppressing the default corpus);
-# libFuzzer flags go AFTER `--`. With no input the command fuzzes the dual corpus:
-# gitignored scratch corpus/<target> first (libFuzzer writes new discoveries only to
-# the first dir), seeds/<target> second (this package tracks no seed files, so it
-# starts empty; the cli.fuzz mirror commits its seeds under seed/<target>). Both
+# libFuzzer flags go AFTER `--`. With no input the command fuzzes a temporary dual corpus
+# outside the checkout: scratch corpus/target first (libFuzzer writes new discoveries only to
+# the first dir), scratch seeds/target second (this package tracks no seed files, so it
+# starts empty; the cli.fuzz mirror commits its seeds under seed/target). Both
 # dirs are created up front because cargo-fuzz only auto-creates its default
-# corpus positional.
+# corpus positional, and removed after the run so the checkout stays untouched.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
 const { execFileSync } = await import('node:child_process')
-const { mkdirSync } = await import('node:fs')
+const { mkdirSync, mkdtempSync, rmSync } = await import('node:fs')
+const { homedir } = await import('node:os')
+const { join } = await import('node:path')
 const forwardedWords = parseUsageArgs(usageArgWords())
 const target = process.env.usage_target ?? forwardedWords.at(0) ?? ''
 // mise appends `--help`/`-h` instead of running its usage parser, so a help request arrives here as the
@@ -95,16 +106,27 @@ if (process.env.usage_target === undefined && target.startsWith('-')) {
   execFileSync('mise', ['run', 'run', '--help'], { stdio: 'inherit' })
   process.exit(0)
 }
+if (target === '') {
+  throw new Error('run needs a target name: pass one after --')
+}
 const extras = process.env.usage_target === undefined ? forwardedWords.slice(1) : forwardedWords
 const flags = extras.filter((part) => part.startsWith('-'))
 const replays = extras.filter((part) => !part.startsWith('-'))
-const corpusDirs = [`corpus/${target}`, `seeds/${target}`]
 if (replays.length === 0) {
-  for (const dir of corpusDirs) {
-    mkdirSync(dir, { recursive: true })
+  const scratchParent = join(homedir(), '.cache', 'monochromatic-dev')
+  mkdirSync(scratchParent, { recursive: true })
+  const scratch = mkdtempSync(join(scratchParent, 'forbidden-strings-fuzz-run-'))
+  try {
+    const corpus = join(scratch, 'corpus', target)
+    const seeds = join(scratch, 'seeds', target)
+    mkdirSync(corpus, { recursive: true })
+    mkdirSync(seeds, { recursive: true })
+    execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', corpus, seeds, '--', ...flags], { stdio: 'inherit' })
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
   }
+} else {
+  execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', ...replays, '--', ...flags], { stdio: 'inherit' })
 }
-const inputs = replays.length === 0 ? corpusDirs : replays
-execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', ...inputs, '--', ...flags], { stdio: 'inherit' })
 {{vars.forwarded_arguments_marker}}
 """

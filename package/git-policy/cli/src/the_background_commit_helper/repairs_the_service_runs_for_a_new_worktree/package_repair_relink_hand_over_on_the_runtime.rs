@@ -88,7 +88,8 @@ type DeclinedHandOver = (PathBuf, String, PathBuf, String);
 pub(super) enum WhenTheServiceDoesNotClaim {
     /// This command claims the record and runs the relink's tools itself.
     ThisCommandRelinks,
-    /// The record stays queued for the service, which read the wake and is busy.
+    /// The record stays queued for the service,
+    /// which read the wake and is busy.
     TheServiceRelinksLater,
 }
 

@@ -47,6 +47,7 @@ import type {
   RepositoryTasks,
   TaskDefinition,
   TaskLookup,
+  TaskPlacement,
   TaskPlan,
   TomlTable,
 } from './types.ts';
@@ -789,6 +790,138 @@ function scanPackageSources({
 }
 
 /**
+ Repository-relative inputs a package manifest declares under its `pants.inputs`
+ list, keeping existing files and directories and ignoring malformed entries.
+
+ @param repoRoot - repository root
+
+ @param manifest - parsed package manifest
+
+ @param packagePath - repository-relative package path
+
+ @returns declared repository-relative inputs
+ */
+function declaredInputsOf({
+  repoRoot,
+  manifest,
+  packagePath,
+}: {
+  readonly repoRoot: string;
+  readonly manifest: { readonly pants?: unknown; };
+  readonly packagePath: string;
+},): string[] {
+  /**
+   Decoded `pants` table, when the manifest carries one.
+   */
+  const { pants, } = manifest;
+  if (((typeof pants) !== 'object') || (pants === null)) {
+    return [];
+  }
+  /**
+   Declared input values.
+   */
+  const { inputs, } = pants as TomlTable;
+  if (!Array.isArray(inputs,)) {
+    return [];
+  }
+  /**
+   Inputs kept in declaration order.
+   */
+  const out: string[] = [];
+  for (const item of inputs) {
+    if ((typeof item) !== 'string') {
+      continue;
+    }
+    /**
+     Declared path with a leading `./` removed.
+     */
+    let candidate = item.trim();
+    if (candidate.startsWith('./',)) {
+      candidate = candidate.slice(2,);
+    }
+    if ((candidate === '') || candidate.startsWith('/',)
+      || candidate.startsWith('..',)) {
+      continue;
+    }
+    if (candidate.startsWith(`${packagePath}/`) || (candidate === packagePath)) {
+      continue;
+    }
+    /**
+     Absolute path of the declared input.
+     */
+    const absolute = join(
+      repoRoot,
+      candidate,
+    );
+    if (!existsSync(absolute,)) {
+      continue;
+    }
+    /**
+     Whether the declared path is a directory.
+     */
+    const isDirectory = statSync(absolute,)
+      .isDirectory();
+    out.push(isDirectory ? `${candidate.replace(
+      /\/+$/u,
+      '',
+    )}/**` : candidate,);
+  }
+  return out;
+}
+
+/**
+ Task placements a package manifest declares under its `pants.tasks` table.
+
+ @param manifest - parsed package manifest
+
+ @returns placements keyed by mise task name
+ */
+function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<string, TaskPlacement> {
+  /**
+   Decoded `pants` table, when the manifest carries one.
+   */
+  const { pants, } = manifest;
+  if (((typeof pants) !== 'object') || (pants === null)) {
+    return {};
+  }
+  /**
+   Declared task placement table.
+   */
+  const { tasks, } = pants as TomlTable;
+  if (((typeof tasks) !== 'object') || (tasks === null)) {
+    return {};
+  }
+  /**
+   Placements keyed by task name.
+   */
+  const out: Record<string, TaskPlacement> = {};
+  for (const [taskName, value] of Object.entries(tasks as TomlTable,)) {
+    if (((typeof value) !== 'object') || (value === null)) {
+      continue;
+    }
+    /**
+     One declared placement entry.
+     */
+    const entry = value as TomlTable;
+    /**
+     Whether the task runs in the workspace.
+     */
+    const workspace = entry.workspace === true;
+    /**
+     Whether the task runs with session cache scope.
+     */
+    const session = entry.session === true;
+    if (workspace || session) {
+      out[taskName] = {
+        workspace,
+        session,
+      };
+    }
+  }
+  return out;
+}
+
+/**
  Read each package's workspace dependency closure from package.json links.
 
  @param repoRoot - repository root
@@ -816,7 +949,8 @@ function packageInfosOf({
     devDependencies?: Record<string, string>;
     optionalDependencies?: Record<string, string>;
     files?: unknown;
-    exports?: unknown
+    exports?: unknown;
+    pants?: unknown;
   }>();
   for (const packagePath of packages) {
     /**
@@ -842,7 +976,8 @@ function packageInfosOf({
       devDependencies?: Record<string, string>;
       optionalDependencies?: Record<string, string>;
       files?: unknown;
-      exports?: unknown
+      exports?: unknown;
+      pants?: unknown;
     };
     manifests.set(
       packagePath,
@@ -944,6 +1079,20 @@ function packageInfosOf({
       repoRoot,
       packagePath,
     },);
+    /**
+     Package manifest, when the package has one.
+     */
+    const manifest = manifests.get(packagePath,);
+    /**
+     Repository inputs the package manifest declares.
+     */
+    const declaredInputs = manifest === undefined
+      ? []
+      : declaredInputsOf({
+        repoRoot,
+        manifest,
+        packagePath,
+      },);
     infos.set(
       packagePath,
       {
@@ -964,9 +1113,13 @@ function packageInfosOf({
         buildsDist: manifestNamesDist(manifests.get(packagePath,) ?? {},),
         workspaceDeps: [...seen].toSorted(),
         entries,
-        externalInputs: scanned.externalInputs,
+        externalInputs: [...new Set([
+          ...scanned.externalInputs,
+          ...declaredInputs,
+        ],)].toSorted(),
         scriptCommands: scanned.scriptCommands,
         envNames: scanned.envNames,
+        taskPlacements: manifest === undefined ? {} : taskPlacementsOf(manifest,),
       }
     );
   }

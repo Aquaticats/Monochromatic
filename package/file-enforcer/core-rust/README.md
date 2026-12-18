@@ -400,8 +400,14 @@ KWrite and rustfmt wrote their target in place with a truncate,
 a write and a close;
 `sed -i` and this tool's own publish wrote beside the target and renamed into place;
 Git 2.56.1 at a checkout or a merge unlinked the old file and created the new one with a write and close.
-While a write is open the cycle waits and emits one `waiting` event with code `source-unsettled`
+While a write is open the cycle waits and emits `waiting` events with code `source-unsettled`
 and a `path` field naming the file.
+The open write stays pending through a wakeup,
+a newly armed watch and a watched folder removed,
+created or renamed;
+only a lost-event flag drops it,
+because its close may have been lost,
+and a pending path that no longer exists is dropped as well.
 Only an open write to the config,
 a file the last run read or an entry under a listed directory holds the cycle;
 a dot-file swap or a backup ending in `~` does not.
@@ -487,10 +493,11 @@ a watched directory that is removed,
 created or renamed,
 and a wall-clock jump of more than 5 s against monotonic time,
 which means the machine slept or the clock stepped,
-each clear the whole cache,
-forget every watch registration,
-and run a full round that reads everything again;
+each clear the whole cache and forget every watch registration;
 the next sync re-registers the watches.
+A full round then reads everything again,
+unless an open write is still pending,
+which holds it back like any other cycle.
 
 ### Cost at rest
 

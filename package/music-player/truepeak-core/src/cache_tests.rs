@@ -494,15 +494,20 @@ fn bench_setting(
 }
 
 // Benchmark, skipped in normal runs: store `CACHE_BENCH_ROWS` (default 10,000) invented exact decisions into a
-// fresh database file under `CACHE_BENCH_DIR`, as a first analysis does, and print the wall time.
+// fresh database file under `CACHE_BENCH_DIR` (default: `target/test-scratch/cache-bench` beside the built test
+// binary), as a first analysis does, and print the wall time.
 // `CACHE_BENCH_MODE` picks the write path: `row` stores each decision with its own `put` (one commit per row),
 // `normal` does the same after `PRAGMA synchronous = NORMAL`, `batch` stores `CACHE_BENCH_BATCH` rows (default
 // 256) per `put_batch` call, and `batch-normal` combines both.
 // The directory must be on a real disk: on tmpfs an fsync costs nothing and the benchmark measures nothing.
 #[tokio::test]
-#[ignore = "benchmark; run through the bench:cache mise task with CACHE_BENCH_DIR on a real disk"]
+#[ignore = "benchmark; run through the bench:cache mise task (CACHE_BENCH_DIR defaults to the build directory; set it to choose another real disk)"]
 async fn bench_cold_write() {
-    let directory = std::path::PathBuf::from(bench_setting("CACHE_BENCH_DIR", None));
+    let directory = match std::env::var("CACHE_BENCH_DIR") {
+        Ok(value) => std::path::PathBuf::from(value),
+        Err(_) => crate::test_scratch::scratch_root().join("cache-bench"),
+    };
+    std::fs::create_dir_all(&directory).expect("benchmark directory should be creatable");
     let mode = bench_setting("CACHE_BENCH_MODE", Some("row"));
     let rows: u64 = bench_setting("CACHE_BENCH_ROWS", Some("10000"))
         .parse()

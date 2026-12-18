@@ -1,5 +1,88 @@
 # Local music player: full project handoff
 
+## Match the controls as well as the other line (2026-12-18T15:09:17-05:00)
+
+The owner marked the right guide beside the wide closing parenthesis at 200% and asked "Why still?"
+Codex had compared the ends of the ellipsis and parenthesis with each other.
+The label "0 px gap" described that comparison only.
+It did not test their distance from the controls.
+Both lines ended at x = 1022 on the 1080 px image, 21 px inside the last mode control pixel at x = 1043.
+The previous close-up put its own guide at the last dot.
+
+Use the full control width as the reference for a full heading.
+In the corrected Compose study Codex measured x = 36 through 1043 inclusive on both lines
+of the reported example and on the mode outline.
+No pixel under the heading changed.
+Keep short pairs centered.
+The user is reviewing a design and has not authorized a shipping change.
+
+## Visible punctuation and side-by-side examples (2026-12-18T14:47:26-05:00)
+
+The owner selected "Balance both names + Columns."
+The owner asked "Can you make the inky part of the paren align?"
+and "Also show more edge cases on the page, and at once, not forcing switching again and again."
+Horizontal scrolling is a suggestion.
+Codex measured the right edge at x = 75 for the ellipsis and 70 for the parenthesis in the supplied crop.
+In the full 1080 px sample the two positions are 1038 and 1032 at a minimum RGB component above 129.
+Codex showed the selected layout in the scrollable review at `235000b595c`.
+Its first close-up demonstrated matching the ends of the two lines.
+The control edge has a separate check in "Match the controls as well as the other line".
+The choices apply to design, with no shipping change accepted.
+
+## Deck heading review (2026-12-18T14:38:18-05:00)
+
+The owner reopened design for the playback heading alone.
+"Do design rounds first, showing me html with images."
+The [current player handover](../../../doc/handover/music-player-readme-and-gallery.md) tracks the work.
+Codex [measured both symptoms](../../../doc/troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md).
+The owner said "Eliminate that magic number." about the fixed share reserved for the folder.
+The owner chose "Both folder and title" for a middle cut when text still overflows,
+and "Also adjust letter and word spacing within limits to help the lines reach both edges."
+The owner said "The linked quote code is only an inspiration."
+No candidate has been accepted for production.
+
+Codex built and checked the [offline review](questions/deck-heading.html) at `67e5e274adb`.
+Use Guides to compare the clocks and the names,
+and Full deck to compare control positions.
+Change the sample to see what happens with short names and long titles.
+The owner can choose how to share space and how to wrap Android text independently,
+then copy feedback into the chat for the next round.
+The recommended examples keep comparable space for both long names and retain columns.
+Giving the song priority restores more of the title at the cost of folder context.
+Separate rows avoid reading across a break but take more height even for short names.
+
+The nonfunctional studies live on `prototype/music-player-heading-typography`, separate from production.
+All track names were invented. Use the same names within a comparison.
+
+- In `package/music-player/design/deck-heading-preview` on that branch,
+  open `study.slint` with `slint-viewer --backend winit-femtovg --load-data near.json`
+  in the nested Wayland compositor at 640 by 720 and scale 3.
+  Each deck occupies 1920 by 720 physical pixels.
+  The authored Live example uses 0.16 logical pixels less tracking and adjusts the gap around the slash.
+  Short names retain their natural spacing.
+- The debug Compose host is `DeckHeadingStudyActivity` at `0bea4d5700c`.
+  Build with `task-run //package/music-player/android-app:prototype:heading` on that branch.
+  The preview suffix is `.headingstudy`.
+  Use the private Fold cover, three-button navigation and dark mode.
+  The fixture sets 356 dpi for the content and takes `scene` and `layout` string extras.
+  Scene `pixel` uses 150% text and `large` uses 200%.
+  Compare `now`, `even`, `song` and `stack`.
+  These are authored line breaks and sample strings, not a general text-fitting implementation.
+  Each image is a settled deck crop from a 1080 by 2424 panel, excluding system UI.
+  At 150% the first visible characters in the sample folder started at 99 and 181 px before,
+  and 38 and 40 px with balanced columns.
+  The actual phone had a different name and different offsets.
+  The stacked design used 74 more physical pixels at 150% and 48 more at 200%.
+  The subtitle and controls kept their positions relative to the bottom edge.
+
+Codex checked all 30 lossless image conversions against the original pixels,
+reviewed the rendered controls and exercised both color schemes with `agent-browser`.
+The form loaded offline at 320, 390, 1080, 1360 and 1408 CSS pixels.
+Tests covered all examples, zoom, guides, full decks, selections, notes and both clipboard outcomes.
+Clipboard success and refusal were simulated in the test browser.
+KWin reported the review visible in Helium at 1080 by 1872.
+The emulator was shut down. The phone and both installed players were left as found.
+
 ## Presentation policy correction (2026-09-09)
 
 The user withdrew the general requirement to display HTML in a visible browser window.

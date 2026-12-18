@@ -821,3 +821,111 @@ The permission covers stopping such orphans;
 it does not cover containers a running agent or the owner started,
 or `podman system migrate`,
 `reset` or `prune`.
+
+## A task is no programme (recorded 2026-12-18T14:21:15-05:00)
+
+The coordinating session's task list held programmes such as the Pants migration and running work at Beam as tasks.
+The owner wrote:
+"Update your tasks list.
+Initiatives are not tasks."
+The session replaced each programme with its next checkable pieces,
+and proposed a rule for `AGENTS.md`,
+which the owner chose as "Add TKI (Recommended)".
+Two changes from the proposal as asked:
+the code is `TKP`,
+because `TKI` reads first as an unrelated medical abbreviation,
+which the code-naming rule (NCD) rejects;
+and the wording was shortened to fit the 200-character limit of rule RLM,
+so the programme's plan or decision record "keeps it" where the proposal said
+"keep the programme in its plan or decision record".
+The rule as first written:
+"A task is one piece of work a check shows done.
+A programme of many pieces (a migration,
+a platform goal) is no task:
+list its next checkable pieces as tasks;
+its plan or decision record keeps it."
+
+Minutes later the owner added:
+"Purely reactive/passive things are not tasks."
+The session had kept tasks such as landing each agent's work when it ends and checks that wait for a reboot.
+It moved the reboot checks to `doc/handover/what-to-check-after-the-owners-next-reboot.md`,
+dropped the waits and reactions from the task list,
+and proposed a second rule beside TKP.
+Asked to add it,
+rewrite TKP for both,
+or leave it,
+the owner chose "Rewrite TKP for both" over the recommended separate rule.
+Within the 200-character limit,
+TKP now reads:
+"A task is work one starts and a check shows done.
+A programme is no task:
+list its next checkable pieces;
+its plan keeps it.
+Waiting for or reacting to an event is no task;
+the handover keeps it."
+
+## pstore reaches the journal through systemd-pstore (recorded 2026-12-18T14:46:04-05:00)
+
+The hardware-error watcher could not read pstore,
+where a crashed kernel leaves its last record,
+because `/sys/fs/pstore` is readable only by root.
+Asked whether to enable `systemd-pstore.service`,
+give the watcher a narrow sudo read,
+or leave it,
+the owner chose "Enable systemd-pstore (Recommended)".
+The coordinating session ran `sudo --non-interactive systemctl --no-ask-password enable systemd-pstore.service` at 14:46:04,
+which linked the unit into `sysinit.target.wants`.
+From the next boot,
+the unit copies each pstore record into the system journal,
+which this account reads through the `wheel` group,
+and clears pstore;
+an agent makes `package/hardware-error/watch` read the records there.
+
+## Refused GitHub connections are survived on our side (recorded 2026-12-18T15:09:14-05:00)
+
+From 14:49:34 the commit service's pushes to GitHub failed with
+`Failed to connect to github.com:443 after N ms: Could not connect to server`,
+and from 14:57 to about 15:05 none went through.
+The coordinating session first read this as the OpenSnitch fault of
+`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`
+and asked whether to log and restart the daemon.
+The owner chose "Log,
+then restart (Recommended)".
+The debug log of 15:04:06 to 15:04:13 showed every git connection judged `allow`,
+two of them failing all the same,
+and the restart at 15:04:19 changed nothing,
+so that reading was wrong:
+the firewall daemon was not the cause.
+Ten tries a second apart at 15:05 found `github.com` refusing 4,
+while `api.github.com` and `codeload.github.com` refused none.
+
+The owner then wrote:
+
+> We need to fix even if ivpn is doing this,
+> permanently.
+
+So the fix makes our Git work survive a refused or reset connection whatever sends it:
+the Git wrapper runs a network command again after a short wait when git reports a failure of the connection itself,
+and the commit service retries such a push within seconds.
+Moving to SSH was not taken,
+since it changes how the owner's machine reaches GitHub.
+
+The session had first said the traffic left through the VPN tunnel,
+from an `ip route get` that carried no packet mark.
+The owner answered:
+
+> The VPN is supposed to send only reverse split tunnel out.
+> If it doesn't now,
+> we need to work around it.
+
+Read at 2026-12-18T15:12:50-05:00,
+the VPN runs in inverse split-tunnel mode with one browser in its group;
+every other program's packets get mark `0xca6c`,
+which the policy rule `from all fwmark 0xca6c lookup ivpn-exclude-tbl` sends out the physical link.
+All three git connections to GitHub in the debug capture carried that mark,
+and `ip route get` with the mark answers the physical link.
+So the split tunnel works as the owner intends,
+no workaround of it is needed,
+and the refusals come on the direct path:
+from GitHub's `github.com` front end or the network between,
+which of the two is not known.

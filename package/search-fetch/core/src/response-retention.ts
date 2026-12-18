@@ -95,7 +95,16 @@ type PrunePassInput = {
    Logger already tagged for the pruning pass.
    */
   readonly logger: Logger;
+  /**
+   Directory tree remover for this pass.
+   */
+  readonly removeDir: RemoveDirectory;
 };
+
+/**
+ Directory tree remover used by the pruning pass, overridable in tests.
+ */
+type RemoveDirectory = (dirPath: string) => Promise<void>;
 
 //endregion Types
 
@@ -135,6 +144,8 @@ const l = tagged({
 
  @param maxCount - count policy override, primarily for tests
 
+ @param removeDir - directory tree remover, overridable in tests
+
  @example
  ```ts
  await pruneResponseTempDirs({ parentDir, keepDir: tempDir });
@@ -146,6 +157,7 @@ export async function pruneResponseTempDirs(
     keepDir,
     maxAgeMs = RESPONSE_MAX_AGE_MILLISECONDS,
     maxCount = RESPONSE_MAX_DIR_COUNT,
+    removeDir = removeResponseDir,
   }: {
     /**
      Scratch parent holding the owned response directories.
@@ -163,6 +175,10 @@ export async function pruneResponseTempDirs(
      Count policy override, primarily for tests.
      */
     readonly maxCount?: number;
+    /**
+     Directory tree remover, overridable in tests.
+     */
+    readonly removeDir?: RemoveDirectory;
   },
 ): Promise<void> {
   /**
@@ -181,6 +197,7 @@ export async function pruneResponseTempDirs(
       maxAgeMs,
       maxCount,
       logger: innerL,
+      removeDir,
     },);
   }
   catch (error: unknown) {
@@ -205,9 +222,11 @@ export async function pruneResponseTempDirs(
 
  @param logger - logger already tagged for the pruning pass
 
+ @param removeDir - directory tree remover for this pass
+
  @example
  ```ts
- await pruneOwnedResponseDirs({ parentDir, keepDir, maxAgeMs, maxCount, logger: innerL });
+ await pruneOwnedResponseDirs({ parentDir, keepDir, maxAgeMs, maxCount, logger: innerL, removeDir: removeResponseDir });
  ```
  */
 async function pruneOwnedResponseDirs(
@@ -217,6 +236,7 @@ async function pruneOwnedResponseDirs(
     maxAgeMs,
     maxCount,
     logger,
+    removeDir,
   }: PrunePassInput,
 ): Promise<void> {
   /**
@@ -292,6 +312,7 @@ async function pruneOwnedResponseDirs(
     return deleteResponseDir({
       dirPath: entry.dirPath,
       logger,
+      removeDir,
     },);
   },),);
 }
@@ -362,6 +383,26 @@ async function collectManagedDir(
 }
 
 /**
+ Default directory tree remover, forcing removal of an owned response directory.
+
+ @param dirPath - owned directory path to remove
+
+ @example
+ ```ts
+ await removeResponseDir('/tmp/scratch/pi-search-fetch-response-old');
+ ```
+ */
+async function removeResponseDir(dirPath: string,): Promise<void> {
+  await rm(
+    dirPath,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+}
+
+/**
  Delete one owned response directory, logging failures without propagating them.
 
  Concurrent writers and concurrent pruning passes may remove the same entry, so
@@ -371,33 +412,34 @@ async function collectManagedDir(
 
  @param logger - logger already tagged for the pruning pass
 
+ @param removeDir - directory tree remover for this pass
+
  @example
  ```ts
- await deleteResponseDir({ dirPath, logger: innerL });
+ await deleteResponseDir({ dirPath, logger: innerL, removeDir: removeResponseDir });
  ```
  */
 async function deleteResponseDir(
   {
     dirPath,
     logger,
+    removeDir,
   }: {
     readonly dirPath: string;
     /**
      Logger already tagged for the pruning pass.
      */
     readonly logger: Logger;
+    /**
+     Directory tree remover for this pass.
+     */
+    readonly removeDir: RemoveDirectory;
   },
 ): Promise<void> {
   // Deliberate catch-and-log: deletion is best-effort, and one undeletable
   // directory must not stop the rest of the pass or fail the caller's call.
   try {
-    await rm(
-      dirPath,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
+    await removeDir(dirPath,);
   }
   catch (error: unknown) {
     logger.warn(`failed to delete response temp dir ${dirPath}: ${caughtValueText(error,)}`,);

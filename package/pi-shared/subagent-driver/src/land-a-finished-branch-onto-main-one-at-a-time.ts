@@ -40,7 +40,10 @@ import {
   LANDING_USAGE,
   parseLandingCommandOptions,
 } from './parse-landing-command-options.ts';
-import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
+import {
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  DEFAULT_STATE_FOLDER_IN_HOME,
+} from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
@@ -48,19 +51,6 @@ import { usageWasAsked, } from './usage-of-a-command.ts';
  The command's own name, which the recursion guard reads and the help names.
  */
 const COMMAND = 'land-a-finished-branch-onto-main-one-at-a-time';
-
-/**
- The parts below the home directory of the session state folder the scratch scripts read, which holds `handled.txt`,
- `ended-and-not-merged-yet.txt` and each check's log.
-
- The folder is named when the caller names none so the coordinating session can switch to this command without changing its
- settings or where its state lives; a caller with state elsewhere names it with `--state-folder`.
- */
-const DEFAULT_STATE_FOLDER_PARTS: readonly string[] = [
-  'temp',
-  'agent',
-  'small-code-repairs-2026-12-15',
-];
 
 /**
  Writes one line to standard output.
@@ -147,7 +137,7 @@ try {
    */
   const stateFolder = options.stateFolder ?? join(
     home,
-    ...DEFAULT_STATE_FOLDER_PARTS,
+    ...DEFAULT_STATE_FOLDER_IN_HOME,
   );
   /**
    The lock directory every landing and commit on main takes.
@@ -208,7 +198,10 @@ try {
      What the landing was asked to do.
      */
     const settings = parseLandingSettings({ text: settingsText, },);
-    process.exitCode = await withLandingLock({
+    /**
+     What the landing ended with.
+     */
+    const outcome = await withLandingLock({
       lockFolder,
       waitSeconds: options.lockWaitSeconds,
       run: async function landUnderLock() {
@@ -218,6 +211,7 @@ try {
         },);
       },
     },);
+    process.exitCode = outcome.status;
   }
 }
 catch (error) {

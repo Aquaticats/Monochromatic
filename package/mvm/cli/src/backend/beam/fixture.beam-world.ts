@@ -78,6 +78,10 @@ export type BeamWorld = {
     readonly stdout: string;
     readonly stderr: string;
   };
+  /**
+   Guest command body the stand-in refuses with exit 1.
+   */
+  readonly execFailsOn?: string;
   readonly execDelayMs?: number;
 };
 

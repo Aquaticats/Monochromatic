@@ -262,4 +262,5 @@ run = "node src/send-back-an-ended-agent.ts"
 
 [tasks."land-a-finished-branch-onto-main-one-at-a-time"]
 description = "Land one finished branch on main in the main checkout from a settings file on standard input, or a line of settings files with --line, or commit named paths on main with --commit-on-main, all under one lock: report NOT merged: conflicts and leave main untouched on a conflict, run each named check plus //:check:files after the merge, settle issues only when every check is green, remove the branch's worktree with the unforced git worktree remove, and print LANDED or RED"
+raw = true
 run = "node src/land-a-finished-branch-onto-main-one-at-a-time.ts"

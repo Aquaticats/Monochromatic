@@ -5,7 +5,6 @@
  */
 
 import {
-  chmod,
   mkdir,
   mkdtempDisposable,
   type DisposableTempDir,
@@ -395,26 +394,6 @@ function scopedCwd({ dir, }: { readonly dir: string; }): Disposable {
   return {
     [Symbol.dispose]() {
       process.chdir(originalCwd,);
-    },
-  };
-}
-
-/**
- Make a fixture directory writable again when the scope exits.
-
- @param dirPath - fixture directory a test left non-writable
-
- @returns async disposable restoring the writable mode
-
- @example
- ```ts
- await using restored = restoringWritable({ dirPath: parentDir });
- ```
- */
-function restoringWritable({ dirPath, }: { readonly dirPath: string; }): AsyncDisposable {
-  return {
-    async [Symbol.asyncDispose]() {
-      await chmod(dirPath, 0o755,);
     },
   };
 }
@@ -887,11 +866,12 @@ await describe({
               console,
               'warn',
             ).callsFake(recorder.note,);
-            await chmod(parentDir, 0o555,);
-            await using restoredWritable = restoringWritable({ dirPath: parentDir, });
             await pruneResponseTempDirs({
               parentDir,
               keepDir,
+              removeDir: async function failDeletion(): Promise<void> {
+                throw new Error('injected deletion failure',);
+              },
             },);
             await Promise.race([
               recorder.firstLine,

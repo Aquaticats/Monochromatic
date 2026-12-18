@@ -90,10 +90,6 @@ export type Paths = {
    */
   readonly edacRoot: string;
   /**
-   The pstore root, which holds a crashed kernel's last words when firmware kept them.
-   */
-  readonly pstoreRoot: string;
-  /**
    The ACPI tables root, where BERT and ERST would be.
    */
   readonly acpiTablesRoot: string;
@@ -172,6 +168,10 @@ export type JournalRecord = {
    */
   readonly comm?: string;
   /**
+   The identifier journald recorded in `SYSLOG_IDENTIFIER`, when it recorded one.
+   */
+  readonly syslogIdentifier?: string;
+  /**
    Process id, when journald knows one.
    */
   readonly pid?: string;
@@ -179,6 +179,10 @@ export type JournalRecord = {
    Container name or id, when the entry came out of one.
    */
   readonly container?: string;
+  /**
+   The contents of the pstore file a systemd-pstore entry carried in its `FILE` field, when it had any.
+   */
+  readonly file?: string;
 };
 
 /**
