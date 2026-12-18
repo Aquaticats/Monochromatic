@@ -370,10 +370,15 @@ fn repair_and_hand_over_with(
     reach: &Reach<'_>,
     repair: impl TheRepairAfterHandOver,
 ) -> Result<(), String> {
-    // A trash with no removal target, such as a ZFS clone's kept trash when it inherited none, is left for the
-    //  worktree's removal, so no record is written and no service is woken for it.
+    // A kept trash with no removal target, such as a ZFS clone's kept trash when it inherited none, is left for the
+    //  worktree's removal, so no record is written and no service is woken for it. An ordinary trash with no entries
+    //  still has its trash directory and manifest for the service to remove, so it is recorded and woken for as before.
     let pending: &PendingTrash = match trash {
-        Some(pending) if !pending.manifest.removal_targets().is_empty() => pending,
+        Some(pending)
+            if !pending.manifest.kept || !pending.manifest.removal_targets().is_empty() =>
+        {
+            pending
+        }
         _ => {
             repair.repair();
             return Ok(());
