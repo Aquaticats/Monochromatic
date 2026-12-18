@@ -180,12 +180,14 @@ fn who_of(key: &str) -> (Who, Inheritance) {
         return (Who::Unknown(String::from(key)), inheritance);
     }
     let who: Who = match (who_type, rest.as_str()) {
-        (Some('u' | 'U'), id) => id
-            .parse::<u32>()
-            .map_or_else(|_error| return Who::Unknown(String::from(key)), Who::User),
-        (Some('g' | 'G'), id) => id
-            .parse::<u32>()
-            .map_or_else(|_error| return Who::Unknown(String::from(key)), Who::Group),
+        (Some('u' | 'U'), id) => match id.parse::<u32>() {
+            Ok(id) => Who::User(id),
+            Err(_error) => Who::Unknown(String::from(key)),
+        },
+        (Some('g' | 'G'), id) => match id.parse::<u32>() {
+            Ok(id) => Who::Group(id),
+            Err(_error) => Who::Unknown(String::from(key)),
+        },
         (Some('e' | 'E'), "") => Who::Everyone,
         (Some('c' | 'C'), "") => Who::Create,
         (Some('s' | 'S'), name) => Who::NamedSet(String::from(name)),
@@ -398,7 +400,14 @@ pub(super) fn held_sets<'a>(facts: &'a DelegationFacts) -> Vec<HeldSet<'a>> {
         }
     }
     while let Some(set) = pending.pop() {
-        if held.iter().any(|already| return already.name == set.name) {
+        let mut already_held: bool = false;
+        for already in &held {
+            if already.name == set.name {
+                already_held = true;
+                break;
+            }
+        }
+        if already_held {
             continue;
         }
         for entry in &facts.grants {

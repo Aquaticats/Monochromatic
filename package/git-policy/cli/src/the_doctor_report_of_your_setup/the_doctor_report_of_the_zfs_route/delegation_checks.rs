@@ -123,23 +123,20 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// const outcome = checkDelegation(facts); // pass | finding('permission'|'grant'|'scope'|'everyone') | unknown
 /// ```
 pub fn check_delegation(facts: &DelegationFacts) -> CheckOutcome {
-    let mut forbidden: Vec<String> = facts
-        .grants
-        .iter()
-        .filter(|grant| {
-            return FORBIDDEN_PERMISSIONS.contains(&grant.permission.as_str())
-                && (grants_the_account(grant, facts) || matches!(grant.who, Who::Everyone));
-        })
-        .map(|grant| {
-            return format!(
+    let mut forbidden: Vec<String> = Vec::new();
+    for grant in &facts.grants {
+        if FORBIDDEN_PERMISSIONS.contains(&grant.permission.as_str())
+            && (grants_the_account(grant, facts) || matches!(grant.who, Who::Everyone))
+        {
+            forbidden.push(format!(
                 "`{}` on `{}` to {} ({})",
                 grant.permission,
                 grant.carried_by,
                 grant.who.describe(),
                 unallow_command(grant, facts)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
     forbidden.extend(creation_time_forbidden(facts));
     forbidden.extend(held_set_forbidden(facts));
     forbidden = each_line_once(&forbidden);
@@ -153,16 +150,15 @@ pub fn check_delegation(facts: &DelegationFacts) -> CheckOutcome {
             ),
         );
     }
-    let everyone: Vec<String> = facts
-        .grants
-        .iter()
-        .filter(|grant| {
-            return matches!(grant.who, Who::Everyone)
-                && is_route_permission(&grant.permission)
-                && !names_a_set(&grant.permission);
-        })
-        .map(|grant| return format!("`{}` on `{}`", grant.permission, grant.carried_by))
-        .collect();
+    let mut everyone: Vec<String> = Vec::new();
+    for grant in &facts.grants {
+        if matches!(grant.who, Who::Everyone)
+            && is_route_permission(&grant.permission)
+            && !names_a_set(&grant.permission)
+        {
+            everyone.push(format!("`{}` on `{}`", grant.permission, grant.carried_by));
+        }
+    }
     if !everyone.is_empty() {
         return finding(
             "everyone",
@@ -181,18 +177,17 @@ pub fn check_delegation(facts: &DelegationFacts) -> CheckOutcome {
             named_sets.join("; ")
         ));
     }
-    let missing: Vec<String> = REQUIRED_GRANTS
-        .iter()
-        .filter(|required| return matches!(satisfaction(required, facts), Satisfaction::Missing))
-        .map(|required| {
-            return format!(
+    let mut missing: Vec<String> = Vec::new();
+    for required in REQUIRED_GRANTS {
+        if matches!(satisfaction(required, facts), Satisfaction::Missing) {
+            missing.push(format!(
                 "`{}` on `{}` ({})",
                 required.permission,
                 place_dataset(required.place, facts),
                 allow_command(required, facts)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
     if !missing.is_empty() {
         return finding(
             "grant",
@@ -228,11 +223,13 @@ pub fn check_delegation(facts: &DelegationFacts) -> CheckOutcome {
 /// const missing = missingPermissions(facts); // RequiredGrant[]
 /// ```
 pub fn missing_grants(facts: &DelegationFacts) -> Vec<RequiredGrant> {
-    return REQUIRED_GRANTS
-        .iter()
-        .copied()
-        .filter(|required| return matches!(satisfaction(required, facts), Satisfaction::Missing))
-        .collect();
+    let mut missing: Vec<RequiredGrant> = Vec::new();
+    for required in REQUIRED_GRANTS {
+        if matches!(satisfaction(required, facts), Satisfaction::Missing) {
+            missing.push(*required);
+        }
+    }
+    return missing;
 }
 
 //endregion

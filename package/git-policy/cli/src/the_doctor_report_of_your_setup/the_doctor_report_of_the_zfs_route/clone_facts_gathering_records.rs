@@ -51,7 +51,11 @@ pub(crate) fn registration_facts(
     record: Option<&BindingRecord>,
 ) -> RegistrationFacts {
     let slot_git: PathBuf = request.slot_path.join(".git");
-    let Some(registration) = record.and_then(|held| return held.registration_path()) else {
+    let registration: Option<PathBuf> = match record {
+        Some(held) => held.registration_path(),
+        None => None,
+    };
+    let Some(registration) = registration else {
         return RegistrationFacts {
             slot: String::from(request.slot.as_str()),
             recorded: None,
@@ -99,16 +103,20 @@ pub(crate) fn origin_facts(
     clone: &str,
     record: Option<&BindingRecord>,
 ) -> CloneOriginFacts {
-    let recorded: Option<RecordedOrigin> = record.and_then(|held| {
-        let dataset: String = held.origin_dataset.clone()?;
-        return Some(RecordedOrigin {
-            dataset,
-            snapshot: held.origin_snapshot.clone(),
-        });
-    });
-    let live = recorded
-        .as_ref()
-        .map(|origin| return reads.origin_mark(origin.snapshot.as_str()));
+    let recorded: Option<RecordedOrigin> = match record {
+        Some(held) => match held.origin_dataset.clone() {
+            Some(dataset) => Some(RecordedOrigin {
+                dataset,
+                snapshot: held.origin_snapshot.clone(),
+            }),
+            None => None,
+        },
+        None => None,
+    };
+    let live = match recorded.as_ref() {
+        Some(origin) => Some(reads.origin_mark(origin.snapshot.as_str())),
+        None => None,
+    };
     return CloneOriginFacts {
         clone: String::from(clone),
         recorded,

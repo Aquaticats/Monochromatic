@@ -293,10 +293,14 @@ pub(super) fn recorded_slot_explanation(
     if relative.as_os_str() != walk.component.as_str() {
         return None;
     }
-    let stored = store
-        .slots
-        .iter()
-        .find(|entry| return entry.name == slot.slot)?;
+    let mut stored = None;
+    for entry in &store.slots {
+        if entry.name == slot.slot {
+            stored = Some(entry);
+            break;
+        }
+    }
+    let stored = stored?;
     if !matches!(&stored.facts, RecordFacts::Read { recorded } if recorded == &slot.slot) {
         return None;
     }
@@ -317,20 +321,39 @@ pub(super) fn recorded_slot_explanation(
         ));
     }
     let target = mounts.checkout_path.join(relative);
-    let mut rows = mounts
-        .rows
-        .iter()
-        .filter(|row| return row.mount_point == target);
-    let row = rows.next()?;
-    if rows.next().is_some() || row.filesystem_type != "zfs" || row.root != Path::new("/") {
+    let mut row = None;
+    let mut matching_rows: usize = 0;
+    for candidate in &mounts.rows {
+        if candidate.mount_point == target {
+            matching_rows += 1;
+            if row.is_none() {
+                row = Some(candidate);
+            }
+        }
+    }
+    if matching_rows != 1 {
         return None;
     }
-    let container = datasets
-        .iter()
-        .find(|data| return matches!(data.role, DatasetRole::Container))?;
-    let dataset = datasets.iter().find(|data| {
-        return matches!(data.role, DatasetRole::Clone) && data.name == row.source;
-    })?;
+    let row = row?;
+    if row.filesystem_type != "zfs" || row.root != Path::new("/") {
+        return None;
+    }
+    let mut container = None;
+    for data in datasets {
+        if matches!(data.role, DatasetRole::Container) {
+            container = Some(data);
+            break;
+        }
+    }
+    let container = container?;
+    let mut dataset = None;
+    for data in datasets {
+        if matches!(data.role, DatasetRole::Clone) && data.name == row.source {
+            dataset = Some(data);
+            break;
+        }
+    }
+    let dataset = dataset?;
     let Reading::Read(object) = &dataset.reading else {
         return None;
     };

@@ -85,7 +85,10 @@ pub(crate) fn retention_of(
         dataset,
         snapshots: own,
         inherited,
-        origin_snapshot: record.map(|held| return held.origin_snapshot.clone()),
+        origin_snapshot: match record {
+            Some(held) => Some(held.origin_snapshot.clone()),
+            None => None,
+        },
     };
 }
 
