@@ -765,16 +765,20 @@ function taskRunsPackageScript(task: TaskDefinition,): boolean {
 
  @param configRoot - value of `{{config_root}}`
 
+ @param declaredBinaries - host programs the package manifest declares
+
  @returns environment names, session flag, workspace reason and host binaries
  */
 function hostSignalsOf({
   task,
   repo,
   configRoot,
+  declaredBinaries = [],
 }: {
   readonly task: TaskDefinition;
   readonly repo: RepositoryTasks;
   readonly configRoot: string;
+  readonly declaredBinaries?: readonly string[];
 },): {
   readonly extraEnvNames: string[];
   readonly session: boolean;
@@ -803,6 +807,13 @@ function hostSignalsOf({
    Host programs this task can start.
    */
   const hostBinaries = new Set<string>();
+  /**
+   Host programs the package manifest declares for this task.
+   */
+  const declared = new Set(declaredBinaries,);
+  for (const binary of declared) {
+    hostBinaries.add(binary,);
+  }
   for (const command of spawnCommandsOf(body,)) {
     hostBinaries.add(command,);
   }
@@ -920,7 +931,7 @@ function hostSignalsOf({
    Whether the task starts host programs outside the repository toolchain.
    */
   const isHostTool = [...hostBinaries].some(function isHostProgram(command: string,) {
-    return !REPO_TOOLCHAIN_COMMANDS.has(command,);
+    return declared.has(command,) || (!REPO_TOOLCHAIN_COMMANDS.has(command,));
   },);
   if (isWayland) {
     for (const name of HOST_SESSION_ENV_NAMES) {
@@ -970,7 +981,8 @@ function hostSignalsOf({
     ...(workspaceReason === undefined ? {} : { workspaceReason, }),
     extraBinaries: [...hostBinaries]
       .filter(function hostProgram(command: string,) {
-        return (command !== '') && (!REPO_TOOLCHAIN_COMMANDS.has(command,));
+        return (command !== '')
+          && (declared.has(command,) || (!REPO_TOOLCHAIN_COMMANDS.has(command,)));
       },)
       .toSorted(),
   };
@@ -1202,6 +1214,7 @@ export function planTask({
     task,
     repo,
     configRoot,
+    declaredBinaries: declaredPlacement?.binaries ?? [],
   },);
   /**
    Workspace reason from host signals, then from a declared workspace placement.

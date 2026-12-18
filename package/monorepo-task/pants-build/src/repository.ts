@@ -915,11 +915,31 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
      Whether the task carries the manual tag.
      */
     const manual = entry.manual === true;
-    if (workspace || session || manual) {
+    /**
+     Host program names the task declares, keeping plain executable names in order.
+     */
+    const binaries: string[] = [];
+    if (Array.isArray(entry.binaries,)) {
+      for (const item of entry.binaries) {
+        if ((typeof item) !== 'string') {
+          continue;
+        }
+        /**
+         Trimmed declared program name.
+         */
+        const candidate = item.trim();
+        if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(candidate,)
+          && (!binaries.includes(candidate,))) {
+          binaries.push(candidate,);
+        }
+      }
+    }
+    if (workspace || session || manual || (binaries.length > 0)) {
       out[taskName] = {
         workspace,
         session,
         manual,
+        binaries,
       };
     }
   }

@@ -772,6 +772,44 @@ run = "node verify.ts"
           },
         },),
         it({
+          name: 'declares host programs a task runs as system binaries and runnable dependencies',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/programs/package.json', JSON.stringify({
+              name: '@demo/programs',
+              pants: {
+                tasks: {
+                  check: { binaries: ['ip', 'ip6tables', 'bash', 'bad/name', '', 42,], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/programs/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+
+[tasks.plain]
+run = "node plain.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/programs\0check',);
+            expect(plan?.extraBinaries,).toEqual(['bash', 'ip', 'ip6tables',],);
+            expect(plan?.session,).toBe(true,);
+            expect(plan?.workspaceReason,).toBe('runs host programs or toolchains from the workspace',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            for (const binary of ['bash', 'ip', 'ip6tables',]) {
+              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=["--version"])`,);
+            }
+            const text = generation.files.get('package/demo/programs/BUILD',) ?? '';
+            const checkBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="check"',),) ?? '';
+            const plainBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="plain"',),) ?? '';
+            expect(checkBlock,).toContain('runnable_dependencies=["//:bash", "//:ip", "//:ip6tables"]',);
+            expect(checkBlock,).toContain('environment="workspace"',);
+            expect(checkBlock,).toContain('cache_scope="session"',);
+            expect(plainBlock,).not.toContain('runnable_dependencies=',);
+            expect(plainBlock,).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
           name: 'honours a package task placement declaration for workspace and session runs',
           fn: async () => {
             const fixture = await makeFixture();
