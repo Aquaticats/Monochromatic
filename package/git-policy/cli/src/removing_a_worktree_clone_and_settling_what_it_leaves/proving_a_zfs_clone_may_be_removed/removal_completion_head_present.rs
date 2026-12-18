@@ -61,7 +61,7 @@ use super::removal_snapshot_settlement::{
 /// Import the pass that settles the plan's names and sends its remaining snapshots,
 ///  and the plan write it makes,
 ///  which sit beside this file so this one keeps to the order a removal takes.
-use super::the_plan_writes_of_the_head::the_stop_with_the_plan_write;
+use super::the_plan_writes_of_the_head::the_plan_write_the_head_could_not_record;
 use super::the_snapshot_requests_of_the_head_present_path::{
     publish_the_plan,
     send_the_remaining,
@@ -96,6 +96,31 @@ pub(super) fn the_head_present_path(
         the_path_while_the_clone_stands(input, folder, entered, lost),
         input.entry.slot,
     );
+}
+
+/// What:
+///  The stop of the head-present path,
+///  with the plan write the head could not record beside it.
+/// Why:
+///  A head the pool left standing keeps the write's file and words,
+///  and losing them would leave the path's stop saying less than the head does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = head.writeFailed ? { kind: 'the-stop-and-the-plan-write-that-failed', stop, planWrite } : stop;
+/// ```
+pub(super) fn the_stop_with_the_plan_write(
+    stop: RemovalStop,
+    head: &HeadDestroyed,
+    slot: &str,
+) -> RemovalStop {
+    let Some(failed) = head.the_write_that_failed.as_ref() else {
+        return stop;
+    };
+    return RemovalStop::TheStopAndThePlanWriteThatFailed {
+        stop: Box::new(stop),
+        plan_write: Box::new(the_plan_write_the_head_could_not_record(slot, failed)),
+    };
 }
 
 /// What:
