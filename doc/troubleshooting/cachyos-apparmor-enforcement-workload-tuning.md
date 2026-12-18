@@ -6329,3 +6329,25 @@ To undo the new lines,
 put back `/etc/apparmor.d/local/git.before-the-chromapm-launchers-2026-12-17`
 and `/etc/apparmor.d/local/gh.before-the-chromapm-launchers-2026-12-17`
 and reload both profiles.
+
+## The holder scan reads confined processes too, loaded 2026-12-17T19:30:56-05:00
+
+The removal's holder scan runs under the `zed` profile,
+whose local file allowed it to read only unconfined processes:
+`ptrace (read) peer=unconfined,`.
+Each scan then met one refusal per confined process,
+which filled the audit log
+(issue 7006),
+and a confined program holding a worktree,
+such as a browser's sandbox,
+could not be named.
+The line became `ptrace (read),`
+(the owner:
+"Always widen apparmor").
+Before the change the audit log held 2576 `ptrace` refusals of `zed` among 12349 lines;
+a removal whose scan ran right after the reload added none,
+while the log grew by about 1100 other lines.
+That a confined holder is now named is not shown yet.
+To undo,
+put back `/etc/apparmor.d/local/zed.before-the-wider-ptrace-read-2026-12-17`
+as `/etc/apparmor.d/local/zed` and reload the profile.
