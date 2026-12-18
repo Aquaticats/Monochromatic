@@ -75,12 +75,14 @@ impl TheRemovalCancelling for TheSelfCancellingAnswer {
         &self,
         request: &TheStoppedRemoval<'_>,
     ) -> Result<TheCancelledRemoval, TheCancellationFailed> {
-        let recorded =
-            read_the_recorded_binding(request.common_dir, request.slot).map_err(|stop| {
-                return TheCancellationFailed {
+        let recorded = match read_the_recorded_binding(request.common_dir, request.slot) {
+            Ok(recorded) => recorded,
+            Err(stop) => {
+                return Err(TheCancellationFailed {
                     sentence: stop.message(),
-                };
-            })?;
+                });
+            }
+        };
         let home: PathBuf = match passwd_home_of(unsafe { libc::geteuid() }) {
             Ok(home) => home,
             Err(refusal) => {
@@ -92,21 +94,23 @@ impl TheRemovalCancelling for TheSelfCancellingAnswer {
                 });
             }
         };
-        let mount_request = LiveTheMountRequest::open(
+        let mount_request = match LiveTheMountRequest::open(
             request.common_dir,
             recorded.clone_dataset.as_str(),
             recorded.clone_guid,
-        )
-        .map_err(|refusal| {
-            return TheCancellationFailed {
-                sentence: refusal.message(),
-            };
-        })?;
+        ) {
+            Ok(mount_request) => mount_request,
+            Err(refusal) => {
+                return Err(TheCancellationFailed {
+                    sentence: refusal.message(),
+                });
+            }
+        };
         let staged: LiveTheStagedFolder<'_> = LiveTheStagedFolder {
             home: home.as_path(),
             common_dir: request.common_dir,
         };
-        let done = the_removal_cancels_itself(&TheSelfCancellation {
+        let done = match the_removal_cancels_itself(&TheSelfCancellation {
             common_dir: request.common_dir,
             recorded: &recorded,
             slot_path: recorded.slot_path.as_path(),
@@ -116,12 +120,14 @@ impl TheRemovalCancelling for TheSelfCancellingAnswer {
             holders: request.holders,
             mount_request: &mount_request,
             staged: &staged,
-        })
-        .map_err(|refusal: CancelRefusal| {
-            return TheCancellationFailed {
-                sentence: refusal.message(),
-            };
-        })?;
+        }) {
+            Ok(done) => done,
+            Err(refusal) => {
+                return Err(TheCancellationFailed {
+                    sentence: refusal.message(),
+                });
+            }
+        };
         return Ok(TheCancelledRemoval {
             lines: done.lines(),
             code: done.exit_code(),

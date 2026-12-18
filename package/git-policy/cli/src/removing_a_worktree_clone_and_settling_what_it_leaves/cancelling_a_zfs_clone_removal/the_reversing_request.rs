@@ -107,13 +107,14 @@ impl MountAnswer {
             operation: receipt.operation,
             nonce: receipt.nonce.clone(),
             outcome: receipt.outcome,
-            mount: receipt.mount.as_ref().map(|mount| {
-                return MountIdentity {
+            mount: match receipt.mount.as_ref() {
+                Some(mount) => Some(MountIdentity {
                     mount_id: mount.mount_id,
                     source: mount.source.clone(),
                     canonical_path: mount.canonical_path.clone(),
-                };
-            }),
+                }),
+                None => None,
+            },
             failed_step: receipt.failed_step.clone(),
             errno: receipt.errno.clone(),
         };
@@ -229,9 +230,17 @@ impl LiveTheMountRequest {
         clone: &str,
         clone_guid: DatasetGuid,
     ) -> Result<LiveTheMountRequest, CancelRefusal> {
-        let boot: String = std::fs::read_to_string(BOOT_ID_PATH).map(|text| return text.trim().to_string()).map_err(|error| {
-            return CancelRefusal::NoAnswerAtTheDeadline { said: format!("the answer would be matched by this boot's identifier, and {BOOT_ID_PATH} could not be read ({error}).") };
-        })?;
+        let boot_text: String = match std::fs::read_to_string(BOOT_ID_PATH) {
+            Ok(text) => text,
+            Err(error) => {
+                return Err(CancelRefusal::NoAnswerAtTheDeadline {
+                    said: format!(
+                        "the answer would be matched by this boot's identifier, and {BOOT_ID_PATH} could not be read ({error})."
+                    ),
+                });
+            }
+        };
+        let boot: String = boot_text.trim().to_string();
         return Ok(LiveTheMountRequest {
             common_dir: common_dir.to_owned(),
             clone: String::from(clone),
@@ -257,19 +266,22 @@ impl TheMountRequest for LiveTheMountRequest {
         &self,
         intent: &MountIntent,
     ) -> Result<MountAnswer, CancelRefusal> {
-        let writer: CloneIntentWriter = CloneIntentWriter::open(&LiveGate, self.clone.as_str())
-            .map_err(|refusal| {
-                return CancelRefusal::TheMountRequestCouldNotBeWritten {
-                    said: refusal.message(),
-                };
-            })?;
+        let writer: CloneIntentWriter =
+            match CloneIntentWriter::open(&LiveGate, self.clone.as_str()) {
+                Ok(writer) => writer,
+                Err(refusal) => {
+                    return Err(CancelRefusal::TheMountRequestCouldNotBeWritten {
+                        said: refusal.message(),
+                    });
+                }
+            };
         let pending =
             RecordedWait::for_intent(&self.common_dir, &self.clone, self.clone_guid, intent);
-        writer.request(intent).map_err(|refusal| {
-            return CancelRefusal::TheMountRequestCouldNotBeWritten {
+        if let Err(refusal) = writer.request(intent) {
+            return Err(CancelRefusal::TheMountRequestCouldNotBeWritten {
                 said: refusal.message(),
-            };
-        })?;
+            });
+        }
         let folder: ReceiptsFolder = ReceiptsFolder::live();
         let request: MountRequest = MountRequest {
             dataset: self.clone_guid,
@@ -315,14 +327,17 @@ impl TheMountRequest for LiveTheMountRequest {
 /// const intent = theReversingIntent(); // { operation: 'mount', nonce }
 /// ```
 pub fn the_reversing_intent() -> Result<MountIntent, CancelRefusal> {
-    let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
-        return CancelRefusal::TheMountRequestCouldNotBeWritten {
-            said: format!(
-                "this process cannot make the nonce its request carries ({})",
-                refusal.message()
-            ),
-        };
-    })?;
+    let nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => {
+            return Err(CancelRefusal::TheMountRequestCouldNotBeWritten {
+                said: format!(
+                    "this process cannot make the nonce its request carries ({})",
+                    refusal.message()
+                ),
+            });
+        }
+    };
     return Ok(MountIntent {
         operation: MountOperation::Mount,
         nonce,
@@ -379,14 +394,14 @@ pub fn verify_the_mount_answer(
     if answer.outcome != ReceiptOutcome::Done {
         return Err(CancelRefusal::TheHandlerRefused {
             outcome: String::from(answer.outcome.word()),
-            step: answer
-                .failed_step
-                .clone()
-                .unwrap_or_else(|| return String::from("answer")),
-            errno: answer
-                .errno
-                .clone()
-                .unwrap_or_else(|| return String::from("none")),
+            step: match answer.failed_step.clone() {
+                Some(step) => step,
+                None => String::from("answer"),
+            },
+            errno: match answer.errno.clone() {
+                Some(errno) => errno,
+                None => String::from("none"),
+            },
         });
     }
     let Some(mount) = &answer.mount else {

@@ -112,10 +112,13 @@ pub(super) fn read_the_records(
             });
         }
     };
-    read_the_slot_git_pointer(&folder, input.checkout, input.slot)
-        .map_err(|refusal| return of_pointer(input.slot, &refusal))?;
-    let recorded: RecordedBinding = read_the_recorded_binding(input.common_dir, input.slot)
-        .map_err(|stop| return of_a_removal_stop(input.slot, &stop))?;
+    if let Err(refusal) = read_the_slot_git_pointer(&folder, input.checkout, input.slot) {
+        return Err(of_pointer(input.slot, &refusal));
+    }
+    let recorded: RecordedBinding = match read_the_recorded_binding(input.common_dir, input.slot) {
+        Ok(recorded) => recorded,
+        Err(stop) => return Err(of_a_removal_stop(input.slot, &stop)),
+    };
     if recorded.slot != input.slot {
         return Err(CancelRefusal::TheBindingIsNotThisSlots {
             slot: String::from(input.slot),
@@ -149,12 +152,15 @@ pub(crate) fn read_the_plan(
 ) -> Result<Option<DestructionPlan>, CancelRefusal> {
     let plan_path: PathBuf = plans_folder(input.common_dir).join(recorded.clone_guid.file_name());
     let plan: Option<DestructionPlan> =
-        read_an_existing_plan(input.common_dir, recorded.clone_guid).map_err(|refusal| {
-            return CancelRefusal::ThePlanIsUnreadable {
-                path: plan_path.clone(),
-                said: refusal.message(plan_path.as_path()),
-            };
-        })?;
+        match read_an_existing_plan(input.common_dir, recorded.clone_guid) {
+            Ok(plan) => plan,
+            Err(refusal) => {
+                return Err(CancelRefusal::ThePlanIsUnreadable {
+                    path: plan_path.clone(),
+                    said: refusal.message(plan_path.as_path()),
+                });
+            }
+        };
     let Some(standing_plan) = &plan else {
         return Ok(None);
     };
@@ -252,17 +258,19 @@ pub(crate) fn live_identity(
     input: &TheRecordsProof<'_>,
     recorded: &RecordedBinding,
 ) -> Result<monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity, CancelRefusal> {
-    let identity = input
-        .reads
-        .identity(recorded.clone_dataset.as_str())
-        .map_err(|reason| return the_clone_absence_arm(input, recorded, &reason))?;
-    let live_clone_guid: DatasetGuid =
-        dataset_guid_of(identity.stats.dds_guid).map_err(|said| {
-            return CancelRefusal::TheCloneDoesNotAnswer {
+    let identity = match input.reads.identity(recorded.clone_dataset.as_str()) {
+        Ok(identity) => identity,
+        Err(reason) => return Err(the_clone_absence_arm(input, recorded, &reason)),
+    };
+    let live_clone_guid: DatasetGuid = match dataset_guid_of(identity.stats.dds_guid) {
+        Ok(guid) => guid,
+        Err(said) => {
+            return Err(CancelRefusal::TheCloneDoesNotAnswer {
                 dataset: recorded.clone_dataset.clone(),
                 reason: said,
-            };
-        })?;
+            });
+        }
+    };
     if live_clone_guid != recorded.clone_guid {
         return Err(CancelRefusal::TheCloneIsNotTheRecordedOne {
             field: "cloneGuid",
@@ -288,7 +296,13 @@ pub(super) fn live_plan_owner(plan: &DestructionPlan) -> Option<String> {
     let pid: i64 = pid_text.parse().ok()?;
     return match process_birth_identity(pid) {
         Ok(None) => None,
-        Ok(Some(current)) => (current == birth).then(|| return owner.to_string()),
+        Ok(Some(current)) => {
+            if current == birth {
+                Some(owner.to_string())
+            } else {
+                None
+            }
+        }
         Err(error) => Some(format!(
             "{owner} (whether it still runs cannot be decided: {error})"
         )),
@@ -349,8 +363,10 @@ pub(super) fn dataset_guid_of(guid: u64) -> Result<DatasetGuid, String> {
             "the pool reported GUID 0, and no live object has that identity",
         ));
     }
-    return DatasetGuid::parse(guid.to_string().as_str())
-        .map_err(|_| return String::from("the pool's GUID is not canonical"));
+    return match DatasetGuid::parse(guid.to_string().as_str()) {
+        Ok(guid) => Ok(guid),
+        Err(_) => Err(String::from("the pool's GUID is not canonical")),
+    };
 }
 
 /// A staging record can be the only evidence of an unfinished removal.
