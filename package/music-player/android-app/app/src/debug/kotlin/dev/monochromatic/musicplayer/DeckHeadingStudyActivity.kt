@@ -128,16 +128,43 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
 
     // Keep both line starts at the same visible edge. Leave a naturally short line short.
     // Only justify a nearly full line, within the same spacing budget as the selected design.
-    fun align(lines: List<AnnotatedString>): List<VisibleLine> {
-        if (lines.size < 2) return lines.map { VisibleLine(it, 0, 0) }
+    fun align(lines: List<AnnotatedString>, whole: String, room: Int, fill: Boolean): List<VisibleLine> {
+        if (lines.size < 2) {
+            val single = lines.single()
+            if (!fill || single.text == whole) return listOf(VisibleLine(single, 0, 0))
+            val old = probe(single)
+            val target = room - old.first - 1
+            val chosen = extendIfPossible(old, whole, target)
+            return listOf(chosen.copy(shift = old.first - chosen.first))
+        }
         val before = lines.map(::probe)
         val start = before.minOf { it.first }
         val target = before.maxOf { it.span }
         return before.map { old ->
-            val chosen = if (old.span == target) old else matchWidth(old, target)
+            val chosen = when {
+                old.span == target -> old
+                old == before.last() && before.first().text.text.endsWith("…") ->
+                    extendIfPossible(old, whole, target)
+                else -> matchWidth(old, target)
+            }
             Log.i(STUDY_LOG, "ink=${chosen.text} before=${old.first}..${old.last} after=$start..${start + chosen.span} target=$target")
             chosen.copy(shift = start - chosen.first)
         }
+    }
+
+    // Check whether the blank bearing of punctuation can instead show another whole character.
+    // This mock handles the BMP letters of the listed examples only.
+    private fun extendIfPossible(old: VisibleLine, whole: String, target: Int): VisibleLine {
+        val initial = matchWidth(old, target)
+        if (initial.span == target) return initial
+        val end = old.text.text.substringAfter('…')
+        val missing = whole.length - end.length
+        if (missing <= 0 || !whole.endsWith(end)) return initial
+        val longer = old.text.text.dropLast(end.length) + whole.substring(missing - 1)
+        val tight = probe(letters(longer, -0.018f))
+        if (tight.span > target || longer.trim() == old.text.text) return initial
+        val fit = matchWidth(tight, target)
+        return if (fit.span in initial.span..target) fit else initial
     }
 
     private fun matchWidth(old: VisibleLine, target: Int): VisibleLine {
@@ -226,7 +253,10 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         val head = whole.indices.lastOrNull { tight(whole.take(it).trimEnd() + "…") <= room } ?: 0
         val tail = whole.indices.firstOrNull { tight(whole.drop(it).trimStart()) <= room } ?: whole.length
         if (head >= tail) {
-            val cut = (head + tail) / 2
+            val center = (head + tail) / 2
+            val cut = (1 until whole.length)
+                .filter { whole[it] == ' ' && tight(whole.take(it)) <= room && tight(whole.drop(it + 1)) <= room }
+                .minByOrNull { abs(it - center) } ?: center
             return listOf(line(whole.take(cut).trimEnd(), room, fill), line(whole.drop(cut).trimStart(), room, fill))
         }
         return listOf(line(whole.take(head).trimEnd() + "…", room, fill), line(whole.drop(tail).trimStart(), room, fill))
@@ -295,12 +325,14 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
 private fun studyName(type: StudyType, text: String, split: String, room: Int, folder: Boolean, fill: Boolean,
     height: androidx.compose.ui.unit.Dp, alignInk: Boolean = false) {
     val lines = remember(type, text, room, fill, split) { type.fit(text, split, room, fill) }
-    val parts = remember(type, lines, alignInk) {
-        if (alignInk) type.align(lines) else lines.map { VisibleLine(it, 0, 0) }
+    val parts = remember(type, lines, alignInk, text, room, fill) {
+        if (alignInk) type.align(lines, text, room, fill) else lines.map { VisibleLine(it, 0, 0) }
     }
     val ink = if (folder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val width = with(LocalDensity.current) { room.toDp() }
-    Column(Modifier.width(width).height(height), verticalArrangement = Arrangement.Center) {
+    // Blank width for a short tappable name belongs outside the visible pair.
+    val align = if (folder && parts.size == 1 && width <= touch) Alignment.End else Alignment.Start
+    Column(Modifier.width(width).height(height), verticalArrangement = Arrangement.Center, horizontalAlignment = align) {
         parts.forEach { measured ->
             val part = measured.text
             val move = if (alignInk) Modifier.offset { IntOffset(measured.shift, 0) }
