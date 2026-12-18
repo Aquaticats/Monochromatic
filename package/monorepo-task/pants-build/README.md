@@ -373,19 +373,39 @@ non-deterministic:
   `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
   and `run` and `run:dev` start the daemon.
 - `package/music-player/desktop-app`:
-  `image`, `image:windows-gnu`, `build:container`, `lint:clippy:container`,
-  `test:container`, `test:alpine`, `verify:container`, `build:windows-gnu`,
-  `test:windows-gnu`, `gen:icons` and `sign:windows` start podman containers;
-  `build`, `build:debug`, `lint`, `lint:clippy`, `format:clippy` and `test`
+  `image`,
+  `image:windows-gnu`,
+  `build:container`,
+  `lint:clippy:container`,
+  `test:container`,
+  `test:alpine`,
+  `verify:container`,
+  `build:windows-gnu`,
+  `test:windows-gnu`,
+  `gen:icons` and `sign:windows` start podman containers;
+  `build`,
+  `build:debug`,
+  `lint`,
+  `lint:clippy`,
+  `format:clippy` and `test`
   fall back to that container;
-  `test:e2e` starts the nested Wayland compositor, PipeWire and the app;
-  `run`, `run-quick`, `run-debug` and `mcp` start the app on the host;
-  `notices`, `gen:fixtures`, `screenshot` and `lint:slint` call host tools;
-  and `bundle:macos`, `sign:macos`, `notarize:macos` and `verify:signing`
+  `test:e2e` starts the nested Wayland compositor,
+  PipeWire and the app;
+  `run`,
+  `run-quick`,
+  `run-debug` and `mcp` start the app on the host;
+  `notices`,
+  `gen:fixtures`,
+  `screenshot` and `lint:slint` call host tools;
+  and `bundle:macos`,
+  `sign:macos`,
+  `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
 - `package/music-player/desktop-e2e`:
-  `run` starts the nested Wayland compositor, PipeWire and the desktop app,
-  and calls host tools such as `magick`, `wl-paste` and `systemctl --user`.
+  `run` starts the nested Wayland compositor,
+  PipeWire and the desktop app,
+  and calls host tools such as `magick`,
+  `wl-paste` and `systemctl --user`.
 - `package/music-player/readme-gallery`:
   `library` calls host `ffmpeg`,
   `capture:android` starts the Android emulator and adb,
