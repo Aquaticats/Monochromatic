@@ -159,15 +159,20 @@ fn open_one_hop(
     device: u64,
     step: usize,
 ) -> Result<File, ChainRefusal> {
-    let next: File = open_directory_at(parent, name)
-        .map_err(|error| return ChainRefusal::of(step, name, error))?;
-    if device_of(&next).map_err(|error| {
-        return ChainRefusal::Unreadable {
-            step,
-            error,
-        };
-    })? != device
-    {
+    let next: File = match open_directory_at(parent, name) {
+        Ok(next) => next,
+        Err(error) => return Err(ChainRefusal::of(step, name, error)),
+    };
+    let next_device: u64 = match device_of(&next) {
+        Ok(device) => device,
+        Err(error) => {
+            return Err(ChainRefusal::Unreadable {
+                step,
+                error,
+            });
+        }
+    };
+    if next_device != device {
         return Err(ChainRefusal::Boundary {
             step,
             component: name.to_os_string(),
@@ -202,12 +207,15 @@ pub fn open_chain_beneath(
     root: &File,
     names: &[OsString],
 ) -> Result<Vec<File>, ChainRefusal> {
-    let device: u64 = device_of(root).map_err(|error| {
-        return ChainRefusal::Unreadable {
-            step: 0,
-            error,
-        };
-    })?;
+    let device: u64 = match device_of(root) {
+        Ok(device) => device,
+        Err(error) => {
+            return Err(ChainRefusal::Unreadable {
+                step: 0,
+                error,
+            });
+        }
+    };
     let mut chain: Vec<File> = Vec::with_capacity(names.len());
     for (step, name) in names.iter().enumerate() {
         let parent: &File = match chain.last() {
@@ -236,8 +244,10 @@ pub fn open_directory_beneath(
     let device: u64 = device_of(root)?;
     let mut current: File = root.try_clone()?;
     for (step, name) in names.iter().enumerate() {
-        current = open_one_hop(&current, name.as_os_str(), device, step)
-            .map_err(|refusal| return refusal.into_io_error())?;
+        current = match open_one_hop(&current, name.as_os_str(), device, step) {
+            Ok(hop) => hop,
+            Err(refusal) => return Err(refusal.into_io_error()),
+        };
     }
     return Ok(current);
 }
