@@ -69,8 +69,17 @@ fn choose<M: Metrics>(
     let fb = m.advances(Face::Second, second)?;
     let left = Breaks::new(first, &fa);
     let right = Breaks::new(second, &fb);
-    let two_a = a.wrap(m, em, &left)?;
-    let two_b = b.wrap(m, em, &right)?;
+    // A longer neighbour must not force a split inside a short word.
+    let two_a = if left.has_words() || a.min() > room / 2 {
+        a.wrap(m, em, &left)?
+    } else {
+        a.clone()
+    };
+    let two_b = if right.has_words() || b.min() > room - room / 2 {
+        b.wrap(m, em, &right)?
+    } else {
+        b.clone()
+    };
     let wrap_first = two_a.min().saturating_add(b.min());
     let wrap_second = a.min().saturating_add(two_b.min());
     if wrap_second <= room

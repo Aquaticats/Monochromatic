@@ -175,6 +175,10 @@ fn joined(lines: &[Line]) -> String {
 
 #[test]
 fn a_complete_pair_uses_one_line_and_the_short_name_yields_room() {
+    let repeated = "ExtraordinarilyLongDirectory".repeat("Camellia".len());
+    let unbroken = plan("Camellia", &repeated, 30, true);
+    assert_eq!(unbroken.first.len(), 1);
+    assert_eq!(joined(&unbroken.first), "Camellia");
     let short = plan("Sun", "Love", 35, false);
     assert_eq!(short.first.len(), 1);
     assert_eq!(short.second.len(), 1);

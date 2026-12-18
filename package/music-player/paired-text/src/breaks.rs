@@ -91,6 +91,11 @@ impl<'a> Breaks<'a> {
         };
     }
 
+    /// Whether wrapping is possible without splitting a word.
+    pub(super) fn has_words(&self) -> bool {
+        return self.points.iter().any(|point| return point.word);
+    }
+
     /// Prefer balanced words. Only a name with no ordinary breaks needs a
     /// grapheme break here.
     pub(super) fn split(&self) -> Option<(&'a str, &'a str)> {
