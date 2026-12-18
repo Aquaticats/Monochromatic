@@ -1,3 +1,13 @@
+/**
+ Assert a parsed event is LookupEvent.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertLookupEvent(value: unknown): asserts value is LookupEvent {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 #!/usr/bin/env node
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
@@ -7,6 +17,10 @@
 // project trees compared before and after every run. Everything runs on disposable worktrees below the private agent
 // scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { write } from './inspect-language-toolchain.fixture-writers.ts';
 import { spawnProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';
@@ -136,7 +150,7 @@ for (const item of cases) {
    */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): LookupEvent { return JSON.parse(line); });
+    .map(function mapLine(line): LookupEvent { return parseJsonAs(line, assertLookupEvent); });
   /**
    The steps value.
    */

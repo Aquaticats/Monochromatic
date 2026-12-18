@@ -5,6 +5,10 @@
 // These cases damage the file itself. Checks of run-time behavior (the cache comparison, ignoring a user Helix
 // runtime, the digest check of embedded parts) need an executable built without that behavior; the package
 // README, under "Bundle checks", records those controls, run with inspect:bundle on a deliberately altered build.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { spawnProcess } from './async-child-process.ts';
 import {
   chmod,
@@ -25,6 +29,16 @@ import {
   runtime
 } from './inspect-bundle-guards.cases.ts';
 
+/**
+ Assert a parsed check record.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertCheckRecord(value: unknown): asserts value is CheckRecord {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
@@ -163,7 +177,7 @@ async function inspect({
    */
   const records = output.split('\n')
     .filter(function filterLine(line) { return line.startsWith('{"name":'); })
-    .map(function mapLine(line) { return JSON.parse(line); });
+    .map(function mapLine(line): CheckRecord { return parseJsonAs(line, assertCheckRecord); });
   if (records.length !== checks.length) throw new Error(`Expected ${  checks.length
      } check records for ${
      name

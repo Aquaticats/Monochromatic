@@ -1,4 +1,8 @@
 // scripted audit for inspect-language-confinement.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { join } from 'node:path';
 import {
   mkdir,
@@ -19,6 +23,16 @@ import {
 } from './inspect-language-confinement.observation-helpers.ts';
 import { outside } from './inspect-language-confinement.environment.ts';
 import type { Plan } from './inspect-language-confinement.plan-and-run.ts';
+/**
+ Assert a parsed event is ScriptedLine.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertScriptedLine(value: unknown): asserts value is ScriptedLine {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 /**
  region the scripted server: sandbox audit through the real start path, then the fail-closed cases.
  */
@@ -204,7 +218,7 @@ export async function scriptedReport(state: string): Promise<{
     ))
       .split('\n')
       .filter(Boolean)
-      .map(function mapLine(line) { return JSON.parse(line); }) : [];
+      .map(function mapLine(line): ScriptedLine { return parseJsonAs(line, assertScriptedLine); }) : [];
   return {
     scratch,
     lines

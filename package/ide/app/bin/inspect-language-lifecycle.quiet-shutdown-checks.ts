@@ -1,5 +1,9 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // quiet shutdown checks for inspect-language-lifecycle.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { join } from 'node:path';
 import {
   readdir,
@@ -30,6 +34,16 @@ import {
   environment,
   record
 } from './inspect-language-lifecycle.cases-and-records.ts';
+/**
+ Assert a parsed event is LifecycleEvent.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertLifecycleEvent(value: unknown): asserts value is LifecycleEvent {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 /**
  region part 1: open, one request, close, and the worker's own shutdown.
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
@@ -125,7 +139,7 @@ for (const item of cases) {
    */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): LifecycleEvent { return JSON.parse(line); });
+    .map(function mapLine(line): LifecycleEvent { return parseJsonAs(line, assertLifecycleEvent); });
   /**
    The steps value.
    */

@@ -1,4 +1,8 @@
 // plan and run for inspect-language-confinement.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
@@ -9,6 +13,16 @@ import {
   BYTES_PER_KIBIBYTE
 } from './inspect-language-confinement.fixtures.ts';
 import { environment } from './inspect-language-confinement.environment.ts';
+/**
+ Assert a parsed event is ConfinementEvent.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertConfinementEvent(value: unknown): asserts value is ConfinementEvent {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 /**
  One step of a plan for ide-language-inspect, and the plan itself.
  */
@@ -135,7 +149,7 @@ export async function run({
    */
   const events = (result.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): ConfinementEvent { return JSON.parse(line); });
+    .map(function mapLine(line): ConfinementEvent { return parseJsonAs(line, assertConfinementEvent); });
   /**
    The steps value.
    */

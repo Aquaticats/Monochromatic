@@ -1,5 +1,9 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // watch case runs for inspect-server-watches.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -271,7 +275,7 @@ for (const item of cases) {
    */
   const events = stdout.split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): ServerEvent { return JSON.parse(line); });
+    .map(function mapLine(line): ServerEvent { return parseJsonAs(line, assertServerEvent); });
   /**
    The ready value.
    */
@@ -279,6 +283,16 @@ for (const item of cases) {
     events,
     steps
   });
+/**
+ Assert a parsed event is ServerEvent.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertServerEvent(value: unknown): asserts value is ServerEvent {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 /**
    What each labelled step returned: `within` for waits, `folders` for the folder count.
  

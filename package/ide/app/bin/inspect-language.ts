@@ -5,6 +5,10 @@
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
 // are compared before and after: only the file the plan itself rewrites may change.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { caseChecks } from './inspect-language.case-checks.ts';
 import {
   spawnProcess,
@@ -58,6 +62,16 @@ import {
 
 
 
+/**
+ Assert a parsed event is LanguageEvent.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertLanguageEvent(value: unknown): asserts value is LanguageEvent {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 /**
  Whether any plan check failed.
  */
@@ -125,7 +139,7 @@ for (const item of cases) {
    */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): LanguageEvent { return JSON.parse(line); });
+    .map(function mapLine(line): LanguageEvent { return parseJsonAs(line, assertLanguageEvent); });
   /**
    The steps value.
    */
