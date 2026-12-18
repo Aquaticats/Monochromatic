@@ -1,13 +1,3 @@
-/**
- Assert a parsed event is LookupEvent.
-
- @param value - The parsed JSON value.
-
- @internal
- */
-function assertLookupEvent(value: unknown): asserts value is LookupEvent {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
-}
 #!/usr/bin/env node
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
@@ -78,6 +68,17 @@ import {
   summary,
   report
 } from './inspect-language-toolchain.snapshots-and-results.ts';
+
+/**
+ Assert a parsed event is LookupEvent.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertLookupEvent(value: unknown): asserts value is LookupEvent {
+  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+}
 
 
 
