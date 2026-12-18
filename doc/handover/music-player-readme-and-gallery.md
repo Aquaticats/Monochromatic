@@ -6,7 +6,20 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T16:18:50-05:00)
+## Current player work (2026-12-18T14:11:59-05:00)
+
+The owner said "Do design rounds first, showing me html with images."
+Keep both applications and installations unchanged during review.
+Codex measured a centered desktop heading losing the folder suffix despite spare room,
+and a 55 px difference between the starts of the wrapped folder lines on the phone at 150% text.
+
+- Show the desktop heading at scale 3 with the width shared according to measured text.
+- Show Android with aligned starts on wrapped lines, including the Pixel 6 text scale.
+- Compare the designs with the current layout in an offline HTML form with screenshots.
+  The owner chose "Both folder and title" for a middle cut when text still overflows,
+  and "Also adjust letter and word spacing within limits to help the lines reach both edges."
+  The linked quote code is inspiration only.
+  Wait for design feedback before any implementation or release.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.
