@@ -128,18 +128,26 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
 
     // Keep both line starts at the same visible edge. Leave a naturally short line short.
     // Only justify a nearly full line, within the same spacing budget as the selected design.
-    fun align(lines: List<AnnotatedString>, whole: String, room: Int, fill: Boolean): List<VisibleLine> {
+    fun align(lines: List<AnnotatedString>, whole: String, room: Int, fill: Boolean, folder: Boolean): List<VisibleLine> {
         if (lines.size < 2) {
             val single = lines.single()
-            if (!fill || single.text == whole) return listOf(VisibleLine(single, 0, 0))
+            if (!fill) return listOf(VisibleLine(single, 0, 0))
             val old = probe(single)
             val target = room - old.first - 1
-            val chosen = extendIfPossible(old, whole, target)
-            return listOf(chosen.copy(shift = old.first - chosen.first))
+            val chosen = if (single.text == whole) old else extendIfPossible(old, whole, target)
+            val shift = if (folder) -chosen.first else room - 1 - chosen.last
+            Log.i(STUDY_LOG, "outer single=${chosen.text} room=$room range=${chosen.first + shift}..${chosen.last + shift}")
+            return listOf(chosen.copy(shift = shift))
         }
         val before = lines.map(::probe)
-        val start = before.minOf { it.first }
         val target = before.maxOf { it.span }
+        // The control row defines the outer edge. Equalizing the two lines by itself left
+        // both ends inset by the unused advance of the wide parenthesis.
+        val start = when {
+            !fill -> before.minOf { it.first }
+            folder -> 0
+            else -> room - 1 - target
+        }
         return before.map { old ->
             val chosen = when {
                 old.span == target -> old
@@ -340,12 +348,12 @@ private fun studyName(type: StudyType, text: String, split: String, room: Int, f
     height: androidx.compose.ui.unit.Dp, alignInk: Boolean = false) {
     val lines = remember(type, text, room, fill, split) { type.fit(text, split, room, fill) }
     val parts = remember(type, lines, alignInk, text, room, fill) {
-        if (alignInk) type.align(lines, text, room, fill) else lines.map { VisibleLine(it, 0, 0) }
+        if (alignInk) type.align(lines, text, room, fill, folder) else lines.map { VisibleLine(it, 0, 0) }
     }
     val ink = if (folder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val width = with(LocalDensity.current) { room.toDp() }
     // Blank width for a short tappable name belongs outside the visible pair.
-    val align = if (folder && parts.size == 1 && room <= with(LocalDensity.current) { touch.roundToPx() }) Alignment.End else Alignment.Start
+    val align = if (!fill && folder && parts.size == 1 && room <= with(LocalDensity.current) { touch.roundToPx() }) Alignment.End else Alignment.Start
     Column(Modifier.width(width).height(height), verticalArrangement = Arrangement.Center, horizontalAlignment = align) {
         parts.forEach { measured ->
             val part = measured.text
