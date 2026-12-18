@@ -119,9 +119,11 @@ fn the_file_carries_the_guid_and_the_nonce_as_data() {
 }
 
 /// What:
-///  A refused request's receipt carries its handler sentence, and a sentence on a done receipt is refused.
+///  A refused request's receipt carries its handler sentence,
+///  and a sentence on a done receipt is refused.
 /// Why:
-///  Issue 7036: a refusal's reason must reach the person who ran the removal,
+///  Issue 7036:
+///  a refusal's reason must reach the person who ran the removal,
 ///  and a done answer that carried a sentence would disagree with its own outcome.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,7 +169,8 @@ fn the_handler_sentence_belongs_only_to_an_outcome_that_names_one() {
 ///  One handler sentence becomes one bounded line and a bad sentence in a receipt is refused.
 /// Why:
 ///  A refusal must carry the handler's wording without breaking the receipt's one-line-per-field shape
-///  or its byte bound, and a file carrying a control character or an over-long field is no receipt.
+///  or its byte bound,
+///  and a file carrying a control character or an over-long field is no receipt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

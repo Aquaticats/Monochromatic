@@ -103,8 +103,8 @@ pub const MAXIMUM_WORD_BYTES: usize = 64;
 /// The bound one handler sentence carried by a refused request's receipt may use.
 /// Why:
 ///  The refusal sentence of the unmount request check is a few hundred bytes with
-///  a claim path and the operating system's own wording, and 1,024 bytes holds
-///  every reason the check writes while a sentence longer than this is cut with
+///  a claim path and the operating system's own wording,
+/// and 1,024 bytes holds every reason the check writes while a sentence longer than this is cut with
 ///  a trailing ellipsis rather than refusing to file the answer (issue 7036).
 pub const MAXIMUM_SAID_BYTES: usize = 1024;
 
@@ -278,7 +278,8 @@ pub struct CloneMountReceipt {
 /// Why:
 ///  The sentence comes from a refusal this handler wrote and can hold a path,
 ///  an operating system's wording and a line break;
-///  a receipt is one line per field, so a control character becomes a space,
+///  a receipt is one line per field,
+///  so a control character becomes a space,
 ///  and a sentence longer than the bound is cut on a character boundary with
 ///  a trailing ellipsis instead of refusing to file the answer.
 ///

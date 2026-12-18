@@ -94,6 +94,9 @@
 //!   the fetch it runs,
 //!   and the merge it hands on.
 //!
+//! - `index_writer_forward_stage_corrections.rs`:
+//!   the callback that hands an isolated merge's corrections to the commit command's private-index staging.
+//!
 //! - `index_writer_forward.rs`:
 //!   running a coordinated forwarded index writer:
 //!   the landing lock held while real Git runs as a child.
@@ -467,6 +470,9 @@ pub mod kept_reference_command;
 /// The listing of parked merges,
 /// and taking one back.
 pub mod parked_merge_command;
+
+/// The callback that hands an isolated merge's corrections to the commit command's private-index staging.
+pub mod index_writer_forward_stage_corrections;
 
 /// Running a coordinated forwarded index writer:
 ///  the landing lock held while real Git runs as a child.

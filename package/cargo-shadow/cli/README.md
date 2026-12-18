@@ -3356,8 +3356,22 @@ Six mechanisms
   The owner,
   2026-11-11:
   "Make the cleanups a systemd service that runs continuously."
-  `cargo-shadow lean service-install` writes `cargo-shadow-lean.service` into `~/.config/systemd/user` and enables it,
-  and each pass of `lean run` ends on its own deadline while the next starts a minute after it,
+  `cargo-shadow lean service-install` writes `cargo-shadow-lean.service` into `~/.config/systemd/user` and enables it
+  without asking the user manager to reload:
+  a manager that holds no copy is given `enable --no-reload --now`,
+  and one that holds an older copy is asked to let go by clearing the service's last run,
+  stopping it,
+  and waiting bounded for the manager to list none,
+  before the same enable;
+  a manager that keeps the copy because another loaded unit references it
+  has the service started again on those older words,
+  prints one sentence naming them,
+  when the written file is read,
+  and the reload a person may run with its recorded cost,
+  and ends one
+  (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+  The old timer is disabled with `--no-reload` as well.
+  Each pass of `lean run` ends on its own deadline while the next starts a minute after it,
   for as long as the user's manager runs.
   It replaces the once-a-day timer of the first install:
   the install stops and disables `cargo-shadow-lean.timer`,

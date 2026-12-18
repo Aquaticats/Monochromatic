@@ -104,7 +104,8 @@ fn workspace(
     return (root, repo);
 }
 
-/// The commit path's lifecycle for `paths`, with the real index beside it.
+/// The commit path's lifecycle for `paths`,
+/// with the real index beside it.
 fn commit_naming(
     repo: &Path,
     paths: &[&str],

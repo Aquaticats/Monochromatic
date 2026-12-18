@@ -45,7 +45,8 @@ use std::time::{
     Instant,
 };
 
-/// The guest variable the driver sets, shared with the removal-force arms' fixture.
+/// The guest variable the driver sets,
+/// shared with the removal-force arms' fixture.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_FORCE_GUEST";
 
 /// How long one holder starts before the scene gives up waiting for it.
@@ -159,8 +160,9 @@ fn wait_for_the_unmount_request(arm: &Arm) {
 ///  and a later root pass leaves the mounted worktree alone.
 /// Why:
 ///  This is the issue's own scene:
-///  the command ends, the holder goes, and the next sweep would have unmounted the clone
-///  under a worktree a person still uses.
+///  the command ends,
+///  the holder goes,
+///  and the next sweep would have unmounted the clone under a worktree a person still uses.
 #[test]
 fn zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted() {
     if !in_the_guest() {
@@ -217,7 +219,8 @@ fn zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted() {
 /// What:
 ///  A removal killed after writing its unmount request leaves no plan;
 ///  root's later pass refuses to carry the unmount out,
-///  the worktree stays mounted, and `cancel-worktree-removal` finishes it.
+///  the worktree stays mounted,
+///  and `cancel-worktree-removal` finishes it.
 /// Why:
 ///  A kill is not a command that ended cleanly,
 ///  and the request it left must not unmount the clone later either.

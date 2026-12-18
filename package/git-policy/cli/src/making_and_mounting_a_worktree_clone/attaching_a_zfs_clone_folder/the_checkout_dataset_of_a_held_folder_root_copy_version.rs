@@ -56,7 +56,8 @@ struct Release {
     minor: u64,
     /// The third dotted number.
     patch: u64,
-    /// The alpha number, or nothing for a final release.
+    /// The alpha number,
+    /// or nothing for a final release.
     alpha: Option<u64>,
 }
 
@@ -84,7 +85,8 @@ impl Release {
     }
 }
 
-/// Read one release word: three dotted numbers and an optional `alpha` number.
+/// Read one release word:
+/// three dotted numbers and an optional `alpha` number.
 fn release_of_word(word: &str) -> Option<Release> {
     let (core, before): (&str, Option<&str>) = match word.split_once('-') {
         Some((core, before)) => (core, Some(before)),
@@ -131,7 +133,8 @@ pub(crate) fn root_copy_is_older_than_the_shared_checkout(line: &str) -> bool {
 }
 
 /// What:
-///  The version line an installed copy of this program prints, or nothing when it cannot be read.
+///  The version line an installed copy of this program prints,
+///  or nothing when it cannot be read.
 /// Why:
 ///  A missing or silent install is already reported by the installation check,
 ///  and this reading only supplies the old-root explanation when a version was proved.
@@ -166,7 +169,8 @@ pub(crate) fn old_root_copy_line(path: &Path) -> Option<String> {
 ///  The ordered commands that replace root's old copy and make the checkout shared.
 /// Why:
 ///  Replacing root's copy first is what stops every later root run undoing the mount change;
-///  rewriting the units, reloading the manager and making the checkout shared complete the change.
+///  rewriting the units,
+///  reloading the manager and making the checkout shared complete the change.
 pub(crate) fn changeover_commands_sentence(
     checkout: &Path,
     executable: Option<&Path>,

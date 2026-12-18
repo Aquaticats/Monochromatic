@@ -15,7 +15,13 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  homedir,
+} from 'node:os';
+import {
+  join,
+  relative,
+} from 'node:path';
 
 import {
   describe,
@@ -89,6 +95,8 @@ run = "{{vars.fanout_packages}}\\n"
 run = "dprint check"
 `,);
   await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
+  await writeFixtureFile(root, 'package/config/oxlint/src/index.ts', 'export {};\n',);
+  await writeFixtureFile(root, 'package/oxlint-plugin/shared/package.json', '{"name":"@demo/oxlint-plugin"}\n',);
   await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
 [tasks.build]
 depends = ["build:js:node"]
@@ -106,13 +114,29 @@ run = "node format.ts"
 run = ["mise run build:js:node", "node test.ts --filter 'a{b}'"]
 
 [tasks."lint:types"]
-depends = ["build:js:node"]
-run = "node typecheck.ts"
+shell = "node --input-type=module-typescript -e"
+run = "console.log('tsrs-filter')"
 
-[tasks."check:bundle"]
-run = "node check.ts"
+[tasks."lint:oxlint"]
+shell = "node --input-type=module-typescript -e"
+run = "ensureOxlintConfig()"
+
+[tasks."test:unit"]
+run = "node test-unit.ts"
+
+[tasks."check:unit"]
+run = "node check-unit.ts"
+
+[tasks.check]
+run = "{{vars.fanout}}"
+
+[tasks.buildAndCheck]
+run = ["mise run build:js:node", "mise run check"]
+
+[tasks."test:after-build"]
+depends = ["build:js:node"]
+run = "node after-build.ts"
 `,);
-  await writeFixtureFile(root, 'package/demo/ts/bundle/node/index.mjs', 'bundle\n',);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/mise.toml', '[tasks.build]\nrun = "cargo build"\n',);
@@ -143,6 +167,22 @@ env = { CARGO_BUILD_JOBS = "2" }
 run = "mise run //package/demo/ts:lint:types"
 `,);
   return { root, };
+}
+
+/**
+ Add a tracked bundle and a check:bundle task to the TypeScript fixture package.
+
+ @param fixture - fixture to extend
+ */
+async function addBundleTask(fixture: Fixture,): Promise<void> {
+  const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+  const currentConfig = await readFile(configPath, 'utf8',);
+  await writeFixtureFile(
+    fixture.root,
+    'package/demo/ts/mise.toml',
+    `${currentConfig}\n[tasks."check:bundle"]\nrun = "node check.ts"\n`,
+  );
+  await writeFixtureFile(fixture.root, 'package/demo/ts/bundle/node/index.mjs', 'bundle\n',);
 }
 
 //endregion Fixtures
@@ -257,6 +297,7 @@ run = "echo a | cat"
           name: 'runs check:bundle in the workspace because it reads Git metadata',
           fn: async () => {
             const fixture = await makeFixture();
+            await addBundleTask(fixture,);
             const generation = generateRepository(fixture.root,);
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
             const checkBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="check.bundle"',),) ?? '';
@@ -267,6 +308,7 @@ run = "echo a | cat"
           name: 'runs a sequence step that resolves to check:bundle in the workspace and invalidates on bundle changes',
           fn: async () => {
             const fixture = await makeFixture();
+            await addBundleTask(fixture,);
             const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
             const currentConfig = await readFile(configPath, 'utf8',);
             await writeFixtureFile(
@@ -288,15 +330,16 @@ run = "echo a | cat"
           name: 'keeps tracked bundles out of build inputs and hands them to sandboxed tasks',
           fn: async () => {
             const fixture = await makeFixture();
+            await addBundleTask(fixture,);
             const generation = generateRepository(fixture.root,);
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
             const buildBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="build.js.node"',),) ?? '';
-            const lintBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="lint.types"',),) ?? '';
+            const unitBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
             expect(tsText,).toContain('files(name="bundle", sources=["bundle/**"])',);
-            expect(tsText,).toContain('"!bundle/**"',);
+            expect(tsText).toContain('"!bundle/**"',);
             expect(buildBlock,).not.toContain('"bundle/**"',);
             expect(buildBlock,).not.toContain('":bundle"',);
-            expect(lintBlock,).toContain('":bundle"',);
+            expect(unitBlock,).toContain('":bundle"',);
           },
         },),
         it({
@@ -313,16 +356,53 @@ run = "echo a | cat"
           },
         },),
         it({
-          name: 'caches a read-only task of a package with a package.json in the sandbox',
+          name: 'caches a read-only task in the sandbox without an implicit build dependency',
           fn: async () => {
             const fixture = await makeFixture();
             const generation = generateRepository(fixture.root,);
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
-            const lintBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="lint.types"',),) ?? '';
-            expect(lintBlock,).toContain('cache_scope="success"',);
-            expect(lintBlock,).not.toContain('environment="workspace"',);
-            expect(lintBlock,).toContain('sandbox-setup.ts',);
-            expect(lintBlock,).toContain('":build"',);
+            const unitBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).toContain('cache_scope="success"',);
+            expect(unitBlock,).not.toContain('environment="workspace"',);
+            expect(unitBlock,).toContain('sandbox-setup.ts',);
+            expect(unitBlock,).not.toContain('":build"',);
+          },
+        },),
+        it({
+          name: 'inlines a fanout task step after the previous ordered step so it cannot race the build',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const blocks = tsText.split('adhoc_tool(',);
+            const blockOf = new Map(blocks.map(function namedBlock(block: string,) {
+              const name = /name="([^"]*)"/u.exec(block,)?.[1] ?? '';
+              return [name, block,] as const;
+            },),);
+            const checkStep = blockOf.get('_buildAndCheck_step_1',) ?? '';
+            expect(checkStep,).toContain('":_buildAndCheck_step_0"',);
+            expect(checkStep,).toContain('check-unit.ts',);
+            expect(checkStep,).not.toContain('":check"',);
+          },
+        },),
+        it({
+          name: 'runs write-carrying, Oxlint-config, watch-build and post-build tasks in the workspace',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const blocks = tsText.split('adhoc_tool(',);
+            const blockOf = new Map(blocks.map(function namedBlock(block: string,) {
+              const name = /name="([^"]*)"/u.exec(block,)?.[1] ?? '';
+              return [name, block,] as const;
+            },),);
+            for (const name of ['lint.types', 'lint.oxlint', 'watch.build', 'test.after-build',]) {
+              const block = blockOf.get(name,) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).not.toContain('sandbox-setup.ts',);
+            }
+            expect(blockOf.get('lint.oxlint',),).toContain('../../config/oxlint/src/**',);
+            expect(blockOf.get('lint.types',),).toContain('cache_scope="success"',);
           },
         },),
         it({
@@ -354,6 +434,19 @@ run = "echo a | cat"
     describe({
       name: 'generateRepository and check',
       children: [
+        it({
+          name: 'records the pnpm store relative to the home folder in sandbox-deps.json',
+          fn: async () => {
+            const fixture = await makeFixture();
+            writeBuilds({ rootDir: fixture.root, },);
+            const manifest = JSON.parse(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),) as {
+              readonly storeRoot?: string;
+            };
+            const storeRoot = process.env.PNPM_STORE_DIR
+              ?? join(homedir(), '.local/share/pnpm/store/v11/links',);
+            expect(manifest.storeRoot,).toBe(relative(homedir(), storeRoot,),);
+          },
+        },),
         it({
           name: 'writes build files that check as clean, and names each differing or missing file',
           fn: async () => {

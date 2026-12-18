@@ -1,12 +1,12 @@
 //! What:
-//!  The temporary private index and scratch tree that rewrite a merge's tree with
-//!  raised package manifests.
+//!  The temporary private index and scratch tree that rewrite a merge's tree with raised package manifests.
 //! Why:
 //!  The isolated merge path bypasses the commit policy pass,
 //!  so a merge on `main` applies the changed-package and dependent plans to its tree
 //!  through the same correction staging the commit path uses,
 //!  without touching the real index or the checkout.
-//!  The scratch tree is removed when the rewrite ends, whether it raised a version or not.
+//!  The scratch tree is removed when the rewrite ends,
+//!  whether it raised a version or not.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,30 +26,16 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// The planner's tracked mode.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::TrackedMode;
 /// What:
-///  The candidate modes and correction type.
+///  The staging callback an isolated merge is handed at its input.
 /// Why:
-///  The private index takes Git's modes and whole-file corrections.
+///  The merge tree rewrite stages corrections without importing the commit command's own folder,
+///  so the caller that already uses that folder hands the staging in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CandidateMode } from '../reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/object_names_and_modes';
+/// import { WriteTheCorrections } from '../../running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/merge_isolation_run_types';
 /// ```
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
-/// The whole-content correction a policy proposes.
-use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
-/// What:
-///  The private-index writer shared with the commit path.
-/// Why:
-///  The correction staging writes blobs and entries without touching the real index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PrivateStage, stage_corrections } from '../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/private_index_stage';
-/// ```
-use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::private_index_stage::{
-    PrivateStage,
-    stage_corrections,
-};
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::WriteTheCorrections;
 /// What:
 ///  The scratch tree preparation and cleanup.
 /// Why:
@@ -93,8 +79,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Shared byte handles.
-use std::rc::Rc;
 
 /// What:
 ///  The scratch tree and private index of one merge tree rewrite.
@@ -200,21 +184,21 @@ impl TreeRewrite {
     pub(crate) fn write_tree_with(
         &self,
         bumps: &[ManifestBump],
+        write_corrections: WriteTheCorrections<'_>,
     ) -> Result<String, String> {
-        let mut corrections: Vec<Correction> = Vec::new();
+        let mut corrections: Vec<(Vec<u8>, u32, Vec<u8>, Vec<u8>)> = Vec::new();
         for bump in bumps {
             if let Some(correction) = correction_of(bump) {
                 corrections.push(correction);
             }
         }
         if !corrections.is_empty() {
-            let stage: PrivateStage<'_> = PrivateStage {
-                context: &self.context,
-                cwd: self.root.as_path(),
-                index: self.index.as_path(),
-                object_directory: None,
-            };
-            stage_corrections(&stage, corrections.as_slice())?;
+            write_corrections(
+                &self.context,
+                self.root.as_path(),
+                self.index.as_path(),
+                corrections.as_slice(),
+            )?;
         }
         let output: Vec<u8> = private_git(
             &self.context,
@@ -272,20 +256,20 @@ impl Drop for TreeRewrite {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const correctionOf = (bump) => ({ path: bump.path, mode: bump.mode, before: bump.original, after: bump.replacement });
+/// const correctionOf = (bump) => [bump.path, bump.mode, bump.original, bump.replacement];
 /// ```
-fn correction_of(bump: &ManifestBump) -> Option<Correction> {
-    let mode: CandidateMode = match bump.mode {
-        TrackedMode::Regular => CandidateMode::Regular,
-        TrackedMode::Executable => CandidateMode::Executable,
+fn correction_of(bump: &ManifestBump) -> Option<(Vec<u8>, u32, Vec<u8>, Vec<u8>)> {
+    let mode: u32 = match bump.mode {
+        TrackedMode::Regular => 0o100644,
+        TrackedMode::Executable => 0o100755,
         TrackedMode::Symlink | TrackedMode::Submodule => return None,
     };
-    return Some(Correction {
-        path: bump.path.clone(),
+    return Some((
+        bump.path.clone(),
         mode,
-        before: Rc::from(bump.original.as_slice()),
-        after: Rc::from(bump.replacement.as_slice()),
-    });
+        bump.original.clone(),
+        bump.replacement.clone(),
+    ));
 }
 
 /// What:

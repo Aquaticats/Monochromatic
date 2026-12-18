@@ -90,14 +90,6 @@ const IGNORED_DIRECTORIES = new Set([
 ]);
 
 /**
- Checkout-relative prebuilt Oxlint configuration directory every sandboxed lint task reads.
-
- The directory is gitignored, so a fresh checkout lacks it until a build writes it;
- copying it from the source checkout gives both arms the same prepared tree.
- */
-const PREBUILT_OXLINT_CONFIG_DIRECTORY = 'package/config/oxlint/dist';
-
-/**
  Path prefix of Pants' export materialization, which is not a task's own file.
  */
 const PANTS_EXPORT_PREFIX = 'dist/codegen/';
@@ -113,6 +105,20 @@ const UNSEARCHED_DIRECTORY_NAMES = new Set([
   'build',
   'coverage',
   'dist',
+  'target',
+]);
+
+/**
+ Directory names not searched for package build output folders.
+ */
+const UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES = new Set([
+  '.cache',
+  '.git',
+  '.pants.d',
+  '.turbo',
+  'build',
+  'coverage',
+  'node_modules',
   'target',
 ]);
 
@@ -1189,27 +1195,75 @@ async function copyNodeModules({
 }
 
 /**
- Read a path's metadata, answering null when it does not exist.
+ List every package build output `dist` folder in the source checkout.
 
- @param path - filesystem path
+ @param sourceRoot - source checkout root
 
- @returns metadata, or null when the path is absent
+ @returns repository-relative dist directories that exist
  */
-async function lstatWhenPresent(path: string,): Promise<Stats | null> {
-  try {
-    return await lstat(path,);
-  }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return null;
+async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
+  /**
+   found value computed for this task.
+   */
+  const found: string[] = [];
+  /**
+   stack value computed for this task.
+   */
+  const stack: string[] = ['package',];
+  while (stack.length > 0) {
+    /**
+     relativeDir value computed for this task.
+     */
+    const relativeDir = stack.pop();
+    if (relativeDir === undefined) {
+      continue;
     }
-    throw error;
+    /**
+     entries value computed for this task.
+     */
+    let entries: Dirent[] = [];
+    try {
+      entries = await readdir(
+        join(
+          sourceRoot,
+          relativeDir,
+        ),
+        { withFileTypes: true, },
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
+      }
+      throw error;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      /**
+       childRelative value computed for this task.
+       */
+      const childRelative = join(
+        relativeDir,
+        entry.name,
+      );
+      if (entry.name === 'dist') {
+        found.push(childRelative,);
+        continue;
+      }
+      if (UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES.has(entry.name,)) {
+        continue;
+      }
+      stack.push(childRelative,);
+    }
   }
+  return found;
 }
 
 /**
- Copy the source checkout's prebuilt Oxlint configuration into a fresh copy when the
- source has it.
+ Copy every package build output folder from the source checkout into a fresh
+ copy, so both arms start from the built tree the project's rule asks for.
 
  @param sourceRoot - source checkout root
 
@@ -1217,55 +1271,54 @@ async function lstatWhenPresent(path: string,): Promise<Stats | null> {
 
  @returns nothing
  */
-async function copyPrebuiltOxlintConfig({
+async function copyBuildOutputs({
   sourceRoot,
   destRoot,
 }: {
   readonly sourceRoot: string;
   readonly destRoot: string;
 },): Promise<void> {
-  /**
-   Value of sourcePath.
-   */
-  const sourcePath = join(
-    sourceRoot,
-    PREBUILT_OXLINT_CONFIG_DIRECTORY,
-  );
-  /**
-   Value of destPath.
-   */
-  const destPath = join(
-    destRoot,
-    PREBUILT_OXLINT_CONFIG_DIRECTORY,
-  );
-  /**
-   Metadata of the source directory, when it exists.
-   */
-  const metadata = await lstatWhenPresent(sourcePath,);
-  if (metadata === null) {
-    return;
-  }
-  if (metadata.isDirectory()) {
-    await copyDirectoryTree({
+  for (const relativePath of await buildOutputDirectories(sourceRoot,)) {
+    /**
+     sourcePath value computed for this task.
+     */
+    const sourcePath = join(
       sourceRoot,
+      relativePath,
+    );
+    /**
+     destPath value computed for this task.
+     */
+    const destPath = join(
       destRoot,
-      sourcePath,
-      destPath,
-    },);
-  }
-  else if (metadata.isSymbolicLink()) {
-    await copySymlink({
-      sourceRoot,
-      destRoot,
-      sourcePath,
-      destPath,
-    },);
+      relativePath,
+    );
+    /**
+     metadata value computed for this task.
+     */
+    const metadata = await lstat(sourcePath,);
+    if (metadata.isDirectory()) {
+      await copyDirectoryTree({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+    else if (metadata.isSymbolicLink()) {
+      await copySymlink({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
   }
 }
 
 /**
- Create a fresh copy of the source HEAD commit and prepare its generated files and
- dependency links.
+ Create a fresh copy of the source HEAD commit and prepare its generated files,
+ dependency links and build outputs.
 
  @param sourceRoot - source checkout root
 
@@ -1339,7 +1392,7 @@ async function createFreshCopy({
     sourceRoot,
     destRoot,
   },);
-  await copyPrebuiltOxlintConfig({
+  await copyBuildOutputs({
     sourceRoot,
     destRoot,
   },);
