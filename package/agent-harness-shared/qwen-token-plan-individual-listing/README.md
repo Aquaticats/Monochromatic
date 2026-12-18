@@ -232,10 +232,10 @@ that step writes the generated module out of the installed Pi,
 at `src/generated/pi-owned-model-facts.generated.ts`,
 and prints one line saying how many rows came from which version.
 The line also names every catalog id the table leaves out.
-`lint:types` runs the same step first,
-so a fresh checkout type-checks without a missing-import trace.
-A bare `build:js` refuses while the file is absent,
-with one line naming `build:generate`.
+Its consumers (`build`, `build:js`, `build:js:node`, `watch:build:js`, `watch:build:js:node` and `lint:types`) take it through their execution dependency,
+so a fresh checkout builds and type-checks without a missing-import trace;
+`check:generated` still refuses a checkout that has no file,
+naming `build:generate` in one line.
 When the installed Pi cannot answer (it is not installed,
 its exported catalog module moved,
 or a row states no fact the table needs),

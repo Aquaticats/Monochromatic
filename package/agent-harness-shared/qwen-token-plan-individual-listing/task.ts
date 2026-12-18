@@ -18,7 +18,7 @@ export default {
   'build': {
     description: 'Write the generated Pi facts from the installed Pi, then bundle the package',
     depends: [
-      'build:generate',
+      '//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',
       'build:js',
     ],
   },
@@ -32,22 +32,28 @@ export default {
   },
   'build:js': {
     description: 'Bundle the package once the generated facts file is there',
-    depends: ['build:generate', 'check:generated',],
+    depends: [
+      '//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',
+      'check:generated',
+    ],
     extends: 'build:js',
   },
   'build:js:node': {
     extends: 'build:js:node',
-    depends: ['build:generate',],
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
   },
   'watch:build': { extends: 'watch:build', },
   'watch:build:js': {
     description: 'Watch the bundle once the generated facts file is there',
-    depends: ['build:generate', 'check:generated',],
+    depends: [
+      '//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',
+      'check:generated',
+    ],
     extends: 'watch:build:js',
   },
   'watch:build:js:node': {
     extends: 'watch:build:js:node',
-    depends: ['build:generate',],
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
   },
   'lint': { extends: 'lint', },
   'lint:types': {
@@ -56,7 +62,7 @@ export default {
   },
   'lint:types:check': {
     extends: 'lint:types',
-    depends: ['build:generate',],
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
   },
   'lint:oxlint': { extends: 'lint:oxlint', },
   'format:oxlint': { extends: 'format:oxlint', },
