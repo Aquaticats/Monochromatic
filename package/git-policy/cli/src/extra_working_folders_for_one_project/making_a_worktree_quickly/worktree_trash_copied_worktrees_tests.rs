@@ -1,7 +1,7 @@
 //! Read-only inspection of disposable copies and the ordered moves that follow it.
 
 use super::{Aside, set_aside_copies};
-use super::super::set_aside_entries::watch_folders_listed;
+use super::super::set_aside_entries::sweep_containers_in_worktree_folders::watch_folders_listed;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;

@@ -47,10 +47,8 @@ use std::path::{
 };
 
 #[path = "worktree_trash_sweep_containers_in_worktree_folders.rs"]
-mod sweep_containers_in_worktree_folders;
+pub(super) mod sweep_containers_in_worktree_folders;
 
-#[cfg(test)]
-pub(super) use sweep_containers_in_worktree_folders::watch_folders_listed;
 use sweep_containers_in_worktree_folders::{
     Sweep,
     is_dir_kind,
