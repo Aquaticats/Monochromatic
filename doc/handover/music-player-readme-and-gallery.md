@@ -6,19 +6,20 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T14:09:11-05:00)
+## Current player work (2026-12-18T14:11:59-05:00)
 
-The owner said "Eliminate that magic number." after checking the desktop and Pixel 6 headings in 0.1.19.
+The owner said "Do design rounds first, showing me html with images."
+Keep both applications and installations unchanged during review.
 Codex measured a centered desktop heading losing the folder suffix despite spare room,
 and a 55 px difference between the starts of the wrapped folder lines on the phone at 150% text.
 
-- Replace the desktop folder cap with space shared according to measured text,
-  then verify both names and both click targets at scale 3.
-- Remove both Android caps and align the starts of wrapped folder lines.
-  Check the Pixel layout, changing text sizes, tap targets and stable controls.
-- Check where the middle cut belongs when a name really does overflow.
-  The current Shuffle label keeps both ends, while the heading drops the end.
-  Verify the published apps after the changes pass the release checks.
+- Show the desktop heading at scale 3 with the width shared according to measured text.
+- Show Android with aligned starts on wrapped lines, including the Pixel 6 text scale.
+- Compare the designs with the current layout in an offline HTML form with screenshots.
+  The owner chose "Both folder and title" for a middle cut when text still overflows,
+  and "Also adjust letter and word spacing within limits to help the lines reach both edges."
+  The linked quote code is inspiration only.
+  Wait for design feedback before any implementation or release.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.
