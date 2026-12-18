@@ -333,8 +333,9 @@ and the workarounds in section `Upstream filing decision` clear it.
 Checked on Node.js 26.15.1:
 `task-run //package/toml-edit/core.fuzz:fuzz:coverage` with the session's
 `NODE_OPTIONS=--permission-audit` printed the driver summary,
-then failed with `No target coverage found under ...; did the driver run with
-NODE_V8_COVERAGE set?` and exited 1.
+then failed with
+`No target coverage found under ...; did the driver run with NODE_V8_COVERAGE set?`
+and exited 1.
 After the mend,
 the same command wrote its coverage files,
 printed the per-file table,
