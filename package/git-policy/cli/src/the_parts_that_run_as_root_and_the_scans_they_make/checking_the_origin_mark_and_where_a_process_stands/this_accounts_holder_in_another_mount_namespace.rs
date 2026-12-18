@@ -99,11 +99,10 @@ pub(crate) fn a_holder_in_this_accounts_other_mount_namespace(
                 continue;
             }
             let held = mounts_of_source(their_table.mounts.as_slice(), source);
-            if held
-                .iter()
-                .any(|facts| return !a_copy_follows_the_host_unmount(facts))
-            {
-                return true;
+            for facts in &held {
+                if !a_copy_follows_the_host_unmount(facts) {
+                    return true;
+                }
             }
         }
     }

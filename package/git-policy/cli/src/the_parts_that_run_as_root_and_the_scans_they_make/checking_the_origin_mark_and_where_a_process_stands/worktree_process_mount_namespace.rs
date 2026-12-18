@@ -72,6 +72,32 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 use std::path::Path;
 
 /// What:
+///  Whether one byte is the newline that ends a mount-table line.
+/// Why:
+///  Splitting on the kernel's own separator gives one line per mount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (byte) => byte === 0x0a
+/// ```
+fn is_line_end(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// What:
+///  Whether one byte is the space between two mount-table fields.
+/// Why:
+///  Splitting on the kernel's own separator gives one field per value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (byte) => byte === 0x20
+/// ```
+fn is_field_end(byte: &u8) -> bool {
+    return *byte == b' ';
+}
+
+/// What:
 ///  Whether the process at `entry` stands where the worktree at `worktree` is not this worktree.
 /// Why:
 ///   Every answer that is not a proof says no:
@@ -162,10 +188,12 @@ pub(super) fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
     )
     .ok()?;
     let mounts: Vec<MountFacts> = parse_mount_table(bytes.as_slice());
-    let lines: usize = bytes
-        .split(|byte| return *byte == b'\n')
-        .filter(|line| return !line.is_empty())
-        .count();
+    let mut lines: usize = 0;
+    for line in bytes.split(is_line_end) {
+        if !line.is_empty() {
+            lines += 1;
+        }
+    }
     if mounts.len() != lines {
         return None;
     }
@@ -199,12 +227,14 @@ pub(super) fn shares_a_mount(
     one: &WrittenTable,
     other: &WrittenTable,
 ) -> bool {
-    return one.mounts.iter().any(|mine| {
-        return other
-            .mounts
-            .iter()
-            .any(|theirs| return theirs.mount_id == mine.mount_id);
-    });
+    for mine in &one.mounts {
+        for theirs in &other.mounts {
+            if theirs.mount_id == mine.mount_id {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -279,8 +309,8 @@ fn the_device_of(
     text: &[u8],
     mount_id: u64,
 ) -> Option<Vec<u8>> {
-    for line in text.split(|byte| return *byte == b'\n') {
-        let mut fields = line.split(|byte| return *byte == b' ');
+    for line in text.split(is_line_end) {
+        let mut fields = line.split(is_field_end);
         let Some(numbered) = fields.next() else {
             continue;
         };
@@ -295,7 +325,10 @@ fn the_device_of(
         // ```ts
         // return fields[2];
         // ```
-        return fields.nth(1).map(|device| return device.to_vec());
+        return match fields.nth(1) {
+            Some(device) => Some(device.to_vec()),
+            None => None,
+        };
     }
     return None;
 }
