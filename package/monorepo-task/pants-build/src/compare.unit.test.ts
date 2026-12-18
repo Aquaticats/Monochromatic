@@ -23,6 +23,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -198,8 +202,9 @@ if (task === 'orphan') {
   await chmod(pantsCommand, 0o755,);
   async function runGit(args: readonly string[],): Promise<void> {
     const { spawn } = await import('node:child_process');
-    const child = spawn('git', [...args,], {
+    const child = spawn(standingGitProgram, [...args,], {
       cwd: root,
+      env: fixtureGitEnvironment(),
       stdio: [
         'ignore',
         'ignore',
