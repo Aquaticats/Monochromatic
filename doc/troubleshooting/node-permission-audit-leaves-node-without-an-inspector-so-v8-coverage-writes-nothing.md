@@ -9,8 +9,10 @@ the coverage hook in `lib/internal/util.js`,
 and both workarounds,
 each run once on the Node named in section `Node.js 26.14.0 with NODE_OPTIONS=--permission-audit creates no V8 inspector, so NODE_V8_COVERAGE writes no file`.
 Open:
-no upstream filing,
-and no test in this repository pins any of it.
+no upstream filing.
+The shared helper's grant is pinned by
+`package/test-harness/core/src/node-v8-coverage-child-environment.unit.test.ts`,
+which also runs a real Node child under audit mode and expects a coverage file.
 
 ## Symptom
 
@@ -325,3 +327,45 @@ and the six-constraint check below records why.
 The cost of the defect is one confusing message per coverage run in a session
 that sets the flag,
 and the workarounds in section `Upstream filing decision` clear it.
+
+## Tasks that carry the mend (2026-12-18T02:51:56-05:00)
+
+Checked on Node.js 26.15.1:
+`task-run //package/toml-edit/core.fuzz:fuzz:coverage` with the session's
+`NODE_OPTIONS=--permission-audit` printed the driver summary,
+then failed with `No target coverage found under ...; did the driver run with
+NODE_V8_COVERAGE set?` and exited 1.
+After the mend,
+the same command wrote its coverage files,
+printed the per-file table,
+and exited 0.
+
+Every task that sets `NODE_V8_COVERAGE` now hands its child the environment from
+`nodeV8CoverageChildEnvironment` in
+`@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts`.
+The helper appends `--allow-inspector` to the child's own `NODE_OPTIONS` only
+when `--permission` or `--permission-audit` is present and the grant is missing,
+keeps the audit and every other session flag,
+and leaves the parent environment unchanged.
+Its tradeoff is one `[PERM0004]` security warning per Node process on that
+child's stderr.
+Granting the inspector was chosen over clearing `NODE_OPTIONS` because the
+owner's standing words are "we should figure out how to work with it, not
+disable it"
+(`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`).
+
+Tasks now carrying the mend:
+
+- `package/toml-edit/core.fuzz` (`fuzz:coverage` in `mise.toml` and `task.ts`)
+- `package/logger/core.fuzz` (`fuzz:coverage` in `mise.toml` and `task.ts`)
+- `package/jsonc-edit/core-ts.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/css/core-edit.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/conf.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/deepmerge-ts.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/make-asynchronous.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/matcher.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/p-limit.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/p-map.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/p-memoize.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/pify.fuzz` (`fuzz:coverage` in `mise.toml`)
+- `package/upstream-fork/quick-lru.fuzz` (`fuzz:coverage` in `mise.toml`)
