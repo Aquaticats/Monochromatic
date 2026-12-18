@@ -26,6 +26,6 @@ export default {
   },
   'format:adapters': {
     description: 'Format the native adapters and their Slint window checks',
-    run: 'rustfmt --edition 2024 ../android-app/rust/src/heading_jni.rs ../desktop-app/src/ui_deck_heading.rs ../desktop-app/src/ui_deck_mode_tests.rs',
+    run: 'rustfmt --edition 2024 ../android-app/rust/src/heading_jni.rs ../desktop-app/src/ui_deck_heading.rs ../desktop-app/src/ui_deck_heading_render_tests.rs',
   },
 } satisfies PackageTaskFile;
