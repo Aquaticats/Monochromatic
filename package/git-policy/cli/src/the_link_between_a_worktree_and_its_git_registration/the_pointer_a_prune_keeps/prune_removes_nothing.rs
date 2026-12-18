@@ -148,7 +148,8 @@ pub fn a_prune_that_removes_nothing(words: &[OsString]) -> bool {
 }
 
 /// What:
-///  The text after `--` of one long option, unless it starts with another hyphen.
+///  The text after `--` of one long option,
+///  unless it starts with another hyphen.
 /// Why:
 ///  `strip_prefix` and the leading-hyphen filter are one named read of the bytes.
 ///
