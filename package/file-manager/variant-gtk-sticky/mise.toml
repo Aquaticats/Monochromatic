@@ -41,6 +41,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
+if (process.env.WAYLAND_DISPLAY === undefined) throw new Error('monochromatic-file-manager-gtk-sticky run needs a Wayland session: WAYLAND_DISPLAY is unset')
 execFileSync('cargo', ['build'], { stdio: 'inherit' })
 execFileSync('./target/debug/monochromatic-file-manager-gtk-sticky', [], {
   stdio: 'inherit',
