@@ -35,24 +35,33 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
-const { copyFileSync, existsSync, mkdirSync, readdirSync } = await import('node:fs')
+const { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } = await import('node:fs')
+const { tmpdir } = await import('node:os')
+const { join } = await import('node:path')
 const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\\n').map((line) => line.trim()).filter(Boolean)
-for (const target of targets) {
-  console.log(`--- ${target} ---`)
-  // Dual corpus: gitignored scratch first (libFuzzer writes new discoveries only to the
-  // first dir), committed seed/<target> second. Explicit corpus positionals replace
-  // cargo-fuzz's default corpus/<target>, and cargo-fuzz only auto-creates the default, so
-  // both dirs are created here before the run.
-  mkdirSync(`corpus/${target}`, { recursive: true })
-  mkdirSync(`seed/${target}`, { recursive: true })
-  // Only one corpus directory is passed to libFuzzer. With two, this libFuzzer version also wrote
-  // newly discovered units into the second one, which polluted the committed seed directory with
-  // binary blobs. Seeds are copied in instead, without overwriting existing discoveries.
-  for (const entry of readdirSync(`seed/${target}`)) {
-    const destination = `corpus/${target}/${entry}`
-    if (!existsSync(destination)) copyFileSync(`seed/${target}/${entry}`, destination)
+const scratch = mkdtempSync(join(tmpdir(), 'jsonc-edit-fuzz-smoke-'))
+try {
+  for (const target of targets) {
+    console.log(`--- ${target} ---`)
+    // Corpus scratch lives outside the checkout. Explicit corpus positionals replace
+    // cargo-fuzz's default corpus/<target>, and cargo-fuzz only auto-creates the default, so
+    // the dir is created here before the run and removed afterwards.
+    const corpus = join(scratch, 'corpus', target)
+    mkdirSync(corpus, { recursive: true })
+    // Only one corpus directory is passed to libFuzzer. With two, this libFuzzer version also wrote
+    // newly discovered units into the second one, which polluted the committed seed directory with
+    // binary blobs. Seeds are copied in instead, without overwriting existing discoveries.
+    const seedDir = `seed/${target}`
+    if (existsSync(seedDir)) {
+      for (const entry of readdirSync(seedDir)) {
+        const destination = join(corpus, entry)
+        if (!existsSync(destination)) copyFileSync(`${seedDir}/${entry}`, destination)
+      }
+    }
+    execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', corpus, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/jsonc-edit.dict'], { stdio: 'inherit' })
   }
-  execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/jsonc-edit.dict'], { stdio: 'inherit' })
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
 }
 {{vars.forwarded_arguments_marker}}
 """
@@ -63,4 +72,31 @@ usage = """
 arg "target" help="Fuzz target name (e.g. fuzz_parse_emit_roundtrip)"
 arg "[args]" var=#true help="libFuzzer flags (-flag=v) and/or input paths to replay (artifacts/<target>/crash-...)"
 """
-run = "cargo fuzz run --fuzz-dir . --sanitizer address --target x86_64-unknown-linux-gnu {{ target }} corpus/{{ target }} -- {{ args() }}"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.parse_usage_args}}
+const { execFileSync } = await import('node:child_process')
+const { mkdirSync, mkdtempSync, rmSync } = await import('node:fs')
+const { tmpdir } = await import('node:os')
+const { join } = await import('node:path')
+const forwardedWords = parseUsageArgs(usageArgWords())
+const target = process.env.usage_target ?? forwardedWords.at(0) ?? ''
+if (process.env.usage_target === undefined && target.startsWith('-')) {
+  console.error('run: ' + target + ' was forwarded as the fuzz target, which takes a target name; printing this task help')
+  execFileSync('mise', ['run', 'run', '--help'], { stdio: 'inherit' })
+  process.exit(0)
+}
+if (target === '') {
+  throw new Error('run needs a target name: pass one after --')
+}
+const extras = process.env.usage_target === undefined ? forwardedWords.slice(1) : forwardedWords
+const scratch = mkdtempSync(join(tmpdir(), 'jsonc-edit-fuzz-run-'))
+try {
+  const corpus = join(scratch, 'corpus', target)
+  mkdirSync(corpus, { recursive: true })
+  execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', target, corpus, '--', ...extras], { stdio: 'inherit' })
+} finally {
+  rmSync(scratch, { recursive: true, force: true })
+}
+{{vars.forwarded_arguments_marker}}
+"""
