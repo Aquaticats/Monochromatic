@@ -3179,8 +3179,10 @@ fn an_unmount_request_whose_command_ended_without_a_plan_is_refused() {
         "the refusal names the command that puts the clone back: {}",
         outcome.line()
     );
+    let handler_sentence: &str =
+        "the command that wrote the unmount request has ended and no destruction plan stands";
     assert!(
-        outcome.line().contains("the staging claim is gone"),
+        outcome.line().contains(handler_sentence),
         "the refusal prints the handler's sentence: {}",
         outcome.line()
     );
@@ -3193,7 +3195,7 @@ fn an_unmount_request_whose_command_ended_without_a_plan_is_refused() {
         filed
             .said
             .as_deref()
-            .is_some_and(|said| said.contains("the staging claim is gone")),
+            .is_some_and(|said| said.contains(handler_sentence)),
         "the receipt carries the handler's sentence: {:?}",
         filed.said
     );
