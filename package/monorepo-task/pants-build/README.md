@@ -461,11 +461,8 @@ on `task-run` are:
   and `test:matrix` starts podman containers and needs network.
 - `package/pnpm-override/stub-throwing`:
   `test:unit` reads `.pnpmfile.policies.json` and
-  `doc/dependency-blocklist.md` at the repository root.
-  No package manifest edge can put a repository-root file into a sandbox
-  target, and the generator's root input list is fixed in its source,
-  which the missing-inputs step must not change, so this package stays on
-  `task-run` until the generator can declare root inputs.
+  `doc/dependency-blocklist.md` at the repository root,
+  which the package manifest does not declare.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
