@@ -477,6 +477,7 @@ fn is_a_failure(answered: &libc::c_int) -> bool {
 /// ```ts
 /// function recordFromAnswer(operation: string, path: string, filesystem: Uint8Array, answerTheRequest: (arguments: SubvolumeInfoArgs) => number): SubvolumeInfo
 /// ```
+#[cfg(test)]
 fn record_from_answer(
     operation: &'static str,
     path: &Path,

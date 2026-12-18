@@ -164,7 +164,7 @@ fn open_one_hop(
         Err(error) => return Err(ChainRefusal::of(step, name, error)),
     };
     let next_device: u64 = match device_of(&next) {
-        Ok(device) => device,
+        Ok(found_device) => found_device,
         Err(error) => {
             return Err(ChainRefusal::Unreadable {
                 step,
