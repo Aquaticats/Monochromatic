@@ -225,7 +225,9 @@ whose wave 2 comparison matched `task-run` on every task in exit status and file
 `statusline`,
 `terminal-title`
 and `thinking-default`.
-These apps, plugins in other categories, forks and remaining TypeScript packages
+These apps,
+plugins in other categories,
+forks and remaining TypeScript packages
 also matched `task-run` on every task in exit status and files in wave 2:
 `package/backup-path/cli`,
 `package/deps-update/cli`,
@@ -293,9 +295,12 @@ where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recordin
 writes transient `.writing` files in a workspace run that Pants rejects
 with `InvalidFieldException`.
 
-The other wave 2 apps, forks and remaining TypeScript packages stay on
+The other wave 2 apps,
+forks and remaining TypeScript packages stay on
 `task-run` under wave 2's allowance for tasks that start a container,
-VM, browser or another host tool, or because their task output is
+VM,
+browser or another host tool,
+or because their task output is
 non-deterministic:
 
 - `package/claude-cpu-cap/daemon`:
@@ -303,12 +308,16 @@ non-deterministic:
   and `check:installed-unit` reads
   `~/.config/systemd/user/claude-cpu-watch.service`.
 - `package/cloudflare-worker/rand`:
-  `deploy` and `deploy:dry-run` start Wrangler; `deploy` needs a Cloudflare login.
+  `deploy` and `deploy:dry-run` start Wrangler;
+  `deploy` needs a Cloudflare login.
 - `package/done/app`:
-  `dev` runs `dev:llama`, which starts `llama-server`, and `dev:site`;
+  `dev` runs `dev:llama`,
+  which starts `llama-server`,
+  and `dev:site`;
   `serve:site` starts the site server.
 - `package/done/variant-postcss`:
-  `dev`, `dev:llama` and `dev:site` start `llama-server` or the site server,
+  `dev`,
+  `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
 - `package/electron-infra/app-counter`:
   `test:wayland` starts the nested Wayland compositor and Electron.
@@ -318,7 +327,8 @@ non-deterministic:
   `install` and `check:installed` write and read `~/.config`.
 - `package/hardware-error/watch`:
   `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
-  and runs `systemctl --user show`, and `since-boot` reads the host's live tree.
+  and runs `systemctl --user show`,
+  and `since-boot` reads the host's live tree.
 - `package/kwin/key-helper`:
   `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
   and `run` and `run:dev` start the daemon.
@@ -328,7 +338,8 @@ non-deterministic:
 - `package/ssg/aquati.cat`:
   `test:sweep` and `test:sweep:control` start Caddy and `agent-browser`,
   `test:caddy-block` and `dev:serve` start Caddy,
-  `publish:aws`, `publish:fastly` and `publish:verify` need cloud credentials,
+  `publish:aws`,
+  `publish:fastly` and `publish:verify` need cloud credentials,
   and `audit:weight` is unsupported because mise forwards arguments after `--`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
