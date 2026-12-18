@@ -16,6 +16,9 @@ import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  pnpmStoreMountArguments,
+} from '@monochromatic-dev/test-harness-core-matrix/ts';
 import spawn from 'nano-spawn';
 
 import {
@@ -140,6 +143,7 @@ function buildPodmanArgs(
     `${FIXTURE_PNPM_ENV}=${pnpmSpec}`,
     '--volume',
     `${HOST_REPO_ROOT}:${REPO_DIR}:ro`,
+    ...pnpmStoreMountArguments(),
     '--workdir',
     '/work',
     NODE_IMAGE,
