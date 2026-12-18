@@ -84,7 +84,14 @@ fn names_the_expiry(name: &[u8]) -> bool {
 pub fn a_prune_that_removes_nothing(words: &[OsString]) -> bool {
     let mut tokens = words.iter();
     // The subcommand word is the first word that is no option, and the options this answers about come after it.
-    if tokens.find(|word| return !is_an_option(word)).is_none() {
+    let mut found_subcommand: bool = false;
+    for word in tokens.by_ref() {
+        if !is_an_option(word) {
+            found_subcommand = true;
+            break;
+        }
+    }
+    if !found_subcommand {
         return false;
     }
     let mut dry: bool = false;
@@ -97,12 +104,9 @@ pub fn a_prune_that_removes_nothing(words: &[OsString]) -> bool {
                 continue;
             }
             if is_an_option(token) {
-                if let Some(long) = bytes
-                    .strip_prefix(b"--")
-                    .filter(|long| return !long.starts_with(b"-"))
-                {
+                if let Some(long) = long_option(bytes) {
                     let (name, value): (&[u8], Option<&[u8]>) =
-                        match long.iter().position(|byte| return *byte == b'=') {
+                        match long.iter().position(byte_is_equals) {
                             Some(at) => (&long[..at], Some(&long[at + 1..])),
                             None => (long, None),
                         };
@@ -141,6 +145,40 @@ pub fn a_prune_that_removes_nothing(words: &[OsString]) -> bool {
         return true;
     }
     return dry;
+}
+
+/// What:
+///  The text after `--` of one long option, unless it starts with another hyphen.
+/// Why:
+///  `strip_prefix` and the leading-hyphen filter are one named read of the bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function longOption(bytes: Uint8Array): Uint8Array | undefined;
+/// ```
+fn long_option(bytes: &[u8]) -> Option<&[u8]> {
+    let Some(long) = bytes.strip_prefix(b"--") else {
+        return None;
+    };
+    if long.starts_with(b"-") {
+        return None;
+    }
+    return Some(long);
+}
+
+/// What:
+///  Whether one byte is the `=` that ends a long option's name.
+/// Why:
+///  `slice::iter().position` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsEquals(byte: number): boolean {
+///   return byte === 0x3d;
+/// }
+/// ```
+fn byte_is_equals(byte: &u8) -> bool {
+    return *byte == b'=';
 }
 
 /// Controls stay out of the release executable.
