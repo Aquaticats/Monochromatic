@@ -38,7 +38,7 @@ import { isLowercaseTestNamePart } from './test-name-part.ts';
  @internal
  */
 function assertLatencyRow(value: unknown): value is LatencyRow {
-  return isJsonObject(value);
+  return isJsonObject(value) && typeof value.case === 'string';
 }
 
 /**

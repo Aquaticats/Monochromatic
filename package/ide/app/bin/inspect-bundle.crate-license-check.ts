@@ -45,7 +45,7 @@ function assertCrateLicenses(value: unknown): value is {
     }[]
   }[]
 } {
-  return isJsonObject(value);
+  return isJsonObject(value) && Array.isArray(value.licenses);
 }
 
 // The Rust crate license list: `--licenses` prints one section per text of target/crate-licenses.json, with its

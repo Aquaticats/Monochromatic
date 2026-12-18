@@ -24,7 +24,7 @@ import {
  @internal
  */
 function assertPackageVersion(value: unknown): value is { readonly version: string } {
-  return isJsonObject(value);
+  return isJsonObject(value) && typeof value.version === 'string';
 }
 /**
  Processes whose working directory is inside the fixture, read from /proc.

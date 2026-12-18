@@ -34,7 +34,7 @@ import {
  @internal
  */
 function assertProbeDocument(value: unknown): value is ProbeDocument {
-  return isJsonObject(value);
+  return isJsonObject(value) && Array.isArray(value.results);
 }
 /**
  region observation helpers

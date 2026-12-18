@@ -30,7 +30,7 @@ function assertRuntimeManifest(value: unknown): value is {
   readonly grammars: readonly string[];
   readonly helixRevision: unknown
 } {
-  return isJsonObject(value);
+  return isJsonObject(value) && Array.isArray(value.grammars) && value.grammars.every(function isString(item) { return typeof item === 'string'; });
 }
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

@@ -40,7 +40,7 @@ function assertSigkillEvent(value: unknown): value is {
   readonly step?: unknown;
   readonly result: { readonly matched?: boolean }
 } {
-  return isJsonObject(value);
+  return isJsonObject(value) && isJsonObject(value.result);
 }
 // region part 2: SIGKILL of the application process while a server is ready and has answered.
 for (const item of cases) {

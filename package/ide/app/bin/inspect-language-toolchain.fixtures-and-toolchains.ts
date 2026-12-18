@@ -38,7 +38,7 @@ function assertBinAnswer(value: unknown): value is {
   readonly pathDirs: readonly string[];
   readonly bins: Record<string, string>
 } {
-  return isJsonObject(value);
+  return isJsonObject(value) && Array.isArray(value.pathDirs) && isJsonObject(value.bins);
 }
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

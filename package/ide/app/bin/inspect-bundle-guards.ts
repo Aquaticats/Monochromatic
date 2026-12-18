@@ -39,7 +39,7 @@ import {
  @internal
  */
 function assertCheckRecord(value: unknown): value is CheckRecord {
-  return isJsonObject(value);
+  return isJsonObject(value) && typeof value.name === 'string' && typeof value.passed === 'boolean';
 }
 
 /**

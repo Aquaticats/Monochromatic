@@ -50,7 +50,7 @@ import {
  @internal
  */
 function assertWatchScopeMeasurement(value: unknown): value is WatchScopeMeasurement {
-  return isJsonObject(value);
+  return isJsonObject(value) && Array.isArray(value.stale_ms);
 }
 
 /**
