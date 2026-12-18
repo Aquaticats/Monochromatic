@@ -145,8 +145,8 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
     }
 }
 
-/// The entries the emptying may remove are the set-aside ones only for a trash the service empties,
-/// and the copied Git administration alone for a kept trash.
+/// The entries the emptying may remove are every set-aside entry and the copied Git administration of a trash
+/// the service empties, and only inherited old trash entries of a kept trash.
 #[test]
 fn the_removal_targets_follow_whether_the_trash_is_kept() {
     let name: String = "34".repeat(20);
@@ -158,7 +158,10 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         copied_git: Some(identity(24)),
         inherited: 0,
     };
-    assert_eq!(kept.removal_targets(), vec![(entry_name(2), identity(24))]);
+    assert!(
+        kept.removal_targets().is_empty(),
+        "a kept trash keeps its set-aside entries and its copied Git administration"
+    );
     let emptied: TrashManifest = TrashManifest {
         name: name.clone(),
         trash: identity(21),
@@ -185,7 +188,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
     };
     assert_eq!(
         inherited.removal_targets(),
-        vec![(entry_name(0), identity(22)), (entry_name(2), identity(24))],
-        "an inherited old trash is emptied and the add's own entry stays"
+        vec![(entry_name(0), identity(22))],
+        "an inherited old trash is emptied while the add's own entry and copied administration stay"
     );
 }

@@ -370,9 +370,14 @@ fn repair_and_hand_over_with(
     reach: &Reach<'_>,
     repair: impl TheRepairAfterHandOver,
 ) -> Result<(), String> {
-    let Some(pending) = trash else {
-        repair.repair();
-        return Ok(());
+    // A trash with no removal target, such as a ZFS clone's kept trash when it inherited none, is left for the
+    //  worktree's removal, so no record is written and no service is woken for it.
+    let pending: &PendingTrash = match trash {
+        Some(pending) if !pending.manifest.removal_targets().is_empty() => pending,
+        _ => {
+            repair.repair();
+            return Ok(());
+        }
     };
     // Save even a refusal until after repair so it cannot suppress the other jobs.
     let recording: bool = begin_step("handOverTrash");
