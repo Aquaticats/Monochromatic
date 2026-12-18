@@ -102,19 +102,39 @@ export type LandingContext = {
 };
 
 /**
+ What one landing ended with: its process status, whether the branch is on main, and whether a check after the merge was red.
+ */
+export type LandingOutcome = {
+  /**
+   The process status: zero when the landing and its checks ended green, one otherwise.
+   */
+  readonly status: number;
+
+  /**
+   Whether the branch is on main after this landing, by this merge or an earlier one.
+   */
+  readonly landed: boolean;
+
+  /**
+   Whether a check after the merge failed, which leaves the branch on main with the verdict `RED`.
+   */
+  readonly red: boolean;
+};
+
+/**
  Lands one branch from its settings.
 
  @param settings - the landing's settings and the folders, commands and reports it uses
  
  @param context - one of the fields the request names.
 
- @returns the process status: zero when the landing and its checks ended green, one otherwise
+ @returns what the landing ended with: its status, whether the branch is on main, and whether a check was red
 
  @throws BranchSelectionError when `find` names no single branch
 
  @example
  ```ts
- const status = await landOneBranch({ settings, context, });
+ const outcome = await landOneBranch({ settings, context, });
  ```
  */
 export async function landOneBranch({
@@ -123,7 +143,7 @@ export async function landOneBranch({
 }: {
   readonly settings: LandingSettings;
   readonly context: LandingContext;
-},): Promise<number> {
+},): Promise<LandingOutcome> {
   /**
    The one branch the settings' text names.
    */
@@ -167,7 +187,11 @@ export async function landOneBranch({
   },);
   if ((checked.status !== 0) && (!alreadyLanded)) {
     context.errorReport('NOT merged: conflicts\n',);
-    return 1;
+    return {
+      status: 1,
+      landed: false,
+      red: false,
+    };
   }
   /**
    The commit main stood at before the merge.
@@ -189,7 +213,11 @@ export async function landOneBranch({
     },);
     if (!free) {
       context.errorReport('main is not free\n',);
-      return 1;
+      return {
+        status: 1,
+        landed: false,
+        red: false,
+      };
     }
     /**
      When the git merge command began, which its own timing line reports.
@@ -234,7 +262,11 @@ export async function landOneBranch({
       else {
         context.errorReport(`NOT merged\n${output.slice(-MERGE_FAILURE_CHARACTERS,)}\n`,);
       }
-      return 1;
+      return {
+        status: 1,
+        landed: false,
+        red: false,
+      };
     }
     /**
      What the checkout's index and status say right after the merge.
@@ -302,8 +334,12 @@ export async function landOneBranch({
     report: context.report,
   },);
   if (red.length > 0) {
-    context.report(`${timedLineOf({ line: `RED, no issue touched: ${bracketedListTextOf(red,)}`, },)}\n`,);
-    return 1;
+    context.report(`${timedLineOf({ line: `RED, no issue touched: ${bracketedListTextOf(red,)} (${branch} landed on main and a check after the merge is red)`, },)}\n`,);
+    return {
+      status: 1,
+      landed: true,
+      red: true,
+    };
   }
   await settleIssuesOfALanding({
     close: settings.close,
@@ -314,5 +350,9 @@ export async function landOneBranch({
     report: context.report,
   },);
   context.report(`${timedLineOf({ line: `LANDED ${branch}`, },)}\n`,);
-  return 0;
+  return {
+    status: 0,
+    landed: true,
+    red: false,
+  };
 }

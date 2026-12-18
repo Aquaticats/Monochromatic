@@ -208,7 +208,10 @@ try {
      What the landing was asked to do.
      */
     const settings = parseLandingSettings({ text: settingsText, },);
-    process.exitCode = await withLandingLock({
+    /**
+     What the landing ended with.
+     */
+    const outcome = await withLandingLock({
       lockFolder,
       waitSeconds: options.lockWaitSeconds,
       run: async function landUnderLock() {
@@ -218,6 +221,7 @@ try {
         },);
       },
     },);
+    process.exitCode = outcome.status;
   }
 }
 catch (error) {
