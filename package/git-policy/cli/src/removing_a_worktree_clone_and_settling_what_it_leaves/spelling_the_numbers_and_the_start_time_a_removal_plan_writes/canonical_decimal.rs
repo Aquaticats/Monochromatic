@@ -27,8 +27,10 @@ pub fn is_canonical_decimal(
     if text.is_empty() || text.len() > maximum_digits {
         return false;
     }
-    if !text.bytes().all(|byte| return byte.is_ascii_digit()) {
-        return false;
+    for byte in text.bytes() {
+        if !byte.is_ascii_digit() {
+            return false;
+        }
     }
     return text == "0" || !text.starts_with('0');
 }
