@@ -83,6 +83,8 @@ export async function theBuiltRemovalArm({
     `ln --symbolic --force ${installedProgram} ${zedPrefix}/etc/zfs/zed.d/${zedEventName}`,
     'systemctl enable zfs-zed.service',
     'systemctl restart zfs-zed.service',
+    `${installedProgram} monochromatic-git-policy-cli zfs-root start-probe > /root/built-removal/start-probe.log 2>&1`,
+    `${installedProgram} monochromatic-git-policy-cli zfs-root boot-reconcile > /root/built-removal/boot-reconcile.log 2>&1`,
     'mkdir --parents /root/built-removal/bin /root/built-removal/runtime',
     'chmod 0700 /root/built-removal/runtime',
     `ln --symbolic --force ${releaseBinary} /root/built-removal/bin/git`,
