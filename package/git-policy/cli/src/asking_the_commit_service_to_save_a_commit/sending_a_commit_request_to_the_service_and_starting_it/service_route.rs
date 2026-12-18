@@ -290,9 +290,10 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
     };
     // A Git directory that cannot be resolved (a link to a drive that is not mounted) names no instance: no socket path or
     // unit instance is made for it.
-    let instance: String = try_instance_of(inputs.git_dir).map_err(|_unresolvable| {
-        return NoRoute::GitDirectoryUnresolvable;
-    })?;
+    let instance: String = match try_instance_of(inputs.git_dir) {
+        Ok(instance) => instance,
+        Err(_unresolvable) => return Err(NoRoute::GitDirectoryUnresolvable),
+    };
     let socket: Bind = socket_address_of(runtime_dir, instance.as_str());
     // What: The host that starts this worktree's own server, whenever the worktree's program and its place are namable.
     // Why:  This is the base the whole design rests on (the owner's "Remove systemd as a hard dependency. Bazel doesn't need
@@ -349,22 +350,32 @@ pub(crate) fn starting_the_server_of(inputs: &RouteInputs<'_>) -> Option<Service
     // return { runtimeDir, stateDir: stateDirOf(inputs.stateHome, inputs.home) ?? runtimeDir, program, git: inputs.realGit, instance, gitDir: inputs.gitDir, namedRuntimeDir, busAddress };
     // ```
     let runtime_dir: &Path = inputs.runtime_dir?;
+    let state_dir: PathBuf = match state_dir_of(inputs.state_home, inputs.home) {
+        Some(directory) => directory,
+        None => runtime_dir.to_path_buf(),
+    };
+    // What: `filter` keeps only a program that is a file, and `?` gives up where there is none.
+    // Why: the server is a mode of this program, and a path that is not a file starts nothing.
+    let Some(service_binary) = inputs.own_executable else {
+        return None;
+    };
+    if !service_binary.is_file() {
+        return None;
+    }
+    // What: the runtime directory the environment named, and only while it is the one the route uses.
+    // Why:  a folder this program fell back to is no session, so no manager is asked for it (issue 6293).
+    let named_runtime_dir: Option<PathBuf> = match inputs.named_runtime_dir {
+        Some(named) if named == runtime_dir => Some(named.to_path_buf()),
+        _ => None,
+    };
     return Some(ServiceHost {
         runtime_dir: runtime_dir.to_path_buf(),
-        state_dir: state_dir_of(inputs.state_home, inputs.home)
-            .unwrap_or_else(|| return runtime_dir.to_path_buf()),
-        // What: `filter` keeps only a program that is a file, and `?` gives up where there is none.
-        // Why: the server is a mode of this program, and a path that is not a file starts nothing.
-        service_binary: PathBuf::from(inputs.own_executable.filter(|path| return path.is_file())?),
+        state_dir,
+        service_binary: PathBuf::from(service_binary),
         git: inputs.real_git.to_path_buf(),
         instance: try_instance_of(inputs.git_dir).ok()?,
         git_dir: inputs.git_dir.to_path_buf(),
-        // What: the runtime directory the environment named, and only while it is the one the route uses.
-        // Why:  a folder this program fell back to is no session, so no manager is asked for it (issue 6293).
-        named_runtime_dir: inputs
-            .named_runtime_dir
-            .filter(|named| return *named == runtime_dir)
-            .map(Path::to_path_buf),
+        named_runtime_dir,
         bus_address: inputs.bus_address.map(str::to_string),
     });
 }
