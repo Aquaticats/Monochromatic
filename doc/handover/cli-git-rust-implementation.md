@@ -11460,7 +11460,31 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
 
 - the lint of `.github/actions/music-player-*/action.yml`
   (task `the-music-players-workflow-steps-hold-one-command-each`);
-  a Codex session works on the music player in the main checkout;
+  the Codex session that worked on the music player in the main checkout is gone
+  (the owner,
+  2026-12-18 05:00:
+  "The codex session is now dead."),
+  so no session holds the music player now;
+  asked the same night whether this session lands its lint fixes for the music player,
+  the owner chose "Land the fixes (Recommended)";
+  asked about the five branches that session left on `origin`,
+  the owner answered "Read them and decide what exactly to do.
+  Some need to be just removed.",
+  so agent `the-dead-codex-sessions-five-branches-are-read` reports on each and this session lands or removes it;
+  issues 96,
+  97,
+  98,
+  108,
+  128,
+  136,
+  201,
+  260 to 263 and 275 start only once Mise is completely removed
+  (the owner,
+  the same night:
+  "Sorry,
+  changed my mind - the old issues must not be started before mise is completely removed.",
+  which replaced the answer "Start them after Pants wave 2");
+  and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);
 - the fuzzing of the logger,

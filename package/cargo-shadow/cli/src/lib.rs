@@ -41,6 +41,12 @@ pub mod cli;
 /// A private package-cache lock and copy-on-write Cargo home view for a Pi run's local Cargo commands.
 pub mod private_build_home;
 
+/// Mount helpers for the private Cargo namespace (split out of the private build home module).
+pub(crate) mod private_build_home_mount_calls;
+
+/// Reading and selecting the mounts a private Cargo namespace makes private (split out of the private build home module).
+pub(crate) mod private_build_home_mount_rows;
+
 /// The fixed values (shadowed name,
 /// file names,
 /// exit codes).

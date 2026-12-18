@@ -27,6 +27,7 @@ import {
   miseExec,
   isAlive,
   renderUnit,
+  selects,
   runCommandBounded,
   runDailyUpdate,
   takeRunLock,
@@ -298,6 +299,7 @@ const TRACKED: Readonly<Record<string, string>> = {
   'rust-catalog.toml': 'catalog-before',
   'package/a/Cargo.lock': 'cargo-lock-before',
   'package/a/Cargo.toml': 'manifest-before',
+  'sandbox-deps.json': 'sandbox-deps-before',
   'README.md': 'readme',
 };
 
@@ -339,6 +341,7 @@ const EVERY_COMMAND: readonly string[] = [
   'mise exec -- cargo-shadow install',
   'mise exec -- cargo-shadow install --frozen-lockfile',
   'mise run check:files',
+  'mise run //package/monorepo-task/pants-build:write:sandbox-deps',
   'mise exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
   'mise run chromapm:playwright-dockerfile-image-pin',
   'mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=',
@@ -410,6 +413,68 @@ await describe({
               at('mise exec -- pnpm install',),
             );
             expect(at('mise run check:files',),).toBeGreaterThan(at('mise exec -- cargo-shadow install --frozen-lockfile',),);
+          },
+        },),
+        it({
+          name: 'writes sandbox-deps.json after the lock and final install, and owns it in the dependency group',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({
+              tracked: TRACKED,
+              edits: {
+                'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
+                'mise run //package/monorepo-task/pants-build:write:sandbox-deps': {
+                  'sandbox-deps.json': 'sandbox-deps-after',
+                },
+              },
+            },);
+            const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
+            /**
+             Label of the manifest writer command.
+             */
+            const generator = 'mise run //package/monorepo-task/pants-build:write:sandbox-deps';
+            expect(world.ran,).toContain(generator,);
+            expect(world.ran.indexOf(generator,),).toBeGreaterThan(
+              world.ran.indexOf('mise exec -- pnpm install --frozen-lockfile',),
+            );
+            expect(world.ran.indexOf(generator,),).toBeGreaterThan(world.ran.indexOf('mise run check:files',),);
+            /**
+             Dependency group that owns both the lock and the manifest.
+             */
+            const dependencyGroup = GROUPS.find(function ownsTheLock(group,) {
+              return selects({ selector: group.owns, repositoryPath: PNPM_LOCK_PATH, },);
+            },);
+            expect(
+              selects({ selector: dependencyGroup?.owns ?? { exact: [], suffixes: [], }, repositoryPath: 'sandbox-deps.json', },),
+            ).toBe(true,);
+            /**
+             Commit that landed the dependency group.
+             */
+            const dependency = world.commits.find(function landedTheLock(commit,) {
+              return commit.paths.includes(PNPM_LOCK_PATH,);
+            },);
+            expect([...dependency?.paths ?? [],].toSorted(),).toEqual([
+              'pnpm-lock.yaml',
+              'sandbox-deps.json',
+            ],);
+            expect(reports[2]?.outcome,).toBe('landed',);
+          },
+        },),
+        it({
+          name: 'restores sandbox-deps.json with the lock when its writer fails',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({
+              tracked: TRACKED,
+              edits: {
+                'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
+                'mise run //package/monorepo-task/pants-build:write:sandbox-deps': {
+                  'sandbox-deps.json': 'sandbox-deps-half',
+                },
+              },
+              failing: ['mise run //package/monorepo-task/pants-build:write:sandbox-deps',],
+            },);
+            await runDailyUpdate({ effects, groups: GROUPS, },);
+            expect(world.files.get(`${REPOSITORY}/sandbox-deps.json`,),).toBe('sandbox-deps-before',);
+            expect(world.commits,).toEqual([],);
           },
         },),
         it({

@@ -11,6 +11,7 @@ export {
   checkBuilds,
   printNotices,
   writeBuilds,
+  writeSandboxDeps,
 } from './commands.ts';
 
 export {
@@ -22,10 +23,12 @@ export {
   classifyTextDifference,
   compareRunners,
   compareUsage,
+  createFreshCopy,
   DEFAULT_WATCH_TIMEOUT_SECONDS,
   formatCompareReport,
   normalizeTimestamps,
   parseCompareCli,
+  removeFreshCopy,
   runCompareCli,
   selectCompareTasks,
 } from './compare.ts';

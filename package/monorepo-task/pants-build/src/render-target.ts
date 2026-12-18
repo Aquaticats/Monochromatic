@@ -392,6 +392,9 @@ function workspaceReasonFor({
   if (plan.writer) {
     return 'formats or generates files in the checkout, so it is never cached or replayed';
   }
+  if (task.name === 'run') {
+    return 'run tasks execute in the checkout and are never cached';
+  }
   if (packagePath === '') {
     return 'root task runs in the checkout';
   }
@@ -405,6 +408,11 @@ function workspaceReasonFor({
     ?.get(packagePath,);
   if (info?.hasCargo === true) {
     return 'Cargo reads and writes its target folder and records it in the checkout';
+  }
+  if ((task.name === 'check:bundle')
+    || (task.name
+      .startsWith('check:bundle:',))) {
+    return 'checks the committed bundle against its build, so it reads Git metadata from the checkout';
   }
   if (planWritesTypeScriptCache(plan,)) {
     return 'writes its TypeScript build info into the package cache folder in the checkout';
@@ -561,6 +569,9 @@ function withSandboxDependencies({
       deps.push(address,);
     }
   }
+  if ((info?.hasBundle === true) && (!deps.includes(':bundle',))) {
+    deps.push(':bundle',);
+  }
   return deps;
 }
 
@@ -674,14 +685,45 @@ function environmentFor({
      Loop binding for the surrounding operation.
      */
     const {writer} = plan;
+    /**
+     Whether this task runs without caching and without a workspace invalidation list.
+     */
+    const alwaysRuns = writer || (task.name === 'run');
+    /**
+     Globs whose changes invalidate this workspace task.
+     */
+    const workspaceInvalidation = alwaysRuns || (packagePath === '')
+      ? []
+      : invalidationSourcesFor({
+        packagePath,
+        repo,
+      },);
+    /**
+     Whether this task checks committed plugin bundle files.
+     */
+    const readsBundle = (task.name === 'check:bundle')
+      || (task.name
+        .startsWith('check:bundle:',));
+    /**
+     Package metadata for the current package, when present.
+     */
+    const info = repo.packageInfo
+      ?.get(packagePath,);
+    /**
+     Whether this task checks committed bundle files and must invalidate on bundle changes.
+     */
+    const shouldAddBundleInvalidation = (!alwaysRuns)
+      && (packagePath !== '')
+      && readsBundle
+      && (info?.hasBundle === true);
+    if (shouldAddBundleInvalidation && (!workspaceInvalidation.includes('bundle/**',))) {
+      workspaceInvalidation.push('bundle/**',);
+    }
     return {
       workspace: true,
       reason,
-      cacheScope: writer ? 'session' : (packagePath === '' ? 'session' : 'success'),
-      workspaceInvalidation: writer || (packagePath === '') ? [] : invalidationSourcesFor({
-        packagePath,
-        repo,
-      },),
+      cacheScope: alwaysRuns ? 'session' : (packagePath === '' ? 'session' : 'success'),
+      workspaceInvalidation,
     };
   }
   return {
@@ -765,6 +807,34 @@ function stepPlanFor({
 }
 
 /**
+ Resolve the mise task name an inline sequence step comes from.
+
+ @param inlinePlan - inline plan of the step
+
+ @param plansByName - local task plans
+
+ @param fallback - owning task name when no local task matches
+
+ @returns resolved task name
+ */
+function inlineStepTaskName({
+  inlinePlan,
+  plansByName,
+  fallback,
+}: {
+  readonly inlinePlan: TaskPlan;
+  readonly plansByName: ReadonlyMap<string, TaskPlan>;
+  readonly fallback: string;
+},): string {
+  for (const [candidateName, candidatePlan] of plansByName) {
+    if (candidatePlan === inlinePlan) {
+      return candidateName;
+    }
+  }
+  return fallback;
+}
+
+/**
  Render one inline executable sequence step, keeping its own runnable and
  environment while it waits for the previous ordered step.
 
@@ -777,6 +847,10 @@ function stepPlanFor({
  @param repo - repository task index
 
  @param task - owning sequence task
+
+ @param plansByName - local task plans for resolving the inline step's task name
+
+ @param tasksByName - resolved tasks for the inline step's declared dependencies
 
  @param parentEnvironment - environment of the owning sequence
 
@@ -798,6 +872,8 @@ function renderInlineStepTarget({
   packagePath,
   repo,
   task,
+  plansByName,
+  tasksByName,
   parentEnvironment,
   baseDeps,
   stepBase,
@@ -810,6 +886,8 @@ function renderInlineStepTarget({
   readonly packagePath: string;
   readonly repo: RepositoryTasks;
   readonly task: TaskDefinition;
+  readonly plansByName: ReadonlyMap<string, TaskPlan>;
+  readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
   readonly parentEnvironment: {
     readonly workspace: boolean;
     readonly cacheScope: string;
@@ -822,13 +900,50 @@ function renderInlineStepTarget({
   readonly hasBuildOutputs: boolean;
 },): string {
   /**
+   Name of the task this inline step resolves to.
+   */
+  const inlineTaskName = inlineStepTaskName({
+    inlinePlan,
+    plansByName,
+    fallback: task.name,
+  },);
+  /**
+   Task the inline step came from, when it resolves locally.
+   */
+  const inlineTask = tasksByName.get(inlineTaskName,);
+  /**
+   Dependencies declared by the inline step's own task.
+   */
+  const inlineDepends: string[] = [];
+  if (inlineTask !== undefined) {
+    /**
+     Dependencies declared by the inline step's own task.
+     */
+    const inlineTaskDepends = dependsOf({
+      task: inlineTask,
+      repo,
+    },);
+    inlineDepends.push(...inlineTaskDepends.addresses,);
+  }
+  /**
+   Inline task dependencies not already supplied by the sequence.
+   */
+  const extraDependencies = inlineDepends.filter(function notAlreadyPresent(address: string,) {
+    return (!baseDeps.includes(address,))
+      && (!stepBase.includes(address,))
+      && (!ordered.includes(address,));
+  },);
+  /**
    Inline step's own environment before a workspace owner overrides it.
    */
   const inlineEnvironment = environmentFor({
     plan: inlinePlan,
     packagePath,
     repo,
-    task,
+    task: {
+      ...task,
+      name: inlineTaskName,
+    },
   },);
   /**
    Executable step environment.
@@ -880,12 +995,14 @@ function renderInlineStepTarget({
         ...baseDeps,
         ...stepBase,
         ...ordered,
+        ...extraDependencies,
       ]
       : withSandboxDependencies({
         base: [
           ...sandboxDeps,
           ...stepBase,
           ...ordered,
+          ...extraDependencies,
         ],
         packagePath,
         repo,
@@ -918,6 +1035,8 @@ function renderInlineStepTarget({
 
  @param plansByName - local task plans for inlining sequence steps
 
+ @param tasksByName - resolved tasks for a sequence step's declared dependencies
+
  @param notices - notice sink for unknown dependencies
 
  @returns Starlark text
@@ -929,6 +1048,7 @@ export function renderTarget({
   hasBuildOutputs,
   repo,
   plansByName,
+  tasksByName,
   notices,
 }: {
   readonly task: TaskDefinition;
@@ -937,6 +1057,7 @@ export function renderTarget({
   readonly hasBuildOutputs: boolean;
   readonly repo: RepositoryTasks;
   readonly plansByName: ReadonlyMap<string, TaskPlan>;
+  readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
   readonly notices: string[];
 },): string {
   /**
@@ -1215,6 +1336,8 @@ export function renderTarget({
             packagePath,
             repo,
             task,
+            plansByName,
+            tasksByName,
             parentEnvironment: environment,
             baseDeps,
             stepBase,
@@ -1282,6 +1405,8 @@ export function renderTarget({
                 packagePath,
                 repo,
                 task,
+                plansByName,
+                tasksByName,
                 parentEnvironment: environment,
                 baseDeps,
                 stepBase,

@@ -370,7 +370,7 @@ function replaceRoot({
 export function normalizeTimestamps(text: string,): string {
   return text
     .replaceAll(
-    /\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b/gu,
+    /\b\d{4}-\d{2}-\d{2}[T ]\d{2}[:-]\d{2}[:-]\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b/gu,
     '<TIMESTAMP>',
     )
     .replaceAll(
@@ -1511,6 +1511,9 @@ async function createFreshCopy({
 async function removeFreshCopy({ destRoot, }: {
   readonly destRoot: string;
 },): Promise<void> {
+  await killProcessesUnderRoots({
+    roots: [destRoot],
+  },);
   await rm(
     destRoot,
     {
@@ -1770,6 +1773,89 @@ function sameEntry({
 }
 
 /**
+ Classify a pair of added files whose paths differ only by timestamp tokens.
+
+ @param taskRunRoot - task-run copy root
+
+ @param pantsRoot - Pants copy root
+
+ @param taskRunEntry - task-run file entry
+
+ @param pantsEntry - Pants file entry
+
+ @param taskRunPath - task-run repository-relative path
+
+ @param pantsPath - Pants repository-relative path
+
+ @returns classification when the contents agree apart from paths and timestamps, otherwise undefined
+ */
+async function classifyTimestampedPathPair({
+  taskRunRoot,
+  pantsRoot,
+  taskRunEntry,
+  pantsEntry,
+  taskRunPath,
+  pantsPath,
+}: {
+  readonly taskRunRoot: string;
+  readonly pantsRoot: string;
+  readonly taskRunEntry: SnapshotEntry;
+  readonly pantsEntry: SnapshotEntry;
+  readonly taskRunPath: string;
+  readonly pantsPath: string;
+},): Promise<FileDifferenceClassification | undefined> {
+  if ((taskRunEntry.kind !== 'file') || (pantsEntry.kind !== 'file')
+    || (taskRunEntry.size > MAX_CLASSIFIABLE_FILE_BYTES)
+    || (pantsEntry.size > MAX_CLASSIFIABLE_FILE_BYTES)) {
+    return undefined;
+  }
+  /**
+   task-run file bytes.
+   */
+  const leftBytes = await readFile(join(
+    taskRunRoot,
+    taskRunPath,
+  ),);
+  /**
+   Pants file bytes.
+   */
+  const rightBytes = await readFile(join(
+    pantsRoot,
+    pantsPath,
+  ),);
+  if (leftBytes.includes(0,) || rightBytes.includes(0,)) {
+    return undefined;
+  }
+  /**
+   task-run file text.
+   */
+  const leftText = leftBytes.toString('utf8',);
+  /**
+   Pants file text.
+   */
+  const rightText = rightBytes.toString('utf8',);
+  /**
+   Content classification with each copy root replaced.
+   */
+  const contentClassification = classifyTextDifference({
+    leftText,
+    rightText,
+    leftRoot: taskRunRoot,
+    rightRoot: pantsRoot,
+  },);
+  if (contentClassification === 'real') {
+    return undefined;
+  }
+  if (leftText === rightText) {
+    return 'timestamp-only';
+  }
+  if (contentClassification === 'absolute-path-only') {
+    return 'absolute-path-and-timestamp-only';
+  }
+  return contentClassification;
+}
+
+/**
  Compare two snapshots and classify each differing file.
 
  @param taskRunRoot - task-run copy root
@@ -1808,7 +1894,79 @@ async function compareSnapshots({
    differences value computed for this task.
    */
   const differences: CompareFileDifference[] = [];
+  /**
+   Paths already paired with a timestamped counterpart in the other copy.
+   */
+  const handledPaths = new Set<string>();
+  /**
+   Added Pants paths keyed by timestamp-normalized path.
+   */
+  const pantsAddedByNormalized = new Map<string, string>();
+  for (const [pantsPath, entry,] of pantsSnapshot) {
+    if (baseline.has(pantsPath,) || taskRunSnapshot.has(pantsPath,)) {
+      continue;
+    }
+    /**
+     Timestamp-normalized Pants path.
+     */
+    const normalized = normalizeTimestamps(pantsPath,);
+    if ((entry.kind === 'file') && (!pantsAddedByNormalized.has(normalized,))) {
+      pantsAddedByNormalized.set(
+        normalized,
+        pantsPath,
+      );
+    }
+  }
+  for (const [taskRunPath, entry,] of taskRunSnapshot) {
+    if (baseline.has(taskRunPath,) || pantsSnapshot.has(taskRunPath,)) {
+      continue;
+    }
+    /**
+     Timestamp-normalized task-run path.
+     */
+    const normalized = normalizeTimestamps(taskRunPath,);
+    /**
+     Matching added Pants path, when present.
+     */
+    const pantsPath = pantsAddedByNormalized.get(normalized,);
+    if ((pantsPath === undefined) || (pantsPath === taskRunPath)) {
+      continue;
+    }
+    /**
+     Pants snapshot entry for the paired path.
+     */
+    const pantsEntry = pantsSnapshot.get(pantsPath,);
+    if (pantsEntry === undefined) {
+      continue;
+    }
+    /**
+     Classification of the paired files.
+     */
+    const classification = await classifyTimestampedPathPair({
+      taskRunRoot,
+      pantsRoot,
+      taskRunEntry: entry,
+      pantsEntry,
+      taskRunPath,
+      pantsPath,
+    },);
+    if (classification === undefined) {
+      continue;
+    }
+    handledPaths.add(taskRunPath,);
+    handledPaths.add(pantsPath,);
+    pantsAddedByNormalized.delete(normalized,);
+    differences.push({
+      path: normalized,
+      taskRun: 'added',
+      pants: 'added',
+      classification,
+    },);
+  }
   for (const path of paths) {
+    if (handledPaths.has(path,)) {
+      continue;
+    }
     /**
      left value computed for this task.
      */
@@ -1889,6 +2047,18 @@ async function compareSnapshots({
       classification,
     },);
   }
+  differences.sort(function byPath(
+    left,
+    right,
+  ) {
+    if (left.path < right.path) {
+      return -1;
+    }
+    if (left.path > right.path) {
+      return 1;
+    }
+    return 0;
+  },);
   return differences;
 }
 

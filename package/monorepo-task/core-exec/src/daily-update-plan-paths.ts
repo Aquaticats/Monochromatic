@@ -51,6 +51,11 @@ export const WORKSPACE_FILE = 'pnpm-workspace.yaml';
 export const PNPM_LOCK_FILE = 'pnpm-lock.yaml';
 
 /**
+ The Pants sandbox dependency manifest built from the lock and the installed store entries.
+ */
+export const SANDBOX_DEPS_FILE = 'sandbox-deps.json';
+
+/**
  The pnpm files the dependency group changes.
  */
 export const PNPM_FILES: PathSelector = {
@@ -106,6 +111,7 @@ export { DEPENDENCY_HOLDS_FILE, } from './cache-folder-paths.ts';
 export const DEPENDENCY_FILES: PathSelector = {
   exact: [
     ...PNPM_FILES.exact,
+    SANDBOX_DEPS_FILE,
     ...RUST_DEPENDENCY_FILES.exact,
     PLAYWRIGHT_DOCKERFILE,
   ],
