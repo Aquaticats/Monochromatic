@@ -13297,12 +13297,10 @@ A push whose words name a connection refused or reset before any data moved
 `Failed to connect to`,
 `Connection reset by peer`,
 `Connection refused`,
-`Unexpected TLS EOF`)
-takes the connection's shorter schedule of 1,
+`Unexpected TLS EOF`) takes the connection's shorter schedule of 1,
 2,
 4,
-8 and 16 seconds instead of the 80 seconds the doubling schedule
-reached on 2026-12-18,
+8 and 16 seconds instead of the 80 seconds the doubling schedule reached on 2026-12-18,
 while every other cause keeps the configured pauses
 (`wait_after_a_lost_connection` in
 `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_pauses.rs`).

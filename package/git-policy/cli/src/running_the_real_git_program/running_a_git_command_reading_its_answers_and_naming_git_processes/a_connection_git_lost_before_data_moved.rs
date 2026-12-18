@@ -90,8 +90,7 @@ const SERVER_ANSWERED_PHRASES: &[&str] = &[
 /// Why:
 ///  At 15:05 on 2026-12-18 `github.com` refused 4 of 10 connections tried a second apart
 ///  (an earlier run lost 1 of 6),
-///  so a refusal rate of 0.4 gives all six tries refused a chance of
-///  0.4^6,
+///  so a refusal rate of 0.4 gives all six tries refused a chance of 0.4^6,
 ///  about 0.4 percent;
 ///  the measured rate is the reason for this bound.
 ///

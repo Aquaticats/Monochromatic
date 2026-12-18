@@ -11362,8 +11362,7 @@ a failure whose words name a connection refused or reset before any data moved
 `Failed to connect to`,
 `Connection reset by peer`,
 `Connection refused`,
-`Unexpected TLS EOF`)
-is tried again up to six tries in all,
+`Unexpected TLS EOF`) is tried again up to six tries in all,
 after pauses of 1,
 2,
 4,

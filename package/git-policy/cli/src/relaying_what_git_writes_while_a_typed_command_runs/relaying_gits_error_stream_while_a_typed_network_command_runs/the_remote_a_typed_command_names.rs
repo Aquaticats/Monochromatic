@@ -130,10 +130,19 @@ fn remote_update(region: &[OsString]) -> Option<TypedNetworkCommand> {
     let parsed: crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_remote::RemoteRegion =
         crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_remote::parse_remote_region(region).ok()?;
     let subcommand: Option<&std::ffi::OsStr> = parsed.subcommand.as_deref();
-    if subcommand.is_some_and(|word| return word.as_encoded_bytes() == b"update") {
+    if subcommand.is_some_and(is_the_update_subcommand) {
         return Some(TypedNetworkCommand::RemoteUpdate);
     }
     return None;
+}
+
+/// What:
+///  Whether a `git remote` subcommand word is `update`,
+///  compared as bytes.
+/// Why:
+///  Only `update` makes `git remote` a typed network command.
+fn is_the_update_subcommand(word: &std::ffi::OsStr) -> bool {
+    return word.as_encoded_bytes() == b"update";
 }
 
 /// What:

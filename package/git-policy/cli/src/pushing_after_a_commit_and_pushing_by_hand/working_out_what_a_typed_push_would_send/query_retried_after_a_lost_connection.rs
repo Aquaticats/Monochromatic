@@ -49,6 +49,14 @@ use std::time::Duration;
 ///   return hostInConnectionFailure(output) ?? 'the remote';
 /// }
 /// ```
+/// What:
+///  The words a retry line uses for a remote whose host Git did not name.
+/// Why:
+///  The line still names what it could not reach.
+fn a_remote_git_named_no_host_for() -> String {
+    return String::from("the remote");
+}
+
 fn host_of_failure(output: &str) -> String {
     // What: `unwrap_or_else` takes the read host or builds the fallback only when Git named none.
     // Why:  The line still names the remote it could not reach.
@@ -57,7 +65,7 @@ fn host_of_failure(output: &str) -> String {
     // ```ts
     // return hostInConnectionFailure(output) ?? 'the remote';
     // ```
-    return host_in_connection_failure(output).unwrap_or_else(|| return String::from("the remote"));
+    return host_in_connection_failure(output).unwrap_or_else(a_remote_git_named_no_host_for);
 }
 
 /// What:
