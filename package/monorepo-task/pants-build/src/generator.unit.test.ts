@@ -147,6 +147,10 @@ run = "pnpm install --filter @demo/ts --lockfile-only --ignore-scripts --offline
 [tasks."fixture:builtin-catalog"]
 shell = "node --input-type=module-typescript -e"
 run = "writeFileSync('./src/builtin-catalog.fixture.json', '{}')"
+
+[tasks."fixture:url-written"]
+shell = "node --input-type=module-typescript -e"
+run = "writeFileSync(new URL('./src/generated.ts', import.meta.url), '{}')"
 `,);
   await writeFixtureFile(root, 'package/demo/extends/mise.toml', `
 [tasks."lint:types"]
@@ -344,7 +348,7 @@ run = "echo a | cat"
               expect(block,).toContain('environment="workspace"',);
               expect(block,).not.toContain('sandbox-setup.ts',);
             }
-            for (const name of ['dependencies.lock', 'fixture.builtin-catalog',]) {
+            for (const name of ['dependencies.lock', 'fixture.builtin-catalog', 'fixture.url-written',]) {
               const block = blockOf.get(name,) ?? '';
               expect(block,).toContain('environment="workspace"',);
               expect(block,).toContain('cache_scope="session"',);
