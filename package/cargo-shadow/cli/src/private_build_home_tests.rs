@@ -1,6 +1,8 @@
 //! The unit tests of the private Cargo view's verb list and mount selection.
 
-/// Imports the mount-info decoder, the mount rows reader, the private-mount selector and the verb question.
+/// Imports the mount-info decoder,
+/// the mount rows reader,
+/// the private-mount selector and the verb question.
 use crate::private_build_home::{
     decode_mountinfo_path,
     mount_rows,

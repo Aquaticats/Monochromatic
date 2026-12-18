@@ -169,7 +169,8 @@ fn stop_old_timer() -> Result<String, String> {
 /// type ServiceInstallOutcome = { lines: string[]; complete: boolean };
 /// ```
 pub struct ServiceInstallOutcome {
-    /// The lines this install reports, in the order a person reads them.
+    /// The lines this install reports,
+    /// in the order a person reads them.
     pub lines: Vec<String>,
     /// True when the service was enabled and started on the words of the written file,
     /// false when the manager kept its older copy and the service was started again on those words.
