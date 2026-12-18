@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pi-shared-subagent-driver",
   "description": "Starts Pi agents in worktrees within the provider pools' room, runs one unattended over RPC, records a feed and a summary, and reads the runs folder afterwards: the runs that should have come back, and where one that has not stands.",
   "type": "module",
-  "version": "0.0.5",
+  "version": "0.0.8",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -51,7 +51,9 @@
     "list-the-notes-a-run-was-sent-and-whether-pi-took-each": "dist/final/node/list-the-notes-a-run-was-sent-and-whether-pi-took-each.mjs",
     "resume-every-round-a-provider-error-ended": "dist/final/node/resume-every-round-a-provider-error-ended.mjs",
     "hold-the-write-and-sync-probe": "dist/final/node/hold-the-write-and-sync-probe.mjs",
-    "resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes": "dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs"
+    "resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes": "dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs",
+    "wait-for-ended-silent-or-spinning-agents": "dist/final/node/wait-for-ended-silent-or-spinning-agents.mjs",
+    "send-back-an-ended-agent": "dist/final/node/send-back-an-ended-agent.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

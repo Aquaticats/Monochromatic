@@ -68,6 +68,7 @@ const callsPath = join(
 type StandInMachine = {
   readonly name: string;
   readonly status: string;
+  readonly error?: string;
   readonly id: string;
   readonly container_id: string;
   readonly public_ipv6: string;
@@ -93,6 +94,11 @@ type StandInWorld = {
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
+  readonly newEndsInError?: {
+    readonly message: string;
+    readonly exitStatus?: number;
+  };
+  readonly newUnreadableAnswer?: boolean;
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
@@ -283,9 +289,11 @@ function answerJson({
 function recordOf({
   autoResume,
   cpu,
+  error,
   idleAction,
   memory,
   name,
+  status = 'running',
   tier,
   ttl,
 }: {
@@ -296,6 +304,8 @@ function recordOf({
   readonly ttl: number;
   readonly idleAction: string;
   readonly autoResume: boolean;
+  readonly status?: string;
+  readonly error?: string;
 },): StandInMachine {
   return {
     container_id: 'vm-standin-container-0123456789abcdef',
@@ -313,7 +323,8 @@ function recordOf({
       memory,
       ssh: false,
     },
-    status: 'running',
+    status,
+    ...((error === undefined) ? {} : { error, }),
   };
 }
 
@@ -500,14 +511,20 @@ async function vmNew(args: readonly string[],): Promise<void> {
     return;
   }
   /**
+   The error-state scenario this world set, when it set one.
+   */
+  const endsInError = world.newEndsInError;
+  /**
    The machine this create makes.
    */
   const machine = recordOf({
     autoResume: words.autoResume,
     cpu: words.cpu,
+    ...((endsInError === undefined) ? {} : { error: endsInError.message, }),
     idleAction: words.idleAction,
     memory: words.memory,
     name: words.name,
+    status: (endsInError === undefined) ? 'running' : 'error',
     tier: words.tier,
     ttl: words.ttl,
   },);
@@ -518,6 +535,29 @@ async function vmNew(args: readonly string[],): Promise<void> {
       [words.name]: machine,
     },
   },);
+  if (endsInError !== undefined) {
+    if (endsInError.exitStatus === 0) {
+      answerJson({ value: machine, },);
+      return;
+    }
+    /**
+     The error text the scenario puts in the record.
+     */
+    const failureMessage = endsInError.message;
+    // The real CLI prints `Error: <message>` for a VM whose status is error:
+    // installed beam-client 0.2.245 beta9/abstractions/vm/__init__.py:545-546
+    // raises the record's error text from VM.wait(), and beta9/cli/vm.py:54-55
+    // turns it into a click error line. The message itself is the scenario's.
+    process.stderr
+      .write(`Error: ${failureMessage}\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  if (world.newUnreadableAnswer === true) {
+    process.stdout
+      .write('not json\n',);
+    return;
+  }
   if (world.newHangs === true) {
     await writeFile(
       join(

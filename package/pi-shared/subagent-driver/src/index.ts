@@ -467,3 +467,8 @@ export * from './index-of-the-markdown-line-breaks-of-a-run.ts';
  reason.
  */
 export * from './index-of-the-pnpm-lock-a-run-owes.ts';
+
+/**
+ The library surface of the agent watch and the send-back of an ended agent, kept in a file of its own for the same reason.
+ */
+export * from './index-of-the-agent-watch-and-send-back.ts';

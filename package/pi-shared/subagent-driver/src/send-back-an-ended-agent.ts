@@ -1,0 +1,264 @@
+#!/usr/bin/env node
+/**
+ `send-back-an-ended-agent`: continues an ended agent in its own conversation with a new brief, under its own run name and
+ branch, with the session file of its newest attempt and a turn cap sized from the runs that finished by themselves in the last
+ seven days. See `README.md` for the options.
+
+ The whole brief is written beside the brief it was made from, and the launch unit is asked of the service manager with this
+ package's own worktree launcher and node. The key of the run is removed from the state folder's `handled.txt` and
+ `ended-and-not-merged-yet.txt` once the launch unit is asked for.
+
+ @module
+ */
+
+import {
+  mkdir,
+  rename,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import {
+  dirname,
+  join,
+} from 'node:path';
+import {
+  argv,
+  env,
+  execPath,
+  pid,
+} from 'node:process';
+import { refuseWhenStartedByItself, } from './a-round-tool-that-starts-another.ts';
+import {
+  ENDED_NOT_MERGED_FILE_NAME,
+  HANDLED_FILE_NAME,
+  stateFileIn,
+} from './agent-watch-state-files.ts';
+import { TURN_CAP_CONTINUE_BRIEF, } from './briefs/send-back-template.ts';
+import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import {
+  SEND_BACK_USAGE,
+  parseSendBackOptions,
+} from './parse-send-back-options.ts';
+import { readOrdinaryFile, } from './read-ordinary-file.ts';
+import { runCommandWithChildProcess, } from './run-command.ts';
+import { sendBackLaunchCommandOf, } from './send-back-launch-command.ts';
+import { branchOfAnAgent, } from './branch-of-an-ended-agent.ts';
+import {
+  keyOfRunName,
+  removeKeyFromWordFile,
+  sentBackLineOf,
+  sessionFileOfNewestRun,
+  wholeBriefFileOf,
+  wholeBriefOf,
+} from './send-back-of-an-ended-agent.ts';
+import { siblingCommandEntry, } from './sibling-command-entry.ts';
+import { sessionPathOfAStart, } from './the-session-path-of-a-start.ts';
+import { turnCapOfASendBack, } from './turn-cap-of-a-send-back.ts';
+import { usageWasAsked, } from './usage-of-a-command.ts';
+
+/**
+ The command's own name, which the recursion guard reads and the help names.
+ */
+const COMMAND = 'send-back-an-ended-agent';
+
+/**
+ The brief file's name inside the state folder for a turn-cap continuation, which the whole brief stands beside.
+ */
+const TURN_CAP_BRIEF_FILE_NAME = 'turn-cap-continue.md';
+
+/**
+ Writes a file whole, by renaming a file beside it into place.
+
+ @param file - the file's path
+
+ @param text - the text to write
+
+ @example
+ ```ts
+ await writeWholeFile({ file: '/state/a.whole.md', text: 'text' },);
+ ```
+ */
+async function writeWholeFile({
+  file,
+  text,
+}: {
+  readonly file: string;
+  readonly text: string;
+},): Promise<void> {
+  await mkdir(
+    dirname(file,),
+    { recursive: true, },
+  );
+  /**
+   The file written beside the target.
+   */
+  const candidate = `${file}.${String(pid,)}`;
+  await writeFile(
+    candidate,
+    text,
+    { encoding: 'utf8', },
+  );
+  await rename(
+    candidate,
+    file,
+  );
+}
+
+// The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
+// or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
+// mise's own flag, so this is the only place it can land.
+if (usageWasAsked({
+  words: argv.slice(2,),
+  usage: SEND_BACK_USAGE,
+},)) {
+  process.exitCode = 0;
+  process.exit(0,);
+}
+
+refuseWhenStartedByItself({
+  command: COMMAND,
+  environment: env,
+},);
+
+/**
+ What this run of the command was asked for.
+ */
+const options = parseSendBackOptions(argv.slice(2,),);
+
+/**
+ The checkout the agent's branch belongs to.
+ */
+const checkoutFolder = options.checkoutFolder ?? await checkoutFolderOf({ from: process.cwd(), },);
+
+/**
+ The brief file whose title and task the whole brief is made from.
+ */
+const briefFile = options.turnCapContinue
+  ? join(
+    options.stateFolder ?? process.cwd(),
+    TURN_CAP_BRIEF_FILE_NAME,
+  )
+  : (options.briefFile ?? '');
+
+/**
+ The new brief's text.
+ */
+const brief = options.turnCapContinue
+  ? TURN_CAP_CONTINUE_BRIEF
+  : await readOrdinaryFile(briefFile,);
+
+/**
+ The whole brief, which the launch unit's driver hands the new attempt.
+ */
+const wholeBrief = wholeBriefOf({ brief, },);
+
+/**
+ The whole brief's file, beside the brief it was made from.
+ */
+const promptFile = wholeBriefFileOf(briefFile,);
+
+await writeWholeFile({
+  file: promptFile,
+  text: wholeBrief,
+},);
+
+/**
+ The session file the new attempt resumes.
+ */
+const sessionFile = await sessionFileOfNewestRun({
+  runsFolder: options.runsFolder,
+  name: options.name,
+},);
+
+/**
+ The branch the agent goes back to.
+ */
+const branch = await branchOfAnAgent({
+  checkoutFolder,
+  name: options.name,
+  run: runCommandWithChildProcess,
+},);
+
+/**
+ The cap the new attempt gets.
+ */
+const turnCap = options.turnCap ?? await turnCapOfASendBack({
+  runsFolder: options.runsFolder,
+  now: Date.now(),
+},);
+
+/**
+ The `PATH` the session's own processes get.
+ */
+const sessionPath = await sessionPathOfAStart({
+  run: runCommandWithChildProcess,
+  checkoutFolder,
+},);
+
+/**
+ This package's worktree launcher entry.
+ */
+const launcherEntry = await siblingCommandEntry({
+  folder: import.meta.dirname,
+  command: 'start-pi-run-in-a-worktree',
+},);
+
+/**
+ The command that asks the manager for the launch unit.
+ */
+const launch = sendBackLaunchCommandOf({
+  checkoutFolder,
+  runsFolder: options.runsFolder,
+  name: options.name,
+  newRunNumber: options.newRunNumber,
+  branch,
+  promptFile,
+  sessionFile,
+  turnCap,
+  sessionPath,
+  home: env.HOME ?? homedir(),
+  node: execPath,
+  launcherEntry,
+},);
+
+/**
+ What the manager's launcher command answered.
+ */
+const launched = await runCommandWithChildProcess({
+  command: launch.command,
+  words: launch.words,
+},);
+
+if (options.stateFolder !== undefined) {
+  /**
+   The key this run stands under in the session's files.
+   */
+  const key = keyOfRunName({ name: options.name, },);
+  for (const fileName of [
+    HANDLED_FILE_NAME,
+    ENDED_NOT_MERGED_FILE_NAME,
+  ]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- two state files are cleared in turn, each with its own read and write; see doc/lint/sequential-awaits.md
+    await removeKeyFromWordFile({
+      file: stateFileIn({
+        folder: options.stateFolder,
+        name: fileName,
+      },),
+      key,
+    },);
+  }
+}
+
+/**
+ What the launcher command complained about, which the sent-back line keeps.
+ */
+const complaint = (launched.stderr === '') ? (launched.problem ?? '') : launched.stderr;
+
+process.stdout
+  .write(`${sentBackLineOf({
+    branch,
+    turnCap,
+    status: launched.status,
+    stderr: complaint,
+  },)}\n`,);
+process.exitCode = (launched.status === 0) ? 0 : 1;

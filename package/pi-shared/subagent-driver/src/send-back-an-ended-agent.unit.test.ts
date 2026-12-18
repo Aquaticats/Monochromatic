@@ -1,0 +1,708 @@
+/**
+ The send-back command: it sizes the turn cap from the last seven days of finished runs, writes the whole brief beside the brief it
+ was made from, asks the manager for the launch unit with the newest attempt's session file, and clears the run's key from the
+ state files.
+
+ Every program is a stand-in on a `PATH` of the test's own and every folder is the test's own, so no unit of this machine is asked
+ for anything and no folder of this machine's runs is read.
+
+ @module
+ */
+
+import { execFile, } from 'node:child_process';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
+import { delimiter, dirname, join, } from 'node:path';
+import { promisify, } from 'node:util';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+/**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ The secret value a stand-in's environment carries, which no line the command prints may hold.
+ */
+const STAND_IN_SECRET = 'stand-in-secret-value-123';
+
+/**
+ Milliseconds in a day, which an old summary is dated behind the seven-day window by.
+ */
+const MILLISECONDS_PER_DAY = 86_400_000;
+
+/**
+ The days an old summary is dated behind the window.
+ */
+const OLD_DAYS = 30;
+
+/**
+ A fixture folder the test throws away.
+ */
+type Fixture = {
+  readonly path: string;
+  readonly bins: string;
+  readonly runs: string;
+  readonly state: string;
+  readonly checkout: string;
+  readonly log: string;
+  readonly units: string;
+  readonly worktrees: string;
+  readonly refs: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Writes one stand-in program.
+
+ @param folder - the folder the program is written in
+
+ @param name - the program's name
+
+ @param body - the shell lines after the program's `#!/bin/sh` line
+
+ @example
+ ```ts
+ await writeProgram({ folder: bins, name: 'ps', body: 'exit 0\n', },);
+ ```
+ */
+async function writeProgram({
+  folder,
+  name,
+  body,
+}: {
+  readonly folder: string;
+  readonly name: string;
+  readonly body: string;
+},): Promise<void> {
+  /**
+   The program's path.
+   */
+  const file = join(
+    folder,
+    name,
+  );
+  await writeFile(
+    file,
+    `#!/bin/sh\n${body}`,
+  );
+  await chmod(
+    file,
+    0o700,
+  );
+}
+
+/**
+ Makes a fixture folder with the stand-in programs, the runs folder, the state folder and a checkout marker.
+
+ @returns the fixture and how to remove it
+
+ @example
+ ```ts
+ await using fixture = await makeFixture();
+ ```
+ */
+async function makeFixture(): Promise<Fixture> {
+  /**
+   The fixture folder.
+   */
+  const path = await mkdtemp(join(scratchRoot(), 'pi-send-back-',),);
+  /**
+   The folder of stand-in programs.
+   */
+  const bins = join(
+    path,
+    'bin',
+  );
+  /**
+   The runs folder.
+   */
+  const runs = join(
+    path,
+    'runs',
+  );
+  /**
+   The state folder.
+   */
+  const state = join(
+    path,
+    'state',
+  );
+  /**
+   The checkout marker.
+   */
+  const checkout = join(
+    path,
+    'checkout',
+  );
+  await Promise.all([
+    mkdir(bins,),
+    mkdir(runs,),
+    mkdir(state,),
+    mkdir(join(checkout, '.git',), { recursive: true, },),
+  ],);
+  /**
+   The file the stand-in `systemd-run` logs its words into.
+   */
+  const log = join(
+    path,
+    'systemd-run.log',
+  );
+  /**
+   The file the stand-in `systemctl` prints.
+   */
+  const units = join(
+    path,
+    'units.txt',
+  );
+  await writeFile(
+    units,
+    '',
+  );
+  /**
+   The file the stand-in `git worktree list` prints.
+   */
+  const worktrees = join(
+    path,
+    'worktrees.txt',
+  );
+  await writeFile(
+    worktrees,
+    `${checkout}/.claude/worktrees/pi-copy-route abc1234 [feat/copy-route]\n`,
+  );
+  /**
+   The file the stand-in `git for-each-ref` prints.
+   */
+  const refs = join(
+    path,
+    'refs.txt',
+  );
+  await writeFile(
+    refs,
+    'main\nfeat/copy-route\n',
+  );
+  await writeProgram({
+    folder: bins,
+    name: 'systemd-run',
+    body: `printf '%s\\n' "$*" >> "$STAND_IN_LOG"\nif [ -n "$STAND_IN_STDERR" ]; then printf '%s\\n' "$STAND_IN_STDERR" >&2; fi\nexit "\${STAND_IN_EXIT:-0}"\n`,
+  },);
+  await writeProgram({
+    folder: bins,
+    name: 'git',
+    body: 'if [ "$3" = "worktree" ] && [ "$4" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi\nif [ "$3" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi\nexit 1\n',
+  },);
+  await writeProgram({
+    folder: bins,
+    name: 'mise',
+    body: 'if [ "$1" = "exec" ]; then printf "/usr/bin:/bin\\n"; exit 0; fi\nexit 1\n',
+  },);
+  await writeProgram({
+    folder: bins,
+    name: 'systemctl',
+    body: 'cat "$STAND_IN_UNITS_FILE"\nexit 0\n',
+  },);
+  await writeProgram({
+    folder: bins,
+    name: 'ps',
+    body: 'exit 0\n',
+  },);
+  return {
+    path,
+    bins,
+    runs,
+    state,
+    checkout,
+    log,
+    units,
+    worktrees,
+    refs,
+    async [Symbol.asyncDispose]() {
+      await rm(path, { recursive: true, force: true, },);
+    },
+  };
+}
+
+/**
+ Writes one finished run folder of the runs folder.
+
+ @param fixture - the fixture whose runs folder takes the run
+
+ @param name - the run folder's name
+
+ @param summary - what the summary JSON holds
+
+ @param mtime - when the summary was last written, when the test dates it
+
+ @example
+ ```ts
+ await writeRun({ fixture, name: 'copy-route-1', summary: { endReason: 'idle', turns: 466 }, });
+ ```
+ */
+async function writeRun({
+  fixture,
+  name,
+  summary,
+  mtime,
+}: {
+  readonly fixture: Fixture;
+  readonly name: string;
+  readonly summary: unknown;
+  readonly mtime?: Date;
+},): Promise<void> {
+  /**
+   The run's own folder.
+   */
+  const folder = join(
+    fixture.runs,
+    name,
+  );
+  await mkdir(folder, { recursive: true, },);
+  /**
+   The summary's file.
+   */
+  const file = join(
+    folder,
+    'summary.json',
+  );
+  await writeFile(
+    file,
+    JSON.stringify(summary,),
+  );
+  if (mtime !== undefined) {
+    await utimes(
+      file,
+      mtime,
+      mtime,
+    );
+  }
+}
+
+/**
+ Runs the send-back command as a program.
+
+ @param fixture - the fixture whose programs and folders it reads
+
+ @param words - the command's own words
+
+ @param environment - extra variables the stand-ins read
+
+ @returns the status and both streams
+
+ @example
+ ```ts
+ const ran = await runSendBack({ fixture, words: ['--name=copy-route', '--run=2', '--turn-cap-continue'], });
+ ```
+ */
+async function runSendBack({
+  fixture,
+  words,
+  environment = {},
+}: {
+  readonly fixture: Fixture;
+  readonly words: readonly string[];
+  readonly environment?: Readonly<Record<string, string>>;
+}): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  try {
+    /**
+     What the command printed.
+     */
+    const done = await execFileAsync(process.execPath, [
+      new URL('send-back-an-ended-agent.ts', import.meta.url,).pathname,
+      ...words,
+      `--runs-folder=${fixture.runs}`,
+      `--checkout-folder=${fixture.checkout}`,
+      `--state-folder=${fixture.state}`,
+    ], {
+      cwd: fixture.path,
+      env: {
+        PATH: [
+          fixture.bins,
+          dirname(process.execPath,),
+          '/usr/bin',
+        ].join(delimiter,),
+        HOME: fixture.path,
+        DBUS_SESSION_BUS_ADDRESS: '',
+        STAND_IN_LOG: fixture.log,
+        STAND_IN_UNITS_FILE: fixture.units,
+        STAND_IN_WORKTREES: fixture.worktrees,
+        STAND_IN_REFS: fixture.refs,
+        STAND_IN_SECRET,
+        ...environment,
+      },
+      encoding: 'utf8',
+      timeout: 30_000,
+    },);
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    /**
+     What the failure carries.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : 1,
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+    };
+  }
+}
+
+/**
+ Reads the words the stand-in `systemd-run` logged, or none when it was never asked.
+
+ @param fixture - the fixture whose log is read
+
+ @returns one line per call
+
+ @example
+ ```ts
+ const calls = await loggedLaunchCalls({ fixture });
+ ```
+ */
+async function loggedLaunchCalls({ fixture, }: { readonly fixture: Fixture },): Promise<readonly string[]> {
+  try {
+    return (await readFile(
+      fixture.log,
+      'utf8',
+    )).split(
+      '\n',
+    )
+      .filter(function isACall(line,) {
+        return line !== '';
+      },);
+  }
+  catch (error) {
+    if (((typeof error) !== 'object') || (error === null)) {
+      throw error;
+    }
+    if ((!('code' in error)) || (error.code !== 'ENOENT')) {
+      throw error;
+    }
+    return [];
+  }
+}
+
+await describe({
+  name: 'send-back-an-ended-agent',
+  children: [
+    it({
+      name: 'sizes the turn cap from the last seven days, writes the whole brief, starts the launch unit with the newest session, and clears the key from the state files',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The newest run, which finished by itself and used the longest turns of the week.
+         */
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 466,
+            sessionStats: { sessionFile: '/sessions/copy-route-1.jsonl', },
+          },
+        },);
+        /**
+         An older finished run of the week.
+         */
+        await writeRun({
+          fixture,
+          name: 'other-agent-1',
+          summary: { endReason: 'idle', turns: 120, },
+        },);
+        /**
+         A run older than the window whose turns are left out.
+         */
+        await writeRun({
+          fixture,
+          name: 'ancient-agent-1',
+          summary: { endReason: 'idle', turns: 10_000, },
+          mtime: new Date(Date.now() - (OLD_DAYS * MILLISECONDS_PER_DAY),),
+        },);
+        /**
+         A run that ended on its turn cap, whose turns are left out.
+         */
+        await writeRun({
+          fixture,
+          name: 'capped-agent-1',
+          summary: { endReason: 'turn-cap', turns: 20_000, },
+        },);
+        await writeFile(
+          join(fixture.state, 'handled.txt',),
+          'some-other-key\ncopy-route\n',
+        );
+        await writeFile(
+          join(fixture.state, 'ended-and-not-merged-yet.txt',),
+          'copy-route\nanother-key\n',
+        );
+        /**
+         The brief the whole brief is made from.
+         */
+        const briefFile = join(
+          fixture.path,
+          'continue-work.md',
+        );
+        await writeFile(
+          briefFile,
+          '# Continue the work\n\nFinish the task and write the report.\n',
+        );
+        /**
+         What the command answered.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            `--brief=${briefFile}`,
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout.trim(),).toBe('sent back to feat/copy-route | turn cap 583 | exit 0',);
+        /**
+         The whole brief written beside the brief it was made from.
+         */
+        const whole = await readFile(
+          join(
+            fixture.path,
+            'continue-work.whole.md',
+          ),
+          'utf8',
+        );
+        expect(whole.startsWith('# Continue the work\n\nRead these first, whole:',),).toBe(true,);
+        expect(whole,).toContain('## The task\n\nFinish the task and write the report.');
+        expect(whole,).toContain('stress-ng');
+        expect(whole,).toContain('## Commits and report');
+        /**
+         The launch unit the manager was asked for.
+         */
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls,).toHaveLength(1,);
+        /**
+         The one launch unit's words.
+         */
+        const launch = calls[0] ?? '';
+        expect(launch,).toContain('--unit=launch-copy-route-2',);
+        expect(launch,).toContain('--slice=agent-work.slice',);
+        expect(launch,).toContain('--expand-environment=no',);
+        expect(launch,).toContain('--name=copy-route',);
+        expect(launch,).toContain('--branch=feat/copy-route',);
+        expect(launch,).toContain('--run=2',);
+        expect(launch,).toContain('--session=/sessions/copy-route-1.jsonl',);
+        expect(launch,).toContain('--turn-cap=583',);
+        expect(launch,).toContain('--provider=rate-limit-fallback',);
+        expect(launch,).toContain('--model=writer',);
+        expect(launch,).toContain(join(
+          fixture.path,
+          'continue-work.whole.md',
+        ),);
+        expect(`sent back to feat/copy-route | turn cap 583 | exit 0${ran.stdout}`,).not.toContain(STAND_IN_SECRET,);
+        /**
+         The handled files after the send-back.
+         */
+        const handled = await readFile(
+          join(fixture.state, 'handled.txt',),
+          'utf8',
+        );
+        expect(handled,).toBe('some-other-key\n',);
+        /**
+         The not-yet-merged file after the send-back.
+         */
+        const left = await readFile(
+          join(fixture.state, 'ended-and-not-merged-yet.txt',),
+          'utf8',
+        );
+        expect(left,).toBe('another-key\n',);
+      },
+    },),
+    it({
+      name: 'keeps the fallback turn cap of 400 when the window holds no finished run, and sends the turn-cap continuation brief',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'turn-cap',
+            turns: 12,
+            sessionStats: { sessionFile: '/sessions/capped.jsonl', },
+          },
+        },);
+        /**
+         What the command answered.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('turn cap 500',);
+        expect(ran.stdout,).toContain('exit 0',);
+        /**
+         The whole continuation brief inside the state folder.
+         */
+        const whole = await readFile(
+          join(fixture.state, 'turn-cap-continue.whole.md',),
+          'utf8',
+        );
+        expect(whole,).toContain('# Your run reached its turn limit, continue');
+        expect(whole,).toContain('Commit what stands now, by explicit paths.');
+        expect(whole,).toContain('Read these first, whole:');
+        /**
+         The launch unit the manager was asked for.
+         */
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls,).toHaveLength(1,);
+        expect(calls[0],).toContain('--turn-cap=500',);
+        expect(calls[0],).toContain('--session=/sessions/capped.jsonl',);
+      },
+    },),
+    it({
+      name: 'falls back to a branch whose name holds the agent when no worktree line names it, and prints the failure of a launch that did not start',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(
+          fixture.worktrees,
+          '/repo/other-worktree abc1234 [feat/other]\n',
+        );
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/a.jsonl', },
+          },
+        },);
+        /**
+         The brief the whole brief is made from.
+         */
+        const briefFile = join(
+          fixture.path,
+          'fix-it.txt',
+        );
+        await writeFile(
+          briefFile,
+          '# Fix it\n\nFix the defect.\n',
+        );
+        /**
+         What the command answered when the manager refused the launch unit.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            `--brief=${briefFile}`,
+          ],
+          environment: {
+            STAND_IN_EXIT: '1',
+            STAND_IN_STDERR: 'the stand-in refused the unit',
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('sent back to feat/copy-route',);
+        expect(ran.stdout,).toContain('exit 1 the stand-in refused the unit',);
+        /**
+         The whole brief written beside the non-Markdown brief.
+         */
+        const whole = await readFile(
+          join(
+            fixture.path,
+            'fix-it.txt.whole.md',
+          ),
+          'utf8',
+        );
+        expect(whole,).toContain('# Fix it');
+      },
+    },),
+    it({
+      name: 'resumes the highest numbered attempt of the run and works without a state folder',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/older.jsonl', },
+          },
+        },);
+        await writeRun({
+          fixture,
+          name: 'copy-route-2',
+          summary: {
+            endReason: 'idle',
+            turns: 60,
+            sessionStats: { sessionFile: '/sessions/newer.jsonl', },
+          },
+        },);
+        /**
+         What the command answered without a state folder.
+         */
+        const done = await execFileAsync(process.execPath, [
+          new URL('send-back-an-ended-agent.ts', import.meta.url,).pathname,
+          '--name=copy-route',
+          '--run=3',
+          '--turn-cap-continue',
+          `--runs-folder=${fixture.runs}`,
+          `--checkout-folder=${fixture.checkout}`,
+        ], {
+          cwd: fixture.path,
+          encoding: 'utf8',
+          timeout: 30_000,
+          env: {
+            PATH: [
+              fixture.bins,
+              dirname(process.execPath,),
+              '/usr/bin',
+            ].join(delimiter,),
+            HOME: fixture.path,
+            DBUS_SESSION_BUS_ADDRESS: '',
+            STAND_IN_LOG: fixture.log,
+            STAND_IN_UNITS_FILE: fixture.units,
+            STAND_IN_WORKTREES: fixture.worktrees,
+            STAND_IN_REFS: fixture.refs,
+          },
+        },);
+        expect(done.stdout,).toContain('turn cap 75',);
+        /**
+         The launch unit the manager was asked for.
+         */
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls,).toHaveLength(1,);
+        expect(calls[0],).toContain('--session=/sessions/newer.jsonl',);
+        expect(calls[0],).toContain('--run=3',);
+      },
+    },),
+  ],
+},);

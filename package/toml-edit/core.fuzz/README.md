@@ -24,7 +24,14 @@ Implementation plan and status:
 
 - `src/fuzz-budget.ts`:
    the two run layers (bounded in `test:unit`,
-   time-budgeted in `fuzz`) keyed on `TOML_EDIT_FUZZ_BUDGET_MS`.
+   time-budgeted in `fuzz`) keyed on `TOML_EDIT_FUZZ_BUDGET_MS`;
+   campaign mode passes fast-check's `interruptAfterTimeLimit` plugin through
+   `params.plugins`,
+   because fast-check 5 ignores the retired runner parameters
+   (`doc/troubleshooting/fast-check-5-ignores-retired-interrupt-runner-parameters.md`).
+- `src/fuzz-budget.unit.test.ts`:
+   the probe that the campaign budget interrupts a property settling in
+   microtasks alone.
 - `src/arb-*.ts`,
    `src/escape.ts`,
    `src/mutators.ts`,

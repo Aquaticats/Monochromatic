@@ -45,6 +45,7 @@ import {
   validateBeamName,
   waitUntilBeamGone,
   beamAllocation,
+  beamCreate,
   beamFailureText,
   beamSizesLines,
   beamTiersToTry,
@@ -57,6 +58,7 @@ import {
   beamCalls,
   beamEnv,
   prepareBeamWorld,
+  readBeamWorld,
   standInMachine,
 } from './fixture.beam-world.ts';
 
@@ -417,6 +419,103 @@ await describe({
         expect(large.join('\n',),).toContain('on Beam\'s shared tier',);
         expect(large.join('\n',),).toContain('on Beam\'s performance tier',);
         expect(large.join('\n',),).not.toContain('8 vCPUs and 16 GiB',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: beamCreate.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'removes the machine a create that reached its deadline left',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create never answers.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { newHangs: true, },
+        },);
+        using _env = withEnv({
+          name: 'MVM_BEAM_COMMAND',
+          value: beamEnv({ state, }).MVM_BEAM_COMMAND,
+        },);
+        using _dir = withEnv({
+          name: 'MVM_FAKE_BEAM_DIR',
+          value: state,
+        },);
+        /**
+         What the timed-out create threw.
+         */
+        const said = await thrownBy(() => beamCreate({
+          createTimeoutMs: 200,
+          name: 'dev-timeout',
+        },),);
+        expect(said,).toContain('creating dev-timeout failed',);
+        /**
+         World after the timed-out create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-timeout'],).toBeUndefined();
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function removed(call,) {
+          /**
+           The words after `vm`.
+           */
+          const after = call.slice(call.indexOf('vm',),);
+          return (after[1] === 'rm') && (after[2] === 'mvm-dev-timeout');
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'removes the machine a create left when its answer cannot be read',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create answers output that is not JSON after
+         recording the machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { newUnreadableAnswer: true, },
+        },);
+        using _env = withEnv({
+          name: 'MVM_BEAM_COMMAND',
+          value: beamEnv({ state, }).MVM_BEAM_COMMAND,
+        },);
+        using _dir = withEnv({
+          name: 'MVM_FAKE_BEAM_DIR',
+          value: state,
+        },);
+        /**
+         What the unreadable-answer create threw.
+         */
+        const said = await thrownBy(() => beamCreate({ name: 'dev-unreadable', },),);
+        expect(said,).toContain('could not read',);
+        /**
+         World after the unreadable-answer create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-unreadable'],).toBeUndefined();
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function removed(call,) {
+          /**
+           The words after `vm`.
+           */
+          const after = call.slice(call.indexOf('vm',),);
+          return (after[1] === 'rm') && (after[2] === 'mvm-dev-unreadable');
+        },),).toBe(true,);
       },
     },),
   ],
