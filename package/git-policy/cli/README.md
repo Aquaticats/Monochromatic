@@ -10912,11 +10912,9 @@ mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
 ```
 
 - The command finds the branch's worktree in the main checkout's worktree listing,
-  or makes one under
-  `.claude/worktrees/checked-at-beam-<the branch's last part>` and removes it when the check ends.
+  or makes one under `.claude/worktrees/checked-at-beam-<the branch's last part>` and removes it when the check ends.
   It refuses a worktree with uncommitted changes (ignoring `?? .pants.d/`),
-  merges `main` when `merge main`
-  is true and refuses a conflict with the files still unmerged,
+  merges `main` when `merge main` is true and refuses a conflict with the files still unmerged,
   checks that GitHub holds the branch's full commit
   (pushing it when origin does not),
   and waits up to the scratch script's five minutes for GitHub to answer.
@@ -10935,15 +10933,12 @@ mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
   filter words,
   exit status,
   duration,
-  nextest's summary
-  sentence when there was one,
+  nextest's summary sentence when there was one,
   the known-failure count when anything failed,
-  and the new failed test names (the first
-  eight),
+  and the new failed test names (the first eight),
   excusing every name a pattern in `known` matches.
   A test action that ran no test is red;
-  a nonzero action with
-  a new failure,
+  a nonzero action with a new failure,
   or with no failure line at all,
   is red.
   Its masked output is kept in
@@ -10951,22 +10946,17 @@ mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
 - After the steps the command destroys both prefixes,
   prints `destroy r1 exit <status>` and `destroy r2 exit <status>`,
   lists each prefix with `mvm --backend beam list --prefix <letters>-`,
-  prints the masked last part of each listing after
-  `listing after:`,
+  prints the masked last part of each listing after `listing after:`,
   and lands nothing unless both listings answered and named no machine of the prefix.
 - When every step is green and no machine stands,
-  each `land` entry (one name or a list) hands its landing settings file
-  to the landing command:
-  `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver`
-  through its `mise` task,
+  each `land` entry (one name or a list) hands its landing settings file to the landing command:
+  `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver` through its `mise` task,
   or its source file when the repository holds that file,
   with the landing settings file's path
   as the last word and the main checkout as the working folder.
-  Its masked combined output is written beside the landing
-  settings file with `.json` changed to `.log`,
+  Its masked combined output is written beside the landing settings file with `.json` changed to `.log`,
   and the lines naming an exit,
-  verdict or error are printed under
-  `== <entry>` with the same filter and lengths the scratch script used.
+  verdict or error are printed under `== <entry>` with the same filter and lengths the scratch script used.
 
 ### The checks and the install
 
