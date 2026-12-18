@@ -48,7 +48,14 @@ use super::worktree_removal_what_a_record_holds::{
 /// ```
 pub(super) fn the_message_of_a_reflog_line(line: &[u8]) -> String {
     let body: &[u8] = line.strip_suffix(b"\n").unwrap_or(line);
-    let Some(tab) = body.iter().position(|byte| return *byte == b'\t') else {
+    let mut tab: Option<usize> = None;
+    for (at, byte) in body.iter().enumerate() {
+        if *byte == b'\t' {
+            tab = Some(at);
+            break;
+        }
+    }
+    let Some(tab) = tab else {
         return String::new();
     };
     return String::from_utf8_lossy(&body[tab + 1..]).into_owned();
@@ -103,7 +110,9 @@ pub(super) fn is_a_reflog_file_name(name: &[u8]) -> bool {
 pub(super) fn complete_lines(text: &[u8]) -> Vec<&[u8]> {
     let mut lines: Vec<&[u8]> = Vec::new();
     let mut rest: &[u8] = text;
-    while let Some(end) = rest.iter().position(|byte| return *byte == b'\n') {
+    while let Some(end) = rest.iter().position(
+        crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte,
+    ) {
         lines.push(&rest[..=end]);
         rest = &rest[end + 1..];
     }
@@ -127,12 +136,24 @@ pub(super) fn reflog_line_names(line: &[u8]) -> Option<(String, String)> {
     let (old, after_old) = take_a_reflog_name(body)?;
     let (new, rest) = take_a_reflog_name(after_old)?;
     // The ident ends at its first `>`, which the space before the time follows.
-    let at: usize = rest.iter().position(|byte| return *byte == b'>')?;
+    let mut at: Option<usize> = None;
+    for (position, byte) in rest.iter().enumerate() {
+        if *byte == b'>' {
+            at = Some(position);
+            break;
+        }
+    }
+    let at: usize = at?;
     let after_ident: &[u8] = rest.get(at + 1..)?.strip_prefix(b" ")?;
     // The time is a decimal number, and the zone a sign and four digits.
-    let digits: usize = after_ident
-        .iter()
-        .position(|byte| return !byte.is_ascii_digit())?;
+    let mut digits: Option<usize> = None;
+    for (at, byte) in after_ident.iter().enumerate() {
+        if !byte.is_ascii_digit() {
+            digits = Some(at);
+            break;
+        }
+    }
+    let digits: usize = digits?;
     if digits == 0 {
         return None;
     }
@@ -142,7 +163,7 @@ pub(super) fn reflog_line_names(line: &[u8]) -> Option<(String, String)> {
         return None;
     }
     let zone: &[u8] = after_time.get(1..4 + 1)?;
-    if !zone.iter().all(|byte| return byte.is_ascii_digit()) {
+    if !zone.iter().all(u8::is_ascii_digit) {
         return None;
     }
     return Some((old, new));
@@ -166,7 +187,7 @@ fn take_a_reflog_name(bytes: &[u8]) -> Option<(String, &[u8])> {
             continue;
         }
         let name: &[u8] = &bytes[..digits];
-        if !name.iter().all(|byte| return byte.is_ascii_hexdigit()) {
+        if !name.iter().all(u8::is_ascii_hexdigit) {
             continue;
         }
         let text: &str = std::str::from_utf8(name).ok()?;

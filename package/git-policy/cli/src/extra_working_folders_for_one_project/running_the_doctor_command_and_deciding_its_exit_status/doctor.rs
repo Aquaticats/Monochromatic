@@ -329,8 +329,8 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
         crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     // What:     the section reads the repository's common directory this run already holds.
     // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
-    let section = || {
-        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(viewpoint.common_dir);
+    let section = RouteSectionFor {
+        common_dir: viewpoint.common_dir,
     };
     return host_route_section_with(&section, the_route_applies);
 }
@@ -348,15 +348,57 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// ```
 #[cfg(target_os = "linux")]
 pub(crate) fn host_route_section_with(
-    section: &dyn Fn() -> String,
+    section: &dyn TheRouteSection,
     the_route_applies: bool,
 ) -> String {
     // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
     // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
     return match the_route_applies {
-        true => section(),
+        true => section.section(),
         false => String::new(),
     };
+}
+
+/// What:
+///  The route section text one gather answers.
+/// Why:
+///  `host_route_section_with` asks a named callable so a closure carrying the common directory is not needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheRouteSection { section(): string }
+/// ```
+pub(crate) trait TheRouteSection {
+    /// Return the gathered route section text.
+    fn section(&self) -> String;
+}
+
+impl<Section> TheRouteSection for Section
+where
+    Section: Fn() -> String,
+{
+    fn section(&self) -> String {
+        return self();
+    }
+}
+
+/// What:
+///  The route section gathered for one common directory.
+/// Why:
+///  The executable holds the directory in a named type rather than a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RouteSectionFor { constructor(commonDir) {} section() { return theMachinesRouteSection(this.commonDir); } }
+/// ```
+struct RouteSectionFor<'common> {
+    common_dir: &'common Path,
+}
+
+impl TheRouteSection for RouteSectionFor<'_> {
+    fn section(&self) -> String {
+        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(self.common_dir);
+    }
 }
 
 /// What:

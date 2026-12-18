@@ -335,22 +335,26 @@ fn stranded_objects_in_one(
         return Ok(Vec::new());
     }
     let named: Vec<Held> = one_holder_per_object(held);
+    let mut objects: Vec<String> = Vec::new();
+    for one in named.iter() {
+        objects.push(one.object.clone());
+    }
     let kinds: Vec<(String, String)> = kinds_of(
         context,
         common_dir,
         root,
-        named
-            .iter()
-            .map(|one| return one.object.clone())
-            .collect::<Vec<String>>()
-            .as_slice(),
+        objects.as_slice(),
     )?;
     let mut candidates: Vec<Held> = Vec::new();
     for one in named {
-        let Some((_, kind)) = kinds
-            .iter()
-            .find(|(object, _)| return the_same_object_name(object.as_str(), one.object.as_str()))
-        else {
+        let mut found: Option<&String> = None;
+        for (object, kind) in kinds.iter() {
+            if the_same_object_name(object.as_str(), one.object.as_str()) {
+                found = Some(kind);
+                break;
+            }
+        }
+        let Some(kind) = found else {
             // A name this repository no longer holds has nothing left to lose.
             continue;
         };
@@ -373,14 +377,16 @@ fn stranded_objects_in_one(
     // ```ts
     // return candidates.filter((one) => reachable.includes(one.object));
     // ```
-    return Ok(candidates
-        .into_iter()
-        .filter(|one| {
-            return reachable
-                .iter()
-                .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()));
-        })
-        .collect());
+    let mut kept: Vec<Held> = Vec::new();
+    for one in candidates.into_iter() {
+        for object in reachable.iter() {
+            if the_same_object_name(object.as_str(), one.object.as_str()) {
+                kept.push(one);
+                break;
+            }
+        }
+    }
+    return Ok(kept);
 }
 
 /// What:
@@ -397,9 +403,13 @@ fn stranded_objects_in_one(
 fn one_holder_per_object(held: Vec<Held>) -> Vec<Held> {
     let mut named: Vec<Held> = Vec::new();
     for one in held {
-        let seen: bool = named
-            .iter()
-            .any(|other| return the_same_object_name(other.object.as_str(), one.object.as_str()));
+        let mut seen: bool = false;
+        for other in named.iter() {
+            if the_same_object_name(other.object.as_str(), one.object.as_str()) {
+                seen = true;
+                break;
+            }
+        }
         if !seen {
             named.push(one);
         }

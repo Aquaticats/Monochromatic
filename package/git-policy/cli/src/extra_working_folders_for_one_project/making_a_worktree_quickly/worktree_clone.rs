@@ -246,7 +246,10 @@ where
     }
     // A repository below the clone's break-even has no second thread for the copies, so the work beside them runs
     // first: it is the same answer, and on this size running it beside a one-thread copy would buy nothing.
-    let beside_answer: Option<T> = beside.take().map(|(state, work)| return work(state));
+    let beside_answer: Option<T> = match beside.take() {
+        Some((state, work)) => Some(work(state)),
+        None => None,
+    };
     let mut directories: Directories = HashMap::new();
     directories.insert(
         Vec::new(),
@@ -261,14 +264,16 @@ where
         after_clone: &mut do_nothing,
         before_index: &mut do_nothing,
     };
-    return clone_with_entries(
+    return match clone_with_entries(
         source,
         entries.as_slice(),
         &mut directories,
         created,
         &mut seams,
-    )
-    .map(|stats| return (stats, beside_answer));
+    ) {
+        Ok(stats) => Ok((stats, beside_answer)),
+        Err(reason) => Err(reason),
+    };
 }
 
 /// The run itself:
@@ -286,11 +291,12 @@ where
     S: Clone + Send + 'static,
     T: Send + 'static,
 {
-    let Some(read) = entries.or_else(|| {
-        return stored_stats(
+    let Some(read) = (match entries {
+        Some(read) => Some(read),
+        None => stored_stats(
             source.clean.index_bytes.as_slice(),
             source.clean.hash_length,
-        );
+        ),
     }) else {
         return Err(String::from("the source's index changed shape"));
     };

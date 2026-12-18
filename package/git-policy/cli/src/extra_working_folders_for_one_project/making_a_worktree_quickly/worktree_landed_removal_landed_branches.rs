@@ -164,10 +164,26 @@ pub(crate) fn candidates_landed_by_merge(
         }
         candidates.push(one.clone());
     }
-    candidates.sort_by(|left, right| {
-        return left.reference.cmp(&right.reference);
-    });
+    candidates.sort_by(landed_candidate_order);
     return Ok(candidates);
+}
+
+/// What:
+///  Order two landed candidates by their reference name.
+/// Why:
+///  `sort_by` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function landedCandidateOrder(left: LandedCandidate, right: LandedCandidate): number {
+///   return left.reference.localeCompare(right.reference);
+/// }
+/// ```
+fn landed_candidate_order(
+    left: &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate,
+    right: &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate,
+) -> std::cmp::Ordering {
+    return left.reference.cmp(&right.reference);
 }
 
 /// What:

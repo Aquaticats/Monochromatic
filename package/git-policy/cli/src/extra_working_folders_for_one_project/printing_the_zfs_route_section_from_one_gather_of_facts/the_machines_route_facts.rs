@@ -203,18 +203,23 @@ fn empty_clone_inventory(
     unread: &[CheckReport],
 ) -> bool {
     // Stop on the first reason a receipt could be needed.
-    return !worktrees.incomplete
-        && worktrees.clones.is_empty()
-        && requests.is_empty()
-        && !datasets
-            .iter()
-            .any(|dataset| return dataset.check() == Check::CloneProperties)
-        && !unread.iter().any(|report| {
-            return matches!(
-                report.check,
-                Check::CloneProperties | Check::UnresolvedRequests
-            );
-        });
+    if worktrees.incomplete || !worktrees.clones.is_empty() || !requests.is_empty() {
+        return false;
+    }
+    for dataset in datasets.iter() {
+        if dataset.check() == Check::CloneProperties {
+            return false;
+        }
+    }
+    for report in unread.iter() {
+        if matches!(
+            report.check,
+            Check::CloneProperties | Check::UnresolvedRequests
+        ) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -332,11 +337,10 @@ pub(crate) struct TheMachinesReads<'a> {
 pub(crate) fn the_machines_route_facts(
     reads: TheMachinesReads<'_>
 ) -> Result<MachineRouteFacts, MachineFactsRefusal> {
-    let layout = the_routes_layout(reads.places, reads.mounts).map_err(|why| {
-        return MachineFactsRefusal {
-            why,
-        };
-    })?;
+    let layout = match the_routes_layout(reads.places, reads.mounts) {
+        Ok(layout) => layout,
+        Err(why) => return Err(MachineFactsRefusal { why }),
+    };
     let places: &TheRoutePlaces = reads.places;
     let pool: &dyn TheMachinesPool = reads.pool;
     let mut unread: Vec<CheckReport> = Vec::new();
@@ -401,8 +405,8 @@ pub(crate) fn the_machines_route_facts(
         requests.as_slice(),
         unread.as_slice(),
     );
-    unread.sort_by_key(|report| return report.check);
-    unread.dedup_by_key(|report| return report.check);
+    unread.sort_by_key(check_of_report);
+    unread.dedup_by_key(check_of_report);
     let sweeps = SweepsFolder::at(places.sweeps.clone(), places.route_file_owner);
     return Ok(MachineRouteFacts {
         empty_inventory,
@@ -586,6 +590,19 @@ pub fn gather_the_machine_route_facts(
         readiness: &readiness,
         receipts: &receipts,
     });
+}
+
+/// What:
+///  The check one report belongs to.
+/// Why:
+///  `sort_by_key` and `dedup_by_key` ask a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkOfReport(report: CheckReport): Check { return report.check; }
+/// ```
+fn check_of_report(report: &mut CheckReport) -> Check {
+    return report.check;
 }
 
 /// Controls stay out of the release executable.

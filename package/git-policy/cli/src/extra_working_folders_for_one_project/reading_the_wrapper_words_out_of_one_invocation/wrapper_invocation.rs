@@ -585,10 +585,14 @@ pub(crate) fn locks_an_answer_may_take(
     // can both be named --no-optional-locks without disabling the index write.
     if bytes == b"status" {
         // Whether the global option or the environment told Git to skip its optional index lock.
-        let disabled: bool = option_tokens(&clean[..layout.prefix_len])
-            .into_iter()
-            .any(|option| return option.as_encoded_bytes() == b"--no-optional-locks")
-            || optional_locks_are_disabled(environment);
+        let mut option_disables: bool = false;
+        for option in option_tokens(&clean[..layout.prefix_len]) {
+            if option.as_encoded_bytes() == b"--no-optional-locks" {
+                option_disables = true;
+                break;
+            }
+        }
+        let disabled: bool = option_disables || optional_locks_are_disabled(environment);
         if disabled {
             return LocksAnAnswerMayTake::None;
         }

@@ -50,6 +50,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     needs_blob_size,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
+/// The shared byte questions for paths and NUL-separated answers.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_nul_byte,
+    is_slash,
+};
 use std::collections::{
     HashMap,
     HashSet,
@@ -100,10 +105,7 @@ pub(crate) fn first_untracked_attributes(
             {
                 return Some(reason);
             }
-            let Some(next) = entry.path[boundary..]
-                .iter()
-                .position(|byte| return *byte == b'/')
-            else {
+            let Some(next) = entry.path[boundary..].iter().position(is_slash) else {
                 break;
             };
             boundary += next + 1;
@@ -197,7 +199,7 @@ fn attributes_of(
         ));
     }
     let mut attributes: HashMap<Vec<u8>, PathAttributes> = HashMap::new();
-    let mut fields = output.stdout.split(|byte| return *byte == 0);
+    let mut fields = output.stdout.split(is_nul_byte);
     loop {
         let (Some(path), Some(name), Some(value)) = (fields.next(), fields.next(), fields.next())
         else {
@@ -312,15 +314,18 @@ impl AttributeFence {
     /// const needsSizes = (read) => read.entries.some((entry) => !isLink(entry) && needsBlobSize(read.attributes.get(entry.path), read.rules));
     /// ```
     pub fn needs_sizes(&self) -> bool {
-        return self.entries.iter().any(|entry| {
+        for entry in self.entries.iter() {
             let held: PathAttributes = self
                 .attributes
                 .get(entry.path.as_slice())
                 .cloned()
                 .unwrap_or_default();
-            return entry.mode & MODE_TYPE_MASK != MODE_SYMLINK
-                && needs_blob_size(&held, &self.rules);
-        });
+            if entry.mode & MODE_TYPE_MASK != MODE_SYMLINK && needs_blob_size(&held, &self.rules)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// What:
@@ -383,8 +388,10 @@ impl AttributeFence {
         if changed.is_empty() {
             return None;
         }
-        let changed_paths: HashSet<&[u8]> =
-            changed.iter().map(|path| return path.as_slice()).collect();
+        let mut changed_paths: HashSet<&[u8]> = HashSet::new();
+        for path in changed.iter() {
+            changed_paths.insert(path.as_slice());
+        }
         for entry in &self.entries {
             if !changed_paths.contains(entry.path.as_slice()) {
                 continue;
@@ -524,10 +531,14 @@ fn read_the_attributes(
     }
     // A link is never converted by its path's rules, so the two questions are counted separately: a changed link is a path
     //  the copies cannot make Git's own entry, and one converting path is what the fence hands Git.
-    let a_changed_path_could_matter: bool = converting > 0
-        || entries
-            .iter()
-            .any(|entry| return entry.mode & MODE_TYPE_MASK == MODE_SYMLINK);
+    let mut has_a_changed_link: bool = false;
+    for entry in entries.iter() {
+        if entry.mode & MODE_TYPE_MASK == MODE_SYMLINK {
+            has_a_changed_link = true;
+            break;
+        }
+    }
+    let a_changed_path_could_matter: bool = converting > 0 || has_a_changed_link;
     return Ok(AttributeFence {
         entries,
         attributes,

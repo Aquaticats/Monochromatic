@@ -131,8 +131,12 @@ pub(crate) fn check_clone_contents(
     places: &TheSlotToCheck<'_>,
     scan: &dyn TheSlotsCleanliness,
 ) -> Result<(), String> {
-    scan.the_slot_is_clean(places)
-        .map_err(|refusal| return a_worktrees_cleanliness_sentence(slot, &refusal))?;
+    match scan.the_slot_is_clean(places) {
+        Ok(()) => {}
+        Err(refusal) => {
+            return Err(a_worktrees_cleanliness_sentence(slot, &refusal));
+        }
+    }
     // What: ask again about detached commits and edits hidden by index flags.
     // Why: Git can create new work during a scan without changing the registration or any visible bytes.
     //

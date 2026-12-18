@@ -162,9 +162,10 @@ pub fn added_by_the_wrapper(
     admin: &Path,
     worktree: &Path,
 ) -> bool {
-    return read_creation(admin).is_some_and(|bytes| {
-        return without_the_terminator(&bytes) == worktree.as_os_str().as_bytes();
-    });
+    return match read_creation(admin) {
+        Some(bytes) => without_the_terminator(&bytes) == worktree.as_os_str().as_bytes(),
+        None => false,
+    };
 }
 
 /// What:

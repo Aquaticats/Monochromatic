@@ -289,7 +289,10 @@ pub(crate) fn maker_standing_in(
         }
         MakerRecord::Unreadable(reason) => {
             return Ok(MakerStanding::Unjudged {
-                pid: named.as_ref().map(|claim_owner| return claim_owner.pid),
+                pid: match named.as_ref() {
+                    Some(claim_owner) => Some(claim_owner.pid),
+                    None => None,
+                },
                 reason,
             });
         }
@@ -313,11 +316,13 @@ pub(crate) fn maker_standing_in(
     // token is where the namespace of every such record is, and it is read only when the record itself names none.
     let claim_scope: Option<String> = match parts.scope {
         Some(_) => None,
-        None => named.as_ref().and_then(|named_owner| {
-            return named_owner.pid_namespace.as_deref().and_then(
-                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::scope_of_link,
-            );
-        }),
+        None => match named.as_ref() {
+            Some(named_owner) => match named_owner.pid_namespace.as_deref() {
+                Some(link) => monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::scope_of_link(link),
+                None => None,
+            },
+            None => None,
+        },
     };
     let recorded: HolderParts<'_> = match (parts.scope, claim_scope.as_deref()) {
         (Some(_), _) => parts,

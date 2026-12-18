@@ -51,20 +51,26 @@ pub(crate) fn the_claims_generation(
     home: &std::path::Path,
     slot: &str,
 ) -> Result<u64, StepRefusal> {
-    let listing: std::fs::ReadDir = std::fs::read_dir(home).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the record home {} cannot be listed ({error})",
-            home.display()
-        ));
-    })?;
-    let mut newest: u64 = 0;
-    for listed in listing {
-        let entry: std::fs::DirEntry = listed.map_err(|error| {
-            return StepRefusal::refused(format!(
+    let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
+        Ok(listing) => listing,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
                 "the record home {} cannot be listed ({error})",
                 home.display()
-            ));
-        })?;
+            )));
+        }
+    };
+    let mut newest: u64 = 0;
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(StepRefusal::refused(format!(
+                    "the record home {} cannot be listed ({error})",
+                    home.display()
+                )));
+            }
+        };
         let Some(name) = entry.file_name().to_str().map(String::from) else {
             continue;
         };
@@ -118,10 +124,10 @@ pub(crate) fn resume_the_record(
     if record.repository_path().as_deref() != Some(route.common_dir.as_path())
         || record.slot_path().as_deref() != Some(route.destination.as_path())
     {
-        let shown: String = record.repository_path().map_or_else(
-            || return String::from("none"),
-            |path| return path.display().to_string(),
-        );
+        let shown: String = match record.repository_path() {
+            Some(path) => path.display().to_string(),
+            None => String::from("none"),
+        };
         return Err(StepRefusal::refused(format!(
             "the record at the slot names repository {shown} and another slot's path, so it is not this repository's record for {}. Ways forward: inspect it and remove it if it is not the add's",
             route.destination.display()
@@ -205,12 +211,14 @@ pub(crate) fn fresh_the_record(
         &names.nonce,
     )
     .map_err(StepRefusal::refused)?;
-    let repository_identity: FolderIdentity = FolderIdentity::of_folder(route.common_dir.as_path())
-        .map_err(|error| {
-            return StepRefusal::refused(format!(
+    let repository_identity: FolderIdentity = match FolderIdentity::of_folder(route.common_dir.as_path()) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
                 "the common Git directory cannot be identified ({error})"
-            ));
-        })?;
+            )));
+        }
+    };
     let record: BindingRecord = BindingRecord {
         claim: generation,
         nonce: names.nonce,
@@ -237,7 +245,11 @@ pub(crate) fn fresh_the_record(
         clone_createtxg: None,
         pointer: None,
     };
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(home, route.slot.as_str(), &record).map_err(|error| return StepRefusal::refused(format!("the add's first record write was refused ({error}), so nothing beyond the claim was changed")))?;
+    if let Err(error) = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(home, route.slot.as_str(), &record) {
+        return Err(StepRefusal::refused(format!(
+            "the add's first record write was refused ({error}), so nothing beyond the claim was changed"
+        )));
+    }
     return Ok(record);
 }
 
@@ -251,13 +263,15 @@ pub(crate) fn verify_the_slot_identity(
             "the record names no slot identity, so nothing proves the slot Git registered is this add's",
         )));
     };
-    let live: FolderIdentity = FolderIdentity::of_folder(steps.route.destination.as_path())
-        .map_err(|error| {
-            return StepRefusal::refused(format!(
+    let live: FolderIdentity = match FolderIdentity::of_folder(steps.route.destination.as_path()) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
                 "the slot {} cannot be identified ({error})",
                 steps.route.destination.display()
-            ));
-        })?;
+            )));
+        }
+    };
     if live != recorded {
         return Err(StepRefusal::refused(format!(
             "the slot {} is another folder than the one the registration was made in ({} instead of {}); Ways forward: inspect the slot, then remove the worktree and run the add again",

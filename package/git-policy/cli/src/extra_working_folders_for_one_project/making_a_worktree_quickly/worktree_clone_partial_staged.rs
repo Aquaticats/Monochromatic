@@ -22,6 +22,7 @@
 //! ```
 
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -79,16 +80,13 @@ pub(crate) fn staged_paths(
             output.code
         ));
     }
-    return Ok(output
-        .stdout
-        .split(|byte: &u8| {
-            return *byte == 0;
-        })
-        .filter(|path| {
-            return !path.is_empty();
-        })
-        .map(<[u8]>::to_vec)
-        .collect());
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for path in output.stdout.split(is_nul_byte) {
+        if !path.is_empty() {
+            paths.push(path.to_vec());
+        }
+    }
+    return Ok(paths);
 }
 
 /// What:
@@ -118,9 +116,14 @@ pub(crate) fn a_staged_path_among_the_clones(
         let Some(entry) = entries.get(*at) else {
             continue;
         };
-        if staged.iter().any(|path| {
-            return *path == entry.path;
-        }) {
+        let mut staged_here: bool = false;
+        for path in staged.iter() {
+            if *path == entry.path {
+                staged_here = true;
+                break;
+            }
+        }
+        if staged_here {
             let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
             return Some(format!(
                 "{} is staged in the source and would have been cloned",

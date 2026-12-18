@@ -23,7 +23,6 @@
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, creation_for_removal};
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredWorktree;
@@ -43,7 +42,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
 use std::ffi::OsString;
-use std::path::Path;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "worktreeLandedRemoval";
@@ -105,7 +103,7 @@ enum Attempt {
 /// ```
 fn remove_here_or_hand_over(
     place: &LandedPlace<'_>,
-    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
     operations: &dyn RemoveOperations,
     one: &RegisteredWorktree,
 ) -> Attempt {
@@ -232,7 +230,7 @@ pub(crate) enum Examined {
 /// ```
 pub(crate) fn examine_and_remove(
     place: &LandedPlace<'_>,
-    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
     one: &RegisteredWorktree,
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,

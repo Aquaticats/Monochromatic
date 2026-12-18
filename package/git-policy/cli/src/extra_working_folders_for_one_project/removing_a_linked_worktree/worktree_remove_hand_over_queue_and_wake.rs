@@ -395,7 +395,7 @@ pub fn hand_over_worktree_removal(
     target: &Path,
     registration: &Path,
     compared_with: Option<&Path>,
-    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
 ) -> Result<WorkItem, String> {
     return hand_over_created_worktree(
         context,
@@ -424,7 +424,7 @@ pub(crate) fn hand_over_created_worktree(
     target: &Path,
     registration: &Path,
     compared_with: Option<&Path>,
-    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
     creation: &Creation,
 ) -> Result<WorkItem, String> {
     if !target.is_absolute() {
@@ -459,7 +459,7 @@ pub(crate) fn hand_over_created_worktree(
         )
         .as_str(),
     );
-    if let Err(why) = told(context, git_dir) {
+    if let Err(why) = told.tell(context, git_dir) {
         warn(TAG, not_woken_warning(target, why.as_str()).as_str());
     }
     return Ok(item);

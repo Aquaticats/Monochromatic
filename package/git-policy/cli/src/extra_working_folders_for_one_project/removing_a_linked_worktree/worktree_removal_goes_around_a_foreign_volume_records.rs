@@ -316,10 +316,10 @@ pub fn left_in_place_notices(common_dir: &Path) -> Vec<Notice> {
     paths.sort();
     let mut notices: Vec<Notice> = Vec::new();
     for path in paths {
-        let Some(name) = path
-            .file_name()
-            .map(|found| return found.to_string_lossy().into_owned())
-        else {
+        let Some(name) = (match path.file_name() {
+            Some(found) => Some(found.to_string_lossy().into_owned()),
+            None => None,
+        }) else {
             continue;
         };
         if record_of_claim(name.as_str()).is_some() {
@@ -340,10 +340,10 @@ pub fn left_in_place_notices(common_dir: &Path) -> Vec<Notice> {
         // The record is read before it is claimed, so a file this program did not write is neither shown nor moved:
         // renaming it first and finding it unreadable would take something of the person's out of its own name.
         // A name that holds a named pipe answers as unreadable at once rather than waiting for a writer.
-        let Some(record) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path())
-            .ok()
-            .and_then(|text| return parse_record(text.as_str()))
-        else {
+        let Some(record) = (match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
+            Ok(text) => parse_record(text.as_str()),
+            Err(_) => None,
+        }) else {
             continue;
         };
         let Some(claimed) = claim(path.as_path(), &token) else {

@@ -87,9 +87,12 @@ pub(crate) fn read_identity(
     device: &ZfsDevice,
     name: &str,
 ) -> Result<ObjectIdentity, String> {
-    let identity: DatasetIdentity = device
-        .objset_stats(name)
-        .map_err(|error| return format!("{name} does not answer the pool ({error})"))?;
+    let identity: DatasetIdentity = match device.objset_stats(name) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(format!("{name} does not answer the pool ({error})"));
+        }
+    };
     return Ok(ObjectIdentity {
         guid: guid_of(identity.stats.dds_guid, name)?,
         createtxg: identity.stats.dds_creation_txg,
@@ -111,9 +114,12 @@ pub(super) fn read_the_clone(
     device: &ZfsDevice,
     name: &str,
 ) -> Result<CloneMade, String> {
-    let identity: DatasetIdentity = device
-        .objset_stats(name)
-        .map_err(|error| return format!("{name} does not answer the pool ({error})"))?;
+    let identity: DatasetIdentity = match device.objset_stats(name) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(format!("{name} does not answer the pool ({error})"));
+        }
+    };
     let object: ObjectIdentity = ObjectIdentity {
         guid: guid_of(identity.stats.dds_guid, name)?,
         createtxg: identity.stats.dds_creation_txg,
@@ -189,9 +195,12 @@ pub(crate) fn guid_of(
             "the pool reported GUID 0 for {name}, and no live object has that identity"
         ));
     }
-    return DatasetGuid::parse(value.to_string().as_str()).map_err(|refusal| {
-        return format!("the pool's GUID for {name} is not canonical ({refusal:?})");
-    });
+    return match DatasetGuid::parse(value.to_string().as_str()) {
+        Ok(guid) => Ok(guid),
+        Err(refusal) => Err(format!(
+            "the pool's GUID for {name} is not canonical ({refusal:?})"
+        )),
+    };
 }
 
 /// The name one listing reports without its dataset prefix.
@@ -217,9 +226,10 @@ pub(super) fn nested_u64(
     entry: &NvList,
     key: &str,
 ) -> Option<u64> {
-    return entry
-        .get_list(key)
-        .and_then(|value| return value.get_u64("value"));
+    let Some(value) = entry.get_list(key) else {
+        return None;
+    };
+    return value.get_u64("value");
 }
 
 /// What:
@@ -273,17 +283,19 @@ pub(super) fn refuse_any_element(
     let Some(found_reply) = reply else {
         return Ok(());
     };
-    let failures: Vec<requests::ElementError> = requests::element_errors(found_reply)
-        .into_iter()
-        .filter(|failure| return failure.errno != libc::EAGAIN)
-        .collect();
+    let mut failures: Vec<requests::ElementError> = Vec::new();
+    for failure in requests::element_errors(found_reply).into_iter() {
+        if failure.errno != libc::EAGAIN {
+            failures.push(failure);
+        }
+    }
     if failures.is_empty() {
         return Ok(());
     }
-    let shown: Vec<String> = failures
-        .iter()
-        .map(|failure| return failure.to_string())
-        .collect();
+    let mut shown: Vec<String> = Vec::new();
+    for failure in failures.iter() {
+        shown.push(failure.to_string());
+    }
     return Err(format!(
         "{what} was refused for {}; nothing was retried. Ways forward: free space in the pool or inspect the objects, then run the add again",
         shown.join(", ")

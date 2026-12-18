@@ -462,10 +462,7 @@ fn land_feature(landed: &Landed) -> LandedSweep {
 /// ```
 fn land_feature_hearing(
     landed: &Landed,
-    told: &dyn Fn(
-        &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
-        &Path,
-    ) -> Result<(), String>,
+    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
 ) -> LandedSweep {
     let before: String = head_of(landed.main.as_path());
     // Taken before the merge starts, as the command that runs a merge takes it: a worktree added while the merge runs is

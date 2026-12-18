@@ -262,10 +262,10 @@ pub(crate) fn leftover_removed_notices(common_dir: &Path) -> Vec<Notice> {
         // ```ts
         // const name = basename(path);
         // ```
-        let Some(name) = path
-            .file_name()
-            .map(|found| return found.to_string_lossy().into_owned())
-        else {
+        let Some(name) = (match path.file_name() {
+            Some(found) => Some(found.to_string_lossy().into_owned()),
+            None => None,
+        }) else {
             continue;
         };
         // What: whether this entry is another command's claim.

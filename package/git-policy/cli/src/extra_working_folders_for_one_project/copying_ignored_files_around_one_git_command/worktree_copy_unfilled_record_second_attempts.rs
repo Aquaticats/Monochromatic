@@ -161,16 +161,29 @@ pub(crate) fn answer_and_the_record_a_line_is_made_from(
     // Why: two records that answer alike still give two reasons, and the name of a record is a random identifier: the
     // moment it was written is the one thing on disk that says which of them a command saw first. Two files of one
     // moment keep record-name order, which `min_by_key` keeps as the first of the two.
-    let chosen: &(PathBuf, UnfilledCopy) = records
-        .iter()
-        .filter(|candidate| return answer_of_one_record(&candidate.1) == answer)
-        .min_by_key(|candidate| {
-            return moment_last_when_unknown(
-                crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_reading::written_at(
-                    candidate.0.as_path(),
-                ),
-            );
-        })?;
+    let mut chosen: Option<&(PathBuf, UnfilledCopy)> = None;
+    let mut chosen_moment: Option<(bool, Option<std::time::SystemTime>)> = None;
+    for candidate in records.iter() {
+        if answer_of_one_record(&candidate.1) != answer {
+            continue;
+        }
+        let moment = moment_last_when_unknown(
+            crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_reading::written_at(
+                candidate.0.as_path(),
+            ),
+        );
+        let earlier = match chosen_moment {
+            Some(best) => moment < best,
+            None => true,
+        };
+        if earlier {
+            chosen = Some(candidate);
+            chosen_moment = Some(moment);
+        }
+    }
+    let Some(chosen) = chosen else {
+        return None;
+    };
     return Some((answer, chosen));
 }
 

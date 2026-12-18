@@ -142,13 +142,48 @@ fn started_host(
     return (starter)(setup).err();
 }
 
+/// What:
+///  A repair run once the trash hand-over has recorded its job.
+/// Why:
+///   A repair with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheRepairAfterHandOver { repair(): void }
+/// ```
+pub(crate) trait TheRepairAfterHandOver {
+    /// Run the repair once.
+    fn repair(self);
+}
+
+impl<Repair> TheRepairAfterHandOver for Repair
+where
+    Repair: FnOnce(),
+{
+    fn repair(self) {
+        self();
+    }
+}
+
+/// What:
+///  Do no repair at all.
+/// Why:
+///  `repair_and_hand_over` takes a named callable rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noRepair(): void {}
+/// ```
+fn no_repair() {}
+
 /// Hand over a cleanup directly when its caller has no package repairs.
 pub fn hand_over_to_the_service(
     context: &GitContext,
     trash: &PendingTrash,
     notices: &mut dyn Write,
 ) -> Result<(), String> {
-    return repair_and_hand_over(context, Some(trash), notices, || {});
+    return repair_and_hand_over(context, Some(trash), notices, no_repair);
 }
 
 /// What:
@@ -169,7 +204,7 @@ pub(crate) fn repair_and_hand_over(
     context: &GitContext,
     trash: Option<&PendingTrash>,
     notices: &mut dyn Write,
-    repair: impl FnOnce(),
+    repair: impl TheRepairAfterHandOver,
 ) -> Result<(), String> {
     return repair_and_hand_over_with(
         context,
@@ -290,7 +325,7 @@ pub fn hand_over_with(
     notices: &mut dyn Write,
     reach: &Reach<'_>,
 ) -> Result<(), String> {
-    return repair_and_hand_over_with(context, Some(trash), notices, reach, || {});
+    return repair_and_hand_over_with(context, Some(trash), notices, reach, no_repair);
 }
 
 /// What:
@@ -332,10 +367,10 @@ fn repair_and_hand_over_with(
     trash: Option<&PendingTrash>,
     notices: &mut dyn Write,
     reach: &Reach<'_>,
-    repair: impl FnOnce(),
+    repair: impl TheRepairAfterHandOver,
 ) -> Result<(), String> {
     let Some(pending) = trash else {
-        repair();
+        repair.repair();
         return Ok(());
     };
     // Save even a refusal until after repair so it cannot suppress the other jobs.
@@ -347,7 +382,7 @@ fn repair_and_hand_over_with(
         Ok(Recorded::GivenUp) | Err(_) => None,
     };
     end_step(recording);
-    repair();
+    repair.repair();
     // Release before any wake. A service responding immediately can now take the item.
     drop(held);
     let waking: bool = begin_step("handOverTrash");

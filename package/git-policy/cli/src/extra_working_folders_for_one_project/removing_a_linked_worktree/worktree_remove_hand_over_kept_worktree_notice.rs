@@ -71,7 +71,10 @@ pub(crate) fn keep_the_worktree(
     // ```
     let branch: String = match registration {
         Some(admin) => {
-            branch_of_registration(admin).unwrap_or_else(|| return String::from(NO_BRANCH))
+            match branch_of_registration(admin) {
+                Some(branch) => branch,
+                None => String::from(NO_BRANCH),
+            }
         }
         None => String::from(NO_BRANCH),
     };

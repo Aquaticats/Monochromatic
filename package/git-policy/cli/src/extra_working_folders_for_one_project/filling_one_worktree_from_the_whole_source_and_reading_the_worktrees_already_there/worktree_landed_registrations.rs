@@ -160,12 +160,15 @@ pub(crate) fn registrations_a_removal_takes(
     for listed in listing {
         // A `worktrees` folder this account may list but whose entries it cannot read is the reason nothing is removed:
         // an entry that cannot be read may name a worktree inside the one being removed.
-        let entry = listed.map_err(|error| {
-            return format!(
-                "the registrations in {} cannot be listed ({error})",
-                folder.display()
-            );
-        })?;
+        let entry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the registrations in {} cannot be listed ({error})",
+                    folder.display()
+                ));
+            }
+        };
         let admin: PathBuf = entry.path();
         let worktree: PathBuf = recorded_worktree(admin.as_path())?;
         if worktree == target || !worktree.starts_with(target) {
@@ -200,17 +203,19 @@ pub(crate) fn registrations_a_removal_takes(
 /// const root = recordedWorktree(admin); // a path, or throws
 /// ```
 fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
-    let bytes: Vec<u8> = read_record_here(
+    let bytes: Vec<u8> = match read_record_here(
         admin.join("gitdir").as_path(),
         "the record that names its worktree",
-    )
-    .map_err(|refusal| {
-        return format!(
-            "the record that names the worktree of the registration {} cannot be read ({}), so nothing proves no other worktree lies inside this one",
-            admin.display(),
-            refusal.into_words()
-        );
-    })?;
+    ) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(format!(
+                "the record that names the worktree of the registration {} cannot be read ({}), so nothing proves no other worktree lies inside this one",
+                admin.display(),
+                refusal.into_words()
+            ));
+        }
+    };
     // What: the record's own bytes, kept as bytes, never turned into text.
     // Why:  a reader that decoded them put a replacement character where a byte that is not UTF-8 stood,
     //       canonicalized a path that names nothing,
@@ -243,7 +248,10 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
             admin.display()
         ));
     }
-    return Ok(std::fs::canonicalize(parent).unwrap_or_else(|_| return parent.to_path_buf()));
+    return Ok(match std::fs::canonicalize(parent) {
+        Ok(resolved) => resolved,
+        Err(_) => parent.to_path_buf(),
+    });
 }
 
 /// What:

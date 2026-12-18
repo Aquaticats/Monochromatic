@@ -22,6 +22,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_nul_byte,
+    is_space_byte,
+};
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::Path;
@@ -128,8 +132,10 @@ pub(crate) fn run_in(
         input,
         ..GitRequest::default()
     };
-    return run_git(context, &request)
-        .map_err(|error| return a_git_run_that_did_not_answer(&error));
+    return match run_git(context, &request) {
+        Ok(output) => Ok(output),
+        Err(error) => Err(a_git_run_that_did_not_answer(&error)),
+    };
 }
 
 /// What:
@@ -143,10 +149,11 @@ pub(crate) fn run_in(
 /// const words = (list: string[]) => list.map((word) => word);
 /// ```
 pub(crate) fn words(list: &[&str]) -> Vec<OsString> {
-    return list
-        .iter()
-        .map(|word| return OsString::from(word))
-        .collect();
+    let mut owned: Vec<OsString> = Vec::with_capacity(list.len());
+    for word in list.iter() {
+        owned.push(OsString::from(word));
+    }
+    return owned;
 }
 
 /// What:
@@ -193,17 +200,37 @@ pub(crate) fn blob_sizes(
 /// ```ts
 /// function parseSizes(stdout): Map<string, number> { return stdout.split('\0').flatMap(parseRecord); }
 /// ```
+/// What:
+///  Whether one split field holds bytes.
+/// Why:
+///  `Iterator::filter` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sliceIsNotEmpty(word: Uint8Array): boolean { return word.length > 0; }
+/// ```
+fn slice_is_not_empty(word: &&[u8]) -> bool {
+    return !word.is_empty();
+}
+
 pub(crate) fn parse_sizes(stdout: &[u8]) -> BlobSizes {
     let mut sizes: BlobSizes = HashMap::new();
-    for record in stdout.split(|byte| return *byte == 0) {
+    for record in stdout.split(is_nul_byte) {
         // `mode SP type SP object SP size TAB path`
-        let Some(tab) = record.iter().position(|byte| return *byte == b'\t') else {
+        let mut tab: Option<usize> = None;
+        for (at, byte) in record.iter().enumerate() {
+            if *byte == b'\t' {
+                tab = Some(at);
+                break;
+            }
+        }
+        let Some(tab) = tab else {
             continue;
         };
         // The size is right-aligned, so the words between the spaces hold empty ones that are not fields.
         let mut fields = record[..tab]
-            .split(|byte| return *byte == b' ')
-            .filter(|word| return !word.is_empty());
+            .split(is_space_byte)
+            .filter(slice_is_not_empty);
         let (Some(_mode), Some(_kind), Some(_object), Some(size)) =
             (fields.next(), fields.next(), fields.next(), fields.next())
         else {

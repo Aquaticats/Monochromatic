@@ -66,10 +66,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     ReadinessExpectation,
     ReadinessRecord,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission::{
-    AdmissionRefusal,
-    admit_attach,
-};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission::admit_attach;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
@@ -222,12 +219,15 @@ pub(crate) fn preflight_the_add(
     let pool_guid: DatasetGuid = device
         .pool_guid(route.pool.as_str())
         .map_err(StepRefusal::refused)?;
-    let container_facts: CloneObjectFacts = device.facts_of(route.container_dataset.as_str()).map_err(|reason| {
-        return StepRefusal::refused(format!(
-            "{reason}; the clone container {} the design places beside the checkout does not answer, so the route's layout is half-made. Ways forward: mount the container's dataset as setup does, then run the add again",
-            route.container_dataset
-        ));
-    })?;
+    let container_facts: CloneObjectFacts = match device.facts_of(route.container_dataset.as_str()) {
+        Ok(facts) => facts,
+        Err(reason) => {
+            return Err(StepRefusal::refused(format!(
+                "{reason}; the clone container {} the design places beside the checkout does not answer, so the route's layout is half-made. Ways forward: mount the container's dataset as setup does, then run the add again",
+                route.container_dataset
+            )));
+        }
+    };
     // What:
     //  The standing plan's stop stands here, after the device is open.
     // Why:
@@ -351,10 +351,18 @@ fn verify_the_slot_parent(route: &RouteFacts) -> Result<(), StepRefusal> {
 /// Require a current handler readiness report for this boot,
 /// pool and checkout.
 fn admit_the_handler(route: &RouteFacts) -> Result<(), StepRefusal> {
-    let boot: String = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").map_err(|error| return StepRefusal::refused(format!("this boot's identifier cannot be read ({error}), so the handler's readiness cannot be judged")))?;
-    let answer: Option<ReadinessRecord> = ReadinessFile::live()
-        .read()
-        .map_err(|refusal| return StepRefusal::refused(refusal.message()))?;
+    let boot: String = match std::fs::read_to_string("/proc/sys/kernel/random/boot_id") {
+        Ok(boot) => boot,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "this boot's identifier cannot be read ({error}), so the handler's readiness cannot be judged"
+            )));
+        }
+    };
+    let answer: Option<ReadinessRecord> = match ReadinessFile::live().read() {
+        Ok(answer) => answer,
+        Err(refusal) => return Err(StepRefusal::refused(refusal.message())),
+    };
     let Some(record) = answer else {
         return Err(StepRefusal::refused(format!(
             "no handler readiness report stands for this boot, so no attach is admitted ({}). Ways forward: start the boot unit's `boot-reconcile` and run the add again",
@@ -367,8 +375,10 @@ fn admit_the_handler(route: &RouteFacts) -> Result<(), StepRefusal> {
         pool: route.pool.as_str(),
         checkout: checkout.as_str(),
     };
-    return admit_attach(&record, &expectation)
-        .map_err(|refusal: AdmissionRefusal| return StepRefusal::refused(refusal.message()));
+    return match admit_attach(&record, &expectation) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(StepRefusal::refused(refusal.message())),
+    };
 }
 
 /// Controls stay out of the release executable.

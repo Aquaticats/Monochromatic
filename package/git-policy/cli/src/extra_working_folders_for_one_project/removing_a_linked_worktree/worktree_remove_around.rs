@@ -216,7 +216,7 @@ pub(crate) fn reported_beside(
         true => volumes_below(target),
         false => foreign.to_vec(),
     };
-    let volumes: Vec<&Path> = seen.iter().map(|one| return one.path.as_path()).collect();
+    let volumes: Vec<&Path> = seen.iter().map(boundary_path).collect();
     return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_only_deletions::reported_outside(
         request.context,
         target,
@@ -376,4 +376,17 @@ pub(crate) fn finished_around(
         }
         other => other,
     };
+}
+
+/// What:
+///  The path of one boundary volume.
+/// Why:
+///  `reported_beside` maps boundaries to paths with a named function rather than a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boundaryPath(one: Boundary): string { return one.path; }
+/// ```
+fn boundary_path(one: &Boundary) -> &Path {
+    return one.path.as_path();
 }

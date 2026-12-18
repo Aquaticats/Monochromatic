@@ -94,7 +94,7 @@ fn taking_marks_of(
             names.push(name);
         }
     }
-    names.sort_by(|left, right| return by_mark_name(left, right));
+    names.sort_by(mark_name_order);
     for name in names {
         marks.push(root.join(name.as_str()));
     }
@@ -110,6 +110,22 @@ fn taking_marks_of(
 /// ```ts
 /// marks.sort(([left], [right]) => compareJs(left, right))
 /// ```
+/// What:
+///  Order two taking-mark names as the filesystem's own order does.
+/// Why:
+///  `sort_by` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markNameOrder(left: string, right: string): number { return byMarkName(left, right); }
+/// ```
+fn mark_name_order(
+    left: &String,
+    right: &String,
+) -> std::cmp::Ordering {
+    return by_mark_name(left.as_str(), right.as_str());
+}
+
 fn by_mark_name(
     left: &str,
     right: &str,
@@ -215,16 +231,19 @@ pub(crate) fn the_command_filling_the_stage(
                 Ok(text) => Some(text.trim().to_string()),
                 Err(_unreadable) => None,
             };
-        let from_name: Option<CopyOwner> = mark
-            .file_name()
-            .map(|name| return name.to_string_lossy().into_owned())
-            .and_then(|name| return name.strip_suffix(TAKING_SUFFIX).map(str::to_string))
-            .and_then(|mark_stem| {
-                return mark_stem
-                    .rsplit_once('.')
-                    .map(|(_item, owner)| return owner.to_string());
-            })
-            .and_then(|written| return CopyOwner::from_token(written.as_str()));
+        let from_name: Option<CopyOwner> = match mark.file_name() {
+            Some(name) => {
+                let written = name.to_string_lossy();
+                match written.strip_suffix(TAKING_SUFFIX) {
+                    Some(stem) => match stem.rsplit_once('.') {
+                        Some((_item, owner)) => CopyOwner::from_token(owner),
+                        None => None,
+                    },
+                    None => None,
+                }
+            }
+            None => None,
+        };
         let named: Option<CopyOwner> = token
             .as_deref()
             .and_then(CopyOwner::from_token)
@@ -319,9 +338,10 @@ pub(crate) fn remove_dead_taking_marks(root: &Path) -> Result<(), WorktreeCopyEr
         }
         // The name is `<identifier>.<owner>.taking`, and the owner field is the one before the suffix.
         let token: Option<String> = match name.strip_suffix(TAKING_SUFFIX) {
-            Some(stem) => stem.rsplit_once('.').map(|(_item, owner)| {
-                return owner.to_string();
-            }),
+            Some(stem) => match stem.rsplit_once('.') {
+                Some((_item, owner)) => Some(owner.to_string()),
+                None => None,
+            },
             None => None,
         };
         if token_owner_is_dead(token.as_deref(), path.as_path())? {

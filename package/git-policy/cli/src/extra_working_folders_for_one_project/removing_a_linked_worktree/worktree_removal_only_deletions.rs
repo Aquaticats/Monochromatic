@@ -139,11 +139,10 @@ pub(crate) fn reported_outside(
         return Reported::Nothing;
     }
     let mut reported: Reported = Reported::Nothing;
-    let mut entries = output
-        .stdout
-        .split(|byte: &u8| return *byte == 0)
-        .filter(|entry: &&[u8]| return !entry.is_empty());
-    while let Some(entry) = entries.next() {
+    let mut entries = output.stdout.split(
+        crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte,
+    );
+    while let Some(entry) = next_non_empty(&mut entries) {
         if entry.len() < 2 {
             return Reported::Something;
         }
@@ -158,12 +157,15 @@ pub(crate) fn reported_outside(
         if !names_only_volumes(entry, &inside) {
             return Reported::Something;
         }
-        if renamed
-            && !entries
-                .next()
-                .is_some_and(|second| return names_only_volumes(second, &inside))
-        {
-            return Reported::Something;
+        if renamed {
+            let second: Option<&[u8]> = next_non_empty(&mut entries);
+            let named: bool = match second {
+                Some(second) => names_only_volumes(second, &inside),
+                None => false,
+            };
+            if !named {
+                return Reported::Something;
+            }
         }
     }
     return reported;
@@ -198,6 +200,29 @@ fn names_only_volumes(
         }
     }
     return false;
+}
+
+/// What:
+///  The next entry of a NUL-separated listing that is not empty.
+/// Why:
+///  A `-z` listing ends with a NUL, whose split leaves an empty tail that names nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nextNonEmpty(entries) { let entry; while ((entry = entries.next()) !== undefined) if (entry.length) return entry; return undefined; }
+/// ```
+fn next_non_empty<'listing, Entries>(
+    entries: &mut Entries,
+) -> Option<&'listing [u8]>
+where
+    Entries: Iterator<Item = &'listing [u8]>,
+{
+    for entry in entries {
+        if !entry.is_empty() {
+            return Some(entry);
+        }
+    }
+    return None;
 }
 
 /// The question's controls stay out of the release executable.

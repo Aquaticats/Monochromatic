@@ -190,8 +190,10 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             return Verdict::Done;
         }
         RemoveOutcome::RemovedAround(left) => {
-            let branch: String = branch_of_registration(registration.admin.as_path())
-                .unwrap_or_else(|| return String::from("a head with no branch"));
+            let branch: String = match branch_of_registration(registration.admin.as_path()) {
+                Some(branch) => branch,
+                None => String::from("a head with no branch"),
+            };
             if let Err(reason) =
                 crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place(
                     item.git_dir.as_path(),

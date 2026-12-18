@@ -314,10 +314,10 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
     paths.sort();
     let mut notices: Vec<Notice> = Vec::new();
     for path in paths {
-        let Some(name) = path
-            .file_name()
-            .map(|found| return found.to_string_lossy().into_owned())
-        else {
+        let Some(name) = (match path.file_name() {
+            Some(found) => Some(found.to_string_lossy().into_owned()),
+            None => None,
+        }) else {
             continue;
         };
         if record_of_claim(name.as_str()).is_some() {

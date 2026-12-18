@@ -87,7 +87,21 @@ use std::path::{
 /// ```ts
 /// type TakeAMember = (member: string) => void; // throws the reason it did not
 /// ```
-pub(crate) type TakeAMember<'a> = dyn Fn(&Path) -> std::io::Result<()> + 'a;
+pub(crate) trait TheMemberTaker {
+    /// Take one member for the service, or answer why it could not be taken.
+    fn take(&self, member: &Path) -> std::io::Result<()>;
+}
+
+impl<Taker> TheMemberTaker for Taker
+where
+    Taker: Fn(&Path) -> std::io::Result<()>,
+{
+    fn take(&self, member: &Path) -> std::io::Result<()> {
+        return self(member);
+    }
+}
+
+pub(crate) type TakeAMember<'a> = dyn TheMemberTaker + 'a;
 
 /// What:
 ///  Remove every pool of snapshots ahead in the administrative directory `admin`,
@@ -196,8 +210,9 @@ fn clear_the_pools_ahead_in(
     for pool in taken {
         clear_one_pool_ahead(
             pool.as_path(),
-            &|member: &Path| {
-                return leave_a_member_to_the_service(common_dir, destination.as_path(), member);
+            &LeaveMemberToTheService {
+                common_dir,
+                destination: destination.as_path(),
             },
             &remove_tree,
         )?;
@@ -334,9 +349,10 @@ fn leave_a_member_to_the_service(
     return match std::fs::symlink_metadata(member) {
         Ok(found) if !found.is_dir() => std::fs::remove_file(member),
         Ok(_directory) if is_subvolume_root(member).unwrap_or(false) => {
-            return leave_a_subvolume_for_the_service(common_dir, member, destination)
-                .map_err(std::io::Error::other)
-                .map(|_left| {});
+            return match leave_a_subvolume_for_the_service(common_dir, member, destination) {
+                Ok(_left) => Ok(()),
+                Err(said) => Err(std::io::Error::other(said)),
+            };
         }
         Ok(_directory) => remove_tree(member),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
@@ -382,7 +398,7 @@ pub(crate) fn clear_one_pool_ahead(
                 ));
             }
         };
-        match take_member(member.as_path()) {
+        match take_member.take(member.as_path()) {
             Ok(()) => {}
             // Another process claimed the member between the listing and the destroy: it is not in the pool any more.
             Err(error) if error.kind() == ErrorKind::NotFound => {}
@@ -403,6 +419,26 @@ pub(crate) fn clear_one_pool_ahead(
             taken = taken.display()
         )),
     };
+}
+
+/// What:
+///  Leave one member of a pool ahead for the commit service to delete.
+/// Why:
+///  `clear_one_pool_ahead` asks a named type rather than a capturing closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LeaveMemberToTheService { take(member) { return leaveAMemberToTheService(this.commonDir, this.destination, member); } }
+/// ```
+struct LeaveMemberToTheService<'common, 'destination> {
+    common_dir: &'common Path,
+    destination: &'destination Path,
+}
+
+impl TheMemberTaker for LeaveMemberToTheService<'_, '_> {
+    fn take(&self, member: &Path) -> std::io::Result<()> {
+        return leave_a_member_to_the_service(self.common_dir, self.destination, member);
+    }
 }
 
 /// Controls of the clear stay out of the release executable.
