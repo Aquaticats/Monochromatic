@@ -1,7 +1,7 @@
 /**
  What Pi is handed for one run, decided before any Pi of it is started: the environment it inherits with every credential-named
- variable taken out, the folder its temporary files live in, the secret values every file of the run is written through and the
- words that load the extension masking them, and the session it resumes.
+ variable and every variable naming the owner's desktop display taken out, the folder its temporary files live in, the secret
+ values every file of the run is written through and the words that load the extension masking them, and the session it resumes.
 
  A store that is there and cannot be read, and a session whose values cannot be taken out before Pi reads it, both stop the run here:
  a start that cannot mask is worse than no start.
@@ -42,8 +42,8 @@ import type { TemporaryFolderOfARun, } from './what-a-run-settles-before-it-star
  */
 export type WhatPiIsHanded = {
   /**
-   The environment Pi inherits, with every credential-named variable removed, and the words that load the extension refusing a
-   change of the main checkout.
+   The environment Pi inherits, with every credential-named variable and every variable naming the owner's desktop display
+   removed, and the words that load the extension refusing a change of the main checkout.
    */
   readonly started: EnvironmentOfARun;
 
@@ -188,7 +188,8 @@ export async function whatPiIsHandedForARun(
   },);
   /**
    What Pi is started with, and the words that load the extension refusing a change of the main checkout: the run's own
-   environment with every credential-named variable removed, its temporary folder, and the folders its guard holds. The feed says
+   environment with every credential-named variable and every variable naming the owner's desktop display removed, its temporary
+   folder, and the folders its guard holds. The feed says
    what was taken away and which folders the guard holds, so a reader of a run that left an edit where it should not have can see
    whether the guard was armed at all.
    */

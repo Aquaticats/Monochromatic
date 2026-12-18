@@ -141,9 +141,7 @@ pub fn gather_clone_facts(
     };
     let clone: String = match record {
         Some(held) => held.clone_dataset.clone(),
-        None => owed_plan_clone
-            .clone()
-            .unwrap_or_else(|| return String::from(slot)),
+        None => owed_plan_clone.clone().unwrap_or(String::from(slot)),
     };
     let no_record: String = format!(
         "the binding record filed under the slot `{slot}` names no clone dataset this report can read, so no live object answers for `{clone}`"
@@ -155,9 +153,11 @@ pub fn gather_clone_facts(
             why: no_record,
         },
     };
-    let clone_guid: Option<DatasetGuid> = record
-        .and_then(|held| return held.clone_guid)
-        .or(request.owed_plan_guid);
+    let clone_guid: Option<DatasetGuid> = match record {
+        Some(held) => held.clone_guid,
+        None => None,
+    }
+    .or(request.owed_plan_guid);
     let inventory: Reading<LiveInventory> = match clone_guid
         .or(the_guid_the_pool_answered(&identity))
     {
@@ -222,11 +222,10 @@ pub fn gather_clone_facts(
         plan_stands,
         recorded: recorded.clone(),
     };
-    let held_tasks: Vec<u32> = holders
-        .holders
-        .iter()
-        .map(|holder| return holder.representative_pid)
-        .collect();
+    let mut held_tasks: Vec<u32> = Vec::new();
+    for holder in &holders.holders {
+        held_tasks.push(holder.representative_pid);
+    }
     let retention: CloneRetentionFacts = retention_of(
         reads,
         clone.as_str(),

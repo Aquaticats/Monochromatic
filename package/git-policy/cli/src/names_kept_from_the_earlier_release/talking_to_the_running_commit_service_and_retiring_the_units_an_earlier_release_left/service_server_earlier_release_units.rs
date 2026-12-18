@@ -342,12 +342,12 @@ pub(crate) fn retire_earlier_units(
     // ```ts
     // const sockets = earlierSocketFiles(runtimeDir, instance).filter(existsSync);
     // ```
-    let sockets: Vec<PathBuf> = earlier_socket_files(runtime_dir, instance)
-        .into_iter()
-        .filter(|path| {
-            return path.exists();
-        })
-        .collect();
+    let mut sockets: Vec<PathBuf> = Vec::new();
+    for path in earlier_socket_files(runtime_dir, instance) {
+        if path.exists() {
+            sockets.push(path);
+        }
+    }
     // What: Nothing of the files this program wrote is there, so nothing is removed.
     // Why:  This is the ordinary start, and the one case a control names: a runtime directory without an earlier release does nothing.
     //
@@ -413,14 +413,17 @@ fn an_earlier_release_is_there(
             return true;
         }
     }
-    return earlier_socket_files(runtime_dir, instance)
-        .iter()
-        .any(|path| {
-            return path.exists();
-        })
-        || earlier_links(runtime_dir, instance).iter().any(|path| {
-            return path.exists();
-        });
+    for path in earlier_socket_files(runtime_dir, instance) {
+        if path.exists() {
+            return true;
+        }
+    }
+    for path in earlier_links(runtime_dir, instance) {
+        if path.exists() {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -494,17 +497,18 @@ fn earlier_links(
     runtime_dir: &Path,
     instance: &str,
 ) -> Vec<PathBuf> {
-    return [
+    let mut links: Vec<PathBuf> = Vec::new();
+    for name in [
         earlier_socket_unit_instance(instance),
         format!("{}.socket", SERVICE_UNIT.earlier),
-    ]
-    .into_iter()
-    .map(|name| {
-        return runtime_unit_dir(runtime_dir)
-            .join("sockets.target.wants")
-            .join(name);
-    })
-    .collect();
+    ] {
+        links.push(
+            runtime_unit_dir(runtime_dir)
+                .join("sockets.target.wants")
+                .join(name),
+        );
+    }
+    return links;
 }
 
 /// What:
@@ -609,11 +613,15 @@ fn is_a_git_directory_record(text: &str) -> bool {
     if let Some(hexadecimal) = without_the_line_feed
         .strip_prefix(crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX)
     {
-        return !hexadecimal.is_empty()
-            && hexadecimal.len() % 2 == 0
-            && hexadecimal.bytes().all(|byte| {
-                return byte.is_ascii_hexdigit();
-            });
+        if hexadecimal.is_empty() || hexadecimal.len() % 2 != 0 {
+            return false;
+        }
+        for byte in hexadecimal.bytes() {
+            if !byte.is_ascii_hexdigit() {
+                return false;
+            }
+        }
+        return true;
     }
     // One absolute path and nothing after it: a worktree's Git directory as the release before the bytes wrote it.
     return without_the_line_feed.starts_with('/')

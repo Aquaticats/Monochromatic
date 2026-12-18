@@ -61,12 +61,13 @@ impl DatasetReader for ThePoolBehindTheGate<'_> {
         &self,
         dataset: &str,
     ) -> Result<DatasetIdentity, ReadFailure> {
-        return self.pool.identity(dataset).map_err(|said| {
-            return ReadFailure {
+        return match self.pool.identity(dataset) {
+            Ok(identity) => Ok(identity),
+            Err(said) => Err(ReadFailure {
                 said,
                 errno: None,
-            };
-        });
+            }),
+        };
     }
 
     fn next_child(
@@ -109,7 +110,9 @@ impl DatasetGuidReads for ThePoolsGuids<'_> {
             Err(why) => return Err(why.clone()),
         };
         let held: DatasetIdentity = pool.identity(dataset)?;
-        return DatasetGuid::parse(held.stats.dds_guid.to_string().as_str())
-            .map_err(|refusal| return format!("{refusal:?}"));
+        return match DatasetGuid::parse(held.stats.dds_guid.to_string().as_str()) {
+            Ok(guid) => Ok(guid),
+            Err(refusal) => Err(format!("{refusal:?}")),
+        };
     }
 }

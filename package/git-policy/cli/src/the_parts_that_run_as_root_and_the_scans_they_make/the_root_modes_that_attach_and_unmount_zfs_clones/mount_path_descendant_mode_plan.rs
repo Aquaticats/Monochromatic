@@ -176,18 +176,18 @@ pub fn plan_with(
             return Err(MountPathDescendantFailure::RecordNoLongerMatches {
                 field: String::from("mountpoint"),
                 recorded: record.checkout.display().to_string(),
-                kernel: other.map_or_else(
-                    || return checkout_facts.mountpoint.describe(MOUNTPOINT_PROPERTY),
-                    String::from,
-                ),
+                kernel: match other {
+                    Some(text) => String::from(text),
+                    None => checkout_facts.mountpoint.describe(MOUNTPOINT_PROPERTY),
+                },
             });
         }
     }
     let container_facts: CloneObjectFacts = read_facts(places.datasets, record.container.as_str())?;
-    let container_mountpoint: String = container_facts.mountpoint.text().map_or_else(
-        || return container_facts.mountpoint.describe(MOUNTPOINT_PROPERTY),
-        String::from,
-    );
+    let container_mountpoint: String = match container_facts.mountpoint.text() {
+        Some(text) => String::from(text),
+        None => container_facts.mountpoint.describe(MOUNTPOINT_PROPERTY),
+    };
     if !the_container_is_beside(
         record.dataset.as_str(),
         record.container.as_str(),
@@ -200,12 +200,15 @@ pub fn plan_with(
             kernel: container_mountpoint,
         });
     }
-    let rows: Vec<MountedDatasetInstance> = places.mounted.mounted_datasets().map_err(|said| {
-        return MountPathDescendantFailure::DatasetRead {
-            dataset: String::from("<the mount table>"),
-            failure: ReadFailure::at(said),
-        };
-    })?;
+    let rows: Vec<MountedDatasetInstance> = match places.mounted.mounted_datasets() {
+        Ok(rows) => rows,
+        Err(said) => {
+            return Err(MountPathDescendantFailure::DatasetRead {
+                dataset: String::from("<the mount table>"),
+                failure: ReadFailure::at(said),
+            });
+        }
+    };
     if !mounted_at(
         rows.as_slice(),
         record.dataset.as_str(),
@@ -256,7 +259,14 @@ pub fn plan_with(
             checkout: record.checkout.clone(),
         });
     }
-    if let Some(row) = rows.iter().find(|row| return row.dataset == dataset) {
+    let mut found = None;
+    for row in &rows {
+        if row.dataset == dataset {
+            found = Some(row);
+            break;
+        }
+    }
+    if let Some(row) = found {
         if row.mount_point == mountpoint {
             return Ok(Answer::AlreadyMountedAtItsOwnMountpoint {
                 dataset,
@@ -337,9 +347,12 @@ fn mounted_at(
     dataset: &str,
     path: &Path,
 ) -> bool {
-    return rows
-        .iter()
-        .any(|row| return row.dataset == dataset && fold(row.mount_point.as_path()) == fold(path));
+    for row in rows {
+        if row.dataset == dataset && fold(row.mount_point.as_path()) == fold(path) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -373,12 +386,15 @@ fn read_facts(
     datasets: &dyn DatasetReader,
     dataset: &str,
 ) -> Result<CloneObjectFacts, MountPathDescendantFailure> {
-    let identity: DatasetIdentity = datasets.identity(dataset).map_err(|failure| {
-        return MountPathDescendantFailure::DatasetRead {
-            dataset: String::from(dataset),
-            failure,
-        };
-    })?;
+    let identity: DatasetIdentity = match datasets.identity(dataset) {
+        Ok(identity) => identity,
+        Err(failure) => {
+            return Err(MountPathDescendantFailure::DatasetRead {
+                dataset: String::from(dataset),
+                failure,
+            });
+        }
+    };
     return Ok(
         crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::facts_of(dataset, &identity),
     );

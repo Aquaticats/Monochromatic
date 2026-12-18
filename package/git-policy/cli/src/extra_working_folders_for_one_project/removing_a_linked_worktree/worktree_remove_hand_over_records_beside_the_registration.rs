@@ -144,18 +144,39 @@ pub fn removal_named_by(
 /// ```ts
 /// const identity = (target, registration) => `${dev}:${ino(registration)} ${dev}:${ino(target)}`;
 /// ```
+/// What:
+///  The device and inode of one path,
+///  or `nothing` when it cannot be read.
+/// Why:
+///  `identity_standing_there` names this answer rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function identityOf(path): string { try { const s = statSync(path); return `${s.dev}:${s.ino}`; } catch { return 'nothing'; } }
+/// ```
+fn identity_of(path: &Path) -> String {
+    use std::os::unix::fs::MetadataExt as _;
+    return match std::fs::metadata(path) {
+        Ok(found) => format!("{}:{}", found.dev(), found.ino()),
+        Err(_unreadable) => String::from("nothing"),
+    };
+}
+
+/// What:
+///  The device and inode of the target and registration folders,
+///  spaced.
+/// Why:
+///  A record compares the pair before it destroys anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identity = (target, registration) => `${identityOf(registration)} ${identityOf(target)}`;
+/// ```
 pub(crate) fn identity_standing_there(
     target: &Path,
     registration: &Path,
 ) -> String {
-    use std::os::unix::fs::MetadataExt as _;
-    let of = |path: &Path| -> String {
-        return match std::fs::metadata(path) {
-            Ok(found) => format!("{}:{}", found.dev(), found.ino()),
-            Err(_unreadable) => String::from("nothing"),
-        };
-    };
-    return format!("{} {}", of(registration), of(target));
+    return format!("{} {}", identity_of(registration), identity_of(target));
 }
 
 /// What:
@@ -368,12 +389,13 @@ pub(crate) fn why_this_is_another_worktree(
 ) -> Option<String> {
     if let Some(recorded) = identity_recorded(registration) {
         let standing: String = identity_standing_there(target, registration);
-        return (standing != recorded).then(|| {
-            return format!(
+        if standing != recorded {
+            return Some(format!(
                 "the worktree the record was written for is gone, and another one stands at {} now; it was left exactly as it is",
                 target.display()
-            );
-        });
+            ));
+        }
+        return None;
     }
     if removal_named_by(target, registration) == item.oid {
         return None;

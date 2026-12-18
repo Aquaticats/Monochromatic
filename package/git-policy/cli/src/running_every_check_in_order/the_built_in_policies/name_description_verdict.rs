@@ -236,9 +236,10 @@ pub(crate) fn classify_name(name: &str) -> NameDescriptionVerdict {
         // const thirdWord = words[2];
         // if (thirdWord !== undefined && !endsVerbLike({ word: thirdWord })) return 'shortPhraseLacksSpecificityMarker';
         // ```
-        let ends_like_an_event: bool = words.get(2).is_some_and(|word| {
-            return ends_verb_like(word.as_str());
-        });
+        let ends_like_an_event: bool = match words.get(2) {
+            Some(word) => ends_verb_like(word.as_str()),
+            None => false,
+        };
         if !ends_like_an_event {
             return NameDescriptionVerdict::ShortPhraseLacksSpecificityMarker;
         }

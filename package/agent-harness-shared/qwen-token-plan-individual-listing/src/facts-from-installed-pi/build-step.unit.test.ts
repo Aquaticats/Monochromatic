@@ -17,6 +17,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -624,6 +625,33 @@ await describe({
          */
         const second = await readFile(targetFile, 'utf8',);
         expect(second,).toBe(first,);
+      },
+    },),
+    it({
+      name: 'stages through a temporary directory and leaves no temporary file in the target folder',
+      fn: async () => {
+        await using directory = await scratch('generated-facts-staged',);
+        /**
+         Folder the generated module lands in.
+         */
+        const targetDirectory = join(directory.path, 'target',);
+        /**
+         Hidden cache folder the temporary file stages in.
+         */
+        const temporaryDirectory = join(directory.path, 'cache',);
+        /**
+         The file this write fills.
+         */
+        const targetFile = pathToFileURL(join(targetDirectory, 'facts.generated.ts',),);
+        await writePiOwnedFactsFile({
+          targetFile,
+          facts: standInPi({
+            catalogRows: standInCatalog({ maxTokensOf: () => 1_000, },),
+          },) as never,
+          temporaryDirectory,
+        },);
+        expect((await readdir(targetDirectory,)).toSorted(),).toEqual(['facts.generated.ts',],);
+        expect(await readdir(temporaryDirectory,),).toEqual([],);
       },
     },),
     it({

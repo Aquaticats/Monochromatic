@@ -228,12 +228,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the waiting notice writes from a thread of its own until the commit ends; the notice's own task replaces it when the commit path is a task",
     },
     Allowed {
-        file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_objects_pack.rs",
-        rule: "thread-start",
-        why: "the deflates of one commit's staged blobs, which share nothing and run on as many threads as the machine \
-              reports; a job of the blocking pool replaces them when the commit path is a task",
-    },
-    Allowed {
         file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/log_generations_kept_to_a_bound.rs",
         rule: "thread-start",
         why: "one thread trims the log generations; a job of the blocking pool replaces it",

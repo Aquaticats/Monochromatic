@@ -43,32 +43,33 @@ pub(super) fn is_route_permission(permission: &str) -> bool {
     if FORBIDDEN_PERMISSIONS.contains(&permission) {
         return true;
     }
-    return REQUIRED_GRANTS
-        .iter()
-        .any(|required| return required.permission == permission);
+    for required in REQUIRED_GRANTS {
+        if required.permission == permission {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The create-time grants of a forbidden permission,
 /// which the kernel copies onto every dataset their creator makes below the dataset that carries them.
 pub(super) fn creation_time_forbidden(facts: &DelegationFacts) -> Vec<String> {
-    return facts
-        .grants
-        .iter()
-        .filter(|grant| {
-            return matches!(grant.who, Who::Create)
-                && !names_a_set(&grant.permission)
-                && FORBIDDEN_PERMISSIONS.contains(&grant.permission.as_str());
-        })
-        .map(|grant| {
-            return format!(
+    let mut forbidden: Vec<String> = Vec::new();
+    for grant in &facts.grants {
+        if matches!(grant.who, Who::Create)
+            && !names_a_set(&grant.permission)
+            && FORBIDDEN_PERMISSIONS.contains(&grant.permission.as_str())
+        {
+            forbidden.push(format!(
                 "`{}` on `{}` to {} ({})",
                 grant.permission,
                 grant.carried_by,
                 grant.who.describe(),
                 unallow_command(grant, facts)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
+    return forbidden;
 }
 
 /// What:
@@ -79,22 +80,20 @@ pub(super) fn creation_time_forbidden(facts: &DelegationFacts) -> Vec<String> {
 ///  A set's member is a grant the account holds through the holder that passes the set on,
 ///  so it is judged exactly as a direct grant of the same permission.
 pub(super) fn held_set_forbidden(facts: &DelegationFacts) -> Vec<String> {
-    return set_memberships(facts)
-        .into_iter()
-        .filter(|membership| {
-            return FORBIDDEN_PERMISSIONS.contains(&membership.member.permission.as_str());
-        })
-        .map(|membership| {
-            return format!(
+    let mut forbidden: Vec<String> = Vec::new();
+    for membership in set_memberships(facts) {
+        if FORBIDDEN_PERMISSIONS.contains(&membership.member.permission.as_str()) {
+            forbidden.push(format!(
                 "`{}` on `{}` in {}, held by {} ({})",
                 membership.member.permission,
                 membership.member.carried_by,
                 membership.member.who.describe(),
                 membership.held.held_by(),
                 unallow_command(membership.member, facts)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
+    return forbidden;
 }
 
 /// What:
@@ -116,10 +115,13 @@ pub(super) fn unproved_named_sets(facts: &DelegationFacts) -> Vec<String> {
         if !is_route_permission(&definition.permission) || names_a_set(&definition.permission) {
             continue;
         }
-        let holder: String = match held.iter().find(|set| return set.name == name.as_str()) {
-            Some(set) => format!(", which {} holds", set.held_by()),
-            None => String::from(", which no holder in this reply grants the account"),
-        };
+        let mut holder: String = String::from(", which no holder in this reply grants the account");
+        for set in &held {
+            if set.name == name.as_str() {
+                holder = format!(", which {} holds", set.held_by());
+                break;
+            }
+        }
         entries.push(format!(
             "`{}` in {} on `{}`{holder} ({})",
             definition.permission,
@@ -129,9 +131,14 @@ pub(super) fn unproved_named_sets(facts: &DelegationFacts) -> Vec<String> {
         ));
     }
     for set in &held {
-        if !facts.grants.iter().any(
-            |entry| return matches!(&entry.who, Who::NamedSet(name) if name.as_str() == set.name),
-        ) {
+        let mut defined: bool = false;
+        for entry in &facts.grants {
+            if matches!(&entry.who, Who::NamedSet(name) if name.as_str() == set.name) {
+                defined = true;
+                break;
+            }
+        }
+        if !defined {
             entries.push(format!(
                 "named set {} which {} holds, and this reply defines no member of it",
                 set.name,

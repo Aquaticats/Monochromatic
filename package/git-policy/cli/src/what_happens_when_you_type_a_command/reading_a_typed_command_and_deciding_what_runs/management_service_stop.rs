@@ -459,9 +459,10 @@ fn end_it(
     // ```ts
     // const pid = named?.pid ?? 0;
     // ```
-    let pid: i32 = named.as_ref().map_or(0, |service| {
-        return service.pid;
-    });
+    let pid: i32 = match named.as_ref() {
+        Some(service) => service.pid,
+        None => 0,
+    };
     // What: `match` reads the four answers the door gives, and each one ends this command differently.
     // Why:  "the signal was taken", "it was already gone", "nothing could be proven" and "it is not mine to end" are
     //      four different things for the person to be told.
@@ -810,11 +811,10 @@ pub(crate) fn stop_the_worktrees_service(
     // ```ts
     // const home = environmentValue(environment, 'HOME');
     // ```
-    let home: Option<PathBuf> = environment_value(environment, "HOME")
-        .filter(|value| {
-            return !value.is_empty();
-        })
-        .map(PathBuf::from);
+    let home: Option<PathBuf> = match environment_value(environment, "HOME") {
+        Some(value) if !value.is_empty() => Some(PathBuf::from(value)),
+        _ => None,
+    };
     // What: `runtime_directory` is the folder this account's services keep their sockets in, or nothing.
     // Why:  An account with neither a named folder nor a home has nowhere a service of its own could listen.
     //
@@ -843,14 +843,10 @@ pub(crate) fn stop_the_worktrees_service(
     // ```ts
     // const directory = dirname(socketPath(runtime, instance));
     // ```
-    let directory: PathBuf = socket_path(runtime_dir.as_path(), instance.as_str())
-        .parent()
-        .map_or_else(
-            || {
-                return runtime_dir.clone();
-            },
-            Path::to_path_buf,
-        );
+    let directory: PathBuf = match socket_path(runtime_dir.as_path(), instance.as_str()).parent() {
+        Some(parent) => parent.to_path_buf(),
+        None => runtime_dir.clone(),
+    };
     // `stop_at_the_address` is the three states of the address, asked at the worktree's own.
     return stop_at_the_address(&address, directory.as_path(), instance.as_str());
 }

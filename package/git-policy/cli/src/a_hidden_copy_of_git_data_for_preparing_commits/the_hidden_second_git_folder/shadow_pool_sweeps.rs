@@ -277,16 +277,7 @@ pub(super) fn sweep_abandoned(
         //       between (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
         match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
             entry.path().as_path(),
-            |path: &Path,
-             claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>| {
-                let outcome = match remove_tree(path) {
-                    Ok(()) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
-                    Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
-                };
-                // The claim covers the removal's whole walk, which this closure runs before returning.
-                drop(claim);
-                return outcome;
-            },
+            remove_tree_under_claim,
         ) {
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
                 crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
@@ -343,4 +334,31 @@ fn modification_time(metadata: std::fs::Metadata) -> std::io::Result<SystemTime>
 /// ```
 fn older_than_the_fill_age(age: Duration) -> bool {
     return age > FILLING_STALE_AFTER;
+}
+
+/// What:
+///  Remove one tree while the sweep's claim on it is held,
+///  and report how the removal ended.
+/// Why:
+///  `remove_as_a_sweep` asks a named function rather than a closure this crate cannot keep,
+///  and the claim covers the removal's whole walk before it drops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeTreeUnderClaim(path: Path, claim: Option<HeldTree>): Removal {
+///   const outcome = removeTree(path);
+///   claim?.drop();
+///   return outcome;
+/// }
+/// ```
+pub(crate) fn remove_tree_under_claim(
+    path: &Path,
+    claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
+) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal{
+    let outcome = match remove_tree(path) {
+        Ok(()) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
+        Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
+    };
+    drop(claim);
+    return outcome;
 }

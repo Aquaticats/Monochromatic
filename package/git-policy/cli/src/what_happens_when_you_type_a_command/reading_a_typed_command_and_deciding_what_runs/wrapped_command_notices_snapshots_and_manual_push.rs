@@ -43,7 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 ///  which the guard decided on.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::GitRemoteRecord;
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name;
+use super::wrapped_command_notices_snapshots_and_manual_push_git_short_name::GitShortName;
 /// The two forms that are recorded and never refused.
 use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
@@ -317,8 +317,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     let answer: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
             common_dir.as_path(),
-            &mut |line: &str| {
-                return writeln!(notes, "{line}").is_ok();
+            &mut LinesIntoNotes {
+                notes: &mut notes,
             },
         );
     // The first command after a failed removal writes the provenance and queues the lookup; its wake lets the
@@ -490,32 +490,21 @@ pub(crate) fn push_notices_for(
 }
 
 /// What:
-///  The name Git gives a commit in this repository as it is now,
-/// for the failure notices.
+///  Write each notice line into the command's notice stream.
 /// Why:
-///   The notices abbreviate each commit the way Git does at the moment they are shown;
-/// the Git context,
-/// the directory and the object directory are the state each question needs.
+///  `the_folders_a_failed_removal_left` asks a named type rather than a capturing closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class GitShortName implements CommitNamer { nameOf(commit) { return shortName(context, cwd, objects, undefined, commit); } }
+/// class LinesIntoNotes { write(line) { return writeln(this.notes, line); } }
 /// ```
-struct GitShortName<'a> {
-    /// The Git program and the directories the question uses.
-    context: &'a GitContext,
-    /// The directory the question is asked in.
-    cwd: &'a Path,
-    /// The repository's object directory.
-    objects: &'a Path,
+struct LinesIntoNotes<'notes> {
+    notes: &'notes mut StandardErrorOffTheCallingThread<StandardErrorHand>,
 }
 
-impl CommitNamer for GitShortName<'_> {
-    fn name_of(
-        &self,
-        commit: &str,
-    ) -> String {
-        return short_name(self.context, self.cwd, self.objects, None, commit);
+impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheLineWriter for LinesIntoNotes<'_> {
+    fn write(&mut self, line: &str) -> bool {
+        return writeln!(self.notes, "{line}").is_ok();
     }
 }
 

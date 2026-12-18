@@ -27,6 +27,21 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use std::path::Path;
 
 /// What:
+///  Whether one byte is the slash that separates path parts.
+/// Why:
+///  `slice::split` and `slice::iter().rposition` ask a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsSlash(byte: number): boolean {
+///   return byte === 0x2f;
+/// }
+/// ```
+fn byte_is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// What:
 ///  One path word joined to a directory and read as text with every empty part and every `.` dropped,
 ///  and every `..` taking back the part before it.
 /// Why:
@@ -51,10 +66,10 @@ fn normalized_below(
     // What: the parts kept so far, each borrowed from `joined`.
     // Why:  a `..` must take back the part before it, so the parts are built in order and never rebuilt.
     let mut parts: Vec<&[u8]> = Vec::<&[u8]>::new();
-    // What: `joined.split(|byte| ...)` visits every `/`-separated part;
-    //       the closure borrows the byte and returns whether it is a slash.
+    // What: `joined.split(byte_is_slash)` visits every `/`-separated part;
+    //       the named function borrows the byte and returns whether it is a slash.
     // Why:  each part is judged once, in order.
-    for part in joined.split(|byte| return *byte == b'/') {
+    for part in joined.split(byte_is_slash) {
         if part.is_empty() || part == b"." {
             continue;
         }
@@ -181,9 +196,9 @@ pub(crate) fn last_component(path: &[u8]) -> &[u8] {
         Some(b'/') => &path[..path.len() - 1],
         _ => path,
     };
-    // What: `match trimmed.iter().rposition(|byte| ...) { Some(slash) => ..., None => ... }` reads the index of the
-    //       last slash: `iter()` visits the bytes, the closure returns whether one is a slash, and `rposition`
-    //       answers the index of the last one that did, or `None` when none did.
+    // What: `match trimmed.iter().rposition(byte_is_slash) { Some(slash) => ..., None => ... }` reads the index of
+    //       the last slash: `iter()` visits the bytes, the named function returns whether one is a slash, and
+    //       `rposition` answers the index of the last one that did, or `None` when none did.
     // Why:  the component is what follows that index, or the whole path when there is no slash at all.
     //
     // In TS you'd write (pseudocode):
@@ -191,7 +206,7 @@ pub(crate) fn last_component(path: &[u8]) -> &[u8] {
     // const slash = trimmed.lastIndexOf(0x2f);
     // return slash === -1 ? trimmed : trimmed.subarray(slash + 1);
     // ```
-    return match trimmed.iter().rposition(|byte| return *byte == b'/') {
+    return match trimmed.iter().rposition(byte_is_slash) {
         Some(slash) => &trimmed[slash + 1..],
         None => trimmed,
     };

@@ -1,7 +1,8 @@
 /**
- What one run's Pi is started with: the driver's own environment with every credential-named variable removed, the variables that
- name the run's temporary folder, the stand-ins for the two service-manager tools which come first on its `PATH`, and the folders its
- guard may not change, which is also where the guard's extension is read from.
+ What one run's Pi is started with: the driver's own environment with every credential-named variable and every variable naming the
+ owner's desktop display removed, the variables that name the run's temporary folder, the stand-ins for the two service-manager
+ tools which come first on its `PATH`, and the folders its guard may not change, which is also where the guard's extension is read
+ from.
 
  Kept in a file of its own so the whole of a run's start reads one line of it, and so neither list outgrows the line budget a file
  is allowed.
@@ -52,7 +53,8 @@ export type EnvironmentOfARun = {
  Builds the environment of one run, noting what was taken from the driver's own and which folders the guard holds.
 
  A credential-named variable is removed for the reason `environment-without-credentials.ts` gives: Pi hands each command the whole
- of its own environment, and everything a command prints reaches a model provider. The temporary folder is named here so no caller
+ of its own environment, and everything a command prints reaches a model provider. The variables naming the owner's desktop display
+ are removed there too, so no program a run starts can open a window on the owner's desktop. The temporary folder is named here so no caller
  passes `TMPDIR` by hand and one run's files live in one folder; the path named is the short one that stands for that folder, so a
  program that binds a unix socket under its temporary folder binds it under a path short enough for the socket
  (`short-path-to-the-temporary-folder-of-a-run.ts`). The guard's folders are named here because a run works in a worktree, and its
@@ -93,7 +95,7 @@ export async function environmentOfARun({
   readonly note: (entry: PiRecord,) => void;
 },): Promise<EnvironmentOfARun> {
   /**
-   The driver's own environment without the variables whose names mark a credential.
+   The driver's own environment without the variables whose names mark a credential or name the owner's desktop display.
    */
   const givenToPi: EnvironmentWithoutCredentials = stripCredentialsFromEnvironment({ environment, },);
   /**

@@ -223,20 +223,16 @@ fn owed_plan_report(
             )
         }
     } else {
-        clone
-            .holders
-            .holders
-            .iter()
-            .map(|holder| {
-                return format!(
-                    "{} at {} ({})",
-                    holder.namespace,
-                    holder.mount_point.display(),
-                    holder.process_words
-                );
-            })
-            .collect::<Vec<String>>()
-            .join("; ")
+        let mut named_holders: Vec<String> = Vec::new();
+        for holder in &clone.holders.holders {
+            named_holders.push(format!(
+                "{} at {} ({})",
+                holder.namespace,
+                holder.mount_point.display(),
+                holder.process_words
+            ));
+        }
+        named_holders.join("; ")
     };
     report.outcome = finding(
         "plan",

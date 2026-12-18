@@ -301,12 +301,12 @@ pub(crate) fn route_checks_with_inventory(
         }
     }
     reports.push(CheckReport::new(Check::Key, check_key(&facts.datasets)));
-    let clones: Vec<DatasetFacts> = facts
-        .datasets
-        .iter()
-        .filter(|dataset| return matches!(dataset.role, DatasetRole::Clone))
-        .cloned()
-        .collect();
+    let mut clones: Vec<DatasetFacts> = Vec::new();
+    for dataset in &facts.datasets {
+        if matches!(dataset.role, DatasetRole::Clone) {
+            clones.push(dataset.clone());
+        }
+    }
     reports.push(CheckReport::new(
         Check::CloneProperties,
         check_clone_properties(&clones),
@@ -329,14 +329,16 @@ pub(crate) fn route_checks_with_inventory(
     ));
     let mut give_missing_slot_advice = true;
     for slot in &facts.slots {
-        let outcome = recorded_slot_explanation(
+        let outcome = match recorded_slot_explanation(
             slot,
             &facts.store,
             &facts.mounts,
             &facts.datasets,
             &mut give_missing_slot_advice,
-        )
-        .unwrap_or_else(|| return check_slot_identity(slot));
+        ) {
+            Some(outcome) => outcome,
+            None => check_slot_identity(slot),
+        };
         reports.push(CheckReport::new(Check::SlotIdentity, outcome));
     }
     reports.push(CheckReport::new(

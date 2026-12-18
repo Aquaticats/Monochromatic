@@ -60,9 +60,10 @@ pub fn step_snapshot(
                     live.guid.file_name(),
                     live.createtxg,
                     guid.file_name(),
-                    record
-                        .origin_snapshot_createtxg
-                        .map_or_else(|| return String::from("none"), |txg| return txg.to_string())
+                    match record.origin_snapshot_createtxg {
+                        Some(txg) => txg.to_string(),
+                        None => String::from("none"),
+                    }
                 )));
             }
             live
@@ -98,9 +99,16 @@ pub fn step_snapshot(
     ) {
         Ok(_recorded) => {}
         Err(RecordRefusalAtTheFile::Missing) => {
-            publish_inventory(steps.home, steps.route.slot.as_str(), InventoryKind::Origin, &inventory).map_err(|error| {
-                return StepRefusal::refused(format!("the origin inventory cannot be published ({error}); the snapshot stands and its name is recorded, and running the add again resumes it"));
-            })?;
+            if let Err(error) = publish_inventory(
+                steps.home,
+                steps.route.slot.as_str(),
+                InventoryKind::Origin,
+                &inventory,
+            ) {
+                return Err(StepRefusal::refused(format!(
+                    "the origin inventory cannot be published ({error}); the snapshot stands and its name is recorded, and running the add again resumes it"
+                )));
+            }
         }
         Err(refusal) => {
             return Err(StepRefusal::refused(refusal.message(
@@ -152,25 +160,35 @@ fn write_the_capture(
         }
     };
     let index: std::path::PathBuf = steps.source.git_dir.join("index");
-    let bytes: Vec<u8> = std::fs::read(index.as_path()).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the source's index {} cannot be read for the capture ({error})",
-            index.display()
-        ));
-    })?;
-    let metadata: std::fs::Metadata = std::fs::metadata(index.as_path()).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the source's index {} cannot be examined ({error})",
-            index.display()
-        ));
-    })?;
+    let bytes: Vec<u8> = match std::fs::read(index.as_path()) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the source's index {} cannot be read for the capture ({error})",
+                index.display()
+            )));
+        }
+    };
+    let metadata: std::fs::Metadata = match std::fs::metadata(index.as_path()) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the source's index {} cannot be examined ({error})",
+                index.display()
+            )));
+        }
+    };
     let format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat =
         if steps.source.clean.hash_length == 20 {
             crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
         } else {
             crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
         };
-    let head: String = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format).ok_or_else(|| return StepRefusal::refused(String::from("the new worktree's HEAD names no commit, so the capture cannot record what the add checks out")))?;
+    let Some(head) = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format) else {
+        return Err(StepRefusal::refused(String::from(
+            "the new worktree's HEAD names no commit, so the capture cannot record what the add checks out",
+        )));
+    };
     let source_head: String = steps.source.clean.head_commit.clone();
     let input: CaptureInput<'_> = CaptureInput {
         source_root: steps.route.source_root.as_path(),
@@ -187,9 +205,11 @@ fn write_the_capture(
         checkout_guid: steps.checkout_guid,
     };
     let capture: Capture = capture_the_source(&input).map_err(StepRefusal::refused)?;
-    publish_capture(steps.home, steps.route.slot.as_str(), &capture).map_err(|error| {
-        return StepRefusal::refused(format!("the frozen capture cannot be published ({error}); nothing was mutated beyond the registration, and running the add again resumes it"));
-    })?;
+    if let Err(error) = publish_capture(steps.home, steps.route.slot.as_str(), &capture) {
+        return Err(StepRefusal::refused(format!(
+            "the frozen capture cannot be published ({error}); nothing was mutated beyond the registration, and running the add again resumes it"
+        )));
+    }
     steps.stops.hold("capture").map_err(StepRefusal::refused)?;
     return Ok(false);
 }

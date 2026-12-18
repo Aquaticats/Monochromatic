@@ -216,15 +216,23 @@ pub fn create_journal_for(
 pub fn journal_items_exist(common_dir: &Path) -> Result<bool, WorktreeCopyError> {
     // `match` treats an absent root as holding nothing, and every other failure as fatal.
     return match std::fs::read_dir(journal_root(common_dir).as_path()) {
-        Ok(mut listing) => Ok(listing.any(|listed| {
-            // A record the command that found it moved aside is not work any later command does: the folder that keeps
-            // those records stands until the repository is gone, and a look at it would make every command pay for a
-            // sweep they have nothing to do.
-            return match listed {
-                Ok(entry) => entry.file_name() != std::ffi::OsStr::new(UNREADABLE_FOLDER),
-                Err(_unreadable) => true,
-            };
-        })),
+        Ok(mut listing) => {
+            let mut any = false;
+            for listed in listing.by_ref() {
+                // A record the command that found it moved aside is not work any later command does: the folder that keeps
+                // those records stands until the repository is gone, and a look at it would make every command pay for a
+                // sweep they have nothing to do.
+                let is_work = match listed {
+                    Ok(entry) => entry.file_name() != std::ffi::OsStr::new(UNREADABLE_FOLDER),
+                    Err(_unreadable) => true,
+                };
+                if is_work {
+                    any = true;
+                    break;
+                }
+            }
+            Ok(any)
+        }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(raw_failure(&error)),
     };

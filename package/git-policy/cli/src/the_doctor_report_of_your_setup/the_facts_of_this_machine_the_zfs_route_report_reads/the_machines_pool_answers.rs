@@ -66,11 +66,13 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 /// The kernel's error number and the message of a failed read.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
-/// The one walk of a parent dataset's children.
+/// The reader of the pool's children and the refusal it answers.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
-    Listing,
+    ChildrenRefusal,
+    DatasetReader,
+    ListedChild,
+    MAXIMUM_CHILDREN,
     ZfsDatasetReader,
-    each_child,
 };
 /// The binding's device handle,
 /// the reply a dataset's statistics carry,
@@ -88,6 +90,53 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  One dataset's immediate children,
+///  as the reader lists them,
+///  or the refusal that stopped the walk.
+/// Why:
+///  The doctor reads the names of a clone container's children without a callback,
+///  and the loop stops at the same bound the sweep's writer keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function childrenNames(reader: DatasetReader, parent: string): string[];
+/// ```
+fn children_names(
+    reader: &dyn DatasetReader,
+    parent: &str,
+) -> Result<Vec<String>, String> {
+    let mut cursor: u64 = 0;
+    let mut seen: usize = 0;
+    let mut names: Vec<String> = Vec::new();
+    loop {
+        let step: Option<ListedChild> = match reader.next_child(parent, cursor) {
+            Ok(step) => step,
+            Err(reason) => {
+                return Err(ChildrenRefusal::Read {
+                    parent: String::from(parent),
+                    cursor,
+                    reason,
+                }
+                .message());
+            }
+        };
+        let Some(child) = step else {
+            return Ok(names);
+        };
+        if seen == MAXIMUM_CHILDREN {
+            return Err(ChildrenRefusal::TooMany {
+                parent: String::from(parent),
+                bound: MAXIMUM_CHILDREN,
+            }
+            .message());
+        }
+        seen += 1;
+        names.push(child.name);
+        cursor = child.cursor;
+    }
+}
 
 /// What:
 ///  The questions the machine's route facts ask of the kernel,
@@ -208,10 +257,14 @@ impl TheMachinesPool for TheLivePool {
         &self,
         pool: &str,
     ) -> Reading<u64> {
-        let result = ZfsDevice::open_at(self.device.as_path()).and_then(|device| {
-            return device.pool_guid(pool);
+        let result = match ZfsDevice::open_at(self.device.as_path()) {
+            Ok(device) => device.pool_guid(pool),
+            Err(error) => Err(error),
+        };
+        return reading_of(match result {
+            Ok(guid) => Ok(guid),
+            Err(error) => Err(failed_read(&error)),
         });
-        return reading_of(result.map_err(|error| return failed_read(&error)));
     }
 
     fn one_datasets_facts(
@@ -219,34 +272,37 @@ impl TheMachinesPool for TheLivePool {
         dataset: &str,
     ) -> Reading<CloneObjectFacts> {
         let identity: Result<DatasetIdentity, ReadFailure> = match ZfsDevice::open() {
-            Ok(device) => device.objset_stats(dataset).map_err(|error| {
-                return failed_read(&error);
-            }),
+            Ok(device) => match device.objset_stats(dataset) {
+                Ok(identity) => Ok(identity),
+                Err(error) => Err(failed_read(&error)),
+            },
             Err(error) => Err(failed_read(&error)),
         };
-        return reading_of(identity.map(|held| return facts_of(dataset, &held)));
+        return reading_of(match identity {
+            Ok(held) => Ok(facts_of(dataset, &held)),
+            Err(failure) => Err(failure),
+        });
     }
 
     fn the_containers_children(
         &self,
         container: &str,
     ) -> Result<Vec<String>, String> {
-        let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
-            return format!(
-                "the ZFS device could not be opened to list {container}'s children ({error})"
-            );
-        })?;
-        let mut listed: Vec<String> = Vec::new();
-        let listing: Listing = each_child(&reader, container, &mut |child, _identity| {
-            listed.push(String::from(child));
-        });
-        if let Some(refusal) = listing.refusal {
-            return Err(refusal.message());
+        let reader: ZfsDatasetReader = match ZfsDatasetReader::open() {
+            Ok(reader) => reader,
+            Err(error) => {
+                return Err(format!(
+                    "the ZFS device could not be opened to list {container}'s children ({error})"
+                ));
+            }
+        };
+        let listed: Vec<String> = children_names(&reader, container)?;
+        let mut clones: Vec<String> = Vec::new();
+        for name in listed {
+            if !name.contains('@') {
+                clones.push(name);
+            }
         }
-        let clones: Vec<String> = listed
-            .into_iter()
-            .filter(|name| return !name.contains('@'))
-            .collect();
         return Ok(clones);
     }
 
@@ -254,14 +310,22 @@ impl TheMachinesPool for TheLivePool {
         &self,
         dataset: &str,
     ) -> Result<Vec<Grant>, String> {
-        let device: ZfsDevice = ZfsDevice::open().map_err(|error| {
-            return format!(
-                "the ZFS device could not be opened to read {dataset}'s delegation ({error})"
-            );
-        })?;
-        let reply = device.get_fsacl(dataset).map_err(|error| {
-            return format!("{dataset}'s delegation could not be read ({error})");
-        })?;
+        let device: ZfsDevice = match ZfsDevice::open() {
+            Ok(device) => device,
+            Err(error) => {
+                return Err(format!(
+                    "the ZFS device could not be opened to read {dataset}'s delegation ({error})"
+                ));
+            }
+        };
+        let reply = match device.get_fsacl(dataset) {
+            Ok(reply) => reply,
+            Err(error) => {
+                return Err(format!(
+                    "{dataset}'s delegation could not be read ({error})"
+                ));
+            }
+        };
         return grants_of(&reply);
     }
 }
@@ -340,10 +404,14 @@ fn failed_read(error: &DeviceError) -> ReadFailure {
 pub(crate) fn the_key_loading_unit(datasets: &[DatasetFacts]) -> Result<Option<String>, String> {
     // What:     the checkout dataset's entry, which is the one role the route fixes.
     // Why:      The key belongs to the dataset the checkout sits on, and no other dataset's reply answers it.
-    let checkout: &DatasetFacts = match datasets
-        .iter()
-        .find(|one| return matches!(one.role, DatasetRole::Checkout { .. }))
-    {
+    let mut checkout_found: Option<&DatasetFacts> = None;
+    for one in datasets {
+        if matches!(one.role, DatasetRole::Checkout { .. }) {
+            checkout_found = Some(one);
+            break;
+        }
+    }
+    let checkout: &DatasetFacts = match checkout_found {
         Some(held) => held,
         None => {
             return Err(String::from(

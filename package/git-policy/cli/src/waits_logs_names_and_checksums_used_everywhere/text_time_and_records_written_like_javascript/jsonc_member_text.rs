@@ -80,22 +80,30 @@ pub fn text_of_member(
     let Some(entries) = root.entries() else {
         return MemberReading::Absent;
     };
-    let Some(object_entry) = entries
-        .iter()
-        .find(|entry| return entry.key.name.is(object))
-    else {
+    let mut object_entry = None;
+    for entry in entries.iter() {
+        if entry.key.name.is(object) {
+            object_entry = Some(entry);
+            break;
+        }
+    }
+    let Some(held_object) = object_entry else {
         return MemberReading::Absent;
     };
-    let Some(object_entries) = object_entry.value.entries() else {
+    let Some(object_entries) = held_object.value.entries() else {
         return MemberReading::Absent;
     };
-    let Some(entry) = object_entries
-        .iter()
-        .find(|entry| return entry.key.name.is(key))
-    else {
+    let mut entry = None;
+    for candidate in object_entries.iter() {
+        if candidate.key.name.is(key) {
+            entry = Some(candidate);
+            break;
+        }
+    }
+    let Some(held_entry) = entry else {
         return MemberReading::Absent;
     };
-    let Some(written) = entry.value.text() else {
+    let Some(written) = held_entry.value.text() else {
         return MemberReading::NotText;
     };
     return match written.decoded().map(String::from) {

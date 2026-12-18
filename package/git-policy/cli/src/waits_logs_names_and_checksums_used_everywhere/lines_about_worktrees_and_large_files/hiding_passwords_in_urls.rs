@@ -479,14 +479,13 @@ pub fn mask_url_secrets_within(
             cut: false,
         };
     }
-    let kept: usize = text
-        .get(..limit)
-        .and_then(|head| {
-            return head.iter().rposition(is_line_feed_byte);
-        })
-        .map_or(0, |at| {
-            return at + 1;
-        });
+    let kept: usize = match text.get(..limit) {
+        Some(head) => match head.iter().rposition(is_line_feed_byte) {
+            Some(at) => at + 1,
+            None => 0,
+        },
+        None => 0,
+    };
     return MaskedHead {
         text: mask_url_secrets(text.get(..kept).unwrap_or_default()),
         cut: true,

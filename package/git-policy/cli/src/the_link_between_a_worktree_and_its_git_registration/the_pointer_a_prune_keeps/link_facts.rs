@@ -175,7 +175,10 @@ pub fn the_registration_stands(registration: Option<&Path>) -> bool {
     let Some(path) = registration else {
         return false;
     };
-    return std::fs::symlink_metadata(path).is_ok_and(|found| return found.is_dir());
+    return match std::fs::symlink_metadata(path) {
+        Ok(found) => found.is_dir(),
+        Err(_) => false,
+    };
 }
 
 /// What:

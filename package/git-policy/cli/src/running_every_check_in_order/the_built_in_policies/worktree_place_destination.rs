@@ -40,6 +40,7 @@ use std::path::{
     PathBuf,
 };
 
+use super::worktree_place_destination_first_operand::first_plain_operand;
 use crate::running_every_check_in_order::the_built_in_policies::worktree_place_destination_operands::move_destination_operand;
 
 /// What:
@@ -160,13 +161,20 @@ pub(crate) fn worktree_place_question(
                 }
                 match copy_add_operands(region) {
                     Some(operands) => match operands.first() {
-                        Some(first) => (
-                            region
-                                .iter()
-                                .position(|token| return std::ptr::eq(token, *first))
-                                .map(|found| return found + verb_index + 1),
-                            Some((*first).clone()),
-                        ),
+                        Some(first) => {
+                            let mut found_at: Option<usize> = None;
+                            for (at, token) in region.iter().enumerate() {
+                                if std::ptr::eq(token, *first) {
+                                    found_at = Some(at);
+                                    break;
+                                }
+                            }
+                            let mut index: Option<usize> = None;
+                            if let Some(found) = found_at {
+                                index = Some(found + verb_index + 1);
+                            }
+                            (index, Some((*first).clone()))
+                        }
                         None => (None, None),
                     },
                     None => first_plain_operand(region, verb_index + 1),
@@ -216,10 +224,17 @@ pub(crate) fn worktree_place_question(
                             )),
                         });
                     };
-                    let index: Option<usize> = region
-                        .iter()
-                        .position(|token| return std::ptr::eq(token, *first))
-                        .map(|found| return found + verb_index + 1);
+                    let mut found_at: Option<usize> = None;
+                    for (at, token) in region.iter().enumerate() {
+                        if std::ptr::eq(token, *first) {
+                            found_at = Some(at);
+                            break;
+                        }
+                    }
+                    let mut index: Option<usize> = None;
+                    if let Some(found) = found_at {
+                        index = Some(found + verb_index + 1);
+                    }
                     (index, Some((*first).clone()))
                 }
                 None => {
@@ -288,36 +303,6 @@ fn worktree_verb_after_an_unknown_global(
         index += 1;
     }
     return None;
-}
-
-/// What:
-///  The first plain token of a `git worktree add` region and its index in the whole argument list.
-/// Why:
-///   A form this reading does not know still names its first plain token,
-///  so a refusal can quote a command as it would be accepted,
-///  while the destination itself stays unreadable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firstPlainOperand(region: string[], offset: number): [number | undefined, string | undefined];
-/// ```
-fn first_plain_operand(
-    region: &[OsString],
-    offset: usize,
-) -> (Option<usize>, Option<OsString>) {
-    let mut options_ended: bool = false;
-    for (found, token) in region.iter().enumerate() {
-        let bytes: &[u8] = token.as_bytes();
-        if !options_ended && bytes == b"--" {
-            options_ended = true;
-            continue;
-        }
-        if !options_ended && bytes.starts_with(b"-") && bytes != b"-" {
-            continue;
-        }
-        return (Some(found + offset), Some(token.clone()));
-    }
-    return (None, None);
 }
 
 /// What:

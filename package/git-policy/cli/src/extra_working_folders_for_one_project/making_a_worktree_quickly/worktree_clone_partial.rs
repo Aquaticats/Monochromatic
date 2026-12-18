@@ -202,9 +202,10 @@ pub(crate) fn clone_the_unchanged(
         source.clean.index_seconds,
     );
     end_step(classify_entered);
-    let split: Split = classify_outcome.map_err(|refusal| {
-        return refusal.reason;
-    })?;
+    let split: Split = match classify_outcome {
+        Ok(split) => split,
+        Err(refusal) => return Err(refusal.reason),
+    };
     // What:
     //  A split that leaves Git more paths to write than the changed-file cut ends the rung here,
     //  before any file is copied.
@@ -244,16 +245,17 @@ pub(crate) fn clone_the_unchanged(
         ));
     }
     let staged_entered: bool = begin_step("partStaged");
-    let staged_outcome = staged_paths(context, source).and_then(|staged| {
-        return match a_staged_path_among_the_clones(
+    let staged_outcome: Result<(), String> = match staged_paths(context, source) {
+        Ok(staged) => match a_staged_path_among_the_clones(
             staged.as_slice(),
             tracked.entries.as_slice(),
             split.clones.as_slice(),
         ) {
             Some(refusal) => Err(refusal),
             None => Ok(()),
-        };
-    });
+        },
+        Err(refusal) => Err(refusal),
+    };
     end_step(staged_entered);
     staged_outcome?;
     let cloned_count: usize = split.clones.len();
@@ -285,15 +287,16 @@ pub(crate) fn clone_the_unchanged(
     let index_entered: bool = begin_step("partIndex");
     let seed: Result<Vec<u8>, String> =
         index_of_the_tree(tracked.tree.as_slice(), &recorded, source.clean.hash_length);
-    let index_outcome = seed.and_then(|bytes| {
-        return install_the_index_beside_the_write(
+    let index_outcome = match seed {
+        Ok(bytes) => install_the_index_beside_the_write(
             (admin, admin_path),
             bytes.as_slice(),
             &recorded,
             &set,
             source.clean.hash_length,
-        );
-    });
+        ),
+        Err(refusal) => Err(refusal),
+    };
     end_step(index_entered);
     let pending: PendingIndex = index_outcome?;
     debug(

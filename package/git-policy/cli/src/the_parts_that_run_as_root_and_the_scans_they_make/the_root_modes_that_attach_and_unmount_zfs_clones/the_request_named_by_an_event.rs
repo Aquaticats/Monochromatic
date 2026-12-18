@@ -86,24 +86,33 @@ pub(crate) fn event_names_unanswered_request(
         }
     };
     let guid = identity.stats.dds_guid;
-    let dataset: DatasetGuid = DatasetGuid::parse(&guid.to_string()).map_err(|_reason| {
-        return format!("the dataset identifier {guid} of `{name}` cannot name its receipt");
-    })?;
+    let dataset: DatasetGuid = match DatasetGuid::parse(&guid.to_string()) {
+        Ok(dataset) => dataset,
+        Err(_reason) => {
+            return Err(format!(
+                "the dataset identifier {guid} of `{name}` cannot name its receipt"
+            ));
+        }
+    };
     let request = MountRequest {
         dataset,
         nonce: intent.nonce,
         operation: intent.operation,
         boot: String::from(boot),
     };
-    let receipt = receipts.read(dataset).map_err(|reason| {
-        return format!(
-            "the receipt for `{name}` could not be read ({})",
-            reason.message()
-        );
-    })?;
-    return Ok(receipt.as_ref().is_none_or(|answer| {
-        return !matches!(standing_of(&request, answer), ReceiptStanding::Answer(_));
-    }));
+    let receipt = match receipts.read(dataset) {
+        Ok(receipt) => receipt,
+        Err(reason) => {
+            return Err(format!(
+                "the receipt for `{name}` could not be read ({})",
+                reason.message()
+            ));
+        }
+    };
+    return Ok(match receipt.as_ref() {
+        None => true,
+        Some(answer) => !matches!(standing_of(&request, answer), ReceiptStanding::Answer(_)),
+    });
 }
 
 #[cfg(test)]

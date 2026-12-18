@@ -222,10 +222,11 @@ fn later_recursive_section(
     let Some(position) = config.position(dataset) else {
         return;
     };
-    if last
-        .as_ref()
-        .is_none_or(|(held, _)| return *held < position)
-    {
+    let replaces: bool = match last.as_ref() {
+        None => true,
+        Some((held, _)) => *held < position,
+    };
+    if replaces {
         *last = Some((position, String::from(dataset)));
     }
 }
@@ -249,7 +250,10 @@ fn order_finding(
     };
     if config.position(dataset).unwrap_or(section_line) < position {
         let ancestor_section = config.section(ancestor.as_str());
-        let ancestor_line: usize = ancestor_section.map_or(section_line, |held| return held.line);
+        let ancestor_line: usize = match ancestor_section {
+            Some(held) => held.line,
+            None => section_line,
+        };
         let detail: String = format!(
             "the [{dataset}] section stands on line {section_line} and the [{ancestor}] section on line {ancestor_line}, and sanoid copies a recursive section's settings onto every child without checking for a child section, so {dataset} is snapshotted"
         );

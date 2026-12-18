@@ -125,9 +125,10 @@ fn is_below(
     name: &str,
     parent: &str,
 ) -> bool {
-    return name
-        .strip_prefix(parent)
-        .is_some_and(|rest| return rest.starts_with('/'));
+    return match name.strip_prefix(parent) {
+        Some(rest) => rest.starts_with('/'),
+        None => false,
+    };
 }
 
 /// Controls stay out of the release executable.

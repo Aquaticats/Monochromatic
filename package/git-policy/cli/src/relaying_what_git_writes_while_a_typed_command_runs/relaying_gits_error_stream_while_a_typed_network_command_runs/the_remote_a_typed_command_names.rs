@@ -362,7 +362,10 @@ pub fn ssh_carries(url: &str) -> bool {
         return false;
     };
     return where_the_colon_is > 0
-        && slash.is_none_or(|where_the_slash_is| return where_the_colon_is < where_the_slash_is);
+        && match slash {
+            Some(where_the_slash_is) => where_the_colon_is < where_the_slash_is,
+            None => true,
+        };
 }
 
 /// Pure readings are controlled in the test module.

@@ -216,7 +216,7 @@ await describe({
         it({
           name: 'every valid case survives generated structural contexts byte-exactly',
           fn: async () => {
-            assert(
+            await assert(
               property(
                 tuple(
                   validCaseArb,

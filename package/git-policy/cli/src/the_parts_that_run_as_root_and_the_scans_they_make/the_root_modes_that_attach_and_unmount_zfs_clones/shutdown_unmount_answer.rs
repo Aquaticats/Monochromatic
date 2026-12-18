@@ -178,29 +178,35 @@ pub struct PassOutcome {
 impl PassOutcome {
     /// How many mounts the kernel took down.
     pub(crate) fn unmounted(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|mount| return matches!(mount.ending, MountEnding::Unmounted { .. }))
-            .count();
+        let mut count: usize = 0;
+        for mount in &self.reached {
+            if matches!(mount.ending, MountEnding::Unmounted { .. }) {
+                count += 1;
+            }
+        }
+        return count;
     }
 
     /// How many mounts something holds.
     pub(crate) fn held(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|mount| return matches!(mount.ending, MountEnding::Held { .. }))
-            .count();
+        let mut count: usize = 0;
+        for mount in &self.reached {
+            if matches!(mount.ending, MountEnding::Held { .. }) {
+                count += 1;
+            }
+        }
+        return count;
     }
 
     /// How many mounts the pass left standing for another reason.
     pub(crate) fn left(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|mount| return matches!(mount.ending, MountEnding::Left { .. }))
-            .count();
+        let mut count: usize = 0;
+        for mount in &self.reached {
+            if matches!(mount.ending, MountEnding::Left { .. }) {
+                count += 1;
+            }
+        }
+        return count;
     }
 
     /// What the readiness record's name held when the pass withdrew it,
@@ -331,11 +337,10 @@ fn holdings_sentence(holdings: &Result<Holdings, String>) -> String {
             found.own_mounts, found.incomplete_reads
         );
     }
-    let named: Vec<String> = found
-        .holders
-        .iter()
-        .map(|holder| return holder_line(holder))
-        .collect();
+    let mut named: Vec<String> = Vec::new();
+    for holder in &found.holders {
+        named.push(holder_line(holder));
+    }
     return format!(
         "the all-namespace scan found {own} mount(s) of it in this process's own mount namespace and named {list} ({count} read(s) it could not complete)",
         own = found.own_mounts,
