@@ -397,6 +397,33 @@ and a stopped run names the last task it started.
   with a one-day default
   timeout unless the task sets its own.
 
+### Tasks that launch a desktop terminal through a library
+
+`package/pi-plugin/ask-user-question`'s `verify:terminal` and
+`verify:terminal:run`
+launch the default terminal through `@monochromatic-dev/terminal-exec-cli`,
+whose source and the task body name no display variable and no terminal binary.
+The generator therefore emits `verify:terminal.run` as a sandbox target whose
+`extra_env_vars` holds only the standard names and the `MISE_*` entries.
+On a desktop the `task-run` arm inherits `WAYLAND_DISPLAY`, `DISPLAY`,
+`XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_SESSION_TYPE` and
+`XDG_CURRENT_DESKTOP`;
+the terminal opens and the answer helper connects.
+The Pants arm strips those variables: the terminal exits before the helper
+connects, `requestExternalAnswer` waits for an answer that never comes, and the
+target's `timeout=900` ends the task with exit status 124.
+In a container with no desktop both arms fail fast or both time out,
+so the comparison matches there while a desktop run differs.
+
+Declaring `binaries: ["odytty"]` under `pants.tasks` makes the target a host
+tool in the workspace and adds the system binary,
+but it does not add the session variables,
+because the generator adds them only for a task whose name or body names
+Wayland (`package/monorepo-task/pants-build/src/plan.ts`, `isWayland`).
+Passing these tasks requires a generator change:
+copy the host session variables for a declared display terminal,
+or add a package declaration that names the variables to pass.
+
 ## Which generated files are committed
 
 The root `BUILD` and the generated `BUILD` files of the packages cut over so far
@@ -912,6 +939,9 @@ Status:
 unapproved and non-final,
 written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18,
 the comparison probe,
-mask and manual-skip round of 2026-12-18 and the generator gaps round of 2026-12-18;
+mask and manual-skip round of 2026-12-18,
+the generator gaps round of 2026-12-18,
+and the runner comparison progress, snapshot and terminal diagnosis round of
+2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
