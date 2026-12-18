@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -74,6 +75,9 @@ private val samples = mapOf(
 
 // Designer-provided word and phrase boundaries for the invented examples, including Japanese.
 private val words = mapOf(
+    "short" to Pair(emptyList<List<String>>(), emptyList<List<String>>()),
+    "min" to Pair(emptyList<List<String>>(), emptyList<List<String>>()),
+    "album" to Pair(listOf(listOf("夜明けのランタン", "LANTERN ALBUM vol.3")), emptyList<List<String>>()),
     "camel" to Pair(
         listOf(listOf("summerNight", "Recordings"), listOf("summer…Recordings")),
         listOf(listOf("09_midnightRadio", "Signal_liveMix_v3"),
@@ -140,6 +144,8 @@ private val words = mapOf(
         ),
         listOf(
             listOf("12 月夜の旅人「花見列車と星の街」", "弦楽四重奏（夜の部・第三楽章）"),
+            listOf("12 月夜の旅人「花見列車…", "四重奏（夜の部・第三楽章）"),
+            listOf("12 月夜の旅人「…", "夜の部・第三楽章）"),
             listOf("12 月夜の旅人…", "四重奏（夜の部・第三楽章）"),
             listOf("12 月夜の旅人…", "（夜の部・第三楽章）"),
             listOf("12 月夜の旅人…第三楽章）"),
@@ -259,11 +265,12 @@ class DeckHeadingStudyActivity : ComponentActivity() {
 }
 
 // Use restrained type adjustments on full lines only. A word space can absorb more change than a letter pair.
-private data class VisibleLine(val text: AnnotatedString, val first: Int, val last: Int, val shift: Int = 0) {
+private data class VisibleLine(val text: AnnotatedString, val first: Int, val last: Int, val shift: Int = 0, val baseline: Int = 0, val lineHeight: Int = 0) {
     val span: Int get() = last - first
 }
 
-private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
+private class StudyType(val measurer: TextMeasurer, val style: TextStyle, val foreground: Color = Color.White, val paper: Color? = null) {
+    fun ink(value: String) = probe(AnnotatedString(value))
     // Only the small study text is sampled. Each run is drawn with Compose's own type, weight and spacing.
     // Use actual outline coverage, since the advance includes whitespace after ')' and '…'.
     private fun probe(value: AnnotatedString): VisibleLine {
@@ -272,15 +279,19 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         val height = layout.size.height
         val guard = height
         val bitmap = Bitmap.createBitmap(width + 2 * guard, height, Bitmap.Config.ARGB_8888)
+        paper?.let { bitmap.eraseColor(it.toArgb()) }
         val canvas = android.graphics.Canvas(bitmap)
         canvas.translate(guard.toFloat(), 0f)
-        layout.multiParagraph.paint(Canvas(canvas), color = Color.White)
+        layout.multiParagraph.paint(Canvas(canvas), color = foreground)
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, height)
         var left = bitmap.width
         var right = -1
         for (i in pixels.indices) {
-            if (pixels[i] ushr 24 >= 128) {
+            val p = pixels[i]
+            val visible = if (paper == null) p ushr 24 >= 128 else
+                minOf(p shr 16 and 255, p shr 8 and 255, p and 255) > 129
+            if (visible) {
                 val x = i % bitmap.width
                 left = minOf(x, left)
                 right = maxOf(x, right)
@@ -288,7 +299,7 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         }
         bitmap.recycle()
         check(right >= left)
-        return VisibleLine(value, left - guard, right - guard)
+        return VisibleLine(value, left - guard, right - guard, baseline = layout.firstBaseline.roundToInt(), lineHeight = height)
     }
 
     // Keep both line starts at the same visible edge. Leave a naturally short line short.
@@ -470,7 +481,9 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
     fun needed(text: String): Int = text.lines().maxOf(::width)
     fun spellings(whole: String, forms: List<List<String>>, wrap: Boolean, minimum: Int): List<Spelling> =
         (listOf(listOf(whole)) + forms).filter { wrap || it.size == 1 }.map { lines ->
-            Spelling(lines, maxOf(minimum, lines.maxOf(::width)), maxOf(minimum, lines.maxOf(::tight)),
+            Spelling(lines, maxOf(minimum, lines.maxOf(::width)),
+                if (paper == null) maxOf(minimum, lines.maxOf(::tight))
+                else lines.maxOf { probe(letters(it, -0.018f)).span + 1 },
                 lines.sumOf { name -> name.count { it != '…' && it != ' ' } })
         }
     // Width of the visible glyphs at the selected spacing, independent of the advance at either end.
@@ -629,7 +642,7 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
     val wrap = sample.scale >= 1.5f
     val style = if (wrap) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
     val measurer = rememberTextMeasurer(cacheSize = 512)
-    val normal = with(density) { maxOf(touch, measurer.measure(if (wrap) "\n" else "", style = style).size.height.toDp()) }
+    val normal = with(density) { maxOf(touch, measurer.measure(if (wrap || treatment == "paired") "\n" else "", style = style).size.height.toDp()) }
     val stacked = treatment == "stack" && wrap
     val height = if (stacked) touch * 2 else normal
     val model = TransportDeckModel(
@@ -652,6 +665,21 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                 val minimum = with(density) { touch.roundToPx() }
                 val separator = songType.width("/") + with(density) { gap.roundToPx() * 2 }
                 val room = available - separator
+                if (treatment == "paired") {
+                    val colors = MaterialTheme.colorScheme
+                    val f = remember(style) { StudyType(measurer, folderType.style, colors.onSurfaceVariant, ground) }
+                    val t = remember(style) { StudyType(measurer, songType.style, colors.onSurface, ground) }
+                    val divider = remember(style) { StudyType(measurer, songType.style, colors.onSurfaceVariant, ground) }
+                    val row = remember(scene,available) {
+                        fitPair(sample,scene,f,t,divider,available,with(density){edge.roundToPx()},
+                            minimum,with(density){gap.roundToPx()})
+                    }
+                    val h = constraints.maxHeight
+                    drawInk(row.folder,row.start,f,row.slash,h)
+                    drawInk(listOf(row.slash),row.slashX,divider,row.slash,h)
+                    drawInk(row.song,row.songX,t,row.slash,h)
+                    return@BoxWithConstraints
+                }
                 if (treatment == "words") {
                     val columns = remember(folderType, songType, scene, room) {
                         wordColumns(sample, scene, folderType, songType, room, minimum,
@@ -740,5 +768,55 @@ private fun studyName(type: StudyType, text: String, split: String, room: Int, f
                     Log.i(STUDY_LOG, "line=$part room=$room draw=${result.size.width} overflow=${result.didOverflowWidth}")
                 })
         }
+    }
+}
+
+// All comparisons use the actual two type weights and the same fixed color cutoff as the screenshot audit.
+private data class PairInk(val folder: List<VisibleLine>, val song: List<VisibleLine>, val slash: VisibleLine,
+    val start: Int, val slashX: Int, val songX: Int)
+
+private fun fitPair(sample: Sample, scene: String, album: StudyType, title: StudyType, separator: StudyType,
+    available: Int, margin: Int, touchWidth: Int, padding: Int): PairInk {
+    val slash = separator.ink("/")
+    val space = (separator.width("/") + 2 * padding - slash.span - 1) / 2
+    val room = available - 2 * space - slash.span - 1
+    val columns = wordColumns(sample,scene,album,title,room,touchWidth,margin,space,true)
+    fun width(lines: List<VisibleLine>) = lines.maxOf { it.span } + 1
+    fun column(type: StudyType, spelling: Spelling, target: Int, isFolder: Boolean): List<VisibleLine> {
+        val natural = spelling.lines.map { type.ink(it) }
+        if (!columns.fill) return natural
+        val fitted = type.occupy(spelling,target,isFolder)
+        return fitted.mapIndexed { i, trial ->
+            // A genuinely shorter line gets its natural spacing.
+            if (trial.span < target - 2) natural[i] else trial
+        }
+    }
+    var a = column(album,columns.folder,columns.albumWidth,true)
+    var t = column(title,columns.title,columns.titleWidth,false)
+    if (columns.fill && width(a) + width(t) != room) {
+        val alt = column(title,columns.title,room-width(a),false)
+        if (abs(width(a) + width(alt) - room) < abs(width(a) + width(t) - room)) t = alt
+        val other = column(album,columns.folder,room-width(t),true)
+        if (abs(width(other) + width(t) - room) < abs(width(a) + width(t) - room)) a = other
+    }
+    val start = (room - width(a) - width(t)) / 2
+    val slashX = start + width(a) + space
+    val titleX = slashX + slash.span + 1 + space
+    Log.i(STUDY_LOG,"pair $scene at=$start/$slashX/$titleX space=$space sizes=${width(a)}/${width(t)} room=$room " +
+        "folder=${a.map{it.text.text}} song=${t.map{it.text.text}}")
+    return PairInk(a,t,slash,start,slashX,titleX)
+}
+
+// Each column shares the slash baseline, or straddles that baseline by half a line.
+// A CJK fallback run can move the baseline in its own line box, even when the box is centered.
+@Composable
+private fun BoxScope.drawInk(lines: List<VisibleLine>, x: Int, type: StudyType, reference: VisibleLine, height: Int) {
+    val pitch = reference.lineHeight
+    lines.forEachIndexed { i, line ->
+        val delta = if (lines.size == 1) 0 else i * pitch - pitch / 2
+        val dy = reference.baseline - line.baseline + delta
+        Text(line.text, style = type.style, color = type.foreground, softWrap = false, maxLines = 1,
+            modifier = Modifier.offset { IntOffset(x - line.first, (height - pitch) / 2 + dy) }
+                .wrapContentSize(Alignment.TopStart, unbounded = true))
     }
 }
