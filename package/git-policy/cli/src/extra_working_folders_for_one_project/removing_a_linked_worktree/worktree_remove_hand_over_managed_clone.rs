@@ -25,6 +25,119 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
 };
 
 /// What:
+///  The owned facts one managed clone removal checks before it asks for the removal.
+/// Why:
+///  `remove_after_check` asks a `'static` callback, so its closure owns this state instead of borrowing the frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ManagedCloneCheck = { context; commonDir; procRoot; source; target; admin; creation; slot; item };
+/// ```
+struct ManagedCloneCheck {
+    context: GitContext,
+    common_dir: std::path::PathBuf,
+    proc_root: std::path::PathBuf,
+    source: Option<std::path::PathBuf>,
+    target: std::path::PathBuf,
+    admin: std::path::PathBuf,
+    creation: Creation,
+    slot: String,
+    item: WorkItem,
+}
+
+/// What:
+///  Give a `'static` before-removal check the shape `remove_after_check` asks for.
+/// Why:
+///  The closure ends here, where its callee requires `'static`, rather than at a borrowed `&dyn Fn` argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boxedBeforeRemoval(check: () => void): () => void { return check; }
+/// ```
+fn boxed_before_removal<Check>(
+    check: Check,
+) -> Box<dyn Fn() -> Result<(), String>>
+where
+    Check: Fn() -> Result<(), String> + 'static,
+{
+    return Box::new(check);
+}
+
+/// What:
+///  Check that a managed clone may still be removed.
+/// Why:
+///  The removals around a foreign volume and Git's ordinary removal carry no clone identity proof.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkTheManagedCloneBeforeRemoval(state) { ... }
+/// ```
+fn check_the_managed_clone_before_removal(
+    state: &ManagedCloneCheck,
+) -> Result<(), String> {
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
+    let look = SecondLook {
+        context: &state.context,
+        common_dir: state.common_dir.as_path(),
+        proc_root: state.proc_root.as_path(),
+        source: state.source.as_deref(),
+    };
+    let item = &state.item;
+    let target = state.target.as_path();
+    let admin = state.admin.as_path();
+    let creation = &state.creation;
+    let common = state.common_dir.as_path();
+    let slot = state.slot.as_str();
+    let mut past = Vec::new();
+    if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
+        &look, target, admin, creation, &mut past,
+    ) {
+        return Err(why);
+    }
+    for name in past {
+        log(&format!(
+            "the removal of {} went on past a listed program named {name}, whose working folder the kernel hides",
+            target.display()
+        ));
+    }
+    if !volumes_below(target).is_empty() {
+        return Err(String::from(
+            "a separate volume stands inside the ZFS clone",
+        ));
+    }
+    let cleanliness = TheLiveCleanliness {
+        context: look.context,
+    };
+    let places = TheSlotToCheck {
+        slot: target,
+        registration: admin,
+        common_dir: common,
+    };
+    check_clone_contents(look.context, slot, &places, &cleanliness)?;
+
+    // What: read the identity again after the potentially long content check.
+    // Why: the removal is allowed only for the registration, binding and lock the merge authorized.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (creationForRemoval(common, admin, target) !== expected) return refuse()
+    // ```
+    if registered_worktree(common, target)?.admin != admin
+        || why_this_is_another_worktree(item, target, admin).is_some()
+        || creation_for_removal(common, admin, target).as_ref() != Some(creation)
+    {
+        return Err(String::from(
+            "the clone, registration or lock changed during the removal checks",
+        ));
+    }
+    // Name each ignored entry before unmounting the clone takes away the last chance to read it.
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+        look.context, common, admin, target,
+    );
+    return Ok(());
+}
+
+/// What:
 ///  Run only the unforced,
 ///  managed removal for a fresh clone the merge handed over.
 /// Why:
@@ -44,7 +157,6 @@ pub(super) fn remove_the_queued_clone(
     admin: &Path,
     creation: &Creation,
 ) -> Result<(), String> {
-    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::{
         proving_a_zfs_clone_may_be_removed::{
@@ -56,62 +168,27 @@ pub(super) fn remove_the_queued_clone(
 
     let common = look.common_dir;
     let slot = slot_of(target)?;
-    let check = || {
-        let mut past = Vec::new();
-        if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
-            look, target, admin, creation, &mut past,
-        ) {
-            return Err(why);
-        }
-        for name in past {
-            log(&format!(
-                "the removal of {} went on past a listed program named {name}, whose working folder the kernel hides",
-                target.display()
-            ));
-        }
-        if !volumes_below(target).is_empty() {
-            return Err(String::from(
-                "a separate volume stands inside the ZFS clone",
-            ));
-        }
-        let cleanliness = TheLiveCleanliness {
-            context: look.context,
-        };
-        let places = TheSlotToCheck {
-            slot: target,
-            registration: admin,
-            common_dir: common,
-        };
-        check_clone_contents(look.context, &slot, &places, &cleanliness)?;
-
-        // What: read the identity again after the potentially long content check.
-        // Why: the removal is allowed only for the registration, binding and lock the merge authorized.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (creationForRemoval(common, admin, target) !== expected) return refuse()
-        // ```
-        if registered_worktree(common, target)?.admin != admin
-            || why_this_is_another_worktree(item, target, admin).is_some()
-            || creation_for_removal(common, admin, target).as_ref() != Some(creation)
-        {
-            return Err(String::from(
-                "the clone, registration or lock changed during the removal checks",
-            ));
-        }
-        // Name each ignored entry before unmounting the clone takes away the last chance to read it.
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
-            look.context, common, admin, target,
-        );
-        return Ok(());
+    let state = ManagedCloneCheck {
+        context: look.context.clone(),
+        common_dir: look.common_dir.to_path_buf(),
+        proc_root: look.proc_root.to_path_buf(),
+        source: look.source.map(Path::to_path_buf),
+        target: target.to_path_buf(),
+        admin: admin.to_path_buf(),
+        creation: creation.clone(),
+        slot: slot.clone(),
+        item: item.clone(),
     };
+    let check = boxed_before_removal(move || {
+        return check_the_managed_clone_before_removal(&state);
+    });
     let answer = remove_after_check(
         common,
         &slot,
         the_removals_cancelling(),
         RemovalForce::none(),
         &TheForcedArmThisBuildHas,
-        &check,
+        check.as_ref(),
     );
     if answer.code != REMOVED_EXIT_CODE
         || !matches!(target.try_exists(), Ok(false))

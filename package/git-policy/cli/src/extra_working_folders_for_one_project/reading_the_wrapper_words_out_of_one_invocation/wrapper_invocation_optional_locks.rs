@@ -99,8 +99,8 @@ pub(super) fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) 
             value = Some(setting);
         }
     }
-    let Some(value) = value else {
+    let Some(setting) = value else {
         return false;
     };
-    return canonical_bool(Some(value.as_encoded_bytes())) == Some(false);
+    return canonical_bool(Some(setting.as_encoded_bytes())) == Some(false);
 }

@@ -147,10 +147,10 @@ pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
 /// const theirs = theIdTheNameSpells(path) !== subvolumeIdOf(path);
 /// ```
 fn the_subvolume_is_the_one_its_name_spells(path: &Path) -> bool {
-    let Some(found) = path.file_name() else {
+    let Some(file_name) = path.file_name() else {
         return false;
     };
-    let Some(name) = found.to_str() else {
+    let Some(name) = file_name.to_str() else {
         return false;
     };
     let Some(digits) = name.strip_prefix(DELETING_PREFIX) else {

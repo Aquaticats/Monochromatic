@@ -406,7 +406,7 @@ pub(crate) fn the_machines_route_facts(
         unread.as_slice(),
     );
     unread.sort_by_key(check_of_report);
-    unread.dedup_by_key(check_of_report);
+    unread.dedup_by_key(check_of_report_mut);
     let sweeps = SweepsFolder::at(places.sweeps.clone(), places.route_file_owner);
     return Ok(MachineRouteFacts {
         empty_inventory,
@@ -601,7 +601,20 @@ pub fn gather_the_machine_route_facts(
 /// ```ts
 /// function checkOfReport(report: CheckReport): Check { return report.check; }
 /// ```
-fn check_of_report(report: &mut CheckReport) -> Check {
+fn check_of_report(report: &CheckReport) -> Check {
+    return report.check;
+}
+
+/// What:
+///  The check one report belongs to, read through a mutable borrow.
+/// Why:
+///  `dedup_by_key` hands its key function a mutable report and the sort hand function takes a shared one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkOfReportMut(report: CheckReport): Check { return report.check; }
+/// ```
+fn check_of_report_mut(report: &mut CheckReport) -> Check {
     return report.check;
 }
 

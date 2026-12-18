@@ -246,10 +246,10 @@ where
     }
     // A repository below the clone's break-even has no second thread for the copies, so the work beside them runs
     // first: it is the same answer, and on this size running it beside a one-thread copy would buy nothing.
-    let beside_answer: Option<T> = match beside.take() {
-        Some((state, work)) => Some(work(state)),
-        None => None,
-    };
+    let mut beside_answer: Option<T> = None;
+    if let Some((state, work)) = beside.take() {
+        beside_answer = Some(work(state));
+    }
     let mut directories: Directories = HashMap::new();
     directories.insert(
         Vec::new(),

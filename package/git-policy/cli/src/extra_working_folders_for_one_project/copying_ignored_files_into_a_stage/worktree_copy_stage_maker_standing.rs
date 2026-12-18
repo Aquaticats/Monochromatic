@@ -288,11 +288,12 @@ pub(crate) fn maker_standing_in(
             made
         }
         MakerRecord::Unreadable(reason) => {
+            let mut pid: Option<i64> = None;
+            if let Some(claim_owner) = named.as_ref() {
+                pid = Some(claim_owner.pid);
+            }
             return Ok(MakerStanding::Unjudged {
-                pid: match named.as_ref() {
-                    Some(claim_owner) => Some(claim_owner.pid),
-                    None => None,
-                },
+                pid,
                 reason,
             });
         }

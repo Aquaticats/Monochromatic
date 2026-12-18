@@ -94,7 +94,7 @@ fn taking_marks_of(
             names.push(name);
         }
     }
-    names.sort_by(mark_name_order);
+    names.sort_by(mark_name_order::<String>);
     for name in names {
         marks.push(root.join(name.as_str()));
     }
@@ -119,11 +119,11 @@ fn taking_marks_of(
 /// ```ts
 /// function markNameOrder(left: string, right: string): number { return byMarkName(left, right); }
 /// ```
-fn mark_name_order(
-    left: &String,
-    right: &String,
+fn mark_name_order<Name: AsRef<str>>(
+    left: &Name,
+    right: &Name,
 ) -> std::cmp::Ordering {
-    return by_mark_name(left.as_str(), right.as_str());
+    return by_mark_name(left.as_ref(), right.as_ref());
 }
 
 fn by_mark_name(
@@ -235,7 +235,7 @@ pub(crate) fn the_command_filling_the_stage(
             Some(name) => {
                 let written = name.to_string_lossy();
                 match written.strip_suffix(TAKING_SUFFIX) {
-                    Some(stem) => match stem.rsplit_once('.') {
+                    Some(stem_name) => match stem_name.rsplit_once('.') {
                         Some((_item, owner)) => CopyOwner::from_token(owner),
                         None => None,
                     },
@@ -337,13 +337,12 @@ pub(crate) fn remove_dead_taking_marks(root: &Path) -> Result<(), WorktreeCopyEr
             continue;
         }
         // The name is `<identifier>.<owner>.taking`, and the owner field is the one before the suffix.
-        let token: Option<String> = match name.strip_suffix(TAKING_SUFFIX) {
-            Some(stem) => match stem.rsplit_once('.') {
-                Some((_item, owner)) => Some(owner.to_string()),
-                None => None,
-            },
-            None => None,
-        };
+        let mut token: Option<String> = None;
+        if let Some(stem) = name.strip_suffix(TAKING_SUFFIX)
+            && let Some((_item, owner)) = stem.rsplit_once('.')
+        {
+            token = Some(owner.to_string());
+        }
         if token_owner_is_dead(token.as_deref(), path.as_path())? {
             let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
         }

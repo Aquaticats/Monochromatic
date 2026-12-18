@@ -55,10 +55,10 @@ pub(super) fn the_message_of_a_reflog_line(line: &[u8]) -> String {
             break;
         }
     }
-    let Some(tab) = tab else {
+    let Some(tab_at) = tab else {
         return String::new();
     };
-    return String::from_utf8_lossy(&body[tab + 1..]).into_owned();
+    return String::from_utf8_lossy(&body[tab_at + 1..]).into_owned();
 }
 
 /// What:
@@ -143,21 +143,21 @@ pub(super) fn reflog_line_names(line: &[u8]) -> Option<(String, String)> {
             break;
         }
     }
-    let at: usize = at?;
-    let after_ident: &[u8] = rest.get(at + 1..)?.strip_prefix(b" ")?;
+    let ident_end: usize = at?;
+    let after_ident: &[u8] = rest.get(ident_end + 1..)?.strip_prefix(b" ")?;
     // The time is a decimal number, and the zone a sign and four digits.
     let mut digits: Option<usize> = None;
-    for (at, byte) in after_ident.iter().enumerate() {
+    for (position, byte) in after_ident.iter().enumerate() {
         if !byte.is_ascii_digit() {
-            digits = Some(at);
+            digits = Some(position);
             break;
         }
     }
-    let digits: usize = digits?;
-    if digits == 0 {
+    let digit_count: usize = digits?;
+    if digit_count == 0 {
         return None;
     }
-    let after_time: &[u8] = after_ident.get(digits..)?.strip_prefix(b" ")?;
+    let after_time: &[u8] = after_ident.get(digit_count..)?.strip_prefix(b" ")?;
     let sign: &[u8] = after_time.get(..1)?;
     if sign != b"+" && sign != b"-" {
         return None;

@@ -51,10 +51,10 @@ pub(super) fn the_answer_the_copy_left(
         SecondAttempt,
         second_attempt_of,
     };
-    let written: Option<SecondAttempt> = match second_attempt_of(common_dir, destination)? {
-        Some((answer, _record)) => Some(answer),
-        None => None,
-    };
+    let mut written: Option<SecondAttempt> = None;
+    if let Some((answer, _record)) = second_attempt_of(common_dir, destination)? {
+        written = Some(answer);
+    }
     // `match` on the answer: only "the next command stages it" is a second attempt, and a worktree no record names gets
     // the conservative one.
     return match written {

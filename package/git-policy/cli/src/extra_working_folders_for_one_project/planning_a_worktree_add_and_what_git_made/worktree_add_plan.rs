@@ -246,10 +246,10 @@ pub fn parse_add_plan(
     }
     let words: AddWords<'_> = add_operands(&arguments[word_index + 1..])?;
     let destination: PathBuf = recorded_destination(start, words.operands[0])?;
-    let target: Option<OsString> = match words.operands.get(1) {
-        Some(named) => Some((*named).clone()),
-        None => None,
-    };
+    let mut target: Option<OsString> = None;
+    if let Some(named) = words.operands.get(1) {
+        target = Some((*named).clone());
+    }
     return Some(AddPlan {
         destination,
         insert_at: word_index + 1,

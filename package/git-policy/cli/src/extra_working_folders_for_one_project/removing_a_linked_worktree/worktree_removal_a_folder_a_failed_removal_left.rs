@@ -323,7 +323,7 @@ pub(crate) struct TheStepsAnswer {
 /// ```
 pub(crate) fn the_folders_a_failed_removal_left(
     common_dir: &Path,
-    write: &mut dyn FnMut(&str) -> bool,
+    write: &mut dyn TheLineWriter,
 ) -> TheStepsAnswer {
     // What:     what this pass came to, which the caller ignores and a control holds.
     // Why:      the two counts are the whole of what the step read and took.
@@ -614,7 +614,7 @@ pub(crate) fn the_folders_a_failed_removal_left(
         // ```ts
         // if (!write(line)) continue;
         // ```
-        if !write(line.as_str()) {
+        if !write.write(line.as_str()) {
             continue;
         }
         // What:     the same line kept in the journal, one entry of the wrapper's own identifier.
@@ -654,6 +654,29 @@ pub(crate) fn the_folders_a_failed_removal_left(
     // return answer;
     // ```
     return answer;
+}
+
+/// What:
+///  Write one line and answer whether the stream took it.
+/// Why:
+///  `the_folders_a_failed_removal_left` asks a named callable rather than a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheLineWriter { write(line: string): boolean }
+/// ```
+pub(crate) trait TheLineWriter {
+    /// Write one line and answer whether it was taken.
+    fn write(&mut self, line: &str) -> bool;
+}
+
+impl<Writer> TheLineWriter for Writer
+where
+    Writer: FnMut(&str) -> bool,
+{
+    fn write(&mut self, line: &str) -> bool {
+        return self(line);
+    }
 }
 
 /// Controls of the folder a failed removal left stay out of the release executable.

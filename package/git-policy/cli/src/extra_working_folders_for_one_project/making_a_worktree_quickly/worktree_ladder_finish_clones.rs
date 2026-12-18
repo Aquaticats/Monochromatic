@@ -108,10 +108,10 @@ pub(super) fn serve_clones(
         context,
         entries,
     ))?;
-    let index_file: Option<std::path::PathBuf> = match pending.as_ref() {
-        Some(held) => Some(held.path_in().to_path_buf()),
-        None => None,
-    };
+    let mut index_file: Option<std::path::PathBuf> = None;
+    if let Some(held) = pending.as_ref() {
+        index_file = Some(held.path_in().to_path_buf());
+    }
     let applied: Result<(), String> = match verify_association(bound) {
         Ok(()) => apply_difference_with_index(
             (source, &target, plan.destination.as_path(), run_git),
@@ -159,10 +159,10 @@ pub(super) fn serve_clones(
     }
     if !decided.git_writes.is_empty() {
         let write_entered: bool = begin_step("writeConversions");
-        let pending_index = match pending.as_ref() {
-            Some(held) => Some(held.path_in()),
-            None => None,
-        };
+        let mut pending_index = None;
+        if let Some(held) = pending.as_ref() {
+            pending_index = Some(held.path_in());
+        }
         let written: Result<(), String> = match pending_index {
             Some(index) => {
                 crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_write::checkout_index_through_the_index_at(

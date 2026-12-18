@@ -162,7 +162,7 @@ fn destination_of_the_copy(
             journals.push(path);
         }
     }
-    journals.sort_by(path_js_order);
+    journals.sort_by(path_js_order::<PathBuf>);
     for journal in journals {
         let Ok(bytes) = std::fs::read(journal.as_path()) else {
             continue;
@@ -201,13 +201,13 @@ fn destination_of_the_copy(
 /// ```ts
 /// function pathJsOrder(left: string, right: string): number { return jsOrder(left, right); }
 /// ```
-fn path_js_order(
-    left: &PathBuf,
-    right: &PathBuf,
+fn path_js_order<PathLike: AsRef<Path>>(
+    left: &PathLike,
+    right: &PathLike,
 ) -> std::cmp::Ordering {
     return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(
-        &left.to_string_lossy(),
-        &right.to_string_lossy(),
+        &left.as_ref().to_string_lossy(),
+        &right.as_ref().to_string_lossy(),
     );
 }
 
@@ -249,8 +249,8 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
             records.push(path);
         }
     }
-    markers.sort_by(path_js_order);
-    records.sort_by(path_js_order);
+    markers.sort_by(path_js_order::<PathBuf>);
+    records.sort_by(path_js_order::<PathBuf>);
     let mut notices: Vec<String> = Vec::new();
     for record in records {
         let settled = settle_interrupted_add(record.as_path());

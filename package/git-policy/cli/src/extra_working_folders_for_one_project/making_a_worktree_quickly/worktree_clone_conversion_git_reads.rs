@@ -224,11 +224,11 @@ pub(crate) fn parse_sizes(stdout: &[u8]) -> BlobSizes {
                 break;
             }
         }
-        let Some(tab) = tab else {
+        let Some(tab_at) = tab else {
             continue;
         };
         // The size is right-aligned, so the words between the spaces hold empty ones that are not fields.
-        let mut fields = record[..tab]
+        let mut fields = record[..tab_at]
             .split(is_space_byte)
             .filter(slice_is_not_empty);
         let (Some(_mode), Some(_kind), Some(_object), Some(size)) =
@@ -242,7 +242,7 @@ pub(crate) fn parse_sizes(stdout: &[u8]) -> BlobSizes {
         let Ok(size_value) = size_text.parse::<u64>() else {
             continue;
         };
-        sizes.insert(record[tab + 1..].to_vec(), size_value);
+        sizes.insert(record[tab_at + 1..].to_vec(), size_value);
     }
     return sizes;
 }

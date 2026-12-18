@@ -178,7 +178,7 @@ pub fn added_by_the_wrapper(
 /// ```ts
 /// type Creation = { kind: 'ordinary' } | { kind: 'clone', binding: BindingRecord }
 /// ```
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Creation {
     /// A path recorded by the ordinary add.
     Ordinary,

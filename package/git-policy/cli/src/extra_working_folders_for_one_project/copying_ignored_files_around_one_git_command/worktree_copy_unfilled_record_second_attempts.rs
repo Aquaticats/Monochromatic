@@ -181,10 +181,8 @@ pub(crate) fn answer_and_the_record_a_line_is_made_from(
             chosen_moment = Some(moment);
         }
     }
-    let Some(chosen) = chosen else {
-        return None;
-    };
-    return Some((answer, chosen));
+    let earliest = chosen?;
+    return Some((answer, earliest));
 }
 
 /// What:

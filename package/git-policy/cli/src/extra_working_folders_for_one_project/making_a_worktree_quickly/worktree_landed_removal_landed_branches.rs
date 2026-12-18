@@ -180,8 +180,8 @@ pub(crate) fn candidates_landed_by_merge(
 /// }
 /// ```
 fn landed_candidate_order(
-    left: &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate,
-    right: &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate,
+    left: &Landing,
+    right: &Landing,
 ) -> std::cmp::Ordering {
     return left.reference.cmp(&right.reference);
 }

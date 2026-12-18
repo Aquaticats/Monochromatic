@@ -226,9 +226,7 @@ pub(super) fn nested_u64(
     entry: &NvList,
     key: &str,
 ) -> Option<u64> {
-    let Some(value) = entry.get_list(key) else {
-        return None;
-    };
+    let value = entry.get_list(key)?;
     return value.get_u64("value");
 }
 

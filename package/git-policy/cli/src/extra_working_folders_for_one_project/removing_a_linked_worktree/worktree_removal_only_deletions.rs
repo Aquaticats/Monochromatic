@@ -160,7 +160,7 @@ pub(crate) fn reported_outside(
         if renamed {
             let second: Option<&[u8]> = next_non_empty(&mut entries);
             let named: bool = match second {
-                Some(second) => names_only_volumes(second, &inside),
+                Some(second_entry) => names_only_volumes(second_entry, &inside),
                 None => false,
             };
             if !named {
