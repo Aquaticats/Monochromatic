@@ -170,7 +170,7 @@ async function videoMemory(): Promise< {
   let best: {
     readonly used: number;
     readonly total: number
-  } | undefined;
+  } | undefined = undefined;
   for (const card of (await readdir('/sys/class/drm'))
     .filter(function filterEntry(entry) { return /^card[0-9]+$/u.test(entry); })) {
     try {

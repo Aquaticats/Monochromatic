@@ -125,11 +125,11 @@ export async function session(variant: Variant): Promise<Variant> {
   /**
    The measured from value.
    */
-  let measuredFrom: number | undefined;
+  let measuredFrom: number | undefined = undefined;
   /**
    The measured to value.
    */
-  let measuredTo: number | undefined;
+  let measuredTo: number | undefined = undefined;
   /**
    The started value.
    */

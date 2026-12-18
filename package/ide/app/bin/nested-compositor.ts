@@ -390,11 +390,11 @@ export async function sweepSessionLeftovers({
 /**
      A process may end between the listing and these reads; that is not a leftover.
      */
-    let exe: string;
+    let exe = '';
     /**
      The command value.
      */
-    let command: string[];
+    let command: string[] = [];
     try {
       exe = (await readlink(`/proc/${  entry
          }/exe`));

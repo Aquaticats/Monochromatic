@@ -154,9 +154,9 @@ export async function session<Value>({
     'exit'
   );
   /**
-   The value value.
+   The measured value holder.
    */
-  let value: Value;
+  const measured: { current?: Value } = {};
   {
     /**
      The  finally cleanup value.
@@ -197,7 +197,7 @@ export async function session<Value>({
     /**
      The pid value.
      */
-    let pid: string | undefined;
+    let pid: string | undefined = undefined;
     for (;;) {
       if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  logPath}`);
       if (performance.now() > deadline) throw new Error(`The IDE did not start watching its root in 120 s; inspect ${  logPath}`);
@@ -254,12 +254,14 @@ export async function session<Value>({
       count
     });
     await wait(VALUE_5_000);
-    value = await measure(
+    measured.current = await measure(
       pid,
       livePath
     );
   
   }
+  const value = measured.current;
+  if (value === undefined) throw new Error('The session measurement did not run');
   return {
     value,
     forced_close: withoutColourSequences((await readFile(

@@ -143,7 +143,7 @@ async function listed(): Promise<number> {
   /**
    The pid value.
    */
-  let pid: string | undefined;
+  let pid: string | undefined = undefined;
   while ((pid === undefined) || (pid === '')) {
     if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  livePath}`);
     if (performance.now() > deadline) throw new Error('The IDE did not start in 120 s');

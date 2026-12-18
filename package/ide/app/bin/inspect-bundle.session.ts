@@ -274,7 +274,7 @@ export async function session({
     /**
      The failure value.
      */
-    let failure: string | undefined;
+    let failure: string | undefined = undefined;
     for (;;) {
       try {
         if ((await control('ping')).startsWith('ok')) break;
@@ -328,7 +328,7 @@ export async function session({
     /**
      The previous value.
      */
-    let previous: Buffer | undefined;
+    let previous: Buffer | undefined = undefined;
     /**
      The colors value.
      */
@@ -365,7 +365,7 @@ export async function session({
     /**
      The ending value.
      */
-    let ending: string | undefined;
+    let ending: string | undefined = undefined;
     // The compositor reports a client it had to kill as exit status 0, so the forced case is checked first.
     if (output()
       .includes('forcing shutdown')) ending = `the application did not exit within the compositor's 2 s after the close request and was stopped by force; see ${  log}`;

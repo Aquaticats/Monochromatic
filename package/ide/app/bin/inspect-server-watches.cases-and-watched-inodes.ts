@@ -275,7 +275,7 @@ export async function watchedInodes(pid: number): Promise< number[] > {
     /**
      The target value.
      */
-    let target: string;
+    let target = '';
     try {
       target = (await readlink(`/proc/${  pid
        }/fd/${

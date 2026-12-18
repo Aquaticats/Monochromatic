@@ -235,7 +235,7 @@ function readUsedBy(
   /**
    The cursor value.
    */
-  let cursor: number;
+  let cursor = 0;
   if (text.startsWith(
     USED_BY_PREFIX,
     from

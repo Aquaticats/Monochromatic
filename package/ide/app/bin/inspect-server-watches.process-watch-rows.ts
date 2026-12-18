@@ -113,11 +113,11 @@ export async function descendants(root: number | undefined): Promise< WatchRow[]
     /**
      The comm value.
      */
-    let comm: string;
+    let comm = '';
     /**
      The fds value.
      */
-    let fds: string[];
+    let fds: string[] = [];
     try {
       comm = (await readFile(
         `/proc/${  pid  }/comm`,
@@ -139,7 +139,7 @@ export async function descendants(root: number | undefined): Promise< WatchRow[]
       /**
        The target value.
        */
-      let target: string;
+      let target = '';
       try {
         target = (await readlink(`/proc/${  pid
          }/fd/${

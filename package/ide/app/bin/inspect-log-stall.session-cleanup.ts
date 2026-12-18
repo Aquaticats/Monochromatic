@@ -98,7 +98,7 @@ export async function finishCompositor(input: {
  */
     const buffer = Buffer.alloc(BYTE_BUFFER_SIZE);
     for (;;) {
-      let count: number;
+      let count = 0;
       try {
         count = (await drainHandle.read(
           buffer,
