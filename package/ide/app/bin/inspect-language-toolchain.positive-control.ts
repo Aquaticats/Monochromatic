@@ -1,4 +1,5 @@
 // Positive control for inspect-language-toolchain.
+import { write } from './inspect-language-toolchain.fixture-writers.ts';
 import {
   cp,
   rm
@@ -11,8 +12,7 @@ import {
   hung,
   outside,
   uninstalled,
-  withToolchain,
-  write
+  withToolchain
 } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 import {
   difference,

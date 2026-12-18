@@ -7,6 +7,7 @@
 // project trees compared before and after every run. Everything runs on disposable worktrees below the private agent
 // scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
+import { write } from './inspect-language-toolchain.fixture-writers.ts';
 import { spawnProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';
 import {
@@ -45,7 +46,6 @@ import {
   VALUE_300,
   base,
   withToolchain,
-  write,
   broken,
   hung,
   uninstalled,

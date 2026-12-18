@@ -1,8 +1,8 @@
 // plans and cases for inspect-language-toolchain.
+import { offsetOf } from './inspect-language-toolchain.fixture-writers.ts';
 import {
   withToolchain,
   sessionPath,
-  offsetOf,
   script,
   notes,
   broken,

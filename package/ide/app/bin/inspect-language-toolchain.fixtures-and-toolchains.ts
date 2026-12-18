@@ -1,6 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures and toolchains for inspect-language-toolchain.
 import {
+  offsetOf,
+  write
+} from './inspect-language-toolchain.fixture-writers.ts';
+import {
   join,
   resolve
 } from 'node:path';
@@ -107,67 +111,6 @@ export const results: string = join(
 (await mkdir(results));
 console.log(`LANGUAGE_TOOLCHAIN_ARTIFACT=${  base}`);
 
-/**
- The write function.
-
- @internal
- */
-export async function write({
-  root,
-  relative,
-  text
-}: {
-  readonly root: string;
-  readonly relative: string;
-  readonly text: string
-}): Promise< void > {
-  /**
-   The target value.
-   */
-  const target = join(
-    root,
-    relative
-  );
-  (await mkdir(
-    join(
-      target,
-      '..'
-    ),
-    { recursive: true }
-  ));
-  (await writeFile(
-    target,
-    text
-  ));
-}
-/**
- The offsetOf function.
-
- @returns The offsetOf result.
-
- @internal
- */
-export function offsetOf({
-  text,
-  needle,
-  within = 0
-}: {
-  readonly text: string;
-  readonly needle: string;
-  readonly within?: number
-}): number {
-  /**
-   The index value.
-   */
-  const index = text.indexOf(needle);
-  if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
-  return Array.from(text.slice(
-    0,
-    index
-  ))
-    .length
-    + within;
-}
 
 /**
  The worktree's own toolchain layout. This file lives at package/ide/app/bin, so the repository root is four
