@@ -221,8 +221,10 @@ The per-arm logs go to `--log-dir` when given.
 ## What a target carries
 
 - Every `adhoc_tool` has `timeout=900` unless the task's own `timeout` field names
-  a positive number of seconds or duration; a watch task gets 86400 seconds
-  (one day) by default, because watch tasks run through `pants run` and must not
+  a positive number of seconds or duration;
+  a watch task gets 86400 seconds
+  (one day) by default,
+  because watch tasks run through `pants run` and must not
   be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
@@ -339,9 +341,10 @@ The per-arm logs go to `--log-dir` when given.
   `session: true` gives it `cache_scope="session"`;
   `manual: true` adds `tags=["manual"]` so ordinary runs and comparisons skip it;
   `binaries: ["ip", "ip6tables", ...]` declares the host programs that task
-  runs, adding each as a root `system_binary` target and a `runnable_dependency`
-  and placing the task in the workspace with session scope, alongside the
-  generator's literal scan of task argv and package source.
+  runs,
+  adding each as a root `system_binary` target and a `runnable_dependency`
+  and placing the task in the workspace with session scope,
+  alongside the generator's literal scan of task argv and package source.
   A package uses these declarations instead of adding to the generator's fixed
   root configuration list.
 - `extra_env_vars` passes `PATH`,
@@ -384,7 +387,8 @@ The per-arm logs go to `--log-dir` when given.
   out silently.
 - Tasks whose `usage` spec takes arguments after `--` get a target for the
   no-argument case and a notice saying Pants cannot forward arguments;
-  watch tasks get a notice saying the timeout ends them, with a one-day default
+  watch tasks get a notice saying the timeout ends them,
+  with a one-day default
   timeout unless the task sets its own.
 
 ## Which generated files are committed
