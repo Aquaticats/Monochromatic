@@ -1153,10 +1153,14 @@ await describe({
             },);
             expect(execCall,).toBeDefined();
             /**
+             Where `beam vm exec`'s own words end and the guest command begins.
+             */
+            const commandStart = execCall?.indexOf('--',) ?? (-1);
+            /**
              The guest command words after `beam vm exec`'s own words.
              */
-            const execWords = ((execCall === undefined) || (execCall.indexOf('--',) === (-1)))
-              ? [] : execCall.slice(execCall.indexOf('--',) + 1,);
+            const execWords = ((execCall === undefined) || (commandStart < 0))
+              ? [] : execCall.slice(commandStart + 1,);
             expect(execWords.slice(0, 6,),).toEqual([
               'systemd-run',
               '--scope',
