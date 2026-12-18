@@ -50,9 +50,9 @@ use super::service_work_drain_claims_by_kind::{
 };
 use super::service_work_drain_housekeeping_and_upkeep::{
     leave_housekeeping_for_a_later_round,
-    may_start_housekeeping,
     upkeep_the_held_items_awaiting,
 };
+use super::service_work_drain_housekeeping_may_start::may_start_now;
 use super::service_work_drain_look_again::look_again_awaiting;
 use super::service_work_drain_pushes_of_each_branch::push_the_branches_awaiting;
 use super::service_work_drain_waves_of_one_kind::{
@@ -308,9 +308,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => break 'round,
             };
         let prewarms_wide: usize = slow_items_side_by_side(prewarmed.len(), host);
-        let mut may_start_prewarm_now = || {
-            return may_start_housekeeping(&slice, &mut housekeeping_has_started);
-        };
+        let mut may_start_prewarm_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
             work_dir.as_path(),
@@ -387,9 +385,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => break 'round,
             };
         let trashes_wide: usize = slow_items_side_by_side(trashed.len(), host);
-        let mut may_start_trash_now = || {
-            return may_start_housekeeping(&slice, &mut housekeeping_has_started);
-        };
+        let mut may_start_trash_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
             work_dir.as_path(),

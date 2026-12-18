@@ -39,6 +39,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// Import the byte a line of Git output ends with.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// What:
 ///  The kinds of object Git names in this reading.
@@ -177,16 +179,17 @@ fn single_object(
     // Ask Git which one object the word names.
     let output: MetadataOutput = facts.query(arguments, "the object this command writes")?;
     // Take the first line of the answer as the object id.
-    let resolved: Vec<u8> = output
-        .stdout
-        .iter()
-        .copied()
-        .take_while(|byte| return *byte != b'\n')
-        .collect();
+    let mut resolved: Vec<u8> = Vec::new();
+    for byte in output.stdout.iter().copied() {
+        if byte == b'\n' {
+            break;
+        }
+        resolved.push(byte);
+    }
     let text: &[u8] = trimmed(resolved.as_slice());
     if output.success {
         // An answer that is no object id is a question the guard cannot trust.
-        if text.is_empty() || !text.iter().all(|byte| return byte.is_ascii_hexdigit()) {
+        if text.is_empty() || !text.iter().all(u8::is_ascii_hexdigit) {
             return Err(format!(
                 "Git answered `{}` when the guard asked which object this command writes, which is no object id, so the guard cannot tell what would be overwritten",
                 String::from_utf8_lossy(resolved.as_slice())
@@ -226,13 +229,13 @@ fn single_object(
 /// const mentionsOnlyIds = (answer) => answer.trim().split('\n').every((line) => /^\^?[0-9a-f]+$/.test(line.trim()));
 /// ```
 fn mentions_only_object_ids(answer: &[u8]) -> bool {
-    for line in answer.split(|byte| return *byte == b'\n') {
+    for line in answer.split(is_line_feed_byte) {
         let entry: &[u8] = trimmed(line);
         if entry.is_empty() {
             continue;
         }
         let id: &[u8] = entry.strip_prefix(b"^").unwrap_or(entry);
-        if id.is_empty() || !id.iter().all(|byte| return byte.is_ascii_hexdigit()) {
+        if id.is_empty() || !id.iter().all(u8::is_ascii_hexdigit) {
             return false;
         }
     }
@@ -279,7 +282,7 @@ fn merge_base_of_a_symmetric_range(
     // Split the parsed entries into plain ids and caret-prefixed ones.
     let mut plain: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     let mut merged: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for line in output.stdout.split(|byte| return *byte == b'\n') {
+    for line in output.stdout.split(is_line_feed_byte) {
         let entry: &[u8] = trimmed(line);
         if entry.is_empty() {
             continue;
@@ -296,9 +299,11 @@ fn merge_base_of_a_symmetric_range(
     }
     // A single excluded id that is neither end is the merge base Git already printed.
     if merged.len() == 1 && merged.first() != plain.first() && merged.first() != plain.get(1) {
-        return Ok(merged
-            .first()
-            .map(|found| return argument_from(found.as_slice())));
+        let mut argument: Option<OsString> = None;
+        if let Some(found) = merged.first() {
+            argument = Some(argument_from(found.as_slice()));
+        }
+        return Ok(argument);
     }
     if !merged.is_empty() {
         return Ok(None);
@@ -331,7 +336,7 @@ fn merge_base_of_a_symmetric_range(
     // Take the first line Git printed as the merge base's id.
     let found: &[u8] = answer
         .stdout
-        .split(|byte| return *byte == b'\n')
+        .split(is_line_feed_byte)
         .next()
         .unwrap_or_default();
     let merge_base: &[u8] = trimmed(found);

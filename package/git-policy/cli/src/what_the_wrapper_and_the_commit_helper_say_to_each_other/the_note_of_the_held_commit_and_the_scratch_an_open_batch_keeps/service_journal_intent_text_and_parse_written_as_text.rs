@@ -171,14 +171,13 @@ pub fn intent_text(intent: &Intent) -> String {
         //  commits (`NO_HOLDER`'s reason, one field over).
         format!(
             "transports={}",
-            intent
-                .transports
-                .iter()
-                .map(|set| {
-                    return u8::from(*set).to_string();
-                })
-                .collect::<Vec<String>>()
-                .join("\t")
+            {
+                let mut written: Vec<String> = Vec::new();
+                for set in &intent.transports {
+                    written.push(u8::from(*set).to_string());
+                }
+                written.join("\t")
+            }
         ),
         format!(
             "paths={}",

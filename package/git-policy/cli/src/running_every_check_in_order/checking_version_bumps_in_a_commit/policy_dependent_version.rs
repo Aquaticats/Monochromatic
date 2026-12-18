@@ -217,10 +217,14 @@ pub fn check_dependent_version<F: RepositoryFacts>(
     // for (const path of content.correctedPaths()) if (!candidates.some(c => c.path === path)) candidates.push({ path, change: 'modified' });
     // ```
     for path in content.corrected_paths() {
-        if !candidates
-            .iter()
-            .any(|known: &Candidate| return known.path.as_slice() == path.as_slice())
-        {
+        let mut already_listed: bool = false;
+        for known in &candidates {
+            if known.path.as_slice() == path.as_slice() {
+                already_listed = true;
+                break;
+            }
+        }
+        if !already_listed {
             candidates.push(Candidate {
                 path,
                 change: CandidateChange::Modified,

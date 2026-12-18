@@ -56,9 +56,9 @@ pub(super) struct WorktreesRead {
 /// Resolve a relative reverse pointer against the registration,
 /// the way Git wrote it.
 fn target_of(registration: &Path) -> Result<PathBuf, String> {
-    open_folder(registration).map_err(|error| {
-        return format!("could not open Git registration {registration:?} ({error})");
-    })?;
+    if let Err(error) = open_folder(registration) {
+        return Err(format!("could not open Git registration {registration:?} ({error})"));
+    }
     return match the_gitdir_a_registration_names(registration) {
         ARegistrationsGitdir::Named(named) => Ok(the_lexical_path(&named)),
         ARegistrationsGitdir::NoFile => {
@@ -96,7 +96,10 @@ fn registration_without_a_binding(
     if worktree.parent() != Some(parent) {
         return;
     }
-    let Some(slot) = worktree.file_name().and_then(|name| return name.to_str()) else {
+    let Some(slot) = (match worktree.file_name() {
+        Some(name) => name.to_str(),
+        None => None,
+    }) else {
         slots.unknown(format!(
             "Git registration {registration:?} names {pointer:?}"
         ));
@@ -111,11 +114,15 @@ fn registration_without_a_binding(
         ));
         return;
     }
+    let same_registration: bool = match registration_of(common, worktree) {
+        Ok(verified) => verified == registration,
+        Err(_) => false,
+    };
     if !slots.incomplete
         && !slots.other_records.contains(slot)
         && !mounted.contains(worktree)
         && open_folder(worktree).is_ok()
-        && registration_of(common, worktree).is_ok_and(|verified| return verified == registration)
+        && same_registration
     {
         slots.notes.push(format!(
             "ordinary Git worktree `{slot}` at {worktree:?} has a registration and no clone binding or mount"
@@ -140,16 +147,21 @@ fn inspect_unbound(
             "clone records: unknown: an inventory or claim stands for `{slot}` without a binding"
         ));
     }
-    let mounted: BTreeSet<&Path> = rows
-        .iter()
-        .map(|row| return row.mount_point.as_path())
-        .filter(|path| return path.parent() == Some(parent))
-        .collect();
+    let mut mounted: BTreeSet<&Path> = BTreeSet::new();
+    for row in rows.iter() {
+        let path = row.mount_point.as_path();
+        if path.parent() == Some(parent) {
+            mounted.insert(path);
+        }
+    }
     for path in &mounted {
-        let bound = path
-            .file_name()
-            .and_then(|name| return name.to_str())
-            .is_some_and(|slot| return slots.bindings.contains(slot));
+        let bound = match path.file_name() {
+            Some(name) => match name.to_str() {
+                Some(slot) => slots.bindings.contains(slot),
+                None => false,
+            },
+            None => false,
+        };
         if !bound {
             slots.notes.push(format!(
                 "clone records: unknown: {path:?} is mounted without a proven binding"
@@ -178,12 +190,14 @@ pub(super) fn the_worktrees_read(
     let checkout = mounts.checkout_path.as_path();
     let rows = mounts.rows.as_slice();
     // A second row can cover the expected dataset even if the dataset itself is present.
+    let mut rows_on_checkout: usize = 0;
+    for row in rows.iter() {
+        if row.mount_point == checkout {
+            rows_on_checkout += 1;
+        }
+    }
     if !matches!(check_checkout_mount(mounts), CheckOutcome::Pass { .. })
-        || rows
-            .iter()
-            .filter(|row| return row.mount_point == checkout)
-            .count()
-            != 1
+        || rows_on_checkout != 1
     {
         return WorktreesRead {
             clones: Vec::new(),

@@ -53,6 +53,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     AddNames,
     Stops,
 };
+use super::add_route_run_chosen_route::{
+    RunTheChosenRoute,
+    require_the_managed_lock,
+};
 use super::add_route_run_end::finish_the_add;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_run_record::{
     fresh_the_record,
@@ -162,31 +166,19 @@ pub fn run_a_zfs_add(
         common_dir: Some(common_dir.clone()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return report_zfs_attempt(common_dir, facts.quiet, || {
-        return run_the_route(&route, plan, &context, real_git, arguments, overlay);
-    });
-}
-
-/// What:
-///  Keep the managed registration's lock exclusive to the clone route.
-/// Why:
-///  Only an add that will create or resume a clone needs this lock.
-///  Checking before a decline prevented ordinary Git from taking the user's own lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (personLockWord(args)) throw new Error("the clone needs its own lock");
-/// ```
-fn require_the_managed_lock(arguments: &[OsString]) -> Result<(), StepRefusal> {
-    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::person_lock_word;
-
-    if let Some(word) = person_lock_word(arguments) {
-        return Err(StepRefusal::refused(format!(
-            "the add names `{}`, and the ZFS clone route takes the managed lock itself. Ways forward: run the add again without `--lock`, `--reason` or `--checkout`",
-            word.to_string_lossy()
-        )));
-    }
-    return Ok(());
+    return report_zfs_attempt(
+        common_dir,
+        facts.quiet,
+        RunTheChosenRoute {
+            route: &route,
+            plan,
+            context: &context,
+            real_git,
+            arguments,
+            overlay,
+            run: run_the_route,
+        },
+    );
 }
 
 /// What:
@@ -236,12 +228,15 @@ fn run_the_route(
             Some(line) => vec![line],
             None => Vec::new(),
         };
-    let home: std::fs::File = open_or_create_home(route.common_dir.as_path()).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the wrapper's record folder under {} cannot be opened ({error})",
-            route.common_dir.display()
-        ));
-    })?;
+    let home: std::fs::File = match open_or_create_home(route.common_dir.as_path()) {
+        Ok(home) => home,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the wrapper's record folder under {} cannot be opened ({error})",
+                route.common_dir.display()
+            )));
+        }
+    };
     let home_path: PathBuf = home_folder(route.common_dir.as_path());
     let mut claim = take_the_claim(home_path.as_path(), route.slot.as_str())?;
     let existing = match read_binding(home_path.as_path(), route.slot.as_str()) {
@@ -261,9 +256,11 @@ fn run_the_route(
         existing.is_some(),
     )? {
         // Return to Git only after the claim is released.
-        claim.release().map_err(|error| return StepRefusal::refused(format!(
-            "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
-        )))?;
+        if let Err(error) = claim.release() {
+            return Err(StepRefusal::refused(format!(
+                "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
+            )));
+        }
         return Ok(Answered::Declined(decline));
     }
 
@@ -402,7 +399,9 @@ fn run_the_route(
     if fresh && let Err(reason) = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_clone(&route.common_dir, &route.destination, &record) {
         steps.out.borrow_mut().push(format!("monochromatic-git-policy-cli: this clone will need manual removal because its creation record could not be saved ({reason})\n"));
     }
-    claim.release().map_err(|error| return StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)))?;
+    if let Err(error) = claim.release() {
+        return Err(StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)));
+    }
     let mut lines: Vec<String> = steps.out.borrow().clone();
     // What: the line about a handed-on removal of this slot,
     // read while the slot still holds no clone of this add's.

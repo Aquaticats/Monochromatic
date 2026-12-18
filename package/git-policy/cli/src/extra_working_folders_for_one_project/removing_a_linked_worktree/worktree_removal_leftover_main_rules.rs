@@ -44,6 +44,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 /// Import the byte predicates for NUL-separated records.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
     is_nul_byte,
+    is_slash,
 };
 /// Import a hash set for the ignored path answer.
 use std::collections::HashSet;
@@ -232,10 +233,10 @@ pub(crate) fn main_commit(
     // const bytes = output.stdout.trimEnd();
     // ```
     let mut bytes: &[u8] = output.stdout.as_slice();
-    while bytes
-        .last()
-        .is_some_and(|byte| return *byte == b'\n' || *byte == b'\r')
-    {
+    while let Some(byte) = bytes.last() {
+        if *byte != b'\n' && *byte != b'\r' {
+            break;
+        }
         bytes = &bytes[..bytes.len() - 1];
     }
     return match parse_object_id(bytes) {
@@ -318,8 +319,10 @@ pub(crate) fn read_main_rules_for(
             .to_owned();
         return Err(format!("the files of main could not be listed ({said})"));
     }
-    let records: Vec<TreeRecord> =
-        parse_tree_records(output.stdout.as_slice()).map_err(|error| return error.message)?;
+    let records: Vec<TreeRecord> = match parse_tree_records(output.stdout.as_slice()) {
+        Ok(records) => records,
+        Err(error) => return Err(error.message),
+    };
     // What: the file map and ignore file list built from the listing.
     // Why: the scan asks by path and the temporary work tree asks for the ignore bytes.
     // In TS you'd write (pseudocode):
@@ -336,7 +339,7 @@ pub(crate) fn read_main_rules_for(
         // ```ts
         // const base = record.path.split('/').pop(); const regular = record.mode === Regular || record.mode === Executable;
         // ```
-        let base: &[u8] = match record.path.rsplit(|byte: &u8| return *byte == b'/').next() {
+        let base: &[u8] = match record.path.rsplit(is_slash).next() {
             Some(found) => found,
             None => record.path.as_slice(),
         };
@@ -382,7 +385,7 @@ fn path_components(path: &[u8]) -> Result<Vec<&[u8]>, String> {
     // ```ts
     // const parts = path.split(Buffer.from('/'));
     // ```
-    let parts: Vec<&[u8]> = path.split(|byte: &u8| return *byte == b'/').collect();
+    let parts: Vec<&[u8]> = path.split(is_slash).collect();
     for part in &parts {
         if part.is_empty() || *part == b"." || *part == b".." || part.contains(&0_u8) {
             return Err(format!(
@@ -414,10 +417,14 @@ pub(crate) fn materialize_ignore_rules(
     // ```ts
     // const scratch = prepareRepositoryScratch(commonDir, SCRATCH_PLACES);
     // ```
-    let scratch: PathBuf =
-        prepare_repository_scratch(common_dir, SCRATCH_PLACES).map_err(|error| {
-            return format!("the repository scratch directory cannot be prepared ({error})");
-        })?;
+    let scratch: PathBuf = match prepare_repository_scratch(common_dir, SCRATCH_PLACES) {
+        Ok(scratch) => scratch,
+        Err(error) => {
+            return Err(format!(
+                "the repository scratch directory cannot be prepared ({error})"
+            ));
+        }
+    };
     // What: the owned temporary directory under that scratch.
     // Why: its drop removes it after the Git query, and a killed process leaves it for the scratch sweep.
     // In TS you'd write (pseudocode):
@@ -551,11 +558,10 @@ pub(crate) fn ignored_paths(
         // ```ts
         // for (const found of output.stdout.split(NUL)) { if (found.length) ignored.add(found.endsWith('/') ? found.slice(0,-1) : found); }
         // ```
-        for found in output
-            .stdout
-            .split(is_nul_byte)
-            .filter(|path: &&[u8]| return !path.is_empty())
-        {
+        for found in output.stdout.split(is_nul_byte) {
+            if found.is_empty() {
+                continue;
+            }
             let key: &[u8] = found.strip_suffix(b"/").unwrap_or(found);
             ignored.insert(key.to_vec());
         }

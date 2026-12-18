@@ -26,6 +26,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// Import the byte a line of Git output ends with.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// What:
 ///  Whether the repository leaves `checkout`'s guess of a remote branch on.
@@ -116,7 +118,7 @@ pub(super) fn remote_branch_a_checkout_would_create_from(
     }
     // Keep each candidate as its remote's name beside its full ref.
     let mut candidates: Vec<(Vec<u8>, Vec<u8>)> = Vec::<(Vec<u8>, Vec<u8>)>::new();
-    for line in output.stdout.split(|byte| return *byte == b'\n') {
+    for line in output.stdout.split(is_line_feed_byte) {
         let Some(short) = line.strip_prefix(b"refs/remotes/") else {
             continue;
         };
@@ -133,18 +135,28 @@ pub(super) fn remote_branch_a_checkout_would_create_from(
         return Ok(None);
     }
     if candidates.len() == 1 {
-        return Ok(candidates
-            .first()
-            .map(|(_, full)| return argument_from(full.as_slice())));
+        let mut argument: Option<OsString> = None;
+        if let Some((_remote, full)) = candidates.first() {
+            argument = Some(argument_from(full.as_slice()));
+        }
+        return Ok(argument);
     }
     // More than one remote holds the name: only checkout.defaultRemote picks one.
     let Some(default_remote) = configured_remote_to_guess_from(facts)? else {
         return Ok(None);
     };
-    return Ok(candidates
-        .iter()
-        .find(|(remote, _)| return remote.as_slice() == default_remote.as_encoded_bytes())
-        .map(|(_, full)| return argument_from(full.as_slice())));
+    let mut found: Option<&(Vec<u8>, Vec<u8>)> = None;
+    for candidate in candidates.iter() {
+        if candidate.0.as_slice() == default_remote.as_encoded_bytes() {
+            found = Some(candidate);
+            break;
+        }
+    }
+    let mut argument: Option<OsString> = None;
+    if let Some((_remote, full)) = found {
+        argument = Some(argument_from(full.as_slice()));
+    }
+    return Ok(argument);
 }
 
 /// What:
@@ -178,7 +190,7 @@ fn remote_names(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
     }
     // Collect every non-empty line as that remote's exact bytes.
     let mut names: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for line in output.stdout.split(|byte| return *byte == b'\n') {
+    for line in output.stdout.split(is_line_feed_byte) {
         if !line.is_empty() {
             names.push(line.to_vec());
         }

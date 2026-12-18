@@ -195,12 +195,12 @@ pub(crate) fn write_settle_marker(
     if let Some(digest) = tree {
         text.push_str(format!("tree={digest}\n").as_str());
     }
-    replace_private_file(path.as_path(), text.as_bytes()).map_err(|error| {
-        return format!(
+    if let Err(error) = replace_private_file(path.as_path(), text.as_bytes()) {
+        return Err(format!(
             "the settle marker {} cannot be written ({error}), so the add changed nothing",
             path.display()
-        );
-    })?;
+        ));
+    }
     return Ok(path);
 }
 
@@ -234,8 +234,10 @@ pub(crate) fn read_settle_marker(
             ));
         }
     };
-    let text: String = String::from_utf8(bytes)
-        .map_err(|_not_text| return format!("the settle marker {} is not text", path.display()))?;
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_not_text) => return Err(format!("the settle marker {} is not text", path.display())),
+    };
     let mut marker_nonce: Option<String> = None;
     let mut next: Option<SettleNext> = None;
     let mut attempt: Option<u32> = None;
@@ -251,20 +253,25 @@ pub(crate) fn read_settle_marker(
         match key {
             "nonce" => marker_nonce = Some(String::from(value)),
             "next" => {
-                next = Some(SettleNext::parse(value).ok_or_else(|| {
-                    return format!(
+                let Some(parsed) = SettleNext::parse(value) else {
+                    return Err(format!(
                         "the settle marker {} names next `{value}`, which is neither retry nor fallback",
                         path.display()
-                    );
-                })?);
+                    ));
+                };
+                next = Some(parsed);
             }
             "attempt" => {
-                attempt = Some(value.parse::<u32>().map_err(|_not_number| {
-                    return format!(
-                        "the settle marker {} names attempt `{value}`, which is not a number",
-                        path.display()
-                    );
-                })?);
+                let parsed = match value.parse::<u32>() {
+                    Ok(number) => number,
+                    Err(_not_number) => {
+                        return Err(format!(
+                            "the settle marker {} names attempt `{value}`, which is not a number",
+                            path.display()
+                        ));
+                    }
+                };
+                attempt = Some(parsed);
             }
             "reason" => reason = String::from(value),
             "tree" => tree = Some(String::from(value)),
@@ -274,13 +281,15 @@ pub(crate) fn read_settle_marker(
     if marker_nonce.as_deref() != Some(nonce.as_str()) {
         return Ok(None);
     }
+    let Some(settle_next) = next else {
+        return Err(format!("the settle marker {} names no next settle", path.display()));
+    };
+    let Some(attempt_number) = attempt else {
+        return Err(format!("the settle marker {} names no attempt", path.display()));
+    };
     return Ok(Some(SettleMarker {
-        next: next.ok_or_else(|| {
-            return format!("the settle marker {} names no next settle", path.display());
-        })?,
-        attempt: attempt.ok_or_else(|| {
-            return format!("the settle marker {} names no attempt", path.display());
-        })?,
+        next: settle_next,
+        attempt: attempt_number,
         reason,
         tree,
     }));

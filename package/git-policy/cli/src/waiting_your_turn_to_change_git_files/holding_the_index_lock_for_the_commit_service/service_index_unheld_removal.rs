@@ -69,6 +69,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::{
+    HoldersWalk,
     LockMetadata,
     PidFile,
     host_pid_process,
@@ -213,7 +214,12 @@ pub fn remove_if_the_owner_is_gone(
     index: &Path,
     scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
 ) -> Unheld {
-    return remove_when(platform, index, scan, Disuse::PidFileOfAGoneProcess);
+    return remove_when(
+        platform,
+        index,
+        Walk::Given(scan),
+        Disuse::PidFileOfAGoneProcess,
+    );
 }
 
 /// What:
@@ -244,7 +250,49 @@ pub fn remove_if_unheld(
     index: &Path,
     scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
 ) -> Unheld {
-    return remove_when(platform, index, scan, Disuse::NoPidFile);
+    return remove_when(platform, index, Walk::Given(scan), Disuse::NoPidFile);
+}
+
+/// What:
+///  Removes the empty `index.lock` of `index` when nothing proves a program uses it,
+///  recording the holder walk in `holders_walked` for the caller's later look.
+/// Why:
+///  The waiter's look reads the same walk the removal made rather than walking again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeIfUnheldRecordingTheWalk(platform, index, holdersWalked): Unheld;
+/// ```
+pub(crate) fn remove_if_unheld_recording_the_walk(
+    platform: &Platform,
+    index: &Path,
+    holders_walked: &std::cell::RefCell<Option<HoldersWalk>>,
+) -> Unheld {
+    return remove_when(
+        platform,
+        index,
+        Walk::Recording(holders_walked),
+        Disuse::NoPidFile,
+    );
+}
+
+/// What:
+///  Where the holder scan of a removal comes from.
+/// Why:
+///  Tests hand a scan of their own,
+///  and the waiter records the scan it makes for its later look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Walk = { kind: 'given'; scan: (path, device, inode) => HolderEvidence }
+///   | { kind: 'recording'; holders: { current: HoldersWalk | undefined } };
+/// ```
+enum Walk<'a> {
+    /// A scan the caller states.
+    Given(&'a dyn Fn(&Path, u64, u64) -> HolderEvidence),
+    /// The platform's own scan,
+    /// recorded in the waiter's slot.
+    Recording(&'a std::cell::RefCell<Option<HoldersWalk>>),
 }
 
 /// What:
@@ -261,7 +309,7 @@ pub fn remove_if_unheld(
 fn remove_when(
     platform: &Platform,
     index: &Path,
-    scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
+    walk: Walk<'_>,
     disuse: Disuse,
 ) -> Unheld {
     if !cfg!(target_os = "linux") {
@@ -301,7 +349,19 @@ fn remove_when(
     if !disuse_proved {
         return Unheld::Kept;
     }
-    let scanned: HolderEvidence = scan(lock.as_path(), identity.device, identity.inode);
+    let scanned: HolderEvidence = match walk {
+        Walk::Given(scan) => scan(lock.as_path(), identity.device, identity.inode),
+        Walk::Recording(holders_walked) => {
+            let evidence: HolderEvidence =
+                (platform.scan)(lock.as_path(), identity.device, identity.inode);
+            *holders_walked.borrow_mut() = Some(HoldersWalk {
+                device: identity.device,
+                inode: identity.inode,
+                evidence: evidence.clone(),
+            });
+            evidence
+        }
+    };
     if !scanned.holders.is_empty() {
         return Unheld::Kept;
     }

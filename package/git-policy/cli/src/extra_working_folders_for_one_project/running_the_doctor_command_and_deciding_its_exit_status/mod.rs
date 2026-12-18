@@ -15,6 +15,11 @@
 //!   the worktree's own Git directory,
 //!   and the directory a configured `core.hooksPath` names.
 //!
+//! - `doctor_explained_report.rs`:
+//!   the four parts of the doctor's standard-error explanation,
+//!   and the one byte stream they are assembled into.
+//! - `doctor_failure.rs`:
+//!   the action for a doctor run that could not examine the repository.
 //! - `doctor.rs`:
 //!   the report itself:
 //!   the traditional hooks a repository holds,
@@ -27,6 +32,13 @@
 /// Where a repository keeps its hooks,
 /// and the Git questions whose answers say it.
 pub mod doctor_locating_the_hooks;
+
+/// The four parts of the doctor's standard-error explanation,
+/// and the one byte stream they are assembled into.
+pub mod doctor_explained_report;
+
+/// The action for a doctor run that could not examine the repository.
+pub mod doctor_failure;
 
 /// `git monochromatic-git-policy-cli doctor`:
 /// the traditional hooks a repository holds,

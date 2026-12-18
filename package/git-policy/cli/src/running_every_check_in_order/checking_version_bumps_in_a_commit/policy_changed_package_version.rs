@@ -218,14 +218,18 @@ pub(crate) fn check_changed_package_version<F: RepositoryFacts>(
         Ok(None) => return clean(),
         Err(outcome) => return outcome,
     };
-    let changed_paths: Vec<Vec<u8>> = version
-        .candidates()
-        .iter()
-        .map(|candidate| return candidate.path.clone())
-        .collect();
-    if !changed_paths.iter().any(|path: &Vec<u8>| {
-        return touches_package_directory(path);
-    }) {
+    let mut changed_paths: Vec<Vec<u8>> = Vec::new();
+    for candidate in version.candidates().iter() {
+        changed_paths.push(candidate.path.clone());
+    }
+    let mut touches_a_package: bool = false;
+    for path in &changed_paths {
+        if touches_package_directory(path.as_slice()) {
+            touches_a_package = true;
+            break;
+        }
+    }
+    if !touches_a_package {
         return clean();
     }
     let location: Option<RepositoryLocation> = match facts.location() {
@@ -238,15 +242,14 @@ pub(crate) fn check_changed_package_version<F: RepositoryFacts>(
     {
         root = Some(top.to_path_buf());
     }
-    let listed: Vec<Vec<u8>> = version
-        .candidates()
-        .iter()
-        .filter(|candidate| {
-            return candidate.change
-                != crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange::Deleted;
-        })
-        .map(|candidate| return candidate.path.clone())
-        .collect();
+    let mut listed: Vec<Vec<u8>> = Vec::new();
+    for candidate in version.candidates().iter() {
+        if candidate.change
+            != crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange::Deleted
+        {
+            listed.push(candidate.path.clone());
+        }
+    }
     let Some((store, corrected)) = content.store_with_corrections() else {
         return failed(
             EngineFailureCode::ContentUnavailable,

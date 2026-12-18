@@ -73,8 +73,10 @@ impl StartDirectory {
     /// StartDirectory.readFromTheProcess() // { path: process.cwd() }
     /// ```
     pub fn read_from_the_process() -> StartDirectory {
-        let outcome: Result<PathBuf, String> =
-            std::env::current_dir().map_err(|error| return error.to_string());
+        let outcome: Result<PathBuf, String> = match std::env::current_dir() {
+            Ok(path) => Ok(path),
+            Err(error) => Err(error.to_string()),
+        };
         return StartDirectory {
             outcome,
         };

@@ -23,6 +23,7 @@
 //! await wakeTheService(context, gitDir); // the service that reads that queue
 //! ```
 
+use super::worktree_remove_hand_over_queue_and_wake_warning::not_woken_warning;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
@@ -60,6 +61,30 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     waiting_notice_after,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+
+/// What:
+///  How a handed-over removal tells the service that a record waits.
+/// Why:
+///   A teller with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheServiceTold { tell(context: GitContext, gitDir: string): string | undefined }
+/// ```
+pub(crate) trait TheServiceTold {
+    /// Tell the service of `context` about the record of `git_dir`.
+    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String>;
+}
+
+impl<Tell> TheServiceTold for Tell
+where
+    Tell: Fn(&GitContext, &Path) -> Result<(), String>,
+{
+    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
+        return self(context, git_dir);
+    }
+}
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,
@@ -331,34 +356,6 @@ pub(crate) fn a_record_is_queued(
 }
 
 /// What:
-///  The warning a removal prints when the service that reads its record was not told,
-/// naming the two commands that finish the removal and the path the record names.
-/// Why:
-///   A record whose wake failed waits in the queue,
-/// and making the removal happen is a command the person chooses:
-/// the next `git commit` here wakes the service that runs the record,
-/// and `git worktree remove` of the same path removes the worktree now.
-///  The path is printed twice because the two commands name the same directory:
-/// an abbreviation or the wrong one of the removal's paths would leave a person running a command over another worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `the removal of ${target} is recorded and not woken (${why}). Your next \`git commit\` here finishes it; \`git worktree remove ${target}\` removes it now.`
-/// ```
-pub(crate) fn not_woken_warning(
-    target: &Path,
-    why: &str,
-) -> String {
-    let path: String = target.display().to_string();
-    let operand_path: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
-        target.as_os_str().as_encoded_bytes(),
-    );
-    return format!(
-        "the removal of {path} is recorded and not woken ({why}). Your next `git commit` here finishes it; `git worktree remove {operand_path}` removes it now."
-    );
-}
-
-/// What:
 ///  Hand one landed worktree whose removal the fast path could not take to the commit service:
 ///  record it,
 ///  and wake the service of the worktree whose command found it landed.
@@ -389,13 +386,13 @@ pub(crate) fn not_woken_warning(
 ///
 /// The words for a record that cannot be written,
 /// and for a worktree whose path is not absolute or not nameable in text.
-pub fn hand_over_worktree_removal(
+pub(crate) fn hand_over_worktree_removal(
     context: &GitContext,
     git_dir: &Path,
     target: &Path,
     registration: &Path,
     compared_with: Option<&Path>,
-    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    told: &dyn TheServiceTold,
 ) -> Result<WorkItem, String> {
     return hand_over_created_worktree(
         context,
@@ -424,7 +421,7 @@ pub(crate) fn hand_over_created_worktree(
     target: &Path,
     registration: &Path,
     compared_with: Option<&Path>,
-    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    told: &dyn TheServiceTold,
     creation: &Creation,
 ) -> Result<WorkItem, String> {
     if !target.is_absolute() {
@@ -459,7 +456,7 @@ pub(crate) fn hand_over_created_worktree(
         )
         .as_str(),
     );
-    if let Err(why) = told(context, git_dir) {
+    if let Err(why) = told.tell(context, git_dir) {
         warn(TAG, not_woken_warning(target, why.as_str()).as_str());
     }
     return Ok(item);

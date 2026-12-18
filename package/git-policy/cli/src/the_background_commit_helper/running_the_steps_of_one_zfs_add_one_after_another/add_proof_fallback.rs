@@ -114,26 +114,29 @@ fn release_and_checkout_with_git(
 ) -> Result<Vec<String>, StepRefusal> {
     let mut lines: Vec<String> = Vec::new();
     let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
-    let facts =
-        read_the_recorded_facts(steps.route.common_dir.as_path(), steps.route.slot.as_str())
-            .map_err(|refusal| {
-                return StepRefusal::refused(format!(
-                    "the lock's facts cannot be read ({})",
-                    refusal.words(steps.route.slot.as_str(), home_path.as_path())
-                ));
-            })?;
-    let registration_path: PathBuf = record.registration_path().ok_or_else(|| {
-        return StepRefusal::refused(String::from(
+    let facts = match read_the_recorded_facts(steps.route.common_dir.as_path(), steps.route.slot.as_str()) {
+        Ok(facts) => facts,
+        Err(refusal) => {
+            return Err(StepRefusal::refused(format!(
+                "the lock's facts cannot be read ({})",
+                refusal.words(steps.route.slot.as_str(), home_path.as_path())
+            )));
+        }
+    };
+    let Some(registration_path) = record.registration_path() else {
+        return Err(StepRefusal::refused(String::from(
             "the record names no registration, so the managed lock cannot be released",
-        ));
-    })?;
-    let registration: std::fs::File =
-        std::fs::File::open(registration_path.as_path()).map_err(|error| {
-            return StepRefusal::refused(format!(
+        )));
+    };
+    let registration: std::fs::File = match std::fs::File::open(registration_path.as_path()) {
+        Ok(registration) => registration,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
                 "the registration {} cannot be opened ({error})",
                 registration_path.display()
-            ));
-        })?;
+            )));
+        }
+    };
     match write_the_lost_lock(
         registration_path.as_path(),
         steps.route.slot.as_str(),
@@ -151,29 +154,35 @@ fn release_and_checkout_with_git(
             )));
         }
     }
-    let proof = prove_the_recorded_clone_is_gone(
+    let proof = match prove_the_recorded_clone_is_gone(
         steps.route.slot.as_str(),
         &facts.clone,
         &TheLiveCloneAnswer::Absent,
-    )
-    .map_err(|refusal| return StepRefusal::refused(refusal.words()))?;
-    let released = release_the_managed_lock(
+    ) {
+        Ok(proof) => proof,
+        Err(refusal) => return Err(StepRefusal::refused(refusal.words())),
+    };
+    let released = match release_the_managed_lock(
         &registration,
         registration_path.as_path(),
         steps.route.slot.as_str(),
         &facts,
         &proof,
-    )
-    .map_err(|refusal| return StepRefusal::refused(refusal.words()))?;
+    ) {
+        Ok(released) => released,
+        Err(refusal) => return Err(StepRefusal::refused(refusal.words())),
+    };
     let _registration: &Path = released.registration.as_path();
     if let Some(recorded) = record.slot_identity {
-        let live: FolderIdentity = FolderIdentity::of_folder(steps.route.destination.as_path())
-            .map_err(|error| {
-                return StepRefusal::refused(format!(
+        let live: FolderIdentity = match FolderIdentity::of_folder(steps.route.destination.as_path()) {
+            Ok(live) => live,
+            Err(error) => {
+                return Err(StepRefusal::refused(format!(
                     "the slot {} cannot be identified ({error})",
                     steps.route.destination.display()
-                ));
-            })?;
+                )));
+            }
+        };
         if live != recorded {
             return Err(StepRefusal::refused(format!(
                 "the slot {} is another folder than the one the registration was made in, so Git's own checkout did not run",
@@ -275,52 +284,58 @@ pub(crate) fn finish_with_gits_own_checkout(
         record.settle_reason = Some(SettleReason::Proof);
         write_the_record(steps, record)?;
     }
-    let result: Result<FallbackEnd, StepRefusal> = end_step_with(
-        begin_step("zfsProofFallback"),
-        (|| -> Result<FallbackEnd, StepRefusal> {
-            let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
-            let fresh_marker: bool =
-                read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
-                    .map_err(StepRefusal::refused)?
-                    .is_none();
-            let tree: Option<String> = settle_marker_tree(
+    let started = begin_step("zfsProofFallback");
+    fn run_the_fallback(
+        steps: &Steps<'_>,
+        record: &mut BindingRecord,
+        reason: &str,
+    ) -> Result<FallbackEnd, StepRefusal> {
+        let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+        let fresh_marker: bool =
+            read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+                .map_err(StepRefusal::refused)?
+                .is_none();
+        let tree: Option<String> = settle_marker_tree(
+            steps,
+            record,
+            SettleNext::Fallback,
+            PROOF_ATTEMPT_BOUND,
+            reason,
+        )?;
+        if held_clone {
+            if !fresh_marker {
+                keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+            }
+            let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
                 steps,
                 record,
-                SettleNext::Fallback,
-                PROOF_ATTEMPT_BOUND,
                 reason,
+                PROOF_ATTEMPT_BOUND,
+                tree.as_deref(),
             )?;
-            if held_clone {
-                if !fresh_marker {
-                    keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-                }
-                let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
-                    steps,
-                    record,
-                    reason,
-                    PROOF_ATTEMPT_BOUND,
-                    tree.as_deref(),
-                )?;
-                return Ok(FallbackEnd::Filled(trash));
-            }
-            keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            if let AddedCloneUnmount::HeldByAnotherNamespace =
-                unmount_the_added_clone(steps, record)?
-            {
-                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
-                    steps,
-                    record,
-                    reason,
-                    PROOF_ATTEMPT_BOUND,
-                    tree.as_deref(),
-                )?;
-                return Ok(FallbackEnd::Filled(trash));
-            }
-            destroy_the_added_objects(steps, record)?;
-            let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
-            remove_the_adds_records(steps)?;
-            return Ok(FallbackEnd::FellBack(lines));
-        })(),
+            return Ok(FallbackEnd::Filled(trash));
+        }
+        keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+        if let AddedCloneUnmount::HeldByAnotherNamespace =
+            unmount_the_added_clone(steps, record)?
+        {
+            let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+                steps,
+                record,
+                reason,
+                PROOF_ATTEMPT_BOUND,
+                tree.as_deref(),
+            )?;
+            return Ok(FallbackEnd::Filled(trash));
+        }
+        destroy_the_added_objects(steps, record)?;
+        let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
+        remove_the_adds_records(steps)?;
+        return Ok(FallbackEnd::FellBack(lines));
+    }
+    let result: Result<FallbackEnd, StepRefusal> = end_step_with(
+        started,
+        run_the_fallback(steps, record, reason),
     );
     return match result {
         Ok(FallbackEnd::FellBack(mut lines)) => {

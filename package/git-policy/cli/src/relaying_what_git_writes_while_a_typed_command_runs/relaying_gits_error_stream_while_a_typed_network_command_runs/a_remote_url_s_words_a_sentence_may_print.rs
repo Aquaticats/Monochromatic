@@ -55,7 +55,9 @@ pub(super) fn before_the_colon_that_begins_the_path(url: &str) -> &str {
         // ```ts
         // const close = open === -1 ? undefined : url.indexOf(']', open);
         // ```
-        if let Some(close) = url.get(open..).and_then(|rest| return rest.find(']')) {
+        if let Some(rest) = url.get(open..)
+            && let Some(close) = rest.find(']')
+        {
             after_the_address = open.saturating_add(close).saturating_add(1);
         }
     }
@@ -67,10 +69,10 @@ pub(super) fn before_the_colon_that_begins_the_path(url: &str) -> &str {
     // const offset = url.indexOf(':', afterTheAddress);
     // return offset === -1 ? url : url.slice(0, afterTheAddress + offset);
     // ```
-    match url
-        .get(after_the_address..)
-        .and_then(|tail| return tail.find(':'))
-    {
+    let Some(tail) = url.get(after_the_address..) else {
+        return url;
+    };
+    match tail.find(':') {
         Some(offset) => {
             return url
                 .get(..after_the_address.saturating_add(offset))
@@ -183,11 +185,12 @@ pub(super) fn printable_host(host: &str) -> Option<String> {
     if host.is_empty() {
         return None;
     }
-    if !host.chars().all(|character| {
-        return character.is_ascii_alphanumeric()
-            || matches!(character, '.' | '_' | ':' | '%' | '-');
-    }) {
-        return None;
+    for character in host.chars() {
+        if !(character.is_ascii_alphanumeric()
+            || matches!(character, '.' | '_' | ':' | '%' | '-'))
+        {
+            return None;
+        }
     }
     // What: `to_owned` copies the text into an owned `String`, which outlives the URL it was read from; the sibling `&str` would
     //       borrow it.
@@ -215,10 +218,10 @@ pub(super) fn printable_user(user: &str) -> Option<String> {
     if user.is_empty() {
         return None;
     }
-    if !user.chars().all(|character| {
-        return character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-');
-    }) {
-        return None;
+    for character in user.chars() {
+        if !(character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-')) {
+            return None;
+        }
     }
     return Some(user.to_owned());
 }

@@ -130,6 +130,10 @@ pub fn write_the_record(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<(), StepRefusal> {
-    write_binding(steps.home, &steps.route.slot, record).map_err(|error| return StepRefusal::refused(format!("the add's record cannot be written ({error}); the claim, the slot and the registration stand, and running the add again resumes them")))?;
+    if let Err(error) = write_binding(steps.home, &steps.route.slot, record) {
+        return Err(StepRefusal::refused(format!(
+            "the add's record cannot be written ({error}); the claim, the slot and the registration stand, and running the add again resumes them"
+        )));
+    }
     return Ok(());
 }

@@ -29,6 +29,7 @@
 //! writeAtomically(objects, `pack-${sum}.pack`, packOf(blobs)); writeAtomically(objects, `pack-${sum}.idx`, indexOf(blobs));
 //! ```
 
+use super::commit_objects_pack_workers::workers_for;
 /// The whole index file reader and writer this pack's entries are described by,
 /// and the checksum of its bytes.
 use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::checksum_of;
@@ -41,6 +42,12 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
     Started,
     start_or_run_with,
+};
+/// The one place a thread scope is made callable,
+/// and the body it carries.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::{
+    ScopeBody,
+    in_thread_scope,
 };
 /// `Vec<u8>` is the owned byte list every part of the pack is built from.
 use std::io::Write as _;
@@ -239,25 +246,6 @@ fn entry_header(
 }
 
 /// What:
-///  How many threads the deflates may use:
-///  what the machine reports it can run,
-///  and never more than there are blobs.
-/// Why:
-///  The number comes from the machine and not from a constant,
-///  so a commit on a two-core machine starts two threads and one on thirty-two starts thirty-two,
-///  and a commit of three blobs starts three.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const workers = Math.max(1, Math.min(availableParallelism(), blobs.length));
-/// ```
-fn workers_for(blobs: usize) -> usize {
-    let reported: usize =
-        std::thread::available_parallelism().map_or(1, |count| return count.get());
-    return reported.max(1).min(blobs.max(1));
-}
-
-/// What:
 ///  The blobs deflated,
 ///  one window at a time,
 ///  on `workers_for` threads,
@@ -368,7 +356,38 @@ fn deflate_a_window(
     let window_contents: &[Vec<u8>] = &contents[first..last];
     let window_names: &[Vec<u8>] = &names[first..last];
     let slots: &mut [Option<Entry>] = &mut entries[first..last];
-    std::thread::scope(|scope| {
+    in_thread_scope(DeflateWindow {
+        slots,
+        contents: window_contents,
+        names: window_names,
+        each,
+    });
+}
+
+/// What:
+///  One window of slots and the blob bytes its chunks deflate.
+/// Why:
+///  `std::thread::scope` accepts only a callable,
+///  so the scoped body carries its slices in a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface DeflateWindow { slots: Entry[]; contents: Vec<Vec<u8>>; names: Vec<Vec<u8>>; each: number }
+/// ```
+struct DeflateWindow<'env> {
+    slots: &'env mut [Option<Entry>],
+    contents: &'env [Vec<u8>],
+    names: &'env [Vec<u8>],
+    each: usize,
+}
+
+impl<'env> ScopeBody<'env> for DeflateWindow<'env> {
+    type Output = ();
+
+    fn run<'scope>(
+        self,
+        scope: &'scope std::thread::Scope<'scope, 'env>,
+    ) -> Self::Output {
         let mut offset: usize = 0;
         // What: one job for each run of slots, taken from the slice itself.
         // Why:  `chunks_mut` hands out disjoint mutable slices, so no two jobs can reach one slot.
@@ -377,11 +396,11 @@ fn deflate_a_window(
         // ```ts
         // let started = []; for (const chunk of chunks(slots, each)) started.push(startOrRunWith(scope, [contents.slice(offset), names.slice(offset), chunk], deflatePart));
         // ```
-        let mut started: Vec<Started<'_, ()>> = Vec::new();
-        for chunk in slots.chunks_mut(each) {
+        let mut started: Vec<Started<'scope, ()>> = Vec::new();
+        for chunk in self.slots.chunks_mut(self.each) {
             let taken: usize = chunk.len();
-            let part_contents: &[Vec<u8>] = &window_contents[offset..offset + taken];
-            let part_names: &[Vec<u8>] = &window_names[offset..offset + taken];
+            let part_contents: &[Vec<u8>] = &self.contents[offset..offset + taken];
+            let part_names: &[Vec<u8>] = &self.names[offset..offset + taken];
             offset += taken;
             // What: the start of one run of slots, on a thread or on this one when the system refuses the thread.
             // Why:  the part is deflated the same way either way, and a refused thread is no end to the commit.
@@ -408,7 +427,7 @@ fn deflate_a_window(
                 std::panic::resume_unwind(payload);
             }
         }
-    });
+    }
 }
 
 /// What:
@@ -474,7 +493,7 @@ fn index_of(
     pack_sum: &[u8],
     hash: fn(&[u8]) -> Vec<u8>,
 ) -> Vec<u8> {
-    packed.sort_by(|left, right| return left.name.cmp(&right.name));
+    packed.sort_by(by_name);
     let mut index: Vec<u8> = Vec::with_capacity(
         packed.len() * 28 + FANOUT_BUCKETS * 4 + name_length(ObjectFormat::Sha1) * 2,
     );
@@ -483,7 +502,10 @@ fn index_of(
     let mut counts: [u32; FANOUT_BUCKETS] = [0; FANOUT_BUCKETS];
     for one in &packed {
         // An object name is at least one byte long, so its first byte is always there.
-        let bucket: usize = one.name.first().map_or(0, |byte| return usize::from(*byte));
+        let bucket: usize = match one.name.first() {
+            Some(byte) => usize::from(*byte),
+            None => 0,
+        };
         counts[bucket] += 1;
     }
     let mut running: u32 = 0;
@@ -659,6 +681,22 @@ impl Pack {
         )
         .is_ok();
     }
+}
+
+/// What:
+///  The order two packed entries sort in,
+///  by object name.
+/// Why:
+///  `slice::sort_by` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byName(left: Packed, right: Packed): number {
+///   return compare(left.name, right.name);
+/// }
+/// ```
+fn by_name(left: &Packed, right: &Packed) -> std::cmp::Ordering {
+    return left.name.cmp(&right.name);
 }
 
 /// Controls for the pack writer's threads stay out of the release executable.

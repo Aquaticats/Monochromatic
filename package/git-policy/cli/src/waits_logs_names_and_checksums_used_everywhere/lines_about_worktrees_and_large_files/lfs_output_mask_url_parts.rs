@@ -29,9 +29,10 @@ fn mask_starts_at(
     text: &[u8],
     offset: usize,
 ) -> bool {
-    return text.get(offset..).is_some_and(|rest| {
-        return rest.starts_with(CREDENTIALS_MASK.as_bytes());
-    });
+    return match text.get(offset..) {
+        Some(rest) => rest.starts_with(CREDENTIALS_MASK.as_bytes()),
+        None => false,
+    };
 }
 
 /// What:

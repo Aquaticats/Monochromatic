@@ -90,12 +90,17 @@ pub(super) const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
 /// const disabled = values.length === 1 && canonicalBool(values[0]) === false;
 /// ```
 pub(super) fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) -> bool {
-    let mut settings = environment
-        .iter()
-        .filter(|(name, _)| return name == "GIT_OPTIONAL_LOCKS");
-    let Some((_, value)) = settings.next() else {
+    let mut value: Option<&OsString> = None;
+    for (name, setting) in environment {
+        if name == "GIT_OPTIONAL_LOCKS" {
+            if value.is_some() {
+                return false;
+            }
+            value = Some(setting);
+        }
+    }
+    let Some(setting) = value else {
         return false;
     };
-    return settings.next().is_none()
-        && canonical_bool(Some(value.as_encoded_bytes())) == Some(false);
+    return canonical_bool(Some(setting.as_encoded_bytes())) == Some(false);
 }

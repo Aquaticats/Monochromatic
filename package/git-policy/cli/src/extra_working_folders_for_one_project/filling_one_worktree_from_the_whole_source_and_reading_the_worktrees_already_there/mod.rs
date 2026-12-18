@@ -34,6 +34,8 @@
 //! - `worktree_process_inside_answers.rs`:
 //!   the answers one read of a process gives,
 //!   and the words a person reads about the process that keeps a worktree.
+//! - `worktree_process_inside_deleted_suffix.rs`:
+//!   the suffix the kernel appends to a descriptor's target after the file is unlinked.
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
@@ -172,5 +174,8 @@ pub mod worktree_landed_registrations;
 /// The answers one read of a process gives,
 /// and the words a person reads about the process that keeps a worktree.
 pub mod worktree_process_inside_answers;
+
+/// The suffix the kernel appends to a descriptor's target after the file is unlinked.
+pub mod worktree_process_inside_deleted_suffix;
 
 pub mod worktree_process_inside;

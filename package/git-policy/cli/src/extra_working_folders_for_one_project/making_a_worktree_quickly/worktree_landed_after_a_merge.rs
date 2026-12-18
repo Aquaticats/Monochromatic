@@ -318,15 +318,16 @@ pub(crate) fn after_a_merge_telling(
         now.as_str(),
         branch.as_str(),
     ) {
-        Ok(found) => found
-            .into_iter()
-            .map(|one| {
-                return LandedCandidate {
+        Ok(found) => {
+            let mut landed: Vec<LandedCandidate> = Vec::new();
+            for one in found.into_iter() {
+                landed.push(LandedCandidate {
                     reference: one.reference,
                     tip: one.tip,
-                };
-            })
-            .collect(),
+                });
+            }
+            landed
+        }
         Err(reason) => {
             let sweep: LandedSweep = LandedSweep {
                 landed_branch: branch.clone(),

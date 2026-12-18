@@ -150,11 +150,13 @@ pub(crate) fn sizes_of_the_commit_where_nothing_is_fetched(
     hold_the_read_where_a_control_asked();
     #[cfg(test)]
     die_where_a_control_asked();
-    let output: GitOutput = run_git(
+    let output: GitOutput = match run_git(
         context,
         &the_early_read_request(root, commit).publishing_its_child(child.clone()),
-    )
-    .map_err(|error| return a_git_run_that_did_not_answer(&error))?;
+    ) {
+        Ok(output) => output,
+        Err(error) => return Err(a_git_run_that_did_not_answer(&error)),
+    };
     if output.code != Some(0) {
         return Err(unreadable_sizes(&output));
     }

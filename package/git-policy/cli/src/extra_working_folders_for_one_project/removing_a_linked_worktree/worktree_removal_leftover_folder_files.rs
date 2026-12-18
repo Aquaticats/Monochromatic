@@ -286,11 +286,12 @@ pub(crate) fn compare_chunk(
     // ```ts
     // const paths = chunk.map((one) => one.relative);
     // ```
-    let paths: Vec<Vec<u8>> = chunk
-        .iter()
-        .filter(|one| return !rules.files.contains_key(&one.relative))
-        .map(|one| return one.relative.clone())
-        .collect();
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for one in chunk.iter() {
+        if !rules.files.contains_key(&one.relative) {
+            paths.push(one.relative.clone());
+        }
+    }
     // What: the ignored subset of this chunk.
     // Why: an ignored entry may be any kind and needs no comparison with main.
     // In TS you'd write (pseudocode):

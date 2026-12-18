@@ -320,10 +320,10 @@ pub(super) fn retries_pending_origins(command: &ResolvedCommand) -> bool {
 /// ```
 pub(super) fn is_unforced_removal(read: &ResolvedCommand) -> bool {
     let names_a_removal: bool = read.word() == b"worktree"
-        && read
-            .arguments
-            .get(read.subcommand_index + 1)
-            .is_some_and(|word: &OsString| return word.as_encoded_bytes() == b"remove");
+        && match read.arguments.get(read.subcommand_index + 1) {
+            Some(word) => word.as_encoded_bytes() == b"remove",
+            None => false,
+        };
     return names_a_removal
         && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
 }

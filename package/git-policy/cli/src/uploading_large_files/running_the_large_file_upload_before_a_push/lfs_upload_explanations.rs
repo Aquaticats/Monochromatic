@@ -194,9 +194,10 @@ fn ssh_host(
     let from_program: Option<String> = hosts_in(output).into_iter().next();
     // `to_string_lossy` reads a destination that is not UTF-8 without failing; a remote name or URL is text in practice.
     let text: String = destination.to_string_lossy().into_owned();
-    return from_program.or_else(|| {
-        return host_of(text.as_str());
-    });
+    return match from_program {
+        Some(host) => Some(host),
+        None => host_of(text.as_str()),
+    };
 }
 
 /// What:

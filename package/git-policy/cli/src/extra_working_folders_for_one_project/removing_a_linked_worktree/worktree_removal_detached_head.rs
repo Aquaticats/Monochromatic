@@ -126,17 +126,19 @@ pub(super) fn a_linked_worktree_of_a_reftable_repository(admin: &Path) -> Result
     // ```ts
     // const bytes: Uint8Array = readRegularFile(join(admin, 'HEAD'), NAME_RECORD_LIMIT);
     // ```
-    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+    let bytes: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         admin.join("HEAD").as_path(),
         NAME_RECORD_LIMIT,
-    )
-    .map_err(|refusal| {
-        return format!(
-            "the record HEAD at {} cannot be read ({}), so nothing proves where this worktree keeps the records of an operation",
-            admin.display(),
-            refusal_words(&refusal)
-        );
-    })?;
+    ) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(format!(
+                "the record HEAD at {} cannot be read ({}), so nothing proves where this worktree keeps the records of an operation",
+                admin.display(),
+                refusal_words(&refusal)
+            ));
+        }
+    };
     // What:     the record's bytes as text, with `?` turning a byte that is no UTF-8 into this reading's refusal.
     // Why:      the line is compared with the one a reftable repository writes, and a record this cannot read may belong to
     //           such a repository.
@@ -145,11 +147,14 @@ pub(super) fn a_linked_worktree_of_a_reftable_repository(admin: &Path) -> Result
     // ```ts
     // const text: string = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     // ```
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return String::from(
-            "a HEAD this program cannot read may belong to a repository that keeps its state in reftable tables",
-        );
-    })?;
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_) => {
+            return Err(String::from(
+                "a HEAD this program cannot read may belong to a repository that keeps its state in reftable tables",
+            ));
+        }
+    };
     // What:     whether the record's one line is the line a reftable repository writes in a linked worktree.
     // Why:      that is the sign, and the line's own end is not part of it.
     //
@@ -185,19 +190,22 @@ pub(crate) fn detached_head(
     root: &Path,
     admin: &Path,
 ) -> Result<Option<String>, String> {
-    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+    let bytes: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         admin.join("HEAD").as_path(),
         NAME_RECORD_LIMIT,
-    )
-    .map_err(|refusal| {
-        return format!(
-            "the record that names the worktree's branch cannot be read ({}), so nothing proves which commit it holds",
-            refusal_words(&refusal)
-        );
-    })?;
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return String::from("a HEAD this program cannot read may name a commit of its own");
-    })?;
+    ) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(format!(
+                "the record that names the worktree's branch cannot be read ({}), so nothing proves which commit it holds",
+                refusal_words(&refusal)
+            ));
+        }
+    };
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_) => return Err(String::from("a HEAD this program cannot read may name a commit of its own")),
+    };
     let line: &str = text.trim_end();
     if line == A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY {
         // What:     the line a reftable repository writes in a linked worktree's record, in either state of that worktree.
@@ -294,9 +302,12 @@ fn the_commit_git_says_the_worktree_is_on(
     // let output: { code: number | undefined; stdout: Uint8Array; stderr: Uint8Array };
     // try { output = await runGit(context, request); } catch (error) { throw new Error(`... (${error})`); }
     // ```
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("the commit the worktree's HEAD names cannot be asked of Git ({error})");
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!("the commit the worktree's HEAD names cannot be asked of Git ({error})"));
+        }
+    };
     // What:     the object name Git printed, read as text even where a byte is no UTF-8, with the line's end trimmed and
     //           the result copied into an owned `String` (its sibling `&str` would borrow these bytes).
     // Why:      the answer is compared by shape, and a trimmed object name is what `is_an_object_name` reads.

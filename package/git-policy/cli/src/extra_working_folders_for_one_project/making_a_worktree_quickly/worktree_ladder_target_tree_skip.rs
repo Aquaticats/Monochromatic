@@ -37,6 +37,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_line_feed_byte,
+    is_nul_byte,
+    is_space_byte,
+};
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -117,12 +122,26 @@ struct TargetTree {
 ///   const served = first(changed); return served && theSentence(tree.shown, served);
 /// };
 /// ```
-pub fn skip_reason_for_the_target_tree(
+pub(super) trait TheFirstChangeNotServed {
+    /// Answer the first changed path the fence cannot serve.
+    fn first(&self, changed: &[Vec<u8>]) -> Option<ChangeNotServed>;
+}
+
+impl<First> TheFirstChangeNotServed for First
+where
+    First: Fn(&[Vec<u8>]) -> Option<ChangeNotServed>,
+{
+    fn first(&self, changed: &[Vec<u8>]) -> Option<ChangeNotServed> {
+        return self(changed);
+    }
+}
+
+pub(super) fn skip_reason_for_the_target_tree(
     source: &SnapshotSource,
     context: &GitContext,
     plan: &AddPlan,
     the_rung_hands_a_path_to_git: bool,
-    first: &dyn Fn(&[Vec<u8>]) -> Option<ChangeNotServed>,
+    first: &dyn TheFirstChangeNotServed,
 ) -> Option<String> {
     if !the_rung_hands_a_path_to_git {
         return None;
@@ -149,7 +168,7 @@ pub fn skip_reason_for_the_target_tree(
             return None;
         }
     };
-    let served: ChangeNotServed = first(changed.as_slice())?;
+    let served: ChangeNotServed = first.first(changed.as_slice())?;
     return Some(the_sentence(tree.shown.as_os_str(), &served));
 }
 
@@ -257,11 +276,16 @@ fn the_local_branch(
     source: &SnapshotSource,
     name: &OsStr,
 ) -> Result<Option<(OsString, String)>, String> {
-    if name.as_encoded_bytes().starts_with(b"-")
-        || NAMES_NEVER_A_BRANCH
-            .iter()
-            .any(|rejected| return name == OsStr::new(rejected))
-    {
+    let mut never_a_branch: bool = name.as_encoded_bytes().starts_with(b"-");
+    if !never_a_branch {
+        for rejected in NAMES_NEVER_A_BRANCH.iter() {
+            if name == OsStr::new(rejected) {
+                never_a_branch = true;
+                break;
+            }
+        }
+    }
+    if never_a_branch {
         return Ok(None);
     }
     let mut wanted: OsString = OsString::from(BRANCH_NAMESPACE);
@@ -278,9 +302,10 @@ fn the_local_branch(
         without_prefix: true,
         ..GitRequest::default()
     };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("a Git run of the local branch could not start ({error})");
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => return Err(format!("a Git run of the local branch could not start ({error})")),
+    };
     if output.code != Some(0) {
         return Err(format!(
             "`git for-each-ref` ended with {:?} ({})",
@@ -310,11 +335,11 @@ fn the_one_branch(
     stdout: &[u8],
     wanted: OsString,
 ) -> Option<(OsString, String)> {
-    for record in stdout
-        .split(|byte| return *byte == b'\n')
-        .filter(|line| return !line.is_empty())
-    {
-        let Some(space) = record.iter().position(|byte| return *byte == b' ') else {
+    for record in stdout.split(is_line_feed_byte) {
+        if record.is_empty() {
+            continue;
+        }
+        let Some(space) = record.iter().position(is_space_byte) else {
             continue;
         };
         if &record[space + 1..] == wanted.as_encoded_bytes() {
@@ -377,17 +402,17 @@ fn changed_paths(
 ) -> Result<Vec<Vec<u8>>, String> {
     let mut peeled: OsString = target.to_os_string();
     peeled.push("^{commit}");
-    let mut arguments: Vec<OsString> = [
+    let mut arguments: Vec<OsString> = Vec::new();
+    for word in [
         "diff-tree",
         "-r",
         "-z",
         "--name-only",
         "--no-renames",
         "--end-of-options",
-    ]
-    .iter()
-    .map(|word: &&str| return OsString::from(word))
-    .collect();
+    ] {
+        arguments.push(OsString::from(word));
+    }
     arguments.push(OsString::from(source.clean.head_commit.as_str()));
     arguments.push(peeled);
     let request: GitRequest = GitRequest {
@@ -396,9 +421,10 @@ fn changed_paths(
         without_prefix: true,
         ..GitRequest::default()
     };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("a Git run of the target tree could not start ({error})");
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => return Err(format!("a Git run of the target tree could not start ({error})")),
+    };
     if output.code != Some(0) {
         return Err(format!(
             "`git diff-tree` ended with {:?} ({})",
@@ -407,7 +433,7 @@ fn changed_paths(
         ));
     }
     let mut changed: Vec<Vec<u8>> = Vec::new();
-    for path in output.stdout.split(|byte| return *byte == 0) {
+    for path in output.stdout.split(is_nul_byte) {
         if path.is_empty() {
             continue;
         }

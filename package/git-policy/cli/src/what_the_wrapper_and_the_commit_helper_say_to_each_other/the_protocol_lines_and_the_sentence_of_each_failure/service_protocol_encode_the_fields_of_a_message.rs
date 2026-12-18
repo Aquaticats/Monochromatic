@@ -191,29 +191,21 @@ pub(crate) fn programs_json(
     let Some(carried) = programs else {
         return Value::Null;
     };
-    let variables: Value = Value::Array(
-        carried
-            .variables
-            .iter()
-            .map(|(name, value)| {
-                return Value::Array(vec![
-                    Value::from(name.as_str()),
-                    Value::from(value.as_str()),
-                ]);
-            })
-            .collect(),
-    );
+    let mut written_variables: Vec<Value> = Vec::new();
+    for (name, value) in &carried.variables {
+        written_variables.push(Value::Array(vec![
+            Value::from(name.as_str()),
+            Value::from(value.as_str()),
+        ]));
+    }
+    let variables: Value = Value::Array(written_variables);
     // The names whose value this release cannot write in a line, never the values themselves: the service keeps the
     //  manager's own value for such a name, and a value no line can hold cannot be written here either.
-    let not_text: Value = Value::Array(
-        carried
-            .not_text
-            .iter()
-            .map(|name| {
-                return Value::from(name.as_str());
-            })
-            .collect(),
-    );
+    let mut written_names: Vec<Value> = Vec::new();
+    for name in &carried.not_text {
+        written_names.push(Value::from(name.as_str()));
+    }
+    let not_text: Value = Value::Array(written_names);
     return Value::Object(Map::from_iter([
         (String::from("transport"), Value::from(carried.transport)),
         (String::from("variables"), variables),
