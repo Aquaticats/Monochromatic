@@ -422,7 +422,9 @@ non-deterministic:
 - `package/agent-harness-shared/qwen-token-plan-individual-listing`:
   `build:generate` writes Git-ignored `src/generated/pi-owned-model-facts.ts`;
   fresh comparison copies lack the facts for later lint and test tasks,
-  `build`, `buildAndLint:types`, `buildAndTest` and `refresh-snapshot` hit the
+  `build`,
+  `buildAndLint:types`,
+  `buildAndTest` and `refresh-snapshot` hit the
   Pants timeout,
   and `lint` differs in the shared Oxlint config output.
 - `package/caught-value/core`:
@@ -469,7 +471,8 @@ non-deterministic:
 - `package/toml-edit/core`:
   `test:mutation` starts a podman container through the mutation-test CLI,
   and `test:unit` cannot read sibling `package/test-fixture/toml-edit/src`
-  fixtures inside the Pants sandbox (task-run exits 0, Pants exits 1).
+  fixtures inside the Pants sandbox (task-run exits 0,
+  Pants exits 1).
 
 ## Why not file-enforcer
 
