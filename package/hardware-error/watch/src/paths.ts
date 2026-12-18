@@ -101,7 +101,6 @@ export function resolvePaths({
     btrfsRoot: env[`${ENV_PREFIX}BTRFS_ROOT`] ?? BTRFS_SYSFS_ROOT,
     zpoolStatus: zpoolStatusCommand(env,),
     edacRoot: env[`${ENV_PREFIX}EDAC_ROOT`] ?? '/sys/devices/system/edac/mc',
-    pstoreRoot: env[`${ENV_PREFIX}PSTORE_ROOT`] ?? '/sys/fs/pstore',
     acpiTablesRoot: env[`${ENV_PREFIX}ACPI_TABLES_ROOT`] ?? '/sys/firmware/acpi/tables',
     bootId: env[`${ENV_PREFIX}BOOT_ID_FILE`] ?? BOOT_ID_FILE,
     stat: env[`${ENV_PREFIX}PROC_STAT_FILE`] ?? PROC_STAT_FILE,

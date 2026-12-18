@@ -6,7 +6,7 @@
 
  The whole brief is written beside the brief it was made from, and the launch unit is asked of the service manager with this
  package's own worktree launcher and node. The key of the run is removed from the state folder's `handled.txt` and
- `ended-and-not-merged-yet.txt` once the launch unit is asked for.
+ `ended-and-not-merged-yet.txt` once the launch unit is asked for, so the watch reports the new run's end.
 
  @module
  */
@@ -229,24 +229,22 @@ const launched = await runCommandWithChildProcess({
   words: launch.words,
 },);
 
-if (options.stateFolder !== undefined) {
-  /**
-   The key this run stands under in the session's files.
-   */
-  const key = keyOfRunName({ name: options.name, },);
-  for (const fileName of [
-    HANDLED_FILE_NAME,
-    ENDED_NOT_MERGED_FILE_NAME,
-  ]) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- two state files are cleared in turn, each with its own read and write; see doc/lint/sequential-awaits.md
-    await removeKeyFromWordFile({
-      file: stateFileIn({
-        folder: options.stateFolder,
-        name: fileName,
-      },),
-      key,
-    },);
-  }
+/**
+ The key this run stands under in the session's files.
+ */
+const key = keyOfRunName({ name: options.name, },);
+for (const fileName of [
+  HANDLED_FILE_NAME,
+  ENDED_NOT_MERGED_FILE_NAME,
+]) {
+  // oxlint-disable-next-line eslint/no-await-in-loop -- two state files are cleared in turn, each with its own read and write; see doc/lint/sequential-awaits.md
+  await removeKeyFromWordFile({
+    file: stateFileIn({
+      folder: options.stateFolder,
+      name: fileName,
+    },),
+    key,
+  },);
 }
 
 /**

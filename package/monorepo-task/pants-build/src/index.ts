@@ -34,7 +34,10 @@ export {
 } from './compare.ts';
 
 export type {
+  CompareFieldMask,
+  CompareFieldMaskKind,
   CompareFileDifference,
+  CompareMaskConfig,
   CompareOptions,
   CompareResult,
   CompareTaskResult,
@@ -89,6 +92,7 @@ export type {
   SandboxConfig,
   SequenceStep,
   TaskDefinition,
+  TaskPlacement,
   TaskPlan,
   TomlTable,
 } from './types.ts';

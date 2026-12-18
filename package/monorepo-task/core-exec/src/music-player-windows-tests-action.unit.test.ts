@@ -517,6 +517,7 @@ await describe({
         await mkdir(join(target, 'debug/deps',), { recursive: true, },);
         await mkdir(join(target, 'debug/.fingerprint/music_player-abc',), { recursive: true, },);
         await writeFile(join(target, 'debug/deps/libmusic_player-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/libpaired_text-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/other.rlib',), 'x',);
         const run = await runWindows({
           fixture,
@@ -529,6 +530,9 @@ await describe({
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/deps/libmusic_player-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/libpaired_text-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/.fingerprint/music_player-abc',),),

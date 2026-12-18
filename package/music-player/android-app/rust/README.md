@@ -31,6 +31,9 @@ because the Android package is a Gradle build that no parent cargo workspace own
   which drives the shared policy resolver of `truepeak-core`;
   the entries Kotlin calls are in `src/service_jni.rs`.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
+- The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
+  It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
+  The call runs synchronously with no playback handle or retained Java references.
 - The JNI glue (`src/lib.rs`,
   `src/jni_call.rs`):
   every `Java_dev_monochromatic_..._native...` function is a method of the Kotlin `NativeBridge` class,
@@ -64,6 +67,10 @@ The compiler regression is recorded in
 
 - `mise run //package/music-player/android-app:lint:clippy` runs Clippy over every Android-native target for both ABIs;
   `:format:clippy` applies its machine-applicable suggestions.
+- `task-run //package/music-player/android-app:test:heading` runs the Compose deck tests.
+  Gradle builds a host library containing the heading bridge and JNI support outside the APK.
+  Each Robolectric class loader opens a private copy.
+  On Android the app loads the bridge from its existing native library.
 - Its behavior is covered through the Kotlin side (`:test:unit`) and the instrumented tests (`:test:instrumented`).
   The decode loop's persistent I/O error exit and the worker's rejected-seek and failed-output state guards
   also have Rust unit tests beside their modules (`src/decode_tests.rs`,

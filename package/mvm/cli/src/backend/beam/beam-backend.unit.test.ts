@@ -1773,6 +1773,80 @@ await describe({
       },
     },),
     it({
+      name: 'pushes a file above the compression floor as one gzip stream and pulls it back',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory with one machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         Bytes above the compression floor but below the range target, so the
+         push uses one compressed stream.
+         */
+        const payload = Buffer.alloc(1_500_000, 0x5A,);
+        payload[0] = 0x11;
+        payload[payload.length - 1] = 0xEE;
+        /**
+         Host path the bytes are read from.
+         */
+        const hostPath = join(
+          sandbox.home,
+          'compressed-in.bin',
+        );
+        /**
+         Host path the bytes are written to.
+         */
+        const outPath = join(
+          sandbox.home,
+          'compressed-out.bin',
+        );
+        await writeFile(
+          hostPath,
+          payload,
+        );
+        /**
+         The push's result.
+         */
+        const pushed = await runBeamCli({
+          args: [
+            'push',
+            'dev',
+            hostPath,
+            '/root/compressed.bin',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pushed.exitCode,).toBe(0,);
+        /**
+         The pull's result.
+         */
+        const pulled = await runBeamCli({
+          args: [
+            'pull',
+            'dev',
+            '/root/compressed.bin',
+            outPath,
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pulled.exitCode,).toBe(0,);
+        expect(await readFile(outPath,),).toEqual(payload,);
+      },
+    },),
+    it({
       name: 'pulls a file larger than one chunk back as the same bytes, without overlap or loss',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -1843,6 +1917,126 @@ await describe({
         },);
         expect(pulled.exitCode,).toBe(0,);
         expect(await readFile(outPath,),).toEqual(payload,);
+      },
+    },),
+    it({
+      name: 'removes the temporary ranges when one compressed push range fails',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose compressed range guest command refuses.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          scenario: { execFailsOn: 'exec gzip -dc > "$1"', },
+          sandbox,
+        },);
+        /**
+         Host path larger than the compression floor and split into ranges.
+         */
+        const hostPath = join(
+          sandbox.home,
+          'failing-range-in.bin',
+        );
+        await writeFile(
+          hostPath,
+          Buffer.alloc(5_000_000, 0x5A,),
+        );
+        /**
+         The push's result.
+         */
+        const pushed = await runBeamCli({
+          args: [
+            'push',
+            'dev',
+            hostPath,
+            '/root/failing-range.bin',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pushed.exitCode,).not.toBe(0,);
+        expect(pushed.stderr,).toContain('guest command failed',);
+        /**
+         Recorded calls, which include the range removal after the failure.
+         */
+        const calls = await beamCalls({ state, });
+        expect(calls.some(function isRangeRemoval(call,) {
+          /**
+           The words after `vm exec`.
+           */
+          const command = afterVmSubcommand({ call, });
+          return (command[6] === 'rm --force -- "$@"')
+            && (command[7] === 'mvm-push-ranges');
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'removes the temporary ranges when joining a compressed push fails',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose join guest command refuses.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          scenario: {
+            execFailsOn: 'dest=$1; shift; cat -- "$@" > "$dest" && rm --force -- "$@"',
+          },
+          sandbox,
+        },);
+        /**
+         Host path larger than the compression floor and split into ranges.
+         */
+        const hostPath = join(
+          sandbox.home,
+          'failing-join-in.bin',
+        );
+        await writeFile(
+          hostPath,
+          Buffer.alloc(5_000_000, 0x5A,),
+        );
+        /**
+         The push's result.
+         */
+        const pushed = await runBeamCli({
+          args: [
+            'push',
+            'dev',
+            hostPath,
+            '/root/failing-join.bin',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pushed.exitCode,).not.toBe(0,);
+        expect(pushed.stderr,).toContain('guest command failed',);
+        /**
+         Recorded calls, which include the range removal after the failed join.
+         */
+        const calls = await beamCalls({ state, });
+        expect(calls.some(function isRangeRemoval(call,) {
+          /**
+           The words after `vm exec`.
+           */
+          const command = afterVmSubcommand({ call, });
+          return (command[6] === 'rm --force -- "$@"')
+            && (command[7] === 'mvm-push-ranges');
+        },),).toBe(true,);
       },
     },),
     it({

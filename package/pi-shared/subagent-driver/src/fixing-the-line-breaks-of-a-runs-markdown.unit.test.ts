@@ -4,9 +4,9 @@
  carries when the step cannot finish.
 
  The fixture's linter is a stand-in: a Node script written into the fixture checkout's `.cache/chromapm-bin/monochromatic-lint` that
- replaces `one two` with `one\ntwo` (the same words) and `BROKEN` with `BROKEN_MORE` (a changed word). A real invocation of
- `monochromatic-lint 0.5.2-alpha.32 --fix` against a fixture repository on 2026-12-16 is recorded in the round's report; no claim
- about the real linter's behaviour rests on this stand-in alone.
+ replaces `one two` with `one\ntwo` in Markdown, replaces `/// one two` with `/// one\n/// two` in a Rust file, and replaces `BROKEN`
+ with `BROKEN_MORE` (a changed word). A real invocation of `monochromatic-lint 0.5.2-alpha.32 --fix` against a fixture repository on
+ 2026-12-16 is recorded in the round's report; no claim about the real linter's behaviour rests on this stand-in alone.
 
  The fixture's git commands run the standing Git with the test harness's fixture environment, never this repository's wrapper, so no
  throwaway commit reaches this account's service manager (`@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts`).
@@ -43,6 +43,8 @@ import {
   addLineToARunsSummary,
   failureOf,
   fixTheLineBreaksOfARunsMarkdown,
+  holdsSameRustCodeOutsideComments,
+  holdsSameRustWords,
   holdsSameWords,
   makeWorktree,
   markdownFilesTheBranchChangedIn,
@@ -191,7 +193,7 @@ async function fixtureGit({
 /**
  How the stand-in linter behaves.
  */
-type StandInLinterMode = 'fix' | 'fail-after-change' | 'invalid-after' | 'none';
+type StandInLinterMode = 'fix' | 'fail-after-change' | 'invalid-after' | 'code-change' | 'none';
 
 /**
  Writes the stand-in linter of one fixture checkout: a stand-in, defined here, for the real `monochromatic-lint --fix` the step runs.
@@ -234,8 +236,16 @@ for (const path of paths) {
     writeFileSync(path, Buffer.from([0xff, 0xfe]));
     continue;
   }
+  if (${JSON.stringify(mode,)} === 'code-change') {
+    writeFileSync(path, before.split('/// one two').join('/// one\\n/// two').split('let x = 1;').join('let  x = 1;'));
+    continue;
+  }
   if (before.includes('BROKEN')) {
     writeFileSync(path, before.split('BROKEN').join('BROKEN_MORE'));
+    continue;
+  }
+  if (path.endsWith('.rs')) {
+    writeFileSync(path, before.split('/// one two').join('/// one\\n/// two'));
     continue;
   }
   writeFileSync(path, before.split('one two').join('one\\ntwo'));
@@ -525,6 +535,60 @@ await describe({
       ],
     },),
     describe({
+      name: holdsSameRustWords.name,
+      children: [
+        it({
+          name: 'holds for a Rust doc comment whose breaks add comment markers and drops the markers from comparison',
+          fn: async () => {
+            expect(holdsSameRustWords({
+              before: '/// one two\n',
+              after: '/// one\n/// two\n',
+            },),).toBe(true,);
+            expect(holdsSameRustWords({
+              before: '/** one two */\nfn a() {}\n',
+              after: '/** one\n * two */\nfn a() {}\n',
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'fails for a Rust comment whose word changed',
+          fn: async () => {
+            expect(holdsSameRustWords({
+              before: '/// one two\n',
+              after: '/// one three\n',
+            },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: holdsSameRustCodeOutsideComments.name,
+      children: [
+        it({
+          name: 'holds for a Rust doc comment fixed while its code stands and fails when code whitespace changed',
+          fn: async () => {
+            expect(holdsSameRustCodeOutsideComments({
+              before: '/// one two\nfn a() {}\n',
+              after: '/// one\n/// two\nfn a() {}\n',
+            },),).toBe(true,);
+            expect(holdsSameRustCodeOutsideComments({
+              before: '/// one two\nfn a() {}\n',
+              after: '/// one\n/// two\nfn a() { }\n',
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'keeps code after a raw string that holds a block comment opener, so a code change there is seen',
+          fn: async () => {
+            expect(holdsSameRustCodeOutsideComments({
+              before: 'const S: &str = r"#/* one two"#;\nfn a() {}\n',
+              after: 'const S: &str = r"#/* one two"#;\nfn a() { }\n',
+            },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: oneLineOf.name,
       children: [
         it({
@@ -717,6 +781,46 @@ await describe({
             expect(note,).toContain('existing branch feat/run',);
             expect(await readFile(join(later, 'doc', 'a.md',), 'utf8',),).toBe('one\ntwo\n',);
             expect(await fixtureGitMust({ folder: later, words: ['symbolic-ref', '--short', 'HEAD',], },),).toBe('feat/run\n',);
+          },
+        },),
+        it({
+          name: 'commits the doc comment line breaks of a changed Rust file and leaves its code as it was',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const fixture = await makeBranchFixture({
+              folder: folder.path,
+              files: {
+                'src/a.rs': '/// one two\npub(crate) fn a() -> u8 {\n    1\n}\n',
+              },
+            },);
+            const answer = await runTheStep({ fixture, },);
+            expect(answer.line,).toContain('committed',);
+            expect(answer.line,).toContain('src/a.rs',);
+            expect(await textIn({ fixture, path: 'src/a.rs', },),).toBe(
+              '/// one\n/// two\npub(crate) fn a() -> u8 {\n    1\n}\n',
+            );
+            expect(await pathsOfCommit({ fixture, },),).toEqual(['src/a.rs',],);
+          },
+        },),
+        it({
+          name: 'puts back and names a changed Rust file whose fix would change its code outside comments',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const fixture = await makeBranchFixture({
+              folder: folder.path,
+              files: {
+                'src/code.rs': '/// one two\npub(crate) fn a() -> u8 {\n    let x = 1;\n    x\n}\n',
+              },
+              linterMode: 'code-change',
+            },);
+            const before = await commitCountOf({ fixture, },);
+            const answer = await runTheStep({ fixture, },);
+            expect(answer.line,).toContain('put back src/code.rs',);
+            expect(answer.line,).toContain('changed its code outside comments',);
+            expect(await textIn({ fixture, path: 'src/code.rs', },),).toBe(
+              '/// one two\npub(crate) fn a() -> u8 {\n    let x = 1;\n    x\n}\n',
+            );
+            expect(await commitCountOf({ fixture, },),).toBe(before,);
           },
         },),
         it({
@@ -1147,7 +1251,7 @@ await describe({
       name: markdownFilesTheBranchChangedIn.name,
       children: [
         it({
-          name: 'lists only the Markdown and MDX files the branch changed and names why a base that cannot be read lists none',
+          name: 'lists the Markdown, MDX and Rust files the branch changed and names why a base that cannot be read lists none',
           fn: async () => {
             await using folder = await makeFolder();
             const fixture = await makeBranchFixture({
@@ -1155,6 +1259,7 @@ await describe({
               files: {
                 'doc/a.md': 'one two\n',
                 'doc/b.mdx': 'one two\n',
+                'src/a.rs': '/// one two\nfn a() {}\n',
                 'doc/c.txt': 'one two\n',
               },
             },);
@@ -1165,7 +1270,7 @@ await describe({
             },);
             expect(listed,).toEqual({
               listed: true,
-              paths: ['doc/a.md', 'doc/b.mdx',],
+              paths: ['doc/a.md', 'doc/b.mdx', 'src/a.rs',],
             },);
             const failed = await markdownFilesTheBranchChangedIn({
               git: fixtureGit,

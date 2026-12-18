@@ -67,7 +67,7 @@ adhoc_tool(
 )
 
 # mise task //package/dsh-plugin/qwen-token-plan-individual:build:js:node
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
     name="build.js.node",
     runnable="//:rolldown",
@@ -101,7 +101,7 @@ adhoc_tool(
 )
 
 # mise task //package/dsh-plugin/qwen-token-plan-individual:watch:build:js
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
     name="watch.build.js",
     runnable="//:node",
@@ -118,7 +118,7 @@ adhoc_tool(
 )
 
 # mise task //package/dsh-plugin/qwen-token-plan-individual:watch:build:js:node
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
     name="watch.build.js.node",
     runnable="//:rolldown",

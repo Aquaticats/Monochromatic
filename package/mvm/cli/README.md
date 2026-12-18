@@ -104,7 +104,8 @@ etc.) that you used to create the VM.
   never reads Beam's configuration file or handles its credential
 - No OpenSSH client is needed:
   the backend makes every machine with `--no-ssh` and moves
-  files through `beam vm exec` as base64 over standard input and output
+  files through `beam vm exec`,
+  compressing large pushes and pulled chunks
 
 `mvm shell` is refused on this backend because an interactive shell would need SSH,
 and the machines carry no SSH service;
@@ -220,7 +221,10 @@ alone and names the commands to check and end it.
 Hetzner:
 Beam machines are ended by name here.
 Files move through `mvm push` and
-`mvm pull` as base64 over `beam vm exec`;
+`mvm pull` over `beam vm exec`:
+a large push sends compressed gzip ranges in parallel calls and joins them in the guest,
+and a pull reads gzip-compressed base64 chunks
+(see [the Beam file transfer measurements][beam-file-transfer-measurements]);
 `mvm exec` returns the guest command's
 own exit code and both streams,
 and `mvm --backend beam shell` is refused because
@@ -329,6 +333,14 @@ The template holds the pinned toolchain,
 the checkout and its ignored build folders:
 a run boots from the template when it exists,
 then replaces it with the run's root before destroying its machine.
+When the command names Android or Gradle work,
+the preparation installs the locked Android SDK and JDK from `chromapm.lock.json`,
+checking each archive against the lock's SHA-256 digest,
+and exports `ANDROID_HOME`,
+`ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
+An Android emulator needs KVM,
+which Beam machines do not offer,
+so a Beam run cannot start one.
 A failure to update the template is logged and leaves the command's status and output alone.
 A create that fails,
 is refused,
@@ -347,6 +359,17 @@ A caller killed in the middle leaves a lock the next caller clears when the old 
 The command prints the command's output while it runs,
 writes mvm's own progress to standard error,
 and exits with the command's status.
+The guest script carries no disk weight because a Beam machine's current kernel
+cannot apply one:
+Beam's Ubuntu 24.04.5 image runs kernel 6.18.64 with no `io.weight` file,
+no iocost (`CONFIG_BLK_CGROUP_IOCOST`),
+no BFQ (`CONFIG_IOSCHED_BFQ`) and no I/O priority cgroup support,
+and `workload.slice` enables only the `memory` controller;
+a systemd `IOWeight=` property would be recorded without kernel enforcement.
+[What disk weight a Beam machine's work carries](doc/what-disk-weight-a-beam-machines-work-carries.md)
+records the probe,
+the readings and what would change that:
+a kernel with iocost or BFQ and the `io` controller enabled.
 Each `--pull PATH` names a guest file to copy to the caller's working folder under its file name before the machine is destroyed;
 a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,
@@ -1520,6 +1543,26 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
 - After a transfer,
   the size the guest reports must equal the number of bytes moved.
 - `mvm pull` holds the whole file in memory.
+
+### Beam backend
+
+`mvm --backend beam push` and `mvm --backend beam pull` move files over `beam vm exec`,
+because every machine is made with `--no-ssh` and carries no SSH key.
+A push below one mebibyte streams raw bytes into one `cat` call in the guest.
+A larger push splits the host file into at most eight gzip-compressed ranges,
+sends those ranges in parallel `beam vm exec` calls,
+decompresses each into a temporary guest file,
+and joins them into the destination.
+A failed range or join removes the temporary range files.
+A pull reads gzip-compressed base64 chunks of at most ten mebibytes of guest file each,
+which keeps the worst-case JSON answer below the CLI's sixteen-mebibyte message limit,
+and decompresses them on the host in file order.
+The measurements,
+the decomposition of the old push's time,
+and the host and guest tools are in
+[the Beam file transfer measurements][beam-file-transfer-measurements].
+
+[beam-file-transfer-measurements]: doc/what-makes-moving-files-to-and-from-a-beam-machine-faster.md
 
 ## Folders a machine left behind
 

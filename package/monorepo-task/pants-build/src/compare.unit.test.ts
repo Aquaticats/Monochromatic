@@ -8,11 +8,14 @@
 
 import { spawn as spawnProcess, } from 'node:child_process';
 import { once, } from 'node:events';
+import { existsSync, } from 'node:fs';
 import {
   chmod,
   mkdir,
   mkdtempDisposable,
   readFile,
+  readlink,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -70,6 +73,7 @@ async function makeFixture(): Promise<{
   readonly pantsCommand: string;
   readonly workDir: string;
   readonly orphanMarker: string;
+  readonly publishOutput: string;
 }> {
   const fixture = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-fixture-',),);
   const runner = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-runner-',),);
@@ -160,10 +164,29 @@ run = "node target.js"
 
 [tasks.cacheonly]
 run = "node cache.js"
+
+[tasks.release]
+run = "node release.js"
+
+[tasks."publish:match"]
+run = "node publish.js"
+
+[tasks."publish:differ"]
+run = "node publish.js"
+
+[tasks.masked]
+run = "node masked.js"
+
+[tasks.maskedreal]
+run = "node masked.js"
 `,);
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
+  const publishOutput = join(runner.path, 'published.txt',);
+  const publishScript = join(runner.path, 'publish-run.js',);
+  await writeFile(publishScript, "const { writeFileSync } = require('node:fs'); writeFileSync(process.env.PUBLISH_OUTPUT, 'published\\n');\n",);
   function runnerSourceOf(arm: string,): string {
-    return `#!/usr/bin/env node
+    return `#!${process.execPath}
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const ARM = ${JSON.stringify(arm,)}
@@ -172,7 +195,7 @@ if (ARM === 'task-run' && spec.startsWith('//:')) {
   console.error('root task-run spec must be a bare task name')
   process.exit(8)
 }
-const task = spec.split(':').at(-1) ?? ''
+const task = spec.startsWith('//') ? spec.slice(spec.indexOf(':') + 1).replaceAll('.', ':') : spec
 const cwd = process.cwd()
 if (existsSync(join(cwd, 'fresh-marker.txt'))) {
   console.error('copy was not fresh')
@@ -181,6 +204,17 @@ if (existsSync(join(cwd, 'fresh-marker.txt'))) {
 writeFileSync(join(cwd, 'fresh-marker.txt'), 'seen\\n')
 if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.txt'))) {
   process.exit(10)
+}
+if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
+  if (task === 'publish:match' || task === 'publish:differ') {
+    const region = task === 'publish:differ' && ARM === 'pants' ? 'eu' : 'us'
+    const childEnv = { ...process.env, PUBLISH_OUTPUT: ${JSON.stringify(publishOutput)} }
+    if (task === 'publish:differ') {
+      childEnv.PROBE_DIFFERENCE = ARM
+    }
+    spawnSync('node', [${JSON.stringify(publishScript)}, '--target', 'site', '--region', region], { cwd, env: childEnv, stdio: 'inherit' })
+    process.exit(0)
+  }
 }
 if (task === 'orphan') {
   if (ARM === 'pants') {
@@ -248,6 +282,23 @@ if (task === 'orphan') {
     mkdirSync(join(cwd, '.cache', 'typescript'), { recursive: true })
     writeFileSync(join(cwd, '.cache', 'typescript', 'tsconfig.tsbuildinfo'), 'cache')
   }
+} else if (task === 'release') {
+  writeFileSync(join(cwd, 'released.txt'), 'released\\n')
+} else if (task === 'publish:match' || task === 'publish:differ') {
+  writeFileSync(join(cwd, 'published.txt'), ARM + '\\n')
+} else if (task === 'masked' || task === 'maskedreal') {
+  const dist = join(cwd, 'package/demo/ts/dist')
+  mkdirSync(join(dist, 'pagefind'), { recursive: true })
+  writeFileSync(join(dist, 'masked.json'), JSON.stringify({
+    generatedAt: ARM === 'task-run' ? '2026-12-17T10:00:00Z' : '2026-12-17T11:22:33Z',
+    id: ARM === 'task-run' ? 'request-aaa' : 'request-bbb',
+    stable: task === 'maskedreal' ? ARM : 'same',
+  }))
+  writeFileSync(join(dist, 'listing.txt'), ARM === 'task-run' ? 'beta\\nalpha\\n' : 'alpha\\nbeta\\n')
+  writeFileSync(
+    join(dist, 'pagefind', ARM === 'task-run' ? 'pagefind.ca_1111111111.pf_meta' : 'pagefind.ca_2222222222.pf_meta'),
+    ARM,
+  )
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -315,6 +366,30 @@ if (task === 'orphan') {
   ],);
   await writeFixtureFile(
     root,
+    'package/demo/ts/pants-compare.json',
+    `${JSON.stringify({
+      maskFields: [
+        {
+          paths: ['package/demo/ts/dist/masked.json'],
+          fields: ['generatedAt'],
+          kind: 'timestamp',
+        },
+        {
+          paths: ['package/demo/ts/dist/masked.json'],
+          fields: ['id'],
+          kind: 'generated-id',
+        },
+        {
+          paths: ['package/demo/ts/dist/listing.txt'],
+          fields: ['*'],
+          kind: 'listing-order',
+        },
+      ],
+      maskPaths: ['package/demo/ts/dist/pagefind/**'],
+    }, undefined, 2)}\n`,
+  );
+  await writeFixtureFile(
+    root,
     'package/config/oxlint/dist/final/node/index.mjs',
     'prebuilt\n',
   );
@@ -326,6 +401,7 @@ if (task === 'orphan') {
     pantsCommand,
     workDir: work.path,
     orphanMarker,
+    publishOutput,
   };
 }
 
@@ -644,6 +720,88 @@ await describe({
           },
         },),
         it({
+          name: 'leaves the logger log folder and its debris out of the node_modules copy',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/2026-12-17/root.log.jsonl',
+              'log\n',
+            );
+            await chmod(
+              join(fixture.root, 'node_modules/.monochromatic/2026-12-17/root.log.jsonl',),
+              0o000,
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/.logger-retention-sweep',
+              'stamp\n',
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/2026-12-17T00-00-00.000Z.probe.tmp',
+              'probe\n',
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/search-fetch/keep.txt',
+              'kept\n',
+            );
+            const destRoot = join(fixture.workDir, 'logger-copy',);
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+            },);
+            const dayPath = join(
+              destRoot,
+              'node_modules/.monochromatic/2026-12-17',
+            );
+            const stampPath = join(
+              destRoot,
+              'node_modules/.monochromatic/.logger-retention-sweep',
+            );
+            const probePath = join(
+              destRoot,
+              'node_modules/.monochromatic/2026-12-17T00-00-00.000Z.probe.tmp',
+            );
+            expect(existsSync(dayPath,),).toBe(false,);
+            expect(existsSync(stampPath,),).toBe(false,);
+            expect(existsSync(probePath,),).toBe(false,);
+            const kept = await readFile(
+              join(destRoot, 'node_modules/.monochromatic/search-fetch/keep.txt',),
+              'utf8',
+            );
+            expect(kept,).toBe('kept\n',);
+            await removeFreshCopy({ destRoot, },);
+          },
+        },),
+        it({
+          name: 'keeps a symlink whose target is its own folder working in the copy',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const linkFolder = join(
+              fixture.root,
+              'package/demo/ts/node_modules',
+            );
+            await mkdir(linkFolder, { recursive: true, },);
+            await symlink(
+              linkFolder,
+              join(linkFolder, 'node_modules',),
+            );
+            const destRoot = join(fixture.workDir, 'self-link-copy',);
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+            },);
+            const copiedLink = join(
+              destRoot,
+              'package/demo/ts/node_modules/node_modules',
+            );
+            expect(await readlink(copiedLink,),).toBe('.',);
+            await removeFreshCopy({ destRoot, },);
+          },
+        },),
+        it({
           name: 'copies the source checkout prebuilt oxlint configuration into a fresh copy',
           fn: async () => {
             const fixture = await makeFixture();
@@ -782,6 +940,111 @@ await describe({
       ],
     },),
     describe({
+      name: 'probe mode, manual skips and masked comparison',
+      children: [
+        it({
+          name: 'skips manual-tagged tasks and names every skip in the report',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['release',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.status,).toBe('skipped',);
+            const report = formatCompareReport(result,);
+            expect(report,).toContain('skipped //package/demo/ts:release:',);
+            expect(report,).toContain('manual',);
+          },
+        },),
+        it({
+          name: 'masks package-named fields, listing orders and paths without hiding other differences',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const masked = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['masked',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(masked.mismatched,).toBe(false,);
+            expect(masked.tasks[0]?.differences.length,).toBeGreaterThan(0,);
+            expect(masked.tasks[0]?.differences.every(function isMasked(difference) {
+              return difference.classification === 'masked';
+            },),).toBe(true,);
+            const report = formatCompareReport(masked,);
+            expect(report,).toContain('masked',);
+            const real = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['maskedreal',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(real.mismatched,).toBe(true,);
+            expect(real.tasks[0]?.differences.some(function isRealMaskedJson(difference) {
+              return difference.path.endsWith('masked.json',)
+                && (difference.classification === 'real');
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'probes commands and environments without running them, and reports probe differences',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const matched = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['publish:match',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(matched.mismatched,).toBe(false,);
+            expect(matched.tasks[0]?.status,).toBe('probed',);
+            expect(matched.tasks[0]?.probeDifferences,).toEqual([],);
+            expect(existsSync(fixture.publishOutput,),).toBe(false,);
+            const matchedReport = formatCompareReport(matched,);
+            expect(matchedReport,).toContain('probed //package/demo/ts:publish:match:',);
+            const differed = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['publish:differ',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(differed.mismatched,).toBe(true,);
+            expect(differed.tasks[0]?.status,).toBe('probed',);
+            const probeDifferences = differed.tasks[0]?.probeDifferences ?? [];
+            expect(probeDifferences.some(function namesRegion(line) {
+              return line.includes('--region',);
+            },),).toBe(true,);
+            expect(probeDifferences.some(function namesVariable(line) {
+              return line.includes('PROBE_DIFFERENCE',);
+            },),).toBe(true,);
+            expect(existsSync(fixture.publishOutput,),).toBe(false,);
+            const differedReport = formatCompareReport(differed,);
+            expect(differedReport,).toContain('probe difference:',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: parseCompareCli.name,
       children: [
         it({
@@ -808,6 +1071,7 @@ await describe({
               '/bin/true',
               '--pants-command',
               '/bin/false',
+              '--probe',
             ],);
             expect('error' in parsed,).toBe(false,);
             if ('error' in parsed) {
@@ -820,6 +1084,7 @@ await describe({
             expect(parsed.options.watchTimeoutSeconds,).toBe(5,);
             expect(parsed.options.taskRunCommand,).toBe('/bin/true',);
             expect(parsed.options.pantsCommand,).toBe('/bin/false',);
+            expect(parsed.options.probe,).toBe(true,);
             expect('error' in parseCompareCli(['--root-tasks','--package','package/demo/ts',],),).toBe(true,);
             expect('error' in parseCompareCli([],),).toBe(true,);
             expect('error' in parseCompareCli(['--package','x','--timeout','0',],),).toBe(true,);

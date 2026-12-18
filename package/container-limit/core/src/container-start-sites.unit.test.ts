@@ -420,6 +420,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/rolldown.node.config.ts',
     // This module names the program in prose while naming a run's container.
     'package/pi-shared/subagent-driver/src/a-container-name-of-a-run.ts',
+    // This module names the program in prose while it finds the storage and sockets a run's container service needs; it runs no command.
+    'package/pi-shared/subagent-driver/src/container-service-environment.ts',
+    // This module names `podman start`, `run` and `cp` in prose while it sets how the manager ends a container service; it starts none.
+    'package/pi-shared/subagent-driver/src/container-service-lifecycle.ts',
     // This module removes a run's containers with `podman ps` and `podman rm`; it starts none.
     'package/pi-shared/subagent-driver/src/containers-of-a-run-that-ended.ts',
     // This is the wrapper that hands a run's `podman` command to the account's manager; it passes the run's own words on.
@@ -448,6 +452,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/write-summary.ts',
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
+    // The Pants generator names `podman` and `docker` in its list of host programs a generated target may find on `PATH`;
+    // it runs no command, and each target runs its package's own task, which carries that task's limits.
+    'package/monorepo-task/pants-build/src/plan.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
   // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its

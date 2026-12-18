@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/config-oxlint",
-  "version": "0.0.13",
+  "version": "0.0.51",
   "private": false,
   "keywords": [
     "oxlint",
@@ -19,6 +19,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/kwin-key-helper": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },

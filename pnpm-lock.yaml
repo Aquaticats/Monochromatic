@@ -1397,6 +1397,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../typescript
+      '@monochromatic-dev/kwin-key-helper':
+        specifier: workspace:*
+        version: link:../../kwin/key-helper
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -2808,6 +2811,8 @@ importers:
         specifier: workspace:*
         version: link:../../test-harness/core
 
+  package/jsonc-edit/core-rust: {}
+
   package/jsonc-edit/core-ts:
     dependencies:
       '@monochromatic-dev/logger-core':
@@ -2865,6 +2870,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/jsonc-edit-core-rust':
+        specifier: workspace:*
+        version: link:../core-rust
       '@monochromatic-dev/jsonc-edit-core-ts':
         specifier: workspace:*
         version: link:../core-ts
@@ -3784,6 +3792,15 @@ importers:
       '@monochromatic-dev/oxlint-plugin-test-support':
         specifier: workspace:*
         version: link:../test-support
+      '@monochromatic-dev/pi-plugin-statusline':
+        specifier: workspace:*
+        version: link:../../pi-plugin/statusline
+      '@monochromatic-dev/test-fixture-effect-subject-toml-edit':
+        specifier: workspace:*
+        version: link:../../test-fixture/effect-subject-toml-edit
+      '@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax':
+        specifier: workspace:*
+        version: link:../../test-fixture/oxlint-no-restricted-syntax
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -4200,6 +4217,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
         version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+      '@monochromatic-dev/claude-code-plugin-source':
+        specifier: workspace:*
+        version: link:../../claude-code-plugin/source
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -5824,6 +5844,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/test-fixture-toml-edit':
+        specifier: workspace:*
+        version: link:../../test-fixture/toml-edit
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core

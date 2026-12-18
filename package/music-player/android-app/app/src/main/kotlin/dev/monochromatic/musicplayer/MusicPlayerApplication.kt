@@ -38,12 +38,17 @@ open class MusicPlayerApplication : Application() {
         Thread({ warmUp() }, WARM_UP_THREAD).apply { isDaemon = true }.start()
     }
 
+    /** Force class initialization on this worker. A startup test can exercise the failure path explicitly. */
+    internal open fun loadNativeBridge() {
+        Class.forName(NativeBridge::class.java.name)
+    }
+
     /** Loads the native library and reads the preference files, logging each step's outcome and time. */
     private fun warmUp() {
         /** Start of the native library load. */
         val nativeStart: Long = System.nanoTime()
         try {
-            Class.forName(NativeBridge::class.java.name)
+            loadNativeBridge()
             Log.i(WARM_UP_TAG, "native library loaded ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}")
         } catch (expectedFailure: Throwable) {
             Log.e(

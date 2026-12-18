@@ -11,9 +11,11 @@
 
 import {
   readdir,
+  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { pid, } from 'node:process';
 import {
   SEND_BACK_HEAD,
   SEND_BACK_TAIL,
@@ -365,7 +367,8 @@ async function wordFileTextOrNothing(file: string,): Promise<string | typeof NO_
 }
 
 /**
- Removes one key from a file of keys, keeping every other line as it was, and leaves a missing file alone.
+ Removes one key from a file of keys, keeping every other line as it was, writes the result whole by renaming a new file into
+ place, and leaves a missing file alone.
 
  @param file - the file of words
 
@@ -399,10 +402,18 @@ export async function removeKeyFromWordFile({
     .filter(function isNotTheKey(line,) {
       return (line !== '') && (line !== key);
     },);
+  /**
+   The file written beside the state file, so no reader sees half of it.
+   */
+  const candidate = `${file}.${String(pid,)}`;
   await writeFile(
-    file,
+    candidate,
     `${kept.join('\n',)}\n`,
     { encoding: 'utf8', },
+  );
+  await rename(
+    candidate,
+    file,
   );
 }
 

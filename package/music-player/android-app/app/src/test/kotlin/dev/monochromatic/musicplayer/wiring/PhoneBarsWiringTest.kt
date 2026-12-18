@@ -262,6 +262,9 @@ class PhoneBarsWiringTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = OWN_ROW_QUALIFIER)
 class DeckOwnRowWiringTest {
+    /** A single LONG_FOLDER now fits on two lines. A full heading must exceed both lines. */
+    private val fullTitle = "$LONG_FOLDER ($LONG_FOLDER)"
+
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
@@ -277,7 +280,7 @@ class DeckOwnRowWiringTest {
                 ) {
                     transportDeck(
                         model = TransportDeckModel(
-                            title = LONG_FOLDER,
+                            title = fullTitle,
                             folderLabel = PLAYING_FOLDER,
                             subtitle = "",
                             positionSec = 0.0,
@@ -312,9 +315,9 @@ class DeckOwnRowWiringTest {
     @Test
     fun theFullHeadingTextAlignsWithTheModeRowInsideTheClickTargets() {
         renderDeck { PlaybackMode.IN_ORDER }
-        val folder = composeTestRule.onNode(hasText(PLAYING_FOLDER), useUnmergedTree = true)
+        val folder = composeTestRule.onNode(hasText(PLAYING_FOLDER))
             .getUnclippedBoundsInRoot()
-        val title = composeTestRule.onNode(hasText(LONG_FOLDER), useUnmergedTree = true)
+        val title = composeTestRule.onNode(hasText(fullTitle))
             .getUnclippedBoundsInRoot()
         assertEquals(placedBounds("Repeat track").left, folder.left.value, EDGE_SLACK_DP)
         assertEquals(placedBounds("Shuffle all folders").right, title.right.value, EDGE_SLACK_DP)

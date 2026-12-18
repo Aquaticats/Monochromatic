@@ -211,6 +211,13 @@ export const QUOTED_COMMAND_LINE: RegExp = /^(?:Start|Stop)(?:ed|ing) \[systemd-
 
 /* oxlint-disable no-restricted-syntax/no-regex -- Anchored at the line start with fixed text, one scan of one line. */
 /**
+ The prefix systemd-pstore writes at the start of every journal record it makes for a pstore file,
+ `MESSAGE=PStore <filename>` (`src/pstore/pstore.c:114-115` at systemd v262).
+ */
+export const PSTORE_RECORD: RegExp = /^PStore /u;
+
+/* oxlint-disable no-restricted-syntax/no-regex -- Anchored at the line start with fixed text, one scan of one line. */
+/**
  A kernel panic that is not a machine check.
  */
 export const KERNEL_PANIC: RegExp = /^Kernel panic - not syncing/u;

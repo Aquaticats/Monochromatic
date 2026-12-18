@@ -6,7 +6,39 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T16:18:50-05:00)
+## Current player work (2026-12-18T17:47:58-05:00)
+
+The owner approved the [two-line heading](../../package/music-player/design/questions/deck-heading-edges.html)
+and said "Approved.
+Go implement."
+The owner added "And while implementing,
+extract the hard text specific parts in their own lib(s)."
+Interruptions and releases are preauthorized for this session.
+
+Codex merged the player and [paired text library](../../package/music-player/paired-text/README.md)
+as `5a97a25c1ae`.
+[Production run 50404431969](https://github.com/Aquaticats/Monochromatic/actions/runs/50404431969)
+is building 0.1.20.
+The reviewed player,
+workflow and task sources match the merge.
+The Git wrapper also incremented the patch field in 102 workspace manifests.
+
+Codex checked nine library tests,
+1,760 desktop tests with one opt-in benchmark excluded and all 1,564 Android host tests.
+After checking a version name at 200%,
+Codex adjusted the middle cut to keep the word `Instrumental`.
+The 24 desktop and 18 Android checks that exercise the changed code passed.
+The final desktop fixtures passed under the ordinary and the reduced font sets
+after [accounting for missing glyphs](../troubleshooting/slint-software-renderer-skips-missing-heading-glyphs.md).
+The Android emulator showed 19 px on each side of the slash.
+The 0.1.19 Pixel 6 capture has a 55 px difference between folder starts at 150% and 356 dpi.
+
+Verify publication,
+downloads and provenance.
+Check the Linux launcher and the connected Pixel 6 with the signed update.
+Preserve the real sessions.
+The isolated emulator uses port 45527.
+Stop it and remove the merged worktree and temporary fixtures when checks finish.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.

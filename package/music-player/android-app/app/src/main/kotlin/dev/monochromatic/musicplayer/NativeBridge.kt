@@ -51,7 +51,17 @@ package dev.monochromatic.musicplayer
  * shared role.
  */
 object NativeBridge {
-    // What:     `init { System.loadLibrary("musicplayer_native") }` is an INITIALIZER BLOCK that
+    /** Fit a pair of labels synchronously on the thread that owns the Compose text measurer. */
+    external fun nativeHeading(
+        host: Any,
+        folder: String,
+        title: String,
+        width: Int,
+        gap: Int,
+        em: Float,
+    ): Boolean
+
+    // What:     `init { loadPlayerLibrary() }` is an INITIALIZER BLOCK that
     //           runs once when the object is first used. `System.loadLibrary("musicplayer_native")`
     //           asks the JVM to load the native shared library named `libmusicplayer_native.so`
     //           (the `lib` prefix and `.so` suffix are added by the platform), wiring up the
@@ -66,7 +76,7 @@ object NativeBridge {
     // // const native = loadNativeAddon("musicplayer_native"); // must run before any call below
     // ```
     init {
-        System.loadLibrary("musicplayer_native")
+        loadPlayerLibrary()
     }
 
     // What:     `external fun nativePing(): Int` declares a function with NO Kotlin body (the

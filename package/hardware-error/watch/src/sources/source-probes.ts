@@ -29,10 +29,6 @@ export type Probes = {
    */
   readonly edacController: boolean;
   /**
-   The pstore root's entries, the absence, or the refusal.
-   */
-  readonly pstore: Found<readonly TreeEntry[]>;
-  /**
    The ACPI tables root's entries, the absence, or the refusal.
    */
   readonly tables: Found<readonly TreeEntry[]>;
@@ -49,26 +45,6 @@ export type Probes = {
    */
   readonly btrfs: Found<readonly TreeEntry[]>;
 };
-
-/**
- Says what a start could read of the persistent store, in plain words.
- 
- @param pstore - the folder's entries, the absence, or the refusal
- 
- @returns the sentence the start's inventory holds
-
- @example
- ```ts
- pstoreDetail(NOT_FOUND,); // 'this machine keeps no persistent store, ...'
- ```
- */
-export function pstoreDetail(pstore: Found<readonly TreeEntry[]>,): string {
-  if (pstore.found) return 'readable, so a crashed kernel\'s record is read at start';
-  if (pstore.denied === true) {
-    return 'the folder refused this account, so a crashed kernel\'s record is not read; it is readable as root, and a record kept there is what would date the reset';
-  }
-  return 'this machine keeps no persistent store, so a crashed kernel leaves nothing here';
-}
 
 /**
  Says what a start could read of the firmware error tables, in plain words.
@@ -143,10 +119,6 @@ export async function probeHost({
     return await tree.exists(`${paths.pciRoot}/${device.name}/${AER_CORRECTED_FILE.name}`,);
   },));
   /**
-   The pstore root's entries, or the absence when it cannot be read.
-   */
-  const pstore = await tree.list(paths.pstoreRoot,);
-  /**
    The ACPI tables root's entries, or the absence when it cannot be listed.
    */
   const tables = await tree.list(paths.acpiTablesRoot,);
@@ -166,7 +138,6 @@ export async function probeHost({
             && entry.name
               .startsWith('mc',);
         },),
-    pstore,
     tables,
     dmesgRestrict: restrict.found
       ? readNumber({
