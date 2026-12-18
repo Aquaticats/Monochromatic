@@ -226,7 +226,7 @@ private val words = mapOf(
 )
 
 private data class Spelling(val lines: List<String>, val natural: Int, val min: Int, val kept: Int)
-private data class WordColumns(val folder: Spelling, val title: Spelling, val albumWidth: Int, val titleWidth: Int, val fill: Boolean)
+private data class WordColumns(val folder: Spelling, val title: Spelling, val albumWidth: Int, val titleWidth: Int, val fill: Boolean, val expanded: Boolean)
 
 class DeckHeadingStudyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -473,6 +473,24 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
             Spelling(lines, maxOf(minimum, lines.maxOf(::width)), maxOf(minimum, lines.maxOf(::tight)),
                 lines.sumOf { name -> name.count { it != '…' && it != ' ' } })
         }
+    // Width of the visible glyphs at the selected spacing, independent of the advance at either end.
+    fun occupy(form: Spelling, room: Int, folder: Boolean): List<VisibleLine> = form.lines.map { raw ->
+        val goal = room - 1
+        var lo = -0.018f
+        var hi = 0.022f
+        var best = probe(AnnotatedString(raw))
+        repeat(12) {
+            if (best.span != goal) {
+                val step = (lo + hi) / 2f
+                val candidate = probe(letters(raw, step))
+                if (abs(candidate.span - goal) < abs(best.span - goal)) best = candidate
+                if (candidate.span < goal) lo = step else hi = step
+            }
+        }
+        val shift = if (folder) -best.first else goal - best.last
+        Log.i(STUDY_LOG, "occupy $raw room=$room extent=${best.first+shift}..${best.last+shift}")
+        best.copy(shift = shift)
+    }
     fun visibleWidth(form: Spelling, step: Float) = form.lines.maxOf { probe(letters(it, step)).span + 1 }
     fun tightPair(first: String, second: String) = maxOf(tight(first), tight(second))
     private fun tight(text: String) = width(letters(text, -0.018f))
@@ -575,13 +593,14 @@ private fun wordColumns(sample: Sample, scene: String, folder: StudyType, song: 
     val albumWidth = if (fill) portion else a.natural
     val titleWidth = if (fill) room - portion else t.natural
     Log.i(STUDY_LOG,"words $scene album=${a.lines} title=${t.lines} widths=$albumWidth/$titleWidth fill=$fill")
-    return WordColumns(a,t,albumWidth,titleWidth,fill)
+    return WordColumns(a,t,albumWidth,titleWidth,fill, nearFit || (fill && (left < minimum || right < minimum)))
 }
 
 @Composable
 private fun wordsPart(type: StudyType, spelling: Spelling, room: Int, isFolder: Boolean, fill: Boolean,
-    h: androidx.compose.ui.unit.Dp) {
-    val drawn = remember(type, spelling, room, fill, isFolder) {
+    expanded: Boolean, h: androidx.compose.ui.unit.Dp) {
+    val drawn = remember(type, spelling, room, fill, isFolder, expanded) {
+        if (expanded) return@remember type.occupy(spelling, room, isFolder)
         val lines = spelling.lines.map { type.line(it, room, fill) }
         // The candidates were cut only at word boundaries. Do not reinsert part of an omitted word.
         type.alignWords(lines, room, fill, isFolder)
@@ -631,11 +650,11 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                             with(density) { edge.roundToPx() }, with(density) { gap.roundToPx() }, wrap)
                     }
                     Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
-                        wordsPart(folderType, columns.folder, columns.albumWidth, true, columns.fill, height)
+                        wordsPart(folderType, columns.folder, columns.albumWidth, true, columns.fill, columns.expanded, height)
                         Text("/", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(with(density) { separator.toDp() }),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        wordsPart(songType, columns.title, columns.titleWidth, false, columns.fill, height)
+                        wordsPart(songType, columns.title, columns.titleWidth, false, columns.fill, columns.expanded, height)
                     }
                     return@BoxWithConstraints
                 }
