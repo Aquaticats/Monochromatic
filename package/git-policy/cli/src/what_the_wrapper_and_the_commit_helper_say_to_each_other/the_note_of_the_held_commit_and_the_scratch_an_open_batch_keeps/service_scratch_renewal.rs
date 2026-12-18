@@ -151,27 +151,6 @@ impl ScratchRenewal {
     }
 
     /// What:
-    ///  Stops renewing and gives the claim to the caller,
-    ///  so a tree that changes hands is held by this holder until the next one has taken it.
-    /// Why:
-    ///  The stock hands a drawn tree to a commit the service does not control,
-    ///  and the answer that names it travels over a socket:
-    ///  the service's claim must not go while the commit is about to take its own,
-    ///  so the value that stops renewing hands the claim on instead of dropping it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const claim = renewal.intoClaim(); // the renewal stops; the claim is the caller's
-    /// ```
-    pub(crate) fn into_claim(
-        mut self
-    ) -> Option<
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
-    >{
-        return self._held.take();
-    }
-
-    /// What:
     ///  The pace a commit's scratch tree is renewed at,
     ///  which is the one the sweep's rules are written against.
     /// Why:

@@ -2557,7 +2557,7 @@ fn installed_with(version: &str) -> Installed {
     let real_directory: PathBuf = root.path().join("real");
     fs::create_dir(&real_directory).expect("make the real directory");
     // What:     The stand-in real tool prints one version line and nothing else.
-    // Why:      The shadow adds one line after it,
+    // Why:      The shadow adds one line on standard error after it,
     //           which is how a run through a link proves the shadow ran and not the tool alone.
     write_script(
         &real_directory,
@@ -2614,15 +2614,11 @@ fn a_link_written_in_a_version_folder_resolves_after_an_upgrade_removes_it() {
     );
 
     let searched = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
-    let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&searched.stderr).to_string();
+    assert!(searched.status.success(), "the search failed: {stderr}");
     assert!(
-        searched.status.success(),
-        "the search failed: {}",
-        String::from_utf8_lossy(&searched.stderr)
-    );
-    assert!(
-        stdout.contains("shadowing rg at"),
-        "the search did not run the shadow: {stdout}"
+        stderr.contains("shadowing rg at"),
+        "the search did not run the shadow: {stderr}"
     );
     drop(fixture.root);
 }
@@ -2711,10 +2707,10 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
         "the repaired link must resolve after the next upgrade too"
     );
     let searched = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
-    let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&searched.stderr).to_string();
     assert!(
-        stdout.contains("shadowing rg at"),
-        "the search after the repair did not run the shadow: {stdout}"
+        stderr.contains("shadowing rg at"),
+        "the search after the repair did not run the shadow: {stderr}"
     );
     drop(fixture.root);
 }
@@ -2835,10 +2831,10 @@ fn every_link_of_two_installs_resolves_after_the_older_folder_goes() {
         );
         let searched =
             run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
-        let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+        let stderr = String::from_utf8_lossy(&searched.stderr).to_string();
         assert!(
-            stdout.contains("shadowing rg at"),
-            "the start through the link did not reach this shadow: {stdout}"
+            stderr.contains("shadowing rg at"),
+            "the start through the link did not reach this shadow: {stderr}"
         );
     }
     drop(fixture.root);
@@ -3402,7 +3398,7 @@ fn a_link_from_a_superseded_install_survives_removal_of_its_version() {
     let search = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
     assert!(search.status.success(), "{search:?}");
     assert!(
-        String::from_utf8_lossy(&search.stdout).contains("shadowing rg at"),
+        String::from_utf8_lossy(&search.stderr).contains("shadowing rg at"),
         "{search:?}"
     );
 }

@@ -15,7 +15,8 @@ The crate reads a workspace through one seam,
 the tracked paths of a candidate state,
 the tracked paths of the base state,
 the bytes a path holds at the candidate state,
-and the bytes the base state holds.
+the bytes the base state holds,
+and each merge side parent's bytes of a path.
 Nothing here opens a file or starts a process.
 A caller hands it that seam and gets back a plan:
 which packages need a bump,
@@ -40,10 +41,12 @@ comparing each against its base version.
 
 ## The seam
 
-`WorkspaceContent` has four calls:
+`WorkspaceContent` has these calls:
 `tracked_paths`,
 `base_tracked_paths`,
-`candidate_bytes` and `base_bytes`.
+`candidate_bytes`,
+`base_bytes` and `merge_side_bytes`,
+which defaults to empty when the candidate is not a merge's result.
 A failed read is a `ContentUnavailable` naming the path it could not read and why,
 because the planner's answer depends on whether a manifest is new,
 changed or gone.

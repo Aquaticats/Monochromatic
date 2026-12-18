@@ -61,13 +61,24 @@ pub enum ThePlansFate {
         /// The plan's file.
         path: PathBuf,
     },
+    /// The plan witnessed nothing and could not be removed,
+    /// so it still stands and the reason says what is still open.
+    KeptWithFailure {
+        /// The plan's file.
+        path: PathBuf,
+        /// Why the unlink refused.
+        said: String,
+    },
 }
 
 impl ThePlansFate {
     /// Whether a plan still stands,
     /// which the report and `doctor` name.
     pub fn stands(&self) -> bool {
-        return matches!(self, ThePlansFate::Kept { .. });
+        return matches!(
+            self,
+            ThePlansFate::Kept { .. } | ThePlansFate::KeptWithFailure { .. }
+        );
     }
 }
 

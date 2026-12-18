@@ -274,7 +274,16 @@ fn a_path_with_only_the_wrapper_and_a_recorded_real_git_runs_the_command_once_th
         text.starts_with(NOTICE_LEAD),
         "the notice leads standard error: {text}"
     );
-    assert_eq!(text.lines().count(), 1, "the notice is one line: {text}");
+    assert_eq!(
+        text.matches(NOTICE_LEAD).count(),
+        1,
+        "the fallback notice is one line: {text}"
+    );
+    assert_eq!(
+        text.lines().count(),
+        2,
+        "the fallback notice and the version banner are two lines: {text}"
+    );
     assert!(
         text.contains(wrapper_directory.to_string_lossy().as_ref()),
         "names the PATH it read: {text}"
@@ -343,7 +352,7 @@ fn the_recorded_real_git_answers_a_command_that_reads_the_repository_and_the_not
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(run(['--version'], { PATH: `${wrapperDirectory}:${realDirectory}` }).stderr).toBe('');
+/// expect(run(['--version'], { PATH: `${wrapperDirectory}:${realDirectory}` }).stderr).not.toContain(NOTICE_LEAD);
 /// ```
 #[test]
 fn a_real_git_on_path_is_used_and_the_record_is_neither_started_nor_announced() {

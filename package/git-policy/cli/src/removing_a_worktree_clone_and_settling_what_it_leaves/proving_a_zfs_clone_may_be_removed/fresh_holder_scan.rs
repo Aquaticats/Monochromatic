@@ -47,7 +47,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_live_process_table::TheLiveProcessTable;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holders_that_use_the_clone::holders_using_the_clone;
 use std::path::Path;
-use super::the_holder_lines_a_scan_prints::add_other_namespaces;
+use super::the_holder_lines_a_scan_prints::{
+    add_other_namespaces,
+    add_own_namespace_path_holders,
+};
 
 /// What:
 ///  The one question a removal asks the mount namespaces.
@@ -315,11 +318,12 @@ fn the_other_mounts_at_unmount(
     };
     let mut lines = Vec::new();
     add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
+    add_own_namespace_path_holders(&mut lines, &scan, Path::new(PROC_ROOT));
     if lines.is_empty() {
         return Ok(None);
     }
     let report = format!(
-        "At {} the root scan of `{}` reported the following mounts. {} namespace read(s) were incomplete.\n{}\nEach holder names the process its task path names, with the program and the time it started. A task number can be reused after the process ends, so check what still holds the mount before stopping a job.",
+        "At {} the root scan of `{}` reported the following holders of the clone. {} namespace read(s) were incomplete.\n{}\nEach holder names the process, with its program and the time it started. A process number can be reused after the process ends, so check what still holds the clone before stopping a job.",
         scan.time,
         scan.source,
         scan.incomplete_reads(),
@@ -364,6 +368,7 @@ pub(crate) fn the_root_scan_holders_before_a_delete(
     };
     let mut lines = Vec::new();
     add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
+    add_own_namespace_path_holders(&mut lines, &scan, Path::new(PROC_ROOT));
     return Ok(lines);
 }
 

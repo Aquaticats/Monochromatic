@@ -55,12 +55,11 @@ fn through_a_launcher_both_start_paths_reach_the_real_pnpm_without_looping() {
         format!("{FAKE_MARKER} install\n")
     );
     assert_eq!(exec_path.status.code(), Some(0));
-    // The notice appears once, after pnpm's own line, whatever the chain between the link and pnpm.
+    // The notice appears once on standard error, whatever the chain between the link and pnpm.
     let version_stdout = String::from_utf8_lossy(&spawn_path.stdout);
-    assert_eq!(
-        version_stdout,
-        format!("{FAKE_MARKER} --version\n{}", expected_version_line(&world))
-    );
+    let version_stderr = String::from_utf8_lossy(&spawn_path.stderr);
+    assert_eq!(version_stdout, format!("{FAKE_MARKER} --version\n"));
+    assert_eq!(version_stderr, expected_version_line(&world));
     assert_eq!(spawn_path.status.code(), Some(0));
 }
 

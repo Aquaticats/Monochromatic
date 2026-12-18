@@ -425,6 +425,25 @@ await describe({
       },
     }),
     it({
+      name: 'accepts an older release whose wrapper version line came on standard output',
+      fn: async () => {
+        await using fixture = await createInstallFixture({
+          version: releaseVersion,
+          options: { versionNoticeStream: 'stdout', },
+        });
+        /**
+         How the install ended.
+         */
+        const printed = await install({
+          fixture,
+          args: [releaseVersion,],
+        });
+        expect(printed.status,).toBe(0,);
+        expect(printed.stdout,).toContain(wrapperVersionLine({ version: releaseVersion, }),);
+        expect(printed.stdout,).toContain(`installed ${releaseVersion} and committed the lock`,);
+      },
+    }),
+    it({
       name: 'says nothing was committed when the lock already names the release, and reads no journal',
       fn: async () => {
         await using fixture = await createInstallFixture({

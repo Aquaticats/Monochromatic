@@ -136,6 +136,21 @@ pub(super) struct Running {
 
 /// Methods over running services.
 impl Running {
+    /// The process number of each service this handle still runs.
+    pub(super) fn process_ids(&self) -> Vec<u32> {
+        return self.children.iter().map(Child::id).collect();
+    }
+
+    /// Whether every service this handle started is still running.
+    pub(super) fn all_still_running(&mut self) -> bool {
+        for child in &mut self.children {
+            if child.try_wait().expect("the service is waitable").is_some() {
+                return false;
+            }
+        }
+        return true;
+    }
+
     pub(super) fn kill(&mut self) -> std::io::Result<()> {
         let mut result: std::io::Result<()> = Ok(());
         for child in &mut self.children {
@@ -2292,6 +2307,159 @@ fn a_graft_file_the_service_names_lands_as_git_reads_it() {
         landed,
         "the amended commit stands on the parents Git reads under the graft file, which are none"
     );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  Whether a drawn folder holds a tree the service drew ahead of a commit.
+/// Why:
+///   A commit's service draws the next commit's tree beside its landing,
+///  and that draw is the piece of work whose tree the service must let go of when it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const drew = (folder: string): boolean => readdirSync(folder).some((name) => name.startsWith('drawn-'));
+/// ```
+fn a_drawn_tree_stands_in(folder: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return false;
+    };
+    return entries.flatten().any(|entry| {
+        return entry.file_name().to_string_lossy().starts_with("drawn-") && entry.path().is_dir();
+    });
+}
+
+/// What:
+///  Every descriptor of one process whose link names a path below one of `roots`,
+///  as the process number and that path.
+/// Why:
+///   `/proc/<pid>/fd` is the kernel's record of the files a process holds open,
+///  and a service that keeps a worktree's Git files or drawn tree open after its work there holds one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const open = openFilesBelow(pid, roots); // [{ pid, path }]
+/// ```
+fn open_files_below(
+    pid: u32,
+    roots: &[PathBuf],
+) -> Vec<(u32, PathBuf)> {
+    let folder: PathBuf = PathBuf::from(format!("/proc/{pid}/fd"));
+    let Ok(entries) = std::fs::read_dir(folder.as_path()) else {
+        return Vec::new();
+    };
+    let mut open: Vec<(u32, PathBuf)> = Vec::new();
+    for entry in entries.flatten() {
+        let Ok(target) = std::fs::read_link(entry.path()) else {
+            continue;
+        };
+        if roots.iter().any(|root| return target.starts_with(root)) {
+            open.push((pid, target));
+        }
+    }
+    return open;
+}
+
+/// What:
+///  A commit in a linked worktree,
+///  served by its resident service,
+///  ends with the service holding no file of that worktree open while the service still runs.
+/// Why:
+///  The service kept the tree it drew ahead open through its stock's claim,
+///  and the markers it made ahead open through their slots,
+///  so a linked worktree's clone could not be unmounted or removed while the service lived.
+///  This is the control at the user boundary:
+///  the commit lands through the built wrapper and the real service,
+///  and the kernel's own descriptor table of every service process is read while that service is still alive.
+#[test]
+fn a_service_that_finished_work_in_a_linked_worktree_keeps_no_file_of_it_open() {
+    let fixture: Fixture = fixture("service-linked-open");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), "base\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked.to_str().expect("UTF-8"),
+            "-b",
+            "topic",
+        ],
+    );
+    std::fs::write(linked.join("a.txt"), "base\nlinked\n").expect("the linked edit");
+    git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
+    let name: String = format!("linked-open-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let served: Output = through_service(
+        &fixture,
+        linked.as_path(),
+        name.as_str(),
+        &["commit", "--quiet", "--message=linked", "--", "a.txt"],
+    );
+    assert!(
+        served.status.success(),
+        "the linked commit lands: {}",
+        String::from_utf8_lossy(served.stderr.as_slice())
+    );
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the common directory");
+    let linked_git_dir: PathBuf =
+        crate::support_fixture_services_of_the_worktrees::worktree_git_dirs(
+            fixture.root.as_path(),
+            4,
+        )
+        .into_iter()
+        .find(|git_dir| {
+            return std::fs::canonicalize(git_dir)
+                .is_ok_and(|dir| return dir == common.join("worktrees/linked"));
+        })
+        .expect("the linked worktree's own Git directory");
+    let drawn_folder: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::drawn_root_for(
+            common.as_path(),
+            linked_git_dir.as_path(),
+        );
+    let roots: Vec<PathBuf> = vec![
+        std::fs::canonicalize(linked.as_path()).expect("the linked worktree root"),
+        linked_git_dir,
+        drawn_folder.clone(),
+    ];
+    // Wait for the draw beside the landing to finish its work, so the service is checked after that work and not mid-way.
+    let began: Instant = Instant::now();
+    while !a_drawn_tree_stands_in(drawn_folder.as_path()) {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the service of the linked worktree drew no tree for its next commit within {PATIENCE:?}"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let polled: Instant = Instant::now();
+    let mut open: Vec<(u32, PathBuf)> = Vec::new();
+    loop {
+        open.clear();
+        let pids: Vec<u32> = service.process_ids();
+        assert!(service.all_still_running(), "the services still run");
+        for pid in pids {
+            open.extend(open_files_below(pid, roots.as_slice()));
+        }
+        if open.is_empty() {
+            break;
+        }
+        assert!(
+            polled.elapsed() < PATIENCE,
+            "the service still holds files of the linked worktree open while it runs: {open:?}"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let _killed = service.kill();
     remove_settled(&fixture);
 }
 

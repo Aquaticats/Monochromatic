@@ -59,8 +59,8 @@ export type InstallStep = {
 /**
  The text an installed wrapper's `git --version` line carries for one release.
 
- The wrapper prints `monochromatic-git-policy-cli <version>, shadowing git at <path>` after Git's own first line
- (`README.md`, "Version and help"), so the release asked for is named by this text and by nothing else.
+ The wrapper prints `monochromatic-git-policy-cli <version>, shadowing git at <path>` on standard error after Git's
+ own output (`README.md`, "Version and help"), so the release asked for is named by this text and by nothing else.
 
  @param version - the release an install moves to
 

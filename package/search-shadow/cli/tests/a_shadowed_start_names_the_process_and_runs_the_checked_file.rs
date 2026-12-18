@@ -779,14 +779,22 @@ fn a_shadowed_grep_version_line_is_the_real_tools_and_the_callers_word() {
         &path_variable,
         &root.path().join("tmp"),
     );
-    let shadowed_text: String = String::from_utf8_lossy(&shadowed.stdout).to_string();
-    let direct_text: String = String::from_utf8_lossy(&direct.stdout).to_string();
-    // What: the announcement adds exactly one line after the real tool's own output, so the real tool's
-    // output must be there byte for byte and the line after it must be the only addition.
-    let added: &str = shadowed_text.strip_prefix(&direct_text).unwrap_or_default();
+    let shadowed_out: String = String::from_utf8_lossy(&shadowed.stdout).to_string();
+    let direct_out: String = String::from_utf8_lossy(&direct.stdout).to_string();
+    // What: the real tool's standard output reaches the caller byte for byte, with nothing appended.
+    // Why: programs that parse `grep --version` read standard output alone.
+    assert_eq!(
+        shadowed_out, direct_out,
+        "the real tool's own version output changed:\n{shadowed_out}"
+    );
+    let shadowed_err: String = String::from_utf8_lossy(&shadowed.stderr).to_string();
+    let direct_err: String = String::from_utf8_lossy(&direct.stderr).to_string();
+    // What: the announcement adds exactly one line on standard error after the real tool's own messages.
+    // Why: the shadow still tells the person it is there, and standard error reaches that person too.
+    let added: &str = shadowed_err.strip_prefix(&direct_err).unwrap_or_default();
     assert!(
         !added.is_empty(),
-        "the real tool's own version output is not the start of the shadowed run's output:\n{shadowed_text}"
+        "the real tool's own standard error is not the start of the shadowed run's:\n{shadowed_err}"
     );
     let added_lines: Vec<&str> = added.lines().collect();
     assert_eq!(
@@ -799,5 +807,5 @@ fn a_shadowed_grep_version_line_is_the_real_tools_and_the_callers_word() {
         "the added line does not name the shadow: {:?}",
         added_lines[0]
     );
-    assert_ne!(shadowed_text, direct_text, "no announcement line was added");
+    assert_ne!(shadowed_err, direct_err, "no announcement line was added");
 }

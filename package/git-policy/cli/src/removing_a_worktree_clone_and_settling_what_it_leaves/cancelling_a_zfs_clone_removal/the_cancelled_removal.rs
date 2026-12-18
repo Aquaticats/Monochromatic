@@ -76,6 +76,10 @@ pub enum WhereItStopped {
     /// The root service's report was missing,
     /// mismatched or named another mount.
     AtTheRootScan,
+    /// The unmount request was refused, did not answer or did not prove the clone absent.
+    AtTheUnmount,
+    /// The removal stopped after its unmount was proved and before its plan was written.
+    AfterTheUnmount,
     /// The head destroy refused `dataset is busy` with the clone's own snapshot list empty.
     AtTheHeadDestroy,
     /// A forced removal could not do what it promised,
@@ -96,6 +100,12 @@ impl WhereItStopped {
             }
             WhereItStopped::AtTheRootScan => {
                 "the service's scan for this unmount did not clear the clone for deletion"
+            }
+            WhereItStopped::AtTheUnmount => {
+                "the removal's unmount request was refused, did not answer or did not prove the clone absent"
+            }
+            WhereItStopped::AfterTheUnmount => {
+                "the removal stopped after its unmount was proved and before its plan was written"
             }
             WhereItStopped::ByAScanBeforeADelete => {
                 "the all-namespace scan before a snapshot delete saw a holder"
@@ -219,7 +229,7 @@ impl TheSelfCancellationDone {
             clause = self.stop.clause(),
         ));
         lines.push(format!(
-            "To put the clone back, the removal wrote a fresh `mount` request under nonce `{nonce}`. The handler answered it, observing mount {mount_id}. The clone's dataset is `{dataset}` (GUID `{guid}`).",
+            "The removal took its own `unmount` request back by writing a fresh `mount` request under nonce `{nonce}`. The handler answered it, observing mount {mount_id}. The clone's dataset is `{dataset}` (GUID `{guid}`).",
             nonce = self.nonce,
             mount_id = self.mount_id,
             dataset = self.dataset,
@@ -264,6 +274,13 @@ impl TheSelfCancellationDone {
                 ..
             } => lines.push(format!(
                 "The destruction plan at {} records the outcomes of the removal attempts.",
+                path.display()
+            )),
+            ThePlansFate::KeptWithFailure {
+                path,
+                said,
+            } => lines.push(format!(
+                "The destruction plan at {} still stands and could not be removed ({said}).",
                 path.display()
             )),
         }

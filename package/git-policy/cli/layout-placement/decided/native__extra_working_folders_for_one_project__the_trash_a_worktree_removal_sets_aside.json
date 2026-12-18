@@ -1,0 +1,8 @@
+{
+  "native/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_sweep_containers_in_worktree_folders.rs": {
+    "crate": "cli",
+    "folder": "the_trash_a_worktree_removal_sets_aside",
+    "file": "worktree_trash_sweep_containers_in_worktree_folders",
+    "why": "It sweeps another command's stage containers out of a directory the leave-out sets aside whole, visiting only the folders that hold worktrees, so it stands with the trash that sets the directory aside."
+  }
+}

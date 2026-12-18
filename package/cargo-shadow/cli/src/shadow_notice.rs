@@ -1,6 +1,6 @@
 //! What:
 //! The one place the shadow says what it is:
-//! a line after `cargo --version` and a section after `cargo --help`.
+//! a line on standard error after `cargo --version` and a section on standard error after `cargo --help`.
 //! Why:
 //! A shadow that prints only cargo's text cannot be told apart from cargo,
 //! so a person asking for the version or the help
@@ -95,7 +95,7 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 }
 
 /// What:
-/// `pub fn version_line(real_cargo: &Path) -> String` is the line printed after cargo's version.
+/// `pub fn version_line(real_cargo: &Path) -> String` is the line printed on standard error after cargo's version.
 /// Why:
 /// It names the wrapper,
 /// its version and the real cargo it ran,
@@ -115,7 +115,7 @@ pub fn version_line(real_cargo: &Path) -> String {
 }
 
 /// What:
-/// `pub fn help_section(real_cargo: &Path) -> String` is the section printed after cargo's help.
+/// `pub fn help_section(real_cargo: &Path) -> String` is the section printed on standard error after cargo's help.
 /// Why:
 /// It says what the wrapper does,
 /// after a blank line so it reads as separate from cargo's text.
@@ -136,7 +136,7 @@ other command goes straight to cargo.\n",
 
 /// What:
 /// `pub fn notice_text(request: TopLevelRequest, real_cargo: &Path) -> Option<String>` is the text to print on standard
-/// output after a successful cargo run,
+/// error after a successful cargo run,
 /// or `None` when nothing is to be added.
 /// Why:
 /// One function decides,

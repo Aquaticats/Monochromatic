@@ -8,6 +8,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `sweep_unmount_request_may_be_answered.rs`:
+//!   whether one durable unmount request's command still waits or a destruction plan names it.
 //! - `sweep_unmount_under_the_claim_end_record.rs`:
 //!   the end of a slot's record after an unmount this handler finished.
 //! - `sweep_unmount_under_the_claim_turn.rs`:
@@ -37,6 +39,9 @@
 //! ```ts
 //! process.exit(worktreeCloneMountHandler.run(words));
 //! ```
+/// Whether one durable unmount request may be answered.
+pub mod sweep_unmount_request_may_be_answered;
+
 /// The unmount turn once a clone's slot is claimed.
 /// The end of a slot's record after an unmount this handler finished.
 pub mod sweep_unmount_under_the_claim_end_record;

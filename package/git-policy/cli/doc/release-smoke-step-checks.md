@@ -57,6 +57,12 @@ because the shell body failed on either:
 `set -euo pipefail` stopped at a failing command substitution,
 and `grep -q` refused an output missing its line.
 
+Each required line is read from standard output and from standard error,
+one stream at a time,
+so a build that writes its answer on either stream passes and a line split across the two streams is not one line.
+The stand-in writes its answer lines on the stream a control selects,
+so the controls cover both.
+
 Both root-mode routes are held to the whole line when the call names the release,
 `monochromatic-git-policy-cli zfs-root <the release this job detected in Cargo.toml>`,
 which is exactly the line `native:install` compares (`rootModesVersionLine` in `bin/native-install-steps.ts`).

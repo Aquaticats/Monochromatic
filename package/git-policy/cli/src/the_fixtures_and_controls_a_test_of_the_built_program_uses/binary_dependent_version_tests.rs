@@ -16,6 +16,7 @@
 /// Import the shared fixtures and bounded process helpers.
 use super::commit::{
     git_text,
+    remove_settled,
     run_commit,
 };
 use super::support::wrapped;
@@ -409,6 +410,123 @@ fn a_version_raising_commit_lands_without_a_publish_set() {
         );
         remove(&fixture);
     }
+}
+
+/// What:
+/// A merge that brings a branch adding a package and releasing another lands unchanged.
+/// Why:
+///  The releases belong to the side being merged in,
+///  and the added package never had a base version to rise above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mergeBranchAddingAndReleasing(); expect(wrappedCommit(['commit', '-m', 'merge main'])).toSucceed();
+/// ```
+#[test]
+fn a_merge_bringing_a_release_and_a_new_package_lands_without_changes() {
+    let fixture: Fixture = fixture("dependent-version-merge-main");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    write(
+        repo.as_path(),
+        "package/module/base/package.json",
+        &manifest("@s/base", "1.0.0", None),
+    );
+    write(
+        repo.as_path(),
+        "package/config/pnpr/config.yaml",
+        &publish_set(&["@s/base"]),
+    );
+    write(
+        repo.as_path(),
+        "monochromatic-git-policy-cli.config.jsonc",
+        CONFIGURATION,
+    );
+    git(&fixture, repo.as_path(), &["add", "--all"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    write(
+        repo.as_path(),
+        "package/module/base/package.json",
+        &manifest("@s/base", "1.1.0", None),
+    );
+    write(
+        repo.as_path(),
+        "package/module/new/package.json",
+        &manifest("@s/new", "0.1.0", Some("@s/base")),
+    );
+    write(
+        repo.as_path(),
+        "package/config/pnpr/config.yaml",
+        &publish_set(&["@s/base", "@s/new"]),
+    );
+    git(&fixture, repo.as_path(), &["add", "--all"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=main releases base and adds new",
+        ],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-ff", "main"],
+    );
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the merge is open before the commit"
+    );
+    let landed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=merge main"],
+    );
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&landed.stdout),
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    assert_eq!(
+        committed_manifest(&fixture, repo.as_path(), "base"),
+        manifest("@s/base", "1.1.0", None)
+    );
+    assert_eq!(
+        committed_manifest(&fixture, repo.as_path(), "new"),
+        manifest("@s/new", "0.1.0", Some("@s/base"))
+    );
+    assert_eq!(
+        read(repo.as_path(), "new"),
+        manifest("@s/new", "0.1.0", Some("@s/base"))
+    );
+    let parents: Vec<String> = git_text(
+        &fixture,
+        repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", "HEAD"],
+    )
+    .split_whitespace()
+    .skip(1)
+    .map(String::from)
+    .collect();
+    assert_eq!(parents.len(), 2, "the merge commit");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["status", "--porcelain"]),
+        ""
+    );
+    remove_settled(&fixture);
 }
 
 /// A check reports both dependents with a fix available and exits 1;

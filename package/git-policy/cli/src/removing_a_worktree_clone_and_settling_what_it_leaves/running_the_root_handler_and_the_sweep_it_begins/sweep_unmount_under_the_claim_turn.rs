@@ -9,6 +9,7 @@
 //! const outcome = answerUnmountUnderTheClaim(context, verified, request, properties);
 //! ```
 
+use super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered;
 use super::sweep_unmount_under_the_claim_end_record::{canonical_slot_for_the_answer, end_the_slot_record_after_unmount};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::VerifiedClone;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::{
@@ -76,7 +77,8 @@ pub(super) fn answer_unmount_under_the_claim(
             );
         }
     };
-    let canonical_slot_for_the_answer = canonical_slot_for_the_answer(context, verified.slot.as_str());
+    let canonical_slot_for_the_answer =
+        canonical_slot_for_the_answer(context, verified.slot.as_str());
     let recorded: CloneFolderIdentity = match store.slot(verified.slot.as_str()) {
         Ok(recorded) => recorded,
         Err(StoreRefusal::NoSlotRecord {
@@ -145,6 +147,9 @@ pub(super) fn answer_unmount_under_the_claim(
             );
         }
     };
+    if let Some(refused) = refuse_unless_the_request_may_be_answered(context, verified, request) {
+        return refused;
+    }
     let owner_uid = match std::fs::metadata(context.checkout) {
         Ok(facts) => facts.uid(),
         Err(error) => {
