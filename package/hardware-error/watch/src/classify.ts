@@ -8,8 +8,15 @@
 // in its rule. A bare word is never enough, because the words this watcher looks for are ordinary English
 // ("loops" holds "oops", and "hardware error" is a phrase any program can print).
 
-import { MAX_KEPT_LINE_CHARS, } from './constants.ts';
-import { QUOTED_COMMAND_LINE, } from './classify-patterns.ts';
+import {
+  MAX_KEPT_LINE_CHARS,
+  SYSTEMD_PSTORE_IDENTIFIER,
+  SYSTEMD_PSTORE_UNIT,
+} from './constants.ts';
+import {
+  PSTORE_RECORD,
+  QUOTED_COMMAND_LINE,
+} from './classify-patterns.ts';
 import { RULES, } from './classify-rules.ts';
 import {
   found,
@@ -63,6 +70,18 @@ export function keptLine(message: string,): string {
  ```
  */
 export function classifyRecord(record: JournalRecord,): Found<Classification> {
+  /**
+   Whether systemd-pstore.service wrote this record, which journald names by its unit and identifier.
+   */
+  const fromPstore = (record.unit === SYSTEMD_PSTORE_UNIT)
+    || (record.syslogIdentifier === SYSTEMD_PSTORE_IDENTIFIER);
+  if (fromPstore && PSTORE_RECORD.test(record.message,)) {
+    return found({
+      verdict: 'observed',
+      kind: 'pstore-record',
+      reason: 'systemd-pstore copied a pstore file the kernel kept across a reset into the journal and cleared pstore; the record is a possible sign of a crash or fatal hardware error, and its contents are shown for a person to read.',
+    },);
+  }
   // The third cut, before any vocabulary is read: systemd logs the whole command line of every transient
   // unit it starts, and a session that greps the journal for these very words writes one. On this machine
   // two such lines in one day held `machine check`, `zfs has detected` and `csum failed` at once. They are

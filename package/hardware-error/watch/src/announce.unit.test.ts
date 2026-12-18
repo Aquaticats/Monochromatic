@@ -60,7 +60,7 @@ const RESET: ResetConclusion = {
 
  @example
  ```ts
- report({ id: 'pstore', privilege: 'root', state: 'not-given', },);
+ report({ id: 'drive-error-log', privilege: 'root', state: 'not-given', },);
  ```
  */
 function report({
@@ -93,7 +93,7 @@ await describe({
           counters: COUNTERS,
           reports: [
             report({ id: 'journal-kernel', privilege: 'account', state: 'read', },),
-            report({ id: 'pstore', privilege: 'root', state: 'not-given', },),
+            report({ id: 'drive-error-log', privilege: 'root', state: 'not-given', },),
             report({ id: 'rasdaemon', privilege: 'root', state: 'absent', },),
           ],
           reset: RESET,
@@ -109,7 +109,7 @@ await describe({
          */
         const withheld = lines.find((line,) => line.text.startsWith('SOURCES-NOT-GIVEN',),);
         expect(withheld?.level,).toBe('warn',);
-        expect(withheld?.text,).toContain('pstore',);
+        expect(withheld?.text,).toContain('drive-error-log',);
         expect(withheld?.text,).not.toContain('rasdaemon',);
         /**
          The line naming what this machine does not have, which is a different fact from not being given it.

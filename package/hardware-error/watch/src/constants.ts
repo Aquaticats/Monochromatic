@@ -408,6 +408,18 @@ export const PROC_STAT_FILE = '/proc/stat';
 export const BTIME_FIELD = 'btime';
 
 /**
+ The unit systemd-pstore.service runs as, which journald records in `_SYSTEMD_UNIT` on every pstore record
+ it writes.
+ */
+export const SYSTEMD_PSTORE_UNIT = 'systemd-pstore.service';
+
+/**
+ The identifier `sd_journal_sendv` gives a systemd-pstore record in `SYSLOG_IDENTIFIER`, from the program's
+ own short name (`src/libsystemd/sd-journal/journal-send.c:276-283` at systemd v262).
+ */
+export const SYSTEMD_PSTORE_IDENTIFIER = 'systemd-pstore';
+
+/**
  The clock file that turns a boot's monotonic seconds into a wall-clock time.
  */
 export const UPTIME_FILE = '/proc/uptime';

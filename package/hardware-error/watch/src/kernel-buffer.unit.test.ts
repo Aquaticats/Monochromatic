@@ -112,7 +112,6 @@ function envFor({
     HARDWARE_ERROR_WATCH_MACHINE_CHECK_ROOT: '/sys/mc',
     HARDWARE_ERROR_WATCH_PCI_ROOT: '/sys/pci',
     HARDWARE_ERROR_WATCH_EDAC_ROOT: '/sys/edac',
-    HARDWARE_ERROR_WATCH_PSTORE_ROOT: '/sys/pstore',
     HARDWARE_ERROR_WATCH_ACPI_TABLES_ROOT: '/sys/acpi',
     HARDWARE_ERROR_WATCH_BOOT_ID_FILE: '/proc/sys/kernel/random/boot_id',
     HARDWARE_ERROR_WATCH_PROC_STAT_FILE: '/proc/stat',

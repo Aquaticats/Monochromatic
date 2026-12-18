@@ -14,7 +14,7 @@
 /**
  The journal entry object journalctl --output=json prints for one systemd-pstore record.
  */
-export const SYSTEMD_PSTORE_JOURNAL_ENTRY = {
+export const SYSTEMD_PSTORE_JOURNAL_ENTRY: Readonly<Record<string, string>> = {
   __REALTIME_TIMESTAMP: '1797721560000000',
   __MONOTONIC_TIMESTAMP: '1250000000',
   _BOOT_ID: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
@@ -35,4 +35,4 @@ export const SYSTEMD_PSTORE_JOURNAL_ENTRY = {
 /**
  The same entry as one line of journalctl --output=json.
  */
-export const SYSTEMD_PSTORE_JOURNAL_LINE = JSON.stringify(SYSTEMD_PSTORE_JOURNAL_ENTRY,);
+export const SYSTEMD_PSTORE_JOURNAL_LINE: string = JSON.stringify(SYSTEMD_PSTORE_JOURNAL_ENTRY,);

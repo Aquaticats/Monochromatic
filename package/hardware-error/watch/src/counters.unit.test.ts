@@ -60,7 +60,6 @@ await describe({
                 btrfsRoot: '/sys/btrfs',
                 zpoolStatus: ['zpool', 'status', '-x',],
                 edacRoot: '/sys/edac',
-                pstoreRoot: '/sys/pstore',
                 acpiTablesRoot: '/sys/acpi',
                 bootId: '/proc/boot_id',
                 stat: '/proc/stat',
