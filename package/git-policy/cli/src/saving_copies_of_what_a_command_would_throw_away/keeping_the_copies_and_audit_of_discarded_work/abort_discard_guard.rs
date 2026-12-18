@@ -137,6 +137,7 @@ pub fn judge_abort_discard(
         worktree,
         staged,
         conflicted,
+        written_paths,
     } = discard
     else {
         return AbortVerdict::LeftToGit;
@@ -148,7 +149,11 @@ pub fn judge_abort_discard(
     // An ignored file at a path the restored tree tracks is where a person keeps their environment and their local
     //  secrets, and the command writes that tree back: it is refused naming the paths.
     let revision: Option<&std::ffi::OsStr> = Some(restored.as_os_str());
-    match facts.ignored_files_the_tree_tracks(revision, TreeWordForm::AS_A_STORED_OBJECT) {
+    match facts.ignored_files_the_tree_tracks(
+        revision,
+        TreeWordForm::AS_A_STORED_OBJECT,
+        written_paths.as_deref(),
+    ) {
         Ok(shared) if !shared.is_empty() => {
             return AbortVerdict::Refused(ignored_file_refusal_text(
                 ignored_file_message(command, revision, shared.as_slice()),
@@ -163,7 +168,7 @@ pub fn judge_abort_discard(
     //  `Untracked working tree file 'victim.txt' would be overwritten by merge`, and the skip failed):
     //  nothing is lost, the command does not run,
     //  and the person is told that it is Git that refuses and which file stands in the way.
-    match facts.untracked_files_the_tree_tracks(restored.as_os_str()) {
+    match facts.untracked_files_the_tree_tracks(restored.as_os_str(), written_paths.as_deref()) {
         Ok(untracked) if !untracked.is_empty() => {
             return AbortVerdict::Refused(untracked_file_text(
                 operation,

@@ -1,5 +1,5 @@
 //! What:
-//!  The step a removal takes when a holder stops it:
+//!  The step a removal takes when it gives up:
 //!  the answer's own report,
 //!  or the sentence for an answer that could not put the clone back.
 //! Why:
@@ -7,6 +7,10 @@
 //!  so the call is written once and each point names only where it stopped
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  "The stop points").
+//!  A removal that stops after it wrote its `unmount` request takes that request back
+//!  by writing a `mount` request under a fresh nonce,
+//!  so a later ZFS event cannot carry out an unmount no command waits for
+//!  (issue 7031).
 //!  A removal a control runs with no answer wired keeps the stop it had
 //!  before this round,
 //!  which is why the call answers nothing rather than a stop:
@@ -141,19 +145,48 @@ pub(crate) fn at_the_unmount(
         } => then.as_ref(),
         _ => &stop,
     };
-    let RemovalStop::UnmountFailed {
-        step,
-        said,
-    } = inner
-    else {
-        return stop;
+    let root_report: String = match inner {
+        RemovalStop::UnmountFailed {
+            said,
+            ..
+        } => said.clone(),
+        _ => String::new(),
     };
-    let point = if is_the_handlers_rollback(step.as_str()) {
-        TheStopPoint::InStaging
-    } else if !force.is_given() && step == RefusalWord::HolderHeld.word() {
-        TheStopPoint::AtTheRootScan
-    } else {
-        return stop;
+    let (point, reason): (TheStopPoint, Option<(String, String)>) = match inner {
+        RemovalStop::UnmountFailed {
+            step,
+            said,
+        } => {
+            if is_the_handlers_rollback(step.as_str()) {
+                (TheStopPoint::InStaging, None)
+            } else if !force.is_given() && step == RefusalWord::HolderHeld.word() {
+                (TheStopPoint::AtTheRootScan, None)
+            } else if step == "nonce" {
+                return stop;
+            } else {
+                (
+                    TheStopPoint::AtTheUnmount,
+                    Some((step.clone(), said.clone())),
+                )
+            }
+        }
+        RemovalStop::TheCloneIsUnmountedBeforeThisStop {
+            then,
+            ..
+        } => (
+            TheStopPoint::AfterTheUnmount,
+            Some((String::from("after-the-unmount"), then.message())),
+        ),
+        RemovalStop::PlanUnreadable {
+            what_this_run_did_to_the_clone:
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::WhatThisRunDidToTheClone::TheCloneIsUnmountedAndNoPlanStands
+                | crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
+            ..
+        } => (
+            TheStopPoint::AfterTheUnmount,
+            Some((String::from("plan"), inner.message())),
+        ),
+        _ => return stop,
     };
     let rollback_holders: Vec<String> = if point == TheStopPoint::InStaging {
         said.lines().map(String::from).collect()
@@ -173,11 +206,33 @@ pub(crate) fn at_the_unmount(
     };
     let reported = if point == TheStopPoint::AtTheRootScan {
         RemovalStop::TheRootScanStoppedADelete {
-            report: said.clone(),
+            report: root_report,
             cancellation: Some(Box::new(outcome)),
         }
     } else {
-        outcome
+        match (outcome, reason) {
+            (
+                RemovalStop::TheRemovalCancelledItself {
+                    said,
+                },
+                Some((step, why_it_stopped)),
+            ) => RemovalStop::TheRemovalCancelledItself {
+                said: format!(
+                    "{said}\nThe unmount request the removal gave up stopped at `{step}`: {why_it_stopped}"
+                ),
+            },
+            (
+                RemovalStop::TheRemovalCouldNotCancelItself {
+                    stop: inner_stop,
+                    said,
+                },
+                Some((step, why_it_stopped)),
+            ) => RemovalStop::TheRemovalCouldNotCancelItself {
+                stop: inner_stop,
+                said: format!("{said} The unmount step had stopped at `{step}`: {why_it_stopped}"),
+            },
+            (other, _) => other,
+        }
     };
     return the_stop_carrying_the_lines(reported, carried.as_slice());
 }

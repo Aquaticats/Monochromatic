@@ -373,7 +373,7 @@ impl RemovalStop {
                 stop,
                 said,
             } => format!(
-                "{stop}, so the removal asked to put the clone back at its slot and could not: {said}. Nothing of the clone's own history was destroyed by a stop that came before a delete, and the plan keeps every line it had. Ways forward: read what refused, then run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to finish putting the clone back, or run the removal again once the request can be answered."
+                "{stop}, so the removal could not take its own `unmount` request back by putting the clone at its slot: {said}. Nothing of the clone's own history was destroyed by a stop that came before a delete, and the plan keeps every line it had. The command that does it is `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`. Ways forward: read what refused, run that command to finish taking the request back, or run the removal again once the request can be answered."
             ),
             // The five stops a force count decides print from `removal_force_refusal_sentences.rs`, which `message` asks
             //  first; this arm keeps the match whole rather than pretending no such stop exists.

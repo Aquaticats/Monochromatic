@@ -169,16 +169,18 @@ fn a_version_request_through_a_copy_that_carries_no_identity_prints_one_notice_a
         marker.ends_with(&expected_end),
         "the real pnpm did not run after one shadow start: {marker}"
     );
-    // What: exactly one notice, and it names the real pnpm the chain reached.
-    // Why: two notices mean the outer instance did not learn that the instance below it already printed one.
-    let notices: Vec<&str> = stdout
+    // What: exactly one notice across both streams, and it names the real pnpm the chain reached.
+    // Why: the older release prints its notice on standard output and this build prints its own on standard
+    //      error, so two notices from a broken handshake would hide on different streams if only one were read.
+    let everything: String = format!("{stdout}{stderr}");
+    let notices: Vec<&str> = everything
         .lines()
         .filter(|line| return line.contains("shadowing pnpm at"))
         .collect();
-    assert_eq!(notices.len(), 1, "stdout: {stdout}");
+    assert_eq!(notices.len(), 1, "output: {everything}");
     let real_program: String = real.join(TOOL).display().to_string();
     assert!(
         notices[0].ends_with(&real_program),
-        "the notice does not name the real pnpm: {stdout}"
+        "the notice does not name the real pnpm: {everything}"
     );
 }

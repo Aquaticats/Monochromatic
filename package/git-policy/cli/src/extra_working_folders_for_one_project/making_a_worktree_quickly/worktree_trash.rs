@@ -43,6 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::worktree_folders;
 use std::collections::HashSet;
 use std::ffi::{
     OsStr,
@@ -215,6 +216,25 @@ pub fn prune_snapshot(
     stage: &Path,
     source: &SnapshotSource,
 ) -> Result<Pruned, String> {
+    return prune_snapshot_beside_destination(stage, source, source.root.as_path());
+}
+
+/// What:
+///  The same leave-out for one add whose destination is `destination`.
+/// Why:
+///   A stage container stands beside the destination of the add it serves,
+/// so the folders a source's copied worktrees can hold one in are the parents of
+///  this add's destination and of every registered worktree inside the source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { count, trash } = await pruneSnapshotBesideDestination({ stage, source, destination });
+/// ```
+pub(crate) fn prune_snapshot_beside_destination(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+) -> Result<Pruned, String> {
     // A linked or bare source hands over everything it ignores, so the main checkout's cache and run-record rule is not its own;
     //  the stage-container exclusion is, because such a container is never state of any source.
     let prune: Prune = if source.git_dir == source.common_dir {
@@ -266,12 +286,20 @@ pub fn prune_snapshot(
     } else {
         None
     };
+    let mut worktree_folder_paths: Vec<PathBuf> = Vec::new();
+    for folder in worktree_folders(source.nested.as_slice(), destination, source.root.as_path()) {
+        let Ok(relative) = folder.strip_prefix(source.root.as_path()) else {
+            continue;
+        };
+        worktree_folder_paths.push(relative.to_path_buf());
+    }
     let mut aside: Aside = Aside {
         root,
         stage: stage.to_path_buf(),
         trash,
         entries: Vec::new(),
         count: 0,
+        worktree_folders: worktree_folder_paths,
     };
     // A trash an earlier add left is not this add's, and nothing would ever empty it once the snapshot became a worktree: the
     //  disposal is handed only this add's manifest. Its directories go into this add's trash, so the emptying that runs before

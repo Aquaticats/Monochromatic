@@ -409,16 +409,20 @@ fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
     )));
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
-    // The real tool's own line, then the one line of the shadow the user started: the shadow the script reached adds
-    // none.
+    // The real tool's own output on standard output, and on standard error its warning followed by the one line of the
+    // shadow the user started: the shadow the script reached adds none.
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
+        "REAL grep -E --version\n",
+        "stderr: {stderr}"
+    );
+    assert_eq!(
+        stderr,
         format!(
-            "REAL grep -E --version\nsearch-shadow {}, shadowing egrep at {}\n",
+            "egrep: warning: egrep is obsolescent; using grep -E\nsearch-shadow {}, shadowing egrep at {}\n",
             OWN_VERSION,
             real.join("egrep").display()
-        ),
-        "stderr: {stderr}"
+        )
     );
 }
 

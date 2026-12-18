@@ -33,6 +33,10 @@ use super::merge_at_once_index::{
     wait_until_file,
 };
 use super::merge_isolation::records_in;
+use super::strace::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
@@ -431,6 +435,244 @@ fn a_worktree_add_during_an_open_merge_goes_through_and_leaves_the_merge_alone()
         std::fs::read(work.join("a.txt")).expect("conflict text after add"),
         marker_before,
         "the open merge's conflict file is untouched"
+    );
+    remove_settled(&fixture);
+}
+
+/// How many folders the ignored tree in the abort trace control holds.
+/// Why:
+///  The issue asks for a folder of some thousand subfolders,
+///  so a walk of one ignored folder would show many opens even when each folder is opened once.
+const IGNORED_SUBFOLDERS: usize = 1_000;
+
+/// A repository whose branches conflict in three files,
+///  with an ignored build folder below a tracked directory.
+fn repository_with_three_conflicts_and_an_ignored_folder(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(".gitignore"), b"pkg/app/target/\n").expect(".gitignore");
+    std::fs::create_dir_all(repo.join("pkg/app")).expect("the tracked app folder");
+    std::fs::write(repo.join("pkg/app/main.txt"), b"app\n").expect("the tracked app file");
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        std::fs::write(repo.join(name), b"base\n").expect(name);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            ".gitignore",
+            "pkg/app/main.txt",
+            "a.txt",
+            "b.txt",
+            "c.txt",
+        ],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        std::fs::write(repo.join(name), b"feature\n").expect(name);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", "b.txt", "c.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        std::fs::write(repo.join(name), b"main\n").expect(name);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", "b.txt", "c.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main"],
+    );
+    return repo;
+}
+
+///  `git merge --abort` opens no folder of an ignored tree that no tree names,
+///  counted in a trace of every process the abort starts.
+/// Why:
+///  Issue 7033:
+///  the ignored-file question crossed every directory on the way to a tracked path as a pathspec,
+///  and Git walked the whole ignored build folder several times.
+///  Every folder below `pkg/app/target` that the abort opens is one the guard should not need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trace = await traced(['merge', '--abort']);
+/// expect(opensOf(trace, 'pkg/app/target')).toBe(0);
+/// ```
+#[test]
+fn merge_abort_opens_no_folder_below_an_ignored_tree_no_tree_names() {
+    let label: &str = "merge_abort_opens_no_folder_below_an_ignored_tree_no_tree_names";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    let fixture: Fixture = fixture("merge-abort-ignored-folder");
+    let repo: PathBuf = repository_with_three_conflicts_and_an_ignored_folder(&fixture);
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
+    let stopped: Observed = observe(
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--no-edit", "feature"]),
+        b"",
+    );
+    assert_ne!(stopped.code, Some(0), "the merge stops at three conflicts");
+    let target: PathBuf = work.join("pkg/app/target");
+    for index in 0..IGNORED_SUBFOLDERS {
+        let folder: PathBuf = target.join(format!("deep-{index}"));
+        std::fs::create_dir_all(folder.as_path()).expect("an ignored folder");
+        std::fs::write(folder.join("built.txt"), b"built\n").expect("an ignored file");
+    }
+    let trace: PathBuf = fixture.root.join("abort-trace.txt");
+    let inner: Command = wrapped_commit(&fixture, work.as_path(), &["merge", "--abort"]);
+    let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
+    outer
+        .arg("--follow-forks")
+        .arg("--quiet")
+        .arg("--string-limit=4096")
+        .arg("--no-abbrev")
+        .arg("--decode-fds=path")
+        .arg(format!("--output={}", trace.display()))
+        .arg("--trace=openat")
+        .arg(inner.get_program())
+        .args(inner.get_args());
+    outer.env_clear();
+    for (name, setting) in inner.get_envs() {
+        if let Some(text) = setting {
+            outer.env(name, text);
+        }
+    }
+    if let Some(directory) = inner.get_current_dir() {
+        outer.current_dir(directory);
+    }
+    let aborted: Observed = observe(&mut outer, b"");
+    let said: String = String::from_utf8_lossy(aborted.stderr.as_slice()).into_owned();
+    assert_eq!(aborted.code, Some(0), "the abort runs: {said}");
+    assert!(
+        !set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
+        "the merge is gone: {said}"
+    );
+    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace file");
+    let opened: usize = text
+        .lines()
+        .filter(|line| {
+            return line.contains("openat(")
+                && line.contains("O_DIRECTORY")
+                && line.contains("pkg/app/target");
+        })
+        .count();
+    assert_eq!(
+        opened,
+        0,
+        "the abort opened a folder of an ignored tree no tree names, {opened} times: {}",
+        trace.display()
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge abort still refuses an ignored file at a path the merge deleted and the abort writes back.
+/// Why:
+///  Narrowing the ignored-file question to the paths a merge abort writes must keep the path the merge itself deleted,
+///  which the restored `HEAD` tracks and the merge result does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('local.env', 'my secret\n');
+/// const refused = await wrapped(['merge', '--abort']);
+/// expect(refused.code).toBe(1); expect(refused.stderr).toContain('local.env');
+/// ```
+#[test]
+fn merge_abort_still_refuses_an_ignored_file_at_a_path_the_merge_deletes() {
+    let fixture: Fixture = fixture("merge-abort-ignored-merge-deleted");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(".gitignore"), b"local.env\n").expect(".gitignore");
+    std::fs::write(repo.join("a.txt"), b"base\n").expect("a.txt");
+    std::fs::write(repo.join("local.env"), b"tracked\n").expect("local.env");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", ".gitignore", "a.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--force", "--", "local.env"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::remove_file(repo.join("local.env")).expect("the removal");
+    std::fs::write(repo.join("a.txt"), b"feature\n").expect("a.txt");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", "local.env"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), b"main\n").expect("a.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main"],
+    );
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
+    let stopped: Observed = observe(
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--no-edit", "feature"]),
+        b"",
+    );
+    assert_ne!(stopped.code, Some(0), "the merge stops at its conflict");
+    assert!(
+        !work.join("local.env").exists(),
+        "the merge deleted the path"
+    );
+    std::fs::write(work.join("local.env"), b"my secret\n").expect("the ignored file");
+    let refused: Observed = observe(
+        &mut wrapped_commit(&fixture, work.as_path(), &["merge", "--abort"]),
+        b"",
+    );
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert_eq!(refused.code, Some(1), "the abort is refused: {said}");
+    assert!(said.contains("local.env"), "the refusal names it: {said}");
+    assert_eq!(
+        std::fs::read(work.join("local.env")).expect("the ignored file"),
+        b"my secret\n",
+        "nothing was written over the ignored file: {said}"
+    );
+    assert!(
+        set_git_path(work.as_path()).join("MERGE_HEAD").exists(),
+        "the merge still waits: {said}"
     );
     remove_settled(&fixture);
 }

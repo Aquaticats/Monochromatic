@@ -21,11 +21,14 @@
 //!   the one the stand-in step puts a whole worktree folder into,
 //!   the two ways it is made or opened again,
 //!   and the moves in and out of it.
+//! - `worktree_trash_sweep_containers_in_worktree_folders.rs`:
+//!   the sweep of another command's stage containers inside a directory the leave-out moves whole,
+//!   visiting only the folders that hold worktrees.
 //! - `worktree_trash_set_aside_entries.rs`:
 //!   the entries a snapshot's leave-out sets aside:
 //!   where they go,
 //!   how many of them were moved,
-//!   and the sweep of another command's stage containers before the rename.
+//!   and the checks its sweep applies to them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

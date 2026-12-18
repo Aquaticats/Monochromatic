@@ -1,6 +1,6 @@
 //! What:
 //!  Finishes a settled forward,
-//!  runs Git for an announced query and prints the announcement after its answer,
+//!  runs Git for an announced query and prints the announcement on standard error after its answer,
 //! and writes to the standard streams.
 //! Why:
 //!  `entry.rs` performs the action it planned;
@@ -58,16 +58,16 @@ pub(crate) fn report_git_failure(
 
 /// What:
 ///  Run Git as a child for an announced query,
-///  print the announcement when Git exited with status 0,
+///  print the announcement on standard error when Git exited with status 0,
 ///  and return Git's status.
 /// Why:
 ///   The child shares the caller's streams,
 /// so Git's own answer is untouched and comes first;
-///  the announcement follows it only when Git answered.
+///  the announcement follows it on standard error only when Git answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = await runRealGit(realGit, args, overlay); if (outcome.exited === 0) print(text); return exitCode(outcome);
+/// const outcome = await runRealGit(realGit, args, overlay); if (outcome.exited === 0) writeIfOpen(stderr, text); return exitCode(outcome);
 /// ```
 pub(crate) fn run_announced(
     real_git: &Path,
@@ -78,7 +78,7 @@ pub(crate) fn run_announced(
     // The announced query is the command the person typed, so the person's monitor setting stays (`hooks_off`).
     match run_real_git(real_git, arguments, overlay, StartOwner::Person) {
         Ok(outcome) => {
-            write_stream(&mut std::io::stdout(), printable_after(outcome, text));
+            write_stream(&mut std::io::stderr(), printable_after(outcome, text));
             return exit_code(outcome);
         }
         Err(error) => return report_git_failure(real_git, &error),

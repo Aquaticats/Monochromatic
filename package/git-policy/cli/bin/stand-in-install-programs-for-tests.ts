@@ -2,9 +2,10 @@
  Stand-in `mise`, `git` and `journalctl` for the install command's tests, with a throwaway checkout to install into.
 
  The install is a command that writes a real lockfile, makes a real commit and reads a real Git directory, so its fixture is
- a real checkout under the scratch parent: the stand-in `git` answers `--version` with the wrapper's own line, which is the
- one thing a throwaway checkout's real Git cannot say, and passes every other command to the first `git` after its own
- directory, so the commit, the diff and the Git directory queries are real.
+ a real checkout under the scratch parent: the stand-in `git` answers `--version` with Git's line on standard output and
+ the wrapper's own line on standard error, which is the one thing a throwaway checkout's real Git cannot say, and passes
+ every other command to the first `git` after its own directory, so the commit, the diff and the Git directory queries are
+ real.
 
  The questions a test asks of the checkout afterwards are in `install-fixture-checkout-reads-for-tests.ts`, which this file
  uses and which uses nothing of this one.
@@ -48,6 +49,12 @@ export const installStandInDirectoryVariable = 'INSTALL_STAND_IN_DIR';
  Environment variable that names the release the installed wrapper reports.
  */
 export const installStandInVersionVariable = 'INSTALL_STAND_IN_VERSION';
+
+/**
+ Environment variable that names the stream the stand-in `git` writes the wrapper's version line on: `stdout` for an older
+ release, and `stderr` (the default) for this branch.
+ */
+export const installStandInVersionNoticeStreamVariable = 'INSTALL_STAND_IN_VERSION_NOTICE_STREAM';
 
 /**
  Environment variable that names the step whose stand-in fails: `update` or `install`.
@@ -166,6 +173,8 @@ if (args.includes('--version')) {
     process.stdout.write('monochromatic-git-policy-cli zfs-root ' + version + '\\n');
     process.exit(0);
   }
+  const noticeStream = process.env.${installStandInVersionNoticeStreamVariable} ?? 'stderr';
+  const noticeOutput = noticeStream === 'stdout' ? process.stdout : process.stderr;
   const concurrentLockVersion = process.env.${installStandInConcurrentLockVersionVariable} ?? '';
   if (concurrentLockVersion !== '') {
     fs.writeFileSync(path.join(process.cwd(), 'chromapm.lock.json'), '{"tools":{"cargo:monochromatic-git-policy-cli":"' + concurrentLockVersion + '"}}\\n');
@@ -174,7 +183,8 @@ if (args.includes('--version')) {
     const done = runReal(['commit', '--message=chore(toolchain): monochromatic-git-policy-cli ' + version, '--', 'chromapm.lock.json']);
     if (done.status !== 0) process.exit(done.status === null ? 1 : done.status);
   }
-  process.stdout.write('git version 2.56.0\\nmonochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
+  process.stdout.write('git version 2.56.0\\n');
+  noticeOutput.write('monochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
   process.exit(0);
 }
 const done = runReal(args);
@@ -235,8 +245,9 @@ export function lockRecordText({ version }: { readonly version: string; }): stri
    install of a release already recorded, `stagedLockVersion` writes that release into the lockfile and stages it before
    the install begins, `concurrentLockVersion` is a release another process writes into the lockfile while the install
    runs, `concurrentCommit` makes another process commit this release's lock first, `failStep` names the step whose
-   stand-in fails, `timingLine` is one recorded timing line to write beside the common Git directory, and `withoutRootModes`
-   makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone
+   stand-in fails, `timingLine` is one recorded timing line to write beside the common Git directory, `versionNoticeStream`
+   selects the stream the wrapper version line is written on (the branch's `stderr` by default, or an older release's
+   `stdout`), and `withoutRootModes` makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone
 
  @returns the fixture; declare it with `await using`
 
@@ -257,6 +268,7 @@ export async function createInstallFixture({
     readonly concurrentCommit?: boolean;
     readonly failStep?: string;
     readonly timingLine?: string;
+    readonly versionNoticeStream?: 'stdout' | 'stderr';
     readonly withoutRootModes?: boolean;
   };
 }): Promise<InstallFixture> {
@@ -379,6 +391,7 @@ export async function createInstallFixture({
       ...(options.lockUnchanged === true ? { [installStandInLockUnchangedVariable]: '1' } : {}),
       ...(options.concurrentLockVersion === undefined ? {} : { [installStandInConcurrentLockVersionVariable]: options.concurrentLockVersion }),
       ...(options.concurrentCommit === true ? { [installStandInConcurrentCommitVariable]: '1' } : {}),
+      ...(options.versionNoticeStream === undefined ? {} : { [installStandInVersionNoticeStreamVariable]: options.versionNoticeStream }),
       ...(options.withoutRootModes === true ? { [installStandInWithoutRootModesVariable]: '1' } : {}),
     } as Readonly<Record<string, string>>,
     async [Symbol.asyncDispose](): Promise<void> {

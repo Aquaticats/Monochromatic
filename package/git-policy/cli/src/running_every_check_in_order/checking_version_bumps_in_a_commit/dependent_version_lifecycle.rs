@@ -87,7 +87,7 @@ const UNTRACKED_REASON: &str = "is not a tracked file of the candidate state";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LifecycleWorkspace = { store: CandidateStore; corrected: Map<string, InstallChange>; candidates: string[] };
+/// type LifecycleWorkspace = { store: CandidateStore; corrected: Map<string, InstallChange>; candidates: string[]; mergeSides: ObjectId[] };
 /// ```
 pub struct LifecycleWorkspace<'a> {
     /// The store bound to the private index.
@@ -98,36 +98,47 @@ pub struct LifecycleWorkspace<'a> {
     /// The paths of the lifecycle's candidates,
     /// which the tracked listing must hold.
     candidates: &'a [Vec<u8>],
+    /// The other parents of a merge this commit concludes,
+    /// which the planner compares each raised version with.
+    merge_sides: &'a [ObjectId],
     /// The private index's entries,
     /// once listed.
     index: Option<Rc<CandidateVersion>>,
     /// The `HEAD` commit's files,
     /// once listed.
     head: Option<Rc<CandidateVersion>>,
+    /// Each merge side parent's files,
+    /// once listed.
+    side_versions: Option<Vec<Rc<CandidateVersion>>>,
 }
 
 /// What:
 /// A view over a prepared store.
 /// `candidates` are the lifecycle's candidate paths
 ///       that are not deletions.
+/// `merge_sides` are the other parents of a merge this commit concludes,
+/// empty for a plain commit.
 /// Why:
 ///  Nothing is listed until the planner asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lifecycleWorkspace(store, corrected, candidates): LifecycleWorkspace;
+/// function lifecycleWorkspace(store, corrected, candidates, mergeSides): LifecycleWorkspace;
 /// ```
 pub(crate) fn lifecycle_workspace<'a>(
     store: &'a mut CandidateStore,
     corrected: &'a BTreeMap<Vec<u8>, InstallChange>,
     candidates: &'a [Vec<u8>],
+    merge_sides: &'a [ObjectId],
 ) -> LifecycleWorkspace<'a> {
     return LifecycleWorkspace {
         store,
         corrected,
         candidates,
+        merge_sides,
         index: None,
         head: None,
+        side_versions: None,
     };
 }
 
@@ -276,6 +287,37 @@ impl LifecycleWorkspace<'_> {
         let version: Rc<CandidateVersion> = self.store.derived_version(records);
         self.head = Some(Rc::clone(&version));
         return Ok(version);
+    }
+
+    /// What:
+    /// Each merge side parent's files as a version,
+    /// listed on first use;
+    /// empty when this is not a merge's result.
+    /// Why:
+    ///  One listing of each side parent answers every version comparison of this invocation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async sides(): Promise<CandidateVersion[]>;
+    /// ```
+    fn sides(&mut self) -> Result<Vec<Rc<CandidateVersion>>, ContentUnavailable> {
+        if let Some(listed) = &self.side_versions {
+            return Ok(listed.clone());
+        }
+        let mut versions: Vec<Rc<CandidateVersion>> = Vec::new();
+        for commit in self.merge_sides {
+            let entries = match self.store.commit_tree_records(commit) {
+                Ok(found) => found,
+                Err(error) => return Err(unavailable(None, &error)),
+            };
+            let mut records: Vec<CandidateRecord> = Vec::new();
+            for entry in &entries {
+                records.push(entry_record(&entry.path, entry.mode, &entry.object));
+            }
+            versions.push(self.store.derived_version(records));
+        }
+        self.side_versions = Some(versions.clone());
+        return Ok(versions);
     }
 
     /// What:
@@ -456,6 +498,32 @@ impl WorkspaceContent for LifecycleWorkspace<'_> {
             return Ok(None);
         };
         return Ok(Some(self.entry_bytes(candidate)?));
+    }
+
+    /// What:
+    /// Each merge side parent's bytes of a path,
+    /// or nothing for a side parent that lacks it.
+    /// Why:
+    ///  The planner compares each raised manifest version with these bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mergeSideBytes(path): Promise<(Uint8Array | undefined)[]>;
+    /// ```
+    fn merge_side_bytes(
+        &mut self,
+        path: &[u8],
+    ) -> Result<Vec<Option<Vec<u8>>>, ContentUnavailable> {
+        let sides: Vec<Rc<CandidateVersion>> = self.sides()?;
+        let mut found: Vec<Option<Vec<u8>>> = Vec::new();
+        for version in sides {
+            let Some(candidate) = version.candidate_at_path(path) else {
+                found.push(None);
+                continue;
+            };
+            found.push(Some(self.entry_bytes(candidate)?));
+        }
+        return Ok(found);
     }
 }
 

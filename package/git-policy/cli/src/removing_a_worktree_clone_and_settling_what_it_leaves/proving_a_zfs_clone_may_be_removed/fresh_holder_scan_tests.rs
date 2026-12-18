@@ -344,6 +344,64 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
 }
 
 /// What:
+///  The receipt's refusal names a process of the removal's own mount namespace that holds a file open under the clone,
+///  not only a process that holds a copy of the mount.
+/// Why:
+///  A process holding a file open in the clone keeps its unmount refused without holding a mount copy of its own,
+///  and a report that printed only the other namespaces left a person with the wrong process to stop.
+#[test]
+fn a_receipt_report_names_a_process_of_the_own_namespace_with_a_file_open() {
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-own-path-holder");
+    let slot = root.join("slot");
+    std::fs::create_dir_all(slot.as_path()).expect("the clone's slot");
+    let held_path = slot.join("held.txt");
+    std::fs::write(held_path.as_path(), "held\n").expect("the held file");
+    let _open = std::fs::File::open(held_path.as_path()).expect("the open file");
+    let own_namespace: String = std::fs::read_link("/proc/self/ns/mnt")
+        .expect("this process's mount namespace")
+        .to_string_lossy()
+        .into_owned();
+    let owner = std::fs::metadata(root.as_path())
+        .expect("the temporary result folder")
+        .uid();
+    let files = ScanFile::at(root.clone(), owner);
+    let mut scan = a_scan();
+    scan.own_namespace = Some(own_namespace);
+    scan.own_mounts = vec![HeldMount {
+        mount_id: 40,
+        root: PathBuf::from("/"),
+        mount_point: slot.clone(),
+    }];
+    files
+        .publish_the_scan_file(&scan)
+        .expect("the test account owns the result folder");
+    let expected = ExpectedUnmount {
+        clone_guid: scan.dataset,
+        nonce: scan.nonce.clone(),
+    };
+    let answer = UnmountAnswer {
+        dataset: scan.dataset,
+        nonce: scan.nonce.clone(),
+        operation: MountOperation::Unmount,
+        outcome: ReceiptOutcome::Cancelled,
+        mount_id: None,
+        failed_step: Some(String::from(RefusalWord::HolderHeld.word())),
+        errno: None,
+    };
+    let report = verify_the_clone_unmount(&answer, &expected, scan.source.as_str(), &files)
+        .expect_err("the holder keeps the unmount refused")
+        .message();
+    assert!(
+        report.contains(format!("process {}", std::process::id()).as_str()),
+        "the report names the process holding the file: {report}"
+    );
+    assert!(report.contains("an open file"), "{report}");
+    assert!(report.contains(slot.to_string_lossy().as_ref()), "{report}");
+    assert!(report.contains("namespace mnt:[4026532001]"), "{report}");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
 ///  A task reading of a holder namespace that a control states.
 /// Why:
 ///  The scan tells a holder that uses the clone from one that only has the mount by the per-task reads the act uses,

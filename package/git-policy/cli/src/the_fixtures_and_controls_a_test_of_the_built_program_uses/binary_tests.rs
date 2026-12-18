@@ -1595,6 +1595,12 @@ mod zfs_removal_refusal_guest;
 #[path = "binary_zfs_removal_slot_unmount_guest_tests.rs"]
 mod zfs_removal_slot_unmount_guest;
 
+/// The refused-removal guest arms:
+/// a refused unmount whose command ended, and one killed mid-way,
+/// each followed by the shipped handler's own sweep.
+#[path = "binary_zfs_refused_removal_guest_tests.rs"]
+mod zfs_refused_removal_guest;
+
 /// The forced removal's guest arms' own fixture:
 /// one pool,
 /// one real registration and one real clone,

@@ -94,14 +94,14 @@ fn text_arguments(values: &[&str]) -> Vec<OsString> {
     return result;
 }
 
-/// `git --version` through a `git`-named link prints the line the Git under test prints,
-///  then exactly one banner line naming the wrapper,
+/// `git --version` through a `git`-named link keeps the line the Git under test prints on standard output,
+///  and adds exactly one banner line on standard error naming the wrapper,
 /// its version and the Git it shadows.
 ///  The control states no release:
 /// the expected bytes are the ones `direct` got from that Git in this run,
 /// so a newer Git in the gate's image moves both sides together.
 #[test]
-fn version_is_gits_line_followed_by_the_banner() {
+fn version_is_gits_stdout_with_the_banner_on_stderr() {
     let fixture: Fixture = fixture("version");
     let (through_wrapper, through_git) = both(
         &fixture,
@@ -116,16 +116,16 @@ fn version_is_gits_line_followed_by_the_banner() {
         String::from_utf8_lossy(&through_git.stdout)
     );
     assert_eq!(through_git.code, Some(0));
-    let mut expected: Vec<u8> = through_git.stdout.clone();
-    expected.extend_from_slice(
+    let mut expected_stderr: Vec<u8> = through_git.stderr.clone();
+    expected_stderr.extend_from_slice(
         format!(
             "monochromatic-git-policy-cli {}, shadowing git at {REAL_GIT}\n",
             env!("CARGO_PKG_VERSION")
         )
         .as_bytes(),
     );
-    assert_eq!(through_wrapper.stdout, expected);
-    assert_eq!(through_wrapper.stderr, through_git.stderr);
+    assert_eq!(through_wrapper.stdout, through_git.stdout);
+    assert_eq!(through_wrapper.stderr, expected_stderr);
     assert_eq!(through_wrapper.code, through_git.code);
     remove(&fixture);
 }

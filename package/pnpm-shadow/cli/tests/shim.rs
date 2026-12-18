@@ -123,40 +123,76 @@ fn a_clean_workspace_is_silent_and_pnpm_runs() {
 }
 
 #[test]
-fn version_prints_pnpms_text_then_one_line_naming_the_wrapper_and_the_real_pnpm() {
+fn version_prints_pnpms_own_stdout_and_the_notice_on_stderr() {
     let world = make_world();
     write_workspace(&world, CLEAN);
     let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
 
-    let long = run_shadow(&world, &path, &["--version"], 0);
-    let short = run_shadow(&world, &path, &["-v"], 0);
-
-    let expected_long = format!("{FAKE_MARKER} --version\n{}", expected_version_line(&world));
-    let expected_short = format!("{FAKE_MARKER} -v\n{}", expected_version_line(&world));
-    assert_eq!(String::from_utf8_lossy(&long.stdout), expected_long);
-    assert_eq!(String::from_utf8_lossy(&short.stdout), expected_short);
-    assert!(long.stderr.is_empty());
+    for word in ["--version", "-v"] {
+        // What: `Command::new` builds a start of the fake pnpm itself, without the shadow in front of it.
+        // Why: The test compares the shadow's standard output against this same tool's output byte for byte.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const direct = spawnSync(join(world.fakeDirectory, 'pnpm'), [word], { cwd: world.workspace });
+        // ```
+        let direct = Command::new(world.fake_directory.join("pnpm"))
+            .arg(word)
+            .current_dir(&world.workspace)
+            .env_clear()
+            .output()
+            .expect("run the fake pnpm directly");
+        let shadowed = run_shadow(&world, &path, &[word], 0);
+        // What: `assert_eq!` on the two byte vectors compares standard output exactly.
+        // Why: The shadow must leave standard output byte for byte as the real tool wrote it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(shadowed.stdout.equals(direct.stdout)).toBe(true);
+        // ```
+        assert_eq!(shadowed.stdout, direct.stdout, "word {word}");
+        // What: `String::from_utf8_lossy` borrows the standard error bytes as text.
+        // Why: The notice is text and belongs on standard error, not on standard output.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(shadowed.stderr.toString()).toBe(expectedVersionLine(world));
+        // ```
+        assert_eq!(
+            String::from_utf8_lossy(&shadowed.stderr),
+            expected_version_line(&world),
+            "word {word}"
+        );
+    }
 }
 
 #[test]
-fn help_prints_pnpms_text_then_a_section_naming_the_wrapper() {
+fn help_prints_pnpms_own_stdout_and_a_section_naming_the_wrapper_on_stderr() {
     let world = make_world();
     write_workspace(&world, CLEAN);
     let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
 
     for word in ["--help", "-h", "help"] {
+        // What: `Command::new` starts the fake pnpm with no shadow in front of it for the same word.
+        // Why: Standard output must equal what the real tool prints for that help request.
+        let direct = Command::new(world.fake_directory.join("pnpm"))
+            .arg(word)
+            .current_dir(&world.workspace)
+            .env_clear()
+            .output()
+            .expect("run the fake pnpm directly");
         let output = run_shadow(&world, &path, &[word], 0);
 
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        assert!(
-            stdout.starts_with(&format!("{FAKE_MARKER} {word}\n\n")),
-            "word {word}"
+        assert_eq!(
+            output.stdout, direct.stdout,
+            "word {word}: standard output must be the real tool's"
         );
+        let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            stdout.contains(&expected_version_line(&world)),
-            "word {word}"
+            stderr.starts_with(&format!("\n{}", expected_version_line(&world))),
+            "word {word}: {stderr}"
         );
-        assert!(stdout.contains("never blocks pnpm"), "word {word}");
+        assert!(stderr.contains("never blocks pnpm"), "word {word}");
     }
 }
 
@@ -188,9 +224,18 @@ fn a_lone_version_or_help_word_does_no_scan_even_in_a_workspace_with_a_violation
     for word in ["--version", "-v", "--help", "-h", "help"] {
         let output = run_shadow(&world, &path, &[word], 0);
 
-        assert!(output.stderr.is_empty(), "word {word} must not scan");
+        let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            String::from_utf8_lossy(&output.stdout).contains("shadowing pnpm at"),
+            !stderr.contains("left-pad") && !stderr.contains("warning:"),
+            "word {word} must not scan: {stderr}"
+        );
+        assert!(
+            stderr.contains("shadowing pnpm at"),
+            "word {word} must print the notice on standard error: {stderr}"
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!("{FAKE_MARKER} {word}\n"),
             "word {word}"
         );
     }
@@ -420,7 +465,7 @@ fn a_directory_outside_any_workspace_is_silent_and_pnpm_runs() {
     let world = make_world();
     let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
 
-    let output = run_shadow(&world, &path, &["help"], 0);
+    let output = run_shadow(&world, &path, &["list"], 0);
 
     assert!(output.stderr.is_empty());
     assert_eq!(output.status.code(), Some(0));

@@ -53,7 +53,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_stubs::replace_git_pointer;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::{
     Pruned,
-    prune_snapshot,
+    prune_snapshot_beside_destination,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use std::fs::File;
@@ -220,7 +220,8 @@ pub fn take_snapshot(
         None
     };
     let prune_entered: bool = begin_step("prune");
-    let prune_outcome = prune_snapshot(stage, source);
+    let prune_outcome =
+        prune_snapshot_beside_destination(stage, source, plan.destination.as_path());
     end_step(prune_entered);
     let pruned: Pruned = failing(prune_outcome, made)?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);

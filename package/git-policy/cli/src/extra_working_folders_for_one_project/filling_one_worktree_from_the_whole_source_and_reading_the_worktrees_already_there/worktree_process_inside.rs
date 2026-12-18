@@ -22,11 +22,9 @@
 //! finding 2,
 //! reproduced with a `tail -f` of a file in the worktree whose working folder was the fixture root).
 //!  A descriptor into the worktree's own Git directory does not count:
-//!  the wrapper's commit service holds its marker there for as long as it lives
-//!  (measured on this host:
-//! `.../<worktree>/.git/index.lock.cli-git-marker-<pid>...`),
-//!  and counting it would keep every landed worktree whose service is up,
-//!  which is most of them.
+//!  those files are the repository's administrative records,
+//!  not checkout files a program works in;
+//!  a Git writer or the commit service opens them only while its own step acts on them.
 //!  The descriptor read costs one listing and one link read per descriptor of every process:
 //!  measured on this host with 1 567 processes,
 //!  five rounds took 137.7,
@@ -663,9 +661,9 @@ fn could_be_working_inside(
 /// Why:
 ///   A descriptor is the kernel's own record of what a program is using,
 ///  so a file a program writes or watches there is found however that program was started.
-///  The worktree's Git directory is left out because this program's own commit service
-///  holds its marker file there for as long as it lives,
-///  and a rule that counted it would keep every landed worktree a service runs for.
+///  The worktree's Git directory is left out because it holds the repository's administrative records,
+///  which Git writers and the commit service open only while their own steps act on them;
+///  a program working in the checkout is found by the files it opens outside that directory.
 ///  A process that ended while it was being read is not inside:
 ///  the kernel closed its descriptors with it,
 ///  and a descriptor that went between the listing and its link is no descriptor any more.

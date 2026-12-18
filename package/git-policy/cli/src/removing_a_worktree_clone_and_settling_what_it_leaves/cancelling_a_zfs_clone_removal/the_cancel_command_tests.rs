@@ -647,3 +647,164 @@ fn a_binding_rewritten_under_the_claim_refuses_with_the_two_guids() {
         "the plan the first proof read stands"
     );
 }
+
+/// What:
+///  A reversal whose mount came back leaves an unremoved staging folder open,
+///  and the command still ends with status zero and says what stayed open.
+/// Why:
+///  A person reads the mount being back as success,
+///  while the kept staging evidence is a record the report must name.
+#[test]
+fn a_reversal_with_a_kept_staging_folder_exits_zero_and_names_it() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("cancel-command-staged-kept");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Unmount);
+    let _plan: DestructionPlan = a_plan_with_a_destroyed_snapshot(&repository);
+    let home: PathBuf = fixture("cancel-command-staged-kept-home");
+    let order = an_order();
+    let request: RecordingMountRequest = RecordingMountRequest {
+        order: order.clone(),
+        answer: Ok(an_whole_answer(repository.slot_path.as_path(), 11)),
+    };
+    let staged: ScriptedStaged = ScriptedStaged {
+        order: order.clone(),
+        settlement: StagedSettlement::Retained {
+            step: String::from("mount"),
+            said: String::from("a row of this process's mount table names the folder"),
+        },
+    };
+    let claim: ScriptedClaim = ScriptedClaim {
+        order: order.clone(),
+        refusal: None,
+    };
+    let slot: CancelRequest = CancelRequest {
+        slot: String::from(SLOT),
+    };
+    let table: ATable = at_its_slot();
+    let input: TheCancelCommand<'_> = a_run(
+        &repository,
+        checkout.as_path(),
+        home.as_path(),
+        &pool,
+        &table,
+        &NeverRead,
+        &request,
+        &staged,
+        &claim,
+        &slot,
+    );
+    let outcome: TheCancellation = cancel_the_removal(&input)
+        .expect("the mount is back and the command reports the open folder");
+    let report = outcome.report();
+    assert_eq!(report.exit_code(), 0);
+    let text: String = report.lines().join("\n");
+    assert!(text.contains("Still open:"), "{text}");
+    assert!(text.contains("staging folder"), "{text}");
+    assert!(text.contains("mounted at its slot"), "{text}");
+}
+
+/// What:
+///  A reversal whose request time-out happened after the mount had already come back
+///  ends with status zero and names the request that still stands and the records not settled.
+/// Why:
+///  The mount is what the person needed back;
+///  the unanswered request and unsettled records are reported rather than made a failure.
+#[test]
+fn a_reversal_whose_mount_is_back_after_a_deadline_exits_zero_and_names_what_is_open() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("cancel-command-timeout-mounted");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Unmount);
+    let _plan: DestructionPlan = a_plan_with_a_destroyed_snapshot(&repository);
+    let home: PathBuf = fixture("cancel-command-timeout-mounted-home");
+    let order = an_order();
+    let request: RecordingMountRequest = RecordingMountRequest {
+        order: order.clone(),
+        answer: Err(CancelRefusal::NoAnswerAtTheDeadline {
+            said: String::from("The mount request still stands on the clone."),
+        }),
+    };
+    let staged: ScriptedStaged = ScriptedStaged {
+        order: order.clone(),
+        settlement: StagedSettlement::NoStagedFolder,
+    };
+    let claim: ScriptedClaim = ScriptedClaim {
+        order: order.clone(),
+        refusal: None,
+    };
+    let slot: CancelRequest = CancelRequest {
+        slot: String::from(SLOT),
+    };
+    let table: ATable = at_its_slot();
+    let input: TheCancelCommand<'_> = a_run(
+        &repository,
+        checkout.as_path(),
+        home.as_path(),
+        &pool,
+        &table,
+        &NeverRead,
+        &request,
+        &staged,
+        &claim,
+        &slot,
+    );
+    let outcome: TheCancellation =
+        cancel_the_removal(&input).expect("the mount is back so the command succeeds");
+    let report = outcome.report();
+    assert_eq!(report.exit_code(), 0);
+    let text: String = report.lines().join("\n");
+    assert!(text.contains("back at its slot"), "{text}");
+    assert!(text.contains("Still open:"), "{text}");
+    assert!(text.contains("mount request still stands"), "{text}");
+    assert!(text.contains("staging folder was not settled"), "{text}");
+}
+
+/// What:
+///  A reversal whose request timed out while the clone is still nowhere
+///  refuses with status one and says what is still open.
+/// Why:
+///  The mount did not come back, so this is a failure whose sentence must name the standing request and kept records.
+#[test]
+fn a_reversal_whose_mount_never_came_back_refuses_and_names_what_is_open() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("cancel-command-timeout-unmounted");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Unmount);
+    let _plan: DestructionPlan = a_plan_with_a_destroyed_snapshot(&repository);
+    let home: PathBuf = fixture("cancel-command-timeout-unmounted-home");
+    let order = an_order();
+    let request: RecordingMountRequest = RecordingMountRequest {
+        order: order.clone(),
+        answer: Err(CancelRefusal::NoAnswerAtTheDeadline {
+            said: String::from("The mount request still stands on the clone."),
+        }),
+    };
+    let staged: ScriptedStaged = ScriptedStaged {
+        order: order.clone(),
+        settlement: StagedSettlement::NoStagedFolder,
+    };
+    let claim: ScriptedClaim = ScriptedClaim {
+        order: order.clone(),
+        refusal: None,
+    };
+    let slot: CancelRequest = CancelRequest {
+        slot: String::from(SLOT),
+    };
+    let table: ATable = nowhere();
+    let input: TheCancelCommand<'_> = a_run(
+        &repository,
+        checkout.as_path(),
+        home.as_path(),
+        &pool,
+        &table,
+        &NeverRead,
+        &request,
+        &staged,
+        &claim,
+        &slot,
+    );
+    let refusal: CancelRefusal =
+        cancel_the_removal(&input).expect_err("the mount did not come back");
+    assert_eq!(refusal.exit_code(), 1);
+    let text: String = refusal.message();
+    assert!(text.contains("mount request still stands"), "{text}");
+    assert!(text.contains("every record is kept"), "{text}");
+}

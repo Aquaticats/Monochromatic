@@ -40,6 +40,19 @@ const PID_TEXT_PREFIX: &str = "pid ";
 /// and far less than any file a program that meant to hold this reader would offer.
 const PID_FILE_LIMIT: u64 = 4096;
 
+/// What:
+///  Whether a file name is a lock file's rather than the PID file Git writes beside one.
+/// Why:
+///  A PID file is the evidence about a lock and never a lock itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// name.endsWith('.lock') && !name.endsWith('~pid.lock')
+/// ```
+pub(crate) fn is_a_lock_name(name: &str) -> bool {
+    return name.ends_with(LOCK_SUFFIX) && !name.ends_with(PID_LOCK_SUFFIX);
+}
+
 /// The pid file Git writes beside a lock:
 /// the lock's name without `.lock`,
 /// then `~pid.lock`.

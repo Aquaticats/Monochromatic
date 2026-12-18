@@ -434,9 +434,9 @@ async function main(): Promise<number> {
     deadlineMilliseconds,
   });
   /**
-   What the installed `git` says it is.
+   Both streams the installed `git` wrote, older release or this one, so the release check reads either.
    */
-  const reported = (await runGateCommandOrThrow({
+  const versionAnswer = await runGateCommandOrThrow({
     program: gitProgram,
     args: ['--version',],
     deadlineMilliseconds: gitDeadlineMilliseconds,
@@ -445,10 +445,10 @@ async function main(): Promise<number> {
       ...promptlessGitSettings,
     },
     workingDirectory: repository,
-  })).stdout;
-  printLine(reported.trimEnd());
-  if (!reported.includes(wrapperVersionLine({ version, }))) {
-    throw new NativeGateError(`${gitProgram} --version does not name ${version}, so the installed wrapper is not the release that was asked for. What it printed: ${reported.trim() || '(nothing)'}. Check that ${wrapperToolName} resolves to ${version} (mise run chromapm:install, or mise which ${wrapperToolName.slice('cargo:'.length)}) and that the wrapper's directory comes before any other ${gitProgram} on PATH.`);
+  });
+  printLine((versionAnswer.stdout + versionAnswer.stderr).trimEnd());
+  if (!(versionAnswer.stdout + versionAnswer.stderr).includes(wrapperVersionLine({ version, }))) {
+    throw new NativeGateError(`${gitProgram} --version does not name ${version}, so the installed wrapper is not the release that was asked for. What it printed: ${(versionAnswer.stdout + versionAnswer.stderr).trim() || '(nothing)'}. Check that ${wrapperToolName} resolves to ${version} (mise run chromapm:install, or mise which ${wrapperToolName.slice('cargo:'.length)}) and that the wrapper's directory comes before any other ${gitProgram} on PATH.`);
   }
   /**
    What the installed build says its root modes are, when this release's build can be asked at all.

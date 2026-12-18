@@ -117,7 +117,14 @@ pub(crate) fn untracked_files_the_tree_writes(
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
     }
-    let asked: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    let with_directories: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    // A directory no tree names is left out, so a pathspec never makes Git walk an ignored build folder.
+    let asked: Vec<Vec<u8>> =
+        super::repository_facts_abort_discard_worktree_entries::paths_a_write_could_replace(
+            facts,
+            with_directories.as_slice(),
+            tracked.as_slice(),
+        );
     let mut found: Vec<String> = Vec::<String>::new();
     for query in untracked_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
         let output: MetadataOutput = facts.query(query, "the untracked files")?;
@@ -329,7 +336,14 @@ fn entries_at(
     if paths.is_empty() {
         return Ok(Vec::<String>::new());
     }
-    let asked: Vec<Vec<u8>> = with_ancestors(paths);
+    let with_directories: Vec<Vec<u8>> = with_ancestors(paths);
+    // A directory no form names is left out, so a pathspec never makes Git walk an ignored build folder.
+    let asked: Vec<Vec<u8>> =
+        super::repository_facts_abort_discard_worktree_entries::paths_a_write_could_replace(
+            facts,
+            with_directories.as_slice(),
+            paths,
+        );
     let mut found: Vec<String> = Vec::<String>::new();
     for query in untracked_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
         let output: MetadataOutput = facts.query(query, "the untracked files")?;

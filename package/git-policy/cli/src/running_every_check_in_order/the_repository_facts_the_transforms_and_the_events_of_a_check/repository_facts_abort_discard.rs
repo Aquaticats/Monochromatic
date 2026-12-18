@@ -228,6 +228,8 @@ pub(crate) fn abort_discard(
     )?;
     let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
     let index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
+    // A merge abort asks the ignored- and untracked-file questions only about the paths it can write back.
+    let mut written_paths: Option<Vec<Vec<u8>>> = None;
     // What: for `git merge --abort`, a worktree path is judged only when the merge itself changed the path,
     //       or when the index holds content for it, which Git's reset discards.
     // Why:  Git's merge reset writes back only paths whose tree differs between `HEAD` and the merge's recorded result,
@@ -246,6 +248,11 @@ pub(crate) fn abort_discard(
             "the paths the merge changed",
         )?;
         let changed: Vec<Vec<u8>> = listed_paths(&changed_answer)?;
+        // The worktree and index differences and the merge's own changed paths are what the reset can touch.
+        written_paths = Some(both_listings(
+            both_listings(worktree_paths.clone(), index_paths.clone()),
+            changed.clone(),
+        ));
         let mut kept: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(worktree_paths.len());
         for path in worktree_paths {
             if changed.iter().any(|one| return one == &path)
@@ -266,6 +273,13 @@ pub(crate) fn abort_discard(
         true => Vec::<Vec<u8>>::new(),
         false => unresolved_paths(facts)?,
     };
+    if aborted == AbortOperation::Merge && written_paths.is_none() {
+        // With no recorded result, the conflict's own uncommitted paths are the ones the reset can touch as well.
+        written_paths = Some(both_listings(
+            both_listings(worktree_paths.clone(), index_paths.clone()),
+            conflicted.clone(),
+        ));
+    }
     // A path the worktree no longer holds is no work of the person's: the reset writes the tree back over it.
     //  The answer is read from the filesystem, after the location Git already named.
     let top: Option<PathBuf> =
@@ -295,6 +309,7 @@ pub(crate) fn abort_discard(
         worktree: both_listings(worktree_paths, Vec::new()),
         staged,
         conflicted,
+        written_paths,
     });
 }
 

@@ -29,6 +29,7 @@ import {
 } from './boot.ts';
 import { theChangeover, } from './changeover.ts';
 import { migrateAndRollBack, } from './migration.ts';
+import { theRefusedRemovalArm, } from './refused-removal.ts';
 import { theStopsPassInARealShutdown, } from './shutdown.ts';
 
 /**
@@ -72,4 +73,5 @@ export async function everyArm({
   },);
   await theChangeover({ chosen, },);
   await removeThePlan({ chosen, },);
+  await theRefusedRemovalArm({ chosen, },);
 }

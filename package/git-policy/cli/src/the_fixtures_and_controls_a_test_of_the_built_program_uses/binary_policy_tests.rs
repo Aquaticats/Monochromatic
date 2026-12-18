@@ -152,12 +152,13 @@ fn read_only_commands_start_only_the_forwarded_command() {
             "{arguments:?}"
         );
     }
-    // The announced query starts Git exactly once as well; the caller sees Git's output, then the banner.
+    // The announced query starts Git exactly once as well; the caller sees Git's output and the banner on standard error.
     let (announced, announced_log) = run_counted(&fixture, repo.as_path(), &["--version"]);
     assert_eq!(announced_log, "--version\n");
-    let mut expected_stdout: Vec<u8> =
-        observe(direct(&fixture).current_dir(&repo).arg("--version"), b"").stdout;
-    expected_stdout.extend_from_slice(
+    let direct_version: Observed =
+        observe(direct(&fixture).current_dir(&repo).arg("--version"), b"");
+    let mut expected_stderr: Vec<u8> = direct_version.stderr.clone();
+    expected_stderr.extend_from_slice(
         format!(
             "monochromatic-git-policy-cli {}, shadowing git at {}\n",
             env!("CARGO_PKG_VERSION"),
@@ -165,7 +166,8 @@ fn read_only_commands_start_only_the_forwarded_command() {
         )
         .as_bytes(),
     );
-    assert_eq!(announced.stdout, expected_stdout);
+    assert_eq!(announced.stdout, direct_version.stdout);
+    assert_eq!(announced.stderr, expected_stderr);
     assert_eq!(announced.code, Some(0));
     // Other read-only commands: the location is read in process, so only the forwarded command starts.
     for (arguments, forwarded) in [
@@ -332,20 +334,21 @@ fn inspection_commands_never_read_configuration() {
         assert_eq!(through_git.code, Some(0), "{arguments:?}");
         assert_eq!(through_wrapper, through_git, "{arguments:?}");
     }
-    // The announced query reads no configuration either: Git's line comes first, the banner is the only addition.
+    // The announced query reads no configuration either: Git's standard output is unchanged, and the banner is added
+    // on standard error.
     let version: Observed = run_wrapped(&fixture, repo.as_path(), &["--version"]);
     let version_through_git: Observed =
         observe(direct(&fixture).current_dir(&repo).arg("--version"), b"");
     assert_eq!(version.code, Some(0));
-    assert_eq!(version.stderr, version_through_git.stderr);
+    assert_eq!(version.stdout, version_through_git.stdout);
     assert!(
         version
-            .stdout
-            .starts_with(version_through_git.stdout.as_slice())
+            .stderr
+            .starts_with(version_through_git.stderr.as_slice())
     );
     assert!(
         version
-            .stdout
+            .stderr
             .ends_with(b", shadowing git at /usr/bin/git\n")
     );
     remove(&fixture);

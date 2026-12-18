@@ -1803,6 +1803,10 @@ fn a_request_that_arrives_while_the_claim_is_held_is_read_after_the_release() {
     }
 
     let fixture: Fixture = Fixture::build("request-arrived");
+    let live_owner: String = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+        .expect("this process has an owner token")
+        .token();
+    plant_a_staging_claim(&fixture, live_owner.as_str(), false);
     let unmounting: String = format!("v1:{MOUNT_NONCE}:unmount");
     let reader: Arriving = Arriving {
         mounting: reply_of_a_clone(Some(request_nonce().as_str()), CLONE),
@@ -3045,5 +3049,242 @@ fn a_boot_sweep_leaves_an_owed_clone_unmounted() {
     assert!(
         filed(&fixture, &receipts).is_none(),
         "no mount receipt is filed"
+    );
+}
+
+/// Record this fixture's slot identity so an unmount request reaches the request-authority check.
+fn record_the_slots_identity(fixture: &Fixture) {
+    let parent: PathBuf = fixture.checkout.join(".claude").join("worktrees");
+    let slot: PathBuf = parent.join("one");
+    publish_slot_identity_under_root_control(
+        fixture.store.as_path(),
+        "one",
+        &identity_of(slot.as_path()),
+        &identity_of(parent.as_path()),
+    )
+    .expect("the slot record stands");
+}
+
+/// Plant one staging claim for this fixture's clone and the unmount request's nonce.
+fn plant_a_staging_claim(
+    fixture: &Fixture,
+    owner: &str,
+    attempt_ended: bool,
+) {
+    use std::os::unix::fs::PermissionsExt;
+    let common: PathBuf = fixture.checkout.join(".git");
+    let first: PathBuf = common.join("monochromatic-git-policy-cli-worktree-copy");
+    let staging: PathBuf = first.join("staging");
+    std::fs::create_dir_all(staging.as_path()).expect("the staging claim folder is made");
+    for folder in [first.as_path(), staging.as_path()] {
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700))
+            .expect("the claim folder is private");
+    }
+    let claims: std::fs::File =
+        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::open_claims(
+            common.as_path(),
+            true,
+        )
+        .expect("the claims folder opens");
+    let guid: DatasetGuid = DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical");
+    let claim = crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::StagingClaim {
+        guid,
+        nonce: String::from(MOUNT_NONCE),
+        owner: String::from(owner),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended,
+        identity: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity {
+            device: 1,
+            inode: 1,
+            birth: None,
+            owner: 0,
+            mode: 0o700,
+        },
+    };
+    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_file::write_claim(
+        &claims,
+        &claim,
+    )
+    .expect("the staging claim is written");
+}
+
+/// Plant one destruction plan naming the unmount request under test.
+fn plant_a_plan_for_the_request(fixture: &Fixture) {
+    let common: PathBuf = fixture.checkout.join(".git");
+    let folder: PathBuf =
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
+            common.as_path(),
+        );
+    std::fs::create_dir_all(folder.as_path()).expect("the plan folder is made");
+    let mut plan = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan::first_write(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_facts(),
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_snapshots().as_slice(),
+    );
+    plan.facts.clone_guid = DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical");
+    plan.facts.clone_dataset = String::from(CLONE);
+    plan.facts.unmount_nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::parse(MOUNT_NONCE)
+        .expect("a nonce");
+    std::fs::write(
+        folder.join(plan.facts.clone_guid.file_name()),
+        plan.encode().expect("the plan encodes"),
+    )
+    .expect("the plan is written");
+}
+
+/// The unmount request a fixture's clone carries.
+fn the_unmount_request() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent{
+    return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent {
+        operation: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation::Unmount,
+        nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::parse(MOUNT_NONCE)
+            .expect("a nonce"),
+    };
+}
+
+/// What:
+///  A refused removal whose command ended leaves an ended staging claim and no destruction plan.
+/// Why:
+///  The later sweep must refuse that request instead of carrying out the unmount behind the person's back.
+#[test]
+fn an_unmount_request_whose_command_ended_without_a_plan_is_refused() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::an_unmount_request_whose_command_ended_without_a_plan_is_refused",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("unmount-ended-no-plan");
+    record_the_slots_identity(&fixture);
+    plant_a_staging_claim(&fixture, "1234~1~2", true);
+    let value: String = format!("v1:{MOUNT_NONCE}:unmount");
+    let reader: ScriptedReader = reader_with(Some(value.as_str()), CLONE);
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let outcome: CloneOutcome = sweep_one_clone(
+        &context(&fixture, &reader, &attach, &receipts, &claims),
+        CLONE,
+        None,
+    );
+    assert!(
+        matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "removal-request"),
+        "the sweep refuses an ended command's request without a plan: {outcome:?}"
+    );
+    assert!(
+        outcome.line().contains("cancel-worktree-removal"),
+        "the refusal names the command that puts the clone back: {}",
+        outcome.line()
+    );
+    assert_eq!(attach.asked.get(), 0, "no mount action is taken");
+}
+
+/// What:
+///  A removal killed after recording its unmount request and before its plan
+///  leaves a claim whose owner no longer lives.
+/// Why:
+///  Its request must not be acted on later either,
+///  and the cancel command is what finishes that state.
+#[test]
+fn an_unmount_request_whose_command_was_killed_without_a_plan_is_refused() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::an_unmount_request_whose_command_was_killed_without_a_plan_is_refused",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("unmount-killed-no-plan");
+    record_the_slots_identity(&fixture);
+    plant_a_staging_claim(&fixture, "9000001~linux:1~", false);
+    let value: String = format!("v1:{MOUNT_NONCE}:unmount");
+    let reader: ScriptedReader = reader_with(Some(value.as_str()), CLONE);
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let outcome: CloneOutcome = sweep_one_clone(
+        &context(&fixture, &reader, &attach, &receipts, &claims),
+        CLONE,
+        None,
+    );
+    assert!(
+        matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "removal-request"),
+        "a killed command's request without a plan is refused: {outcome:?}"
+    );
+    assert_eq!(attach.asked.get(), 0, "no mount action is taken");
+}
+
+/// What:
+///  The two records prove both directions:
+///  a live command still waiting and a killed command that wrote its plan may both be answered,
+///  while a killed command with no plan may not.
+/// Why:
+///  The staging claim is the record of who still waits,
+///  and the plan's request nonce is the record that a killed removal reached destruction.
+#[test]
+fn the_staging_claim_and_the_request_plan_both_authorize_the_unmount() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::the_staging_claim_and_the_request_plan_both_authorize_the_unmount",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("unmount-authority-directions");
+    record_the_slots_identity(&fixture);
+    let reader: ScriptedReader = reader_with(None, CLONE);
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let context: SweepContext<'_> = context(&fixture, &reader, &attach, &receipts, &claims);
+    let verified: VerifiedClone = VerifiedClone {
+        slot: String::from("one"),
+        dataset: DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical"),
+        dataset_name: String::from(CLONE),
+    };
+    let request = the_unmount_request();
+    let live_owner: String = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+        .expect("this process has an owner token")
+        .token();
+    plant_a_staging_claim(&fixture, live_owner.as_str(), false);
+    assert!(
+        super::super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered(
+            &context,
+            &verified,
+            &request,
+        )
+        .is_none(),
+        "a live command still waiting may have its unmount answered"
+    );
+    plant_a_staging_claim(&fixture, "9000001~linux:1~", false);
+    assert!(
+        super::super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered(
+            &context,
+            &verified,
+            &request,
+        )
+        .is_some(),
+        "a killed command with no plan may not have its unmount answered"
+    );
+    plant_a_plan_for_the_request(&fixture);
+    assert!(
+        super::super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered(
+            &context,
+            &verified,
+            &request,
+        )
+        .is_none(),
+        "a killed command that recorded its plan may still have its unmount answered"
     );
 }
