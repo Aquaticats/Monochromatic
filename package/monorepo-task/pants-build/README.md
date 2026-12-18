@@ -130,6 +130,12 @@ The per-arm logs go to `--log-dir` when given.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
+  A task whose body writes the TypeScript build info into `.cache/typescript`,
+  runs the Oxlint wrapper that builds the shared Oxlint config into the checkout,
+  is a watch-build task,
+  or reads outputs after a build dependency also runs in the workspace.
+  The generator records the workspace reason beside each target as
+  `# Workspace: ...`.
   Workspace targets take no sandbox setup,
   manifest or `build_outputs`
   dependencies,
@@ -178,6 +184,10 @@ The per-arm logs go to `--log-dir` when given.
   become dependency groups,
   wildcards expand against the root or package task names,
   and fanout templates become dependency targets over their direct children.
+  A sequence step naming a fanout whose children are argv or inline Node tasks
+  runs each child after the previous step,
+  with a barrier for parallel children,
+  because Pants has no order between sibling dependencies.
 - Root tasks are generated in the root `BUILD`.
   Repository-wide fanout tasks depend
   on every matching package target;
@@ -199,7 +209,8 @@ The per-arm logs go to `--log-dir` when given.
 The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
-the TypeScript library packages under `package/<category>/core`,
+the TypeScript library packages under `package/<category>/core`
+whose task comparison matched in wave 2,
 and these Pi plugins under `package/pi-plugin`,
 whose wave 2 comparison matched `task-run` on every task in exit status and files:
 `agent-settled-notification`,
