@@ -436,19 +436,6 @@ window.
   the wrapper naming the Steam holder before unmounting,
   the automatic retry,
   and the propagation check.
-- The holder scan being unable to read confined processes and its refusals
-  overwriting the audit log.
-  Source:
-  issue #7006.
-  Parts present:
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md:6341`
-  records the `ptrace (read)` widening and the audit-log filling;
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md:6391`
-  records naming a holder by program and start time.
-  Missing:
-  a shown confined holder being named,
-  and the wrapper-side follow-up that
-  issue 7006 asks for.
 - The real-ZFS guest recipe failing to prepare on Beam's current image,
   which has no kernel headers or BTF for its kernel.
   Source:
@@ -574,7 +561,7 @@ window.
 - #7006 closed:
   holder scan may not read confined processes and refusals fill
   the audit log;
-  partly covered by the AppArmor tuning record.
+  covered by `doc/troubleshooting/git-zfs-holder-scan-cannot-read-confined-processes.md`.
 - #7027 closed:
   `caniuse-lite` `agents.js` broke the Rust literal parser;
   covered by `caniuse-lite-packed-agents-format.md`.
