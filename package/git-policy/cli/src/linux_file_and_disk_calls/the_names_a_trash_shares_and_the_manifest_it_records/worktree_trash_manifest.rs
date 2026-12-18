@@ -189,10 +189,10 @@ impl TrashManifest {
         for (index, entry) in self.entries.iter().take(ordinary).enumerate() {
             targets.push((entry_name(index), *entry));
         }
-        if !self.kept {
-            if let Some(copied) = self.copied_git {
-                targets.push((self.copied_entry_name(), copied));
-            }
+        if !self.kept
+            && let Some(copied) = self.copied_git
+        {
+            targets.push((self.copied_entry_name(), copied));
         }
         return targets;
     }
