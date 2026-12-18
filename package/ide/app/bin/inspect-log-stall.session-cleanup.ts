@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- Draining and stopping one session waits on each step in order. */
 // session cleanup for inspect-log-stall.
 import { join } from 'node:path';
 import {
@@ -5,6 +6,7 @@ import {
   open,
   readFile,
   rm,
+  type FileHandle,
   writeFile
 } from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
@@ -23,9 +25,11 @@ import {
   VALUE_120
 } from './inspect-log-stall.setup.ts';
 import type { Variant } from './inspect-log-stall.build-and-variants.ts';
-import { control, longestGap } from './inspect-log-stall.session-helpers.ts';
+import {
+  control,
+  longestGap
+} from './inspect-log-stall.session-helpers.ts';
 import { caughtValueText } from '../../../caught-value/core/src/index.ts';
-import type { FileHandle } from 'node:fs/promises';
 import type { ChildProcess } from 'node:child_process';
 
 /**
@@ -35,24 +39,14 @@ import type { ChildProcess } from 'node:child_process';
 
  @internal
  */
-export async function finishCompositor({
-  fifo,
-  host,
-  exited,
-  socketPath,
-  compositorLogPath,
-  compositorLog,
-  unread,
-  live,
-  directory,
-  variant,
-  probes,
-  measuredFrom,
-  measuredTo
-}: {
+export async function finishCompositor(input: {
   readonly fifo: string;
   readonly host: ChildProcess;
-  readonly exited: Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
+  readonly exited: Promise<{
+    readonly code: number | null;
+    readonly signal: NodeJS.Signals | null
+  }>;
   readonly socketPath: string;
   readonly compositorLogPath: string;
   readonly compositorLog: FileHandle;
@@ -60,11 +54,17 @@ export async function finishCompositor({
   readonly live: string;
   readonly directory: string;
   readonly variant: Variant;
-  readonly probes: [number, string][];
+  readonly probes: readonly (readonly [
+    number,
+    string
+  ])[];
   readonly measuredFrom?: number;
   readonly measuredTo?: number
 }): Promise<void> {
-    const drained: Buffer[] = [];
+    /**
+   The drained log chunks.
+   */
+  const drained: Buffer[] = [];
     /**
      The drain fd value.
      */

@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The fixture writer creates each file in order. */
 // fixture file writers for inspect-language-confinement.
 import {
   mkdir,

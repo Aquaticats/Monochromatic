@@ -192,7 +192,16 @@ import {
      } folders were expanded; inspect ${
      livePath}`);
   await wait(VALUE_2_000);
-  const { tracePath, tracer, traced, observedFrom, startLines } = await startTracing({ pid });
+  /**
+   The tracing setup values.
+   */
+  const {
+    tracePath,
+    tracer,
+    traced,
+    observedFrom,
+    startLines
+  } = await startTracing({ pid });
   // A file created in the last folder, which sorts last and so waits on the limit.
   await wait(VALUE_3_000);
   const unwatched = await unwatchedFolder({

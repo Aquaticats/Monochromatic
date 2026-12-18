@@ -145,7 +145,15 @@ for (const item of cases) {
     events,
     steps
   });
-  const checks: [string, boolean][] = caseChecks({
+  /**
+   The checks value.
+   */
+  const checks: (
+    readonly [
+      string,
+      boolean
+    ]
+  )[] = caseChecks({
     item,
     run,
     steps,

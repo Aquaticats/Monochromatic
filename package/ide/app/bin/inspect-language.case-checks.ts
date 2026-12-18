@@ -13,22 +13,28 @@ import type { LanguageEvent } from './inspect-language.snapshots-and-events.ts';
 
  @internal
  */
-export function caseChecks({
-  item,
-  run,
-  steps,
-  queries: {
-    result,
-    lastOf,
-    targets,
-    hoverText
-  }
-}: {
+export function caseChecks(input: {
   readonly item: LanguageCase;
   readonly run: ProcessResult<string>;
   readonly steps: readonly LanguageEvent[];
   readonly queries: EventQueries
-}): [string, boolean][] {
+}): (
+  readonly [
+    string,
+    boolean
+  ]
+)[] {
+  const {
+    item,
+    run,
+    steps,
+    queries: {
+      result,
+      lastOf,
+      targets,
+      hoverText
+    }
+  } = input;
   return [
     [
       'process exited cleanly',

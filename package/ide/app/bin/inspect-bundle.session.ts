@@ -214,6 +214,9 @@ export async function session({
     child,
     'exit'
   );
+  /**
+   The control value.
+   */
   const control = createControl(socket);
   /**
    The log value.

@@ -1,7 +1,10 @@
 // tracing setup for inspect-watch-limit.
 import { join } from 'node:path';
 import { realpath } from 'node:fs/promises';
-import { spawn, type ChildProcess } from 'node:child_process';
+import {
+  spawn,
+  type ChildProcess
+} from 'node:child_process';
 import { once } from 'node:events';
 import {
   artifact,

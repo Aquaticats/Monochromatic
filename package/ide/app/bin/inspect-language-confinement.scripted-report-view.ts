@@ -19,20 +19,32 @@ export async function readScriptedReport(state: string): Promise<{
   readonly writes: Record<string, NonNullable<NonNullable<ScriptedLine['audit']>['writes']>[number]>;
   readonly initialize: ScriptedLine['params']
 }> {
+  /**
+   The scripted report bundle.
+   */
   const {
     scratch,
     lines
   } = await scriptedReport(state);
+  /**
+   The audit record from the report.
+   */
   const audit = lines.find(function findLine(line) {
     return line.audit;
   })
     ?.audit;
+  /**
+   The write entries keyed by path.
+   */
   const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) {
     return [
       entry.path,
       entry
     ];
   }));
+  /**
+   The initialize reply parameters.
+   */
   const initialize = lines.find(function findLine(line) {
     return line.received === 'initialize';
   })
