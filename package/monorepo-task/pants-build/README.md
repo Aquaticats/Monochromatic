@@ -477,6 +477,21 @@ browser or another host tool,
 or because their task output is
 non-deterministic:
 
+The browser and GUI packages below stay on `task-run` because the generator
+cannot yet emit the browser and GUI route the migration plan asks for.
+It passes only `PATH`, `HOME`, `CARGO_HOME`, `RUSTUP_HOME`, `MISE_*` and literal
+task environment in `extra_env_vars`,
+gives `cache_scope="session"` only to `run` and detected writers,
+adds `system_binary` targets only for argv commands and `node`,
+and has no `tags` field.
+
+- `package/browser-selector/desktop-app`:
+  `install` and `uninstall` write `$HOME` and call `gio` and
+  `update-desktop-database` from inline Node scripts, so the generator emits
+  no `system_binary` targets for those two tools and gives both tasks
+  `cache_scope="success"` instead of `"session"`;
+  `test:wayland` also gets `"success"` although it runs the repository
+  compositor and creates a private session bus.
 - `package/claude-cpu-cap/daemon`:
   `install` writes `~/.local/share/claude-cpu-cap/daemon` and runs its start check,
   and `check:installed-unit` reads
@@ -494,9 +509,34 @@ non-deterministic:
   `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
 - `package/electron-infra/app-counter`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
+  `test:wayland` starts the nested Wayland compositor and Electron and asserts
+  `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` are set;
+  the generator emits neither in `extra_env_vars`,
+  gives `test:wayland` `cache_scope="success"` instead of `"session"`,
+  and a Pants workspace probe showed an unlisted display variable is stripped.
+- `package/file-manager/app`:
+  `run` builds and opens the GTK GUI on native Wayland and reads
+  `WAYLAND_DISPLAY`;
+  the generator emits no display or session variables in `extra_env_vars`,
+  so the Pants target cannot open a window.
 - `package/file-manager/variant-electron`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
+  `test:wayland` starts the nested Wayland compositor and Electron and asserts
+  `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` are set;
+  the generator emits neither in `extra_env_vars`,
+  gives `test:wayland` `cache_scope="success"` instead of `"session"`,
+  and a Pants workspace probe showed an unlisted display variable is stripped.
+- `package/file-manager/variant-gtk-sticky`:
+  `test:wayland` asserts `WAYLAND_DISPLAY` and `run` opens the GTK GUI on
+  native Wayland;
+  the generator emits neither `WAYLAND_DISPLAY` nor the other display and
+  session variables in `extra_env_vars`,
+  and gives `test:wayland` `cache_scope="success"` instead of `"session"`.
+- `package/file-manager/variant-qt`:
+  `run` builds and opens the Qt GUI on native Wayland when the session is
+  Wayland and reads `WAYLAND_DISPLAY` and `XDG_SESSION_TYPE`;
+  the generator emits none of the display or session variables in
+  `extra_env_vars`,
+  so the Pants target cannot open a window.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
 - `package/hardware-error/watch`:
@@ -747,6 +787,7 @@ The decision of 2026-12-17 records that a generated `BUILD` file is committed
 when its package is cut over.
 Status:
 unapproved and non-final,
-written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18;
+written by the round of 2026-12-17 and updated by the wave 2 and browser
+batch rounds of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
