@@ -312,9 +312,9 @@ class DeckOwnRowWiringTest {
     @Test
     fun theFullHeadingTextAlignsWithTheModeRowInsideTheClickTargets() {
         renderDeck { PlaybackMode.IN_ORDER }
-        val folder = composeTestRule.onNode(hasText(PLAYING_FOLDER), useUnmergedTree = true)
+        val folder = composeTestRule.onNode(hasText(PLAYING_FOLDER))
             .getUnclippedBoundsInRoot()
-        val title = composeTestRule.onNode(hasText(LONG_FOLDER), useUnmergedTree = true)
+        val title = composeTestRule.onNode(hasText(LONG_FOLDER))
             .getUnclippedBoundsInRoot()
         assertEquals(placedBounds("Repeat track").left, folder.left.value, EDGE_SLACK_DP)
         assertEquals(placedBounds("Shuffle all folders").right, title.right.value, EDGE_SLACK_DP)
