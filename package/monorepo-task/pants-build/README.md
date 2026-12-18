@@ -375,6 +375,13 @@ and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
 300 second comparison deadline in both arms after the first property file
 ran for 270 seconds and the second property file had started;
 their exit status and files agreed.
+The packages cut over by the missing-inputs step are committed too:
+`package/config/oxlint`,
+`package/oxlint-plugin/prefer-readonly-parameter-type`
+and `package/pi-plugin/cost-dismissal`.
+Their manifests declare the sibling packages whose files their tests read,
+so the Pants sandbox carries those files and the workspace invalidation
+sources that depend on them.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -410,12 +417,7 @@ and both arms panicking at
 because `CACHE_BENCH_DIR` is unset;
 its other tasks matched.
 
-Two groups under `package/pi-plugin` are not committed yet.
-`cost-dismissal` differs in `test:unit`:
-the sandbox lacks
-`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts`
-and `shadow-log-trim.ts`,
-which that test reads and the package's `package.json` does not declare.
+The other packages under `package/pi-plugin` are not committed yet.
 `advisor`,
 `ask-user-question`,
 `goal`,
@@ -446,9 +448,6 @@ catalog,
 Oxlint plugin and pnpm override packages left
 on `task-run` are:
 
-- `package/config/oxlint`:
-  `test:unit` reads `package/kwin/key-helper/README.md`,
-  which the package manifest does not declare and the sandbox does not hold.
 - `package/config/pnpr`:
   `check:config` and `publish:dry-run` read every workspace package manifest,
   and `build:image` and `start:image` start podman containers.
@@ -460,14 +459,13 @@ on `task-run` are:
   `test:unit` checks a file of the sibling `cli-tighten` package under the
   `/repo` container mount path,
   and `test:matrix` starts podman containers and needs network.
-- `package/oxlint-plugin/prefer-readonly-parameter-type`:
-  `test:semantic-bridge-host` reads files of the sibling
-  `package/test-fixture/oxlint-no-restricted-syntax` package,
-  which the package manifest does not declare.
 - `package/pnpm-override/stub-throwing`:
   `test:unit` reads `.pnpmfile.policies.json` and
-  `doc/dependency-blocklist.md` at the repository root,
-  which the package manifest does not declare.
+  `doc/dependency-blocklist.md` at the repository root.
+  No package manifest edge can put a repository-root file into a sandbox
+  target, and the generator's root input list is fixed in its source,
+  which the missing-inputs step must not change, so this package stays on
+  `task-run` until the generator can declare root inputs.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
