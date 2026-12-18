@@ -117,8 +117,8 @@ no cgroup file held a weight and the kernel had no file to enforce one.
 
 A Beam machine could carry a disk weight when all of these hold:
 
-- its kernel is built with `CONFIG_BLK_CGROUP_IOCOST` (iocost), or with
-  `CONFIG_IOSCHED_BFQ` and BFQ selected for the block device;
+- its kernel is built with `CONFIG_BLK_CGROUP_IOCOST` (iocost),
+  or with `CONFIG_IOSCHED_BFQ` and BFQ selected for the block device;
 - the `io` controller is listed in `cgroup.controllers` and enabled through
   `cgroup.subtree_control` from the root down to the cgroup that runs the
   command;
