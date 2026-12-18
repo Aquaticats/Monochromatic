@@ -1,7 +1,10 @@
 // Nonfunctional design study. No playback, storage, library access or changes to the shipping deck.
 package dev.monochromatic.musicplayer
 
+import android.graphics.Bitmap
 import android.os.Bundle
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.unit.IntOffset
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,15 +49,24 @@ private data class Sample(val album: String, val song: String, val scale: Float,
 private val samples = mapOf(
     "pixel" to Sample("超銀河鉄道 (Cosmic Polaris Express)", "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)", 1.5f,
         "超銀河鉄道 (Cosmic\nPolaris Express)", "Air-Chronicle (Star-Canvas)\n(月見ユメ (Yume Tsukimi) ver.)"),
-    "album" to Sample("夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", 1f,
-        "夜明けのランタン LANTERN ALBUM vol.3", "05 Tide"),
-    "short" to Sample("Meadow", "05 Tide", 1.5f, "Meadow", "05 Tide"),
-    "both" to Sample("Winter Garden Sessions in Osaka vol.4", "06 The Last Tram Home (Acoustic edition)", 1f,
-        "Winter Garden Sessions in Osaka vol.4", "06 The Last Tram Home (Acoustic edition)"),
-    "large" to Sample("超銀河鉄道 (Cosmic Polaris Express)", "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)", 2f,
-        "超銀河鉄道 (Cosmic\nPolaris Express)", "Air-Chronicle (Star-Canvas)\n(月見ユメ (Yume Tsukimi) ver.)"),
+    "wide" to Sample("灯台劇場 (Lantern Theatre)", "12 月夜の旅人「花見列車と星の街」弦楽四重奏（夜の部・第三楽章）", 1.5f,
+        "灯台劇場\n(Lantern Theatre)", "12 月夜の旅人「花見列車と星の街」\n弦楽四重奏（夜の部・第三楽章）"),
+    "both" to Sample("Winter Garden Sessions in Osaka vol.4", "06 The Last Tram Home (Acoustic edition)", 1.5f,
+        "Winter Garden\nSessions in Osaka vol.4", "06 The Last Tram Home\n(Acoustic edition)"),
+    "album" to Sample("夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", 1.5f,
+        "夜明けのランタン\nLANTERN ALBUM vol.3", "05 Tide"),
     "track" to Sample("Sun", "08 星の降る街 (Over the Moon) Live at Orion Hall, 2026", 1.5f,
         "Sun", "08 星の降る街 (Over the Moon)\nLive at Orion Hall, 2026"),
+    "number" to Sample("Recordings Archive No. 073", "04 Signals from the Edge of Winter, Field Recording 2026", 1.5f,
+        "Recordings Archive\nNo. 073", "04 Signals from the Edge of\nWinter, Field Recording 2026"),
+    "solid" to Sample("RadioTransmissionArchive", "05_NorthernLightsAfterMidnight_InstrumentalMix_v12", 1.5f,
+        "RadioTransmis\nsionArchive", "05_NorthernLightsAfterMid\nnight_InstrumentalMix_v12"),
+    "quotes" to Sample("Les échos du printemps", "07 Une nuit à Montréal avec le trio Mirage «Après la pluie»", 1.5f,
+        "Les échos\ndu printemps", "07 Une nuit à Montréal avec\nle trio Mirage «Après la pluie»"),
+    "min" to Sample("森", "水", 1.5f,
+        "森", "水"),
+    "short" to Sample("Meadow", "05 Tide", 1.5f,
+        "Meadow", "05 Tide"),
 )
 
 class DeckHeadingStudyActivity : ComponentActivity() {
@@ -63,7 +75,10 @@ class DeckHeadingStudyActivity : ComponentActivity() {
         enableEdgeToEdge()
         val scene = requireNotNull(intent.getStringExtra("scene"))
         val treatment = requireNotNull(intent.getStringExtra("layout"))
-        val sample = samples.getValue(scene)
+        val scale = requireNotNull(scene.takeLast(3).toIntOrNull()) / 100f
+        val example = samples.getValue(scene.dropLast(3))
+        val sample = if (scale < 1.5f) example.copy(scale = scale, albumBreak = example.album, songBreak = example.song)
+            else example.copy(scale = scale)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(PIXEL_DPI / DENSITY_BASE, sample.scale)) {
                 playerTheme {
@@ -79,7 +94,75 @@ class DeckHeadingStudyActivity : ComponentActivity() {
 }
 
 // Use restrained type adjustments on full lines only. A word space can absorb more change than a letter pair.
+private data class VisibleLine(val text: AnnotatedString, val first: Int, val last: Int, val shift: Int = 0) {
+    val span: Int get() = last - first
+}
+
 private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
+    // Only the small study text is sampled. Each run is drawn with Compose's own type, weight and spacing.
+    // Use actual outline coverage, since the advance includes whitespace after ')' and '…'.
+    private fun probe(value: AnnotatedString): VisibleLine {
+        val layout = measurer.measure(value, style = style, softWrap = false, maxLines = 1)
+        val width = layout.size.width
+        val height = layout.size.height
+        val guard = height
+        val bitmap = Bitmap.createBitmap(width + 2 * guard, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.translate(guard.toFloat(), 0f)
+        layout.multiParagraph.paint(Canvas(canvas), color = Color.White)
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, height)
+        var left = bitmap.width
+        var right = -1
+        for (i in pixels.indices) {
+            if (pixels[i] ushr 24 >= 128) {
+                val x = i % bitmap.width
+                left = minOf(x, left)
+                right = maxOf(x, right)
+            }
+        }
+        bitmap.recycle()
+        check(right >= left)
+        return VisibleLine(value, left - guard, right - guard)
+    }
+
+    // Keep both line starts at the same visible edge. Leave a naturally short line short.
+    // Only justify a nearly full line, within the same spacing budget as the selected design.
+    fun align(lines: List<AnnotatedString>): List<VisibleLine> {
+        if (lines.size < 2) return lines.map { VisibleLine(it, 0, 0) }
+        val before = lines.map(::probe)
+        val start = before.minOf { it.first }
+        val target = before.maxOf { it.span }
+        return before.map { old ->
+            val chosen = if (old.span == target) old else matchWidth(old, target)
+            Log.i(STUDY_LOG, "ink=${chosen.text} before=${old.first}..${old.last} after=$start..${start + chosen.span} target=$target")
+            chosen.copy(shift = start - chosen.first)
+        }
+    }
+
+    private fun matchWidth(old: VisibleLine, target: Int): VisibleLine {
+        val raw = old.text.text
+        var low = -0.018f
+        var high = 0.022f
+        val widest = probe(letters(raw, high))
+        if (widest.span < target) return old
+        var best = old
+        // Stop at a matching raster column or when finer spacing cannot resolve another pixel.
+        repeat(10) {
+            val middle = (low + high) / 2
+            val candidate = probe(letters(raw, middle))
+            when {
+                candidate.span == target -> return candidate
+                candidate.span < target -> {
+                    low = middle
+                    if (candidate.span > best.span) best = candidate
+                }
+                else -> high = middle
+            }
+        }
+        return if (widest.span == target) widest else best
+    }
+
     private fun letters(text: String, step: Float): AnnotatedString = buildAnnotatedString {
         append(text)
         if (step != 0f) {
@@ -197,10 +280,10 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                     }
                 } else {
                     Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
-                        studyName(folderType, sample.album, sample.albumBreak, albumWidth, true, full, height)
+                        studyName(folderType, sample.album, sample.albumBreak, albumWidth, true, full, height, treatment == "ink")
                         Text("/", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(with(density) { separator.toDp() }), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        studyName(songType, sample.song, sample.songBreak, songWidth, false, full, height)
+                        studyName(songType, sample.song, sample.songBreak, songWidth, false, full, height, treatment == "ink")
                     }
                 }
             }
@@ -210,13 +293,19 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
 
 @Composable
 private fun studyName(type: StudyType, text: String, split: String, room: Int, folder: Boolean, fill: Boolean,
-    height: androidx.compose.ui.unit.Dp) {
+    height: androidx.compose.ui.unit.Dp, alignInk: Boolean = false) {
     val lines = remember(type, text, room, fill, split) { type.fit(text, split, room, fill) }
+    val parts = remember(type, lines, alignInk) {
+        if (alignInk) type.align(lines) else lines.map { VisibleLine(it, 0, 0) }
+    }
     val ink = if (folder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val width = with(LocalDensity.current) { room.toDp() }
     Column(Modifier.width(width).height(height), verticalArrangement = Arrangement.Center) {
-        lines.forEach { part ->
-            Text(part, style = type.style, color = ink, softWrap = false, maxLines = 1,
+        parts.forEach { measured ->
+            val part = measured.text
+            val move = if (alignInk) Modifier.offset { IntOffset(measured.shift, 0) }
+                .wrapContentWidth(Alignment.Start, unbounded = true) else Modifier
+            Text(part, modifier = move, style = type.style, color = ink, softWrap = false, maxLines = 1,
                 onTextLayout = { result ->
                     Log.i(STUDY_LOG, "line=$part room=$room draw=${result.size.width} overflow=${result.didOverflowWidth}")
                 })
