@@ -78,10 +78,8 @@ by the owner's choice,
 so a crashed kernel's pstore record reaches the system journal at boot
 instead of staying in root-only `/sys/fs/pstore`.
 After the boot,
-read the unit's journal lines for the boot
-(`journalctl --boot --unit=systemd-pstore.service --output=cat`)
-and record whether it ran and what it archived in
-`doc/runbook/hardware-error-watch-on-this-machine.md`.
+read the unit's journal lines for the boot (`journalctl --boot --unit=systemd-pstore.service --output=cat`),
+and record whether it ran and what it archived in `doc/runbook/hardware-error-watch-on-this-machine.md`.
 The unit only runs when pstore holds a record,
 so an empty pstore leaves no line;
 say so if that is what the boot shows.
