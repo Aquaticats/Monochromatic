@@ -239,6 +239,27 @@ whose wave 2 comparison matched `task-run` on every task in exit status and file
 `statusline`,
 `terminal-title`
 and `thinking-default`.
+The test fixture packages whose wave 2 comparison matched `task-run` on every
+task in exit status and files are committed too:
+`package/mutation-test/cli.fixture`,
+and under `package/test-fixture`:
+`css-imported`,
+`css-imported-no-exports`,
+`css-importing`,
+`css-importing-filepath`,
+`data-sequence`,
+`effect-subject-toml-edit`,
+`oxlint-no-restricted-syntax`,
+`oxlint-stylistic`,
+`oxlint-test-import`,
+`oxlint-tsdoc`
+and `toml-edit`.
+The four pseudo-packages under `package/test-fixture/oxlint-test-import/case`
+emit no tasks and no `BUILD` file because the generator mirrors the package
+depth of the mise task list.
+Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
+deliberate lint errors;
+the comparison matched their exit status and files.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 
