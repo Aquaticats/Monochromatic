@@ -90,7 +90,7 @@ await describe({
          Record-like meetings this property must reach.
          */
         const tally = reachTally(['recordLikeMet',],);
-        assert(
+        await assert(
           property(
             exoticArgumentsArbitrary,
             function deepmergeMatchesModel(values,) {
@@ -113,7 +113,7 @@ await describe({
       name: 'deepmergeFastUnsafe matches the model on exotic trees',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             exoticArgumentsArbitrary,
             function fastMatchesModel(values,) {
@@ -132,7 +132,7 @@ await describe({
       name: 'deepmerge never mutates exotic record arguments',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             tuple(
               exoticRecordArbitrary,
@@ -159,7 +159,7 @@ await describe({
       name: 'deepmergeInto from one exotic source matches the model',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             plainTargetArbitrary,
             exoticRecordArbitrary,

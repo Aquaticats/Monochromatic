@@ -33,6 +33,11 @@ use std::path::{
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
+/// Imports `Scope` and `ScopeKind` from `super::scope`.
+use super::scope::{
+    Scope,
+    ScopeKind,
+};
 /// Imports the one place that says what the folders are called.
 use super::the_folder_names::{
     CACHE_DIRECTORY_NAME,
@@ -40,11 +45,6 @@ use super::the_folder_names::{
     LAUNCHER_DIRECTORY_NAME,
     LEGACY_EXPOSURE_DIRECTORY_NAME,
     LEGACY_LAUNCHER_DIRECTORY_NAME,
-};
-/// Imports `Scope` and `ScopeKind` from `super::scope`.
-use super::scope::{
-    Scope,
-    ScopeKind,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -121,22 +121,22 @@ fn the_two_folders(scope: &Scope) -> Vec<ANewFolderAndItsOldName> {
     let Some(cache) = cache_directory(scope) else {
         return Vec::new();
     };
-    let mut folders: Vec<ANewFolderAndItsOldName> = Vec::new();
-    folders.push(ANewFolderAndItsOldName {
-        new_path: cache.join(EXPOSURE_DIRECTORY_NAME),
-        old_path: cache.join(LEGACY_EXPOSURE_DIRECTORY_NAME),
-        which: WhichFolder::Exposure,
-        new_name: EXPOSURE_DIRECTORY_NAME.to_string(),
-        old_name: LEGACY_EXPOSURE_DIRECTORY_NAME.to_string(),
-    });
-    folders.push(ANewFolderAndItsOldName {
-        new_path: cache.join(LAUNCHER_DIRECTORY_NAME),
-        old_path: cache.join(LEGACY_LAUNCHER_DIRECTORY_NAME),
-        which: WhichFolder::Launchers,
-        new_name: LAUNCHER_DIRECTORY_NAME.to_string(),
-        old_name: LEGACY_LAUNCHER_DIRECTORY_NAME.to_string(),
-    });
-    return folders;
+    return vec![
+        ANewFolderAndItsOldName {
+            new_path: cache.join(EXPOSURE_DIRECTORY_NAME),
+            old_path: cache.join(LEGACY_EXPOSURE_DIRECTORY_NAME),
+            which: WhichFolder::Exposure,
+            new_name: EXPOSURE_DIRECTORY_NAME.to_string(),
+            old_name: LEGACY_EXPOSURE_DIRECTORY_NAME.to_string(),
+        },
+        ANewFolderAndItsOldName {
+            new_path: cache.join(LAUNCHER_DIRECTORY_NAME),
+            old_path: cache.join(LEGACY_LAUNCHER_DIRECTORY_NAME),
+            which: WhichFolder::Launchers,
+            new_name: LAUNCHER_DIRECTORY_NAME.to_string(),
+            old_name: LEGACY_LAUNCHER_DIRECTORY_NAME.to_string(),
+        },
+    ];
 }
 
 /// The hidden name of the temporary symbolic link that becomes the older name.

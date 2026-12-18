@@ -6,26 +6,38 @@
 
 /* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
 
+import { spawn as spawnProcess, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   chmod,
   mkdir,
   mkdtempDisposable,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   classifyTextDifference,
   compareRunners,
+  createFreshCopy,
   formatCompareReport,
   parseCompareCli,
+  removeFreshCopy,
   runCompareCli,
   selectCompareTasks,
 } from '../dist/final/node/index.mjs';
@@ -57,6 +69,7 @@ async function makeFixture(): Promise<{
   readonly taskRunCommand: string;
   readonly pantsCommand: string;
   readonly workDir: string;
+  readonly orphanMarker: string;
 }> {
   const fixture = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-fixture-',),);
   const runner = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-runner-',),);
@@ -120,6 +133,9 @@ run = "node target.js"
 [tasks.readsdist]
 run = "node readsdist.js"
 
+[tasks.cachediff]
+run = "node cache.js"
+
 [tasks.hang]
 timeout = 1
 run = "node hang.js"
@@ -129,7 +145,11 @@ run = "echo a | cat"
 
 [tasks.distcopied]
 run = "node dist.js"
+
+[tasks.orphan]
+run = "node orphan.js"
 `,);
+  const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   function runnerSourceOf(arm: string,): string {
     return `#!/usr/bin/env node
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -150,7 +170,18 @@ writeFileSync(join(cwd, 'fresh-marker.txt'), 'seen\\n')
 if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.txt'))) {
   process.exit(10)
 }
-if (task === 'same' || task === 'rootsame') {
+if (task === 'orphan') {
+  if (ARM === 'pants') {
+    const { spawn } = await import('node:child_process')
+    const source = 'const fs = require(\\'node:fs\\'); fs.writeFileSync(' + JSON.stringify(${JSON.stringify(orphanMarker)})
+      + ', String(process.pid)); fs.mkdirSync(\\'orphan-churn\\', { recursive: true });'
+      + ' fs.writeFileSync(\\'orphan-churn/x\\', \\'x\\'); setInterval(() => {}, 1000)'
+    const child = spawn(process.execPath, ['-e', source], { cwd, detached: true, stdio: 'ignore' })
+    child.unref()
+    await new Promise((resolveWait) => setTimeout(resolveWait, 400))
+  }
+  await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
+} else if (task === 'same' || task === 'rootsame') {
   writeFileSync(join(cwd, 'shared.txt'), 'same\\n')
 } else if (task === 'pathonly' || task === 'rootpath') {
   writeFileSync(join(cwd, 'path.txt'), 'root=' + cwd + '\\n')
@@ -180,6 +211,11 @@ if (task === 'same' || task === 'rootsame') {
     console.error('dist output was not copied into the fresh copy')
     process.exit(10)
   }
+} else if (task === 'cachediff') {
+  if (ARM === 'task-run') {
+    mkdirSync(join(cwd, '.cache', 'typescript'), { recursive: true })
+    writeFileSync(join(cwd, '.cache', 'typescript', 'tsconfig.tsbuildinfo'), 'cache')
+  }
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -193,8 +229,9 @@ if (task === 'same' || task === 'rootsame') {
   await chmod(pantsCommand, 0o755,);
   async function runGit(args: readonly string[],): Promise<void> {
     const { spawn } = await import('node:child_process');
-    const child = spawn('git', [...args,], {
+    const child = spawn(standingGitProgram, [...args,], {
       cwd: root,
+      env: fixtureGitEnvironment(),
       stdio: [
         'ignore',
         'ignore',
@@ -244,12 +281,18 @@ if (task === 'same' || task === 'rootsame') {
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
   ],);
+  await writeFixtureFile(
+    root,
+    'package/config/oxlint/dist/final/node/index.mjs',
+    'prebuilt\n',
+  );
   await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
   return {
     root,
     taskRunCommand,
     pantsCommand,
     workDir: work.path,
+    orphanMarker,
   };
 }
 
@@ -485,6 +528,71 @@ await describe({
           },
         },),
         it({
+          name: 'ignores TypeScript incremental cache files written only by the task-run arm',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['cachediff',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.differences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'copies the source checkout prebuilt oxlint configuration into a fresh copy',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const destRoot = join(fixture.workDir, 'prebuilt-copy',);
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+            },);
+            const copied = await readFile(
+              join(destRoot, 'package/config/oxlint/dist/final/node/index.mjs',),
+              'utf8',
+            );
+            await removeFreshCopy({ destRoot, },);
+            expect(copied,).toBe('prebuilt\n',);
+          },
+        },),
+        it({
+          name: 'stops a process left working inside a fresh copy before removing it',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const destRoot = join(fixture.workDir, 'lingering-copy',);
+            await mkdir(destRoot, { recursive: true, },);
+            const child = spawnProcess(
+              process.execPath,
+              ['-e', 'setInterval(function keepAlive() {}, 1000);',],
+              {
+                cwd: destRoot,
+                stdio: 'ignore',
+              },
+            );
+            await once(child, 'spawn',);
+            await removeFreshCopy({ destRoot, },);
+            await Promise.race([
+              once(child, 'exit',),
+              new Promise(function deadline(resolve) {
+                setTimeout(resolve, 500,);
+              },),
+            ]);
+            const stopped = (child.exitCode !== null)
+              || (child.signalCode !== null);
+            if (!stopped) {
+              child.kill('SIGKILL',);
+              await once(child, 'exit',);
+            }
+            expect(stopped,).toBe(true,);
+          },
+        },),
+        it({
           name: 'compares root tasks and ends an over-deadline task with both statuses reported',
           fn: async () => {
             const fixture = await makeFixture();
@@ -519,6 +627,57 @@ await describe({
             expect(hang.tasks[0]?.taskRunExit,).toBe(124,);
             expect(hang.tasks[0]?.pantsExit,).toBe(124,);
             expect(hang.mismatched,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'kills leftover descendants when an arm runs past its deadline',
+          fn: async () => {
+            const fixture = await makeFixture();
+            let pid = 0;
+            using _cleanup = {
+              [Symbol.dispose](): void {
+                if (pid <= 0) {
+                  return;
+                }
+                try {
+                  process.kill(pid, 'SIGKILL',);
+                }
+                catch (error) {
+                  if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+                    throw error;
+                  }
+                }
+              },
+            };
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['orphan',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 1,
+            },);
+            expect(result.tasks[0]?.pantsTimedOut,).toBe(true,);
+            pid = Number(await readFile(fixture.orphanMarker, 'utf8',),);
+            expect(pid,).toBeGreaterThan(0,);
+            let alive = true;
+            for (let attempt = 0; (attempt < 50) && alive; attempt += 1) {
+              try {
+                process.kill(pid, 0,);
+              }
+              catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+                  throw error;
+                }
+                alive = false;
+              }
+              if (alive) {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- polls for the process to leave the table
+                await delay(20,);
+              }
+            }
+            expect(alive,).toBe(false,);
           },
         },),
       ],

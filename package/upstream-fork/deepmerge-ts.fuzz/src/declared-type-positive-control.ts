@@ -283,7 +283,7 @@ export async function runPositiveControl(): Promise<void> {
   /**
    Drawn cases.
    */
-  const drawn = drawCases({
+  const drawn = await drawCases({
     seed: CONTROL_SEED,
     size: CONTROL_DRAWS,
     unions: true,

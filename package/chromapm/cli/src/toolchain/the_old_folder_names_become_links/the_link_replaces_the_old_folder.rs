@@ -25,6 +25,8 @@ use super::super::archive_staging::{
 use super::super::error::ToolchainError;
 /// Imports the atomic link writer.
 use super::super::install_support::atomic_symlink;
+/// Imports the person-entry mover from its sibling module.
+use super::the_persons_entry_survives::move_persons_entries;
 /// Imports the folder pair and path helpers of the parent module.
 use super::{
     ANewFolderAndItsOldName,
@@ -32,8 +34,6 @@ use super::{
     the_temporary_link,
     the_temporary_old_folder,
 };
-/// Imports the person-entry mover from its sibling module.
-use super::the_persons_entry_survives::move_persons_entries;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -57,8 +57,8 @@ pub(super) fn note_if_the_link_names_elsewhere(
     if target == Path::new(&pair.new_name) {
         return;
     }
-    let points_at_new: bool = fs::canonicalize(&pair.old_path).ok()
-        == fs::canonicalize(&pair.new_path).ok();
+    let points_at_new: bool =
+        fs::canonicalize(&pair.old_path).ok() == fs::canonicalize(&pair.new_path).ok();
     if points_at_new {
         return;
     }

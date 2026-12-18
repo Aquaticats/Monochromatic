@@ -193,9 +193,7 @@ pub fn across_the_links_and_the_launchers(
     if exposure_is_whole {
         match move_the_old_names_to_links(ctx.scope) {
             Ok(notes) => phase.warnings.extend(notes),
-            Err(error) => phase
-                .failed
-                .push(("folders".to_string(), error.text())),
+            Err(error) => phase.failed.push(("folders".to_string(), error.text())),
         }
     }
     let retirement: Retirement = retire_the_stale_launchers(ctx);

@@ -253,7 +253,8 @@ impl<'a> Cursor<'a> {
     /// Why:
     ///  Leaving it out made `update` refuse the data published from `caniuse-lite` 1.0.30001827.
     /// Gotcha:
-    ///  The sign belongs to the number's text; no arithmetic is performed here.
+    ///  The sign belongs to the number's text;
+    /// no arithmetic is performed here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

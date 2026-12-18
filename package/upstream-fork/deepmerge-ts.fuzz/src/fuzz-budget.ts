@@ -154,7 +154,7 @@ function readIntegerEnv(name: string,): EnvInteger {
  @example
  ```ts
  const RUN = fuzzRunPlan();
- assert(property(arb, predicate,), RUN.params,);
+ await assert(property(arb, predicate,), RUN.params,);
  ```
  */
 export function fuzzRunPlan(): FuzzRunPlan {

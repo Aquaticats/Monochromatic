@@ -20,10 +20,10 @@
 
 import {
   assert,
-  asyncProperty,
   constantFrom,
   integer,
   oneof,
+  property,
   string,
 } from 'fast-check';
 
@@ -219,7 +219,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(adversarialSourceArbitrary, async function total(source,) {
+          property(adversarialSourceArbitrary, async function total(source,) {
             assertTotalParse(source,);
           },),
           {
@@ -254,7 +254,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(documentArbitrary, async function accepts(source,) {
+          property(documentArbitrary, async function accepts(source,) {
             /**
              Parsed state for a known-valid generated document.
              */

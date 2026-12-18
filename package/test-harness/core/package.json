@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core",
   "description": "Test harness with Jest-style expect over chai, sinon sandbox with dispose, and concurrent describe/it runner.",
   "type": "module",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -23,6 +23,10 @@
     "./process-state": {
       "types": "./dist/final/node/process-state.d.mts",
       "default": "./dist/final/node/process-state.mjs"
+    },
+    "./node-v8-coverage-child-environment": {
+      "types": "./dist/final/node/node-v8-coverage-child-environment.d.mts",
+      "default": "./dist/final/node/node-v8-coverage-child-environment.mjs"
     },
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
@@ -76,6 +80,10 @@
       "./process-state": {
         "types": "./dist/final/node/process-state.d.mts",
         "default": "./dist/final/node/process-state.mjs"
+      },
+      "./node-v8-coverage-child-environment": {
+        "types": "./dist/final/node/node-v8-coverage-child-environment.d.mts",
+        "default": "./dist/final/node/node-v8-coverage-child-environment.mjs"
       }
     }
   }

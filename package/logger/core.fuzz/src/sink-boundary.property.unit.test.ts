@@ -28,7 +28,7 @@ import { createFileSink, } from '@monochromatic-dev/logger-core/node';
 import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import {
   assert,
-  asyncProperty,
+  property,
 } from 'fast-check';
 
 import {
@@ -132,7 +132,7 @@ await describe({
       timeout: run.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             adversarialMessage(),
             async function agrees(message,) {
               await yieldToEventLoop();
@@ -184,7 +184,7 @@ await describe({
             return true;
           },);
         await assert(
-          asyncProperty(
+          property(
             logRecords(),
             async function emits(records,) {
               await yieldToEventLoop();
@@ -219,7 +219,7 @@ await describe({
       timeout: run.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             logRecords(),
             async function roundTrips(records,) {
               await yieldToEventLoop();
@@ -249,7 +249,7 @@ await describe({
       timeout: run.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             logRecords(),
             function roundTrips(records,): Promise<void> {
               return trackRun(fileRoundTrip(records,),);
