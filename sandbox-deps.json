@@ -1279,6 +1279,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/kwin-key-helper": {
+        "kind": "workspace",
+        "path": "package/kwin/key-helper"
+      },
       "@monochromatic-dev/oxlint-plugin-no-restricted-syntax": {
         "kind": "workspace",
         "path": "package/oxlint-plugin/no-restricted-syntax"
@@ -4545,6 +4549,10 @@
         "kind": "workspace",
         "path": "package/oxlint-plugin/test-support"
       },
+      "@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax": {
+        "kind": "workspace",
+        "path": "package/test-fixture/oxlint-no-restricted-syntax"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -5096,6 +5104,13 @@
         "path": "@earendil-works/pi-coding-agent/1.10.0/4a9ea67afe694bca3f40dc85a63b93efc88b524ae220f2037326bb82a2e43f64/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
+        }
+      },
+      "@monochromatic-dev/claude-code-plugin-source": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/source",
+        "bin": {
+          "spawn-claude": "./src/cli/spawn-claude.ts"
         }
       },
       "@monochromatic-dev/config-rolldown": {

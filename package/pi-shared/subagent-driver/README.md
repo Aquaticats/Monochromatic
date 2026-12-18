@@ -2405,10 +2405,21 @@ and that container is therefore outside the confinement:
 it can mount the checkout writable and write it,
 and it reads the manager's environment rather than the run's.
 A container is not in the run's unit either,
-so it outlives a stopped or a killed unit;
-the launcher removes what a run left,
-by the label its containers carry,
-once the unit has ended.
+and its `conmon` runs under the account manager's pause process,
+so stopping the service or its `RuntimeMaxSec` alone left the container running
+(issue 7052).
+The transient service carries `BindsTo=` and `After=` on the unit named to the hand-over,
+so ending that unit stops the service.
+A `run` command's service also carries `ExecStop=` and `ExecStopPost=`,
+which run `podman rm --force --time=0 --ignore --filter label=pi-container-service=<service unit>`
+to remove the one container that hand-over labelled
+(`src/container-service-lifecycle.ts`).
+The container gets podman's own `--timeout` of the service's bound (`CONTAINER_SERVICE_SECONDS`),
+so it ends within that bound even if the service's `RuntimeMaxSec` kills only the client
+(`podman-run(1)` and `podman-create(1)`).
+The launcher still removes what a run left,
+by the `pi-container-of=` label its containers carry,
+once the unit has ended (`src/containers-of-a-run-that-ended.ts`).
 The service carries `KillMode=process`,
 because the manager's default killed the cleanup child,
 `conmon`,
@@ -2463,6 +2474,13 @@ The guard's stand-in tests are `src/a-podman-command-that-reaches-containers-of-
 they use a stand-in `podman` that prints a container list and writes down what it was asked,
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
+The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
+it starts its own named container through the hand-over,
+ends the unit named to the hand-over,
+and checks that the container is gone;
+it skips with the reason it got on a machine with no answering manager,
+no account podman,
+or the image the container runs.
 
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
@@ -2843,10 +2861,15 @@ What the step does:
   it has no branch of its own to commit to.
   A run whose unit did not end `idle` or on its stop file is left alone too,
   and one line says which ending kept it out.
-- It finds the Markdown files the branch changed among its own commits,
+- It finds the Markdown and Rust files the branch changed among its own commits,
   against the merge base of `--base` and `HEAD`,
   so a base branch that moved while the run worked adds nothing.
-  Only `.md` and `.mdx` files are Markdown here.
+  Only `.md` files,
+  `.mdx` files and `.rs` files are checked:
+  the linter runs `markdown/semantic-line-breaks` over Markdown and MDX files and over the doc comments of Rust files,
+  which it extracts as virtual Markdown files,
+  and it reads no line breaks in Actions YAML files,
+  which it checks for shell rules alone.
 - A file holding uncommitted changes,
   staged,
   unstaged or untracked,
@@ -2859,9 +2882,16 @@ What the step does:
   a missing linter or any other status puts every file back with the bytes it held before
   and reports the failure in one line.
 - For each file the fixer changed,
+  it checks that only whitespace changed.
+  For a Markdown or MDX file,
   it compares the words before and after,
   with every run of whitespace standing for one space.
+  For a Rust file,
+  it also requires every line outside comments to stand unchanged,
+  with comment-only lines dropped,
+  and compares the words with the comment markers a broken doc-comment line adds removed.
   A file whose words differ,
+  whose Rust code line changed,
   or whose text after the fixer is not UTF-8,
   is put back with the bytes it held before and named in the line.
 - The files whose bytes changed while their words stood the same are committed together as one commit on the branch,
@@ -2875,7 +2905,7 @@ and the run's summary gains one line under `markdownLineBreaks`,
 which the launcher also prints.
 The summary is rewritten whole under a temporary name and renamed into place,
 so a reader sees either the driver's record or the record with that line.
-A markdown file that cannot be read before the fixer runs is named there too,
+A file that cannot be read before the fixer runs is named there too,
 and nothing is changed.
 A run folder whose summary is absent gets none:
 a run that wrote no summary is not made to look finished.
@@ -2884,7 +2914,10 @@ The commit sits on the run's branch before the worktree is weighed,
 so a clean worktree the commit cleaned is still removed as it was before,
 and a later start that continues the run finds its branch with the commit on it.
 `src/fixing-the-line-breaks-of-a-runs-markdown.unit.test.ts` holds the controls,
-whose linter is a stand-in written in the test file.
+whose linter is a stand-in written in the test file,
+covering a Rust file whose doc comment is fixed and committed,
+a Rust file whose fix would change code and is put back,
+and a Markdown file as before.
 
 ### The package lock a run's branch owes
 
@@ -8173,6 +8206,9 @@ keeping the settings file shape and the printed words so the session switches by
   `close`,
   `leave`,
   and the optional `after` commands;
+  its `mise.toml` task sets `raw = true`,
+  so `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time -- ... < spec.json`
+  connects standard input to the command rather than mise reading its output by line;
 - `--line <spec.json>...` lands each settings file in turn,
   keeping each one's output in a `.log` file beside it,
   and running its `after` commands in the main checkout once it landed;
@@ -8205,9 +8241,14 @@ A landing:
    Package tasks run through `task-run` and root tasks through `mise run`;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
-6. On any failing check prints `RED, no issue touched: [...]` and exits 1.
+6. On any failing check prints
+   `RED, no issue touched: [...] (<branch> landed on main and a check after the merge is red)` and exits 1.
    Only when every check is green does it close each issue of `close` and comment on each issue of `note` through `gh`,
    then print `LANDED <branch>`.
+   In `--line` mode a landed branch with a red check is summarized as `<spec> LANDED, RED`,
+   and the closing line names it under `landed on main with RED checks` instead of under `did not land`;
+   the branch really is on main then,
+   and a reader must not take it for unmerged.
 
 Options:
 `--checkout-folder=<folder>` (the checkout this command runs in by default),

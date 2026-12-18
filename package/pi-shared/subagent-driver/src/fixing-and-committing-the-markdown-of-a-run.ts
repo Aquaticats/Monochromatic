@@ -1,6 +1,8 @@
 /**
- Runs `monochromatic-lint --fix` over the Markdown files a run's branch changed, checks that each changed file holds the same words,
- puts back any file whose words changed, and commits the files the fixer changed in one commit that says the driver wrote it.
+ Runs `monochromatic-lint --fix` over the Markdown files and the Rust source files whose doc comments the linter reads that a
+ run's branch changed, checks that each changed Markdown file holds the same words and that each changed Rust file keeps every
+ line outside comments and the words of its comments, puts back any file where that fails, and commits the files the fixer changed
+ in one commit that says the driver wrote it.
 
  Kept apart from the step that reads the branch and the files so each file stays within the line budget a file is allowed.
 
@@ -25,6 +27,10 @@ import type {
 } from './fixing-the-line-breaks-of-a-runs-markdown.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 import { holdsSameWords, } from './the-words-of-a-markdown-file.ts';
+import {
+  holdsSameRustCodeOutsideComments,
+  holdsSameRustWords,
+} from './the-comments-and-words-of-a-rust-source-file.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 
 //region Constants
@@ -76,7 +82,12 @@ const COMMIT_SUBJECT = 'style(*): insert the missing Markdown line breaks of a r
  What the commit body says about who wrote it.
  */
 const COMMIT_BODY = 'pi-shared-subagent-driver wrote this commit when the run ended: it ran monochromatic-lint --fix over the'
-  + ' Markdown the branch changed and committed what the fixer changed.';
+  + ' Markdown and Rust files the branch changed and committed what the fixer changed.';
+
+/**
+ The suffix of a Rust source file, whose doc comments the linter reads as virtual Markdown.
+ */
+const RUST_SOURCE_SUFFIX = '.rs';
 
 /**
  The statuses of `monochromatic-lint --fix` that mean the fixer ran to its end: 0 with no error finding left, and 1 with findings
@@ -107,6 +118,24 @@ export function answerOf({ notes, }: { readonly notes: readonly string[] },): Ma
   return (notes.length === 0)
     ? {}
     : { line: `markdown line breaks: ${oneLineOf({ text: notes.join('; ',), },)}`, };
+}
+
+/**
+ Says whether a path is a Rust source file, whose doc comments the linter reads through `markdown/semantic-line-breaks`.
+
+ @param path - the file's path relative to the worktree
+
+
+ @returns whether its name ends in `.rs`
+
+
+ @example
+ ```ts
+ const source = isRustSourcePath('src/lib.rs'); // true
+ ```
+ */
+function isRustSourcePath(path: string,): boolean {
+  return path.endsWith(RUST_SOURCE_SUFFIX,);
 }
 
 /**
@@ -288,7 +317,24 @@ export async function fixAndCommitOf({
         putBackReasons.push(`put back ${original.path} because its text after monochromatic-lint --fix could not be read (${after.problem})`,);
         continue;
       }
-      if (!holdsSameWords({
+      if (isRustSourcePath(original.path,)) {
+        if (!holdsSameRustCodeOutsideComments({
+          before: original.text,
+          after: after.text,
+        },)) {
+          toPutBack.push(original,);
+          putBackReasons.push(`put back ${original.path} because monochromatic-lint --fix changed its code outside comments`,);
+          continue;
+        }
+        if (!holdsSameRustWords({
+          before: original.text,
+          after: after.text,
+        },)) {
+          toPutBack.push(original,);
+          putBackReasons.push(`put back ${original.path} because monochromatic-lint --fix changed its words`,);
+          continue;
+        }
+      } else if (!holdsSameWords({
         before: original.text,
         after: after.text,
       },)) {

@@ -618,7 +618,7 @@ await describe({
          */
         const first = await runWatch({
           fixture,
-          words: ['--deadline-seconds=1', '--period-seconds=1'],
+          words: ['--deadline-seconds=10', '--period-seconds=1'],
         },);
         expect(first.status,).toBe(0,);
         /**

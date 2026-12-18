@@ -213,6 +213,13 @@ under twelve words;
 state,
 commit hashes and evidence go in the task's description or the handover.
 
+TKP:
+A task is one piece of work a check shows done.
+A programme of many pieces (a migration,
+a platform goal) is no task:
+list its next checkable pieces as tasks;
+its plan or decision record keeps it.
+
 ### Pre-response checklist
 
 CK9:

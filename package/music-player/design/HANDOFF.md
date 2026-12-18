@@ -1,5 +1,15 @@
 # Local music player: full project handoff
 
+## Deck heading review (2026-12-18T14:11:59-05:00)
+
+The owner reopened design for the playback heading alone.
+"Do design rounds first, showing me html with images."
+The [current player handover](../../../doc/handover/music-player-readme-and-gallery.md) tracks the work.
+Codex is comparing measured space for the two names and aligned starts for wrapped lines.
+The owner chose a middle cut in both names and bounded changes to letter and word spacing.
+The owner said "The linked quote code is only an inspiration."
+No candidate has been accepted for production.
+
 ## Presentation policy correction (2026-09-09)
 
 The user withdrew the general requirement to display HTML in a visible browser window.

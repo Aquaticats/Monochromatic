@@ -186,6 +186,26 @@ pub fn collect_changed(
 }
 
 /// What:
+///  Whether one received event says the watcher dropped events from its queue.
+/// Why:
+///  A lost close event leaves an open-write record with no future event to clear it,
+/// so only a lost event may drop that record;
+/// a renamed watched folder keeps it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function eventsLost(received: Result<Event, Error>): boolean {
+///   return received.ok?.needRescan ?? false;
+/// }
+/// ```
+pub fn events_lost(received: &Result<notify::Event, notify::Error>) -> bool {
+    let Ok(event) = received else {
+        return false;
+    };
+    return event.need_rescan();
+}
+
+/// What:
 ///  Whether one received event means the watch lost events or a watched directory was replaced.
 /// Why:
 ///  A queue overflow or a folder moved away and recreated leaves cached copies and registrations untrustworthy,
