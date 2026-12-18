@@ -6,32 +6,39 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T17:25:32-05:00)
+## Current player work (2026-12-18T17:47:58-05:00)
 
-The owner approved the [heading design](../../package/music-player/design/questions/deck-heading-edges.html)
+The owner approved the [two-line heading](../../package/music-player/design/questions/deck-heading-edges.html)
 and said "Approved.
 Go implement."
 The owner added "And while implementing,
 extract the hard text specific parts in their own lib(s)."
-Codex is implementing the [decision](../../package/music-player/design/decisions.md)
-on `feat/music-player-wrap-deck-headings` in `.claude/worktrees/music-player-wrap-deck-headings-20261218`.
-The shared Rust crate `package/music-player/paired-text` owns wrapping,
-word boundaries,
-middle cuts and ink placement.
-Both renderers keep the unabridged names for actions and accessibility.
-The owner preauthorized interruptions and releases for this session.
+Interruptions and releases are preauthorized for this session.
 
-Codex checked the branch through `076e4e0b799`.
-The library passed eight tests.
-Desktop passed 1,760 tests with the library benchmark skipped.
-The desktop ink check also passed in its new module.
-Android passed all 1,564 host tests with the native layout library loaded.
-Both native targets passed Clippy.
-The Pixel 6 reconnected at 356 dpi and 150% text with 0.1.19 installed.
-Finish Android lint and confirm the final long-name cases on the emulator.
-Check the release inputs,
-publish 0.1.20 once and compare public builds with the installed versions and
-[the approved measurements](../../package/music-player/design/HANDOFF.md).
+Codex merged the player and [paired text library](../../package/music-player/paired-text/README.md)
+as `5a97a25c1ae`.
+[Production run 50404431969](https://github.com/Aquaticats/Monochromatic/actions/runs/50404431969)
+is building 0.1.20.
+The reviewed player,
+workflow and task sources match the merge.
+The Git wrapper also incremented the patch field in 102 workspace manifests.
+
+Codex checked nine library tests,
+1,760 desktop tests with one opt-in benchmark excluded and all 1,564 Android host tests.
+After checking a version name at 200%,
+Codex adjusted the middle cut to keep the word `Instrumental`.
+The 24 desktop and 18 Android checks that exercise the changed code passed.
+The final desktop fixtures passed under the ordinary and the reduced font sets
+after [accounting for missing glyphs](../troubleshooting/slint-software-renderer-skips-missing-heading-glyphs.md).
+The Android emulator showed 19 px on each side of the slash.
+The 0.1.19 Pixel 6 capture has a 55 px difference between folder starts at 150% and 356 dpi.
+
+Verify publication,
+downloads and provenance.
+Check the Linux launcher and the connected Pixel 6 with the signed update.
+Preserve the real sessions.
+The isolated emulator has stopped and the merged worktree is gone.
+Remove the temporary fixtures when checks finish.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.

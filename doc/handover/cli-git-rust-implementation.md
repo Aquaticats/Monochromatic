@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T16:15:00-05:00)
+### The coordinating session's open work (2026-12-18T17:47:39-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -215,9 +215,32 @@ Each is landed when it ends:
 
 - `route-the-application-container-batch-through-pants`,
 - `route-the-first-browser-packages-through-pants`,
-- `route-the-git-wrapper-and-its-fuzz-sidecar-through-pants`,
 - `route-the-upstream-fork-mutation-batch-through-pants`,
-- `the-generator-closes-step-16s-four-gaps`.
+- `route-the-privileged-network-and-guest-batch-through-pants-again`
+  (step 16 after the generator's gaps landed),
+- `move-the-fork-site-and-gallery-packages-to-pants`
+  (`upstream-fork/conf`,
+  `ssg/aquati.cat`,
+  `music-player/readme-gallery`),
+- `move-the-release-provider-and-session-packages-to-pants`,
+  sent back because `crate-release/cli` was committed with its publishing probe at 5 mismatched
+  (environment differences);
+  it either shows which variables the release programs read and makes them equal,
+  or takes that package back out.
+  Its `pi-plugin/neuralwatt` and `agent-harness-shared/neuralwatt-listing` compared at 0 mismatched.
+- `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
+  which also has two findings of a single comparison:
+  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
+  though their targets are unchanged since the cut-over that compared them equal,
+  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+- `git-survives-a-refused-or-reset-connection-to-github`,
+  sent back for the regression the gate of alpha.116 found
+  (open item 1).
+- `the-generator-ignores-tool-names-in-comments`:
+  the generator's scan for known host programs reads comments
+  (the loop over `KNOWN_HOST_TOOL_NAMES` in `src/plan.ts`),
+  so `nested-wayland-session/cli` requires `cargo-mutants`,
+  which no lock provides.
 
 #### Units that stand
 
@@ -230,39 +253,38 @@ Each is landed when it ends:
 
 #### Open, in the order to take them
 
-1.  The runner comparison (`compare:runners`) exits 1 at once with no output when started in a loop,
-    while a comparison started alone runs for tens of minutes.
-    Find why from the single run's log,
-    `~/temp/agent/small-code-repairs-2026-12-15/compare-ask-user-question-1534.log`.
-2.  Then compare the six packages whose BUILD files were regenerated after their cut-over:
-    `pi-plugin/ask-user-question`,
-    `pi-plugin/qwen-token-plan-individual`,
-    `pi-plugin/rate-limit-fallback`,
-    `forbidden-strings/core`,
-    `forbidden-strings/cli`
-    and `forbidden-strings/cli.fuzz`.
-3.  Then brief retries of the seven packages left on task-run with mismatches,
-    now that the comparison has probe and masking modes:
-    `crate-release/cli`,
-    `upstream-fork/conf`,
-    `music-player/readme-gallery`,
-    `music-player/design`,
-    `nested-wayland-session/cli`,
-    `ssg/aquati.cat`
-    and `pi-plugin/neuralwatt`.
-4.  Release the next wrapper alpha once the connection retry has landed
-    (branch `fix/git-survives-a-refused-or-reset-connection-to-github`),
-    install it for the account and root,
-    and run the gate after release.
-5.  The last finished push-checks run,
-    at `7965b4ff5b7`,
-    failed;
-    read which planned check failed before correcting the README section "A push every minute".
-6.  Two landings at 15:22 were red on `//:check:files`,
+1.  The wrapper's 0.6.1-alpha.116,
+    which carries the connection retry,
+    is published and installed for the account and root,
+    but its gate after release failed one test of 14414,
+    `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
+    which passed in the gates of alpha.113 to alpha.115
+    (log `~/temp/agent/small-code-repairs-2026-12-15/rented-gate-116.log`).
+    When the sent-back agent's fix lands,
+    release alpha.117 with `release-wrapper-116.py` in the state folder as the pattern,
+    install it,
+    gate it,
+    and close the retry's work only on a green gate.
+2.  `nested-wayland-session/cli` moves to Pants once the generator stops reading comments,
+    and `music-player/design` once nobody else is editing it.
+3.  The push checks:
+    the run at `9eef9cedd76` failed only on lint,
+    from music-player pages another writer committed without semantic line breaks;
+    `6aa8df79175` fixed the second batch with no word changed.
+    The wait for the first finished run holding that commit was started at 17:03;
+    a green run there closes the container ledger and lint work,
+    and then the README section "A push every minute" gets its correction.
+    Each new commit of those pages without the breaks turns the lint red again.
+4.  Two landings at 15:22 were red on `//:check:files`,
     which passed when run again;
     the cause is not known.
-7.  The commit service retries the owed destruction of two clone plans on every pass;
+5.  The commit service retries the owed destruction of two clone plans on every pass;
     that is the held-worktree retry the wrapper still owes a fix for.
+
+Landed since 16:15:
+step 18 (the wrapper and its fuzz sidecar run through Pants),
+the regeneration that brings the generator check on main back to 0 differences (`ccbec8d21db`),
+and the line-break fix of 16 more music-player lines (`6aa8df79175`).
 
 The questions for the owner that wait are in `doc/handover/questions-for-the-owner.md`.
 The day's corrections,
