@@ -206,9 +206,18 @@ pub(crate) fn hold(
 pub(crate) fn confirm(
     held: &Held,
     registration: &Registration,
+    cut_off: bool,
+    common_dir: &Path,
 ) -> Result<(), String> {
     let shown: PathBuf = held.parent_path.join(held.name.as_os_str());
-    if lock_state(handle_path(&held.admin).as_path())? {
+    if lock_state(handle_path(&held.admin).as_path())?
+        && !(cut_off
+            && crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_registration_lock_is_the_managed_adds(
+                shown.as_path(),
+                registration.admin.as_path(),
+                common_dir,
+            ))
+    {
         return Err(format!(
             "{} was locked after it was proven clean",
             shown.display()

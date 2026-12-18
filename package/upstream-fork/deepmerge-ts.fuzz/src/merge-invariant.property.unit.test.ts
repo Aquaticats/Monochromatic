@@ -120,7 +120,7 @@ await describe({
       name: 'deepmerge never mutates its arguments',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(exoticArguments, function argumentsUnchanged(values,) {
             /**
              Pre-merge copies of every argument.
@@ -137,7 +137,7 @@ await describe({
       name: 'deepmergeInto never mutates its sources',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             treeArbitraries({ exotic: false, objectLeaves: false, undefinedLeaves: false, },).record,
             array(exoticTrees.record, { minLength: 1, maxLength: 3, },),
@@ -162,7 +162,7 @@ await describe({
       name: 'no entry point without FastUnsafe pollutes Object.prototype',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(exoticArguments, function prototypeUntouched(values,) {
             target.deepmerge(...values,);
             target.deepmergeCustom({ maxDepth: 2, },)(...values,);
@@ -178,7 +178,7 @@ await describe({
       name: 'undefined arguments are neutral',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             exoticArguments,
             array(integer({ min: 0, max: 4, },), { maxLength: 3, },),
@@ -202,7 +202,7 @@ await describe({
       name: 'inputs cyclic along the same shallow chain merge into a result with that cycle',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             integer({ min: 0, max: MAX_CYCLE_DEPTH, },),
             exoticTrees.tree,
@@ -233,7 +233,7 @@ await describe({
       name: 'a shallow cyclic input merged with a non-cyclic tree at the same key keeps every key',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             integer({ min: 0, max: MAX_CYCLE_DEPTH, },),
             exoticTrees.record,
@@ -259,7 +259,7 @@ await describe({
       name: 'deepmergeInto a shallow cyclic target from a non-cyclic tree at the same key keeps every key',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             integer({ min: 0, max: MAX_CYCLE_DEPTH, },),
             exoticTrees.record,

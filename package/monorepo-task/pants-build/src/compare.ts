@@ -107,6 +107,20 @@ const UNSEARCHED_DIRECTORY_NAMES = new Set([
 ]);
 
 /**
+ Directory names not searched for package build output folders.
+ */
+const UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES = new Set([
+  '.cache',
+  '.git',
+  '.pants.d',
+  '.turbo',
+  'build',
+  'coverage',
+  'node_modules',
+  'target',
+]);
+
+/**
  Trailing comment pnpm writes in its command shims with the target it runs.
  */
 const CMD_SHIM_TARGET_MARKER = '# cmd-shim-target=';
@@ -687,6 +701,103 @@ async function gitCommand({
 
 //endregion Process execution
 
+//region Leftover processes
+
+/**
+ Kill every process whose working directory is inside one of the given roots.
+
+ A task ended by the comparison deadline can leave descendants that escaped
+ the killed process group, such as Pants sandbox processes or a watch build;
+ killing them keeps them from writing into a copy while it is snapshotted or
+ removed.
+
+ @param roots - absolute directory roots whose processes to kill
+
+ @returns nothing
+ */
+async function killProcessesUnderRoots({ roots }: {
+  readonly roots: readonly string[];
+},): Promise<void> {
+  if (process.platform !== 'linux') {
+    return;
+  }
+  /**
+   Numeric entries of the process table.
+   */
+  let entries: string[] = [];
+  try {
+    entries = await readdir('/proc',);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+    return;
+  }
+  /**
+   Paths normalized without a trailing separator, one per root.
+   */
+  const normalizedRoots = roots.map(function withoutTrailingSep(root: string,) {
+    return root.endsWith(sep,) ? root.slice(
+      0,
+      -1,
+    ) : root;
+  },);
+  for (const entry of entries) {
+    if (!/^\d+$/u.test(entry,)) {
+      continue;
+    }
+    /**
+     Process identifier parsed from the directory name.
+     */
+    const pid = Number(entry,);
+    if (pid === process.pid) {
+      continue;
+    }
+    /**
+     Absolute working directory of the process, or null when unreadable.
+     */
+    let cwd: string | null = null;
+    try {
+      cwd = await readlink(`/proc/${entry}/cwd`,);
+    }
+    catch (error) {
+      if (((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        && ((error as NodeJS.ErrnoException).code !== 'ESRCH')
+        && ((error as NodeJS.ErrnoException).code !== 'EACCES')
+        && ((error as NodeJS.ErrnoException).code !== 'EPERM')) {
+        throw error;
+      }
+      cwd = null;
+    }
+    if (cwd === null) {
+      continue;
+    }
+    /**
+     Whether the working directory lies inside one of the roots.
+     */
+    const inside = normalizedRoots.some(function containsRoot(root: string,) {
+      return (cwd === root) || cwd.startsWith(`${root}${sep}`,);
+    },);
+    if (!inside) {
+      continue;
+    }
+    try {
+      process.kill(
+        pid,
+        'SIGKILL',
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+        throw error;
+      }
+    }
+  }
+}
+
+//endregion Leftover processes
+
 //region Fresh copies
 
 /**
@@ -1179,8 +1290,130 @@ async function copyNodeModules({
 }
 
 /**
- Create a fresh copy of the source HEAD commit and prepare its generated files and
- dependency links.
+ List every package build output `dist` folder in the source checkout.
+
+ @param sourceRoot - source checkout root
+
+ @returns repository-relative dist directories that exist
+ */
+async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
+  /**
+   found value computed for this task.
+   */
+  const found: string[] = [];
+  /**
+   stack value computed for this task.
+   */
+  const stack: string[] = ['package',];
+  while (stack.length > 0) {
+    /**
+     relativeDir value computed for this task.
+     */
+    const relativeDir = stack.pop();
+    if (relativeDir === undefined) {
+      continue;
+    }
+    /**
+     entries value computed for this task.
+     */
+    let entries: Dirent[] = [];
+    try {
+      entries = await readdir(
+        join(
+          sourceRoot,
+          relativeDir,
+        ),
+        { withFileTypes: true, },
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
+      }
+      throw error;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      /**
+       childRelative value computed for this task.
+       */
+      const childRelative = join(
+        relativeDir,
+        entry.name,
+      );
+      if (entry.name === 'dist') {
+        found.push(childRelative,);
+        continue;
+      }
+      if (UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES.has(entry.name,)) {
+        continue;
+      }
+      stack.push(childRelative,);
+    }
+  }
+  return found;
+}
+
+/**
+ Copy every package build output folder from the source checkout into a fresh
+ copy, so both arms start from the built tree the project's rule asks for.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @returns nothing
+ */
+async function copyBuildOutputs({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<void> {
+  for (const relativePath of await buildOutputDirectories(sourceRoot,)) {
+    /**
+     sourcePath value computed for this task.
+     */
+    const sourcePath = join(
+      sourceRoot,
+      relativePath,
+    );
+    /**
+     destPath value computed for this task.
+     */
+    const destPath = join(
+      destRoot,
+      relativePath,
+    );
+    /**
+     metadata value computed for this task.
+     */
+    const metadata = await lstat(sourcePath,);
+    if (metadata.isDirectory()) {
+      await copyDirectoryTree({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+    else if (metadata.isSymbolicLink()) {
+      await copySymlink({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+  }
+}
+
+/**
+ Create a fresh copy of the source HEAD commit and prepare its generated files,
+ dependency links and build outputs.
 
  @param sourceRoot - source checkout root
 
@@ -1251,6 +1484,10 @@ async function createFreshCopy({
       .trim()}`,);
   }
   await copyNodeModules({
+    sourceRoot,
+    destRoot,
+  },);
+  await copyBuildOutputs({
     sourceRoot,
     destRoot,
   },);
@@ -1927,6 +2164,8 @@ async function runTaskRunArm({
 
  @param timeoutSeconds - deadline in seconds
 
+ @param sandboxRoot - directory Pants puts this arm's sandboxes under
+
  @returns command run result
  */
 async function runPantsArm({
@@ -1936,6 +2175,7 @@ async function runPantsArm({
   options,
   logPath,
   timeoutSeconds,
+  sandboxRoot,
 }: {
   readonly sourceRoot: string;
   readonly copyRoot: string;
@@ -1943,6 +2183,7 @@ async function runPantsArm({
   readonly options: CompareOptions;
   readonly logPath: string;
   readonly timeoutSeconds: number;
+  readonly sandboxRoot: string;
 },): Promise<CommandRun> {
   /**
    env value computed for this task.
@@ -1972,6 +2213,7 @@ async function runPantsArm({
   const args = [
     '--no-pantsd',
     `--local-store-dir=${storeDir}`,
+    `--local-execution-root-dir=${sandboxRoot}`,
     'export-codegen',
     selected.address,
   ];
@@ -2083,6 +2325,13 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       `${safeName}-pants`,
     );
     /**
+     pantsSandboxRoot value computed for this task.
+     */
+    const pantsSandboxRoot = join(
+      workDir,
+      `${safeName}-pants-sandboxes`,
+    );
+    /**
      taskRunLog value computed for this task.
      */
     const taskRunLog = join(
@@ -2134,6 +2383,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       logPath: taskRunLog,
       timeoutSeconds,
     },);
+    await killProcessesUnderRoots({ roots: [taskRunCopy.root,], },);
     /**
      pantsRun value computed for this task.
      */
@@ -2144,6 +2394,13 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       options,
       logPath: pantsLog,
       timeoutSeconds,
+      sandboxRoot: pantsSandboxRoot,
+    },);
+    await killProcessesUnderRoots({
+      roots: [
+        pantsCopy.root,
+        pantsSandboxRoot,
+      ],
     },);
     /**
      taskRunSnapshot value computed for this task.

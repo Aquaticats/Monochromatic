@@ -33,6 +33,35 @@
 // import { hiddenEditsOfAnIndexThatIsAbsent } from './worktree_removal_hidden_edits';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_hidden_edits::hidden_edits_of_an_index_that_is_absent;
+// What:     `use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{lock_and_pointer_readings::read_the_lock, lock_words::{LockStanding, lock_standing_of}, reading_a_bounded_file::Reading, recorded_lock_facts::read_the_recorded_facts, registration_home::slot_of};`
+//           imports the binding record, slot name and lock reading the managed add writes before its clone exists.
+// Why:      A cut-off managed add leaves the wrapper's own lock on a registration, and only this lock is released by the
+//           cut-off removal; a person's words or another slot's lock stay Git's own refusal.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { readLock, lockStandingOf, readRecordedFacts, slotOf } from '../record-and-lock';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+    lock_and_pointer_readings::read_the_lock,
+    lock_words::{
+        LockStanding,
+        lock_standing_of,
+    },
+    reading_a_bounded_file::Reading,
+    recorded_lock_facts::read_the_recorded_facts,
+    registration_home::slot_of,
+};
+// What:     `use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file;`
+//           imports the comparison of two paths that name the same file.
+// Why:      The binding record's slot and registration paths may be spelled through another path and must name the
+//           slot and registration this removal holds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { sameFile } from '../deciding-if-a-path-is-real-git';
+// ```
+use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file;
 // What:     `use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::operation_in_progress;`
 //           imports the reading of the marks an unfinished merge, rebase, cherry-pick, revert, sequence or held index
 //           lock leaves in a worktree's own Git directory.
@@ -102,6 +131,46 @@ pub(crate) fn the_worktree_is_an_add_cut_off_before_its_index(
         ));
     }
     return Ok(true);
+}
+
+/// What:
+///  Whether the registration's lock is the wrapper's own managed add lock for this cut-off slot.
+/// Why:
+///  A managed add locks the registration before its clone exists,
+///  and a kill leaves that lock on a cut-off registration (issue 7002).
+///  The lock is the wrapper's only when this slot's binding record names this slot and registration
+///  and the file's bytes match the sentence recomposed from the record's nonce,
+///  whole or cut short;
+///  a person's words or another slot's record leave it false.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const managed = theRegistrationLockIsTheManagedAdds(worktree, admin, commonDir); // boolean
+/// ```
+pub(crate) fn the_registration_lock_is_the_managed_adds(
+    worktree: &Path,
+    admin: &Path,
+    common_dir: &Path,
+) -> bool {
+    let Ok(slot) = slot_of(worktree) else {
+        return false;
+    };
+    let Ok(facts) = read_the_recorded_facts(common_dir, slot.as_str()) else {
+        return false;
+    };
+    let Some(recorded) = facts.registration.as_deref() else {
+        return false;
+    };
+    if !same_file(recorded, admin) || !same_file(facts.slot.as_path(), worktree) {
+        return false;
+    }
+    let Reading::Bytes(bytes) = read_the_lock(admin) else {
+        return false;
+    };
+    return matches!(
+        lock_standing_of(bytes.as_slice(), &facts.nonce),
+        LockStanding::Verified | LockStanding::CutShort { .. }
+    );
 }
 
 /// Controls of the cut-off gate stay out of the release executable.

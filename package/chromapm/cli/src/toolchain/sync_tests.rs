@@ -755,10 +755,7 @@ fn a_postinstall_command_whose_source_bin_is_missing_is_reported() {
         outcome.failed[0].1.contains("missing-source-bin"),
         "{outcome:?}"
     );
-    assert!(
-        outcome.failed[0].1.contains("was not run"),
-        "{outcome:?}"
-    );
+    assert!(outcome.failed[0].1.contains("was not run"), "{outcome:?}");
     assert!(rig.runner.calls().is_empty(), "no command ran");
 }
 

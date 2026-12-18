@@ -84,7 +84,7 @@ const MAX_RECORDS = 12;
 
  @example
  ```ts
- sample(controlCharacter(), 1); // e.g. ['\u001B']
+ await sample(controlCharacter(), 1); // e.g. ['\u001B']
  ```
  */
 function controlCharacter(): Arbitrary<string> {
@@ -113,7 +113,7 @@ function controlCharacter(): Arbitrary<string> {
 
  @example
  ```ts
- sample(adversarialMessage(), 1); // e.g. ['ab"\u001B[2J\uD800']
+ await sample(adversarialMessage(), 1); // e.g. ['ab"\u001B[2J\uD800']
  ```
  */
 export function adversarialMessage(): Arbitrary<string> {
@@ -141,7 +141,7 @@ export function adversarialMessage(): Arbitrary<string> {
 
  @example
  ```ts
- sample(logRecord(), 1);
+ await sample(logRecord(), 1);
  ```
  */
 export function logRecord(): Arbitrary<LogRecord> {
@@ -160,7 +160,7 @@ export function logRecord(): Arbitrary<LogRecord> {
 
  @example
  ```ts
- sample(logRecords(), 1);
+ await sample(logRecords(), 1);
  ```
  */
 export function logRecords(): Arbitrary<readonly LogRecord[]> {

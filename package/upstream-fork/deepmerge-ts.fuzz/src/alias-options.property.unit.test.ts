@@ -139,7 +139,7 @@ await describe({
          Calls of the cycle function per run.
          */
         const tally = reachTally(['cycleFunctionCalled',],);
-        assert(
+        await assert(
           property(
             tuple(
               graphs,
@@ -181,7 +181,7 @@ await describe({
          Calls of the last-value cycle function per run.
          */
         const tally = reachTally(['cycleFunctionCalled',],);
-        assert(
+        await assert(
           property(
             graphs,
             function falseMatchesLast(spec,) {
@@ -219,7 +219,7 @@ await describe({
          Calls of the into cycle function per run.
          */
         const tally = reachTally(['cycleFunctionCalled',],);
-        assert(
+        await assert(
           property(
             tuple(
               intoCaseArbitrary,
