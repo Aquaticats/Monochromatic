@@ -99,7 +99,7 @@ const FILE_ESCAPING_CASES = [
 
  @example
  ```ts
- await touchFile('/tmp/fixture/task-run.CMD');
+ await touchFile(join(baseDirectory, 'fixture', 'task-run.CMD'));
  ```
  */
 async function touchFile(path: string, content = '',): Promise<void> {
