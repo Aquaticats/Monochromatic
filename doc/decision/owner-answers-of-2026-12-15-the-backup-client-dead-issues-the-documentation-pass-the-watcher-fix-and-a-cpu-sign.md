@@ -889,7 +889,8 @@ and from 14:57 to about 15:05 none went through.
 The coordinating session first read this as the OpenSnitch fault of
 `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`
 and asked whether to log and restart the daemon.
-The owner chose "Log, then restart (Recommended)".
+The owner chose "Log,
+then restart (Recommended)".
 The debug log of 15:04:06 to 15:04:13 showed every git connection judged `allow`,
 two of them failing all the same,
 and the restart at 15:04:19 changed nothing,
@@ -902,7 +903,8 @@ and which side sends the refusals is not known.
 
 The owner then wrote:
 
-> We need to fix even if ivpn is doing this, permanently.
+> We need to fix even if ivpn is doing this,
+> permanently.
 
 So the fix makes our Git work survive a refused or reset connection whatever sends it:
 the Git wrapper runs a network command again after a short wait when git reports a failure of the connection itself,
