@@ -328,11 +328,14 @@ fn listen_within(
                 return Heard::Broken;
             }
         };
-        let taken: usize = match reader
-            .buffer()
-            .iter()
-            .position(|byte| return *byte == b'\n')
-        {
+        let mut end: Option<usize> = None;
+        for (at, byte) in reader.buffer().iter().enumerate() {
+            if *byte == b'\n' {
+                end = Some(at);
+                break;
+            }
+        }
+        let taken: usize = match end {
             Some(end) => end + 1,
             None => available,
         };
