@@ -1,0 +1,35 @@
+// final report for inspect-language-toolchain.
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { results } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
+import { runPositiveControl } from './inspect-language-toolchain.positive-control.ts';
+import {
+  summary,
+  failed
+} from './inspect-language-toolchain.snapshots-and-results.ts';
+
+/**
+ Run the positive control, write the results file and report the verdict.
+
+ @internal
+ */
+export async function finishInspection(): Promise<void> {
+  (await runPositiveControl());
+  /**
+   The results path value.
+   */
+  const resultsPath = join(
+    results,
+    'results.json'
+  );
+  (await writeFile(
+    resultsPath,
+    JSON.stringify(
+      summary,
+      null,
+      2
+    )
+  ));
+  if (failed.happened) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
+  console.log(`Language toolchain inspection passed: ${  resultsPath}`);
+}

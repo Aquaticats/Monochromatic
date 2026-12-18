@@ -52,7 +52,7 @@ import {
   outside
 } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 import { cases } from './inspect-language-toolchain.plans-and-cases.ts';
-import { runPositiveControl } from './inspect-language-toolchain.positive-control.ts';
+import { finishInspection } from './inspect-language-toolchain.final-report.ts';
 import {
   snapshot,
   environment,
@@ -62,8 +62,7 @@ import {
   unchanged,
   leftovers,
   summary,
-  report,
-  failed
+  report
 } from './inspect-language-toolchain.snapshots-and-results.ts';
 
 
@@ -360,23 +359,7 @@ for (const item of cases) {
   });
 }
 
-(await runPositiveControl());
-/**
- The results path value.
- */
-const resultsPath = join(
-  results,
-  'results.json'
-);
-(await writeFile(
-  resultsPath,
-  JSON.stringify(
-    summary,
-    null,
-    2
-  )
-));
-if (failed.happened) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
-console.log(`Language toolchain inspection passed: ${  resultsPath}`);
+await finishInspection();
+
 /* oxlint-enable eslint/no-await-in-loop */
 /* oxlint-enable no-restricted-syntax/no-regex */
