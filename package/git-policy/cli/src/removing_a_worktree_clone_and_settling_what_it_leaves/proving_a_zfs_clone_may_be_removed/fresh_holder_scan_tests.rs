@@ -483,3 +483,57 @@ fn a_holder_that_only_has_the_mount_is_told_from_one_whose_task_uses_it() {
     );
     assert!(lines[0].contains("mnt:[4026532001]"), "{lines:?}");
 }
+
+/// What:
+///  A rollback receipt reads the scan file as its holder report,
+///  and the report names a process of the handler's own namespace with its program and start time.
+/// Why:
+///  A confined program standing in the clone with its working directory there keeps the unmount busy;
+///  the busy unmount files a scan naming that task,
+///  and the rollback report must reach the person with its program and start time.
+#[test]
+fn a_rollback_receipt_names_the_task_of_the_handlers_own_namespace() {
+    let mut scan = a_scan();
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-own-namespace-holder");
+    let owner = std::fs::metadata(&root)
+        .expect("the temporary result folder")
+        .uid();
+    let files = ScanFile::at(root, owner);
+    let ours: u32 = std::process::id();
+    scan.holders = vec![NamespaceHolder {
+        namespace: String::from("mnt:[4026531832]"),
+        task: PathBuf::from(format!("/proc/{ours}/task/{ours}")),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/home/user/Mono/.claude/worktrees/fix-flaky-test"),
+        }],
+    }];
+    files
+        .publish_the_scan_file(&scan)
+        .expect("the scan file is published");
+    let expected = ExpectedUnmount {
+        clone_guid: scan.dataset,
+        nonce: scan.nonce.clone(),
+    };
+    let answer = UnmountAnswer {
+        dataset: scan.dataset,
+        operation: MountOperation::Unmount,
+        nonce: scan.nonce.clone(),
+        outcome: ReceiptOutcome::Cancelled,
+        mount_id: None,
+        failed_step: Some(String::from("bind-gone")),
+        errno: None,
+    };
+    let said = verify_the_clone_unmount(&answer, &expected, scan.source.as_str(), &files)
+        .expect_err("a rollback names the holders rather than proving the unmount")
+        .message();
+    assert!(
+        said.contains("At "),
+        "the report carries the scan's time: {said}"
+    );
+    assert!(said.contains("mnt:[4026531832]"), "{said}");
+    assert!(said.contains(format!("process {ours}").as_str()), "{said}");
+    assert!(said.contains("has run since"), "{said}");
+    assert!(said.contains("mount 41"), "{said}");
+}

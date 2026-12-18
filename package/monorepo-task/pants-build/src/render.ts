@@ -264,7 +264,7 @@ export function renderRootBuild({
     'node',
     ...binaries,
   ],)].sort()) {
-    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)})`,);
+    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=["--version"])`,);
   }
   lines.push('',);
   for (const task of rootTasks) {

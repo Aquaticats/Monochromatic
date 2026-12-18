@@ -81,6 +81,10 @@ run = "console.log('sample')"
 shell = "node --input-type=module-typescript -e"
 run = "{{vars.fanout_packages}}\\n"
 
+[tasks."watch:build"]
+shell = "node --input-type=module-typescript -e"
+run = "{{vars.fanout_packages}}\\n"
+
 [tasks."lint:root"]
 run = "dprint check"
 `,);
@@ -91,6 +95,9 @@ depends = ["build:js:node"]
 
 [tasks."build:js:node"]
 run = "rolldown --configLoader native --config rolldown.node.config.ts"
+
+[tasks."watch:build"]
+run = "rolldown --watch --configLoader native --config rolldown.node.config.ts"
 
 [tasks."format:oxlint"]
 run = "node format.ts"
@@ -298,6 +305,15 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'probes system binaries with their version argument',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="node", binary_name="node", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
           name: 'puts a 900 second timeout on every target',
           fn: async () => {
             const fixture = await makeFixture();
@@ -309,6 +325,16 @@ run = "echo a | cat"
                 expect(timeout,).toBeGreaterThanOrEqual(900,);
               }
             }
+          },
+        },),
+        it({
+          name: 'resolves root fanout addresses whose task names contain colons',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('//package/demo/ts:watch.build',);
+            expect(rootBuild,).not.toContain('://',);
           },
         },),
         it({

@@ -48,6 +48,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_root_scan_for_the_receipt;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::is_the_handlers_rollback;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::time::Duration;
@@ -446,7 +447,7 @@ pub(super) fn verify_the_clone_unmount(
         Err(RemovalStop::UnmountFailed {
             step,
             ..
-        }) if step == RefusalWord::HolderHeld.word() => {
+        }) if step == RefusalWord::HolderHeld.word() || is_the_handlers_rollback(step.as_str()) => {
             let said =
                 the_root_scan_for_the_receipt(files, expected.clone_guid, &expected.nonce, source);
             Err(RemovalStop::UnmountFailed {
