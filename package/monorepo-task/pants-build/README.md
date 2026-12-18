@@ -77,6 +77,7 @@ so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
 excluding `.git`,
+`.cache` tool caches,
 `node_modules`,
 `.pants.d`,
 Cargo's `target` build folder and Pants' `dist/codegen` export
