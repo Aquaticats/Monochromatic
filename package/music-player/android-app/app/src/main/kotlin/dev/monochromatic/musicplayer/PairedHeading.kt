@@ -40,12 +40,16 @@ private val HEADING_GAP = 8.dp
 /** Draw separate lines on the slash baseline, independent of the CJK fallback font's line box. */
 @Composable
 private fun headingGlyphs(plan: HeadingLayout, style: TextStyle, start: Int, height: Int) {
+    /** The common anchor for single lines and the midpoint between wrapped lines. */
     val centerBaseline = (height - plan.pitch) / 2 + plan.baseline
     HeadingFace.entries.forEach { face ->
+        /** The runs of the current name or the standalone slash. */
         val column = plan.columns[face.ordinal]
+        /** Use the same color on every line of one field. */
         val ink = if (face == HeadingFace.Title) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant
         column.forEachIndexed { index, line ->
+            /** A wrapped pair of lines straddles the common baseline. */
             val shift = if (column.size == 1) 0 else index * plan.pitch - plan.pitch / 2
             Text(
                 text = line.value,
@@ -72,7 +76,9 @@ private fun headingAction(
     height: Dp,
 ) {
     if (target.isEmpty() || original.isEmpty()) return
+    /** Convert only the final pixel bounds back to Compose units. */
     val width = with(LocalDensity.current) { (target.last - target.first + 1).toDp() }
+    /** The action carries the complete source string even when a visual line has an ellipsis. */
     val position = Modifier
         .offset { IntOffset(target.first, 0) }
         .width(width)
@@ -98,38 +104,64 @@ internal fun pairedHeading(
     onRevealFolder: (() -> Unit)?,
     onRevealPlaying: (() -> Unit)?,
 ) {
+    /** Font scaling and pixels per dp for this window. */
     val density = LocalDensity.current
+    /** The same type roles as the rest of the deck. */
     val typography = MaterialTheme.typography
+    /** Large type uses the compact weight without giving up a line at other sizes. */
     val style = if (compactHeading(density.fontScale)) typography.titleSmall else typography.titleMedium
+    /** One shared font resolver for exactly the text to be painted. */
     val measurer = rememberTextMeasurer()
+    /** Reserve the complete row when changing the playing title. */
     val height = remember(density, style, measurer, minimum) {
+        /** The height of the actual typeface at the active text scale. */
         val sample = measurer.measure("\n".repeat(HEADING_MAX_LINES - 1), style = style)
         with(density) { maxOf(minimum, sample.size.height.toDp()) }
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(height)) {
+            /** The entire pane width, including the two outer gutters. */
             val total = constraints.maxWidth
+            /** The content inset shared with the seek bar and the mode controls. */
             val start = with(density) { inset.roundToPx() }
+            /** Room between the outside controls, in physical pixels. */
             val available = (total - 2 * start).coerceAtLeast(0)
             if (available == 0 || (title.isEmpty() && folder.isEmpty())) return@BoxWithConstraints
+            /** One em at the user's current font setting. */
             val em = with(density) { style.fontSize.toPx() }
+            /** Minimum separation beside the slash in physical pixels. */
             val gap = with(density) { HEADING_GAP.roundToPx() }
-            val plan = remember(folder, title, available, em, gap, style, measurer) {
-                HeadingMetrics(measurer, style, em, available).fit(folder, title, gap)
+            /** Account for the contrast of each text role when measuring its side bearings. */
+            val paper = deckContainerColorOf(LocalThemeRoles.current)
+            /** Coverage needed to see the title on the deck background. */
+            val primary = headingOpacity(MaterialTheme.colorScheme.onSurface, paper)
+            /** The folder and separator use the lower contrast text role. */
+            val secondary = headingOpacity(MaterialTheme.colorScheme.onSurfaceVariant, paper)
+            /** Exclude progress and playback state from layout invalidation. */
+            val plan = remember(folder, title, available, em, gap, style, measurer, primary, secondary) {
+                HeadingMetrics(measurer, style, em, available, primary, secondary).fit(folder, title, gap)
             }
+            /** The slash separates the independent tap targets. */
             val separator = plan.columns[HeadingFace.Separator.ordinal].firstOrNull()
+            /** Minimum touch width in the same units as the ink bounds. */
             val targetWidth = with(density) { minimum.roundToPx() }
+            /** The measured row height accounts for the minimum touch size. */
             val headingHeight = constraints.maxHeight
             // Screen readers get the full names on the actions, not the shortened visual lines.
             Box(Modifier.matchParentSize().clearAndSetSemantics { }) {
                 headingGlyphs(plan, style, start, headingHeight)
             }
             for (face in listOf(HeadingFace.Folder, HeadingFace.Title)) {
+                /** Lines belonging to a single action. */
                 val column = plan.columns[face.ordinal]
                 if (column.isEmpty()) continue
+                /** The folder occupies the left column in the playback deck. */
                 val first = face == HeadingFace.Folder
+                /** Leftmost coordinate available to this tap target. */
                 val left = if (first || separator == null) 0 else start + separator.right
+                /** Exclusive right limit, before the slash or the edge of the pane. */
                 val right = if (!first || separator == null) total else start + separator.left
+                /** The required hit area may extend into the gutter, never across the separator. */
                 val target = headingTarget(
                     start + column.minOf { it.left }, start + column.maxOf { it.right },
                     left, right, targetWidth,

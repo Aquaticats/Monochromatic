@@ -32,8 +32,10 @@ internal fun headingTarget(
     upper: Int,
     minimum: Int,
 ): IntRange {
+    /** Limit the expanded touch area to the side of the separator that owns it. */
     val width = maxOf(end - start, minimum).coerceAtMost(upper - lower)
     if (width <= 0) return IntRange.EMPTY
+    /** Prefer equal padding, moving only the target if the ink is near an edge. */
     val left = (start - (width - (end - start)) / 2).coerceIn(lower, upper - width)
     return left until left + width
 }
