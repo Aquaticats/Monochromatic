@@ -461,16 +461,6 @@ window.
   `/sys/kernel/btf/vmlinux`,
   and the recipe preparing such a guest itself.
 
-## Nothing
-
-- `mvm run-commit` leaving Beam machines standing in state error or paused when
-  Beam refuses or the run ends.
-  Source:
-  issue #7045.
-  No `doc/troubleshooting/` page names this Beam state or the cleanup of those
-  machines;
-  the existing OVHcloud destroy records cover another provider.
-
 ## One line for each issue
 
 - #6694 closed:
@@ -584,4 +574,5 @@ window.
 - #7045 open:
   `mvm run-commit` leaves Beam machines standing in error or
   paused;
-  no troubleshooting page yet.
+  covered by
+  `mvm-run-commit-leaves-beam-machines-in-state-error-or-paused.md`.
