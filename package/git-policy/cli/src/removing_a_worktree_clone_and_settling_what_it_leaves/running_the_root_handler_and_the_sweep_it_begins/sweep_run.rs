@@ -194,10 +194,7 @@ pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
         parent_dataset: String::from(context.parent_dataset),
         children: listing.seen,
         reached,
-        stopped: match listing.refusal {
-            Some(refusal) => Some(refusal.message()),
-            None => None,
-        },
+        stopped: listing.refusal.as_ref().map(ChildrenRefusal::message),
     };
 }
 

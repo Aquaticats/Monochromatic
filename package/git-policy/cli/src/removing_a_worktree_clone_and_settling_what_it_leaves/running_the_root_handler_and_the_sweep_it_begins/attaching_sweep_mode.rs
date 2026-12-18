@@ -290,6 +290,17 @@ fn the_sweep_event_has_unanswered_request(
     );
 }
 
+fn the_active_budget<'a>(
+    now: &'a dyn Fn() -> Result<std::time::Duration, String>
+) -> Option<PassBudget<'a>> {
+    let limit = ACTIVE_LIMIT?;
+    return Some(PassBudget {
+        limit,
+        unanswered: &the_sweep_has_unanswered_requests,
+        now,
+    });
+}
+
 /// What:
 ///  Run one pass of the event-driven sweep.
 /// Why:
@@ -386,14 +397,7 @@ fn run_at_with_the_step(
     };
     let _set_for_this_thread: TheSweepSetForThisThread = TheSweepSetForThisThread::set(sweep);
     // No failed prerequisite can take the claim or clear another trigger's request.
-    let budget: Option<PassBudget<'_>> = match ACTIVE_LIMIT {
-        Some(limit) => Some(PassBudget {
-            limit,
-            unanswered: &the_sweep_has_unanswered_requests,
-            now: &boot_time,
-        }),
-        None => None,
-    };
+    let budget: Option<PassBudget<'_>> = the_active_budget(&boot_time);
     let report: String = match run_for_event(&SweepsFolder::live(), budget.as_ref(), the_sweep_pass)
     {
         Ok(report) => report,

@@ -119,10 +119,7 @@ pub(super) fn behind_the_gate_with(
     gate: &dyn BeforeRequests,
     outcome: &impl AnOutcomeBehindTheGate,
 ) -> Result<String, String> {
-    let line: String = match open_gate_lines(gate) {
-        Ok(line) => line,
-        Err(refusal) => return Err(refusal),
-    };
+    let line: String = open_gate_lines(gate)?;
     return with_the_gate_line(line, outcome.run());
 }
 
