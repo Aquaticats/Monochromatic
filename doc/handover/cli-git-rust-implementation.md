@@ -11471,15 +11471,19 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   the owner answered "Read them and decide what exactly to do.
   Some need to be just removed.",
   so agent `the-dead-codex-sessions-five-branches-are-read` reports on each and this session lands or removes it;
-  asked whether to start issues 96,
+  issues 96,
   97,
   98,
   108,
   128,
   136,
   201,
-  260 to 263 and 275 at once,
-  the owner chose "Start them after Pants wave 2";
+  260 to 263 and 275 start only once Mise is completely removed
+  (the owner,
+  the same night:
+  "Sorry,
+  changed my mind - the old issues must not be started before mise is completely removed.",
+  which replaced the answer "Start them after Pants wave 2");
   and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);
