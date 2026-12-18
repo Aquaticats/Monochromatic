@@ -48,7 +48,7 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
 and copies the workspace and pnpm store `node_modules` links and each package's
-`dist` build output folder from the source checkout,
+`dist` and Cargo `target` build output folders from the source checkout,
 re-pointing pnpm command shims at the fresh copy,
 so both arms start
 from the same built tree without a fresh install;
@@ -75,6 +75,10 @@ The command exits 1 when any compared task has a different exit status or
 timeout state,
 or any real file difference;
 unsupported tasks are listed with the generator's reason and are not run.
+Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
+status on its `ProcessExecutionFailure` line;
+the comparison reports that tool status as the Pants arm's exit status,
+so a task that fails the same way in both arms matches.
 
 ### Telling path and timestamp differences from real ones
 
@@ -82,7 +86,7 @@ Each arm's copy sits at a different absolute path,
 so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
-excluding `.cache`,
+excluding `.cache` tool caches,
 `.git`,
 `node_modules`,
 `.pants.d`,
@@ -138,23 +142,38 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
+  Only the task body decides:
+  a description or usage that names `--write` or `--fix`
+  does not make a read-only default run a writer.
   Builds,
   watch builds,
-  Cargo packages and `check:bundle` tasks also run in the workspace,
+  Cargo packages,
+  OpenTofu packages,
+  git-invoking tasks and `check:bundle` tasks also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  OpenTofu packages run there because provider cache,
+  lock file and state land in the checkout,
+  git-invoking tasks run there because a sandbox has no Git metadata,
   `check:bundle` runs there because it reads Git metadata from the checkout,
   a sequence step resolves its workspace environment and declared dependencies
   from the task it names,
   and `check:bundle` also invalidates on `bundle/**` changes.
+  Workspace invalidation sources list each Oxlint plugin's `src/**`,
+  `package.json`,
+  `tsconfig.json` and `rolldown.node.config.ts`
+  rather than the whole plugin folder,
+  so a plugin build that rewrites its own `dist/` does not retrigger itself.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
   A task whose body writes the TypeScript build info into `.cache/typescript`,
   runs the Oxlint wrapper that builds the shared Oxlint config into the checkout,
   is a watch-build task,
-  or reads outputs after a build dependency also runs in the workspace.
+  or reads outputs after a build dependency also runs in the workspace,
+  and top-level `run` tasks run there with session scope so they read the
+  checkout's Git and workspace and are never replayed from a cache.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
   Workspace targets take no sandbox setup,
@@ -208,6 +227,13 @@ The per-arm logs go to `--log-dir` when given.
   `CARGO_HOME` and `RUSTUP_HOME` from the
   invoking process,
   alongside the `MISE_*` variables and the task's `env` table.
+  A `usage` spec's argument and flag defaults also become
+  `usage_<name>` entries there,
+  the variables mise supplies for them.
+- `{{config_root}}` in a run body expands to a path relative to the task's
+  Pants workdir,
+  prefixed with `./` when needed so Node reads it as a relative module
+  specifier instead of a package name.
 - `dir` resolves `{{config_root}}`,
   sibling directories and repository-root paths to
   a Pants `workdir`;
@@ -244,7 +270,9 @@ The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
 the TypeScript library packages under `package/<category>/core`
+and the command-line tool packages
 whose task comparison matched in wave 2,
+`package/music-player/truepeak-core.bench`,
 and these Pi plugins under `package/pi-plugin`,
 whose wave 2 comparison matched `task-run` on every task in exit status and files:
 `agent-settled-notification`,
@@ -272,6 +300,34 @@ also matched `task-run` on every task in exit status and files in wave 2:
 `package/scratch/parent`,
 `package/syllable-break-demo/app`
 and `package/wc/app`.
+The lint,
+config,
+dependency-catalog,
+Oxlint plugin and pnpm override packages
+whose wave 2 comparison matched `task-run` on every task in exit status and files
+are committed too:
+`package/config/dprint`,
+`package/config/lfs-r2-worker`,
+`package/config/rolldown`,
+`package/config/typescript`,
+`package/css/core-edit`,
+`package/dependency-catalog/cli-tighten`,
+`package/dependency-catalog/core-pnpm`,
+`package/dependency-catalog/core-rust`,
+under `package/oxlint-plugin`:
+`no-restricted-syntax`,
+`shared`,
+`stylistic`,
+`test-import`,
+`test-support`
+and `tsdoc`,
+and under `package/pnpm-override`:
+`shim-katex`,
+`shim-node-domexception`,
+`shim-proper-lockfile`,
+`shim-readable-stream`,
+`shim-ungap-structured-clone`
+and `stub-silent`.
 The test fixture packages whose wave 2 comparison matched `task-run` on every
 task in exit status and files are committed too:
 `package/mutation-test/cli.fixture`,
@@ -293,8 +349,66 @@ depth of the mise task list.
 Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
 deliberate lint errors;
 the comparison matched their exit status and files.
+The fuzz,
+bench and conformance sidecars whose comparison matched `task-run`
+on every task in exit status and files are committed too:
+`package/css/core-edit.bench`,
+`package/css/core-edit.conformance`,
+`package/css/core-edit.fuzz`,
+`package/fuzz/coverage-gate`,
+`package/jsonc-edit/core-rust.bench`,
+`package/jsonc-edit/core-ts.bench`,
+`package/jsonc-edit/core-ts.fuzz`,
+`package/logger/core.fuzz`,
+`package/upstream-fork/conf.fuzz`,
+`package/upstream-fork/make-asynchronous.fuzz`,
+`package/upstream-fork/matcher.fuzz`,
+`package/upstream-fork/p-limit.fuzz`,
+`package/upstream-fork/p-map.fuzz`,
+`package/upstream-fork/p-memoize.fuzz`,
+`package/upstream-fork/pify.fuzz`
+and `package/upstream-fork/quick-lru.fuzz`.
+On the sized comparison container,
+`package/logger/core.fuzz:fuzz` timed out after 90 seconds at the same two
+scheduled-orchestration property checks in both arms,
+and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
+300 second comparison deadline in both arms after the first property file
+ran for 270 seconds and the second property file had started;
+their exit status and files agreed.
+
+The shared TypeScript library packages whose wave 2 comparison matched
+`task-run` on every task in exit status and files are committed too:
+`package/agent-harness-shared/advisor`,
+`package/agent-harness-shared/current-time-context`,
+`package/agent-harness-shared/model-selection`,
+`package/agent-harness-shared/session-discovery`,
+`package/agent-harness-shared/shell-command-analyzer`,
+`package/agent-harness-shared/terminal-title`,
+`package/agent-harness-shared/text-scan`,
+`package/agent-harness-shared/truncate`,
+`package/agent-harness-shared/usage-projection`,
+`package/dsh-plugin/advisor`,
+`package/dsh-plugin/cost-dismissal`,
+`package/kv-store/memoize`,
+`package/llm/llm-type`,
+`package/mcp/stdio`,
+`package/pi-shared/extension-verification`,
+`package/pi-shared/model-review`,
+`package/search-fetch/pi-plugin`,
+`package/test-harness/core-diagnostic`,
+`package/test-harness/core-sandbox`,
+`package/wg/core-allowedips`
+and `package/zip-writer/core`.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
+`package/music-player/truepeak-core` is not committed yet:
+`bench:cache` differs in exit status only,
+with `task-run` exit 100 and Pants exit 1,
+no differing files,
+and both arms panicking at
+`package/music-player/truepeak-core/src/cache_tests.rs`
+because `CACHE_BENCH_DIR` is unset;
+its other tasks matched.
 
 Two groups under `package/pi-plugin` are not committed yet.
 `cost-dismissal` differs in `test:unit`:
@@ -325,6 +439,35 @@ start a real Pi or the default terminal;
 where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
 writes transient `.writing` files in a workspace run that Pants rejects
 with `InvalidFieldException`.
+
+The wave 2 lint,
+config,
+catalog,
+Oxlint plugin and pnpm override packages left
+on `task-run` are:
+
+- `package/config/oxlint`:
+  `test:unit` reads `package/kwin/key-helper/README.md`,
+  which the package manifest does not declare and the sandbox does not hold.
+- `package/config/pnpr`:
+  `check:config` and `publish:dry-run` read every workspace package manifest,
+  and `build:image` and `start:image` start podman containers.
+- `package/config/tofu`:
+  `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
+  a gitignored cache of live DNS answers whose contents differ between the two
+  compared copies.
+- `package/dependency-catalog/cli-tighten.matrix`:
+  `test:unit` checks a file of the sibling `cli-tighten` package under the
+  `/repo` container mount path,
+  and `test:matrix` starts podman containers and needs network.
+- `package/oxlint-plugin/prefer-readonly-parameter-type`:
+  `test:semantic-bridge-host` reads files of the sibling
+  `package/test-fixture/oxlint-no-restricted-syntax` package,
+  which the package manifest does not declare.
+- `package/pnpm-override/stub-throwing`:
+  `test:unit` reads `.pnpmfile.policies.json` and
+  `doc/dependency-blocklist.md` at the repository root,
+  which the package manifest does not declare.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
@@ -363,6 +506,46 @@ non-deterministic:
 - `package/kwin/key-helper`:
   `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
   and `run` and `run:dev` start the daemon.
+- `package/music-player/desktop-app`:
+  `image`,
+  `image:windows-gnu`,
+  `build:container`,
+  `lint:clippy:container`,
+  `test:container`,
+  `test:alpine`,
+  `verify:container`,
+  `build:windows-gnu`,
+  `test:windows-gnu`,
+  `gen:icons` and `sign:windows` start podman containers;
+  `build`,
+  `build:debug`,
+  `lint`,
+  `lint:clippy`,
+  `format:clippy` and `test`
+  fall back to that container;
+  `test:e2e` starts the nested Wayland compositor,
+  PipeWire and the app;
+  `run`,
+  `run-quick`,
+  `run-debug` and `mcp` start the app on the host;
+  `notices`,
+  `gen:fixtures`,
+  `screenshot` and `lint:slint` call host tools;
+  and `bundle:macos`,
+  `sign:macos`,
+  `notarize:macos` and `verify:signing`
+  need macOS or Windows artifacts and credentials.
+- `package/music-player/desktop-e2e`:
+  `run` starts the nested Wayland compositor,
+  PipeWire and the desktop app,
+  and calls host tools such as `magick`,
+  `wl-paste` and `systemctl --user`.
+- `package/music-player/readme-gallery`:
+  `library` calls host `ffmpeg`,
+  `capture:android` starts the Android emulator and adb,
+  `capture:desktop` starts the nested Wayland compositor and PipeWire,
+  `avif` calls host `avifenc` and `ssimulacra2`,
+  and `gallery` runs those capture tasks.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
@@ -388,6 +571,116 @@ non-deterministic:
   so two builds produce different OTF and WOFF2 bytes,
   and `buildAndLint:types` runs the font build too;
   its sandboxed `test:unit` passes on both runners with the `build_outputs` fix.
+- `package/agent-harness-shared/neuralwatt-listing`:
+  `generate:listing-recording` reads the live Neuralwatt listing into
+  Git-ignored `src/generated`,
+  so the two comparison arms fetch at different instants and their recording
+  modules and bundles differ.
+- `package/agent-harness-shared/qwen-token-plan-individual-listing`:
+  `build:generate` writes Git-ignored `src/generated/pi-owned-model-facts.ts`;
+  fresh comparison copies lack the facts for later lint and test tasks,
+  `build`,
+  `buildAndLint:types`,
+  `buildAndTest` and `refresh-snapshot` hit the
+  Pants timeout,
+  and `lint` differs in the shared Oxlint config output.
+- `package/caught-value/core`:
+  `test:unit` forwards test file paths to
+  `package/test-harness/core:test:unit` after `--`,
+  which the generator cannot express and marks unsupported,
+  and `buildAndTest` exits 1 under Pants and 0 under task-run.
+- `package/container-limit/core`:
+  `test:unit` fails in both runners because
+  `src/container-start-sites.unit.test.ts` expects 179 ledger entries with one
+  duplicate and misses 11 tracked files naming podman or docker;
+  the earlier wave's reason is not gone.
+- `package/dsh-plugin/neuralwatt`:
+  `build:js:node` and `watch:build:js:node` depend on
+  `neuralwatt-listing:generate:listing-recording`,
+  whose live read differs between the two comparison arms and writes into the
+  dependency package.
+- `package/dsh-plugin/qwen-token-plan-individual`:
+  `build:js:node` fails in a fresh copy without the Git-ignored generated
+  listing facts,
+  and `lint` differs in 20 shared Oxlint config files because `lint:types`
+  fails before the fanout's `lint:oxlint` sibling writes the config under
+  Pants while task-run finishes it.
+- `package/fs-path/core`:
+  `test:unit` walks up from `src` to a Git repository root and the Pants
+  sandbox omits `.git`,
+  so Pants exits 1 with `RootNotFoundError` and task-run exits 0.
+- `package/jsonc-edit/core-ts`:
+  `test:mutation` starts a podman container through the mutation-test CLI;
+  other compared tasks match.
+- `package/runtime-error/bun`:
+  the eight `run:*` tasks start the Bun runtime and several crash or hang;
+  their four lint tasks match.
+- `package/search-fetch/core`:
+  `test:unit` fails in both runners because the guest lacks `sops` and `age`;
+  the earlier wave's reason is not gone.
+- `package/test-harness/core`:
+  `test:browser` starts `podman run` with the Playwright image;
+  other compared tasks match.
+- `package/test-harness/core-expect`:
+  `test:unit` fails in both runners on the two-size timing harness's
+  `base thread CPU time timing 0 ms` floor,
+  and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
+- `package/toml-edit/core`:
+  `test:mutation` starts a podman container through the mutation-test CLI,
+  and `test:unit` cannot read sibling `package/test-fixture/toml-edit/src`
+  fixtures inside the Pants sandbox (task-run exits 0,
+  Pants exits 1).
+
+These fuzz and conformance sidecars stay on `task-run`:
+
+- `package/jsonc-edit/core-ts.conformance`:
+  `test:shared-fixtures` reads
+  `package/jsonc-edit/core-rust/fixtures/jsonc-conformance.json`,
+  which is outside its package and not declared as a workspace dependency;
+  the Pants sandbox fails with `ENOENT` while `task-run` passes.
+- `package/toml-edit/core.conformance`:
+  `test:conformance` builds the runtime package through
+  `package/monorepo-task/cli/src/run.ts`,
+  which the package's `package.json`
+  does not declare;
+  the Pants sandbox stops with `MODULE_NOT_FOUND` before `toml-test` starts,
+  while the `task-run` arm reaches `toml-test` and exits 1 on its test
+  failures.
+- `package/toml-edit/core.fuzz`:
+  its property test files read shared fixtures outside the package;
+  the Pants sandbox lacks them and fails with
+  `fc.constantFrom expects at least one parameter`,
+  while `task-run` passes.
+- `package/jsonc-edit/core-rust.fuzz` and
+  `package/xml-edit/core-rust.fuzz`:
+  `smoke` runs in the Pants workspace environment because the package is
+  Cargo,
+  and libFuzzer writes new `corpus/` files into the checkout,
+  so Pants retries `Filesystem changed during run` until the deadline
+  while `task-run` writes the corpus files and passes;
+  their `run` task is unsupported because `{{ target }}` is not a Pants
+  build-time variable.
+- `package/forbidden-strings/core.fuzz`:
+  its `smoke` task is the same workspace Cargo fuzz script that writes
+  `corpus/` into the checkout,
+  so it stays with the other two Rust fuzz
+  sidecars.
+- `package/forbidden-strings/cli.fuzz`:
+  `lint:clippy:container` and `smoke:embedding:container` start podman
+  containers.
+- `package/linter/monochromatic-lint.fuzz`:
+  `build` and `smoke` start podman containers.
+- `package/zfs/request-to-openzfs-kernel-device.fuzz`:
+  `build` and `smoke` start podman containers.
+- `package/upstream-fork/deepmerge-ts.fuzz`:
+  its fuzz,
+  mutation,
+  recall and surface tasks start podman containers.
+- `package/forbidden-strings/core.bench`:
+  its comparison did not complete in the sized container;
+  the `run` benchmark task finished in the `task-run` arm and exceeded the
+  300 second comparison deadline in the Pants arm,
+  so the package stays on `task-run` until it is compared on the host.
 
 ## Why not file-enforcer
 

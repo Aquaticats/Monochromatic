@@ -464,11 +464,14 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
             namespace: namespace.clone(),
         });
     }
-    if let Some(locked) = reads
-        .locked
-        .iter()
-        .find(|locked| return locked.tasks.is_empty())
-    {
+    let mut locked_without_tasks: Option<&ALockedNamespaceTheActEnds> = None;
+    for locked in reads.locked {
+        if locked.tasks.is_empty() {
+            locked_without_tasks = Some(locked);
+            break;
+        }
+    }
+    if let Some(locked) = locked_without_tasks {
         // What: a locked namespace whose tasks the endability read proved none of refuses, at the place the design
         //       gives the locked read.
         // Why: no unmount reaches a copy the kernel locked, so a namespace whose tasks this act may not end has no way
@@ -500,11 +503,14 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
             because: because.clone(),
         });
     }
-    let Some(acting) = reads
-        .tables
-        .iter()
-        .find(|table| return table.namespace == reads.acting)
-    else {
+    let mut acting_table: Option<&NamespaceTable> = None;
+    for table in reads.tables {
+        if table.namespace == reads.acting {
+            acting_table = Some(table);
+            break;
+        }
+    }
+    let Some(acting) = acting_table else {
         return Err(ForcedRefusal::Unenterable {
             namespace: String::from(reads.acting),
         });
@@ -520,11 +526,14 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
     if !in_place {
         // Way 7 needs one directory on the parent mount's root, so its reads are the route's own precondition, and
         // only the namespace that takes way 7 is judged by them.
-        if let Some((_namespace, because)) = reads
-            .no_destination
-            .iter()
-            .find(|(namespace, _because)| return *namespace == reads.acting)
-        {
+        let mut no_destination_because: Option<&'static str> = None;
+        for (namespace, because) in reads.no_destination {
+            if namespace == reads.acting {
+                no_destination_because = Some(*because);
+                break;
+            }
+        }
+        if let Some(because) = no_destination_because {
             return Err(ForcedRefusal::NoDestination {
                 namespace: String::from(reads.acting),
                 because,
@@ -547,11 +556,13 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
         // ```ts
         // lockedNamespacesTheActEnds: reads.locked.map((locked) => locked.namespace),
         // ```
-        locked_namespaces_the_act_ends: reads
-            .locked
-            .iter()
-            .map(|locked| return locked.namespace.clone())
-            .collect(),
+        locked_namespaces_the_act_ends: {
+            let mut names: Vec<String> = Vec::new();
+            for locked in reads.locked {
+                names.push(locked.namespace.clone());
+            }
+            names
+        },
         // What: the holders the act may end, with the kind each was named by and the start time the record proved.
         // Why:  the signal stage's request names a task by more than its number, and the read that proved it is this
         //       one, so the pair travels from the proof to the signal instead of being read again; the tasks of a locked
@@ -562,17 +573,14 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
         // ```ts
         // holdersTheActEnds: [...reads.provedEndable, ...reads.locked.flatMap((locked) => locked.tasks)],
         // ```
-        holders_the_act_ends: reads
-            .proved_endable
-            .iter()
-            .chain(
-                reads
-                    .locked
-                    .iter()
-                    .flat_map(|locked| return locked.tasks.iter()),
-            )
-            .copied()
-            .collect(),
+        holders_the_act_ends: {
+            let mut holders: Vec<AHolderProvedEndable> = Vec::new();
+            holders.extend(reads.proved_endable.iter().copied());
+            for locked in reads.locked {
+                holders.extend(locked.tasks.iter().copied());
+            }
+            holders
+        },
         protected_holder,
     });
 }

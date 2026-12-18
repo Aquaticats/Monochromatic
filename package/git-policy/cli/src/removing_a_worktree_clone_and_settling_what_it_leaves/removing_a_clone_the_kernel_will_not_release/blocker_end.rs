@@ -51,16 +51,11 @@ use monochromatic_starting_and_watching_programs::the_process_tree_the_device_an
     TreeMember,
     member_of,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_endings::{
-    ending_of,
-    ends_blockers,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::AHolderProvedEndable;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
-    ReadOutcome,
-    read_process_record,
-};
+use super::forced_arm_numbers::TimeoutWindow;
+use super::holder_endings::{ending_of, ends_blockers};
+use super::caller_chain_walk::{CallerStillLives, TheRequesterAlive};
+use super::holder_preflight::AHolderProvedEndable;
+use super::process_session_record::{ReadOutcome, read_process_record};
 
 /// What:
 ///  How many holders one act ends,
@@ -228,43 +223,34 @@ pub struct SignalStage {
 impl SignalStage {
     /// How many blockers were killed rather than asked out.
     pub fn killed(&self) -> usize {
-        return self
-            .endings
-            .iter()
-            .filter(|(_blocker, result)| return *result == EndResult::Killed)
-            .count();
+        let mut total: usize = 0;
+        for (_blocker, result) in &self.endings {
+            if *result == EndResult::Killed {
+                total += 1;
+            }
+        }
+        return total;
     }
 
     /// How many could not be proven,
     /// which every caller reads as a blocker still there.
     pub fn unproven(&self) -> usize {
-        return self
-            .endings
-            .iter()
-            .filter(|(_blocker, result)| return *result == EndResult::Unproven)
-            .count();
+        let mut total: usize = 0;
+        for (_blocker, result) in &self.endings {
+            if *result == EndResult::Unproven {
+                total += 1;
+            }
+        }
+        return total;
     }
 }
 
 /// What:
-///  End every blocker outside the protected set,
-///  by the order the owner chose.
+///  End every blocker over one checked caller-liveness value.
 /// Why:
-///  Every blocker is asked first and only the survivors are killed,
-///  the caller's liveness is read after the wait and before the kill,
-///  a blocker that went during the wait costs no signal,
-///  and a blocker whose proof failed is reported and never signalled,
-///  because a signal by number after a proof is still a signal to a number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const blocker of blockers) pin(blocker)?.signal('TERM');
-/// wait(window.termination());
-/// if (!callerAlive()) return { callerGone: true };
-/// for (const survivor of survivors) survivor.signal('KILL');
-/// wait(window.termination());
-/// ```
-pub fn end_the_blockers<Wait, CallerAlive>(
+///  The validated order lives here once,
+///  and the public entry wraps a closure caller in one value.
+pub(super) fn end_the_blockers_checked<Wait, CallerAlive>(
     blockers: &[Blocker],
     window: TimeoutWindow,
     mut wait: Wait,
@@ -272,7 +258,7 @@ pub fn end_the_blockers<Wait, CallerAlive>(
 ) -> SignalStage
 where
     Wait: FnMut(std::time::Duration),
-    CallerAlive: Fn() -> bool,
+    CallerAlive: CallerStillLives,
 {
     let mut stage: SignalStage = SignalStage::default();
     let kept: &[Blocker] = if blockers.len() > MOST_BLOCKERS_ONE_ACT_HOLDS {
@@ -284,7 +270,7 @@ where
     };
     let mut pins: Vec<(Blocker, PinnedMember)> = Vec::new();
     for blocker in kept {
-        if !caller_alive() {
+        if !caller_alive.still_lives() {
             // The authority lasts only while the command that asked lives, so not one more signal is sent.
             stage.endings.push((*blocker, EndResult::Unproven));
             stage.caller_gone = true;
@@ -313,7 +299,7 @@ where
         }
     }
     wait(window.termination());
-    if !caller_alive() {
+    if !caller_alive.still_lives() {
         // A wrapper that ended during the wait sends no kill at all; every pin is dropped with its descriptor.
         for (blocker, _pin) in pins {
             stage.endings.push((blocker, EndResult::Unproven));
@@ -334,7 +320,7 @@ where
     }
     let mut killed: Vec<(Blocker, PinnedMember)> = Vec::new();
     for (blocker, pin) in survivors {
-        if !caller_alive() {
+        if !caller_alive.still_lives() {
             stage.endings.push((blocker, EndResult::Unproven));
             stage.caller_gone = true;
             continue;
@@ -359,6 +345,37 @@ where
         }
     }
     return stage;
+}
+
+/// What:
+///  End every blocker outside the protected set,
+///  by the order the owner chose.
+/// Why:
+///  Every blocker is asked first and only the survivors are killed,
+///  the caller's liveness is read after the wait and before the kill,
+///  a blocker that went during the wait costs no signal,
+///  and a blocker whose proof failed is reported and never signalled,
+///  because a signal by number after a proof is still a signal to a number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const blocker of blockers) pin(blocker)?.signal('TERM');
+/// wait(window.termination());
+/// if (!callerAlive()) return { callerGone: true };
+/// for (const survivor of survivors) survivor.signal('KILL');
+/// wait(window.termination());
+/// ```
+pub fn end_the_blockers<Wait, CallerAlive>(
+    blockers: &[Blocker],
+    window: TimeoutWindow,
+    wait: Wait,
+    caller_alive: CallerAlive,
+) -> SignalStage
+where
+    Wait: FnMut(std::time::Duration),
+    CallerAlive: Fn() -> bool,
+{
+    return end_the_blockers_checked(blockers, window, wait, caller_alive);
 }
 
 /// What:
@@ -540,9 +557,14 @@ where
             });
         }
     };
-    return Ok(end_the_blockers(blockers.as_slice(), window, wait, || {
-        return !requester.has_ended();
-    }));
+    return Ok(end_the_blockers_checked(
+        blockers.as_slice(),
+        window,
+        wait,
+        TheRequesterAlive {
+            requester: &requester,
+        },
+    ));
 }
 
 /// What:

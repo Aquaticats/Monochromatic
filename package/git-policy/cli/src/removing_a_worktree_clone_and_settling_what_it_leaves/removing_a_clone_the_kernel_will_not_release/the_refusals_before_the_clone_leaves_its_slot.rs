@@ -51,7 +51,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     AHolderItCannotEnd,
     AHolderTheScanNamed,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::ReadOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::AProcessRecordRead;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
@@ -127,7 +127,7 @@ pub(crate) fn the_refusals_of_one_read<Read>(
     line: &TheCommandOwnLine,
 ) -> Result<TheCommandOwnRead, AHolderItCannotEnd>
 where
-    Read: Fn(i32) -> ReadOutcome,
+    Read: AProcessRecordRead,
 {
     // SAFETY: `getpid` takes no argument and reads one number.
     let mine: i32 = unsafe { libc::getpid() };
@@ -138,15 +138,21 @@ where
     // ```ts
     // const keptUnit = theUnitsATwoForceRemovalKeeps(slot, line.unit, theManagerStartedThisCommand(recordsRoot, getpid()), WhatTheRemovalHasChanged.NothingYet);
     // ```
-    let kept_unit: Option<TheRequestersUnit> = the_units_a_two_force_removal_keeps(
+    let kept_unit: Option<TheRequestersUnit> = match the_units_a_two_force_removal_keeps(
         request.slot,
         line.unit.clone(),
         the_manager_started_this_command(request.records_root, mine),
         request.changed,
-    )
-    .map_err(|refusal| {
-        return the_refusal_before_the_unmount(request.slot, refusal, request.changed);
-    })?;
+    ) {
+        Ok(unit) => unit,
+        Err(refusal) => {
+            return Err(the_refusal_before_the_unmount(
+                request.slot,
+                refusal,
+                request.changed,
+            ));
+        }
+    };
     // What: the control group the command's own line prints, which the set's other two halves are measured from.
     // Why:  a removal that cannot read it cannot tell which control groups stand above the command, and the account's
     //  manager and every group above it are processes no force count ends; so the same refusal the act makes after the

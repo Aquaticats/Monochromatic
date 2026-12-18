@@ -111,14 +111,11 @@ impl BatchOutcome {
         &self,
         name: &str,
     ) -> Option<&NameOutcome> {
-        return self
-            .names
-            .iter()
-            .find(|submitted| {
-                return submitted.name == name;
-            })
-            .map(|submitted| {
-                return &submitted.outcome;
-            });
+        for submitted in &self.names {
+            if submitted.name == name {
+                return Some(&submitted.outcome);
+            }
+        }
+        return None;
     }
 }

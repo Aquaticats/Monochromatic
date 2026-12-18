@@ -38,10 +38,14 @@ pub(super) fn every_copy_follows(
 ) -> bool {
     let mut mounted: usize = 0;
     for mount in &holder.mounts {
-        let Some(row) = rows
-            .iter()
-            .find(|row| return u64::from(row.mount_id) == mount.mount_id)
-        else {
+        let mut found_row: Option<&MountRow> = None;
+        for row in rows.iter() {
+            if u64::from(row.mount_id) == mount.mount_id {
+                found_row = Some(row);
+                break;
+            }
+        }
+        let Some(row) = found_row else {
             return false;
         };
         mounted += 1;
@@ -99,12 +103,12 @@ pub(super) fn holders_that_stop_an_ordinary_removal(
         records_root: proc_root,
     };
     let namespaces: &dyn AHolderNamespacesTasks = stated.unwrap_or(&live);
-    let using: Vec<NamespaceHolder> = remaining
-        .holders
-        .iter()
-        .filter(|holder| return holder_uses_the_clone(holder, namespaces))
-        .cloned()
-        .collect();
+    let mut using: Vec<NamespaceHolder> = Vec::new();
+    for holder in remaining.holders.iter() {
+        if holder_uses_the_clone(holder, namespaces) {
+            using.push(holder.clone());
+        }
+    }
     return HolderScan {
         holders: using,
         ..remaining

@@ -78,6 +78,20 @@ use std::path::Path;
 /// ```ts
 /// theActTheRemovalAsksFor(input, plan, acts);
 /// ```
+fn the_reread_for_the_order(place: &ThePlanToReread<'_>) -> Result<(), String> {
+    let guid: DatasetGuid = match DatasetGuid::parse(place.dataset_guid.to_string().as_str()) {
+        Ok(guid) => guid,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    return match read_an_existing_plan(place.common_dir, guid) {
+        Ok(Some(_plan)) => Ok(()),
+        Ok(None) => Err(String::from(
+            "no destruction plan stands at the file the order wrote, so the child has nothing to act for",
+        )),
+        Err(refusal) => Err(refusal.message(place.common_dir)),
+    };
+}
+
 pub(crate) fn the_act_the_removal_asks_for(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
@@ -127,17 +141,6 @@ pub(crate) fn the_act_the_removal_asks_for(
     // ```ts
     // const reread = (place) => readAnExistingPlan(place.commonDir, guid(place.datasetGuid))?.ok ?? throw ...;
     // ```
-    let reread = |place: &ThePlanToReread<'_>| {
-        let guid: DatasetGuid = DatasetGuid::parse(place.dataset_guid.to_string().as_str())
-            .map_err(|refusal| return refusal.message())?;
-        return match read_an_existing_plan(place.common_dir, guid) {
-            Ok(Some(_plan)) => Ok(()),
-            Ok(None) => Err(String::from(
-                "no destruction plan stands at the file the order wrote, so the child has nothing to act for",
-            )),
-            Err(refusal) => Err(refusal.message(place.common_dir)),
-        };
-    };
     let made: WhereTheActWasMade = input.forced_arm.before_the_removal_acts(&TheActToMake {
         slot: input.entry.slot,
         dataset: plan.facts.clone_dataset.as_str(),
@@ -145,7 +148,7 @@ pub(crate) fn the_act_the_removal_asks_for(
         dataset_guid: plan.facts.clone_guid.value(),
         plan_path: Path::new(input.entry.common_dir).to_path_buf(),
         holders: rows.as_slice(),
-        reread: &reread,
+        reread: &the_reread_for_the_order,
         rest,
         records_root: Path::new("/proc"),
         claim: TheClaimTheChildTakesOver {

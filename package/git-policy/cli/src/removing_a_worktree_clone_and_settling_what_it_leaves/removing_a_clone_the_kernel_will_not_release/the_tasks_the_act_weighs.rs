@@ -58,6 +58,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     ends_blockers,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::AHolderProvedEndable;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::AProcessRecordRead;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
     ProcessRecord,
     ReadOutcome,
@@ -337,7 +338,7 @@ pub(crate) fn the_tasks_the_act_weighs<Read>(
     an_empty_namespace: AnEmptyNamespace,
 ) -> Result<TheTasksTheActWeighed, AHolderItCannotEnd>
 where
-    Read: Fn(i32) -> ReadOutcome,
+    Read: AProcessRecordRead,
 {
     // What: one holder namespace whose only process is Podman's idle pause process, which no removal signals.
     // Why:  the kernel locked the copy that process's namespace holds, so no unmount reaches it, and the same process
@@ -358,13 +359,10 @@ where
             request.records_root,
         )
     {
-        let mounts: Vec<(u64, String)> = holder
-            .mounts
-            .iter()
-            .map(|mount| {
-                return (mount.mount_id, mount.mount_point.display().to_string());
-            })
-            .collect();
+        let mut mounts: Vec<(u64, String)> = Vec::with_capacity(holder.mounts.len());
+        for mount in holder.mounts.iter() {
+            mounts.push((mount.mount_id, mount.mount_point.display().to_string()));
+        }
         return Err(AHolderItCannotEnd {
             said: the_podman_pause_refusal_words(holder.namespace.as_str(), mounts.as_slice(), pid),
         });
@@ -372,9 +370,10 @@ where
     let mut weighed: Vec<AHolderTheTaskWeighed> = Vec::new();
     let mut could_not_weigh: Vec<ATaskTheActCouldNotWeigh> = Vec::new();
     for holder in request.holders {
-        let tasks: Vec<PathBuf> = namespaces
-            .the_processes_of(holder.namespace.as_str())
-            .map_err(|reason| return cannot_end(&holder.namespace, reason.as_str()))?;
+        let tasks: Vec<PathBuf> = match namespaces.the_processes_of(holder.namespace.as_str()) {
+            Ok(tasks) => tasks,
+            Err(reason) => return Err(cannot_end(&holder.namespace, reason.as_str())),
+        };
         // What: the answer "locked", asked only where the one process the scan kept as evidence is read to be in the
         //  holder's mount namespace now.
         //  `the_namespace_of(..) == Ok(..)` is true only when that read succeeded and named the holder's namespace,
@@ -394,11 +393,10 @@ where
         let locked: bool = namespaces.the_namespace_of(holder.task.as_path())
             == Ok(holder.namespace.clone())
             && namespaces.is_locked(holder.task.as_path());
-        let mount_points: Vec<PathBuf> = holder
-            .mounts
-            .iter()
-            .map(|mount| return mount.mount_point.clone())
-            .collect();
+        let mut mount_points: Vec<PathBuf> = Vec::with_capacity(holder.mounts.len());
+        for mount in holder.mounts.iter() {
+            mount_points.push(mount.mount_point.clone());
+        }
         let before: usize = weighed.len();
         for task in tasks {
             // What: the number the process folder itself names.
@@ -412,13 +410,17 @@ where
             let Some(pid) = the_number_of_a_process_folder(task.as_path()) else {
                 continue;
             };
-            if weighed[before..]
-                .iter()
-                .any(|already| return already.holder.proved.pid == pid)
-            {
+            let mut already_weighed: bool = false;
+            for already in weighed[before..].iter() {
+                if already.holder.proved.pid == pid {
+                    already_weighed = true;
+                    break;
+                }
+            }
+            if already_weighed {
                 continue;
             }
-            let record: ProcessRecord = match read(pid) {
+            let record: ProcessRecord = match read.read(pid) {
                 ReadOutcome::Found(record) if !record.has_exited() => record,
                 ReadOutcome::Found(_record) => continue,
                 ReadOutcome::Gone => continue,
@@ -524,9 +526,15 @@ where
             let of_our_unit: bool = locked && names_the_accounts_own_unit(line.as_str());
             let kind: HolderKind =
                 the_kind_of(request.records_root, task.as_path(), locked, of_our_unit);
-            let row = ending_of(kind).map_err(|missing| {
-                return cannot_end(holder.namespace.as_str(), missing.to_string().as_str());
-            })?;
+            let row = match ending_of(kind) {
+                Ok(row) => row,
+                Err(missing) => {
+                    return Err(cannot_end(
+                        holder.namespace.as_str(),
+                        missing.to_string().as_str(),
+                    ));
+                }
+            };
             // What: whether the act has a route for the row's ending, which is either the signal stage or the stop of the
             //       account's own unit and the stage its own fallback runs.
             // Why:  a row whose ending this act cannot make refuses whole, and the stop is one of the two endings this

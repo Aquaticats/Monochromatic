@@ -77,57 +77,38 @@ pub struct PlanHeader {
 /// ```ts
 /// const header = parsePlanHeader(headerBytes);
 /// ```
+fn a_required_field<T>(
+    value: Option<T>,
+    field: &str,
+) -> Result<T, PlanRefusal> {
+    return match value {
+        Some(found) => Ok(found),
+        None => Err(PlanRefusal::of(PlanRefusalCause::MissingKey, field)),
+    };
+}
+
 pub fn parse_plan_header(header: &[u8]) -> Result<PlanHeader, PlanRefusal> {
     let (values, head, count) = parse_header(header)?;
     let facts: PlanFacts = PlanFacts {
-        run: values
-            .run
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "run"))?,
-        owner: values
-            .owner
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "owner"))?,
-        started: values
-            .started
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "started"))?,
-        clone_dataset: values
-            .clone_dataset
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "cloneDataset"))?,
-        clone_guid: values
-            .clone_guid
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "cloneGuid"))?,
-        clone_createtxg: values.clone_createtxg.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "cloneCreatetxg");
-        })?,
-        origin_dataset: values
-            .origin_dataset
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "originDataset"))?,
-        origin_dataset_guid: values.origin_dataset_guid.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "originDatasetGuid");
-        })?,
-        origin_snapshot: values.origin_snapshot.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "originSnapshot");
-        })?,
-        origin_snapshot_guid: values.origin_snapshot_guid.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "originSnapshotGuid");
-        })?,
-        origin_snapshot_createtxg: values.origin_snapshot_createtxg.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "originSnapshotCreatetxg");
-        })?,
-        registration_id: values.registration_id.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "registrationIdHex");
-        })?,
-        admin: values
-            .admin
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "admin"))?,
-        target: values
-            .target
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "targetHex"))?,
-        unmount_nonce: values
-            .unmount_nonce
-            .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "unmountNonce"))?,
-        unmount_mount_id: values.unmount_mount_id.ok_or_else(|| {
-            return PlanRefusal::of(PlanRefusalCause::MissingKey, "unmountMountId");
-        })?,
+        run: a_required_field(values.run, "run")?,
+        owner: a_required_field(values.owner, "owner")?,
+        started: a_required_field(values.started, "started")?,
+        clone_dataset: a_required_field(values.clone_dataset, "cloneDataset")?,
+        clone_guid: a_required_field(values.clone_guid, "cloneGuid")?,
+        clone_createtxg: a_required_field(values.clone_createtxg, "cloneCreatetxg")?,
+        origin_dataset: a_required_field(values.origin_dataset, "originDataset")?,
+        origin_dataset_guid: a_required_field(values.origin_dataset_guid, "originDatasetGuid")?,
+        origin_snapshot: a_required_field(values.origin_snapshot, "originSnapshot")?,
+        origin_snapshot_guid: a_required_field(values.origin_snapshot_guid, "originSnapshotGuid")?,
+        origin_snapshot_createtxg: a_required_field(
+            values.origin_snapshot_createtxg,
+            "originSnapshotCreatetxg",
+        )?,
+        registration_id: a_required_field(values.registration_id, "registrationIdHex")?,
+        admin: a_required_field(values.admin, "admin")?,
+        target: a_required_field(values.target, "targetHex")?,
+        unmount_nonce: a_required_field(values.unmount_nonce, "unmountNonce")?,
+        unmount_mount_id: a_required_field(values.unmount_mount_id, "unmountMountId")?,
     };
     return Ok(PlanHeader {
         facts,

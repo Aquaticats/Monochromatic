@@ -118,12 +118,7 @@ pub fn send_request(
             pool: pool.to_string(),
         });
     }
-    let borrowed: Vec<&str> = names
-        .iter()
-        .map(|name| {
-            return name.as_str();
-        })
-        .collect();
+    let borrowed: Vec<&str> = names.iter().map(String::as_str).collect();
     let answer: Result<Option<NvList>, DeviceError> =
         device.destroy_snaps(pool, borrowed.as_slice());
     return Ok(RequestResult::Answered(outcome_of_answer(

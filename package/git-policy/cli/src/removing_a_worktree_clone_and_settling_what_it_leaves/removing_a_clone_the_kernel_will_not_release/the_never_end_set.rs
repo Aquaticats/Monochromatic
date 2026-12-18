@@ -324,12 +324,17 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.unit?.tasks.includes(holder.pid)) return SparedBy.RequesterUnit;
         // ```
-        if self
-            .unit
-            .as_ref()
-            .is_some_and(|unit| return unit.tasks.contains(&holder.pid))
-        {
-            return Some(SparedBy::RequesterUnit);
+        if let Some(unit) = self.unit.as_ref() {
+            let mut in_unit: bool = false;
+            for task in &unit.tasks {
+                if *task == holder.pid {
+                    in_unit = true;
+                    break;
+                }
+            }
+            if in_unit {
+                return Some(SparedBy::RequesterUnit);
+            }
         }
         // What: a process in the command's own control group, or in one below it.
         // Why:  a command whose line names no unit still sits in a group, and that group is the one the removal must
@@ -339,10 +344,8 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.ownCgroup && runsInTheUnitsCgroup(whereItRuns, self.ownCgroup)) return SparedBy.RequesterUnit;
         // ```
-        if self
-            .own_cgroup
-            .as_deref()
-            .is_some_and(|own| return runs_in_the_units_cgroup(where_it_runs, own))
+        if let Some(own) = self.own_cgroup.as_deref()
+            && runs_in_the_units_cgroup(where_it_runs, own)
         {
             return Some(SparedBy::RequesterUnit);
         }
@@ -354,9 +357,9 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.unit && runsInTheUnitsCgroup(whereItRuns, self.unit.cgroup)) return SparedBy.RequesterUnit;
         // ```
-        if self.unit.as_ref().is_some_and(|unit| {
-            return runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str());
-        }) {
+        if let Some(unit) = self.unit.as_ref()
+            && runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str())
+        {
             return Some(SparedBy::RequesterUnit);
         }
         // What: the path a comparison with a control group above the requester reads, which is the unit's own where one
@@ -379,7 +382,9 @@ impl TheNeverEndSet {
         // ```ts
         // if (reference && runsAboveTheUnit(whereItRuns, reference)) return SparedBy.AboveTheRequesterUnit;
         // ```
-        if reference.is_some_and(|above| return runs_above_the_unit(where_it_runs, above)) {
+        if let Some(above) = reference
+            && runs_above_the_unit(where_it_runs, above)
+        {
             return Some(SparedBy::AboveTheRequesterUnit);
         }
         // What: nothing, which is the answer a holder outside the set gets.
@@ -406,10 +411,13 @@ impl TheNeverEndSet {
 /// const components = (path: string): string[] => path.split('/').filter((part) => part !== '');
 /// ```
 fn components_of(path: &str) -> Vec<&str> {
-    return path
-        .split('/')
-        .filter(|component| return !component.is_empty())
-        .collect();
+    let mut components: Vec<&str> = Vec::new();
+    for component in path.split('/') {
+        if !component.is_empty() {
+            components.push(component);
+        }
+    }
+    return components;
 }
 
 /// What:
@@ -731,9 +739,8 @@ fn account_slice_number(component: &str) -> Option<String> {
     // ```ts
     // const middle = component.startsWith('user-') && component.endsWith('.slice') ? component.slice(4, -6) : undefined;
     // ```
-    let middle: &str = component
-        .strip_prefix(ACCOUNT_SLICE_START)
-        .and_then(|rest| return rest.strip_suffix(SLICE_SUFFIX))?;
+    let rest = component.strip_prefix(ACCOUNT_SLICE_START)?;
+    let middle = rest.strip_suffix(SLICE_SUFFIX)?;
     // What: whether what sits between them is a number, which every account's slice holds.
     // Why:  a slice named `user-mail.slice` names no account, so it names no manager either.
     //
@@ -741,12 +748,13 @@ fn account_slice_number(component: &str) -> Option<String> {
     // ```ts
     // if (middle === '' || ![...middle].every((character) => character >= '0' && character <= '9')) return undefined;
     // ```
-    if middle.is_empty()
-        || !middle
-            .chars()
-            .all(|character| return character.is_ascii_digit())
-    {
+    if middle.is_empty() {
         return None;
+    }
+    for character in middle.chars() {
+        if !character.is_ascii_digit() {
+            return None;
+        }
     }
     // What: the number as the kernel spells it, which is the text the manager's own name repeats.
     // Why:  the manager's name is built from this text and never from a number this program reformats.
@@ -785,6 +793,14 @@ pub(crate) fn the_holder_the_set_spares(
     // ```
     let spared_by: SparedBy = set.why_spared(holder, where_it_runs)?;
     return Some((holder.pid, spared_by));
+}
+
+/// What:
+///  The half a spare names once its process number is set aside.
+/// Why:
+///  Selecting it through a named function keeps a caller free of a closure.
+pub(super) fn the_half_of_a_spared_holder(spared: (i32, SparedBy)) -> Option<SparedBy> {
+    return Some(spared.1);
 }
 
 /// Controls stay out of the release executable.

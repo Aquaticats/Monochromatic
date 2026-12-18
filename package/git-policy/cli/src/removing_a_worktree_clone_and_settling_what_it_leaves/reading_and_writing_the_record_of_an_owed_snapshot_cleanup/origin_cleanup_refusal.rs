@@ -140,6 +140,15 @@ impl CleanupRefusal {
     }
 }
 
+/// One value's refusal,
+/// naming the key and what it held.
+pub(super) fn not_canonical(
+    key: &str,
+    said: &str,
+) -> CleanupRefusal {
+    return CleanupRefusal::at(CleanupRefusalCause::NotCanonical, key, String::from(said));
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "origin_cleanup_refusal_tests.rs"]

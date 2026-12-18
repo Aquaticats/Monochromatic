@@ -13,12 +13,17 @@
 /// Why:
 ///  Every commit while a holder runs would otherwise start another waiter on the same plan,
 /// so one waiter stands for one plan at a time.
-pub(super) fn watched_plans()
--> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
+pub(super) fn watched_plans(
+) -> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
     static WATCHED: std::sync::OnceLock<
         std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>>,
     > = std::sync::OnceLock::new();
-    return WATCHED.get_or_init(|| return std::sync::Mutex::new(std::collections::HashSet::new()));
+    return WATCHED.get_or_init(the_watched_plans_lock);
+}
+
+/// The lock an empty set of watched plans starts in.
+fn the_watched_plans_lock() -> std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
+    return std::sync::Mutex::new(std::collections::HashSet::new());
 }
 
 /// Claim the one waiter for a plan,

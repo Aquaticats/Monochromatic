@@ -35,6 +35,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     CloneMountReceipt,
+    ReceiptMountIdentity,
     ReceiptOutcome,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
@@ -52,6 +53,18 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::time::Duration;
+
+fn the_receipt_mount_id(mount: &ReceiptMountIdentity) -> u64 {
+    return mount.mount_id;
+}
+
+fn the_answer_outcome_word() -> String {
+    return String::from("answer-outcome");
+}
+
+fn no_errno_word() -> String {
+    return String::from("none");
+}
 
 /// What:
 ///  One removal's own request:
@@ -80,12 +93,15 @@ impl RemovalIntent {
     /// The random source failed,
     /// so no request can be told from another.
     pub fn fresh() -> Result<RemovalIntent, RemovalStop> {
-        let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
-            return RemovalStop::UnmountFailed {
-                step: String::from("nonce"),
-                said: refusal.message(),
-            };
-        })?;
+        let nonce: RequestNonce = match RequestNonce::fresh() {
+            Ok(nonce) => nonce,
+            Err(refusal) => {
+                return Err(RemovalStop::UnmountFailed {
+                    step: String::from("nonce"),
+                    said: refusal.message(),
+                });
+            }
+        };
         return Ok(RemovalIntent {
             nonce,
         });
@@ -143,7 +159,7 @@ impl UnmountAnswer {
             operation: receipt.operation,
             nonce: receipt.nonce.clone(),
             outcome: receipt.outcome,
-            mount_id: receipt.mount.as_ref().map(|mount| return mount.mount_id),
+            mount_id: receipt.mount.as_ref().map(the_receipt_mount_id),
             failed_step: receipt.failed_step.clone(),
             errno: receipt.errno.clone(),
             said: receipt.said.clone(),
@@ -265,14 +281,15 @@ impl LiveRemovalUnmount {
         common_dir: &Path,
         clone: &str,
     ) -> Result<LiveRemovalUnmount, RemovalStop> {
-        let boot: String = std::fs::read_to_string(BOOT_ID_PATH)
-            .map(|text| return text.trim().to_string())
-            .map_err(|error| {
-                return RemovalStop::UnmountFailed {
+        let boot: String = match std::fs::read_to_string(BOOT_ID_PATH) {
+            Ok(text) => text.trim().to_string(),
+            Err(error) => {
+                return Err(RemovalStop::UnmountFailed {
                     step: String::from("boot-id"),
                     said: format!("{BOOT_ID_PATH} could not be read ({error})"),
-                };
-            })?;
+                });
+            }
+        };
         return Ok(LiveRemovalUnmount {
             common_dir: common_dir.to_owned(),
             clone: String::from(clone),
@@ -299,21 +316,27 @@ impl RemovalUnmount for LiveRemovalUnmount {
         values: &NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
-        let writer: CloneIntentWriter = CloneIntentWriter::open(&LiveGate, self.clone.as_str())
-            .map_err(|refusal| {
-                return RemovalStop::UnmountFailed {
-                    step: String::from("intent"),
-                    said: refusal.message(),
-                };
-            })?;
+        let writer: CloneIntentWriter =
+            match CloneIntentWriter::open(&LiveGate, self.clone.as_str()) {
+                Ok(writer) => writer,
+                Err(refusal) => {
+                    return Err(RemovalStop::UnmountFailed {
+                        step: String::from("intent"),
+                        said: refusal.message(),
+                    });
+                }
+            };
         let pending =
             RecordedWait::for_intent(&self.common_dir, &self.clone, the_pools_answer, intent);
-        writer.request_carrying(intent, values).map_err(|refusal| {
-            return RemovalStop::UnmountFailed {
-                step: String::from("intent"),
-                said: refusal.message(),
-            };
-        })?;
+        match writer.request_carrying(intent, values) {
+            Ok(()) => {}
+            Err(refusal) => {
+                return Err(RemovalStop::UnmountFailed {
+                    step: String::from("intent"),
+                    said: refusal.message(),
+                });
+            }
+        }
         let folder: ReceiptsFolder = ReceiptsFolder::live();
         let request: MountRequest = MountRequest {
             dataset: the_pools_answer,
@@ -398,11 +421,8 @@ pub fn verify_the_answer(
         let step: String = answer
             .failed_step
             .clone()
-            .unwrap_or_else(|| return String::from("answer-outcome"));
-        let errno: String = answer
-            .errno
-            .clone()
-            .unwrap_or_else(|| return String::from("none"));
+            .unwrap_or_else(the_answer_outcome_word);
+        let errno: String = answer.errno.clone().unwrap_or_else(no_errno_word);
         let sentence: String = match &answer.said {
             Some(handler_said) => format!(
                 "the handler answered `{}` with errno {errno}: {handler_said}",

@@ -21,7 +21,7 @@
 //! const words = thePodmanPauseRefusalWords(namespace, mounts, pid);
 //! ```
 
-use super::the_live_process_table::the_processes_of_one_namespace;
+use super::the_tasks_a_holder_namespace_has::the_processes_of_one_namespace;
 use super::the_tasks_a_holder_namespace_has::the_number_of_a_process_folder;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::podman_idle_pause_process::a_podman_idle_pause_process;
 use std::path::Path;

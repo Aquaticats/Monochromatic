@@ -36,7 +36,6 @@
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheRestOfTheAct;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
-    ThePlanToReread,
     WhereTheActWasMade,
 };
 /// What:
@@ -65,16 +64,21 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::CallerChain;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    ABorrowedProcessRecordRead,
+    AProcessRecordRead,
+    CallerChain,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::CallerIdentity;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::TheActsAnswer;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::ReadOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::removal_progress_file::ProgressFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_shapes_and_endings::end_here;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::{
+    ActsOnTheChildsRequest,
     THE_OUTSIDE_DIRECTORY,
+    TheChildsRequest,
     TheHandedRequest,
     ThePlanToReread as TheChildsPlan,
 };
@@ -94,6 +98,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
+    TheRereadForTheChild,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -118,6 +123,37 @@ use std::path::Path;
 /// ```ts
 /// const child = detach(handed, reread, (held) => makeTheChildsAct(held));
 /// ```
+/// What:
+///  The act the detached child makes for one act request.
+/// Why:
+///  The child needs the request and the weighed tasks,
+///  and this value hands them to the detach without a closure.
+struct TheChildsAnswerForTheAct<'a, 'b> {
+    /// The act's request.
+    request: &'a TheActTheArmMakes<'b>,
+    /// The clone's dataset GUID.
+    dataset: DatasetGuid,
+    /// The holders the act may end.
+    others: &'a [AHolderTheActWeighed],
+    /// The tasks the act could not weigh.
+    unweighed: &'a [ATaskTheActCouldNotWeigh],
+}
+
+impl ActsOnTheChildsRequest<()> for TheChildsAnswerForTheAct<'_, '_> {
+    fn act(
+        self,
+        held: &TheChildsRequest<'_, ()>,
+    ) -> (TheActsAnswer, Vec<String>) {
+        return make_the_childs_answer(
+            self.request,
+            self.dataset,
+            self.others,
+            self.unweighed,
+            held,
+        );
+    }
+}
+
 pub(super) fn detach_the_act<'a, Read>(
     request: &TheActTheArmMakes<'_>,
     weighed: &[AHolderTheActWeighed],
@@ -128,26 +164,37 @@ pub(super) fn detach_the_act<'a, Read>(
     requester: &CallerIdentity,
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd>
 where
-    Read: Fn(i32) -> ReadOutcome,
+    Read: AProcessRecordRead,
 {
-    let ancestry: RecordedAncestry = RecordedAncestry::of_the_caller(chain, read).map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: format!(
-                "two forces were given, and {}, and the set the detached child may end could not be recorded, so nothing was ended: {refusal}\n{}",
-                reasons.why(),
-                what_the_removal_has_changed(
-                    request.slot,
-                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                )
-            ),
-        };
-    })?;
+    let ancestry: RecordedAncestry = match RecordedAncestry::of_the_caller(
+        chain,
+        ABorrowedProcessRecordRead {
+            read,
+        },
+    ) {
+        Ok(ancestry) => ancestry,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "two forces were given, and {}, and the set the detached child may end could not be recorded, so nothing was ended: {refusal}\n{}",
+                    reasons.why(),
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
+                ),
+            });
+        }
+    };
     let dataset: DatasetGuid = the_guid(request)?;
-    let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: refusal.to_string(),
-        };
-    })?;
+    let window: TimeoutWindow = match TimeoutWindow::of_the_constants() {
+        Ok(window) => window,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
+                said: refusal.to_string(),
+            });
+        }
+    };
     let progress: ProgressFile =
         ProgressFile::live(dataset, requester.nonce.clone(), window.heartbeat());
     let handed: TheHandedRequest<'_> = TheHandedRequest {
@@ -191,13 +238,15 @@ where
     // ```
     let child: TheDetachedChild = match detach(
         &handed,
-        |place: &TheChildsPlan<'_>| {
-            return (request.reread)(&ThePlanToReread {
-                common_dir: place.common_dir,
-                dataset_guid: place.dataset.value(),
-            });
+        TheRereadForTheChild {
+            request,
         },
-        |held| return make_the_childs_answer(request, dataset, others, unweighed, held),
+        TheChildsAnswerForTheAct {
+            request,
+            dataset: dataset.clone(),
+            others,
+            unweighed,
+        },
     ) {
         Ok(child) => child,
         Err(TheDetachRefused::NoActFollows(refusal)) => {
@@ -434,7 +483,9 @@ fn make_the_childs_answer(
         // ```ts
         // lines.push(...couldNotWeigh.map((task) => task.said()));
         // ```
-        lines.extend(could_not_weigh.iter().map(|task| return task.said()));
+        for task in could_not_weigh {
+            lines.push(task.said());
+        }
         lines.push(said);
         return (
             TheActsAnswer {
@@ -531,8 +582,9 @@ fn make_the_childs_answer(
 /// function theGuid(request: TheActTheArmMakes): DatasetGuid
 /// ```
 fn the_guid(request: &TheActTheArmMakes<'_>) -> Result<DatasetGuid, AHolderItCannotEnd> {
-    return DatasetGuid::parse(request.dataset_guid.to_string().as_str()).map_err(|refusal| {
-        return AHolderItCannotEnd {
+    return match DatasetGuid::parse(request.dataset_guid.to_string().as_str()) {
+        Ok(guid) => Ok(guid),
+        Err(refusal) => Err(AHolderItCannotEnd {
             said: format!(
                 "the clone's GUID could not be named for the act, so nothing was ended: {}\n{}",
                 refusal.message(),
@@ -541,8 +593,8 @@ fn the_guid(request: &TheActTheArmMakes<'_>) -> Result<DatasetGuid, AHolderItCan
                     WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
                 )
             ),
-        };
-    });
+        }),
+    };
 }
 
 /// Controls stay out of the release executable.

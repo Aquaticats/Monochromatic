@@ -43,6 +43,42 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use std::path::Path;
 
+fn the_attempts_order(
+    left: &PlanAttempt,
+    right: &PlanAttempt,
+) -> std::cmp::Ordering {
+    return left
+        .snapshot
+        .name
+        .cmp(&right.snapshot.name)
+        .then(left.attempt.cmp(&right.attempt));
+}
+
+pub(super) fn the_snapshot_order(
+    left: &PlanSnapshot,
+    right: &PlanSnapshot,
+) -> std::cmp::Ordering {
+    return left.name.cmp(&right.name);
+}
+
+/// What:
+///  One snapshot's full name as a value.
+pub(super) fn the_snapshot_name(snapshot: &PlanSnapshot) -> String {
+    return snapshot.name.clone();
+}
+
+/// What:
+///  One GUID's file name as a value.
+pub(super) fn the_guid_file_name(guid: DatasetGuid) -> String {
+    return guid.file_name();
+}
+
+/// What:
+///  One transaction group's decimal spelling.
+pub(super) fn the_txg_spelling(txg: u64) -> String {
+    return txg.to_string();
+}
+
 /// What:
 ///  One snapshot of the clone's own history,
 ///  by name,
@@ -190,18 +226,16 @@ impl DestructionPlan {
         facts: PlanFacts,
         snapshots: &[PlanSnapshot],
     ) -> DestructionPlan {
-        let mut attempts: Vec<PlanAttempt> = snapshots
-            .iter()
-            .map(|snapshot| {
-                return PlanAttempt {
-                    snapshot: snapshot.clone(),
-                    attempt: 0,
-                    outcome: SnapshotOutcome::Planned,
-                    errno: None,
-                };
-            })
-            .collect();
-        attempts.sort_by(|left, right| return left.snapshot.name.cmp(&right.snapshot.name));
+        let mut attempts: Vec<PlanAttempt> = Vec::with_capacity(snapshots.len());
+        for snapshot in snapshots.iter() {
+            attempts.push(PlanAttempt {
+                snapshot: snapshot.clone(),
+                attempt: 0,
+                outcome: SnapshotOutcome::Planned,
+                errno: None,
+            });
+        }
+        attempts.sort_by(the_attempts_order);
         return DestructionPlan {
             facts,
             head: HeadWord::Present,
@@ -230,7 +264,11 @@ impl DestructionPlan {
             if line.snapshot.name != name {
                 continue;
             }
-            if highest.is_none_or(|held| return line.attempt > held.attempt) {
+            let replaces: bool = match highest {
+                Some(held) => line.attempt > held.attempt,
+                None => true,
+            };
+            if replaces {
                 highest = Some(line);
             }
         }
@@ -261,10 +299,15 @@ impl DestructionPlan {
         &mut self,
         line: PlanAttempt,
     ) -> Result<(), PlanRefusal> {
-        let gone: bool = self.attempts.iter().any(|held| {
-            return held.snapshot.name == line.snapshot.name
-                && (held.attempt == line.attempt || held.outcome == SnapshotOutcome::Destroyed);
-        });
+        let mut gone: bool = false;
+        for held in self.attempts.iter() {
+            if held.snapshot.name == line.snapshot.name
+                && (held.attempt == line.attempt || held.outcome == SnapshotOutcome::Destroyed)
+            {
+                gone = true;
+                break;
+            }
+        }
         if gone {
             return Err(PlanRefusal::at(
                 PlanRefusalCause::DuplicateAttempt,
@@ -273,13 +316,7 @@ impl DestructionPlan {
             ));
         }
         self.attempts.push(line);
-        self.attempts.sort_by(|left, right| {
-            return left
-                .snapshot
-                .name
-                .cmp(&right.snapshot.name)
-                .then(left.attempt.cmp(&right.attempt));
-        });
+        self.attempts.sort_by(the_attempts_order);
         return Ok(());
     }
 
@@ -298,15 +335,19 @@ impl DestructionPlan {
     pub fn named_snapshots(&self) -> Vec<PlanSnapshot> {
         let mut found: Vec<PlanSnapshot> = Vec::new();
         for line in &self.attempts {
-            if found
-                .iter()
-                .any(|held| return held.name == line.snapshot.name)
-            {
+            let mut seen: bool = false;
+            for held in found.iter() {
+                if held.name == line.snapshot.name {
+                    seen = true;
+                    break;
+                }
+            }
+            if seen {
                 continue;
             }
             found.push(line.snapshot.clone());
         }
-        found.sort_by(|left, right| return left.name.cmp(&right.name));
+        found.sort_by(the_snapshot_order);
         return found;
     }
 }

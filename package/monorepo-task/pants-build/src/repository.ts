@@ -127,6 +127,90 @@ const IGNORED_PACKAGE_ENTRIES = new Set([
 ]);
 
 /**
+ Tell whether one Git ignore file names a path relative to its own folder.
+
+ @param ignorePath - absolute Git ignore file path
+
+ @param relativePath - path written relative to that ignore file's folder
+
+ @returns true when a line names the path with or without edge slashes
+ */
+function ignoreFileNamesPath({
+  ignorePath,
+  relativePath,
+}: {
+  readonly ignorePath: string;
+  readonly relativePath: string;
+},): boolean {
+  if (!existsSync(ignorePath,)) {
+    return false;
+  }
+  /**
+   Text the ignore file holds.
+   */
+  const text = readFileSync(
+    ignorePath,
+    'utf8',
+  );
+  /**
+   Lines the ignore file holds.
+   */
+  const lines = text.split('\n',);
+  /**
+   Spellings that name the path in a Git ignore file.
+   */
+  const spellings = new Set([
+    relativePath,
+    `/${relativePath}`,
+    `${relativePath}/`,
+    `/${relativePath}/`,
+  ],);
+  return lines.some(function namesPath(line: string,) {
+    return spellings.has(line.trim(),);
+  },);
+}
+
+/**
+ Tell whether a package or the root Git ignore file names its generated source folder.
+
+ @param repoRoot - repository root
+
+ @param packagePath - repository-relative package path
+
+ @returns true when `src/generated` is gitignored for the package
+ */
+function packageIgnoresGeneratedSources({
+  repoRoot,
+  packagePath,
+}: {
+  readonly repoRoot: string;
+  readonly packagePath: string;
+},): boolean {
+  /**
+   Package ignore file path.
+   */
+  const packageIgnorePath = join(
+    repoRoot,
+    packagePath,
+    '.gitignore',
+  );
+  /**
+   Root ignore file path.
+   */
+  const rootIgnorePath = join(
+    repoRoot,
+    '.gitignore',
+  );
+  return ignoreFileNamesPath({
+    ignorePath: packageIgnorePath,
+    relativePath: 'src/generated',
+  },) || ignoreFileNamesPath({
+    ignorePath: rootIgnorePath,
+    relativePath: `${packagePath}/src/generated`,
+  },);
+}
+
+/**
  List one package's top-level entries as invalidation globs.
 
  @param repoRoot - repository root
@@ -480,6 +564,13 @@ function packageInfosOf({
       seen.add(current);
       queue.push(...(direct.get(current) ?? []));
     }
+    /**
+     Top-level package entries as workspace-invalidation globs.
+     */
+    const entries = invalidationEntries({
+      repoRoot,
+      packagePath
+    });
     infos.set(
       packagePath,
       {
@@ -489,6 +580,9 @@ function packageInfosOf({
           packagePath,
           'Cargo.toml'
         )),
+        hasOpenTofu: entries.some(function isOpenTofuConfig(entry: string,): boolean {
+          return entry.endsWith('.tf',);
+        },),
         hasBundle: existsSync(join(
           repoRoot,
           packagePath,
@@ -496,10 +590,7 @@ function packageInfosOf({
         )),
         buildsDist: manifestNamesDist(manifests.get(packagePath,) ?? {},),
         workspaceDeps: [...seen].toSorted(),
-        entries: invalidationEntries({
-          repoRoot,
-          packagePath
-        }),
+        entries,
       }
     );
   }
@@ -714,6 +805,10 @@ export function generateRepository(rootDir: string,): Generation {
       tasks,
       plans,
       repo,
+      excludesGeneratedSources: packageIgnoresGeneratedSources({
+        repoRoot,
+        packagePath,
+      },),
     },);
     files.set(
       `${packagePath}/BUILD`,

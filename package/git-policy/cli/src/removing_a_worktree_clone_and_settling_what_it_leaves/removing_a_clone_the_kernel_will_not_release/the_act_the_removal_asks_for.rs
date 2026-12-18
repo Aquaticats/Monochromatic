@@ -73,17 +73,17 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     WhereTheActWasMade,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    ABorrowedProcessRecordRead,
+    AProcessRecordRead,
+    AProcessRecordReader,
     CallerChain,
-    walk_the_caller_chain,
+    walk_the_caller_chain_checked,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
-    ReadOutcome,
-    read_process_record,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::ReadOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_shapes_and_endings::end_here;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_act::detach_the_act;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::{
@@ -271,7 +271,9 @@ fn the_points_of(holder: &AHolderTheActWeighed) -> String {
 pub(crate) fn make_the_act(
     request: &TheActTheArmMakes<'_>
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd> {
-    let read = |pid: i32| return read_process_record(request.records_root, pid);
+    let read: AProcessRecordReader<'_> = AProcessRecordReader {
+        records_root: request.records_root,
+    };
     return make_the_act_of_one_requester(request, read, the_command_own_line());
 }
 
@@ -306,7 +308,7 @@ fn make_the_act_of_one_requester<Read>(
     line: TheCommandOwnLine,
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd>
 where
-    Read: Fn(i32) -> ReadOutcome,
+    Read: AProcessRecordRead,
 {
     // What: the request this act answers, which is the plan's own unmount nonce and not one the act makes.
     // Why:  the next command matches the act's answer against the plan's nonce,
@@ -317,23 +319,31 @@ where
     // ```ts
     // const nonce = RequestNonce.parse(request.trace.nonce);
     // ```
-    let nonce: RequestNonce = RequestNonce::parse(request.trace.nonce).map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: format!(
-                "the plan's own request could not be named for the act, so nothing was ended: {}\n{}",
-                refusal.message(),
-                what_the_removal_has_changed(
-                    request.slot,
-                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                )
-            ),
-        };
-    })?;
+    let nonce: RequestNonce = match RequestNonce::parse(request.trace.nonce) {
+        Ok(nonce) => nonce,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "the plan's own request could not be named for the act, so nothing was ended: {}\n{}",
+                    refusal.message(),
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
+                ),
+            });
+        }
+    };
     // SAFETY: `getpid` takes no argument and reads one number.
     let mine: i32 = unsafe { libc::getpid() };
-    let requester: CallerIdentity = the_requester_of_this_process(nonce, request.records_root, mine)
-        .map_err(|refusal| {
-            return AHolderItCannotEnd {
+    let requester: CallerIdentity = match the_requester_of_this_process(
+        nonce,
+        request.records_root,
+        mine,
+    ) {
+        Ok(requester) => requester,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
                 said: format!(
                     "the process that asked for this forced removal could not be recorded, so nothing was ended: {refusal}\n{}",
                     what_the_removal_has_changed(
@@ -341,25 +351,34 @@ where
                         WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
                     )
                 ),
-            };
-        })?;
+            });
+        }
+    };
     let unit = the_units_a_two_force_removal_keeps(
         request.slot,
         line.unit,
         the_manager_started_this_command(request.records_root, mine),
         WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
     )?;
-    let chain: CallerChain = walk_the_caller_chain(&read, &requester).map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: format!(
-                "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}\n{}",
-                what_the_removal_has_changed(
-                    request.slot,
-                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                )
-            ),
-        };
-    })?;
+    let chain: CallerChain = match walk_the_caller_chain_checked(
+        ABorrowedProcessRecordRead {
+            read: &read,
+        },
+        &requester,
+    ) {
+        Ok(chain) => chain,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}\n{}",
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
+                ),
+            });
+        }
+    };
     // What: the command's own record, which is the set's first half.
     // Why:  the caller is compared by number and start time, and the walk's own record of it is the one the property
     //  proved.
@@ -368,7 +387,7 @@ where
     // ```ts
     // const caller = read(mine);
     // ```
-    let caller = match read(mine) {
+    let caller = match read.read(mine) {
         ReadOutcome::Found(record) if !record.has_exited() => record,
         _other => {
             // What: the sentence of a command whose own record the kernel stopped answering, with what this act had

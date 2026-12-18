@@ -51,7 +51,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::thread::ThreadId;
 
 /// Module tag for diagnostics.
 const TAG: &str = "attachingSweepMode";
@@ -138,6 +141,196 @@ pub(super) fn run_for_history_event(
 }
 
 /// What:
+///  The sweep one event-driven pass reads and runs on this thread.
+/// Why:
+///  The merge pass and the cost budget ask their pass and their unanswered question
+///  through parameterless callbacks owned by the root modes,
+///  so the event's places and reader travel to those named functions
+///  through this per-thread entry and are removed when the run ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheSweepThisThreadIsRunning = { event; configuration; store; boot; reader };
+/// ```
+struct TheSweepThisThreadIsRunning {
+    /// The history event this run answers.
+    event: EventIdentity,
+    /// The configuration the run read.
+    configuration: SweepConfiguration,
+    /// The store of recorded identities.
+    store: PathBuf,
+    /// This boot's kernel identifier.
+    boot: String,
+    /// The open pool reader across both passes.
+    reader: ZfsDatasetReader,
+}
+
+/// The sweeps this process is running,
+/// one entry per thread that is inside a run.
+static THE_SWEEPS_OF_THIS_PROCESS: OnceLock<
+    Mutex<HashMap<ThreadId, Box<TheSweepThisThreadIsRunning>>>,
+> = OnceLock::new();
+
+/// The map one process starts with,
+/// which holds no sweep before the first run.
+fn the_sweeps_of_this_process_once() -> Mutex<HashMap<ThreadId, Box<TheSweepThisThreadIsRunning>>> {
+    return Mutex::new(HashMap::new());
+}
+
+/// What:
+///  Take the process-wide map of running sweeps,
+///  recovering from a poisoned lock.
+/// Why:
+///  Another thread's panic while holding the map does not corrupt a map of its own entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sweeps = theSweepsOfThisProcess();
+/// ```
+fn the_sweeps_of_this_process()
+-> MutexGuard<'static, HashMap<ThreadId, Box<TheSweepThisThreadIsRunning>>> {
+    return THE_SWEEPS_OF_THIS_PROCESS
+        .get_or_init(the_sweeps_of_this_process_once)
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+}
+
+/// What:
+///  Put one sweep in this thread's entry and remember the entry it displaced.
+/// Why:
+///  A guard restores the displaced entry on every exit and panic,
+///  so a nested run cannot hide the outer run's state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const set = new TheSweepSetForThisThread(sweep); // restores the previous entry on drop
+/// ```
+struct TheSweepSetForThisThread {
+    /// The entry this thread had before this run,
+    /// if any.
+    previous: Option<Box<TheSweepThisThreadIsRunning>>,
+}
+
+impl TheSweepSetForThisThread {
+    /// Set this thread's sweep entry and keep the one it displaced.
+    fn set(sweep: TheSweepThisThreadIsRunning) -> Self {
+        let previous: Option<Box<TheSweepThisThreadIsRunning>> =
+            the_sweeps_of_this_process().insert(std::thread::current().id(), Box::new(sweep));
+        return Self {
+            previous,
+        };
+    }
+}
+
+impl Drop for TheSweepSetForThisThread {
+    fn drop(&mut self) {
+        let mut sweeps = the_sweeps_of_this_process();
+        let _removed: Option<Box<TheSweepThisThreadIsRunning>> =
+            sweeps.remove(&std::thread::current().id());
+        if let Some(previous) = self.previous.take() {
+            let _old: Option<Box<TheSweepThisThreadIsRunning>> =
+                sweeps.insert(std::thread::current().id(), previous);
+        }
+    }
+}
+
+/// What:
+///  Run one activity over this thread's sweep entry.
+/// Why:
+///  The entry is removed while the activity runs so a panic in it leaves no stale entry,
+///  and put back before the activity's answer returns for the merge pass's second pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSweepThisThreadRunsWith(act) { const sweep = remove(); const answer = act(sweep); put(sweep); return answer; }
+/// ```
+fn the_sweep_this_thread_runs_with<T>(act: fn(&TheSweepThisThreadIsRunning) -> T) -> T {
+    let sweep: Box<TheSweepThisThreadIsRunning> = {
+        let mut sweeps = the_sweeps_of_this_process();
+        let Some(sweep) = sweeps.remove(&std::thread::current().id()) else {
+            panic!("no sweep is running on this thread");
+        };
+        sweep
+    };
+    let answer: T = act(sweep.as_ref());
+    {
+        let mut sweeps = the_sweeps_of_this_process();
+        let _old: Option<Box<TheSweepThisThreadIsRunning>> =
+            sweeps.insert(std::thread::current().id(), sweep);
+    }
+    return answer;
+}
+
+/// What:
+///  Ask whether this event's own clone has an unanswered request.
+/// Why:
+///  The pass budget asks before admitting an idle event,
+///  and the question needs the event,
+///  configuration,
+///  reader and boot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = eventNamesUnansweredRequest(event, configuration.parentDataset, reader, receipts', boot);
+/// ```
+fn the_sweep_has_unanswered_requests() -> Result<bool, String> {
+    return the_sweep_this_thread_runs_with(the_sweep_event_has_unanswered_request);
+}
+
+/// The unanswered question over one borrowed sweep entry.
+fn the_sweep_event_has_unanswered_request(
+    sweep: &TheSweepThisThreadIsRunning
+) -> Result<bool, String> {
+    return event_names_unanswered_request(
+        &sweep.event,
+        &sweep.configuration.parent_dataset,
+        &sweep.reader,
+        &ReceiptsFolder::live(),
+        sweep.boot.as_str(),
+    );
+}
+
+fn the_active_budget<'a>(
+    now: &'a dyn Fn() -> Result<std::time::Duration, String>
+) -> Option<PassBudget<'a>> {
+    let limit = ACTIVE_LIMIT?;
+    return Some(PassBudget {
+        limit,
+        unanswered: &the_sweep_has_unanswered_requests,
+        now,
+    });
+}
+
+/// What:
+///  Run one pass of the event-driven sweep.
+/// Why:
+///  The merge pass calls its pass with no arguments on each admitted pass,
+///  and this reads the current run's entry and enumerates the clone parent again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return enumerateClones(configuration, store, boot, reader).report();
+/// ```
+///
+/// # Errors
+/// The enumeration's own refusal,
+/// when it stops before the end.
+fn the_sweep_pass() -> Result<String, String> {
+    return the_sweep_this_thread_runs_with(the_sweep_event_pass);
+}
+
+/// The pass over one borrowed sweep entry.
+fn the_sweep_event_pass(sweep: &TheSweepThisThreadIsRunning) -> Result<String, String> {
+    let run = enumerate_clones(
+        &sweep.configuration,
+        sweep.store.as_path(),
+        sweep.boot.as_str(),
+        &sweep.reader,
+    );
+    return Ok(run.report());
+}
+
+/// What:
 ///  Run one sweep from the places it is given,
 ///  with the propagation step it is handed.
 /// Why:
@@ -160,20 +353,33 @@ fn run_at_with_the_step(
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;
     let configuration: SweepConfiguration =
-        read_configuration(places.configuration.as_path(), &table)
-            .map_err(|refusal| return refusal.message())?;
+        match read_configuration(places.configuration.as_path(), &table) {
+            Ok(configuration) => configuration,
+            Err(refusal) => return Err(refusal.message()),
+        };
     // What: the propagation step's answer, which is the line a person reads first, or the sentence its refusal said.
     // Why: the project chose that the gate's first act sets the checkout's mount private
     // (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, "V5: the gate makes the
     // checkout private first"), so nothing this run reads comes before it.
     let said: String = step.run_for(&configuration)?;
-    let prepared: PreparedBoot = prepare(&configuration, places.probe_record.as_path(), &mounts)
-        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
-    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
-        return format!("{said}\nthe handler could not open the ZFS device: {error}");
-    })?;
-    let facts: BootFacts = complete(prepared, &reader, configuration.parent_dataset.as_str())
-        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    let prepared: PreparedBoot =
+        match prepare(&configuration, places.probe_record.as_path(), &mounts) {
+            Ok(prepared) => prepared,
+            Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
+        };
+    let reader: ZfsDatasetReader = match ZfsDatasetReader::open() {
+        Ok(reader) => reader,
+        Err(error) => {
+            return Err(format!(
+                "{said}\nthe handler could not open the ZFS device: {error}"
+            ));
+        }
+    };
+    let facts: BootFacts = match complete(prepared, &reader, configuration.parent_dataset.as_str())
+    {
+        Ok(facts) => facts,
+        Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
+    };
     debug(
         TAG,
         format!(
@@ -182,33 +388,21 @@ fn run_at_with_the_step(
         )
         .as_str(),
     );
-    // No failed prerequisite can take the claim or clear another trigger's request.
-    let pending = || {
-        return event_names_unanswered_request(
-            event,
-            &configuration.parent_dataset,
-            &reader,
-            &ReceiptsFolder::live(),
-            &facts.boot,
-        );
+    let sweep: TheSweepThisThreadIsRunning = TheSweepThisThreadIsRunning {
+        event: event.clone(),
+        configuration,
+        store: places.store.clone(),
+        boot: facts.boot.clone(),
+        reader,
     };
-    let budget = ACTIVE_LIMIT.map(|limit| {
-        return PassBudget {
-            limit,
-            unanswered: &pending,
-            now: &boot_time,
-        };
-    });
-    let report: String = run_for_event(&SweepsFolder::live(), budget.as_ref(), || {
-        let run = enumerate_clones(
-            &configuration,
-            places.store.as_path(),
-            facts.boot.as_str(),
-            &reader,
-        );
-        return Ok(run.report());
-    })
-    .map_err(|reason| return format!("{said}\n{reason}"))?;
+    let _set_for_this_thread: TheSweepSetForThisThread = TheSweepSetForThisThread::set(sweep);
+    // No failed prerequisite can take the claim or clear another trigger's request.
+    let budget: Option<PassBudget<'_>> = the_active_budget(&boot_time);
+    let report: String = match run_for_event(&SweepsFolder::live(), budget.as_ref(), the_sweep_pass)
+    {
+        Ok(report) => report,
+        Err(reason) => return Err(format!("{said}\n{reason}")),
+    };
     return Ok(format!("{said}\n{report}"));
 }
 

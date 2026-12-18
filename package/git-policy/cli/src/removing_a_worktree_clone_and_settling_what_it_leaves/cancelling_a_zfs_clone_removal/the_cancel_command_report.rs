@@ -172,7 +172,10 @@ impl TheCancelReport {
             match &self.nonce {
                 Some(nonce) => lines.push(format!(
                     "The clone's request asks for the mount under nonce `{nonce}`, and the handler observed mount {}.",
-                    self.mount_id.map_or_else(|| return String::from("none"), |mount| return mount.to_string())
+                    match self.mount_id {
+                        Some(mount) => mount.to_string(),
+                        None => String::from("none"),
+                    }
                 )),
                 None => lines.push(String::from("No new request was written, because the clone's own request already asks for the mount.")),
             }

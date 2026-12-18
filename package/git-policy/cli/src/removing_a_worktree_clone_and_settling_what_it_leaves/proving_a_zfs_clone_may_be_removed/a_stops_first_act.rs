@@ -44,6 +44,30 @@ pub(crate) fn the_stop_naming_what_force_did(
 }
 
 /// What:
+///  One result whose stop is wrapped with the acts of force before it.
+pub(super) fn a_stop_naming_what_force_did_for<T>(
+    result: Result<T, RemovalStop>,
+    acts_a_force_made: &ForcedActs,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(stop) => Err(the_stop_naming_what_force_did(stop, acts_a_force_made)),
+    };
+}
+
+/// What:
+///  One result whose stop names the clone has left its slot.
+pub(super) fn a_stop_after_the_unmount_for<T>(
+    result: Result<T, RemovalStop>,
+    slot: &str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(stop) => Err(stop.after_the_unmount(slot)),
+    };
+}
+
+/// What:
 ///  One stop that carries the lines of what force did before it,
 ///  and the stop itself when there are none.
 /// Why:

@@ -31,10 +31,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_ga
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::{
-    LiveInventory,
-    LiveObject,
-};
+use super::removal_inventory::{LiveInventory, LiveObject};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     NvData,
@@ -115,6 +113,65 @@ pub struct LiveRemovalReads {
     device: ZfsDevice,
 }
 
+fn a_live_zfs_device<T, E: std::fmt::Display>(result: Result<T, E>) -> Result<T, String> {
+    return match result {
+        Ok(device) => Ok(device),
+        Err(error) => Err(format!(
+            "the kernel's ZFS device cannot be opened ({error}), so the removal cannot prove its lineage"
+        )),
+    };
+}
+
+fn a_pool_guid_answer<T, E: std::fmt::Display>(
+    result: Result<T, E>,
+    pool: &str,
+) -> Result<T, String> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(format!(
+            "the storage pool {pool} did not answer with its GUID ({error})"
+        )),
+    };
+}
+
+fn a_pool_answer<T, E: std::fmt::Display>(
+    result: Result<T, E>,
+    name: &str,
+) -> Result<T, String> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(format!("{name} does not answer the pool ({error})")),
+    };
+}
+
+fn a_snapshot_listing<T, E: std::fmt::Display>(
+    result: Result<T, E>,
+    dataset: &str,
+) -> Result<T, String> {
+    return match result {
+        Ok(listed) => Ok(listed),
+        Err(error) => Err(format!(
+            "the snapshots of {dataset} could not be listed ({error})"
+        )),
+    };
+}
+
+fn a_bookmark_listing<T, E: std::fmt::Display>(
+    result: Result<T, E>,
+    dataset: &str,
+) -> Result<T, String> {
+    return match result {
+        Ok(listed) => Ok(listed),
+        Err(error) => Err(format!(
+            "the bookmarks of {dataset} could not be listed ({error})"
+        )),
+    };
+}
+
+fn a_list_value(value: &NvList) -> Option<u64> {
+    return value.get_u64("value");
+}
+
 impl LiveRemovalReads {
     /// What:
     ///  The same open device the removal's identity reads use.
@@ -143,7 +200,7 @@ impl LiveRemovalReads {
                 verdict_line(&verdict)
             ));
         }
-        let device: ZfsDevice = ZfsDevice::open().map_err(|error| return format!("the kernel's ZFS device cannot be opened ({error}), so the removal cannot prove its lineage"))?;
+        let device: ZfsDevice = a_live_zfs_device(ZfsDevice::open())?;
         return Ok(LiveRemovalReads {
             device,
         });
@@ -155,9 +212,7 @@ impl RemovalPoolReads for LiveRemovalReads {
         &self,
         pool: &str,
     ) -> Result<DatasetGuid, String> {
-        let value: u64 = self.device.pool_guid(pool).map_err(|error| {
-            return format!("the storage pool {pool} did not answer with its GUID ({error})");
-        })?;
+        let value: u64 = a_pool_guid_answer(self.device.pool_guid(pool), pool)?;
         return guid_of(value, pool);
     }
 
@@ -165,10 +220,7 @@ impl RemovalPoolReads for LiveRemovalReads {
         &self,
         name: &str,
     ) -> Result<DatasetIdentity, String> {
-        return self
-            .device
-            .objset_stats(name)
-            .map_err(|error| return format!("{name} does not answer the pool ({error})"));
+        return a_pool_answer(self.device.objset_stats(name), name);
     }
 
     fn snapshots_of(
@@ -179,11 +231,7 @@ impl RemovalPoolReads for LiveRemovalReads {
         let mut objects: Vec<LiveObject> = Vec::new();
         let mut cursor: u64 = 0;
         while let Some(listed) =
-            self.device
-                .snapshot_list_next(dataset, cursor)
-                .map_err(|error| {
-                    return format!("the snapshots of {dataset} could not be listed ({error})");
-                })?
+            a_snapshot_listing(self.device.snapshot_list_next(dataset, cursor), dataset)?
         {
             cursor = listed.cursor;
             objects.push(LiveObject {
@@ -203,9 +251,7 @@ impl RemovalPoolReads for LiveRemovalReads {
         dataset: &str,
         dataset_guid: DatasetGuid,
     ) -> Result<Vec<LiveObject>, String> {
-        let reply: NvList = self.device.get_bookmarks(dataset, &[]).map_err(|error| {
-            return format!("the bookmarks of {dataset} could not be listed ({error})");
-        })?;
+        let reply: NvList = a_bookmark_listing(self.device.get_bookmarks(dataset, &[]), dataset)?;
         let mut objects: Vec<LiveObject> = Vec::new();
         for pair in reply.iter() {
             let NvData::List {
@@ -214,14 +260,15 @@ impl RemovalPoolReads for LiveRemovalReads {
             else {
                 continue;
             };
-            let guid: u64 = nested_u64(value, "guid")
-                .ok_or_else(|| return format!("the bookmark {} carries no GUID", pair.name))?;
-            let createtxg: u64 = nested_u64(value, "createtxg").ok_or_else(|| {
-                return format!(
+            let Some(guid) = nested_u64(value, "guid") else {
+                return Err(format!("the bookmark {} carries no GUID", pair.name));
+            };
+            let Some(createtxg) = nested_u64(value, "createtxg") else {
+                return Err(format!(
                     "the bookmark {} carries no creation transaction group",
                     pair.name
-                );
-            })?;
+                ));
+            };
             objects.push(LiveObject {
                 kind: EntryKind::Bookmark,
                 name: the_bookmarks_own_name(pair.name.as_str(), dataset)?,
@@ -335,9 +382,7 @@ fn nested_u64(
     entry: &NvList,
     key: &str,
 ) -> Option<u64> {
-    return entry
-        .get_list(key)
-        .and_then(|value| return value.get_u64("value"));
+    return entry.get_list(key).and_then(a_list_value);
 }
 
 /// A GUID the kernel reported,
@@ -352,8 +397,80 @@ fn guid_of(
             "the pool reported GUID 0 for {name}, and no live object has that identity"
         ));
     }
-    return DatasetGuid::parse(value.to_string().as_str())
-        .map_err(|_| return format!("the pool's GUID for {name} is not canonical"));
+    return match DatasetGuid::parse(value.to_string().as_str()) {
+        Ok(guid) => Ok(guid),
+        Err(_) => Err(format!("the pool's GUID for {name} is not canonical")),
+    };
+}
+
+/// What:
+///  One pool reply,
+///  or the stop that names the object whose read did not answer.
+pub(super) fn a_stop_for_a_reply<T, E: std::fmt::Display>(
+    result: Result<T, E>,
+    object: &str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(reason) => Err(RemovalStop::DoesNotAnswer {
+            object: String::from(object),
+            reason: reason.to_string(),
+        }),
+    };
+}
+
+/// What:
+///  One inventory read,
+///  or the stop that names the clone whose inventory did not answer.
+pub(super) fn an_inventory_or_its_refusal<T>(
+    result: Result<T, String>,
+    clone: &str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(reason) => Err(RemovalStop::InventoryUnreadable {
+            clone: String::from(clone),
+            reason,
+        }),
+    };
+}
+
+/// What:
+///  The named origin,
+///  or nothing when the pool names no origin.
+pub(super) fn a_named_origin(origin: String) -> Option<String> {
+    if origin.is_empty() {
+        return None;
+    }
+    return Some(origin);
+}
+
+/// What:
+///  One snapshot set that may be sent,
+///  or the stop that names how many requests had already gone.
+pub(super) fn a_sendable_snapshot_set<T, E: std::fmt::Display>(
+    result: Result<T, E>,
+    sent: usize,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(refusal) => Err(RemovalStop::TheSnapshotSetIsNotSendable {
+            said: refusal.to_string(),
+            sent,
+        }),
+    };
+}
+
+/// What:
+///  The dataset half of a snapshot's names.
+pub(super) fn the_first_of_a_pair<'a>(pair: (&'a str, &'a str)) -> &'a str {
+    return pair.0;
+}
+
+/// What:
+///  The own name of one snapshot pair.
+pub(super) fn the_second_of_a_pair<'a>(pair: (&'a str, &'a str)) -> &'a str {
+    return pair.1;
 }
 
 /// Controls stay out of the release executable.

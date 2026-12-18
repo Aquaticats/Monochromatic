@@ -122,11 +122,13 @@ pub fn the_steps(
         true => WHEN_A_CHECKOUT_HAS_BEGUN,
         false => WHEN_NO_CHECKOUT_HAS_BEGUN,
     };
-    return whole
-        .iter()
-        .copied()
-        .filter(|step| return plan_stands || *step != SettlingStep::ThePlan)
-        .collect();
+    let mut steps: Vec<SettlingStep> = Vec::new();
+    for step in whole.iter().copied() {
+        if plan_stands || step != SettlingStep::ThePlan {
+            steps.push(step);
+        }
+    }
+    return steps;
 }
 
 /// What:

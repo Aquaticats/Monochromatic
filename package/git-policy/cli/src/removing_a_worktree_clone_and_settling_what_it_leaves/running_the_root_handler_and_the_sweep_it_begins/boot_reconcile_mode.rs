@@ -171,27 +171,41 @@ fn run_at_with_the_step(
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;
     let configuration: SweepConfiguration =
-        read_configuration(places.configuration.as_path(), &table)
-            .map_err(|refusal| return refusal.message())?;
+        match read_configuration(places.configuration.as_path(), &table) {
+            Ok(configuration) => configuration,
+            Err(refusal) => return Err(refusal.message()),
+        };
     // What: the propagation step's answer, which is the line a person reads first, or the sentence its refusal said.
     // Why: the project chose that the gate's first act sets the checkout's mount private
     // (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, "V5: the gate makes the
     // checkout private first"), so everything else this run says is read after that answer.
     let said: String = step.run_for(&configuration)?;
-    let prepared: PreparedBoot = prepare(&configuration, places.probe_record.as_path(), &mounts)
-        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
-    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
-        return format!(
-            "{said}\nthe handler could not open the ZFS device, so this boot's clones are not reconciled: {error}"
-        );
-    })?;
-    let facts: BootFacts = complete(prepared, &reader, configuration.parent_dataset.as_str())
-        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
-    record_or_check_the_parent(facts.checkout.as_path(), places.store.as_path())
-        .map_err(|reason| return format!("{said}\n{reason}"))?;
-    readiness
-        .publish(&record_of(&facts, SweepState::Running))
-        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    let prepared: PreparedBoot =
+        match prepare(&configuration, places.probe_record.as_path(), &mounts) {
+            Ok(prepared) => prepared,
+            Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
+        };
+    let reader: ZfsDatasetReader = match ZfsDatasetReader::open() {
+        Ok(reader) => reader,
+        Err(error) => {
+            return Err(format!(
+                "{said}\nthe handler could not open the ZFS device, so this boot's clones are not reconciled: {error}"
+            ));
+        }
+    };
+    let facts: BootFacts = match complete(prepared, &reader, configuration.parent_dataset.as_str())
+    {
+        Ok(facts) => facts,
+        Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
+    };
+    match record_or_check_the_parent(facts.checkout.as_path(), places.store.as_path()) {
+        Ok(()) => {}
+        Err(reason) => return Err(format!("{said}\n{reason}")),
+    }
+    match readiness.publish(&record_of(&facts, SweepState::Running)) {
+        Ok(()) => {}
+        Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
+    }
     let opening: String = before_boot_enumeration(&SweepsFolder::live(), said);
     let run: SweepRun = enumerate_clones(
         &configuration,
@@ -207,9 +221,10 @@ fn run_at_with_the_step(
     if state == SweepState::Failed {
         warn(TAG, run.summary().as_str());
     }
-    readiness
-        .publish(&record_of(&facts, state))
-        .map_err(|refusal| return format!("{opening}\n{}", refusal.message()))?;
+    match readiness.publish(&record_of(&facts, state)) {
+        Ok(()) => {}
+        Err(refusal) => return Err(format!("{opening}\n{}", refusal.message())),
+    }
     debug(TAG, "this boot's readiness is published after the sweep");
     return Ok(format!(
         "{opening}\n{}\n{}",
@@ -239,18 +254,25 @@ fn record_or_check_the_parent(
     checkout: &Path,
     store: &Path,
 ) -> Result<(), String> {
-    let held: HeldWorktreesParent =
-        hold_the_worktrees_parent(checkout).map_err(|refusal| return refusal.message())?;
-    let fresh: HeldWorktreesParent =
-        hold_the_worktrees_parent(checkout).map_err(|refusal| return refusal.message())?;
+    let held: HeldWorktreesParent = match hold_the_worktrees_parent(checkout) {
+        Ok(held) => held,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    let fresh: HeldWorktreesParent = match hold_the_worktrees_parent(checkout) {
+        Ok(fresh) => fresh,
+        Err(refusal) => return Err(refusal.message()),
+    };
     if held.identity != fresh.identity {
         return Err(format!(
             "the worktrees folder under {} changed during boot setup. No parent record was written. Check the folder and run reconciliation again once it is stable.",
             checkout.display()
         ));
     }
-    return publish_parent_identity_under_root_control(store, &held.identity, &fresh.identity)
-        .map_err(|refusal| return refusal.message());
+    return match publish_parent_identity_under_root_control(store, &held.identity, &fresh.identity)
+    {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(refusal.message()),
+    };
 }
 
 /// What:

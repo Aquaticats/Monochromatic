@@ -159,13 +159,15 @@ pub fn settle_the_plans_registration(
     plan: &DestructionPlan,
     settle: &dyn RegistrationSettle,
 ) -> Result<SettleAnswer, RemovalStop> {
-    let facts: RecordedLockFacts =
-        read_the_recorded_facts(common_dir, slot).map_err(|refusal| {
-            return RemovalStop::TheSettleRefused {
+    let facts: RecordedLockFacts = match read_the_recorded_facts(common_dir, slot) {
+        Ok(facts) => facts,
+        Err(refusal) => {
+            return Err(RemovalStop::TheSettleRefused {
                 step: String::from("the binding's lock facts"),
                 said: format!("{refusal:?}"),
-            };
-        })?;
+            });
+        }
+    };
     let Some(_registration) = facts.registration.clone() else {
         return Ok(SettleAnswer {
             wrote_the_lost_lock: false,
@@ -180,14 +182,15 @@ pub fn settle_the_plans_registration(
         guid: Some(plan.facts.clone_guid),
     };
     let proof: CloneDestructionProof =
-        prove_the_recorded_clone_is_gone(slot, &clone, &TheLiveCloneAnswer::Absent).map_err(
-            |refusal| {
-                return RemovalStop::TheSettleRefused {
+        match prove_the_recorded_clone_is_gone(slot, &clone, &TheLiveCloneAnswer::Absent) {
+            Ok(proof) => proof,
+            Err(refusal) => {
+                return Err(RemovalStop::TheSettleRefused {
                     step: String::from("the destruction proof"),
                     said: refusal.words(),
-                };
-            },
-        )?;
+                });
+            }
+        };
     return settle.settle_the_registration(&SettleRequest {
         common_dir,
         slot,

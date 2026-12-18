@@ -74,20 +74,26 @@ impl ProgressFile {
     pub fn read(&self) -> Result<ProgressReading, ProgressRefusal> {
         let folder: std::fs::File = self.open_the_folder()?;
         let name: String = self.entry_name();
-        let mut file: std::fs::File = open_file_below(&folder, name.as_str()).map_err(|error| {
-            return ProgressRefusal {
-                calling: "read",
-                errno: error.raw_os_error(),
-                said: format!("the progress file {name}"),
-            };
-        })?;
-        let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-            return ProgressRefusal {
-                calling: "read",
-                errno: error.raw_os_error(),
-                said: format!("the facts of the progress file {name}"),
-            };
-        })?;
+        let mut file: std::fs::File = match open_file_below(&folder, name.as_str()) {
+            Ok(file) => file,
+            Err(error) => {
+                return Err(ProgressRefusal {
+                    calling: "read",
+                    errno: error.raw_os_error(),
+                    said: format!("the progress file {name}"),
+                });
+            }
+        };
+        let facts: std::fs::Metadata = match file.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(ProgressRefusal {
+                    calling: "read",
+                    errno: error.raw_os_error(),
+                    said: format!("the facts of the progress file {name}"),
+                });
+            }
+        };
         if !facts.is_file() {
             return Err(ProgressRefusal {
                 calling: "read",
@@ -117,16 +123,19 @@ impl ProgressFile {
             });
         }
         let mut bytes: Vec<u8> = Vec::new();
-        Read::by_ref(&mut file)
+        match Read::by_ref(&mut file)
             .take(MAXIMUM_PROGRESS_BYTES + 1)
             .read_to_end(&mut bytes)
-            .map_err(|error| {
-                return ProgressRefusal {
+        {
+            Ok(_bytes_read) => {}
+            Err(error) => {
+                return Err(ProgressRefusal {
                     calling: "read",
                     errno: error.raw_os_error(),
                     said: format!("the bytes of {name}"),
-                };
-            })?;
+                });
+            }
+        }
         if bytes.len() as u64 > MAXIMUM_PROGRESS_BYTES {
             return Err(ProgressRefusal {
                 calling: "read",
@@ -141,13 +150,16 @@ impl ProgressFile {
                 said: format!("{name} is not text"),
             });
         };
-        let (nonce, stage, counter) = parse_progress(text.as_str()).map_err(|said| {
-            return ProgressRefusal {
-                calling: "read",
-                errno: None,
-                said,
-            };
-        })?;
+        let (nonce, stage, counter) = match parse_progress(text.as_str()) {
+            Ok(parsed) => parsed,
+            Err(said) => {
+                return Err(ProgressRefusal {
+                    calling: "read",
+                    errno: None,
+                    said,
+                });
+            }
+        };
         if nonce != self.nonce.as_str() {
             return Err(ProgressRefusal {
                 calling: "another-request",

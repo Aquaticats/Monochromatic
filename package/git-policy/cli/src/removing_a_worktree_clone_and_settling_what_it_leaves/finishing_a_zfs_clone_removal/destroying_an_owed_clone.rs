@@ -118,11 +118,10 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
                         };
                     }
                 };
-                let names: Vec<String> = plan
-                    .named_snapshots()
-                    .into_iter()
-                    .map(|snapshot| return snapshot.name)
-                    .collect();
+                let mut names: Vec<String> = Vec::new();
+                for snapshot in plan.named_snapshots() {
+                    names.push(snapshot.name);
+                }
                 if !names.is_empty() {
                     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
                     match device.destroy_snaps(pool, refs.as_slice()) {
@@ -203,12 +202,7 @@ fn attempt_the_origin_cleanup_now(
     device: &ZfsDevice,
     now: &str,
 ) -> OriginCleanupDone {
-    let Some(own_name) = plan
-        .facts
-        .origin_snapshot
-        .rsplit_once('@')
-        .map(|pair| return pair.1)
-    else {
+    let Some((_dataset, own_name)) = plan.facts.origin_snapshot.rsplit_once('@') else {
         return OriginCleanupDone::NoRecord {
             said: String::from("the plan's origin snapshot names no own name"),
         };
@@ -275,7 +269,8 @@ fn attempt_the_origin_cleanup_now(
             let _removed = folder.remove(own_name);
             let line: Option<String> = destroyed
                 .as_ref()
-                .map(|name| return line_of_a_destruction(name.as_str()));
+                .map(String::as_str)
+                .map(line_of_a_destruction);
             OriginCleanupDone::Finished {
                 snapshot: destroyed,
                 line,
@@ -285,9 +280,10 @@ fn attempt_the_origin_cleanup_now(
             record: next,
             detail,
         } => {
-            let reason: BlockReason = next
-                .block
-                .map_or(BlockReason::Refused, |block| return block.reason);
+            let reason: BlockReason = match next.block {
+                Some(block) => block.reason,
+                None => BlockReason::Refused,
+            };
             let changed: bool = the_reason_changed(Some(&record), next.as_ref());
             let line: Option<String> = match changed {
                 true => Some(line_of_a_block(

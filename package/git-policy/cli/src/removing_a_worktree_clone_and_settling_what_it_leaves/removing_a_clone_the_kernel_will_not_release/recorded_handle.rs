@@ -157,13 +157,7 @@ impl RecordedHandle {
     /// # Errors
     /// The text is not one this grammar reads.
     pub fn decode(text: &str) -> Result<RecordedHandle, HandleRefusal> {
-        let refusal = |said: &str| -> HandleRefusal {
-            return HandleRefusal {
-                calling: "record",
-                errno: libc::EINVAL,
-                said: String::from(said),
-            };
-        };
+        let refusal: fn(&str) -> HandleRefusal = a_record_refusal;
         if text.is_empty() {
             return Err(refusal("the line is empty"));
         }
@@ -316,18 +310,32 @@ pub fn open_from_the_handle(
 ///  and how it re-reads that a mount is gone.
 ///
 /// # Errors
+/// What:
+///  The refusal a malformed recorded handle answers.
+/// Why:
+///  Every malformed line names the record and the invalid-argument error,
+///  and the decoder hands said text to this one builder.
+fn a_record_refusal(said: &str) -> HandleRefusal {
+    return HandleRefusal {
+        calling: "record",
+        errno: libc::EINVAL,
+        said: String::from(said),
+    };
+}
+
 /// The descriptor's `fdinfo` could not be read or carries no mount id.
 pub fn mount_id_of(descriptor: &std::fs::File) -> Result<u64, HandleRefusal> {
     let path: String = format!("/proc/self/fdinfo/{}", descriptor.as_raw_fd());
-    let text: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(path.as_str()))
-            .map_err(|error| {
-                return HandleRefusal {
-                    calling: "fdinfo",
-                    errno: error.raw_os_error().unwrap_or(libc::ENOENT),
-                    said: String::from("a descriptor's own record"),
-                };
-            })?;
+    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(path.as_str())) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(HandleRefusal {
+                calling: "fdinfo",
+                errno: error.raw_os_error().unwrap_or(libc::ENOENT),
+                said: String::from("a descriptor's own record"),
+            });
+        }
+    };
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("mnt_id:") {
             let Ok(number) = rest.trim().parse::<u64>() else {
@@ -354,13 +362,16 @@ pub fn mount_id_of(descriptor: &std::fs::File) -> Result<u64, HandleRefusal> {
 ///  A report names the folder the handle reopened,
 ///  and a control compares it with the underlay it named before the mount.
 pub fn folder_facts(folder: &std::fs::File) -> Result<(u64, u64), HandleRefusal> {
-    let facts: std::fs::Metadata = folder.metadata().map_err(|error| {
-        return HandleRefusal {
-            calling: "fdinfo",
-            errno: error.raw_os_error().unwrap_or(libc::EINVAL),
-            said: String::from("a folder descriptor's own facts"),
-        };
-    })?;
+    let facts: std::fs::Metadata = match folder.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(HandleRefusal {
+                calling: "fdinfo",
+                errno: error.raw_os_error().unwrap_or(libc::EINVAL),
+                said: String::from("a folder descriptor's own facts"),
+            });
+        }
+    };
     return Ok((facts.dev(), facts.ino()));
 }
 

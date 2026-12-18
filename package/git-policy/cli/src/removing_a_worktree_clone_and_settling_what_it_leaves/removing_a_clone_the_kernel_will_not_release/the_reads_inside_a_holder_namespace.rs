@@ -19,7 +19,10 @@
 //! const read = new TheChildThatEntersAHolderNamespace().theTableIn(holder, slot);
 //! ```
 
-use super::mount_namespace_child::run_in;
+use super::mount_namespace_child::{
+    AWorkTheChildRuns,
+    run_in_with_a_named_work,
+};
 use super::namespace_owner::open_a_namespace;
 use super::receiver_closure::MountRow;
 use super::the_mount_table_the_act_reads::{
@@ -140,22 +143,32 @@ impl TheReadsInsideAHolderNamespace for TheChildThatEntersAHolderNamespace {
             .task
             .join(NAMESPACES_FOLDER)
             .join(MOUNT_NAMESPACE_LINK);
-        let namespace: std::fs::File = open_a_namespace(link.as_path()).map_err(|refusal| {
-            return ARefusedNamespaceRead {
-                at: link.display().to_string(),
-                errno: Some(refusal.errno),
-                said: refusal.what,
-            };
-        })?;
+        let namespace: std::fs::File = match open_a_namespace(link.as_path()) {
+            Ok(namespace) => namespace,
+            Err(refusal) => {
+                return Err(ARefusedNamespaceRead {
+                    at: link.display().to_string(),
+                    errno: Some(refusal.errno),
+                    said: refusal.what,
+                });
+            }
+        };
         let wanted: PathBuf = slot.to_path_buf();
-        let report: ActReport = run_in(&namespace, move || return the_table_and_the_row(&wanted))
-            .map_err(|refusal| {
-            return ARefusedNamespaceRead {
-                at: String::from("the child that entered the namespace"),
-                errno: refusal.errno,
-                said: format!("{}: {}", refusal.calling, refusal.said),
-            };
-        })?;
+        let report: ActReport = match run_in_with_a_named_work(
+            &namespace,
+            TheTableAndTheRowForTheSlot {
+                wanted,
+            },
+        ) {
+            Ok(report) => report,
+            Err(refusal) => {
+                return Err(ARefusedNamespaceRead {
+                    at: String::from("the child that entered the namespace"),
+                    errno: refusal.errno,
+                    said: format!("{}: {}", refusal.calling, refusal.said),
+                });
+            }
+        };
         if report.outcome != ActOutcome::Done {
             return Err(ARefusedNamespaceRead {
                 at: String::from("the namespace's own mount table"),
@@ -163,11 +176,10 @@ impl TheReadsInsideAHolderNamespace for TheChildThatEntersAHolderNamespace {
                 said: report.detail,
             });
         }
-        let at_the_slot: Option<u32> = report
-            .detail
-            .parse::<u32>()
-            .ok()
-            .filter(|mount| return *mount > 0);
+        let at_the_slot: Option<u32> = match report.detail.parse::<u32>() {
+            Ok(mount) if mount > 0 => Some(mount),
+            _ => None,
+        };
         return Ok((report.table, at_the_slot));
     }
 }
@@ -199,9 +211,10 @@ fn the_table_and_the_row(slot: &Path) -> ActReport {
         }
     };
     let rows: Vec<MountRow> = rows_of(table.as_str());
-    let at_the_slot: u32 = topmost_at(rows.as_slice(), slot)
-        .map(|row| return row.mount_id)
-        .unwrap_or(0);
+    let at_the_slot: u32 = match topmost_at(rows.as_slice(), slot) {
+        Some(row) => row.mount_id,
+        None => 0,
+    };
     return ActReport::done(at_the_slot.to_string(), table);
 }
 
@@ -218,9 +231,27 @@ fn the_table_and_the_row(slot: &Path) -> ActReport {
 /// const own = readlink('/proc/self/ns/mnt');
 /// ```
 pub(super) fn the_readers_own_namespace() -> Option<String> {
-    return std::fs::read_link(Path::new(OUR_MOUNT_NAMESPACE))
-        .ok()
-        .map(|target| return target.to_string_lossy().into_owned());
+    let target: PathBuf = match std::fs::read_link(Path::new(OUR_MOUNT_NAMESPACE)) {
+        Ok(target) => target,
+        Err(_) => return None,
+    };
+    return Some(target.to_string_lossy().into_owned());
+}
+
+/// What:
+///  The table and slot row one child reads for one slot path.
+/// Why:
+///  The path is the only state the child's work needs,
+///  and this name lets `run_in` take the work without a closure.
+struct TheTableAndTheRowForTheSlot {
+    /// The slot path to read.
+    wanted: PathBuf,
+}
+
+impl AWorkTheChildRuns for TheTableAndTheRowForTheSlot {
+    fn run(&self) -> ActReport {
+        return the_table_and_the_row(&self.wanted);
+    }
 }
 
 /// What:

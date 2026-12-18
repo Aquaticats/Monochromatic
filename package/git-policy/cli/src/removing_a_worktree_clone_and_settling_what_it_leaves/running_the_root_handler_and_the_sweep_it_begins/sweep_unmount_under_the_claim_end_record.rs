@@ -25,7 +25,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
 use std::path::PathBuf;
 
 /// The canonical slot path of the clone an unmount answers for.
-pub(super) fn canonical_slot_for_the_answer(context: &SweepContext<'_>, slot: &str) -> PathBuf {
+pub(super) fn canonical_slot_for_the_answer(
+    context: &SweepContext<'_>,
+    slot: &str,
+) -> PathBuf {
     return context.checkout.join(".claude/worktrees").join(slot);
 }
 

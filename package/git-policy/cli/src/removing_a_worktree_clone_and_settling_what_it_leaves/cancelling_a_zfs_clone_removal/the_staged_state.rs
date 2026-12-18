@@ -25,6 +25,7 @@
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
+    MountFacts,
     read_staging_mounts,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -226,7 +227,7 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
         if let Err(error) = check_live_pin(&cache, &pin) {
             return kept("cache-pin", error.message());
         }
-        let mounts = || return read_staging_mounts(Path::new(MOUNTINFO_PATH));
+        let mounts: fn() -> std::io::Result<Vec<MountFacts>> = the_staging_mounts;
         let request: CleanupRequest<'_> = CleanupRequest {
             cache: &cache,
             cache_path: cache_path.as_path(),
@@ -238,6 +239,11 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
         };
         return of_the_cleanup(settle_after_request(&request, previous));
     }
+}
+
+/// The mount table this process reads for the staging settlement.
+fn the_staging_mounts() -> std::io::Result<Vec<MountFacts>> {
+    return read_staging_mounts(Path::new(MOUNTINFO_PATH));
 }
 
 /// One cleanup's outcome as the settlement the report reads.

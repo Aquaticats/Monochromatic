@@ -301,6 +301,67 @@ function planRunsOxlint(plan: TaskPlan,): boolean {
 }
 
 /**
+ Calls that start a git child process, how the generator's tasks spell them.
+ */
+const GIT_INVOCATION_MARKERS = [
+  'execFileSync',
+  'execFile',
+  'spawn',
+  'spawnSync',
+].flatMap(function markersForCommand(command: string,): string[] {
+  return [
+    `${command}('git'`,
+    `${command}("git"`,
+  ];
+},);
+
+/**
+ Whether one command word starts a git child process.
+
+ @param word - one executable or inline body word
+
+ @returns true when the word carries a git call
+ */
+function wordInvokesGit(word: string,): boolean {
+  return GIT_INVOCATION_MARKERS.some(function mentionsGitInvocation(marker: string,): boolean {
+    return word.includes(marker,);
+  },);
+}
+
+/**
+ Check whether one task plan invokes git, which needs repository metadata a
+ sandbox does not carry.
+
+ @param plan - planned target
+
+ @returns true when the plan runs git
+ */
+function planInvokesGit(plan: TaskPlan,): boolean {
+  /**
+   Command words of the plan.
+   */
+  const words = [
+    ...(plan.args ?? []),
+    ...(plan.argv ?? []),
+  ];
+  if (plan.argv?.[0] === 'git') {
+    return true;
+  }
+  if (words.some(wordInvokesGit,)) {
+    return true;
+  }
+  for (const step of plan.steps ?? []) {
+    if (step.argv?.[0] === 'git') {
+      return true;
+    }
+    if ((step.argv ?? []).some(wordInvokesGit,)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  Check whether a task's plan depends on a build target whose outputs it reads
  from the checkout.
 
@@ -392,6 +453,9 @@ function workspaceReasonFor({
   if (plan.writer) {
     return 'formats or generates files in the checkout, so it is never cached or replayed';
   }
+  if (task.name === 'run') {
+    return 'run tasks execute in the checkout and are never cached';
+  }
   if (packagePath === '') {
     return 'root task runs in the checkout';
   }
@@ -405,6 +469,12 @@ function workspaceReasonFor({
     ?.get(packagePath,);
   if (info?.hasCargo === true) {
     return 'Cargo reads and writes its target folder and records it in the checkout';
+  }
+  if (info?.hasOpenTofu === true) {
+    return 'OpenTofu reads and writes its provider cache, lock file and state in the checkout';
+  }
+  if (planInvokesGit(plan,)) {
+    return 'invokes git, whose repository metadata a Pants sandbox lacks';
   }
   if ((task.name === 'check:bundle')
     || (task.name
@@ -472,7 +542,10 @@ function invalidationSourcesFor({
       'package/config/oxlint/package.json',
       'package/config/oxlint/tsconfig.json',
       'package/config/oxlint/rolldown.node.config.ts',
-      'package/oxlint-plugin/**',
+      'package/oxlint-plugin/*/src/**',
+      'package/oxlint-plugin/*/package.json',
+      'package/oxlint-plugin/*/tsconfig.json',
+      'package/oxlint-plugin/*/rolldown.node.config.ts',
     ]) {
       out.add(relativeDir({
         from: packagePath,
@@ -683,9 +756,13 @@ function environmentFor({
      */
     const {writer} = plan;
     /**
+     Whether this task runs without caching and without a workspace invalidation list.
+     */
+    const alwaysRuns = writer || (task.name === 'run');
+    /**
      Globs whose changes invalidate this workspace task.
      */
-    const workspaceInvalidation = writer || (packagePath === '')
+    const workspaceInvalidation = alwaysRuns || (packagePath === '')
       ? []
       : invalidationSourcesFor({
         packagePath,
@@ -705,7 +782,7 @@ function environmentFor({
     /**
      Whether this task checks committed bundle files and must invalidate on bundle changes.
      */
-    const shouldAddBundleInvalidation = (!writer)
+    const shouldAddBundleInvalidation = (!alwaysRuns)
       && (packagePath !== '')
       && readsBundle
       && (info?.hasBundle === true);
@@ -715,7 +792,7 @@ function environmentFor({
     return {
       workspace: true,
       reason,
-      cacheScope: writer ? 'session' : (packagePath === '' ? 'session' : 'success'),
+      cacheScope: alwaysRuns ? 'session' : (packagePath === '' ? 'session' : 'success'),
       workspaceInvalidation,
     };
   }

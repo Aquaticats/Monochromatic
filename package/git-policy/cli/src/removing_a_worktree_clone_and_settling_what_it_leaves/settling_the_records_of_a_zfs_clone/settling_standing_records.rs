@@ -144,13 +144,7 @@ pub fn a_standing_origin_cleanup(
     refuse_a_disagreement(
         the_five_origin_fields(recorded),
         standing,
-        |field, binding_value, standing_value| {
-            return SettlingStop::TheOriginCleanupDisagrees {
-                field,
-                recorded: binding_value,
-                standing: standing_value,
-            };
-        },
+        the_origin_cleanup_disagrees,
     )?;
     return Ok(Some(record));
 }
@@ -307,14 +301,34 @@ fn refuse_the_plans_identities(
     return refuse_a_disagreement(
         the_five_origin_fields(recorded),
         standing,
-        |field, binding_value, plan_value| {
-            return SettlingStop::ThePlanDisagrees {
-                field,
-                binding: binding_value,
-                plan: plan_value,
-            };
-        },
+        the_plan_disagrees,
     );
+}
+
+/// The stop a standing origin cleanup record's disagreement makes.
+fn the_origin_cleanup_disagrees(
+    field: String,
+    recorded: String,
+    standing: String,
+) -> SettlingStop {
+    return SettlingStop::TheOriginCleanupDisagrees {
+        field,
+        recorded,
+        standing,
+    };
+}
+
+/// The stop a standing plan's disagreement makes.
+fn the_plan_disagrees(
+    field: String,
+    binding: String,
+    plan: String,
+) -> SettlingStop {
+    return SettlingStop::ThePlanDisagrees {
+        field,
+        binding,
+        plan,
+    };
 }
 
 /// The first of five fields in which a standing record and the binding disagree.

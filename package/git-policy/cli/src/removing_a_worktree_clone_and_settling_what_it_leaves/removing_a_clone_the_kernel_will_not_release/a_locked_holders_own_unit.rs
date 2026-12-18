@@ -126,10 +126,14 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // const unified = cgroupLine.split('\n').find((line) => line.startsWith(UNIFIED_HIERARCHY_PREFIX));
     // ```
-    let Some(unified) = cgroup_line
-        .lines()
-        .find(|line| return line.starts_with(UNIFIED_HIERARCHY_PREFIX))
-    else {
+    let mut unified: Option<&str> = None;
+    for line in cgroup_line.lines() {
+        if line.starts_with(UNIFIED_HIERARCHY_PREFIX) {
+            unified = Some(line);
+            break;
+        }
+    }
+    let Some(unified_line) = unified else {
         return Err(NotTheAccountsUnit::NotTheAccountsManager);
     };
     // What: the control-group path itself, with the prefix taken off.
@@ -139,9 +143,9 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // const path = unified.slice(UNIFIED_HIERARCHY_PREFIX.length);
     // ```
-    let path: &str = unified
+    let path: &str = unified_line
         .strip_prefix(UNIFIED_HIERARCHY_PREFIX)
-        .unwrap_or(unified);
+        .unwrap_or(unified_line);
     // What: the segment this account's own user manager is named by, built from the number the caller read.
     // Why:  a holder of another account runs under another number's manager and is not this removal's to stop.
     //
@@ -157,7 +161,14 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // if (!path.split('/').includes(ours)) throw 'not-the-accounts-manager';
     // ```
-    if !path.split('/').any(|segment| return segment == ours) {
+    let mut names_ours: bool = false;
+    for segment in path.split('/') {
+        if segment == ours {
+            names_ours = true;
+            break;
+        }
+    }
+    if !names_ours {
         return Err(NotTheAccountsUnit::NotTheAccountsManager);
     }
     // What: the last segment that holds any text, which is the innermost unit or scope the task lives in.
@@ -167,11 +178,14 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // const last = path.split('/').filter((s) => s !== '').at(-1);
     // ```
-    let Some(last) = path
-        .split('/')
-        .filter(|segment| return !segment.is_empty())
-        .next_back()
-    else {
+    let mut last: Option<&str> = None;
+    for segment in path.split('/').rev() {
+        if !segment.is_empty() {
+            last = Some(segment);
+            break;
+        }
+    }
+    let Some(last_text) = last else {
         return Err(NotTheAccountsUnit::NotTheAccountsManager);
     };
     // What: a scope, a mount unit or a slice answers this, so it is never stopped.
@@ -181,7 +195,7 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // if (!last.endsWith(SERVICE_UNIT_SUFFIX)) throw 'not-a-service-unit';
     // ```
-    if !last.ends_with(SERVICE_UNIT_SUFFIX) {
+    if !last_text.ends_with(SERVICE_UNIT_SUFFIX) {
         return Err(NotTheAccountsUnit::NotAServiceUnit);
     }
     // What: the unit's own name, as the manager spells it.
@@ -191,7 +205,7 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // return last;
     // ```
-    return Ok(String::from(last));
+    return Ok(String::from(last_text));
 }
 
 /// Controls stay out of the release executable.

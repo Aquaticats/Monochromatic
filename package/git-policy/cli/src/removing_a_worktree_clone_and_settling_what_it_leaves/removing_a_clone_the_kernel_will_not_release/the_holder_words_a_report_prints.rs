@@ -62,18 +62,20 @@ pub(crate) const PROC_ROOT: &str = "/proc";
 /// function theProcessNumberOfAScanTask(task: Path): number | undefined
 /// ```
 pub(crate) fn the_process_number_of_a_scan_task(task: &Path) -> Option<u32> {
-    let names: Vec<&str> = task
-        .components()
-        .filter_map(|part| {
-            return match part {
-                Component::Normal(name) => name.to_str(),
-                Component::RootDir
-                | Component::CurDir
-                | Component::ParentDir
-                | Component::Prefix(_) => None,
-            };
-        })
-        .collect();
+    let mut names: Vec<&str> = Vec::new();
+    for part in task.components() {
+        match part {
+            Component::Normal(name) => {
+                if let Some(text) = name.to_str() {
+                    names.push(text);
+                }
+            }
+            Component::RootDir
+            | Component::CurDir
+            | Component::ParentDir
+            | Component::Prefix(_) => {}
+        }
+    }
     // What: the component before `task` when the path holds one, which is the process's own folder.
     // Why:  a thread folder sits under its process folder, and that process is what the program and start time belong to.
     //
@@ -82,9 +84,16 @@ pub(crate) fn the_process_number_of_a_scan_task(task: &Path) -> Option<u32> {
     // const at = names.indexOf('task');
     // if (at > 0) return Number(names[at - 1]);
     // ```
-    if let Some(at) = names.iter().position(|name| return *name == "task") {
-        if at > 0 {
-            return names[at - 1].parse::<u32>().ok();
+    let mut at: Option<usize> = None;
+    for (index, name) in names.iter().enumerate() {
+        if *name == "task" {
+            at = Some(index);
+            break;
+        }
+    }
+    if let Some(task_at) = at {
+        if task_at > 0 {
+            return names[task_at - 1].parse::<u32>().ok();
         }
         return None;
     }

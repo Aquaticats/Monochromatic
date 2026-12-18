@@ -273,11 +273,10 @@ pub(super) fn finish_owed_plan_under_the_claim(
             return;
         }
     };
-    let holder_tasks: Vec<std::path::PathBuf> = scan
-        .holders
-        .iter()
-        .map(|holder| return holder.task.clone())
-        .collect();
+    let mut holder_tasks: Vec<std::path::PathBuf> = Vec::new();
+    for holder in &scan.holders {
+        holder_tasks.push(holder.task.clone());
+    }
     if !scan.holders.is_empty() {
         pass.owed
             .watch_the_owed_holders(pass.common_dir, plan, holder_tasks.as_slice());

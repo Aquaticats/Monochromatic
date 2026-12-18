@@ -157,6 +157,10 @@ fn the_moment_the_records_carry() -> String {
 /// ```ts
 /// const answer = completeTheBoundClonesRemoval(commonDir, slot, cancelling);
 /// ```
+fn the_check_that_always_passes() -> Result<(), String> {
+    return Ok(());
+}
+
 pub fn complete_the_bound_clones_removal(
     common_dir: &Path,
     slot: &str,
@@ -164,9 +168,14 @@ pub fn complete_the_bound_clones_removal(
     force: RemovalForce,
     forced_arm: &dyn TheHoldersAForceEnds,
 ) -> TheRemovalAnswer {
-    return remove_after_check(common_dir, slot, cancelling, force, forced_arm, &|| {
-        return Ok(());
-    });
+    return remove_after_check(
+        common_dir,
+        slot,
+        cancelling,
+        force,
+        forced_arm,
+        &the_check_that_always_passes,
+    );
 }
 
 /// What:

@@ -48,14 +48,15 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 pub(super) fn the_head_destroy_the_act_asks_again(
     request: TheHeadDestroyTheRemovalReaches<'_>
 ) -> Result<HeadDestroyed, RemovalStop> {
-    let bounds: TheBoundsOnTheDestroysReAsk = request
-        .forced_arm
-        .the_bounds_on_the_destroys_re_ask()
-        .map_err(|said| {
-            return RemovalStop::TheReAskBoundHasNoValue {
-                said,
-            };
-        })?;
+    let bounds: TheBoundsOnTheDestroysReAsk =
+        match request.forced_arm.the_bounds_on_the_destroys_re_ask() {
+            Ok(bounds) => bounds,
+            Err(said) => {
+                return Err(RemovalStop::TheReAskBoundHasNoValue {
+                    said,
+                });
+            }
+        };
     return destroy_the_head(&mut HeadDestroyRequest {
         plan: request.plan,
         folder: request.folder,

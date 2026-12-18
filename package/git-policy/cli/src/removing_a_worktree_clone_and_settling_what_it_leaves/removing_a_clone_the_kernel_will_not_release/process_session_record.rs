@@ -331,20 +331,23 @@ pub fn parse_process_record(
             word: RefusalWord::HolderBlind,
         };
     };
-    let numbers: Option<(i32, i32, i32, u64)> = (|| {
-        return Some((
-            fields[PARENT_FIELD].parse().ok()?,
-            fields[GROUP_FIELD].parse().ok()?,
-            fields[SESSION_FIELD].parse().ok()?,
-            fields[STARTED_FIELD].parse().ok()?,
-        ));
-    })();
-    let Some((parent, group, session, started)) = numbers else {
-        return ReadOutcome::Blind {
-            errno: 0,
-            word: RefusalWord::HolderBlind,
-        };
+    let numbers: (i32, i32, i32, u64) = match (
+        fields[PARENT_FIELD].parse().ok(),
+        fields[GROUP_FIELD].parse().ok(),
+        fields[SESSION_FIELD].parse().ok(),
+        fields[STARTED_FIELD].parse().ok(),
+    ) {
+        (Some(parent), Some(group), Some(session), Some(started)) => {
+            (parent, group, session, started)
+        }
+        _ => {
+            return ReadOutcome::Blind {
+                errno: 0,
+                word: RefusalWord::HolderBlind,
+            };
+        }
     };
+    let (parent, group, session, started) = numbers;
     return ReadOutcome::Found(ProcessRecord {
         pid,
         command: CommandWord::of(command),

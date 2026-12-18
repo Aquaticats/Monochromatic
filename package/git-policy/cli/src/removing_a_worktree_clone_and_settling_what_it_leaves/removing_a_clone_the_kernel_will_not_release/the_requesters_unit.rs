@@ -314,10 +314,14 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
     // ```ts
     // const unified = text.split('\n').find((line) => line.startsWith(UNIFIED_HIERARCHY_PREFIX));
     // ```
-    let Some(line) = text
-        .lines()
-        .find(|line| return line.starts_with(UNIFIED_HIERARCHY_PREFIX))
-    else {
+    let mut found_line: Option<&str> = None;
+    for line in text.lines() {
+        if line.starts_with(UNIFIED_HIERARCHY_PREFIX) {
+            found_line = Some(line);
+            break;
+        }
+    }
+    let Some(line) = found_line else {
         return Err(NoUnitNamesThisCommand::NoUnifiedLine);
     };
     // What: the control-group path the line printed, with the prefix taken off.
@@ -335,11 +339,14 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
     // ```ts
     // const last = path.split('/').filter((part) => part !== '').at(-1);
     // ```
-    let Some(component) = path
-        .split('/')
-        .filter(|part| return !part.is_empty())
-        .next_back()
-    else {
+    let mut found_component: Option<&str> = None;
+    for part in path.split('/').rev() {
+        if !part.is_empty() {
+            found_component = Some(part);
+            break;
+        }
+    }
+    let Some(component) = found_component else {
         return Err(NoUnitNamesThisCommand::NoComponent {
             line: String::from(line),
         });
@@ -351,10 +358,14 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
     // ```ts
     // if (!THE_UNIT_ENDINGS.some((ending) => last.endsWith(ending))) throw { kind: 'last-component-is-no-unit', component: last };
     // ```
-    if !THE_UNIT_ENDINGS
-        .iter()
-        .any(|ending| return component.ends_with(ending))
-    {
+    let mut names_a_unit: bool = false;
+    for ending in THE_UNIT_ENDINGS.iter() {
+        if component.ends_with(ending) {
+            names_a_unit = true;
+            break;
+        }
+    }
+    if !names_a_unit {
         return Err(NoUnitNamesThisCommand::LastComponentIsNoUnit {
             component: String::from(component),
         });
@@ -387,9 +398,14 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
 /// const path = thePathTheLinePrints('0::/user.slice/user-1000.slice/run-1.scope');
 /// ```
 pub(crate) fn the_path_the_line_prints(text: &str) -> Option<String> {
-    let line: &str = text
-        .lines()
-        .find(|line| return line.starts_with(UNIFIED_HIERARCHY_PREFIX))?;
+    let mut found_line: Option<&str> = None;
+    for line in text.lines() {
+        if line.starts_with(UNIFIED_HIERARCHY_PREFIX) {
+            found_line = Some(line);
+            break;
+        }
+    }
+    let line: &str = found_line?;
     let path: &str = line.strip_prefix(UNIFIED_HIERARCHY_PREFIX).unwrap_or(line);
     return Some(String::from(path));
 }

@@ -88,37 +88,16 @@ fn parse_attempt(
             kind,
         ));
     }
-    let attempt_text: &str = pieces
-        .next()
-        .ok_or_else(|| return PlanRefusal::at(PlanRefusalCause::NotCanonical, "attempt", line))?;
-    let outcome_text: &str = pieces
-        .next()
-        .ok_or_else(|| return PlanRefusal::at(PlanRefusalCause::NotCanonical, "outcome", line))?;
-    let guid_text: &str = pieces
-        .next()
-        .ok_or_else(|| return PlanRefusal::at(PlanRefusalCause::NotCanonical, "guid", line))?;
-    let createtxg_text: &str = pieces
-        .next()
-        .ok_or_else(|| return PlanRefusal::at(PlanRefusalCause::NotCanonical, "createtxg", line))?;
-    let errno_text: &str = pieces
-        .next()
-        .ok_or_else(|| return PlanRefusal::at(PlanRefusalCause::NotCanonical, "errno", line))?;
-    let named: &str = pieces.next().ok_or_else(|| {
-        return PlanRefusal::at(PlanRefusalCause::NotCanonical, ATTEMPT_NAME_KEY, line);
-    })?;
-    let attempt: u64 =
-        parse_canonical_u64(attempt_text, NUMBER_MAXIMUM_DIGITS).ok_or_else(|| {
-            return PlanRefusal::at(PlanRefusalCause::NotCanonical, "attempt", attempt_text);
-        })?;
-    let outcome: SnapshotOutcome = SnapshotOutcome::parse(outcome_text).ok_or_else(|| {
-        return PlanRefusal::at(PlanRefusalCause::UnknownOutcome, "outcome", outcome_text);
-    })?;
-    let guid: DatasetGuid = DatasetGuid::parse(guid_text)
-        .map_err(|_| return PlanRefusal::at(PlanRefusalCause::NotCanonical, "guid", guid_text))?;
-    let createtxg: u64 =
-        parse_canonical_u64(createtxg_text, NUMBER_MAXIMUM_DIGITS).ok_or_else(|| {
-            return PlanRefusal::at(PlanRefusalCause::NotCanonical, "createtxg", createtxg_text);
-        })?;
+    let attempt_text: &str = a_piece(&mut pieces, "attempt", line)?;
+    let outcome_text: &str = a_piece(&mut pieces, "outcome", line)?;
+    let guid_text: &str = a_piece(&mut pieces, "guid", line)?;
+    let createtxg_text: &str = a_piece(&mut pieces, "createtxg", line)?;
+    let errno_text: &str = a_piece(&mut pieces, "errno", line)?;
+    let named: &str = a_piece(&mut pieces, ATTEMPT_NAME_KEY, line)?;
+    let attempt: u64 = a_plan_number(attempt_text, "attempt")?;
+    let outcome: SnapshotOutcome = an_outcome_of(outcome_text)?;
+    let guid: DatasetGuid = a_guid_of(guid_text)?;
+    let createtxg: u64 = a_plan_number(createtxg_text, "createtxg")?;
     let errno: Option<u32> = match (outcome, errno_text) {
         (SnapshotOutcome::Refused, NO_ERRNO) => {
             return Err(PlanRefusal::at(
@@ -127,13 +106,7 @@ fn parse_attempt(
                 errno_text,
             ));
         }
-        (SnapshotOutcome::Refused, digits) => Some(
-            parse_canonical_u64(digits, NUMBER_MAXIMUM_DIGITS)
-                .and_then(|number| return u32::try_from(number).ok())
-                .ok_or_else(|| {
-                    return PlanRefusal::at(PlanRefusalCause::NotCanonical, "errno", digits);
-                })?,
-        ),
+        (SnapshotOutcome::Refused, digits) => Some(an_errno_of(digits)?),
         (_, NO_ERRNO) => None,
         (_, digits) => {
             return Err(PlanRefusal::at(
@@ -145,7 +118,7 @@ fn parse_attempt(
     };
     let Some(name) = named
         .strip_prefix(ATTEMPT_NAME_KEY)
-        .and_then(|after| return after.strip_prefix('='))
+        .and_then(after_the_equals)
     else {
         return Err(PlanRefusal::at(
             PlanRefusalCause::NotCanonical,
@@ -183,18 +156,84 @@ fn parse_attempt(
 /// ```ts
 /// const attempts = parseAttempts(bytes, count, cloneDataset);
 /// ```
+type TheAttemptPieces<'a> = std::str::SplitN<'a, char>;
+
+fn a_piece<'a>(
+    pieces: &mut TheAttemptPieces<'a>,
+    field: &str,
+    line: &str,
+) -> Result<&'a str, PlanRefusal> {
+    return match pieces.next() {
+        Some(piece) => Ok(piece),
+        None => Err(PlanRefusal::at(PlanRefusalCause::NotCanonical, field, line)),
+    };
+}
+
+fn a_plan_number(
+    text: &str,
+    field: &str,
+) -> Result<u64, PlanRefusal> {
+    return match parse_canonical_u64(text, NUMBER_MAXIMUM_DIGITS) {
+        Some(number) => Ok(number),
+        None => Err(PlanRefusal::at(PlanRefusalCause::NotCanonical, field, text)),
+    };
+}
+
+fn an_outcome_of(text: &str) -> Result<SnapshotOutcome, PlanRefusal> {
+    return match SnapshotOutcome::parse(text) {
+        Some(outcome) => Ok(outcome),
+        None => Err(PlanRefusal::at(
+            PlanRefusalCause::UnknownOutcome,
+            "outcome",
+            text,
+        )),
+    };
+}
+
+fn a_guid_of(text: &str) -> Result<DatasetGuid, PlanRefusal> {
+    return match DatasetGuid::parse(text) {
+        Ok(guid) => Ok(guid),
+        Err(_) => Err(PlanRefusal::at(
+            PlanRefusalCause::NotCanonical,
+            "guid",
+            text,
+        )),
+    };
+}
+
+fn an_errno_of(text: &str) -> Result<u32, PlanRefusal> {
+    let number: u64 = a_plan_number(text, "errno")?;
+    return match u32::try_from(number) {
+        Ok(errno) => Ok(errno),
+        Err(_) => Err(PlanRefusal::at(
+            PlanRefusalCause::NotCanonical,
+            "errno",
+            text,
+        )),
+    };
+}
+
+fn after_the_equals(text: &str) -> Option<&str> {
+    return text.strip_prefix('=');
+}
+
+fn the_attempt_lines_text(region: &[u8]) -> Result<&str, PlanRefusal> {
+    return match std::str::from_utf8(region) {
+        Ok(text) => Ok(text),
+        Err(_) => Err(PlanRefusal::at(
+            PlanRefusalCause::NotCanonical,
+            "attempt line",
+            "bytes that are not text",
+        )),
+    };
+}
+
 pub fn parse_attempts(
     region: &[u8],
     count: u64,
     clone_dataset: &str,
 ) -> Result<Vec<PlanAttempt>, PlanRefusal> {
-    let text: &str = std::str::from_utf8(region).map_err(|_| {
-        return PlanRefusal::at(
-            PlanRefusalCause::NotCanonical,
-            "attempt line",
-            "bytes that are not text",
-        );
-    })?;
+    let text: &str = the_attempt_lines_text(region)?;
     let mut left: &str = text;
     let mut attempts: Vec<PlanAttempt> = Vec::new();
     while !left.is_empty() {

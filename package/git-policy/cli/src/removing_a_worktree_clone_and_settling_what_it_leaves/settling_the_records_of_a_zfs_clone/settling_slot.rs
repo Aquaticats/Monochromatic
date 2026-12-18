@@ -176,7 +176,10 @@ fn entry_names(folder: &Path) -> Result<Vec<String>, String> {
     };
     let mut names: Vec<String> = Vec::new();
     for listed in listing {
-        let entry: std::fs::DirEntry = listed.map_err(|error| return error.to_string())?;
+        let entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => return Err(error.to_string()),
+        };
         names.push(entry.file_name().to_string_lossy().into_owned());
     }
     names.sort();
@@ -260,12 +263,15 @@ fn read_the_pointer(
             ),
         });
     }
-    let bytes: Vec<u8> = std::fs::read(path.as_path()).map_err(|error| {
-        return SettlingStop::TheSlotCouldNotBeRead {
-            path: path.clone(),
-            said: error.to_string(),
-        };
-    })?;
+    let bytes: Vec<u8> = match std::fs::read(path.as_path()) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            return Err(SettlingStop::TheSlotCouldNotBeRead {
+                path: path.clone(),
+                said: error.to_string(),
+            });
+        }
+    };
     return match the_pointer_names(slot, bytes.as_slice()) {
         Some(target) if target == registration => Ok(ThePointer::NamesThis),
         _ => Ok(ThePointer::NamesAnother {
@@ -321,12 +327,15 @@ fn read_the_registration(
         }
         Ok(_) => {}
     }
-    let live: FolderIdentity = FolderIdentity::of_folder(registration).map_err(|error| {
-        return SettlingStop::TheRegistrationDoesNotAnswer {
-            path: registration.to_path_buf(),
-            said: error.to_string(),
-        };
-    })?;
+    let live: FolderIdentity = match FolderIdentity::of_folder(registration) {
+        Ok(live) => live,
+        Err(error) => {
+            return Err(SettlingStop::TheRegistrationDoesNotAnswer {
+                path: registration.to_path_buf(),
+                said: error.to_string(),
+            });
+        }
+    };
     return match live == recorded {
         true => Ok(TheRegistration::Stands {
             identity: live,
@@ -381,25 +390,33 @@ pub fn read_the_slot(
     let pointer: ThePointer = read_the_pointer(slot, registration)?;
     let registration_state: TheRegistration =
         read_the_registration(registration, recorded_identity)?;
-    let entries: Vec<String> = entry_names(slot)
-        .map_err(|said| {
-            return SettlingStop::TheSlotCouldNotBeRead {
+    let slot_entries: Vec<String> = match entry_names(slot) {
+        Ok(names) => names,
+        Err(said) => {
+            return Err(SettlingStop::TheSlotCouldNotBeRead {
                 path: slot.to_path_buf(),
                 said,
-            };
-        })?
-        .into_iter()
-        .filter(|name| return name != POINTER_NAME)
-        .collect();
+            });
+        }
+    };
+    let mut entries: Vec<String> = Vec::new();
+    for name in slot_entries {
+        if name != POINTER_NAME {
+            entries.push(name);
+        }
+    }
     let registration_entries: Vec<String> = match registration_state {
         TheRegistration::Stands {
             ..
-        } => entry_names(registration).map_err(|said| {
-            return SettlingStop::TheRegistrationDoesNotAnswer {
-                path: registration.to_path_buf(),
-                said,
-            };
-        })?,
+        } => match entry_names(registration) {
+            Ok(names) => names,
+            Err(said) => {
+                return Err(SettlingStop::TheRegistrationDoesNotAnswer {
+                    path: registration.to_path_buf(),
+                    said,
+                });
+            }
+        },
         TheRegistration::Gone
         | TheRegistration::Differs {
             ..

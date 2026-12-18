@@ -252,7 +252,7 @@ impl ForcedActTraces {
         for line in text.split('\n') {
             lines.push(String::from(line));
         }
-        if lines.last().is_some_and(|last| return last.is_empty()) {
+        if lines.last().is_some_and(String::is_empty) {
             lines.pop();
         }
         return Ok(Some(lines));

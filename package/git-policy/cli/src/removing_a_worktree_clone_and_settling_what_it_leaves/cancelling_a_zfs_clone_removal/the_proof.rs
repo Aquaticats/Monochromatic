@@ -121,25 +121,33 @@ pub fn prove_the_slots_records(
     let plan: Option<DestructionPlan> = read_the_plan(input, &recorded)?;
     let intent: MountIntent = read_the_request(input, &recorded, plan.is_some())?;
     let identity = live_identity(input, &recorded)?;
-    let live_origin: Option<String> =
-        Some(identity.stats.origin()).filter(|origin| return !origin.is_empty());
+    let live_origin: Option<String> = match identity.stats.origin() {
+        origin if origin.is_empty() => None,
+        origin => Some(origin),
+    };
     if live_origin.as_deref() != Some(recorded.origin_snapshot.as_str()) {
         return Err(CancelRefusal::TheCloneIsNotTheRecordedOne {
             field: "originSnapshot",
             recorded: recorded.origin_snapshot.clone(),
-            live: live_origin.unwrap_or_else(|| return String::from("none")),
+            live: match live_origin {
+                Some(origin) => origin,
+                None => String::from("none"),
+            },
         });
     }
     let live: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject> =
-        input
+        match input
             .reads
             .snapshots_of(recorded.clone_dataset.as_str(), recorded.clone_guid)
-            .map_err(|reason| {
-                return CancelRefusal::TheInventoryIsUnreadable {
+        {
+            Ok(live) => live,
+            Err(reason) => {
+                return Err(CancelRefusal::TheInventoryIsUnreadable {
                     clone: recorded.clone_dataset.clone(),
                     reason,
-                };
-            })?;
+                });
+            }
+        };
     let destroyed: Vec<String> = match &plan {
         Some(standing) => settle_the_destroy_outcomes(standing, live.as_slice())?,
         None => Vec::new(),

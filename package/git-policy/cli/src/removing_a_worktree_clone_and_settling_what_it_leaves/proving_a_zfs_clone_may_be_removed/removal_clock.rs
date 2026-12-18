@@ -68,20 +68,23 @@ pub struct TheLiveClock;
 
 impl RemovalClock for TheLiveClock {
     fn run(&self) -> Result<RequestNonce, RemovalStop> {
-        return RequestNonce::fresh().map_err(|refusal| {
-            return RemovalStop::NoRunNonce {
+        return match RequestNonce::fresh() {
+            Ok(nonce) => Ok(nonce),
+            Err(refusal) => Err(RemovalStop::NoRunNonce {
                 reason: refusal.message(),
-            };
-        });
+            }),
+        };
     }
 
     fn owner(&self) -> Result<String, RemovalStop> {
-        let identity: String =
-            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity().map_err(|error| {
-                return RemovalStop::NoOwnerIdentity {
+        let identity: String = match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity() {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(RemovalStop::NoOwnerIdentity {
                     reason: format!("{error:?}"),
-                };
-            })?;
+                });
+            }
+        };
         return Ok(owner_text(std::process::id(), identity.as_str()));
     }
 
