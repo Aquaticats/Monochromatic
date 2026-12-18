@@ -22,10 +22,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     NoSeams,
     clear_registration,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::{
-    RecipeRefusal,
-    ToClear,
-};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::ToClear;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 
@@ -34,44 +31,51 @@ pub(super) fn clear_the_entry(
     input: &ScanInput<'_>,
     entry: &EntryFacts,
 ) -> Result<Vec<String>, String> {
-    let slot_parent_path: PathBuf = input
-        .slot_path
-        .parent()
-        .ok_or_else(|| return format!("the slot {} names no parent", input.slot_path.display()))?
-        .to_path_buf();
+    let Some(parent) = input.slot_path.parent() else {
+        return Err(format!(
+            "the slot {} names no parent",
+            input.slot_path.display()
+        ));
+    };
+    let slot_parent_path: PathBuf = parent.to_path_buf();
     let worktrees_parent_path: PathBuf = input.common_dir.join("worktrees");
-    let slot_parent: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
+    let slot_parent: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         slot_parent_path.as_path(),
-    )
-    .map_err(|error| {
-        return format!(
-            "the worktrees folder {} cannot be opened ({error})",
-            slot_parent_path.display()
-        );
-    })?;
-    let worktrees_parent: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
+    ) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the worktrees folder {} cannot be opened ({error})",
+                slot_parent_path.display()
+            ));
+        }
+    };
+    let worktrees_parent: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         worktrees_parent_path.as_path(),
-    )
-    .map_err(|error| {
-        return format!(
-            "the registrations folder {} cannot be opened ({error})",
-            worktrees_parent_path.display()
-        );
-    })?;
+    ) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the registrations folder {} cannot be opened ({error})",
+                worktrees_parent_path.display()
+            ));
+        }
+    };
     let registration: PathBuf = worktrees_parent_path.join(entry.name.as_str());
+    let Some(slot_pointer_name) = input.slot_path.file_name() else {
+        return Err(String::from("the slot names no folder"));
+    };
     let to: ToClear<'_> = ToClear {
         slot_parent: &slot_parent,
-        slot_pointer_name: input
-            .slot_path
-            .file_name()
-            .ok_or_else(|| return String::from("the slot names no folder"))?,
+        slot_pointer_name,
         slot: input.slot_path,
         worktrees_parent: &worktrees_parent,
         registration_name: OsStr::new(entry.name.as_str()),
         registration: registration.as_path(),
     };
-    clear_registration(&to, &mut NoSeams)
-        .map_err(|refusal: RecipeRefusal| return refusal.message())?;
+    if let Err(refusal) = clear_registration(&to, &mut NoSeams) {
+        return Err(refusal.message());
+    }
     return Ok(names_of_the_removed(entry));
 }
 

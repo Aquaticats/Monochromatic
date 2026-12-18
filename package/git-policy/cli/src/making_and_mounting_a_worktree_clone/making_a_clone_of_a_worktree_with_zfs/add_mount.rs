@@ -142,9 +142,15 @@ fn one_look(
             ));
         }
     };
-    let mount: MountIdentity = mount_identity_of(&folder).map_err(|refusal| {
-        return format!("the slot's mount cannot be read ({})", refusal.message());
-    })?;
+    let mount: MountIdentity = match mount_identity_of(&folder) {
+        Ok(mount) => mount,
+        Err(refusal) => {
+            return Err(format!(
+                "the slot's mount cannot be read ({})",
+                refusal.message()
+            ));
+        }
+    };
     if mount.source != clone || mount.mount_point != slot || mount.file_system_type != "zfs" {
         return Ok(None);
     }

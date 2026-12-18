@@ -175,9 +175,7 @@ pub(crate) fn claim_when_due(
     now: SystemTime,
     gaps: &TheGaps,
 ) -> Option<EntryName> {
-    return claim_if(folder, observed, entry, |written| {
-        return is_due(observed.attempt, written, now, gaps);
-    });
+    return claim_if(folder, observed, entry, Some((gaps, now)));
 }
 
 /// The wait has its own measured delay.
@@ -187,7 +185,7 @@ pub(super) fn claim_for_wait(
     observed: EntryName,
     entry: &RequestEntry,
 ) -> Option<EntryName> {
-    return claim_if(folder, observed, entry, |_| return true);
+    return claim_if(folder, observed, entry, None);
 }
 
 /// Reuse the same immutable observation and exclusive link for both contenders.
@@ -195,7 +193,7 @@ fn claim_if(
     folder: &UnansweredRequests,
     observed: EntryName,
     entry: &RequestEntry,
-    due: impl FnOnce(SystemTime) -> bool,
+    due_at: Option<(&TheGaps, SystemTime)>,
 ) -> Option<EntryName> {
     let held = open_requests(folder.path(), folder.account()).ok()?;
     let present = UnansweredRequests::attempts_in(&held, entry.guid).ok()?;
@@ -206,7 +204,10 @@ fn claim_if(
     if latest != observed || &current != entry {
         return None;
     }
-    if !due(facts.modified().ok()?) {
+    let modified = facts.modified().ok()?;
+    if let Some((gaps, now)) = due_at
+        && !is_due(observed.attempt, modified, now, gaps)
+    {
         return None;
     }
     let claim: EntryName = EntryName {

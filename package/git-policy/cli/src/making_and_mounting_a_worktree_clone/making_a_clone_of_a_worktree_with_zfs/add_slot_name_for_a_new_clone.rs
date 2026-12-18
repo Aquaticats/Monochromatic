@@ -58,12 +58,15 @@ pub(super) fn slot_of_a_new_clone(
     // ```ts
     // const slot = slotOf(destination); // throws
     // ```
-    let slot: String = slot_of(destination).map_err(|reason| {
-        return format!(
-            "the ZFS clone route cannot key a record for this add: {reason}. Ways forward: name the worktree with a plain folder name below {}, or remove the record that blocks the name.",
-            worktrees_parent.display()
-        );
-    })?;
+    let slot: String = match slot_of(destination) {
+        Ok(slot) => slot,
+        Err(reason) => {
+            return Err(format!(
+                "the ZFS clone route cannot key a record for this add: {reason}. Ways forward: name the worktree with a plain folder name below {}, or remove the record that blocks the name.",
+                worktrees_parent.display()
+            ));
+        }
+    };
     // What: the first character of the name that no dataset name may hold.
     // Why:  the clone is named from this slot,
     //       so the pool would refuse it after the add had written.

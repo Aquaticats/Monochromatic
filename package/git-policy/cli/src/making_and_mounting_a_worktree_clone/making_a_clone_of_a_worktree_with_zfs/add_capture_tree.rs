@@ -32,6 +32,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+#[cfg(test)]
+use std::marker::PhantomData;
 use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{
@@ -96,6 +98,35 @@ pub(super) struct FoundFacts {
 }
 
 /// What:
+///  What one walk asks of its caller:
+///  each item's path and what to do with each item found.
+/// Why:
+///  The capture and the proof share one walk without each passing closures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface PathWalk { pathOf(item): Uint8Array; visit(item, path, found, parent, name): void }
+/// ```
+pub(super) trait PathWalk {
+    /// One tracked entry's type.
+    type Item;
+    /// The path bytes one item names.
+    fn path_of<'a>(
+        &self,
+        item: &'a Self::Item,
+    ) -> &'a [u8];
+    /// What one item found on disk does.
+    fn visit(
+        &mut self,
+        item: &Self::Item,
+        path: &Path,
+        found: &FoundFacts,
+        parent: &std::fs::File,
+        name: &OsStr,
+    ) -> Result<(), String>;
+}
+
+/// What:
 ///  Walk one item per tracked path,
 ///  below a held handle of `root_path`.
 /// Why:
@@ -107,21 +138,26 @@ pub(super) struct FoundFacts {
 /// A path is not a plain relative path,
 /// a folder on the way cannot be opened without a link,
 /// or the caller's visit refused.
-pub(super) fn walk_paths<'a, T: 'a>(
+pub(super) fn walk_paths_through_visitor<'a, V: PathWalk>(
     root_path: &Path,
-    items: impl IntoIterator<Item = &'a T>,
-    path_of: impl Fn(&T) -> &[u8],
-    mut visit: impl FnMut(&T, &Path, &FoundFacts, &std::fs::File, &OsStr) -> Result<(), String>,
-) -> Result<(), String> {
-    let root: std::fs::File = open_root(root_path).map_err(|error| {
-        return format!(
-            "the root {} cannot be opened without a link ({error})",
-            root_path.display()
-        );
-    })?;
+    items: impl IntoIterator<Item = &'a V::Item>,
+    visitor: &mut V,
+) -> Result<(), String>
+where
+    V::Item: 'a,
+{
+    let root: std::fs::File = match open_root(root_path) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(format!(
+                "the root {} cannot be opened without a link ({error})",
+                root_path.display()
+            ));
+        }
+    };
     let mut cached: Option<(PathBuf, std::fs::File)> = None;
     for item in items {
-        let path: PathBuf = PathBuf::from(OsStr::from_bytes(path_of(item)));
+        let path: PathBuf = PathBuf::from(OsStr::from_bytes(visitor.path_of(item)));
         let names: Vec<OsString> = plain_names(path.as_path())?;
         let Some((name, parents)) = names.split_last() else {
             return Err(format!(
@@ -130,23 +166,86 @@ pub(super) fn walk_paths<'a, T: 'a>(
             ));
         };
         let parent_path: PathBuf = parents.iter().collect();
-        let moved: bool = cached
-            .as_ref()
-            .map(|(cached_path, _file)| return cached_path != &parent_path)
-            .unwrap_or(true);
+        let moved: bool = match cached.as_ref() {
+            Some((cached_path, _file)) => cached_path != &parent_path,
+            None => true,
+        };
         if moved {
             cached = Some((parent_path, open_below(&root, parents, path.as_path())?));
         }
         let Some((_cached_path, parent)) = cached.as_ref() else {
             return Err(format!("the folder of {} is not open", path.display()));
         };
-        let holder: std::fs::File = parent.try_clone().map_err(|error| {
-            return format!("the folder of {} cannot be held ({error})", path.display());
-        })?;
+        let holder: std::fs::File = match parent.try_clone() {
+            Ok(holder) => holder,
+            Err(error) => {
+                return Err(format!(
+                    "the folder of {} cannot be held ({error})",
+                    path.display()
+                ));
+            }
+        };
         let found: FoundFacts = read_facts(&holder, name.as_os_str(), path.as_path())?;
-        visit(item, path.as_path(), &found, &holder, name.as_os_str())?;
+        visitor.visit(item, path.as_path(), &found, &holder, name.as_os_str())?;
     }
     return Ok(());
+}
+
+/// The two caller closures as one visitor.
+#[cfg(test)]
+struct ClosureWalk<T, F, V> {
+    item: PhantomData<fn(&T)>,
+    path_of: F,
+    visit: V,
+}
+
+#[cfg(test)]
+impl<T, F, V> PathWalk for ClosureWalk<T, F, V>
+where
+    F: for<'a> Fn(&'a T) -> &'a [u8],
+    V: FnMut(&T, &Path, &FoundFacts, &std::fs::File, &OsStr) -> Result<(), String>,
+{
+    type Item = T;
+
+    fn path_of<'a>(
+        &self,
+        item: &'a Self::Item,
+    ) -> &'a [u8] {
+        return (self.path_of)(item);
+    }
+
+    fn visit(
+        &mut self,
+        item: &Self::Item,
+        path: &Path,
+        found: &FoundFacts,
+        parent: &std::fs::File,
+        name: &OsStr,
+    ) -> Result<(), String> {
+        return (self.visit)(item, path, found, parent, name);
+    }
+}
+
+/// What:
+///  Walk one item per tracked path,
+///  below a held handle of `root_path`,
+///  with one closure for an item's path and one for its visit.
+/// Why:
+///  The controls call this form directly,
+///  while the capture and the proof name a visitor type.
+#[cfg(test)]
+pub(super) fn walk_paths<'a, T: 'a>(
+    root_path: &Path,
+    items: impl IntoIterator<Item = &'a T>,
+    path_of: impl for<'i> Fn(&'i T) -> &'i [u8],
+    visit: impl FnMut(&T, &Path, &FoundFacts, &std::fs::File, &OsStr) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut visitor = ClosureWalk {
+        item: PhantomData,
+        path_of,
+        visit,
+    };
+    return walk_paths_through_visitor(root_path, items, &mut visitor);
 }
 
 /// The plain names of one tracked path,
@@ -176,13 +275,20 @@ fn open_below(
     parents: &[OsString],
     path: &Path,
 ) -> Result<std::fs::File, String> {
-    let mut held: std::fs::File = root
-        .try_clone()
-        .map_err(|error| return format!("the root cannot be held ({error})"))?;
+    let mut held: std::fs::File = match root.try_clone() {
+        Ok(held) => held,
+        Err(error) => return Err(format!("the root cannot be held ({error})")),
+    };
     for name in parents {
-        held = open_directory_at(&held, name.as_os_str()).map_err(|error| {
-            return format!("the folder of {} cannot be opened without a link ({error}); Ways forward: restore the folder the index records, or check the source out again", path.display());
-        })?;
+        held = match open_directory_at(&held, name.as_os_str()) {
+            Ok(next) => next,
+            Err(error) => {
+                return Err(format!(
+                    "the folder of {} cannot be opened without a link ({error}); Ways forward: restore the folder the index records, or check the source out again",
+                    path.display()
+                ));
+            }
+        };
     }
     return Ok(held);
 }
@@ -221,9 +327,15 @@ fn read_facts(
     };
     let link_target: Option<Vec<u8>> = match kind {
         FoundKind::Link => {
-            let target: PathBuf = read_link_at(parent, name).map_err(|error| {
-                return format!("the link {} cannot be read ({error})", path.display());
-            })?;
+            let target: PathBuf = match read_link_at(parent, name) {
+                Ok(target) => target,
+                Err(error) => {
+                    return Err(format!(
+                        "the link {} cannot be read ({error})",
+                        path.display()
+                    ));
+                }
+            };
             Some(target.as_os_str().as_bytes().to_vec())
         }
         _ => None,

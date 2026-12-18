@@ -55,13 +55,20 @@ pub(super) fn walk_to_the_parent(
     checkout: &Path
 ) -> Result<(std::fs::File, std::fs::File, PathBuf), CloneSlotRefusal> {
     let canonical: PathBuf = canonical_checkout(checkout)?;
-    let root: std::fs::File = open_root(canonical.as_path())
-        .map_err(|error| return checkout_root_refusal(canonical.as_path(), error))?;
+    let root: std::fs::File = match open_root(canonical.as_path()) {
+        Ok(root) => root,
+        Err(error) => return Err(checkout_root_refusal(canonical.as_path(), error)),
+    };
     let names: Vec<OsString> = worktrees_parent_names();
-    let mut chain: Vec<std::fs::File> =
-        open_chain_beneath(&root, names.as_slice()).map_err(|refusal| {
-            return CloneSlotRefusal::Walk(chain_walk_refusal(WORKTREES_PARENT_NAMES, &refusal));
-        })?;
+    let mut chain: Vec<std::fs::File> = match open_chain_beneath(&root, names.as_slice()) {
+        Ok(chain) => chain,
+        Err(refusal) => {
+            return Err(CloneSlotRefusal::Walk(chain_walk_refusal(
+                WORKTREES_PARENT_NAMES,
+                &refusal,
+            )));
+        }
+    };
     let parent: std::fs::File = match chain.pop() {
         Some(held) => held,
         None => {
@@ -98,16 +105,17 @@ pub(super) fn walk_to_the_parent(
 /// The walk's refusal at the checkout or at any canonical component.
 pub fn hold_the_worktrees_parent(checkout: &Path) -> Result<HeldWorktreesParent, WalkRefusal> {
     let (checkout_handle, parent, canonical): (std::fs::File, std::fs::File, PathBuf) =
-        walk_to_the_parent(checkout).map_err(|refusal| {
-            return match refusal {
-                CloneSlotRefusal::Walk(walk) => walk,
-                other => WalkRefusal {
+        match walk_to_the_parent(checkout) {
+            Ok(found) => found,
+            Err(CloneSlotRefusal::Walk(walk)) => return Err(walk),
+            Err(other) => {
+                return Err(WalkRefusal {
                     component: canonical_or_given(checkout),
                     reason: WalkRefusalReason::Checkout,
                     detail: other.message(),
-                },
-            };
-        })?;
+                });
+            }
+        };
     let identity: CloneFolderIdentity = capture_parent(&checkout_handle, &parent, &canonical)?;
     let canonical_folder: PathBuf = canonical
         .join(WORKTREES_PARENT_NAMES[0])

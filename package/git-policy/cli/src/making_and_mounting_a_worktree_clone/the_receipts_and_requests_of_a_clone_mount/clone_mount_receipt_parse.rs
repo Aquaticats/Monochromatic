@@ -91,20 +91,20 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
         .map_err(ReceiptRefusal::Dataset)?;
     let nonce: RequestNonce = RequestNonce::parse(value_of(&lines, 3, RECEIPT_KEYS[3])?)
         .map_err(ReceiptRefusal::Nonce)?;
-    let operation: MountOperation =
-        MountOperation::from_word(value_of(&lines, 4, RECEIPT_KEYS[4])?).ok_or_else(|| {
-            return ReceiptRefusal::Value {
-                key: RECEIPT_KEYS[4],
-                shown: String::from(value_of(&lines, 4, RECEIPT_KEYS[4]).unwrap_or_default()),
-            };
-        })?;
+    let operation_word: &str = value_of(&lines, 4, RECEIPT_KEYS[4])?;
+    let Some(operation) = MountOperation::from_word(operation_word) else {
+        return Err(ReceiptRefusal::Value {
+            key: RECEIPT_KEYS[4],
+            shown: String::from(operation_word),
+        });
+    };
     let outcome_word: &str = value_of(&lines, 5, RECEIPT_KEYS[5])?;
-    let outcome: ReceiptOutcome = ReceiptOutcome::from_word(outcome_word).ok_or_else(|| {
-        return ReceiptRefusal::Value {
+    let Some(outcome) = ReceiptOutcome::from_word(outcome_word) else {
+        return Err(ReceiptRefusal::Value {
             key: RECEIPT_KEYS[5],
             shown: String::from(outcome_word),
-        };
-    })?;
+        });
+    };
     let mount: Option<ReceiptMountIdentity> = read_mount(&lines, outcome, operation)?;
     let failed_step: Option<String> = read_word(&lines, 11, RECEIPT_KEYS[11])?;
     let errno: Option<String> = read_word(&lines, 12, RECEIPT_KEYS[12])?;
@@ -227,17 +227,18 @@ fn read_word(
     if value == ABSENT_WORD {
         return Ok(None);
     }
-    if value.len() > MAXIMUM_WORD_BYTES
-        || !value
-            .bytes()
-            .all(|byte| return byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
-    {
+    if value.len() > MAXIMUM_WORD_BYTES || !value.bytes().all(is_word_byte) {
         return Err(ReceiptRefusal::Value {
             key,
             shown: String::from(value),
         });
     }
     return Ok(Some(String::from(value)));
+}
+
+/// Whether a byte is alphanumeric or one of the word's two separators.
+fn is_word_byte(byte: u8) -> bool {
+    return byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_';
 }
 
 /// What:
@@ -278,8 +279,15 @@ fn read_mount(
         value_of(lines, 9, present_keys[3])?,
         value_of(lines, 10, present_keys[4])?,
     ];
-    let all_absent: bool = words.iter().all(|word| return *word == ABSENT_WORD);
-    let all_present: bool = words.iter().all(|word| return *word != ABSENT_WORD);
+    let mut all_absent: bool = true;
+    let mut all_present: bool = true;
+    for word in &words {
+        if *word == ABSENT_WORD {
+            all_present = false;
+        } else {
+            all_absent = false;
+        }
+    }
     if !may_carry {
         for (key, word) in present_keys.iter().zip(words.iter()) {
             if *word != ABSENT_WORD {

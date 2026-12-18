@@ -23,8 +23,10 @@
 
 use super::add_capture::Capture;
 use super::add_capture_record::{
+    count_from_prefix,
     encode_capture,
     parse_capture,
+    read_prefix,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_record_bound::capture_bound;
@@ -123,16 +125,29 @@ pub fn read_capture(
     };
     let count: usize = count_from_prefix(prefix.as_slice())?;
     let limit: u64 = capture_bound(count);
-    let bytes: Vec<u8> = read_regular_file(path.as_path(), limit).map_err(|refusal| {
-        return format!(
-            "the capture {} cannot be read ({refusal:?})",
-            path.display()
-        );
-    })?;
+    let bytes: Vec<u8> = match read_regular_file(path.as_path(), limit) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(format!(
+                "the capture {} cannot be read ({refusal:?})",
+                path.display()
+            ));
+        }
+    };
     check_the_records_owner(path.as_path())?;
-    let text: String = String::from_utf8(bytes)
-        .map_err(|_not_text| return format!("the capture {} is not text", path.display()))?;
-    return parse_capture(text.as_str()).map(Some).map_err(|refusal| return format!("the capture {} is refused: {refusal}. Ways forward: read it and delete it, then run the add again", path.display()));
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_not_text) => {
+            return Err(format!("the capture {} is not text", path.display()));
+        }
+    };
+    return match parse_capture(text.as_str()) {
+        Ok(capture) => Ok(Some(capture)),
+        Err(refusal) => Err(format!(
+            "the capture {} is refused: {refusal}. Ways forward: read it and delete it, then run the add again",
+            path.display()
+        )),
+    };
 }
 
 /// What:
@@ -291,18 +306,23 @@ pub fn clear_other_adds_records(
                 ));
             }
         };
-        let ours: bool = prefix
-            .windows(nonce.as_str().len())
-            .any(|window| return window == nonce.as_str().as_bytes());
+        let mut ours: bool = false;
+        let wanted: &[u8] = nonce.as_str().as_bytes();
+        for window in prefix.windows(wanted.len()) {
+            if window == wanted {
+                ours = true;
+                break;
+            }
+        }
         if ours {
             continue;
         }
-        std::fs::remove_file(path.as_path()).map_err(|error| {
-            return format!(
+        if let Err(error) = std::fs::remove_file(path.as_path()) {
+            return Err(format!(
                 "another add's record {} cannot be removed ({error})",
                 path.display()
-            );
-        })?;
+            ));
+        }
     }
     return Ok(());
 }
@@ -341,44 +361,6 @@ fn home_path(
     return Ok(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(home).join(name));
 }
 
-/// The first bytes of a capture file,
-/// enough for the header and the count.
-fn read_prefix(
-    home: &Path,
-    name: &str,
-) -> Result<Option<Vec<u8>>, String> {
-    let path: PathBuf = home.join(name);
-    let file: std::fs::File =
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
-            Ok(opened) => opened,
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
-            Err(refusal) => {
-                return Err(format!(
-                    "the capture {} cannot be read ({refusal:?})",
-                    path.display()
-                ));
-            }
-        };
-    // The prefix is the first bytes of a record whose whole length is not yet known.
-    // It is taken from the open file rather than read as a whole.
-    // `read_regular_file` refuses anything longer than its limit.
-    // A capture of a few hundred tracked paths is longer than the prefix.
-    let mut bytes: Vec<u8> = Vec::new();
-    file.take(CAPTURE_PREFIX_BYTES)
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return format!("the capture {} cannot be read ({error})", path.display());
-        })?;
-    return Ok(Some(bytes));
-}
-
-/// The prefix bytes the reader takes before it knows the entry count.
-/// Why:
-///  The count sets the whole record's bound,
-///  so it is read from a bounded prefix of a record whose length is unbounded
-///  until that count is known.
-const CAPTURE_PREFIX_BYTES: u64 = 8 * 1024;
-
 /// The first `most` bytes of one file,
 /// however large the file is.
 fn prefix_of(
@@ -393,12 +375,15 @@ fn prefix_of(
 
 /// Refuse a record another account owns or one this account's group or others may write.
 fn check_the_records_owner(path: &Path) -> Result<(), String> {
-    let found: std::fs::Metadata = std::fs::symlink_metadata(path).map_err(|error| {
-        return format!(
-            "the capture {} cannot be examined ({error})",
-            path.display()
-        );
-    })?;
+    let found: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the capture {} cannot be examined ({error})",
+                path.display()
+            ));
+        }
+    };
     // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
     let ours: u32 = unsafe { libc::geteuid() };
     if found.uid() != ours {
@@ -416,22 +401,6 @@ fn check_the_records_owner(path: &Path) -> Result<(), String> {
         ));
     }
     return Ok(());
-}
-
-/// The `entries=` count of a capture's prefix.
-fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
-    let text: &str = std::str::from_utf8(prefix)
-        .map_err(|_not_text| return String::from("the capture is not text"))?;
-    for line in text.lines() {
-        if let Some(value) = line.strip_prefix("entries=")
-            && let Ok(count) = value.parse::<usize>()
-        {
-            return Ok(count);
-        }
-    }
-    return Err(String::from(
-        "the capture's prefix holds no `entries=` line, so its bound cannot be computed",
-    ));
 }
 
 /// Controls stay out of the release executable.

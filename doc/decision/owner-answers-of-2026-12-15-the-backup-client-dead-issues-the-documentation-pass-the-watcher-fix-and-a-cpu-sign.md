@@ -767,3 +767,35 @@ so the prototypes' commits no longer stand on any branch there.
 `feat/the-music-player-cut-over-to-pants` was left,
 being live work,
 and has since landed.
+
+## The wrapper's Beam runs use smaller machines (recorded 2026-12-18T10:54:20-05:00)
+
+Beam's pricing page,
+read 2026-12-18,
+gives the Developer plan,
+$20 a month including $20 of usage,
+30 concurrent vCPUs,
+and the Team plan,
+$89 a month plus usage,
+1,000;
+a machine's memory and paused or stopped machines do not count.
+At 10:47 -05:00 the account had 29 of its 30 vCPUs running,
+one whole run of the Git wrapper's checks took two eight-vCPU machines,
+and runs had waited up to 81 minutes for room that night.
+Asked whether to move to Team,
+stay and use smaller machines,
+or leave it,
+against the recommendation to move to Team,
+the owner chose "Stay,
+use smaller machines".
+The option's text,
+quoted:
+"I make the wrapper's Beam runs ask for 4-vCPU machines so more fit under 30."
+What it gives up:
+each run is slower than on eight vCPUs,
+and the 30-vCPU cap still binds when several agents check at once.
+Built as `RENTED_GATE_BEAM_VCPUS` in
+`package/git-policy/cli/bin/native-rented-gate-machine-size.ts`:
+Beam is asked for four vCPUs and the same sixteen gibibytes,
+the memory a whole-library run needs;
+libvirt keeps eight.

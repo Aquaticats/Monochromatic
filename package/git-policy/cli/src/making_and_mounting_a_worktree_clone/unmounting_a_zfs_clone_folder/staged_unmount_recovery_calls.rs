@@ -160,10 +160,13 @@ pub(super) fn after_the_stage_is_clear(
             };
         }
     };
-    let mut at_slot = table
-        .iter()
-        .filter(|facts| return facts.mount_point == slot);
-    let Some(standing) = at_slot.next() else {
+    let mut at_slot: Vec<&MountFacts> = Vec::new();
+    for facts in &table {
+        if facts.mount_point == slot {
+            at_slot.push(facts);
+        }
+    }
+    let Some(standing) = at_slot.first().copied() else {
         debug(
             SLOT_TAG,
             format!(
@@ -176,7 +179,7 @@ pub(super) fn after_the_stage_is_clear(
             mount_id: clone_mount_id,
         };
     };
-    if at_slot.next().is_some()
+    if at_slot.len() > 1
         || standing.source != record.dataset
         || standing.filesystem_type != "zfs"
         || standing.root != Path::new("/")

@@ -87,18 +87,20 @@ pub fn passwd_home_of(uid: u32) -> Result<PathBuf, PinRefusal> {
 /// const cache = openTheCache(home);
 /// ```
 pub fn open_cache(home: &Path) -> Result<std::fs::File, PinRefusal> {
-    let root: std::fs::File = open_root(home).map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: home.display().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
-    return open_directory_crossing_one_mount(&root, std::ffi::OsStr::new(".cache")).map_err(
-        |error| {
-            return PinRefusal::Unreadable {
-                path: format!("{}/.cache", home.display()),
+    let root: std::fs::File = match open_root(home) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(PinRefusal::Unreadable {
+                path: home.display().to_string(),
                 reason: error.to_string(),
-            };
-        },
-    );
+            });
+        }
+    };
+    return match open_directory_crossing_one_mount(&root, std::ffi::OsStr::new(".cache")) {
+        Ok(cache) => Ok(cache),
+        Err(error) => Err(PinRefusal::Unreadable {
+            path: format!("{}/.cache", home.display()),
+            reason: error.to_string(),
+        }),
+    };
 }

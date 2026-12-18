@@ -192,15 +192,17 @@ pub fn prove_the_registration(
         | CloneMount::AtTheStagingFolder {
             ..
         } => {
-            let found: FolderIdentity =
-                FolderIdentity::of_folder(facts.slot.as_path()).map_err(|error| {
-                    return TwoFactRefusal::Unreadable {
+            let found: FolderIdentity = match FolderIdentity::of_folder(facts.slot.as_path()) {
+                Ok(found) => found,
+                Err(error) => {
+                    return Err(TwoFactRefusal::Unreadable {
                         what: format!("the slot `{}`", facts.slot.display()),
                         cause: ARefusedReading::Unreadable {
                             reason: error.to_string(),
                         },
-                    };
-                })?;
+                    });
+                }
+            };
             match found == recorded {
                 true => Ok(()),
                 false => Err(TwoFactRefusal::TheSlotIsNotTheRecordedFolder {
@@ -227,17 +229,20 @@ fn proven_through_the_clone(
     guids: &dyn DatasetGuidReads,
 ) -> Result<(), TwoFactRefusal> {
     let dataset: String = facts.clone.dataset.clone();
-    let recorded: DatasetGuid = facts.clone.guid.ok_or_else(|| {
-        return TwoFactRefusal::NoRecordedCloneGuid {
+    let Some(recorded) = facts.clone.guid else {
+        return Err(TwoFactRefusal::NoRecordedCloneGuid {
             dataset: dataset.clone(),
-        };
-    })?;
-    let found: DatasetGuid = guids.guid_of(dataset.as_str()).map_err(|reason| {
-        return TwoFactRefusal::TheClonesGuidWasNotRead {
-            dataset: dataset.clone(),
-            reason,
-        };
-    })?;
+        });
+    };
+    let found: DatasetGuid = match guids.guid_of(dataset.as_str()) {
+        Ok(found) => found,
+        Err(reason) => {
+            return Err(TwoFactRefusal::TheClonesGuidWasNotRead {
+                dataset: dataset.clone(),
+                reason,
+            });
+        }
+    };
     return match found == recorded {
         true => Ok(()),
         false => Err(TwoFactRefusal::TheDatasetAtTheSlotHasAnotherGuid {

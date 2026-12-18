@@ -34,6 +34,17 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{CopyOwner,token_owner_is_dead};
 use std::io::Write;
 
+/// A claim file refusal naming its path and reason.
+fn unreadable(
+    path: String,
+    reason: String,
+) -> ClaimRefusal {
+    return ClaimRefusal::Unreadable {
+        path,
+        reason,
+    };
+}
+
 /// Hold just this GUID's file while comparing and changing a standing claim.
 /// An atomic replacement changes the inode,
 /// so recheck the name after taking the nonblocking lock.
@@ -48,7 +59,10 @@ pub(crate) fn hold_claim(
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(format!("could not open the staging claim {name}: {error}")),
     };
-    let facts = held.metadata().map_err(|error| return error.to_string())?;
+    let facts = match held.metadata() {
+        Ok(facts) => facts,
+        Err(error) => return Err(error.to_string()),
+    };
     if !facts.is_file()
         || facts.uid() != rustix::process::geteuid().as_raw()
         || facts.nlink() != 1
@@ -58,10 +72,13 @@ pub(crate) fn hold_claim(
             "the staging claim {name} must be a single plain file owned and writable only by this account"
         ));
     }
-    held.try_lock()
-        .map_err(|error| return format!("could not reserve staging claim {name}: {error}"))?;
-    let current =
-        entry_metadata_at(claims, OsStr::new(&name)).map_err(|error| return error.to_string())?;
+    if let Err(error) = held.try_lock() {
+        return Err(format!("could not reserve staging claim {name}: {error}"));
+    }
+    let current = match entry_metadata_at(claims, OsStr::new(&name)) {
+        Ok(current) => current,
+        Err(error) => return Err(error.to_string()),
+    };
     if (current.dev(), current.ino()) != (facts.dev(), facts.ino()) {
         return Err(format!(
             "the staging claim {name} changed while it was being opened"
@@ -140,7 +157,10 @@ pub(crate) fn owner_has_ended(
     if CopyOwner::from_token(&claim.owner).is_none() {
         return Err(format!("the owner of {} is unreadable", path.display()));
     }
-    return token_owner_is_dead(Some(&claim.owner), path).map_err(|error| return error.0);
+    return match token_owner_is_dead(Some(&claim.owner), path) {
+        Ok(ended) => Ok(ended),
+        Err(error) => Err(error.0),
+    };
 }
 
 /// Write one claim atomically in its folder.
@@ -152,49 +172,43 @@ pub fn write_claim(
     let final_name: OsString = OsString::from(staging_claim_name(claim.guid));
     let _stale =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(directory, temporary.as_os_str(), false);
-    let mut file: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(
+    let mut file: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(
         directory,
         temporary.as_os_str(),
         0o644,
-    )
-    .map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: temporary.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
-    file.write_all(claim.encode().as_bytes()).map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: temporary.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
-    file.sync_all().map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: temporary.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
+    ) {
+        Ok(file) => file,
+        Err(error) => return Err(unreadable(temporary.to_string_lossy().to_string(), error.to_string())),
+    };
+    if let Err(error) = file.write_all(claim.encode().as_bytes()) {
+        return Err(unreadable(
+            temporary.to_string_lossy().to_string(),
+            error.to_string(),
+        ));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(unreadable(
+            temporary.to_string_lossy().to_string(),
+            error.to_string(),
+        ));
+    }
     drop(file);
-    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
+    if let Err(error) = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         directory,
         temporary.as_os_str(),
         directory,
         final_name.as_os_str(),
         true,
-    )
-    .map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: final_name.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
-    return directory.sync_all().map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: String::from("the claim's folder"),
-            reason: error.to_string(),
-        };
-    });
+    ) {
+        return Err(unreadable(final_name.to_string_lossy().to_string(), error.to_string()));
+    }
+    return match directory.sync_all() {
+        Ok(()) => Ok(()),
+        Err(error) => Err(unreadable(
+            String::from("the claim's folder"),
+            error.to_string(),
+        )),
+    };
 }
 
 /// Read one claim file,
@@ -215,12 +229,15 @@ pub fn read_claim(
                 });
             }
         };
-    let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: name.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match file.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(unreadable(
+                name.to_string_lossy().to_string(),
+                error.to_string(),
+            ));
+        }
+    };
     if facts.len() > MAXIMUM_CLAIM_BYTES {
         return Err(ClaimRefusal::TooLarge {
             bytes: facts.len(),
@@ -229,25 +246,23 @@ pub fn read_claim(
     }
     use std::io::Read;
     let mut bytes: Vec<u8> = Vec::new();
-    std::io::Read::take(&file, MAXIMUM_CLAIM_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return ClaimRefusal::Unreadable {
-                path: name.to_string_lossy().to_string(),
-                reason: error.to_string(),
-            };
-        })?;
+    if let Err(error) = std::io::Read::take(&file, MAXIMUM_CLAIM_BYTES + 1).read_to_end(&mut bytes)
+    {
+        return Err(unreadable(
+            name.to_string_lossy().to_string(),
+            error.to_string(),
+        ));
+    }
     if bytes.len() as u64 > MAXIMUM_CLAIM_BYTES {
         return Err(ClaimRefusal::TooLarge {
             bytes: bytes.len() as u64,
             bound: MAXIMUM_CLAIM_BYTES,
         });
     }
-    let text: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()).ok_or_else(|| {
-            return ClaimRefusal::Malformed {
-                said: String::from("the file is not UTF-8 text"),
-            };
-        })?;
+    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
+        return Err(ClaimRefusal::Malformed {
+            said: String::from("the file is not UTF-8 text"),
+        });
+    };
     return claim_from_text(text, guid).map(Some);
 }

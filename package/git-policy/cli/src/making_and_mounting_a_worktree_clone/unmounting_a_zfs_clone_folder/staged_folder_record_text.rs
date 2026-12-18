@@ -104,6 +104,16 @@ fn birth_of(text: &str) -> Option<Option<(i64, u32)>> {
     return Some(Some((seconds.parse().ok()?, nanos.parse().ok()?)));
 }
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// Whether a byte is a digit or a lowercase hexadecimal letter.
+fn is_lowercase_hex_byte(byte: u8) -> bool {
+    return byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase();
+}
+
 /// One field's text,
 /// refused with its own name.
 fn field(
@@ -125,21 +135,20 @@ fn number(
     key: &'static str,
 ) -> Result<u64, StagedFolderRefusal> {
     let text: String = field(map, key)?;
-    if text.is_empty()
-        || text.len() > MAXIMUM_INTEGER_DIGITS
-        || !text.bytes().all(|byte| return byte.is_ascii_digit())
+    if text.is_empty() || text.len() > MAXIMUM_INTEGER_DIGITS || !text.bytes().all(is_decimal_byte)
     {
         return Err(StagedFolderRefusal::Field {
             field: key,
             said: String::from("it is not a decimal number"),
         });
     }
-    return text.parse::<u64>().map_err(|_error| {
-        return StagedFolderRefusal::Field {
+    return match text.parse::<u64>() {
+        Ok(number) => Ok(number),
+        Err(_error) => Err(StagedFolderRefusal::Field {
             field: key,
             said: String::from("it is larger than 64 bits"),
-        };
-    });
+        }),
+    };
 }
 
 impl StagedFolderRecord {
@@ -192,11 +201,11 @@ pub fn record_from_text(
     text: &str,
     wanted: DatasetGuid,
 ) -> Result<StagedFolderRecord, StagedFolderRefusal> {
-    let map: Map<String, Value> = parse_object(text).ok_or_else(|| {
-        return StagedFolderRefusal::Malformed {
+    let Some(map) = parse_object(text) else {
+        return Err(StagedFolderRefusal::Malformed {
             said: String::from("the text is not one JSON object"),
-        };
-    })?;
+        });
+    };
     let version: String = field(&map, "version")?;
     if version != RECORD_VERSION {
         return Err(StagedFolderRefusal::Malformed {
@@ -210,12 +219,15 @@ pub fn record_from_text(
         });
     }
     let guid_text: String = field(&map, "guid")?;
-    let guid: DatasetGuid = DatasetGuid::parse(guid_text.as_str()).map_err(|refusal| {
-        return StagedFolderRefusal::Field {
-            field: "guid",
-            said: refusal.message(),
-        };
-    })?;
+    let guid: DatasetGuid = match DatasetGuid::parse(guid_text.as_str()) {
+        Ok(guid) => guid,
+        Err(refusal) => {
+            return Err(StagedFolderRefusal::Field {
+                field: "guid",
+                said: refusal.message(),
+            });
+        }
+    };
     if guid != wanted {
         return Err(StagedFolderRefusal::WrongGuid {
             wanted,
@@ -230,19 +242,22 @@ pub fn record_from_text(
             said: format!("it is `{component}`, and the GUID derives `{derived}`"),
         });
     }
-    let birth: Option<(i64, u32)> = birth_of(field(&map, "birth")?.as_str()).ok_or_else(|| {
-        return StagedFolderRefusal::Field {
+    let Some(birth) = birth_of(field(&map, "birth")?.as_str()) else {
+        return Err(StagedFolderRefusal::Field {
             field: "birth",
             said: String::from("it is neither `none` nor `seconds:nanoseconds`"),
-        };
-    })?;
+        });
+    };
     let mode_text: String = field(&map, "mode")?;
-    let mode: u32 = u32::from_str_radix(mode_text.as_str(), 8).map_err(|_error| {
-        return StagedFolderRefusal::Field {
-            field: "mode",
-            said: String::from("it is not octal"),
-        };
-    })?;
+    let mode: u32 = match u32::from_str_radix(mode_text.as_str(), 8) {
+        Ok(mode) => mode,
+        Err(_error) => {
+            return Err(StagedFolderRefusal::Field {
+                field: "mode",
+                said: String::from("it is not octal"),
+            });
+        }
+    };
     let handle_text: String = field(&map, "handle")?;
     if handle_text.is_empty()
         || handle_text.len() > MAXIMUM_HANDLE_BYTES * 2
@@ -255,23 +270,22 @@ pub fn record_from_text(
             ),
         });
     }
-    let handle: Vec<u8> = decode_hex(handle_text.as_str()).ok_or_else(|| {
-        return StagedFolderRefusal::Handle {
+    let Some(handle) = decode_hex(handle_text.as_str()) else {
+        return Err(StagedFolderRefusal::Handle {
             said: String::from("its text is not lowercase hexadecimal"),
-        };
-    })?;
-    let handle_type: i32 = i32::try_from(number(&map, "handle-type")?).map_err(|_error| {
-        return StagedFolderRefusal::Field {
-            field: "handle-type",
-            said: String::from("it is larger than 32 bits"),
-        };
-    })?;
+        });
+    };
+    let handle_type: i32 = match i32::try_from(number(&map, "handle-type")?) {
+        Ok(handle_type) => handle_type,
+        Err(_error) => {
+            return Err(StagedFolderRefusal::Field {
+                field: "handle-type",
+                said: String::from("it is larger than 32 bits"),
+            });
+        }
+    };
     let nonce: String = field(&map, "nonce")?;
-    if nonce.len() != 32
-        || !nonce
-            .bytes()
-            .all(|byte| return byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-    {
+    if nonce.len() != 32 || !nonce.bytes().all(is_lowercase_hex_byte) {
         return Err(StagedFolderRefusal::Field {
             field: "nonce",
             said: String::from("it is not 32 lowercase hexadecimal digits"),
@@ -285,12 +299,15 @@ pub fn record_from_text(
             device: number(&map, "device")?,
             inode: number(&map, "inode")?,
             birth,
-            owner: u32::try_from(number(&map, "owner")?).map_err(|_error| {
-                return StagedFolderRefusal::Field {
-                    field: "owner",
-                    said: String::from("it is larger than 32 bits"),
-                };
-            })?,
+            owner: match u32::try_from(number(&map, "owner")?) {
+                Ok(owner) => owner,
+                Err(_error) => {
+                    return Err(StagedFolderRefusal::Field {
+                        field: "owner",
+                        said: String::from("it is larger than 32 bits"),
+                    });
+                }
+            },
             mode,
         },
         handle_type,

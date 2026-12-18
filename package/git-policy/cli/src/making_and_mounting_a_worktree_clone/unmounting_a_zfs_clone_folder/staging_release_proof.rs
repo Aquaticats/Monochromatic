@@ -30,9 +30,10 @@ use std::path::Path;
 /// The root answer is replaced when a cancellation writes a new mount request.
 /// Capture the matching unmount answer before that transition.
 pub(crate) fn recorded_answer(guid: DatasetGuid) -> Result<Option<CloneMountReceipt>, String> {
-    return ReceiptsFolder::live()
-        .read(guid)
-        .map_err(|error| return error.message());
+    return match ReceiptsFolder::live().read(guid) {
+        Ok(answer) => Ok(answer),
+        Err(error) => Err(error.message()),
+    };
 }
 
 /// The writer and permissions are checked on the descriptor that supplies the bytes.
@@ -42,10 +43,20 @@ fn recorded_folder(
     cache: &File,
     guid: DatasetGuid,
 ) -> Result<StagedFolderRecord, String> {
-    let text = read_record_from(cache, guid, Some(libc::uid_t::MIN))
-        .map_err(|error| return error.message())?
-        .ok_or_else(||return format!("the handler left no staging record for clone {}. Keep the folder and retry the removal when the clone is free",guid.file_name()))?;
-    return record_from_text(&text, guid).map_err(|error| return error.message());
+    let stored_text = match read_record_from(cache, guid, Some(libc::uid_t::MIN)) {
+        Ok(text) => text,
+        Err(error) => return Err(error.message()),
+    };
+    let Some(text) = stored_text else {
+        return Err(format!(
+            "the handler left no staging record for clone {}. Keep the folder and retry the removal when the clone is free",
+            guid.file_name()
+        ));
+    };
+    return match record_from_text(&text, guid) {
+        Ok(record) => Ok(record),
+        Err(error) => Err(error.message()),
+    };
 }
 
 /// The answer may have been superseded by the new mount by the time we check the folder.
@@ -71,13 +82,14 @@ fn settled_answer(
     return match answer.outcome {
         ReceiptOutcome::Done => answer.mount.is_none() && answer.failed_step.is_none(),
         ReceiptOutcome::Cancelled => {
+            let mount_matches: bool = match answer.mount.as_ref() {
+                Some(mount) => mount.source == record.dataset,
+                None => false,
+            };
             matches!(
                 answer.failed_step.as_deref(),
                 Some("bind-gone" | "bind-present")
-            ) && answer
-                .mount
-                .as_ref()
-                .is_some_and(|mount| return mount.source == record.dataset)
+            ) && mount_matches
         }
         ReceiptOutcome::Failed | ReceiptOutcome::Refused => false,
     };
@@ -88,12 +100,48 @@ fn settled_answer(
 /// claim or record.
 /// All successful paths still require a complete fresh mount table,
 /// the held identity and an empty directory.
-fn check_answer(
+trait AnswerSource {
+    /// The saved answer,
+    /// fetched at the point the checks reach it.
+    fn saved_answer(
+        self,
+        guid: DatasetGuid,
+    ) -> SavedAnswer;
+}
+
+struct SavedAnswerSource<'a>(Option<&'a SavedAnswer>);
+
+impl AnswerSource for SavedAnswerSource<'_> {
+    fn saved_answer(
+        self,
+        guid: DatasetGuid,
+    ) -> SavedAnswer {
+        return match self.0 {
+            Some(saved) => saved.clone(),
+            None => recorded_answer(guid),
+        };
+    }
+}
+
+#[cfg(test)]
+struct ClosureAnswerSource<F>(F);
+
+#[cfg(test)]
+impl<F: FnOnce() -> SavedAnswer> AnswerSource for ClosureAnswerSource<F> {
+    fn saved_answer(
+        self,
+        _guid: DatasetGuid,
+    ) -> SavedAnswer {
+        return (self.0)();
+    }
+}
+
+fn check_answer_ready<S: AnswerSource>(
     claim: &StagingClaim,
     record: &StagedFolderRecord,
     boot: &str,
     namespace: impl FnOnce() -> std::io::Result<(u64, u64)>,
-    answer: impl FnOnce() -> SavedAnswer,
+    answer: S,
 ) -> Result<(), String> {
     if claim.guid != record.guid || claim.identity != record.identity || claim.nonce != record.nonce
     {
@@ -109,18 +157,25 @@ fn check_answer(
     if record.boot != boot {
         return Ok(());
     }
-    let current = namespace()
-        .map_err(|error| return format!("could not check the current mount namespace: {error}"))?;
+    let current = match namespace() {
+        Ok(current) => current,
+        Err(error) => {
+            return Err(format!(
+                "could not check the current mount namespace: {error}"
+            ));
+        }
+    };
     if current != (record.namespace_device, record.namespace_inode) {
         return Err(String::from(
             "this command and the handler see different mount namespaces. Check the folder from the handler's namespace",
         ));
     }
-    let receipt = answer()?.ok_or_else(|| {
-        return String::from(
+    let reply: SavedAnswer = answer.saved_answer(claim.guid);
+    let Some(receipt) = reply? else {
+        return Err(String::from(
             "the unmount receipt is missing. Retry the removal to get a fresh answer",
-        );
-    })?;
+        ));
+    };
     if !settled_answer(&receipt, record) {
         return Err(format!(
             "the handler's {} receipt reports {} and does not prove this staging request was cleared or rolled back. Keep the records and check the mount before retrying",
@@ -131,6 +186,17 @@ fn check_answer(
     return Ok(());
 }
 
+#[cfg(test)]
+fn check_answer(
+    claim: &StagingClaim,
+    record: &StagedFolderRecord,
+    boot: &str,
+    namespace: impl FnOnce() -> std::io::Result<(u64, u64)>,
+    answer: impl FnOnce() -> SavedAnswer,
+) -> Result<(), String> {
+    return check_answer_ready(claim, record, boot, namespace, ClosureAnswerSource(answer));
+}
+
 /// Recheck the exact record at the last destructive boundary.
 /// The live caller keeps the claim reserved throughout the mount read and rmdir.
 pub(super) fn verify_release(
@@ -139,14 +205,17 @@ pub(super) fn verify_release(
     answer: Option<&SavedAnswer>,
 ) -> Result<(), String> {
     let record = recorded_folder(cache, claim.guid)?;
-    let boot = read_plain_text(Path::new(BOOT_ID_PATH))
-        .map_err(|error| return format!("could not read the boot ID: {error}"))?;
-    return check_answer(claim, &record, boot.trim(), mount_namespace_pair, || {
-        return match answer {
-            Some(saved) => saved.clone(),
-            None => recorded_answer(claim.guid),
-        };
-    });
+    let boot = match read_plain_text(Path::new(BOOT_ID_PATH)) {
+        Ok(boot) => boot,
+        Err(error) => return Err(format!("could not read the boot ID: {error}")),
+    };
+    return check_answer_ready(
+        claim,
+        &record,
+        boot.trim(),
+        mount_namespace_pair,
+        SavedAnswerSource(answer),
+    );
 }
 
 /// Controls never enter a release build.

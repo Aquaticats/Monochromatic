@@ -145,6 +145,11 @@ impl RecordRefusalAtTheFile {
     }
 }
 
+/// The refusal of one record's input or output call.
+fn io_refusal(error: std::io::Error) -> RecordRefusalAtTheFile {
+    return RecordRefusalAtTheFile::Io(error.to_string());
+}
+
 /// The recorded file and its handle's metadata,
 /// after the account and mode checks a record owes.
 fn open_record(path: &Path) -> Result<std::fs::File, RecordRefusalAtTheFile> {
@@ -162,9 +167,10 @@ fn open_record(path: &Path) -> Result<std::fs::File, RecordRefusalAtTheFile> {
         }
         Err(ReadRefusal::Io(reason)) => return Err(RecordRefusalAtTheFile::Io(reason.to_string())),
     };
-    let metadata: std::fs::Metadata = file
-        .metadata()
-        .map_err(|error| return RecordRefusalAtTheFile::Io(error.to_string()))?;
+    let metadata: std::fs::Metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => return Err(io_refusal(error)),
+    };
     /// The traits that read an owner and a mode from Unix metadata.
     use std::os::unix::fs::MetadataExt as _;
     let reader: u32 = effective_user();
@@ -190,10 +196,10 @@ fn read_bytes(
     bound: u64,
 ) -> Result<Vec<u8>, RecordRefusalAtTheFile> {
     let mut file: std::fs::File = open_record(path)?;
-    let found: u64 = file
-        .metadata()
-        .map_err(|error| return RecordRefusalAtTheFile::Io(error.to_string()))?
-        .len();
+    let found: u64 = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(error) => return Err(io_refusal(error)),
+    };
     if found > bound {
         return Err(RecordRefusalAtTheFile::TooLarge {
             found,
@@ -202,10 +208,9 @@ fn read_bytes(
     }
     // One byte past the bound reads too, so a file that grew after its size was read is still refused.
     let mut bytes: Vec<u8> = Vec::new();
-    file.by_ref()
-        .take(bound + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| return RecordRefusalAtTheFile::Io(error.to_string()))?;
+    if let Err(error) = file.by_ref().take(bound + 1).read_to_end(&mut bytes) {
+        return Err(io_refusal(error));
+    }
     if bytes.len() as u64 > bound {
         return Err(RecordRefusalAtTheFile::TooLarge {
             found: bytes.len() as u64,
@@ -260,17 +265,20 @@ pub fn read_inventory(
     // No cap is shipped on an inventory's count, so its own size is what a read costs (the design's `L3`).
     let mut file: std::fs::File = open_record(path.as_path())?;
     let mut bytes: Vec<u8> = Vec::new();
-    file.read_to_end(&mut bytes)
-        .map_err(|error| return RecordRefusalAtTheFile::Io(error.to_string()))?;
+    if let Err(error) = file.read_to_end(&mut bytes) {
+        return Err(io_refusal(error));
+    }
     return parse_inventory(&bytes, kind).map_err(RecordRefusalAtTheFile::Record);
 }
 
 /// The random sixteen bytes a staging name carries.
 fn staging_random() -> std::io::Result<[u8; STAGING_RANDOM_BYTES]> {
     let mut random: [u8; STAGING_RANDOM_BYTES] = [0; STAGING_RANDOM_BYTES];
-    getrandom::fill(&mut random).map_err(|error| {
-        return std::io::Error::other(format!("the random source failed ({error})"));
-    })?;
+    if let Err(error) = getrandom::fill(&mut random) {
+        return Err(std::io::Error::other(format!(
+            "the random source failed ({error})"
+        )));
+    }
     return Ok(random);
 }
 

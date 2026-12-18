@@ -153,10 +153,15 @@ pub fn decide(
     nonce: &RequestNonce,
     other_slots: &[String],
 ) -> EntryDecision {
-    if !candidate_names(slot)
-        .iter()
-        .any(|candidate| return candidate == &entry.name)
-    {
+    let candidates: Vec<String> = candidate_names(slot);
+    let mut is_candidate: bool = false;
+    for candidate in &candidates {
+        if *candidate == entry.name {
+            is_candidate = true;
+            break;
+        }
+    }
+    if !is_candidate {
         return EntryDecision::Leave {
             row: EntryRow::NotACandidate,
         };
@@ -166,38 +171,36 @@ pub fn decide(
             row: EntryRow::OwnedByAnotherSlot,
         };
     }
-    if entry
-        .gitdir
-        .as_deref()
-        .is_some_and(|gitdir| return gitdir != slot_pointer_path(slot_path))
+    if let Some(gitdir) = entry.gitdir.as_deref()
+        && gitdir != slot_pointer_path(slot_path)
     {
         return EntryDecision::Leave {
             row: EntryRow::AnotherSlotsRegistration,
         };
     }
-    let pointer_stands: bool = entry
-        .slot_git_pointer
-        .as_deref()
-        .is_some_and(|bytes| return !bytes.is_empty());
+    let pointer_stands: bool = match entry.slot_git_pointer.as_deref() {
+        Some(bytes) => !bytes.is_empty(),
+        None => false,
+    };
     if entry.gitdir.is_some() && entry.commondir && entry.head && pointer_stands {
         return EntryDecision::Adopt;
     }
-    let foreign: bool = entry.locked.as_deref().is_some_and(|bytes| {
-        return lock_standing_of(bytes, nonce) == LockStanding::Foreign
-            && !is_a_prefix_of_the_sentence(bytes, nonce);
-    });
+    let foreign: bool = match entry.locked.as_deref() {
+        Some(bytes) => {
+            lock_standing_of(bytes, nonce) == LockStanding::Foreign
+                && !is_a_prefix_of_the_sentence(bytes, nonce)
+        }
+        None => false,
+    };
     if foreign {
-        let first_line: String = entry
-            .locked
-            .as_deref()
-            .map(|bytes| {
-                return String::from_utf8_lossy(bytes)
-                    .lines()
-                    .next()
-                    .unwrap_or("")
-                    .to_string();
-            })
-            .unwrap_or_default();
+        let first_line: String = match entry.locked.as_deref() {
+            Some(bytes) => String::from_utf8_lossy(bytes)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .to_string(),
+            None => String::default(),
+        };
         return EntryDecision::Refuse {
             row: EntryRow::ForeignLock,
             sentence: format!(
@@ -260,10 +263,10 @@ pub fn find_registrations(
     other_slots: &[String],
     slot_has_a_git_pointer: bool,
 ) -> Finding {
-    let names_seen: Vec<String> = entries
-        .iter()
-        .map(|entry| return entry.name.clone())
-        .collect();
+    let mut names_seen: Vec<String> = Vec::with_capacity(entries.len());
+    for entry in entries {
+        names_seen.push(entry.name.clone());
+    }
     let mut attributing: Vec<(String, EntryDecision)> = Vec::new();
     for entry in entries {
         let decision: EntryDecision = decide(entry, slot, slot_path, nonce, other_slots);
@@ -272,10 +275,10 @@ pub fn find_registrations(
         }
     }
     if attributing.len() > 1 {
-        let names: Vec<String> = attributing
-            .iter()
-            .map(|(name, _)| return name.clone())
-            .collect();
+        let mut names: Vec<String> = Vec::with_capacity(attributing.len());
+        for (name, _decision) in &attributing {
+            names.push(name.clone());
+        }
         return Finding {
             decision: ListingDecision::Refuse {
                 sentence: format!(

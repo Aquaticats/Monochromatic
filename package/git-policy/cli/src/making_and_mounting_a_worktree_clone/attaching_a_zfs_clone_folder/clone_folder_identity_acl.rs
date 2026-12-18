@@ -48,10 +48,13 @@ pub(super) fn acl_words(acl: Option<&[u8]>) -> String {
 /// or `-` for none.
 pub(super) fn acl_token(acl: Option<&[u8]>) -> String {
     return match acl {
-        Some(bytes) if !bytes.is_empty() => bytes
-            .iter()
-            .map(|byte| return format!("{byte:02x}"))
-            .collect::<String>(),
+        Some(bytes) if !bytes.is_empty() => {
+            let mut token: String = String::new();
+            for byte in bytes {
+                token.push_str(format!("{byte:02x}").as_str());
+            }
+            token
+        }
         _ => String::from("-"),
     };
 }
@@ -153,12 +156,15 @@ pub(super) fn read_acl(
             _ => Err(error),
         };
     }
-    let length: usize = usize::try_from(size).map_err(|_error| {
-        return std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            format!("the {field} is {size} bytes, which does not fit"),
-        );
-    })?;
+    let length: usize = match usize::try_from(size) {
+        Ok(length) => length,
+        Err(_error) => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("the {field} is {size} bytes, which does not fit"),
+            ));
+        }
+    };
     if length > MAXIMUM_ACL_BYTES {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,

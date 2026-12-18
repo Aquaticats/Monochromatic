@@ -17,6 +17,9 @@
 //! type StagingCallRefusal = { call: StagingCall; errno: number; detail: string };
 //! ```
 
+use std::ffi::CString;
+use std::os::fd::AsRawFd;
+
 /// What:
 ///  One call of the staging route,
 ///  named as a receipt names the failed step.
@@ -130,5 +133,33 @@ pub(crate) fn refused(
         call,
         errno: error.raw_os_error().unwrap_or(0),
         detail: error.to_string(),
+    };
+}
+
+/// A result from one staging call,
+/// with its error turned into the call refusal.
+pub(super) fn refused_io<T>(
+    call: StagingCall,
+    result: std::io::Result<T>,
+) -> Result<T, StagingCallRefusal> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(refused(call, error)),
+    };
+}
+
+/// The `/proc/self/fd` path one slot has below a held folder,
+/// refused when the slot's name holds a NUL.
+pub(super) fn slot_descriptor_path(
+    parent: &std::fs::File,
+    slot: &str,
+) -> Result<CString, StagingCallRefusal> {
+    return match CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), slot)) {
+        Ok(named) => Ok(named),
+        Err(_nul) => Err(StagingCallRefusal {
+            call: StagingCall::Unmount,
+            errno: libc::EINVAL,
+            detail: String::from("the slot's name holds a NUL"),
+        }),
     };
 }

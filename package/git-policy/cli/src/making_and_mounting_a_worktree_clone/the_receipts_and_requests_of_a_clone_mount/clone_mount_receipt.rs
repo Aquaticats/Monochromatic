@@ -288,16 +288,14 @@ pub struct CloneMountReceipt {
 /// const value = saidThatFits(said); // one line of at most MAXIMUM_SAID_BYTES bytes
 /// ```
 pub fn said_that_fits(said: &str) -> String {
-    let one_line: String = said
-        .chars()
-        .map(|character| {
-            return if character.is_control() {
-                ' '
-            } else {
-                character
-            };
-        })
-        .collect();
+    let mut one_line: String = String::with_capacity(said.len());
+    for character in said.chars() {
+        if character.is_control() {
+            one_line.push(' ');
+        } else {
+            one_line.push(character);
+        }
+    }
     if one_line.len() <= MAXIMUM_SAID_BYTES {
         return one_line;
     }
@@ -316,32 +314,26 @@ impl CloneMountReceipt {
     /// The file's whole text,
     /// its final newline included.
     pub fn text(&self) -> String {
-        let mount_id: String = self
-            .mount
-            .as_ref()
-            .map_or(String::from(ABSENT_WORD), |mount| {
-                return mount.mount_id.to_string();
-            });
-        let device: String = self
-            .mount
-            .as_ref()
-            .map_or(String::from(ABSENT_WORD), |mount| {
-                return mount.device.to_string();
-            });
-        let inode: String = self
-            .mount
-            .as_ref()
-            .map_or(String::from(ABSENT_WORD), |mount| {
-                return mount.inode.to_string();
-            });
-        let source: &str = self
-            .mount
-            .as_ref()
-            .map_or(ABSENT_WORD, |mount| return mount.source.as_str());
-        let canonical_path: &str = self
-            .mount
-            .as_ref()
-            .map_or(ABSENT_WORD, |mount| return mount.canonical_path.as_str());
+        let mount_id: String = match self.mount.as_ref() {
+            Some(mount) => mount.mount_id.to_string(),
+            None => String::from(ABSENT_WORD),
+        };
+        let device: String = match self.mount.as_ref() {
+            Some(mount) => mount.device.to_string(),
+            None => String::from(ABSENT_WORD),
+        };
+        let inode: String = match self.mount.as_ref() {
+            Some(mount) => mount.inode.to_string(),
+            None => String::from(ABSENT_WORD),
+        };
+        let source: &str = match self.mount.as_ref() {
+            Some(mount) => mount.source.as_str(),
+            None => ABSENT_WORD,
+        };
+        let canonical_path: &str = match self.mount.as_ref() {
+            Some(mount) => mount.canonical_path.as_str(),
+            None => ABSENT_WORD,
+        };
         let lines: [String; 16] = [
             String::from(RECEIPT_VERSION),
             format!("kind {RECEIPT_KIND}"),
@@ -361,9 +353,10 @@ impl CloneMountReceipt {
             format!("errno {}", self.errno.as_deref().unwrap_or(ABSENT_WORD)),
             format!(
                 "said {}",
-                self.said
-                    .as_deref()
-                    .map_or_else(|| return String::from(ABSENT_WORD), said_that_fits)
+                match self.said.as_deref() {
+                    Some(said) => said_that_fits(said),
+                    None => String::from(ABSENT_WORD),
+                }
             ),
             format!("boot {}", self.boot),
             format!("time {}", self.time),

@@ -192,10 +192,14 @@ pub fn finish_a_staged_unmount(sweep: &StagedSweep<'_>) -> SweepOutcome {
             };
         }
     };
-    if !table
-        .iter()
-        .any(|facts| return facts.mount_point == folder_path)
-    {
+    let mut covered: bool = false;
+    for facts in &table {
+        if facts.mount_point == folder_path {
+            covered = true;
+            break;
+        }
+    }
+    if !covered {
         return SweepOutcome::Empty;
     }
     if let Err(pin) = check_live_pin(sweep.cache, sweep.pin) {

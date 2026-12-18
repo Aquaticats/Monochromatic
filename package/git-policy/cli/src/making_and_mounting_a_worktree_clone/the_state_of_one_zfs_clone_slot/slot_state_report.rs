@@ -90,11 +90,9 @@ impl SlotStateReport {
                 format!("dataset: `{}` in pool `{}`", self.dataset, self.pool)
             },
         ];
-        lines.extend(
-            self.evidence
-                .iter()
-                .map(|line| return format!("evidence: {line}")),
-        );
+        for line in &self.evidence {
+            lines.push(format!("evidence: {line}"));
+        }
         lines.push(format!("next safe action: {}", self.next_safe_action));
         return lines;
     }
