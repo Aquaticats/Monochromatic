@@ -347,15 +347,17 @@ A caller killed in the middle leaves a lock the next caller clears when the old 
 The command prints the command's output while it runs,
 writes mvm's own progress to standard error,
 and exits with the command's status.
-The whole guest script runs inside a quiet systemd transient scope with
-`--property=IOWeight=10`,
-the repository's lowest disk weight from `@monochromatic-dev/container-limit-core`.
-Beam's Ubuntu 24.04.5 image starts systemd 255 on unified cgroup v2,
-and its kernel 6.18.64 has no `CONFIG_BLK_CGROUP_IOCOST`,
-`CONFIG_IOSCHED_BFQ` or `CONFIG_BLK_CGROUP_IOPRIO`,
-so the scope unit carries `IOWeight=10` without an `io.weight` file in the kernel;
-[what disk weight a Beam machine's work carries](doc/what-disk-weight-a-beam-machines-work-carries.md)
-records the probe and that limit.
+The guest script carries no disk weight because a Beam machine's current kernel
+cannot apply one:
+Beam's Ubuntu 24.04.5 image runs kernel 6.18.64 with no `io.weight` file,
+no iocost (`CONFIG_BLK_CGROUP_IOCOST`),
+no BFQ (`CONFIG_IOSCHED_BFQ`) and no I/O priority cgroup support,
+and `workload.slice` enables only the `memory` controller;
+a systemd `IOWeight=` property would be recorded without kernel enforcement.
+[What disk weight a Beam machine's work carries](doc/what-disk-weight-a-beam-machines-work-carries.md)
+records the probe,
+the readings and what would change that:
+a kernel with iocost or BFQ and the `io` controller enabled.
 Each `--pull PATH` names a guest file to copy to the caller's working folder under its file name before the machine is destroyed;
 a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,

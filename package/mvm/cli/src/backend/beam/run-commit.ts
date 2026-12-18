@@ -36,7 +36,6 @@ import {
 } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
-import { runCommitGuestCommandOf, } from './run-commit-guest-command.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import {
   ephemeralRunCommitMachineNameOf,
@@ -442,13 +441,11 @@ export async function beamRunCommit({
   const commandExitCode = await streamBeamCommand({
     name: machineName,
     signal: abort.signal,
-    words: runCommitGuestCommandOf({
-      words: [
-        'sh',
-        '-c',
-        script,
-      ],
-    },),
+    words: [
+      'sh',
+      '-c',
+      script,
+    ],
   },);
   /**
    Result files that could not be copied out of the machine.

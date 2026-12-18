@@ -5,24 +5,52 @@ unapproved and non-final.
 A Pi run wrote this on 2026-12-18T14:33:21-05:00,
 and its report cites no owner acceptance.
 What is done:
-`mvm --backend beam run-commit` runs its whole guest script inside a quiet
-systemd transient scope with `--property=IOWeight=10`,
-the shared `LOWEST_DISK_WEIGHT` from `@monochromatic-dev/container-limit-core`.
+`run-commit` sends its guest script as `sh -c <script>` with no disk weight,
+because a Beam machine's current kernel cannot carry one;
+this page records the probe and the reason.
 What is checked:
-a real `run-commit` run on a Beam spot machine under the run's `dw` prefix,
+real Beam spot probes on the default image,
 the machine image's init,
 cgroup hierarchy and kernel configuration,
 the kernel's cgroup v2 documentation and `systemd.resource-control(5)`,
 `systemd-run(1)`,
-and the built `mvm` with the Beam stand-in in `src/run-commit.unit.test.ts`.
+and the package's built unit tests and lints.
 What is open:
-Beam's kernel has no `io.weight` file,
-so systemd records `IOWeight=10` on the command's scope unit without kernel
-enforcement;
-whether a later Beam image enables `CONFIG_BLK_CGROUP_IOCOST` or
-`CONFIG_IOSCHED_BFQ` is the provider's,
-and `mvm exec`,
-`mvm push` and `mvm pull` still run their commands without that scope.
+whether a later Beam image ships a kernel with iocost or BFQ and enables the
+`io` controller for the workload's cgroup;
+this page names the readings that decide it.
+
+## Why no disk weight is set
+
+On Beam's current default Ubuntu 24.04.5 image,
+the kernel has no `io.weight` file in any cgroup and no I/O scheduler that
+reads a weight:
+`CONFIG_BLK_CGROUP_IOCOST` is not set,
+`CONFIG_IOSCHED_BFQ` is not set,
+`CONFIG_BLK_CGROUP_IOPRIO` is not set,
+and every block device's scheduler is `[none]`.
+The kernel's cgroup v2 documentation
+(`Documentation/admin-guide/cgroup-v2.rst`,
+"IO Interface Files") says `io.weight` is provided by the iocost controller
+(`CONFIG_BLK_CGROUP_IOCOST`) and,
+for a device using it,
+by BFQ.
+`systemd.resource-control(5)` says `IOWeight=` controls the `io.weight` cgroup
+attribute on the unified hierarchy,
+and `systemd-run(1)` says `--scope` creates a transient scope unit.
+A probe tried a transient scope with `--property=IOWeight=10`:
+systemd accepted it,
+the scope unit read back `IOWeight=10` through `systemctl show`,
+and the running command's cgroup was `/control.slice/workload.slice/run-<id>.scope`.
+The same probe found only `io.max` and `io.stat` in that cgroup,
+no `io.weight` file,
+and the same kernel configuration above.
+So the scope property changed nothing the kernel could read:
+the weight was recorded by systemd alone,
+and a kernel without iocost or BFQ never applies it.
+Rule `EC4` forbids keeping a feature that cannot do what it is for,
+so the scope and weight code were removed and `run-commit` sends its guest
+script as before.
 
 ## What the machine is
 
@@ -35,6 +63,9 @@ Probed on 2026-12-18 on a Beam spot machine made by `run-commit`:
   `rw,nosuid,nodev,noexec,relatime,nsdelegate`;
 - the root `cgroup.controllers` and `cgroup.subtree_control` list
   `cpuset cpu io memory hugetlb pids misc`;
+- `workload.slice/cgroup.subtree_control` enables only `memory`,
+  so the `exec` cgroup the guest command ran in before the trial had no `io`
+  controller files;
 - the kernel is 6.18.64,
   and `/proc/config.gz` holds
   `# CONFIG_BLK_CGROUP_IOCOST is not set`,
@@ -44,47 +75,23 @@ Probed on 2026-12-18 on a Beam spot machine made by `run-commit`:
   only `io.max` and `io.stat` where the `io` controller reaches;
 - every block device's scheduler is `[none]`.
 
-The kernel's cgroup v2 documentation (`Documentation/admin-guide/cgroup-v2.rst`,
-"IO Interface Files") says `io.weight` is the weight file,
-provided by the iocost controller (`CONFIG_BLK_CGROUP_IOCOST`) and,
-for a device using it,
-by BFQ.
-`systemd.resource-control(5)` says `IOWeight=` takes a value between 1 and 10000
-and controls the `io.weight` cgroup attribute on the unified hierarchy;
-`systemd-run(1)` says `--scope` runs the command synchronously in a transient
-scope unit,
-and `--expand-environment=no` turns off systemd's own variable
-expansion.
-So the kernel exposes no weight file to read or write,
-while systemd accepts and records `IOWeight=` on the scope unit that owns the
-command's cgroup.
-That is the weight mechanism this machine's system supports,
-and the probe below shows it set on the running command's scope.
+## What the probes read
 
-## What the backend runs
+Before the trial,
+the guest command ran in cgroup:
 
-`run-commit` builds the full guest script (checkout,
-toolchain preparation and
-the caller's command line) and hands it to `beam vm exec` as:
+```text
+0::/workload.slice/exec
+```
+
+The trial ran the whole guest script through:
 
 ```sh
-# package/mvm/cli/src/backend/beam/run-commit-guest-command.ts
+# the removed trial wrapper, not a current command
 systemd-run --scope --quiet --expand-environment=no --property=IOWeight=10 -- sh -c <script>
 ```
 
-`LOWEST_DISK_WEIGHT` is the one shared limit:
-`IOWeight=10` matches the repository's run unit weight and container floor.
-`--quiet` keeps `systemd-run`'s `Running as unit` line out of the command's
-output,
-and `--expand-environment=no` keeps systemd from reading `$` variables in the
-script as its own.
-The scope returns the guest command's exit status,
-so a failing command keeps its status through the wrapper.
-
-## What the real machine answered
-
-A real `run-commit` run of the pushed commit on a machine under the run's `dw`
-prefix ran a command that read its own cgroup and its scope unit while it ran:
+Inside that scope the command read:
 
 ```text
 ===cgroup===
@@ -94,33 +101,33 @@ run-<id>.scope
 ===systemd-show===
 /control.slice/workload.slice/run-<id>.scope
 10
+===cgroup-files===
+io.max
+io.stat
 ```
 
 The command exited `7`,
 `run-commit` returned `7`,
-and its output carried no `systemd-run` information line.
-The `===cgroup-files===` probe listed only `io.max` and `io.stat` in that
-cgroup,
 and the kernel configuration lines above were read from the same machine.
 `<id>` stands for the identifier systemd chose in that run.
+The weight `10` was visible only as the scope unit's recorded property;
+no cgroup file held a weight and the kernel had no file to enforce one.
 
-## What holds it
+## What would change it
 
-`src/run-commit.unit.test.ts` has two controls:
+A Beam machine could carry a disk weight when all of these hold:
 
-- `runCommitGuestCommandOf` returns the exact `systemd-run` words,
-  including `--property=IOWeight=10` from the shared constant,
-  ahead of the command words;
-- the built `run-commit` for the stand-in Beam command records its `beam vm exec`
-  call with those words around `sh -c`,
-  so a run that leaves the scope or the weight out fails.
+- its kernel is built with `CONFIG_BLK_CGROUP_IOCOST` (iocost), or with
+  `CONFIG_IOSCHED_BFQ` and BFQ selected for the block device;
+- the `io` controller is listed in `cgroup.controllers` and enabled through
+  `cgroup.subtree_control` from the root down to the cgroup that runs the
+  command;
+- the cgroup then exposes `io.weight` (or BFQ's weight file),
+  and a probe reads back the set value from that cgroup while the command runs.
 
-Removing `--property=IOWeight=10` from the helper turned both red:
-the helper comparison failed with `only in expected: "--property=IOWeight=10"`,
-and the built-command case failed the same way.
-Restoring the line and rebuilding made both pass.
-
-The kernel has no `io.weight`,
-so no cgroup file holds `10` on that machine;
-the unit property `IOWeight=10` read through `systemctl show` of the scope whose
-`ControlGroup` is the command's cgroup is what this machine can carry.
+`mvm` can then give the guest command the repository's lowest weight through a
+systemd scope property or the cgroup file the kernel exposes,
+and test that the value reads back from the command's cgroup.
+The current image meets none of these conditions for `io.weight`:
+`workload.slice` does not enable `io` for its child and the kernel has no
+iocost or BFQ to expose the file.

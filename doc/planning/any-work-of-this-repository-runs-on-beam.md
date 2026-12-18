@@ -293,11 +293,12 @@ Findings:
   btrfs;
   `container-limit-core` already detects the missing file and omits the weight
   with one stderr line.
-  That round left the weight out;
-  a later change gives `run-commit`'s guest command a systemd scope with
-  `IOWeight=10`,
-  which systemd records on the scope unit without kernel enforcement
-  (`package/mvm/cli/doc/what-disk-weight-a-beam-machines-work-carries.md`).
+  A later probe confirmed Beam's kernel 6.18.64 has no iocost or BFQ and no
+  `io.weight` file,
+  and `workload.slice` enables only the `memory` controller,
+  so `run-commit` keeps sending its guest script with no disk weight;
+  the readings and what would change that are in
+  `package/mvm/cli/doc/what-disk-weight-a-beam-machines-work-carries.md`.
 - A raw `beam vm exec` answer of 100 MB fails with gRPC `ResourceExhausted`
   above 16 MiB;
   `beamPull` reads 6 MiB base64 chunks through exec,

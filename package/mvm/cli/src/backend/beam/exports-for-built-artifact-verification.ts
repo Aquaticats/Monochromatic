@@ -129,10 +129,6 @@ export {
   RUN_COMMIT_REPOSITORY_DIR,
   runCommitScriptOf,
 } from './commit-checkout.ts';
-export {
-  RUN_COMMIT_IO_WEIGHT,
-  runCommitGuestCommandOf,
-} from './run-commit-guest-command.ts';
 export { beamRunCommit, } from './run-commit.ts';
 export {
   acquireRunCommitLock,
