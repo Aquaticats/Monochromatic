@@ -202,26 +202,28 @@ export function resolveTask({
     const parentName = entry.extends;
     if ((typeof parentName) === 'string') {
       /**
-       LocalParent value computed for this task.
+       Template value computed for this task, preferred as mise resolves an
+       `extends` name against `[task_templates]` before a sibling task.
        */
-      const localParent = parentName === name ? undefined : localTasks[parentName];
-      if (((typeof localParent) === 'object') && (localParent !== null)
-        && (!seen.has(`local:${parentName}`,))) {
-        seen.add(`local:${parentName}`,);
+      const template = templates[parentName];
+      if (((typeof template) === 'object') && (template !== null)
+        && (!seen.has(`template:${parentName}`,))) {
+        seen.add(`template:${parentName}`,);
         visit({
-          entry: localParent as TomlTable,
+          entry: template as TomlTable,
           seen,
         },);
       }
-      else if (!seen.has(`template:${parentName}`,)) {
+      else {
         /**
-         Template value computed for this task.
+         LocalParent value computed for this task.
          */
-        const template = templates[parentName];
-        if (((typeof template) === 'object') && (template !== null)) {
-          seen.add(`template:${parentName}`,);
+        const localParent = parentName === name ? undefined : localTasks[parentName];
+        if (((typeof localParent) === 'object') && (localParent !== null)
+          && (!seen.has(`local:${parentName}`,))) {
+          seen.add(`local:${parentName}`,);
           visit({
-            entry: template as TomlTable,
+            entry: localParent as TomlTable,
             seen,
           },);
         }

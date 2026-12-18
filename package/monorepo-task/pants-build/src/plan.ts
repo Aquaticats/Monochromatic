@@ -106,7 +106,7 @@ export function isWriterTask(task: TaskDefinition,): boolean {
    Text value computed for this task.
    */
   const text = JSON.stringify(task.merged,);
-  return /\bfile-enforcer write\b|--fix\b|--write\b|cargo fmt\b|dprint fmt\b/u.test(text,);
+  return /\bfile-enforcer write\b|--fix\b|--write\b|--lockfile-only\b|writeFile(?:Sync)?\(['"]\.?\/?src\/|cargo fmt\b|dprint fmt\b/u.test(text,);
 }
 
 /**
