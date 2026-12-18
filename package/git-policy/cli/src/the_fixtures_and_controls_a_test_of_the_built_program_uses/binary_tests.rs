@@ -768,6 +768,13 @@ mod worktree_removal_around_a_volume;
 #[path = "binary_worktree_removal_git_work_tests.rs"]
 mod worktree_removal_git_work;
 
+/// A ZFS clone's kept trash is left by the built wrapper and its commit service:
+/// no record names it,
+/// no notice names it,
+/// and its copied Git administration stays until the worktree is removed.
+#[path = "binary_worktree_kept_trash_tests.rs"]
+mod worktree_kept_trash;
+
 /// Rung 1 of the cheap-worktree ladder:
 /// a snapshot of a clean subvolume worktree equals Git's own checkout.
 #[path = "binary_worktree_snapshot_tests.rs"]
