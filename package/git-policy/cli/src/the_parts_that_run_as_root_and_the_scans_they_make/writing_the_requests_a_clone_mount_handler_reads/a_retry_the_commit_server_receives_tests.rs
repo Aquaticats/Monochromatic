@@ -11,7 +11,7 @@
 //! assert.equal(write(), "written");
 //! ```
 
-use super::{BeforeRequests,CompatibilityStep,DatasetIdentity,EntryName,NextAction,RequestEntry,RequestNonce,RequestOutcome,Verdict,common_directory,compare_intent,expected_claim,prepare};
+use super::{BeforeRequests,CompatibilityStep,DatasetIdentity,EntryName,NextAction,ReadyRetry,RequestEntry,RequestNonce,RequestOutcome,Verdict,common_directory,compare_intent,expected_claim,prepare};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     clone_mount_intent::{MountOperation,intent_text},
     clone_mount_property_names::DESIRED_STATE_PROPERTY,
@@ -178,11 +178,11 @@ fn a_missing_device_at_the_gate_is_distinct_from_an_unknown_kernel_layout() {
     let claim = claimed();
     assert!(matches!(
         prepare(&Deny(CompatibilityStep::Device), &claim),
-        NextAction::RefusedDevice
+        ReadyRetry::RefusedDevice
     ));
     assert!(matches!(
         prepare(&Deny(CompatibilityStep::Header), &claim),
-        NextAction::RefusedGate
+        ReadyRetry::RefusedGate
     ));
 }
 
