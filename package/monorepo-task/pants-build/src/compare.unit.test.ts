@@ -120,6 +120,9 @@ run = "node hang.js"
 
 [tasks.unsupported]
 run = "echo a | cat"
+
+[tasks.distcopied]
+run = "node dist.js"
 `,);
   function runnerSourceOf(arm: string,): string {
     return `#!/usr/bin/env node
@@ -138,6 +141,9 @@ if (existsSync(join(cwd, 'fresh-marker.txt'))) {
   process.exit(9)
 }
 writeFileSync(join(cwd, 'fresh-marker.txt'), 'seen\\n')
+if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.txt'))) {
+  process.exit(10)
+}
 if (task === 'same' || task === 'rootsame') {
   writeFileSync(join(cwd, 'shared.txt'), 'same\\n')
 } else if (task === 'pathonly' || task === 'rootpath') {
@@ -222,6 +228,7 @@ if (task === 'same' || task === 'rootsame') {
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
   ],);
+  await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
   return {
     root,
     taskRunCommand,
@@ -333,6 +340,24 @@ await describe({
             const report = formatCompareReport(result,);
             expect(report,).toContain('unsupported //package/demo/ts:unsupported:',);
             expect(report,).toContain('path.txt: task-run added, pants added, absolute-path-only',);
+          },
+        },),
+        it({
+          name: 'copies the source checkout build output folders into both arms',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['distcopied',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(result.tasks[0]?.pantsExit,).toBe(0,);
           },
         },),
         it({

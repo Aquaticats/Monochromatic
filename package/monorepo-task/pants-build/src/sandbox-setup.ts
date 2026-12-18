@@ -23,7 +23,11 @@ import {
   utimesSync,
 } from 'node:fs';
 import {
+  homedir,
+} from 'node:os';
+import {
   dirname,
+  isAbsolute,
   join,
   relative,
   resolve,
@@ -85,12 +89,22 @@ const EXECUTABLE_MODE = 0o755;
 const ONE_DAY_MS = 86_400_000;
 
 /**
+ Store root recorded in the manifest.
+ */
+const manifestStoreRoot = manifest.storeRoot ?? '';
+/**
  Store root used to resolve store dependency paths.
  */
 const storeRoot = process.env
   .PNPM_STORE_DIR
-  ?? manifest.storeRoot
-  ?? '';
+  ?? (manifestStoreRoot === ''
+    ? ''
+    : (isAbsolute(manifestStoreRoot,)
+      ? manifestStoreRoot
+      : join(
+        homedir(),
+        manifestStoreRoot,
+      )));
 
 /**
  Link one path to its target without replacing an existing link.
