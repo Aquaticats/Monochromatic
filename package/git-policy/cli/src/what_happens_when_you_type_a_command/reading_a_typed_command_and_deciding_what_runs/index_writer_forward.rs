@@ -89,6 +89,8 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use std::ffi::OsString;
 /// Writing the merge's own output.
 use std::io::Write;
+/// The callback that stages the merge's corrections in the private index.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_stage_corrections::stage_corrections_in_the_private_index;
 
 /// The notice naming what a command overwrote outside the worktree.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::outside_watch_notice;
@@ -281,6 +283,7 @@ pub(crate) fn run_coordinated_forward(
             identity: &forward.identity,
             command: &forward.command,
             environment: forward.environment.as_slice(),
+            write_corrections: &stage_corrections_in_the_private_index,
         };
         match run_isolated_merge(&merge_input) {
             IsolatedMerge::Forward {

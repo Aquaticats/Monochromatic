@@ -34,13 +34,6 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 };
 /// The merge that is open in this checkout.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
-/// A named pipe,
-/// a socket or a device at a path the merge writes or deletes,
-/// and the sentence that stops the merge instead.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_a_special_file_the_merge_changes::{
-    a_special_file_the_merge_changes,
-    the_line as a_special_file_line,
-};
 /// The paths a merge that writes or deletes them would discard.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_dirty_paths::dirty_paths;
 /// The questions an isolated merge asks Git.
@@ -63,7 +56,6 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_open_merge::{
     the_forwarded_command_that_outlasted_its_wait,
     the_merge_that_outlasted_its_wait,
-    the_paths_the_open_merge_holds_refusal,
 };
 /// Recovery of the merges a dead process left,
 /// before this merge reads the checkout.
@@ -72,8 +64,12 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_writes::write_the_rounds_merge;
-/// The version rises a merge on main applies to the merge tree before committing.
-use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises::raise_changed_versions_on_merge;
+/// The checks that follow the merge tree and its version rises.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_tree_checks_after_the_rises::{
+    TheTreeChecks,
+    TreeChecksAfterTheRises,
+    tree_checks_after_the_rises,
+};
 /// The values an isolated merge passes between its steps,
 /// the command's own ending,
 /// and the markers of other operations in progress.
@@ -389,105 +385,21 @@ pub(crate) fn attempt_round(
         !staged_work && !carrying && open_merge.is_none(),
         main_checkout,
     )?;
-    let incoming: Vec<Vec<u8>> = diff_paths(
-        session
-            .run(&[
-                "diff-tree",
-                "-r",
-                "--name-only",
-                "-z",
-                "--no-renames",
-                head,
-                tree.as_str(),
-            ])?
-            .stdout
-            .as_slice(),
-    );
-    // What: a merge whose own paths the merge that is open holds unmerged stops before the first write.
-    // Why:  those bytes are a resolution in progress: no layer of this command's carry may take them, so in this state the
-    //       merge can be neither carried nor held, and without this refusal it would be left to native Git, which ends it
-    //       with status 128 and its own conflict words (measured, `resume-binary-red-01` in the round's report).
-    if let Some(open) = open_merge.as_ref()
-        && let Some(line) =
-            the_paths_the_open_merge_holds_refusal(reference.as_str(), open, incoming.as_slice())
-    {
-        return Err(refused(2, line));
-    }
-    // A named pipe, a socket or a device at a path this merge writes or deletes holds no bytes for the carry, and Git's update
-    //  of the checkout would remove it without a copy; reading one could wait for a writer that never comes, so the merge stops
-    //  before the first write and names what it kept (`SPEC.md`, "Merges and commits never fail").
-    let special: Vec<Vec<u8>> = a_special_file_the_merge_changes(root, incoming.as_slice());
-    if !special.is_empty() {
-        return Err(refused(
-            1,
-            a_special_file_line(reference.as_str(), special.as_slice()),
-        ));
-    }
-    // A merge on main raises changed registry package versions in its tree before the merge commit is made,
-    // and the manifest paths it changes join the dirtiness, overlap and special-file judgment as the merge's own paths.
-    let raised_tree: String = match raise_changed_versions_on_merge(
-        &session,
+    let tree_checks: TreeChecksAfterTheRises = tree_checks_after_the_rises(&TheTreeChecks {
+        session: &session,
         root,
         git_dir,
         common_dir,
         head,
-        tree.as_str(),
-        touched.as_slice(),
-    ) {
-        Ok(rewritten) => rewritten,
-        Err(message) => {
-            return Err(refused(
-                1,
-                format!("monochromatic-git-policy-cli: git merge {reference}: {message}\n"),
-            ));
-        }
-    };
-    let incoming_after_raise: Vec<Vec<u8>> = diff_paths(
-        session
-            .run(&[
-                "diff-tree",
-                "-r",
-                "--name-only",
-                "-z",
-                "--no-renames",
-                head,
-                raised_tree.as_str(),
-            ])?
-            .stdout
-            .as_slice(),
-    );
-    if let Some(found) = a_directory_the_merge_would_replace(
-        &session.context,
-        root,
-        head,
-        raised_tree.as_str(),
-        incoming_after_raise.as_slice(),
-    )
-    .map_err(Bail::from)?
-    {
-        return Err(refused(1, the_line(reference.as_str(), &found)));
-    }
-    let mut final_dirty: Vec<Vec<u8>> = dirty_paths(
-        &session,
-        root,
-        incoming_after_raise.as_slice(),
-        repository.as_slice(),
-    )?;
-    final_dirty.extend(paths_the_status_hides(
-        &session.context,
-        root,
-        incoming_after_raise.as_slice(),
-    )?);
-    let overlap: Vec<Vec<u8>> =
-        overlapping_paths(final_dirty.as_slice(), incoming_after_raise.as_slice());
-    let special_after_raise: Vec<Vec<u8>> =
-        a_special_file_the_merge_changes(root, incoming_after_raise.as_slice());
-    if !special_after_raise.is_empty() {
-        return Err(refused(
-            1,
-            a_special_file_line(reference.as_str(), special_after_raise.as_slice()),
-        ));
-    }
+        tree: tree.as_str(),
+        touched: touched.as_slice(),
+        reference: reference.as_str(),
+        write_corrections: input.write_corrections,
+        repository: repository.as_slice(),
+        open_merge: open_merge.as_ref(),
+    })?;
+    let raised_tree: String = tree_checks.raised_tree;
+    let overlap: Vec<Vec<u8>> = tree_checks.overlap;
     return write_the_rounds_merge(
         input,
         &session,

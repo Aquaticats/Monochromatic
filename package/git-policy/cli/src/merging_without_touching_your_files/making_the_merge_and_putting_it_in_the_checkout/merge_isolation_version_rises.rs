@@ -1,6 +1,6 @@
 //! What:
-//!  Raise the versions of registry packages whose shipped content changed in a merge
-//!  landing on `main`, then raise their dependents.
+//!  Raise the versions of registry packages whose shipped content changed in a merge landing on `main`,
+//!  then raise their dependents.
 //! Why:
 //!  A merge lands on `main` like an ordinary commit,
 //!  and the isolated merge path bypasses the commit policy pass,
@@ -88,7 +88,8 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// ```
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_changed_package_version::CHANGED_PACKAGE_VERSION_POLICY_NAME;
 /// What:
-///  The candidate store, records and versions.
+///  The candidate store,
+///  records and versions.
 /// Why:
 ///  The merge tree and first-parent tree are read through one store.
 ///
@@ -183,6 +184,17 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
     TreeRewrite,
     touches_package,
 };
+/// What:
+///  The private-index writer the merge's caller hands in.
+/// Why:
+///  The write stays the commit path's own,
+///  and this folder does not import that path's folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WriteTheCorrections } from '../../running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/merge_isolation_run_types';
+/// ```
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::WriteTheCorrections;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -313,7 +325,8 @@ fn tracked_mode(mode: CandidateMode) -> TrackedMode {
 ///  Turn a tree listing into records a version keeps.
 /// Why:
 ///  A tree listing marks every file added;
-///  the version only needs path, mode and object.
+///  the version only needs path,
+///  mode and object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -416,8 +429,8 @@ fn checkout_is_main(git_dir: &Path) -> bool {
 ///  Raise changed package versions and their dependents in a merge tree on `main`.
 /// Why:
 ///  The merge commit is made from this tree;
-///  a merge off `main`, a disabled policy and a merge with no package path change
-///  return the original tree untouched.
+///  a merge off `main`,
+///  a disabled policy and a merge with no package path change return the original tree untouched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,6 +444,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     head: &str,
     tree: &str,
     touched: &[Vec<u8>],
+    write_corrections: WriteTheCorrections<'_>,
 ) -> Result<String, String> {
     if !checkout_is_main(git_dir) {
         return Ok(String::from(tree));
@@ -506,7 +520,8 @@ pub(crate) fn raise_changed_versions_on_merge(
         }
         ChangedPackagePlanOutcome::Planned(plan) => plan.bumps,
     };
-    let tree_after_direct: String = rewrite.write_tree_with(direct_bumps.as_slice())?;
+    let tree_after_direct: String =
+        rewrite.write_tree_with(direct_bumps.as_slice(), write_corrections)?;
     if !dependent_enabled {
         return Ok(tree_after_direct);
     }
@@ -537,5 +552,5 @@ pub(crate) fn raise_changed_versions_on_merge(
             ));
         }
     };
-    return rewrite.write_tree_with(dependent_bumps.as_slice());
+    return rewrite.write_tree_with(dependent_bumps.as_slice(), write_corrections);
 }
