@@ -1,10 +1,7 @@
 //! The wording and version history of the desktop's "Cannot play a file" notification.
-//! The worker does the file and bus I/O.
-//! The window keeps showing every failed row.
+//! The worker does the file and bus I/O. The window keeps showing every failed row.
 
-/// Map types holding attempted and delivered notice fingerprints.
 use std::collections::{BTreeMap, HashMap};
-/// Persisted version history of announced failures on Linux.
 #[cfg(target_os = "linux")]
 #[path = "unplayable_notification_history.rs"]
 mod history;
@@ -74,18 +71,14 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
     };
 }
 
-/// Identify a library entry independently of changes to its contents.
-/// The metadata fields
-/// are deliberately empty in this lookup key.
-/// The value uses the actual peak-cache fingerprint.
+/// Identify a library entry independently of changes to its contents. The metadata fields
+/// are deliberately empty in this lookup key. The value uses the actual peak-cache fingerprint.
 fn entry_id(path: &Path) -> u64 {
     return truepeak_core::track_fingerprint(&path.to_string_lossy(), 0, 0);
 }
 
-/// The controller owns row marks.
-/// This ledger decides only whether a desktop notice is new.
-/// A bus error suppresses a retry in this process,
-/// but cannot silence the file on a later launch.
+/// The controller owns row marks. This ledger decides only whether a desktop notice is new.
+/// A bus error suppresses a retry in this process, but cannot silence the file on a later launch.
 #[derive(Debug, Default)]
 pub struct Ledger {
     /// Entries without usable metadata can be deduplicated only inside this process.
@@ -96,22 +89,17 @@ pub struct Ledger {
 
 /// A batch is committed only after the notification service has accepted it.
 pub(crate) struct Batch {
-    /// The notification to deliver to the desktop service.
     pub(crate) notice: Notice,
-    /// Opaque file identifiers with the versions this batch announces.
     versions: Vec<(u64, u64)>,
 }
 
-/// Methods of the in-memory notification ledger.
 impl Ledger {
-    /// A fresh in-memory ledger,
-    /// also used when no system notification service is available.
+    /// A fresh in-memory ledger, also used when no system notification service is available.
     pub fn new() -> Self {
         return Self::default();
     }
 
-    /// Read the previous deliveries on the worker thread,
-    /// away from startup and playback.
+    /// Read the previous deliveries on the worker thread, away from startup and playback.
     #[cfg(target_os = "linux")]
     pub(crate) fn restore() -> Self {
         return Self { delivered: history::load(), ..Self::default() };
@@ -124,8 +112,7 @@ impl Ledger {
         return Some(batch.notice);
     }
 
-    /// A repeated entry in a batch,
-    /// a reopened folder or a restarted app must not repeat a warning.
+    /// A repeated entry in a batch, a reopened folder or a restarted app must not repeat a warning.
     pub(crate) fn prepare(&mut self, paths: &[PathBuf]) -> Option<Batch> {
         let mut fresh = Vec::new();
         let mut versions = Vec::new();

@@ -427,9 +427,7 @@ The local 0.6.1 source in `symphonia-codec-aac/src/aac/mod.rs:92` to `96`
 still rejects `asc.sbr_present` with `aac: aac too complex`.
 
 Codex applied the [requested local profile change](cachyos-apparmor-enforcement-workload-tuning.md).
-`ffprobe` then reported HE-AAC,
-stereo,
-44100 Hz and a duration of 206.611156 seconds.
+`ffprobe` then reported HE-AAC, stereo, 44100 Hz and a duration of 206.611156 seconds.
 Running `ffmpeg -nostdin -v error -xerror -i "$input" -map 0:a:0 -vn -f null -`
 completed successfully on the same file with no output file.
 This establishes decoder availability for that sample.
@@ -437,8 +435,7 @@ It does not establish that the player used FFmpeg.
 
 ## Desktop HE-AAC fallback (2026-12-17T11:34:05-05:00)
 
-The owner decided "HE-AAC uses an installed FFmpeg on desktop,
-without bundling it."
+The owner decided "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
 Codex implemented the fallback and checked it on Linux.
 This record cites no owner acceptance of the build.
 
@@ -448,15 +445,13 @@ The fixture `package/music-player/desktop-app/fixture/tone.he-aac.m4a` is genera
 Codex encoded a stereo 440 Hz sine at 44100 Hz using the local FDK AAC encoder,
 with explicit SBR signaling and a level change after 0.75 seconds.
 The MP4 container holds 43 frames of 2048 samples per channel.
-The audio-specific configuration is `2b920800`,
-matching the report.
+The audio-specific configuration is `2b920800`, matching the report.
 No samples from the owner's music were used in the fixture.
 
 Run the desktop nextest filter `test(he_aac_plays_seeks)` with FFmpeg installed.
 Before the change the fixture failed with `Decode(Unsupported("aac: aac too complex"))`.
 This host also needed the [fixture read permission](cachyos-apparmor-enforcement-workload-tuning.md).
-The test reads all 88064 frames,
-seeks into the louder part and back,
+The test reads all 88064 frames, seeks into the louder part and back,
 and asks the current and background meters for the peak.
 Without FFmpeg it checks the ordinary unsupported-file result.
 
@@ -465,8 +460,7 @@ Without FFmpeg it checks the ordinary unsupported-file result.
 In `package/music-player/desktop-app/src/decode.rs:569` to `574`,
 only a matching candidate after `Error::Unsupported` reaches the fallback.
 `decode_he_aac.rs:31` to `48` limits this to HE-AAC and HE-AAC v2 audio in ISO MP4.
-`Input::start` selects the same MP4 track ID,
-restricts the input to local files,
+`Input::start` selects the same MP4 track ID, restricts the input to local files,
 and requests floating-point WAV on standard output.
 The pipe supplies the decoded channel count and sample rate.
 The original track's time base supplies its duration.
@@ -497,13 +491,11 @@ The [notification check](music-player-repeated-unplayable-notification.md) cover
 
 ### Installed player startup (2026-12-17T16:16:09-05:00)
 
-With the owner's session authorization,
-Codex upgraded the installed desktop player to the public 0.1.19 build.
+With the owner's session authorization, Codex upgraded the installed desktop player to the public 0.1.19 build.
 The launched executable matched the published Linux x64 download.
 The startup log for the reported MP4 recorded `opening HE-AAC with installed FFmpeg`
 on track 2 after Symphonia rejected the AAC profile.
-The library scan finished.
-Codex kept the current song paused.
+The library scan finished. Codex kept the current song paused.
 The separate playback and seek checks used a private copy.
 This record cites no owner assessment of desktop playback.
 

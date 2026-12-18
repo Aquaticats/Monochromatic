@@ -1,16 +1,11 @@
-//! HE-AAC opens through the same source as a user's Play,
-//! Seek and peak analysis.
+//! HE-AAC opens through the same source as a user's Play, Seek and peak analysis.
 
 use std::path::Path;
 
 use super::open;
 
-/// A synthesized 44.1 kHz stereo tone,
-/// 43 HE-AAC frames,
-/// quiet at first then louder after 0.75 s.
-/// Installed FFmpeg is optional.
-/// The unavailable case must leave an ordinary,
-/// reportable decoder error.
+/// A synthesized 44.1 kHz stereo tone, 43 HE-AAC frames, quiet at first then louder after 0.75 s.
+/// Installed FFmpeg is optional. The unavailable case must leave an ordinary, reportable decoder error.
 #[test]
 fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
     let path = Path::new("fixture/tone.he-aac.m4a");

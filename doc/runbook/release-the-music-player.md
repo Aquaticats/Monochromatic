@@ -820,9 +820,7 @@ No user confirmation of use is recorded here.
 
 ### Published Music Player 0.1.18 (2026-12-17T12:13:41-05:00)
 
-The owner requested "Do it,
-release."
-for the large-text heading correction on Android,
+The owner requested "Do it, release." for the large-text heading correction on Android,
 then reported vertical misalignment of Shuffle and CJK names.
 Codex shipped both corrections and the desktop engine test isolation.
 Claude Sonnet reviewed the release and the folder-height correction.
@@ -832,18 +830,14 @@ published [the immutable pre-release](https://github.com/Aquaticats/Monochromati
 from `817b31dade8`.
 All target jobs passed on their original runners.
 The fresh Android runner skipped.
-Codex checked the public asset list,
-all 13 download digests,
+Codex checked the public asset list, all 13 download digests,
 every entry of `SHA256SUMS` and all attestations against the source commit and signer workflow.
-Both APKs reported the correct ABI,
-version code 118 and the production certificate.
+Both APKs reported the correct ABI, version code 118 and the production certificate.
 The x64 Linux program printed 0.1.18.
 Its printed and bundled notices matched the published desktop notices.
 
 Codex upgraded the emulator from the public 0.1.17 APK through the public x86_64 APK.
-At 130%,
-150% and 200%,
-the visible centers of Shuffle and 花譜 differed by at most half a pixel
+At 130%, 150% and 200%, the visible centers of Shuffle and 花譜 differed by at most half a pixel
 with and without the check.
 At 150% the folder and separator centers were 1 px apart and at 200% they were 2 px apart.
 Short and long titles kept the controls in place.
@@ -851,59 +845,41 @@ The [reporter confirmed the heading fix][heading-confirmation] after publication
 
 ### Published Music Player 0.1.19 (2026-12-17T13:18:38-05:00)
 
-The owner chose "Publish 0.1.19 after checks (Recommended).
-Run the production workflow once for all platforms."
-The owner specified "HE-AAC uses an installed FFmpeg on desktop,
-without bundling it."
+The owner chose "Publish 0.1.19 after checks (Recommended). Run the production workflow once for all platforms."
+The owner specified "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
 Codex shipped the desktop changes after 0.1.18 became public.
 Claude Sonnet found no publication blocker after the skip correction.
-Across the local runs all 1759 enabled desktop tests passed,
-including the 175 affected by the final changes.
-The real-library benchmark stayed excluded.
-Clippy passed.
-For the Android changes in 0.1.18,
-Codex ran 1560 tests,
-lint and detekt,
+Across the local runs all 1759 enabled desktop tests passed, including the 175 affected by the final changes.
+The real-library benchmark stayed excluded. Clippy passed.
+For the Android changes in 0.1.18, Codex ran 1560 tests, lint and detekt,
 then 19 focused tests for the folder-height correction.
 
 The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287)
 published [the immutable pre-release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.19)
 from `bd41947cadc` on its first attempt.
 The Android job [restored the Gradle cache][gradle-hit].
-The recovery runner skipped.
-The other nine jobs passed.
-Codex downloaded all 13 files,
-checked each digest against GitHub,
-matched the 12 entries in `SHA256SUMS`
+The recovery runner skipped. The other nine jobs passed.
+Codex downloaded all 13 files, checked each digest against GitHub, matched the 12 entries in `SHA256SUMS`
 and verified every attestation against the release commit and signing workflow.
-The Linux archive contents,
-Windows executable architectures and macOS disk image inventory passed inspection.
+The Linux archive contents, Windows executable architectures and macOS disk image inventory passed inspection.
 The x64 Linux binary printed 0.1.19 and its embedded and bundled notices matched the published file.
 
 Codex ran the downloaded Linux binary on an isolated desktop with a private audio sink.
 A byte-identical copy of the reported MP4 played with installed FFmpeg.
 The [HE-AAC check](../troubleshooting/symphonia-he-aac-sbr.md) recovered 97.5 seconds,
-showed 3:26 and +3.7 dBTP,
-sought in both directions,
-paused and returned to the start.
-No FFmpeg child remained at exit.
-The original file and the owner's restored session were unchanged.
+showed 3:26 and +3.7 dBTP, sought in both directions, paused and returned to the start.
+No FFmpeg child remained at exit. The original file and the owner's restored session were unchanged.
 The [warning check](../troubleshooting/music-player-repeated-unplayable-notification.md)
-recorded one warning,
-none on restart,
-none on recovery,
-one on failure again and none on another restart.
+recorded one warning, none on restart, none on recovery, one on failure again and none on another restart.
 The row still showed the failure.
 The [paused clock](../troubleshooting/music-player-paused-restore-position.md) showed 0:01 on restoring 1.408 seconds.
 Skipping an unavailable track started the next one at zero.
 Skipping a recovered track during analysis still cleared its warning.
 
-Both Android APKs carried the production certificate,
-expected ABI and version code 119.
+Both Android APKs carried the production certificate, expected ABI and version code 119.
 The [emulator stopped before installation][resume-failure].
 Codex compared the verified 0.1.18 x86_64 APK with the public 0.1.19 x86_64 APK.
-Only the manifest,
-license notices and native player library differed among the 172 archive entries.
+Only the manifest, license notices and native player library differed among the 172 archive entries.
 Both 0.1.19 APKs had byte-identical `classes.dex` and `resources.arsc` to that tested 0.1.18 APK.
 Codex did not exercise 0.1.19 on a physical Android device or play audio on Windows or macOS.
 
@@ -936,8 +912,7 @@ headless window and sound check in Alpine containers on both architectures,
 on debug builds and not on the released files,
 and the release waits on it.
 No real Alpine machine has run them.
-On the owner's Pixel 6,
-0.1.13 was installed during the targetSdk 37 check on 2026-12-02.
+On the owner's Pixel 6, 0.1.13 was installed during the targetSdk 37 check on 2026-12-02.
 A debug build at targetSdk 37 was installed alongside it on 2026-12-03.
 The [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
 also records use of 0.1.16 on that phone.

@@ -53,19 +53,16 @@ pub(crate) fn display_name_of(root: &Path) -> String {
 /// Methods of `Controller` for the per-track measures:
 /// forwarding sweep reports and refreshing measures when files change.
 impl Controller {
-    /// A skip detaches the gain,
-    /// but the background worker is already measuring and caching the file.
+    /// A skip detaches the gain, but the background worker is already measuring and caching the file.
     pub(crate) fn retire_pending_peak(&mut self) {
         if let Some(pending) = self.pending_peak.take() {
             self.previous_peaks.push(pending);
         }
     }
 
-    /// Drain each finished worker once.
-    /// A late success can clear the old row and notice,
+    /// Drain each finished worker once. A late success can clear the old row and notice,
     /// but never change the active gain or clear a failure on a replacement file.
     pub(crate) fn collect_previous_peaks(&mut self) {
-        /// Outcome of polling one pending peak measurement.
         use crate::peak_swap::PendingPeakStatus;
 
         if self.previous_peaks.is_empty() {
@@ -208,10 +205,8 @@ impl Controller {
         self.emit(Update::Measures(measures));
     }
 
-    /// Keep row marks independent from the desktop notification history.
-    /// A changed file may fail
-    /// again before any successful measurement.
-    /// Read metadata outside the lock and emit after releasing it.
+    /// Keep row marks independent from the desktop notification history. A changed file may fail
+    /// again before any successful measurement. Read metadata outside the lock and emit after releasing it.
     pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>) {
         let versions: Vec<_> = files.into_iter().map(|file| {
             let version = crate::peakcache::fingerprint(&file);

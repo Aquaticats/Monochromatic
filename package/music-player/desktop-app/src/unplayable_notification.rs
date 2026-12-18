@@ -98,10 +98,7 @@ enum Input {
         Vec<PathBuf>,
     ),
     /// Successful measurements clear saved as well as in-memory failures.
-    Recovered(
-        /// The files whose successful measurement clears their saved failure.
-        Vec<PathBuf>,
-    ),
+    Recovered(Vec<PathBuf>),
     /// Close the thread.
     Stop,
 }
@@ -215,8 +212,7 @@ impl UnplayableNotifier {
         }
     }
 
-    /// A real peak proves that a track decoded.
-    /// A duration alone is available even for a broken file.
+    /// A real peak proves that a track decoded. A duration alone is available even for a broken file.
     pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
         let recovered: Vec<_> = measures.iter()
             .filter(|(_, measure)| return measure.peak_dbtp.is_some())

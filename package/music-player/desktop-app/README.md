@@ -273,28 +273,24 @@ Symphonia identifies the container and the first supported audio track.
    so the dedicated library handles it.
 - If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
   the player looks for an installed FFmpeg.
-  The fallback uses only the selected audio track,
-  even when video comes first.
+  The fallback uses only the selected audio track, even when video comes first.
 
 ### Play an HE-AAC file
 
 Install FFmpeg and make `ffmpeg` (`ffmpeg.exe` on Windows) available on the player's `PATH`.
 Use an absolute directory on that search path.
 On macOS the player also checks `/opt/homebrew/bin` and `/usr/local/bin`.
-Restart the player if you changed its environment,
-then select the row again.
+Restart the player if you changed its environment, then select the row again.
 FFmpeg must have read access to the file.
 The player does not require `ffprobe` or ship either program.
 
 The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
 Seeking restarts just that stream at the requested position.
 The current-track worker and the library sweep use the same audio source.
-A single sequential scan measures the peak on this path,
-including for long tracks.
+A single sequential scan measures the peak on this path, including for long tracks.
 It avoids launching a new process for each measurement window.
 The original file stays in place and no converted file is saved.
-If no decoder can open the track,
-the row says "Can't be played".
+If no decoder can open the track, the row says "Can't be played".
 
 Decode tests cover WAV,
 FLAC,
@@ -303,10 +299,8 @@ Ogg Vorbis,
 Opus,
 AAC-LC and ALAC over the committed `fixture/` tones,
 plus seeking to the first frame of `offset.opus`.
-The HE-AAC test uses `fixture/tone.he-aac.m4a`,
-a synthetic stereo tone with a change in level.
-It checks playback,
-both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
+The HE-AAC test uses `fixture/tone.he-aac.m4a`, a synthetic stereo tone with a change in level.
+It checks playback, both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 ADPCM and AIFF have no committed fixture or decode test.
 
 ## Cold-scan Ogg opens
@@ -803,8 +797,7 @@ or with nothing when the bar already shows the right thing.
   a new track,
   going idle and every change while paused are sent at once.
 - Within a track the percent never moves backward except through a seek.
-  A changed position while paused is shown immediately,
-  including a short restore after launch.
+  A changed position while paused is shown immediately, including a short restore after launch.
   There is no playback tick to correct a delayed display.
 
 ## Isolated visual verification
@@ -1614,16 +1607,11 @@ The window draws no message for it.
 On Linux the same report is one desktop notification titled "Cannot play a file",
 whose text is "`name` can't be played."
 (several files collapse to a count that names the first) (D122).
-After the service accepts the warning,
-restarting or reopening the folder keeps the same failure quiet.
-A change in path,
-file size or modification time,
-or a successful recovery,
-allows a new warning.
+After the service accepts the warning, restarting or reopening the folder keeps the same failure quiet.
+A change in path, file size or modification time, or a successful recovery, allows a new warning.
 The player stores hashes in `unplayable-notices.json` next to `session.json`.
 They contain no names or tags.
-If the file's metadata is unavailable or the record cannot be written,
-the memory lasts only until exit.
+If the file's metadata is unavailable or the record cannot be written, the memory lasts only until exit.
 Replacing content without changing any of those attributes can go unnoticed until a successful decode.
 If no notification service answers,
 one warning goes to the log and nothing else is shown;

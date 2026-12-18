@@ -773,12 +773,8 @@ pub enum Update {
         /// Current four-state mode.
         PlaybackMode,
     ),
-    /// Duration and peak hints from the cache.
-    /// These never establish that a decoder is available now.
-    CachedMeasures(
-        /// Each library path with its cached measure.
-        Vec<(PathBuf, TrackMeasure)>,
-    ),
+    /// Duration and peak hints from the cache. These never establish that a decoder is available now.
+    CachedMeasures(Vec<(PathBuf, TrackMeasure)>),
     /// What:
     ///      `Measures(Vec<(PathBuf, TrackMeasure)>)` carries the length and peak of some library paths.
     /// Why:

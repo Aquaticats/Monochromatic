@@ -305,17 +305,14 @@ fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
     });
 }
 
-/// Measure the selected track on a worker.
-/// In-process decoders keep their normal sampling policy.
+/// Measure the selected track on a worker. In-process decoders keep their normal sampling policy.
 pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
     let mut source = open_adapter(path)?;
     return measure_selected(path, &mut source);
 }
 
 /// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
-/// track.
-/// A pipe delivers the same samples for an exact,
-/// streaming scan with no intermediate file.
+/// track. A pipe delivers the same samples for an exact, streaming scan with no intermediate file.
 fn measure_selected(
     path: &Path,
     source: &mut DesktopSource,

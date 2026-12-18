@@ -344,8 +344,7 @@ fn a_seek_forward_is_sent_at_once_even_inside_the_gap() {
     );
 }
 
-/// The window receives the restored position just after Playing(false).
-/// No playback tick follows it.
+/// The window receives the restored position just after Playing(false). No playback tick follows it.
 #[test]
 fn a_short_restored_position_while_paused_is_an_immediate_seek() {
     let mut machine = TaskbarProgress::new();

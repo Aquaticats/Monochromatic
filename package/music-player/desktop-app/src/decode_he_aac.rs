@@ -1,27 +1,20 @@
-//! Optional HE-AAC support for MP4 audio tracks.
-//! FFmpeg reads only the chosen local input,
+//! Optional HE-AAC support for MP4 audio tracks. FFmpeg reads only the chosen local input,
 //! emits audio through a bounded OS pipe and never creates a converted file.
 //! The WAV header on that pipe gives the real output rate and channel count after SBR or stereo expansion.
 
-/// Borrowed and owned filesystem path types.
 use std::path::{Path, PathBuf};
-/// Child process handle and command builder for the FFmpeg child.
 use std::process::{Child, Command, Stdio};
 
-/// Audio codec identifiers and AAC profile constants from Symphonia.
 use symphonia::core::codecs::audio::well_known::{
     CODEC_ID_AAC,
     profiles::{CODEC_PROFILE_AAC_HE, CODEC_PROFILE_AAC_HE_V2},
 };
-/// Container format identifiers used to select MP4 tracks.
 use symphonia::core::formats::{
     FormatId,
     well_known::FORMAT_ID_ISOMP4,
 };
-/// Read-only input source wrapping FFmpeg's standard output.
 use symphonia::core::io::ReadOnlySource;
 
-/// Decoder types shared with the parent module.
 use super::{
     AudioSpec, FormatOptions, Hint, MediaSourceStream, MetadataOptions, PlayerError, Source,
     SymphoniaSource, Track, TrackType, audio_params_of,
@@ -29,16 +22,12 @@ use super::{
 
 /// Retain the MP4 track ID and presentation duration before passing the format to Symphonia.
 pub(super) struct Candidate {
-    /// MP4 track identifier passed to FFmpeg's `-map`.
     id: u32,
-    /// Presentation duration in seconds from the container track.
     duration_secs: f64,
 }
 
-/// Selection and opening of candidate HE-AAC tracks.
 impl Candidate {
-    /// Ordinary AAC,
-    /// bad containers and unrelated decoder failures stay on the existing path.
+    /// Ordinary AAC, bad containers and unrelated decoder failures stay on the existing path.
     pub(super) fn from_track(
         format: FormatId,
         track: &Track,
@@ -89,8 +78,7 @@ impl Candidate {
     }
 }
 
-/// Resolve the executable once per source.
-/// Never search relative entries or the media directory implicitly.
+/// Resolve the executable once per source. Never search relative entries or the media directory implicitly.
 pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let search_path = std::env::split_paths(&path);
@@ -112,7 +100,6 @@ pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
         }
         #[cfg(unix)]
         {
-            /// Permission bits needed to tell whether the file is executable.
             use std::os::unix::fs::PermissionsExt;
             if metadata.permissions().mode() & 0o111 == 0 {
                 continue;
@@ -123,18 +110,13 @@ pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
     return None;
 }
 
-/// The executable and the input are separate OS arguments,
-/// including for non-UTF-8 names.
+/// The executable and the input are separate OS arguments, including for non-UTF-8 names.
 struct Input {
-    /// Resolved FFmpeg executable path.
     program: PathBuf,
-    /// Absolute path of the audio file handed to FFmpeg.
     file: PathBuf,
-    /// Selected track and its container metadata.
     track: Candidate,
 }
 
-/// Starting and restarting the FFmpeg decoder for one input.
 impl Input {
     /// An accurate input seek restarts the decoder at the requested position without buffering the track.
     fn start(&self, secs: f64) -> Result<Stream, PlayerError> {
@@ -142,9 +124,7 @@ impl Input {
         let mut command = Command::new(&self.program);
         #[cfg(windows)]
         {
-            /// Windows command extension for process creation flags.
             use std::os::windows::process::CommandExt;
-            /// Creation flag suppressing the console window.
             use windows::Win32::System::Threading::CREATE_NO_WINDOW;
             command.creation_flags(CREATE_NO_WINDOW.0);
         }
@@ -182,17 +162,10 @@ impl Input {
     }
 }
 
-/// Own the child even while its first packet is being validated.
-/// Close on track change,
-/// error and quit.
-struct Process(
-    /// The spawned FFmpeg child process.
-    Child,
-);
+/// Own the child even while its first packet is being validated. Close on track change, error and quit.
+struct Process(Child);
 
-/// Stop and reap the FFmpeg child when playback releases it.
 impl Drop for Process {
-    /// Stops and reaps FFmpeg unless it already exited.
     fn drop(&mut self) {
         if let Ok(Some(_)) = self.0.try_wait() {
             return;
@@ -208,37 +181,26 @@ impl Drop for Process {
 
 /// Drop the read end before reaping a decoder that could still be writing to the pipe.
 struct Stream {
-    /// WAV source decoded from FFmpeg's standard output.
     wav: SymphoniaSource,
-    /// FFmpeg child that writes the pipe.
     process: Process,
 }
 
-/// The stream is absent after a clean EOF,
-/// until a seek starts it again.
+/// The stream is absent after a clean EOF, until a seek starts it again.
 struct FfmpegSource {
-    /// Input and track metadata used to start fresh decoders.
     input: Input,
-    /// Audio specification captured when the stream starts.
     spec: AudioSpec,
-    /// Active FFmpeg stream,
-    /// absent before a seek starts it.
     stream: Option<Stream>,
 }
 
-/// Symphonia source view of an FFmpeg-decoded track.
 impl Source for FfmpegSource {
-    /// Marks the source as sequential-only because FFmpeg decodes one pipe in order.
     fn prefers_sequential_analysis(&self) -> bool {
         return true;
     }
 
-    /// Returns the audio specification captured when the stream starts.
     fn spec(&self) -> AudioSpec {
         return self.spec;
     }
 
-    /// Reads the next chunk and finishes the stream at a clean pipe EOF.
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
         let Some(stream) = &mut self.stream else {
             return Ok(Vec::new());
@@ -263,7 +225,6 @@ impl Source for FfmpegSource {
         return Ok(Vec::new());
     }
 
-    /// Restarts FFmpeg at the requested position while keeping the audio format.
     fn seek(&mut self, secs: f64) -> Result<(), PlayerError> {
         if !secs.is_finite() {
             return Err(PlayerError::Audio("non-finite HE-AAC seek position".to_string()));

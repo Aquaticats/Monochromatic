@@ -9,8 +9,7 @@ and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 ## Current player work (2026-12-17T16:18:50-05:00)
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
-on the deck's lightness.
-Leave its current treatment intact while the focus is dark mode.
+on the deck's lightness. Leave its current treatment intact while the focus is dark mode.
 
 ## State
 

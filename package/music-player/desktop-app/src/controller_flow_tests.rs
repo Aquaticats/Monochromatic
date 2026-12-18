@@ -656,8 +656,7 @@ fn the_play_button_on_an_unreadable_selected_row_tries_that_row_and_not_the_next
     assert_eq!(unplayable_reports(&library), 1);
 }
 
-/// A failed saved selection may walk to another track,
-/// whose clock must start at zero.
+/// A failed saved selection may walk to another track, whose clock must start at zero.
 #[test]
 fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
     let library = Library::new("restore-unreadable", &["A/1.mp4", "A/2.flac"]);

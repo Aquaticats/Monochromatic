@@ -52,10 +52,8 @@ fn resolve_full_of_fixture_is_sane() {
     assert_eq!(decision.gain, 1.0);
 }
 
-/// A long track normally enters the random access probe.
-/// A streaming decoder must never be
-/// restarted for those windows.
-/// Advertise a long duration and return a short real tone to check both.
+/// A long track normally enters the random access probe. A streaming decoder must never be
+/// restarted for those windows. Advertise a long duration and return a short real tone to check both.
 #[test]
 fn a_long_sequential_source_is_measured_in_one_pass_without_seeking() {
     struct Sequential(Box<dyn decode::Source>);
