@@ -61,7 +61,8 @@ fn in_this_guest() -> bool {
     return true;
 }
 
-/// The running enclosed unit, stopped when the scene ends however it ends.
+/// The running enclosed unit,
+/// stopped when the scene ends however it ends.
 struct EnclosedUnit {
     name: String,
 }
@@ -74,7 +75,8 @@ impl Drop for EnclosedUnit {
     }
 }
 
-/// The main process number the manager reports for the unit, waiting until it answers one.
+/// The main process number the manager reports for the unit,
+/// waiting until it answers one.
 fn main_pid_of(unit: &str) -> String {
     let deadline: Instant = Instant::now() + UNIT_START_WAIT;
     loop {
