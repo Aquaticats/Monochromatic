@@ -6,6 +6,10 @@
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 
 export default {
+  "lint:types": {
+    description: "Check the preview task definitions",
+    run: "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts",
+  },
   "prototype:heading": {
     description: "Assemble only the preview screens with a separate application ID",
     run: "./gradlew :app:assembleDebug -PdebugApplicationIdSuffix=.headingstudy --no-daemon --console=plain",
