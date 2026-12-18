@@ -131,6 +131,12 @@ run = "node dist.js"
 
 [tasks.orphan]
 run = "node orphan.js"
+
+[tasks.wrappedstatus]
+run = "node wrapped.js"
+
+[tasks.pantsengineerror]
+run = "node engine.js"
 `,);
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   function runnerSourceOf(arm: string,): string {
@@ -185,6 +191,18 @@ if (task === 'orphan') {
 } else if (task === 'targetdiff') {
   mkdirSync(join(cwd, 'target'), { recursive: true })
   writeFileSync(join(cwd, 'target', 'artifact.txt'), ARM === 'task-run' ? 'left\\n' : 'right\\n')
+} else if (task === 'wrappedstatus') {
+  if (ARM === 'task-run') {
+    process.exit(101)
+  }
+  console.error("ProcessExecutionFailure: Process 'the adhoc_tool at package/demo/ts:wrappedstatus' failed with exit code 101.")
+  process.exit(1)
+} else if (task === 'pantsengineerror') {
+  if (ARM === 'task-run') {
+    process.exit(0)
+  }
+  console.error('Engine error: no such target')
+  process.exit(1)
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -429,6 +447,36 @@ await describe({
               pants: 'unchanged',
               classification: 'real',
             },],);
+          },
+        },),
+        it({
+          name: 'reads the failed process exit code Pants wraps in exit 1',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const wrapped = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['wrappedstatus',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(wrapped.mismatched,).toBe(false,);
+            expect(wrapped.tasks[0]?.taskRunExit,).toBe(101,);
+            expect(wrapped.tasks[0]?.pantsExit,).toBe(101,);
+            const engine = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['pantsengineerror',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(engine.mismatched,).toBe(true,);
+            expect(engine.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(engine.tasks[0]?.pantsExit,).toBe(1,);
           },
         },),
         it({

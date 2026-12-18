@@ -65,6 +65,10 @@ The command exits 1 when any compared task has a different exit status or
 timeout state,
 or any real file difference;
 unsupported tasks are listed with the generator's reason and are not run.
+Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
+status on its `ProcessExecutionFailure` line;
+the comparison reports that tool status as the Pants arm's exit status,
+so a task that fails the same way in both arms matches.
 
 ### Telling path and timestamp differences from real ones
 
