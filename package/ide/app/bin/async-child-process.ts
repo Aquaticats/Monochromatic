@@ -235,7 +235,10 @@ export async function spawnProcess(
   );
   child.once(
     'close',
-    function childClosed(status, signal) {
+    function childClosed(
+      status,
+      signal
+    ) {
       settle({
         kind: 'close',
         status,

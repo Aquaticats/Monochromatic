@@ -39,11 +39,21 @@ export async function finishInspection(): Promise<void> {
  Report each check result for one case.
 
  @param name - The case name.
+ 
  @param checks - The check pairs.
 
  @internal
  */
-export function reportChecks({ name, checks }: { readonly name: string; readonly checks: readonly (readonly [string, boolean])[] }): void {
+export function reportChecks({
+  name,
+  checks
+}: {
+  readonly name: string;
+  readonly checks: readonly (readonly [
+    string,
+    boolean
+  ])[]
+}): void {
   for (const [check, passed] of checks) report({
     name: `${name  }: ${  check}`,
     passed

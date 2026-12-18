@@ -10,7 +10,8 @@
  @internal
  */
 export function isJsonObject(value: unknown): value is Record<string, unknown> {
-  return (typeof value === 'object') && (value !== null) && (!Array.isArray(value));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value));
 }
 
 /**
@@ -24,7 +25,10 @@ export function isJsonObject(value: unknown): value is Record<string, unknown> {
 
  @internal
  */
-export function parseJsonAs<T>(text: string, guard: (value: unknown) => value is T): T {
+export function parseJsonAs<T>(
+  text: string,
+  guard: (value: unknown) => value is T
+): T {
   /**
    The decoded JSON value.
    */

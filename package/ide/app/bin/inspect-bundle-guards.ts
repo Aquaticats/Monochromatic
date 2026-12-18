@@ -39,7 +39,8 @@ import {
  @internal
  */
 function assertCheckRecord(value: unknown): value is CheckRecord {
-  return isJsonObject(value) && typeof value.name === 'string' && typeof value.passed === 'boolean';
+  return isJsonObject(value) && ((typeof value.name) === 'string')
+    && ((typeof value.passed) === 'boolean');
 }
 
 /**
@@ -180,7 +181,10 @@ async function inspect({
    */
   const records = output.split('\n')
     .filter(function filterLine(line) { return line.startsWith('{"name":'); })
-    .map(function mapLine(line): CheckRecord { return parseJsonAs(line, assertCheckRecord); });
+    .map(function mapLine(line): CheckRecord { return parseJsonAs(
+      line,
+      assertCheckRecord
+    ); });
   if (records.length !== checks.length) throw new Error(`Expected ${  checks.length
      } check records for ${
      name

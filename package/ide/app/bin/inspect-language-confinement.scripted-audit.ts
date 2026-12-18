@@ -221,7 +221,10 @@ export async function scriptedReport(state: string): Promise<{
     ))
       .split('\n')
       .filter(Boolean)
-      .map(function mapLine(line): ScriptedLine { return parseJsonAs(line, assertScriptedLine); }) : [];
+      .map(function mapLine(line): ScriptedLine { return parseJsonAs(
+        line,
+        assertScriptedLine
+      ); }) : [];
   return {
     scratch,
     lines

@@ -38,7 +38,7 @@ import { isLowercaseTestNamePart } from './test-name-part.ts';
  @internal
  */
 function assertLatencyRow(value: unknown): value is LatencyRow {
-  return isJsonObject(value) && typeof value.case === 'string';
+  return isJsonObject(value) && ((typeof value.case) === 'string');
 }
 
 /**
@@ -309,7 +309,10 @@ for (let run = 1; run <= runs; run++) {
   for (const line of output.split('\n')) {
     if (line.startsWith('{"case":')) results.push({
       run,
-      ...parseJsonAs(line, assertLatencyRow)
+      ...parseJsonAs(
+        line,
+        assertLatencyRow
+      )
     });
   }
   (await writeFile(

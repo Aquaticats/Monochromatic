@@ -316,7 +316,10 @@ for (let run = 1; run <= runs; run++) {
     /**
      The measured value.
      */
-    const measured = parseJsonAs(line, assertWatchScopeMeasurement);
+    const measured = parseJsonAs(
+      line,
+      assertWatchScopeMeasurement
+    );
     /**
      The stale value.
      */

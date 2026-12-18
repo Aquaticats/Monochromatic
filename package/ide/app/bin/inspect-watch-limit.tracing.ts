@@ -1,6 +1,9 @@
 // tracing setup for inspect-watch-limit.
 import { join } from 'node:path';
-import { readFile, realpath } from 'node:fs/promises';
+import {
+  readFile,
+  realpath
+} from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
 import {
@@ -83,13 +86,20 @@ export async function startTracing({ pid }: { readonly pid: string }): Promise<{
  The folder path the IDE logs for the last watched folder.
 
  @param project - The project root.
+ 
  @param folders - The number of watched folders.
 
  @returns The canonical path of the folder just below the watch limit.
 
  @internal
  */
-export async function unwatchedFolder({ project, folders }: { readonly project: string; readonly folders: number }): Promise<string> {
+export async function unwatchedFolder({
+  project,
+  folders
+}: {
+  readonly project: string;
+  readonly folders: number
+}): Promise<string> {
   return join(
     (await realpath(project)),
     `folder-${
@@ -105,13 +115,20 @@ export async function unwatchedFolder({ project, folders }: { readonly project: 
  Scroll with Home and record the watch calls around the key.
 
  @param pid - The attached application process.
+ 
  @param socketPath - The compositor control socket.
 
  @returns The scroll timestamp and millisecond timestamps of the watch calls.
 
  @internal
  */
-export async function traceScroll({ pid, socketPath }: { readonly pid: string; readonly socketPath: string }): Promise<{
+export async function traceScroll({
+  pid,
+  socketPath
+}: {
+  readonly pid: string;
+  readonly socketPath: string
+}): Promise<{
   readonly scrolledAt: number;
   readonly scrollCalls: number[]
 }> {

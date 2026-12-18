@@ -62,12 +62,19 @@ checks['crate-licenses'] = async function valueCallback(): Promise<Record<string
     message: `${linkedCratesFile  } is missing; run the linked-crates task`
   });
   /**
-   The list value.
+   The crate licenses text.
    */
-  const list = parseJsonAs((await readFile(
+  const crateLicensesText = (await readFile(
     crateLicensesFile,
     'utf8'
-  )), assertCrateLicenses);
+  ));
+  /**
+   The list value.
+   */
+  const list = parseJsonAs(
+    crateLicensesText,
+    assertCrateLicenses
+  );
   demand({
     condition: Array.isArray(list.licenses) && (list.licenses
       .length

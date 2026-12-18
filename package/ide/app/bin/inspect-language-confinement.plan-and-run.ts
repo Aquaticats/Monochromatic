@@ -152,7 +152,10 @@ export async function run({
    */
   const events = (result.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): ConfinementEvent { return parseJsonAs(line, assertConfinementEvent); });
+    .map(function mapLine(line): ConfinementEvent { return parseJsonAs(
+      line,
+      assertConfinementEvent
+    ); });
   /**
    The steps value.
    */

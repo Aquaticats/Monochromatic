@@ -42,7 +42,8 @@ function assertBinAnswer(value: unknown): value is {
   readonly pathDirs: readonly string[];
   readonly bins: Record<string, string>
 } {
-  return isJsonObject(value) && Array.isArray(value.pathDirs) && isJsonObject(value.bins);
+  return isJsonObject(value) && Array.isArray(value.pathDirs)
+    && isJsonObject(value.bins);
 }
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
@@ -212,7 +213,10 @@ async function answerOf(program: string): Promise<{
     }
   ));
   if (run.status !== 0) throw new Error(`the bin lookup failed: ${  run.stderr || run.stdout}`);
-  return parseJsonAs(run.stdout, assertBinAnswer);
+  return parseJsonAs(
+    run.stdout,
+    assertBinAnswer
+  );
 }
 /**
  The provisioned value.

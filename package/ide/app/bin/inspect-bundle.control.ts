@@ -18,39 +18,39 @@ export function createControl(socket: string): (line: string) => Promise<string>
  
  @returns The control result.
  */
-return function control(line: string): Promise<string> {
-  return new Promise(function resolveReplyCallback(
-    _resolve,
-    reject
-  ) {
+  return function control(line: string): Promise<string> {
+    return new Promise(function resolveReplyCallback(
+      _resolve,
+      reject
+    ) {
   /**
    The connection value.
    */
-    const connection = createConnection(socket);
+      const connection = createConnection(socket);
   /**
    The reply value.
    */
-    let reply = '';
-    connection.on(
-      'error',
-      reject
-    );
+      let reply = '';
+      connection.on(
+        'error',
+        reject
+      );
   // A compositor that is going away may close the connection without a reply; that must not hang the check.
-    connection.on(
-      'close',
-      function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
-    );
-    connection.on(
-      'data',
-      function chunkCallback(chunk) {
-        reply += chunk.toString();
-        if (reply.includes('\n')) {
-          connection.end();
-          _resolve(reply.trim());
+      connection.on(
+        'close',
+        function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
+      );
+      connection.on(
+        'data',
+        function chunkCallback(chunk) {
+          reply += chunk.toString();
+          if (reply.includes('\n')) {
+            connection.end();
+            _resolve(reply.trim());
+          }
         }
-      }
-    );
-    connection.write(`${line  }\n`);
-  });
-};
+      );
+      connection.write(`${line  }\n`);
+    });
+  };
 }

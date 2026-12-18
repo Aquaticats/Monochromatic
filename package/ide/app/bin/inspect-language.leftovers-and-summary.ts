@@ -24,7 +24,7 @@ import {
  @internal
  */
 function assertPackageVersion(value: unknown): value is { readonly version: string } {
-  return isJsonObject(value) && typeof value.version === 'string';
+  return isJsonObject(value) && ((typeof value.version) === 'string');
 }
 /**
  Processes whose working directory is inside the fixture, read from /proc.
@@ -77,6 +77,18 @@ async function version({
   .stdout
   ?? '').trim(); }
 /**
+ The TypeScript package manifest text.
+ */
+const typescriptPackageText = (await readFile(
+  join(
+    ts,
+    'node_modules',
+    'typescript',
+    'package.json'
+  ),
+  'utf8'
+));
+/**
  The summary value.
  */
 export const summary: {
@@ -94,15 +106,11 @@ export const summary: {
       command: 'node',
       args: ['--version']
     })),
-    typescript: parseJsonAs((await readFile(
-      join(
-        ts,
-        'node_modules',
-        'typescript',
-        'package.json'
-      ),
-      'utf8'
-    )), assertPackageVersion).version,
+    typescript: parseJsonAs(
+      typescriptPackageText,
+      assertPackageVersion
+    )
+      .version,
   },
   cases: [],
 };

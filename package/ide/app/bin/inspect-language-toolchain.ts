@@ -143,7 +143,10 @@ for (const item of cases) {
    */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): LookupEvent { return parseJsonAs(line, assertLookupEvent); });
+    .map(function mapLine(line): LookupEvent { return parseJsonAs(
+      line,
+      assertLookupEvent
+    ); });
   /**
    The steps value.
    */

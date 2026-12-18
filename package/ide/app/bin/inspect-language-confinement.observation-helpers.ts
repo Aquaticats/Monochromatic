@@ -308,13 +308,22 @@ export type ProbeDocument = {
 export async function probeDocuments(directory: string): Promise< ProbeDocument[] > {
   return await Promise.all(((await pathExists(directory)) ? (await readdir(directory)) : [])
     .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
-    .map(async function mapName(name): Promise<ProbeDocument> { return parseJsonAs((await readFile(
-      join(
-        directory,
-        name
-      ),
-      'utf8'
-    )), assertProbeDocument); }));
+    .map(async function mapName(name): Promise<ProbeDocument> {
+      /**
+       The probe document text.
+       */
+      const text = (await readFile(
+        join(
+          directory,
+          name
+        ),
+        'utf8'
+      ));
+      return parseJsonAs(
+        text,
+        assertProbeDocument
+      );
+    }));
 }
 /**
  The tomlTable function.
