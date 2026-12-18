@@ -474,10 +474,18 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
                 lines.sumOf { name -> name.count { it != '…' && it != ' ' } })
         }
     // Width of the visible glyphs at the selected spacing, independent of the advance at either end.
+    fun centerInk(symbol: String, space: Int): Int {
+        val ink = probe(AnnotatedString(symbol))
+        val offset = (space - ink.span - 1) / 2 - ink.first
+        Log.i(STUDY_LOG, "separator room=$space extent=${ink.first+offset}..${ink.last+offset}")
+        return offset
+    }
+
     fun occupy(form: Spelling, room: Int, folder: Boolean): List<VisibleLine> = form.lines.map { raw ->
         val goal = room - 1
         var lo = -0.018f
-        var hi = 0.022f
+        // Borrow the word-fit range for a shorter line after the longer line reaches its guide.
+        var hi = if (probe(letters(raw, 0.022f)).span < goal) 0.088f else 0.022f
         var best = probe(AnnotatedString(raw))
         repeat(12) {
             if (best.span != goal) {
@@ -651,9 +659,13 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                     }
                     Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
                         wordsPart(folderType, columns.folder, columns.albumWidth, true, columns.fill, columns.expanded, height)
+                        val position = remember(songType, separator, columns.expanded) {
+                            if (columns.expanded) songType.centerInk("/", separator) else 0
+                        }
                         Text("/", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(with(density) { separator.toDp() }),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            modifier = Modifier.width(with(density) { separator.toDp() }).offset { IntOffset(position, 0) },
+                            textAlign = if (columns.expanded) androidx.compose.ui.text.style.TextAlign.Start
+                                else androidx.compose.ui.text.style.TextAlign.Center)
                         wordsPart(songType, columns.title, columns.titleWidth, false, columns.fill, columns.expanded, height)
                     }
                     return@BoxWithConstraints
