@@ -335,6 +335,46 @@ this record does not claim it is tested or installed.
 - Reading `api.github.com` or `codeload.github.com` answering as proof that `github.com` must answer the same way.
   They answered all 10 probes while `github.com` refused 4.
 
+## How the next episode is read
+
+Who sends the refusals,
+GitHub's `github.com` front end or something on the route,
+was not recorded for 2026-12-18,
+and the episode was over by 15:14,
+when 15 interleaved tries over each path all connected.
+The owner chose "Watcher plus headers (Recommended)",
+so [the watcher](github-com-refuses-some-https-connections-from-this-machine-watch/watch.py) follows the user journal,
+and on the first refused or reset connection the commit service logs it does two things for four minutes:
+
+- It captures,
+  as root through a packet socket,
+  the TCP flags and TTL of packets to and from GitHub's published address ranges,
+  never their contents,
+  on the physical link and in the tunnel.
+- It probes `github.com` over the direct path and over the VPN's path
+  (`ivpn splittun -appadd`),
+  with `api.github.com` as a control.
+
+Its summary counts the refusals,
+meaning resets that answer a SYN before any SYN-ACK,
+and compares each one's TTL with the TTLs the same GitHub address answers SYNs with on the same interface:
+
+- A matching TTL means the reset came from as far away as GitHub's host.
+- Another TTL means something nearer on the route sent it.
+- Refusals over both paths mean GitHub refuses broadly.
+- Refusals over the direct path only mean the refusal follows this machine's address or its route.
+
+Resets of connections that were already open are counted apart,
+since GitHub also sends them when it closes a finished connection.
+[The controls](github-com-refuses-some-https-connections-from-this-machine-watch/controls.py) show the capture sees a reset
+(a closed port on the loopback address) and GitHub's SYN-ACKs on both interfaces.
+On 2026-12-18 at 15:24 they did,
+with SYN-ACK TTLs of 46,
+47 and 50 on the physical link and 247 in the tunnel,
+so GitHub's hosts answer from different distances and each refusal is compared per address.
+Run either script with `GITHUB_REFUSAL_WATCH_KEEP` naming a scratch folder,
+where the summaries go.
+
 ## Upstream filing decision
 
 Nothing is filed,

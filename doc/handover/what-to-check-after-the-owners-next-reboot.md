@@ -84,6 +84,31 @@ The unit only runs when pstore holds a record,
 so an empty pstore leaves no line;
 say so if that is what the boot shows.
 
+## The GitHub refusal watcher runs again
+
+The unit `github-refusal-watch-20261218`,
+started 2026-12-18 at 15:24 for fourteen days,
+waits for the next episode of `github.com` refusing connections
+and reads who sends the refusals
+(`doc/troubleshooting/github-com-refuses-some-https-connections-from-this-machine.md`,
+section "How the next episode is read").
+A reboot ends it.
+If no episode summary has been read since,
+start it again from its copy in the repository,
+as its own capped unit:
+
+```sh
+# doc/handover/what-to-check-after-the-owners-next-reboot.md
+systemd-run --user --unit=github-refusal-watch --collect --slice=agent-work.slice --expand-environment=no \
+  --property=RuntimeMaxSec=14d --property=MemoryMax=512M --property=MemorySwapMax=512M --property=CPUQuota=100% \
+  --property=TasksMax=64 --property=IOWeight=1 \
+  --setenv=PATH="$PATH" --setenv=HOME="$HOME" --setenv=GITHUB_REFUSAL_WATCH_KEEP="$HOME/temp/agent/github-refusal-watch/keep" \
+  python3 -I -u doc/troubleshooting/github-com-refuses-some-https-connections-from-this-machine-watch/watch.py
+```
+
+Its summaries go to that folder and to the unit's journal.
+Copy each one's reading into the troubleshooting record and delete this item once an episode is read.
+
 ## Issue 1109 can be handed out
 
 mvm's Windows template check of the guest agent times out after the disk switch.
