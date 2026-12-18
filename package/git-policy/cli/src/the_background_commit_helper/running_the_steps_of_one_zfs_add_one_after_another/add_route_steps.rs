@@ -20,6 +20,10 @@
 //! ```
 
 use super::add_route_report::end_step_with;
+use super::add_route_steps_waiting::{
+    record_mounted,
+    wait_for_the_mount,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     MountedHere,
@@ -48,7 +52,6 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RequestOutcome,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
-use std::path::Path;
 
 /// What:
 ///  Make the clone when it is not there,
@@ -302,61 +305,6 @@ pub fn step_mount(
     }
     steps.stops.after("mount");
     return record_mounted(steps, record);
-}
-
-/// What:
-///  Wait for a mount while one still-waiting report may be updated on the way.
-/// Why:
-///  `wait_for_the_mount` asks a callable without a `'static` bound,
-///  and the report is owned here so its closure can be `'static`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitWhileMounting(slot, dataset, wait): MountedHere {
-///   return waitWhileMountingWith(slot, dataset, (elapsed) => wait?.stillWaiting(elapsed));
-/// }
-/// ```
-fn wait_for_the_mount(
-    slot: &Path,
-    clone: &str,
-    wait: std::rc::Rc<std::cell::RefCell<Option<RecordedWait>>>,
-) -> Result<MountedHere, String> {
-    return wait_while_mounting_with(slot, clone, move |elapsed| {
-        if let Some(filed) = wait.borrow_mut().as_mut() {
-            filed.still_waiting(elapsed);
-        }
-    });
-}
-
-/// What:
-///  Forward a `'static` still-waiting callable to `wait_for_the_mount`.
-/// Why:
-///  `wait_for_the_mount` takes its callable without a `'static` bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitWhileMountingWith(slot, dataset, stillWaiting): MountedHere {
-///   return waitForTheMount(slot, dataset, stillWaiting);
-/// }
-/// ```
-fn wait_while_mounting_with<StillWaiting>(
-    slot: &Path,
-    clone: &str,
-    still_waiting: StillWaiting,
-) -> Result<MountedHere, String>
-where
-    StillWaiting: FnMut(std::time::Duration) + 'static,
-{
-    return crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::wait_for_the_mount(slot, clone, still_waiting);
-}
-
-/// Record the verified mount.
-fn record_mounted(
-    steps: &Steps<'_>,
-    record: &mut BindingRecord,
-) -> Result<(), StepRefusal> {
-    record.phase = Phase::Mounted;
-    return write_the_record(steps, record);
 }
 
 /// What:

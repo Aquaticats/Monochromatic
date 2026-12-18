@@ -30,6 +30,8 @@
 //!   with the trees nothing renewed swept beside it.
 //! - `service_shadow_draw.rs`:
 //!   the service's stock of finished shadows drawn ahead of the commits that ask for one.
+//! - `service_shadow_draw_start.rs`:
+//!   starts one draw for the worktree a request names when the stock and flag allow it.
 //! - `service_server_land_group_answer_log.rs`:
 //!   what one batch's answer says about that batch:
 //!   the times it shares,
@@ -99,6 +101,9 @@ pub mod service_shadow_draw_one;
 
 /// The service's stock of finished shadows drawn ahead of the commits that ask for one.
 pub mod service_shadow_draw;
+
+/// Starts one draw for the worktree a request names when the stock and flag allow it.
+pub mod service_shadow_draw_start;
 
 /// The connection of one waiting client,
 /// answered by the landing thread and kept alive by a beat from the reading thread.

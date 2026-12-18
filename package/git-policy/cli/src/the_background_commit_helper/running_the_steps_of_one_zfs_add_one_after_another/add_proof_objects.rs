@@ -16,6 +16,7 @@
 //! await destroyTheAddedObjects(steps, record);
 //! ```
 
+use super::add_proof_mount_request_back::write_the_mount_request_back;
 use super::add_proof_tree::{
     digest_of_the_tree,
     the_tree_is_kept_line,
@@ -25,10 +26,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Steps,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
-    MountIntent,
-    MountOperation,
-};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::LiveRemovalStagingFolder;
@@ -44,8 +41,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     UnmountAnswer,
     verify_the_answer,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 /// Whether the clone's mount stands at its slot now.
@@ -137,36 +132,6 @@ fn print_cleanup(
             .borrow_mut()
             .push(format!("monochromatic-git-policy-cli: {line}\n"));
     }
-}
-
-/// Put the clone's durable request back to `mount` after a refused unmount,
-/// so a later sweep does not unmount it behind the add.
-fn write_the_mount_request_back(record: &BindingRecord) -> Result<(), String> {
-    let nonce: RequestNonce = match RequestNonce::fresh() {
-        Ok(nonce) => nonce,
-        Err(refusal) => {
-            return Err(format!(
-                "the mount request's nonce cannot be made ({})",
-                refusal.message()
-            ));
-        }
-    };
-    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, record.clone_dataset.as_str()) {
-        Ok(writer) => writer,
-        Err(refusal) => {
-            return Err(format!("the mount request cannot be opened ({})", refusal.message()));
-        }
-    };
-    return match writer.request(&MountIntent {
-        operation: MountOperation::Mount,
-        nonce,
-    }) {
-        Ok(()) => Ok(()),
-        Err(refusal) => Err(format!(
-            "the mount request cannot be written ({})",
-            refusal.message()
-        )),
-    };
 }
 
 /// What:

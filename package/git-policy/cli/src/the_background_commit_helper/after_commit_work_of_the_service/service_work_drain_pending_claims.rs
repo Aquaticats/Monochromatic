@@ -50,9 +50,9 @@ use super::service_work_drain_claims_by_kind::{
 };
 use super::service_work_drain_housekeeping_and_upkeep::{
     leave_housekeeping_for_a_later_round,
-    may_start_housekeeping,
     upkeep_the_held_items_awaiting,
 };
+use super::service_work_drain_housekeeping_may_start::may_start_now;
 use super::service_work_drain_look_again::look_again_awaiting;
 use super::service_work_drain_pushes_of_each_branch::push_the_branches_awaiting;
 use super::service_work_drain_waves_of_one_kind::{
@@ -80,7 +80,6 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
-    MayStartTheNextGroup,
     run_and_settle_side_by_side,
     run_and_settle_what_the_round_may_start,
     slow_items_side_by_side,
@@ -103,28 +102,6 @@ use std::path::{
 };
 use std::time::Duration;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
-
-/// What:
-///  The round's housekeeping bound carried as a named type.
-/// Why:
-///  `MayStartTheNextGroup` is implemented by this type rather than by a closure this crate cannot keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class HousekeepingMayStart { mayStart() { return mayStartHousekeeping(this.slice, this.started); } }
-/// ```
-struct HousekeepingMayStart<'lifetime> {
-    /// The slice of housekeeping this round has to spend.
-    slice: &'lifetime HousekeepingOfOneRound,
-    /// Whether the round has started any housekeeping yet.
-    started: &'lifetime mut bool,
-}
-
-impl MayStartTheNextGroup for HousekeepingMayStart<'_> {
-    fn may_start(&mut self) -> bool {
-        return may_start_housekeeping(self.slice, self.started);
-    }
-}
 
 /// What:
 ///  Claims and runs every pending item of one work directory of the kinds `kinds` names,
@@ -331,10 +308,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => break 'round,
             };
         let prewarms_wide: usize = slow_items_side_by_side(prewarmed.len(), host);
-        let mut may_start_prewarm_now = HousekeepingMayStart {
-            slice: &slice,
-            started: &mut housekeeping_has_started,
-        };
+        let mut may_start_prewarm_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
             work_dir.as_path(),
@@ -411,10 +385,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => break 'round,
             };
         let trashes_wide: usize = slow_items_side_by_side(trashed.len(), host);
-        let mut may_start_trash_now = HousekeepingMayStart {
-            slice: &slice,
-            started: &mut housekeeping_has_started,
-        };
+        let mut may_start_trash_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
             work_dir.as_path(),

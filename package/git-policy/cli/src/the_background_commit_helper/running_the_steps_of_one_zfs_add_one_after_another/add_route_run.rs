@@ -53,6 +53,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     AddNames,
     Stops,
 };
+use super::add_route_run_chosen_route::{
+    RunTheChosenRoute,
+    require_the_managed_lock,
+};
 use super::add_route_run_end::finish_the_add;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_run_record::{
     fresh_the_record,
@@ -97,7 +101,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_line_of_a_handed_on_removal,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-use super::add_route_report::{TheZfsAttempt, end_step_with, report_zfs_attempt, served_lines_after_the_claim};
+use super::add_route_report::{end_step_with, report_zfs_attempt, served_lines_after_the_claim};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::ffi::OsString;
@@ -106,29 +110,6 @@ use std::path::PathBuf;
 /// The line a filled clone prints,
 /// unless the person asked for no lines.
 pub const FILLED_NOTE: &str = "monochromatic-git-policy-cli: made the worktree as a ZFS clone of the main checkout; the copied Git administration was exchanged for the saved pointer and left in the wrapper's trash.\n";
-
-/// The route this add runs with the facts it was gathered from.
-struct RunTheChosenRoute<'lifetime> {
-    route: &'lifetime RouteFacts,
-    plan: &'lifetime crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
-    context: &'lifetime GitContext,
-    real_git: &'lifetime std::path::Path,
-    arguments: &'lifetime [OsString],
-    overlay: &'lifetime [(OsString, OsString)],
-}
-
-impl TheZfsAttempt for RunTheChosenRoute<'_> {
-    fn attempt(self) -> Result<Answered<Vec<String>>, StepRefusal> {
-        return run_the_route(
-            self.route,
-            self.plan,
-            self.context,
-            self.real_git,
-            self.arguments,
-            self.overlay,
-        );
-    }
-}
 
 /// What:
 ///  Run the ZFS route for one add,
@@ -195,30 +176,9 @@ pub fn run_a_zfs_add(
             real_git,
             arguments,
             overlay,
+            run: run_the_route,
         },
     );
-}
-
-/// What:
-///  Keep the managed registration's lock exclusive to the clone route.
-/// Why:
-///  Only an add that will create or resume a clone needs this lock.
-///  Checking before a decline prevented ordinary Git from taking the user's own lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (personLockWord(args)) throw new Error("the clone needs its own lock");
-/// ```
-fn require_the_managed_lock(arguments: &[OsString]) -> Result<(), StepRefusal> {
-    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::person_lock_word;
-
-    if let Some(word) = person_lock_word(arguments) {
-        return Err(StepRefusal::refused(format!(
-            "the add names `{}`, and the ZFS clone route takes the managed lock itself. Ways forward: run the add again without `--lock`, `--reason` or `--checkout`",
-            word.to_string_lossy()
-        )));
-    }
-    return Ok(());
 }
 
 /// What:
