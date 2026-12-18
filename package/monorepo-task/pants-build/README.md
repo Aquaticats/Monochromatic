@@ -225,6 +225,20 @@ whose wave 2 comparison matched `task-run` on every task in exit status and file
 `statusline`,
 `terminal-title`
 and `thinking-default`.
+These apps, plugins in other categories, forks and remaining TypeScript packages
+also matched `task-run` on every task in exit status and files in wave 2:
+`package/backup-path/cli`,
+`package/deps-update/cli`,
+`package/doodle-widget/app`,
+`package/figma/kiwi`,
+`package/figma/to-penpot`,
+`package/intellij-plugin/islands-black`,
+`package/ownership-marker/foreign-borrowed`,
+`package/page-weight/cli`,
+`package/rss/app`,
+`package/scratch/parent`,
+`package/syllable-break-demo/app`
+and `package/wc/app`.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 
@@ -257,6 +271,60 @@ start a real Pi or the default terminal;
 where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
 writes transient `.writing` files in a workspace run that Pants rejects
 with `InvalidFieldException`.
+
+The other wave 2 apps, forks and remaining TypeScript packages stay on
+`task-run` under wave 2's allowance for tasks that start a container,
+VM, browser or another host tool, or because their task output is
+non-deterministic:
+
+- `package/claude-cpu-cap/daemon`:
+  `install` writes `~/.local/share/claude-cpu-cap/daemon` and runs its start check,
+  and `check:installed-unit` reads
+  `~/.config/systemd/user/claude-cpu-watch.service`.
+- `package/cloudflare-worker/rand`:
+  `deploy` and `deploy:dry-run` start Wrangler; `deploy` needs a Cloudflare login.
+- `package/done/app`:
+  `dev` runs `dev:llama`, which starts `llama-server`, and `dev:site`;
+  `serve:site` starts the site server.
+- `package/done/variant-postcss`:
+  `dev`, `dev:llama` and `dev:site` start `llama-server` or the site server,
+  and `serve:site` starts the site server.
+- `package/electron-infra/app-counter`:
+  `test:wayland` starts the nested Wayland compositor and Electron.
+- `package/file-manager/variant-electron`:
+  `test:wayland` starts the nested Wayland compositor and Electron.
+- `package/garage-file-sync/linux-client`:
+  `install` and `check:installed` write and read `~/.config`.
+- `package/hardware-error/watch`:
+  `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
+  and runs `systemctl --user show`, and `since-boot` reads the host's live tree.
+- `package/kwin/key-helper`:
+  `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
+  and `run` and `run:dev` start the daemon.
+- `package/plasma/systemtray-two-rows`:
+  `install` and `uninstall` call `qdbus6` against plasmashell and write
+  `~/.local/share/plasma/plasmoids`.
+- `package/ssg/aquati.cat`:
+  `test:sweep` and `test:sweep:control` start Caddy and `agent-browser`,
+  `test:caddy-block` and `dev:serve` start Caddy,
+  `publish:aws`, `publish:fastly` and `publish:verify` need cloud credentials,
+  and `audit:weight` is unsupported because mise forwards arguments after `--`.
+- `package/upstream-fork/conf`:
+  `test:container` and `test:mutation` start podman containers.
+- `package/upstream-fork/make-asynchronous`,
+  `package/upstream-fork/matcher`,
+  `package/upstream-fork/p-limit`,
+  `package/upstream-fork/p-map`,
+  `package/upstream-fork/p-memoize`,
+  `package/upstream-fork/pify`
+  and `package/upstream-fork/quick-lru`:
+  `test:mutation` starts a podman container through the mutation-test CLI.
+- `package/typeface/aquaticat`:
+  `build` and `build:font` run opentype.js,
+  which stamps `head.created` and `head.modified` from the current time,
+  so two builds produce different OTF and WOFF2 bytes,
+  and `buildAndLint:types` runs the font build too;
+  its sandboxed `test:unit` passes on both runners with the `build_outputs` fix.
 
 ## Why not file-enforcer
 
