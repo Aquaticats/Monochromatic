@@ -4952,7 +4952,9 @@ and the add's own when none does:
   `pnpm install --offline --frozen-lockfile`,
   when `pnpm-lock.yaml` and `node_modules` are both there.
   A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
-  and says plainly when no service takes it or when the checkout is the main worktree
+  and says plainly when the service will relink it,
+  when no service can take it,
+  or when the checkout is the main worktree
   (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
@@ -6223,15 +6225,19 @@ and when the wrapper removes one".
 
 A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
 hands the commit service a relink record for that worktree's pnpm install,
-with the same frozen offline install a new worktree gets,
-and says on standard error that the merged lock is being relinked and which record names the work.
+with the same frozen offline install a new worktree gets.
+While a service holds the record or read the wake and leaves the record queued,
+the merge says on standard error that the commit service will bring that worktree's packages up to the lock,
+and names the record and the queue whose `done` folder shows that the packages are up to date.
 A merge that moved no lock,
 or ran where there is no installed layout,
 records nothing and prints nothing.
 The main checkout has no linked worktree registration for the service's proof,
-and a linked worktree whose record no service took,
+and a linked worktree whose record no service can take,
 so each of those prints one line saying the installed packages may be stale
 and naming `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+A record no service can take is withdrawn,
+so a later service does not run a second install beside the person's.
 A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
@@ -10896,6 +10902,67 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   and a gate whose log holds no `PID NAMESPACE CONTROLS RAN: 4 of 4` line,
   or one whose count is below four,
   cannot read as green.
+
+### The branch check on rented machines
+
+One task checks one wrapper branch at Beam and hands it to the landing command when every step is green:
+`native:rented:branch`
+(`bin/native-rented-branch.ts`).
+It is the scratch script `wrapper-branch-at-beam.py` moved into the package with its settings file shape and its printed
+words kept.
+
+```sh
+# Run from the repository top level. The settings file has the scratch script's own fields: branch, letters,
+# "letters for the tests", library, program, known, land, lints, "merge main" and "one machine".
+mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
+```
+
+- The command finds the branch's worktree in the main checkout's worktree listing,
+  or makes one under `.claude/worktrees/checked-at-beam-<the branch's last part>` and removes it when the check ends.
+  It refuses a worktree with uncommitted changes (ignoring `?? .pants.d/`),
+  merges `main` when `merge main` is true and refuses a conflict with the files still unmerged,
+  checks that GitHub holds the branch's full commit
+  (pushing it when origin does not),
+  and waits up to the scratch script's five minutes for GitHub to answer.
+- The lints named by `lints` (default `check` and `clippy`) run on the machine named by `letters` and the library and
+  executable test filters named by `library` and `program` run on the machine named by `letters for the tests`.
+  With `one machine` true all of them run on the first machine in order;
+  otherwise the lints and the tests run at once.
+  Each step runs the branch worktree's own `native-rented-machine.ts` with the words its `native:rented:*` task runs,
+  with `--backend beam`.
+- A step whose machine create met the account's full quota words waits a minute and tries again,
+  printing one `waits for a machine: the account is full` line,
+  for up to the scratch script's three hours.
+  Each step prints one line with its time,
+  machine slot,
+  action,
+  filter words,
+  exit status,
+  duration,
+  nextest's summary sentence when there was one,
+  the known-failure count when anything failed,
+  and the new failed test names (the first eight),
+  excusing every name a pattern in `known` matches.
+  A test action that ran no test is red;
+  a nonzero action with a new failure,
+  or with no failure line at all,
+  is red.
+  Its masked output is kept in
+  `package/git-policy/cli/target/rented-machine-logs/beam-<letters>-<slot>-<action>-<filters>.log`.
+- After the steps the command destroys both prefixes,
+  prints `destroy r1 exit <status>` and `destroy r2 exit <status>`,
+  lists each prefix with `mvm --backend beam list --prefix <letters>-`,
+  prints the masked last part of each listing after `listing after:`,
+  and lands nothing unless both listings answered and named no machine of the prefix.
+- When every step is green and no machine stands,
+  each `land` entry (one name or a list) hands its landing settings file to the landing command:
+  `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver` through its `mise` task,
+  or its source file when the repository holds that file,
+  with the landing settings file's path
+  as the last word and the main checkout as the working folder.
+  Its masked combined output is written beside the landing settings file with `.json` changed to `.log`,
+  and the lines naming an exit,
+  verdict or error are printed under `== <entry>` with the same filter and lengths the scratch script used.
 
 ### The checks and the install
 

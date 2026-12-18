@@ -6,7 +6,8 @@
 //!  so checks there ran against packages older than the lock and a generated dependency file went stale.
 //!  The add already hands a new worktree's relink to the commit service;
 //!  a merge that changed the lock does the same for the worktree it merged into,
-//!  and says plainly when the merge wrote a lock change its install must follow.
+//!  and says the service will bring its packages up to the lock while a service holds the record or leaves it queued,
+//!  printing the manual command only when no service can take the record or the checkout is the main worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -344,9 +345,11 @@ fn tell(text: &str) {
 ///   Issue 7043:
 ///  a worktree made before a lock change kept its old `node_modules` after merging `main`.
 ///  A linked worktree takes the same relink record ending as a new one;
-///  a merge that reached no service,
-///  or ran in the main checkout whose `.git` directory is no linked registration,
-///  prints the command instead of starting a tool inside the merge.
+///  while a service holds the record or leaves it queued after reading the wake,
+///  the merge says the service will bring the packages up to the lock and where its record shows that it has;
+///  only a merge no service can take,
+///  or one in the main checkout whose `.git` directory is no linked registration,
+///  prints the manual command instead of starting a tool inside the merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -505,7 +508,7 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
         search_path,
         tools: vec![RelinkTool::Pnpm],
     };
-    // What: the record a service claimed, or why no service took it.
+    // What: the record a service holds or left queued, or why no service can take it.
     // Why:  the merge reports which happened without failing or starting pnpm inside itself.
     //
     // In TS you'd write (pseudocode):
@@ -521,7 +524,7 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
     ) {
         Ok(record) => tell(
             format!(
-                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, so the commit service is relinking the packages of {} (record {} in {}/{{pending,claimed,done,failed}}).\n",
+                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, so the commit service will bring the packages of {} up to the lock; its record {} shows its progress in {}/{{pending,claimed,done,failed}}, and done there means the packages are up to date.\n",
                 root.display(),
                 record.id,
                 record.work_dir.display()
@@ -530,7 +533,7 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
         ),
         Err(not_taken) => tell(
             format!(
-                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, and the packages installed in {} are stale because the commit service did not take the relink ({}); run {manual} to bring them up to date.\n",
+                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, and the packages installed in {} are stale because no commit service can take the relink ({}); run {manual} to bring them up to date.\n",
                 root.display(),
                 not_taken.reason.replace('\n', " ")
             )

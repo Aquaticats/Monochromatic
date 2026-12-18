@@ -97,6 +97,7 @@ fn attempt(
 ) {
     let mut command: Command = crate::support_native_git_command::direct(fixture);
     command.args(arguments).env("GIT_EDITOR", "true");
+    super::service_landing_support::pinned(&mut command);
     let _output = native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
 }
 
