@@ -55,9 +55,15 @@ pub(crate) fn read_window(
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(format!("{} could not be opened ({error})", path.display())),
     };
-    let metadata = file
-        .metadata()
-        .map_err(|error| return format!("{} could not be inspected ({error})", path.display()))?;
+    let metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(format!(
+                "{} could not be inspected ({error})",
+                path.display()
+            ));
+        }
+    };
     if metadata.uid() != folder.owner || metadata.mode() & 0o7777 != MODE {
         return Err(format!(
             "{} needs owner {} and mode {MODE:04o}, found owner {} and mode {:04o}",
@@ -69,16 +75,22 @@ pub(crate) fn read_window(
     }
     let limit: u64 = maximum_line_bytes();
     let mut text: String = String::new();
-    file.take(limit + 1)
-        .read_to_string(&mut text)
-        .map_err(|error| return format!("{} could not be read ({error})", path.display()))?;
+    if let Err(error) = file.take(limit + 1).read_to_string(&mut text) {
+        return Err(format!("{} could not be read ({error})", path.display()));
+    }
     if text.len() as u64 > limit {
         return Err(format!(
             "{} exceeds the {limit} bytes of a complete account",
             path.display()
         ));
     }
-    return Window::read(&text,now).map(Some).ok_or_else(|| return format!("{} needs one v1 line with boot seconds no later than now, milliseconds spent and the opening timestamp with its offset",path.display()));
+    return match Window::read(&text, now) {
+        Some(window) => Ok(Some(window)),
+        None => Err(format!(
+            "{} needs one v1 line with boot seconds no later than now, milliseconds spent and the opening timestamp with its offset",
+            path.display()
+        )),
+    };
 }
 
 /// What:
@@ -105,8 +117,10 @@ pub(super) fn save_window(
         }
         Err(error) => return Err(error),
     };
-    let saved = fill_entry_and_sync(&mut entry, window.line().as_bytes(), MODE)
-        .and_then(|()| return rename_entry_replacing(&directory, staging, OsStr::new(NAME)));
+    let saved = match fill_entry_and_sync(&mut entry, window.line().as_bytes(), MODE) {
+        Ok(()) => rename_entry_replacing(&directory, staging, OsStr::new(NAME)),
+        Err(error) => Err(error),
+    };
     if saved.is_err() {
         remove_entry(&directory, staging)?;
     }

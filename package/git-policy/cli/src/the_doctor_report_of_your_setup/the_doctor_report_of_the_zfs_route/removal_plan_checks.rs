@@ -152,11 +152,10 @@ impl RecordedSnapshot {
 /// const names = recordedOutcomes(plan); // [{ name: 'clone@s1', outcome: 'destroyed', attempt: 1 }]
 /// ```
 pub fn recorded_outcomes(plan: &DestructionPlan) -> Vec<RecordedSnapshot> {
-    let mut names: Vec<String> = plan
-        .attempts
-        .iter()
-        .map(|line| return line.snapshot.name.clone())
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for line in &plan.attempts {
+        names.push(line.snapshot.name.clone());
+    }
     names.sort();
     names.dedup();
     let mut outcomes: Vec<RecordedSnapshot> = Vec::new();
@@ -208,10 +207,10 @@ pub fn check_removal_plan(facts: &RemovalPlanFacts) -> CheckOutcome {
             plan,
         } => {
             let outcomes: Vec<RecordedSnapshot> = recorded_outcomes(plan);
-            let named: Vec<String> = outcomes
-                .iter()
-                .map(|snapshot| return snapshot.clause())
-                .collect();
+            let mut named: Vec<String> = Vec::new();
+            for snapshot in &outcomes {
+                named.push(snapshot.clause());
+            }
             let head: String = format!("head={}", plan.head.word());
             let snapshots: String = if named.is_empty() {
                 String::from("the plan holds no snapshot line")

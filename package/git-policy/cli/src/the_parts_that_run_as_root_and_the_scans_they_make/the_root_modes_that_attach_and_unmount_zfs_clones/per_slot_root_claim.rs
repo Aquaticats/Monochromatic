@@ -284,13 +284,15 @@ impl SlotClaimDirectory {
         // the shared claim (SPEC.md, "The per-slot claim", and the plan's step 8 open items). Closing it needs a
         // descriptor-relative take_claim (the shared module's openat, linkat and unlinkat).
         let directory: std::fs::File = self.make_and_prove()?;
-        let outcome: ClaimOutcome = take_claim(self.directory.as_path(), OsStr::new(slot))
-            .map_err(|error| {
-                return ClaimRefusal::Records {
+        let outcome: ClaimOutcome = match take_claim(self.directory.as_path(), OsStr::new(slot)) {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                return Err(ClaimRefusal::Records {
                     slot: String::from(slot),
                     reason: error.to_string(),
-                };
-            })?;
+                });
+            }
+        };
         // The descriptor the directory was proved through stays open until the claim's own calls answered, so the folder
         // this route proved is the folder the claim was taken in.
         drop(directory);
@@ -336,20 +338,23 @@ impl SlotClaimDirectory {
         // The descriptor is opened with no link followed and its owner is checked before its mode is changed,
         // so a link or another account's folder is refused without being written.
         let directory: std::fs::File = self.open_owned_directory()?;
-        directory
-            .set_permissions(std::fs::Permissions::from_mode(SLOT_CLAIM_DIRECTORY_MODE))
-            .map_err(|error| {
-                return ClaimRefusal::Directory {
-                    path: path.to_path_buf(),
-                    reason: error.to_string(),
-                };
-            })?;
-        let facts: std::fs::Metadata = directory.metadata().map_err(|error| {
-            return ClaimRefusal::Directory {
+        if let Err(error) =
+            directory.set_permissions(std::fs::Permissions::from_mode(SLOT_CLAIM_DIRECTORY_MODE))
+        {
+            return Err(ClaimRefusal::Directory {
                 path: path.to_path_buf(),
                 reason: error.to_string(),
-            };
-        })?;
+            });
+        }
+        let facts: std::fs::Metadata = match directory.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(ClaimRefusal::Directory {
+                    path: path.to_path_buf(),
+                    reason: error.to_string(),
+                });
+            }
+        };
         let permission_bits: u32 = facts.mode() & 0o7777;
         if permission_bits != SLOT_CLAIM_DIRECTORY_MODE {
             return Err(ClaimRefusal::DirectoryMode {
@@ -364,12 +369,15 @@ impl SlotClaimDirectory {
     /// before any mode is read or changed.
     fn open_owned_directory(&self) -> Result<std::fs::File, ClaimRefusal> {
         let path: &Path = self.directory.as_path();
-        let text: CString = CString::new(path.as_os_str().as_encoded_bytes()).map_err(|_nul| {
-            return ClaimRefusal::Directory {
-                path: path.to_path_buf(),
-                reason: String::from("the path holds a NUL byte"),
-            };
-        })?;
+        let text: CString = match CString::new(path.as_os_str().as_encoded_bytes()) {
+            Ok(text) => text,
+            Err(_nul) => {
+                return Err(ClaimRefusal::Directory {
+                    path: path.to_path_buf(),
+                    reason: String::from("the path holds a NUL byte"),
+                });
+            }
+        };
         // SAFETY: `text` is a NUL-terminated string that outlives the call.
         let descriptor: libc::c_int = unsafe {
             libc::open(
@@ -386,12 +394,15 @@ impl SlotClaimDirectory {
         // SAFETY: `open` returned a new descriptor that nothing else owns.
         let directory: std::fs::File =
             std::fs::File::from(unsafe { OwnedFd::from_raw_fd(descriptor) });
-        let facts: std::fs::Metadata = directory.metadata().map_err(|error| {
-            return ClaimRefusal::Directory {
-                path: path.to_path_buf(),
-                reason: error.to_string(),
-            };
-        })?;
+        let facts: std::fs::Metadata = match directory.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(ClaimRefusal::Directory {
+                    path: path.to_path_buf(),
+                    reason: error.to_string(),
+                });
+            }
+        };
         if facts.uid() != self.owner {
             return Err(ClaimRefusal::DirectoryOwner {
                 path: path.to_path_buf(),

@@ -65,15 +65,18 @@ pub(crate) fn the_routes_layout(
     places: &TheRoutePlaces,
     mounts: &dyn MountedDatasets,
 ) -> Result<SweepConfiguration, String> {
-    return read_configuration_owned_by(places.configuration.as_path(), mounts, places.route_file_owner).map_err(
-        |refusal| {
-            return format!(
-                "the route's own layout could not be named from {}, so no pool, dataset, mount or delegation fact could be read: {}",
-                places.configuration.display(),
-                refusal.message()
-            );
-        },
-    );
+    return match read_configuration_owned_by(
+        places.configuration.as_path(),
+        mounts,
+        places.route_file_owner,
+    ) {
+        Ok(layout) => Ok(layout),
+        Err(refusal) => Err(format!(
+            "the route's own layout could not be named from {}, so no pool, dataset, mount or delegation fact could be read: {}",
+            places.configuration.display(),
+            refusal.message()
+        )),
+    };
 }
 
 /// Controls stay out of the release executable.
