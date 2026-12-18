@@ -210,21 +210,21 @@ pub(crate) fn at_the_unmount(
                 RemovalStop::TheRemovalCancelledItself {
                     said,
                 },
-                Some((step, reason)),
+                Some((step, why_it_stopped)),
             ) => RemovalStop::TheRemovalCancelledItself {
                 said: format!(
-                    "{said}\nThe unmount request the removal gave up stopped at `{step}`: {reason}"
+                    "{said}\nThe unmount request the removal gave up stopped at `{step}`: {why_it_stopped}"
                 ),
             },
             (
                 RemovalStop::TheRemovalCouldNotCancelItself {
-                    stop,
+                    stop: inner_stop,
                     said,
                 },
-                Some((step, reason)),
+                Some((step, why_it_stopped)),
             ) => RemovalStop::TheRemovalCouldNotCancelItself {
-                stop,
-                said: format!("{said} The unmount step had stopped at `{step}`: {reason}"),
+                stop: inner_stop,
+                said: format!("{said} The unmount step had stopped at `{step}`: {why_it_stopped}"),
             },
             (other, _) => other,
         }
