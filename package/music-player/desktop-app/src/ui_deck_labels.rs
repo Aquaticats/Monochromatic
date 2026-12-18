@@ -148,6 +148,7 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
             self.font_size,
             self.font_family,
             parley::style::FontWeight::MEDIUM,
+            0.0,
         )
         .full_width()
         .ceil();
@@ -169,11 +170,14 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
 /// ```
 pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_split_shuffle_label(split_shuffle_label_callback);
-    labels.on_fit_title(fit_title);
+    labels.on_heading(heading::heading);
     labels.on_inter_clock(clock::inter_clock);
 }
 
 /// The clock font adapter is independent of title and folder measurement.
+#[path = "ui_deck_heading.rs"]
+mod heading;
+
 #[path = "ui_deck_clock.rs"]
 mod clock;
 
@@ -331,60 +335,6 @@ fn split_shuffle_label(
     };
 }
 
-/// Fit the title before alignment.
-/// The renderer normally removes overflowing glyphs after alignment,
-/// leaving up to a glyph of unused width beyond the ellipsis.
-/// Shape once at the title weight and cut only between whole clusters.
-fn fit_title(
-    title: SharedString,
-    width: f32,
-    font_size: f32,
-    family: SharedString,
-) -> SharedString {
-    let Ok(context) = with_existing_context(existing_context_clone) else {
-        return title;
-    };
-    let mut fonts = context.font_context().borrow_mut();
-    let mut layout_context = parley::LayoutContext::new();
-    let weight = parley::style::FontWeight::BOLD;
-    let ellipsis = layout_text(
-        &mut fonts,
-        &mut layout_context,
-        "…",
-        font_size,
-        family.as_str(),
-        weight,
-    );
-    let mut used = ellipsis.full_width().ceil();
-    let layout = layout_text(
-        &mut fonts,
-        &mut layout_context,
-        title.as_str(),
-        font_size,
-        family.as_str(),
-        weight,
-    );
-    let mut end = 0;
-    for line in layout.lines() {
-        for run in line.runs() {
-            for cluster in run.clusters() {
-                let range = cluster.text_range();
-                // Keep the renderer's bidirectional elision when visual runs reorder the text.
-                if range.start != end || cluster.is_rtl() {
-                    return title;
-                }
-                used += cluster.advance();
-                if used.ceil() > width {
-                    return SharedString::from(format!("{}…", title[..end].trim_end()));
-                }
-                end = range.end;
-            }
-        }
-    }
-    return title;
-}
-
-/// Shape one unwrapped line in the same context for the medium mode label and the bold title.
 fn layout_text(
     font_context: &mut FontContext,
     layout_context: &mut parley::LayoutContext<()>,
@@ -392,6 +342,7 @@ fn layout_text(
     font_size: f32,
     font_family: &str,
     weight: parley::style::FontWeight,
+    spacing: f32,
 ) -> parley::Layout<()> {
     // What:
     // `builder` is parley's ranged builder for one line of `text` at scale 1 and without coordinate quantization.
@@ -444,6 +395,7 @@ fn layout_text(
         families.as_slice(),
     )));
     builder.push_default(parley::StyleProperty::FontWeight(weight));
+    builder.push_default(parley::StyleProperty::LetterSpacing(spacing));
     builder.push_default(parley::StyleProperty::FontStyle(
         parley::style::FontStyle::Normal,
     ));

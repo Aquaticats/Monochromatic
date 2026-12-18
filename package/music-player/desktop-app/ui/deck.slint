@@ -2,9 +2,49 @@
 // mode control. Ports the Android TransportDeck. The deck takes its content height, so the parent
 // lays it out at the bottom of a pane and never clips it.
 import { Theme } from "theme.slint";
-import { DeckLabels, ShuffleSplit } from "deck_labels.slint";
+import { DeckLabels, HeadingColumn, HeadingPlan, ShuffleSplit } from "deck_labels.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
+
+// Position the glyph origin separately from the ink rectangle. The two lines
+// have a common visible start even when their first letters have different bearings.
+component HeadingName inherits Rectangle {
+    in property <HeadingColumn> column;
+    in property <string> family;
+    in property <length> size;
+    in property <length> line-height;
+    in property <int> weight;
+    in property <color> ink;
+    first := Text {
+        x: root.column.first.origin - root.column.edge;
+        y: root.column.last.text == "" ? (root.height - root.line-height) / 2 : 0px;
+        width: self.preferred-width;
+        height: root.line-height;
+        text: root.column.first.text;
+        font-family: root.family;
+        font-size: root.size;
+        font-weight: root.weight;
+        letter-spacing: root.column.first.spacing;
+        color: root.ink;
+        accessible-role: none;
+        wrap: no-wrap;
+    }
+    Text {
+        visible: root.column.last.text != "";
+        x: root.column.last.origin - root.column.edge;
+        y: root.line-height;
+        width: self.preferred-width;
+        height: root.line-height;
+        text: root.column.last.text;
+        font-family: root.family;
+        font-size: root.size;
+        font-weight: root.weight;
+        letter-spacing: root.column.last.spacing;
+        color: root.ink;
+        accessible-role: none;
+        wrap: no-wrap;
+    }
+}
 
 // One connected segment of the mode control. The outline has square inner corners and rounds only
 // the corners the group exposes, so adjacent segments share one hairline.
@@ -339,54 +379,19 @@ export component TransportDeck inherits Rectangle {
         return round(value / 1px) * 1px;
     }
 
-    // ---- Heading: folder, separator and title on one centered title line, subtitle under it. ----
-    // Hidden probes measure the folder, separator and title so the title line can be centered and each part elided.
-    m-folder := Text {
-        opacity: 0;
-        accessible-role: none;
-        text: root.folder;
-        font-size: root.font-title;
-        font-family: root.font-family;
-        font-weight: 500;
-        wrap: no-wrap;
-    }
-    // Separator probe, measuring the same text the separator draws.
-    m-sep := Text {
-        opacity: 0;
-        accessible-role: none;
-        text: " / ";
-        font-size: root.font-title;
-        font-family: root.font-family;
-        wrap: no-wrap;
-    }
-    // Title probe at the title weight.
-    m-title := Text {
-        opacity: 0;
-        accessible-role: none;
-        text: root.title;
-        font-size: root.font-title;
-        font-family: root.font-family;
-        font-weight: 700;
-        wrap: no-wrap;
-    }
-
-    // Folder part width: its full text, capped at 40 percent of the deck width, and zero when no folder is shown.
-    property <length> folder-w: root.folder == "" ? 0px : min(m-folder.preferred-width, root.width * 0.4);
-    // Separator width, present only together with a folder part.
-    property <length> sep-w: root.folder == "" ? 0px : m-sep.preferred-width;
-    // The heading can use the seek row's width, including the space above the clock digits.
-    property <length> title-w: min(m-title.preferred-width, max(0px, root.avail - root.folder-w - root.sep-w));
-    // Native elision happens after alignment. Fit first to keep the final ellipsis on the duration edge.
-    property <string> fitted-title: root.title-w < m-title.preferred-width
-        ? DeckLabels.fit-title(root.title, root.title-w, root.font-title, root.font-family) : root.title;
-    // Width of the whole title line.
-    property <length> title-line-w: root.folder-w + root.sep-w + root.title-w;
-    // Left edge of the title line, which centers it in the deck and never sits closer than the inset to an edge.
-    property <length> title-line-x: root.pad-x + max(0px, (root.avail - root.title-line-w) / 2);
-    // Height of the title line click targets, from the deck's top edge and at least 48 px tall.
+    // The confirmed desktop study leaves six logical pixels between the visible
+    // slash and either name. The callback measures in the display's pixel grid.
+    property <length> separator-padding: 6px;
+    property <HeadingPlan> plan: DeckLabels.heading(
+        root.folder, root.title, root.avail, root.font-title, root.separator-padding, root.font-family);
+    property <length> line-height: root.font-title * 1.5;
+    property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
+    property <length> title-line-x: root.pad-x + root.plan.folder.edge;
+    property <length> folder-w: root.plan.folder.ink-width;
+    property <length> title-x: root.pad-x + root.plan.title.edge;
+    property <length> title-w: root.plan.title.ink-width;
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
-
-    // Hover and pressed layer behind the folder part, drawn under its text.
+    // The focus and click areas follow the columns and include both lines.
     StateLayer {
         x: root.title-line-x;
         y: 0px;
@@ -400,7 +405,7 @@ export component TransportDeck inherits Rectangle {
     }
     // Hover and pressed layer behind the title part, drawn under its text.
     StateLayer {
-        x: root.title-line-x + root.folder-w + root.sep-w;
+        x: root.title-x;
         y: 0px;
         width: root.title-w;
         height: root.title-line-h;
@@ -411,50 +416,54 @@ export component TransportDeck inherits Rectangle {
         tint: Theme.on-surface;
     }
 
-    // Folder part of the title line, elided at its end.
-    folder-text := Text {
+    folder-text := HeadingName {
         x: root.title-line-x;
-        y: title-text.y;
+        y: root.pad-y;
         width: root.folder-w;
         height: title-text.height;
-        text: root.folder;
-        font-size: root.font-title;
-        font-family: root.font-family;
-        font-weight: 500;
-        color: Theme.on-surface-variant;
-        horizontal-alignment: left;
-        wrap: no-wrap;
-        overflow: elide;
-        visible: root.folder != "";
+        column: root.plan.folder;
+        family: root.font-family;
+        size: root.font-title;
+        line-height: root.line-height;
+        weight: 500;
+        ink: Theme.on-surface-variant;
     }
-    // Separator between the folder part and the title part.
     sep-text := Text {
-        x: root.title-line-x + root.folder-w;
-        y: title-text.y;
-        width: root.sep-w;
+        x: root.pad-x + root.plan.separator.origin;
+        y: root.pad-y;
+        width: self.preferred-width;
         height: title-text.height;
-        text: " / ";
-        font-size: root.font-title;
+        text: root.plan.separator.text;
         font-family: root.font-family;
+        font-size: root.font-title;
+        font-weight: 400;
         color: Theme.on-surface-variant;
-        horizontal-alignment: left;
+        accessible-role: none;
         wrap: no-wrap;
-        visible: root.folder != "";
     }
-    // Title part of the title line, elided at its end; its preferred height sets the heading block height.
-    title-text := Text {
-        x: root.title-line-x + root.folder-w + root.sep-w;
+    title-text := HeadingName {
+        x: root.title-x;
         y: root.pad-y;
         width: root.title-w;
-        height: max(self.preferred-height, root.font-title * 1.5);
-        text: root.fitted-title == "" ? root.title : root.fitted-title;
-        font-size: root.font-title;
+        height: root.two-lines ? 2 * root.line-height : root.line-height;
+        column: root.plan.title;
+        family: root.font-family;
+        size: root.font-title;
+        line-height: root.line-height;
+        weight: 700;
+        ink: Theme.on-surface;
+    }
+    // A standalone Slint preview has no Rust context for font measurements.
+    if !root.plan.ready: Text {
+        x: root.pad-x;
+        y: root.pad-y;
+        width: root.avail;
+        height: root.line-height;
+        text: root.folder == "" ? root.title : root.folder + " / " + root.title;
         font-family: root.font-family;
-        font-weight: 700;
+        font-size: root.font-title;
         color: Theme.on-surface;
-        // A cut can leave almost one glyph unused. Put it beside the slash, keeping the ellipsis on the right edge.
-        horizontal-alignment: root.folder != "" && root.title-w < m-title.preferred-width ? right : left;
-        wrap: no-wrap;
+        horizontal-alignment: center;
         overflow: elide;
     }
     // Subtitle text under the title.
@@ -483,6 +492,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: root.reveal-enabled ? pointer : default;
         accessible-role: button;
         accessible-label: "Show folder of playing track";
+        accessible-description: root.folder;
         clicked => {
             Focus.ring-visible = false;
             root.reveal-folder();
@@ -498,7 +508,7 @@ export component TransportDeck inherits Rectangle {
     }
     // Click target over the title part of the title line, the same height as the folder target: jumps to the playing track.
     title-touch := TouchArea {
-        x: root.title-line-x + root.folder-w + root.sep-w;
+        x: root.title-x;
         y: 0px;
         width: root.title-w;
         height: root.title-line-h;
@@ -507,6 +517,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: root.reveal-enabled ? pointer : default;
         accessible-role: button;
         accessible-label: "Show playing track";
+        accessible-description: root.title;
         clicked => {
             Focus.ring-visible = false;
             root.reveal-playing();
@@ -516,7 +527,7 @@ export component TransportDeck inherits Rectangle {
         }
     }
     KeyBadge {
-        x: root.title-line-x + root.folder-w + root.sep-w + root.title-w - self.width;
+        x: root.title-x + root.title-w - self.width;
         y: 0px;
         text: root.title == "" ? "" : Keys.badges.deck-title;
     }
