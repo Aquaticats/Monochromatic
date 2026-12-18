@@ -24,6 +24,9 @@ export function caseChecks(input: {
     boolean
   ]
 )[] {
+  /**
+   The case checks input.
+   */
   const {
     item,
     run,

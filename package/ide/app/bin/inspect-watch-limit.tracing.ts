@@ -82,7 +82,8 @@ export async function startTracing({ pid }: { readonly pid: string }): Promise<{
 /**
  The folder path the IDE logs for the last watched folder.
 
- @param input - The project root and folder count.
+ @param project - The project root.
+ @param folders - The number of watched folders.
 
  @returns The canonical path of the folder just below the watch limit.
 

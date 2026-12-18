@@ -205,6 +205,9 @@ import {
   } = await startTracing({ pid });
   // A file created in the last folder, which sorts last and so waits on the limit.
   await wait(VALUE_3_000);
+  /**
+   The last watched folder path.
+   */
   const unwatched = await unwatchedFolder({
     project,
     folders

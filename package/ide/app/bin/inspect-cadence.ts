@@ -77,6 +77,9 @@ import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 
 
+/**
+ The control value.
+ */
 const control = createControl(socket);
 /**
  The log value.

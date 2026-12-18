@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- Draining and stopping one session waits on each step in order. */
 // session cleanup for inspect-log-stall.
 import { join } from 'node:path';
 import {
@@ -35,14 +34,13 @@ import type { ChildProcess } from 'node:child_process';
 /**
  Drain the fifo, stop the compositor, collect leftovers and finish the measurements.
 
- @param session - The live session resources and measurements.
+ @param input - The live session resources and measurements.
 
  @internal
  */
 export async function finishCompositor(input: {
   readonly fifo: string;
   readonly host: ChildProcess;
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly exited: Promise<{
     readonly code: number | null;
     readonly signal: NodeJS.Signals | null
@@ -61,6 +59,9 @@ export async function finishCompositor(input: {
   readonly measuredFrom?: number;
   readonly measuredTo?: number
 }): Promise<void> {
+  /**
+   The cleanup inputs.
+   */
   const {
     fifo,
     host,

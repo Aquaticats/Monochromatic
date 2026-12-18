@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- The fixture writer creates each file in order. */
 // fixture file writers for inspect-language-confinement.
 import {
   mkdir,
@@ -37,6 +36,8 @@ export async function write({
  The victims function.
 
  @param root - The root argument.
+
+ @internal
  */
 export async function victims(root: string): Promise<void> {
   for (const name of [

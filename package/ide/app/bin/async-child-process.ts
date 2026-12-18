@@ -213,25 +213,40 @@ export async function spawnProcess(
   /**
    The outcome value.
    */
-  const outcome = await Promise.race([
-    once(
-      child,
-      'error'
-    )
-      .then(function spawnFailed([cause]) { return {
-        kind: 'error' as const,
+  const {
+    promise: outcomePromise,
+    resolve: settle
+  } = Promise.withResolvers<{
+    readonly kind: 'error';
+    readonly cause: Error
+  } | {
+    readonly kind: 'close';
+    readonly status: ProcessResult<string>['status'];
+    readonly signal: ProcessResult<string>['signal']
+  }>();
+  child.once(
+    'error',
+    function spawnFailed(cause: Error) {
+      settle({
+        kind: 'error',
         cause
-      }; }),
-    once(
-      child,
-      'close'
-    )
-      .then(function childClosed([status, signal]) { return {
-        kind: 'close' as const,
+      });
+    }
+  );
+  child.once(
+    'close',
+    function childClosed(status, signal) {
+      settle({
+        kind: 'close',
         status,
         signal
-      }; }),
-  ]);
+      });
+    }
+  );
+  /**
+   The settled outcome value.
+   */
+  const outcome = ((await outcomePromise));
   if (timer !== undefined) clearTimeout(timer);
   /**
    The status value.
