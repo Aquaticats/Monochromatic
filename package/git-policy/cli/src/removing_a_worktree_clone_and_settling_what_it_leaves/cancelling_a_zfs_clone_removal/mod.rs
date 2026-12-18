@@ -82,6 +82,10 @@
 //! - `the_cancelling_sequence.rs`:
 //!   the order the two actors share.
 //!
+//! - `the_cancel_command_report.rs`:
+//!   what one run leaves,
+//!   as the report names it,
+//!   and its exit code.
 //! - `the_cancel_command.rs`:
 //!   the command itself,
 //!   its report and its exit codes.
@@ -147,6 +151,11 @@ pub mod the_plan_it_leaves;
 
 /// The order the cancelling removal and the command share.
 pub mod the_cancelling_sequence;
+
+/// What one run leaves,
+/// as the report names it,
+/// and its exit code.
+pub mod the_cancel_command_report;
 
 /// The guarded command,
 /// its report and its exit codes.
