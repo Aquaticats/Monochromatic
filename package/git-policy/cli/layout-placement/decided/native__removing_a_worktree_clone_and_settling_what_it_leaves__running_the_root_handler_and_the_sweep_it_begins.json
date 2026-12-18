@@ -1,0 +1,8 @@
+{
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/sweep_unmount_request_may_be_answered.rs": {
+    "crate": "cli",
+    "folder": "running_the_root_handler_and_the_sweep_it_begins",
+    "file": "sweep_unmount_request_may_be_answered",
+    "why": "It decides whether root's sweep may carry out one durable unmount request, from the claim and the plan that name it, so it stands with the sweep that asks."
+  }
+}
