@@ -31,6 +31,7 @@
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",
+    "@monochromatic-dev/claude-code-plugin-source": "workspace:*",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
