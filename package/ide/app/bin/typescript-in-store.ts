@@ -20,7 +20,7 @@ import { join } from 'node:path';
  
  @internal
  */
-export async function typescriptInStore({ store }: { store: string }): Promise<{
+export async function typescriptInStore({ store }: { readonly store: string }): Promise<{
   readonly compiler: string;
   readonly platformBinary: string
 }> {

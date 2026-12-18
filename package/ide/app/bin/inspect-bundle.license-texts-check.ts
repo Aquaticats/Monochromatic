@@ -59,10 +59,10 @@ export async function licenseTextsCheck(): Promise<Record<string, unknown>> {
     /**
      The expected value.
      */
-  const expected: [
+  const expected: readonly (readonly [
     string,
     string
-  ][] = [
+  ])[] = [
     [
       'LICENSES/LGPL-3.0-or-later.txt',
       'GNU LESSER GENERAL PUBLIC LICENSE'

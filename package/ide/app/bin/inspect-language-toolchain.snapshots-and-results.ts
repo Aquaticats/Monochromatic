@@ -237,8 +237,8 @@ export type LookupEvent = {
     readonly ready?: boolean;
     readonly matched?: boolean
   };
-  readonly reply?: { outcome: { text?: string } };
-  readonly diagnostics?: { items?: {
+  readonly reply?: { readonly outcome: { readonly text?: string } };
+  readonly diagnostics?: { readonly items?: readonly {
     readonly source?: string;
     readonly message?: string
   }[] };
@@ -252,7 +252,7 @@ export type LookupEvent = {
 
  @internal
  */
-export function noticeText(events: LookupEvent[]): string {
+export function noticeText(events: readonly LookupEvent[]): string {
   return events.flatMap(function flatMapEvent(event) {
     return (event.diagnostics ? [event.diagnostics] : []); 
   })

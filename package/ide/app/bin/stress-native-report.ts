@@ -28,6 +28,16 @@ type Counts = {
   failedAttempts: number;
   first?: string
 };
+/**
+ Counts of one test over all copies and iterations, as a read-only record.
+ */
+type ReadonlyCounts = {
+  readonly pass: number;
+  readonly flaky: number;
+  readonly fail: number;
+  readonly failedAttempts: number;
+  readonly first?: string
+};
 
 /**
  A nextest status line: the status word, the time, an optional iteration counter, the test counter and the name.
@@ -222,9 +232,9 @@ export function summarize(logs: readonly string[]): Tally {
    */
   const failures = [...counts.values()].reduce(
     function addFailures(
-      total,
-      counted
-    ) {
+      total: number,
+      counted: ReadonlyCounts
+    ): number {
       return total + counted.fail;
     },
     0

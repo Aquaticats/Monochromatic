@@ -72,7 +72,7 @@ import { results } from './inspect-idle-cost.sample-records.ts';
 
  @internal
  */
-export function spread(values: number[]): string {
+export function spread(values: readonly number[]): string {
   /**
    The sorted value.
    */

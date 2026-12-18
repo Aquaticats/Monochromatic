@@ -185,7 +185,11 @@ for (const item of cases) {
     return helixShapes.filter(function filterValue([, matches]) {
       return matches(line); 
     })
-      .map(function mapShape([shape]) { return ({
+      .map(function mapShape([shape]): {
+        readonly shape: string;
+        readonly level: ReturnType<typeof levelOf>;
+        readonly line: string
+      } { return ({
         shape,
         level: levelOf(line),
         line

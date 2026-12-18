@@ -238,10 +238,13 @@ export const helixShapes: [
 
  @internal
  */
-export function tomlTable(variables: Record<string, string>): string {
+export function tomlTable(variables: Readonly<Record<string, string>>): string {
   return `{ ${
    Object.entries(variables)
-     .map(function mapName([name, value]) { return `${name  } = ${  JSON.stringify(value)}`; })
+     .map(function mapName([name, value]: readonly [
+       string,
+       string
+     ]) { return `${name  } = ${  JSON.stringify(value)}`; })
      .join(', ')
    } }`;
 }

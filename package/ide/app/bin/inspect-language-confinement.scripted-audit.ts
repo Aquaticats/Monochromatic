@@ -125,8 +125,8 @@ function scriptedLanguagesWith(targets: readonly string[]): string {
  What the scripted server reports about itself, one JSON object per line of its report file.
  */
 type ScriptedAudit = {
-  readonly namespaces: Record<string, string>;
-  readonly writes?: {
+  readonly namespaces: Readonly<Record<string, string>>;
+  readonly writes?: readonly {
     readonly path: string;
     readonly errno?: number;
     readonly ok?: boolean

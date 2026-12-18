@@ -105,7 +105,7 @@ export type LanguageTarget = {
 /**
  The LanguageReply type.
  */
-export type LanguageReply = { outcome: {
+export type LanguageReply = { readonly outcome: {
   readonly targets?: readonly LanguageTarget[];
   readonly text?: string
 } };
@@ -137,7 +137,7 @@ export type LanguageEvent = {
     readonly items: readonly unknown[];
     readonly revision: number
   };
-  readonly diagnostics?: { items?:readonly DiagnosticItem[] };
+  readonly diagnostics?: { readonly items?: readonly DiagnosticItem[] };
   readonly done?: unknown;
   readonly fence?: unknown;
 };

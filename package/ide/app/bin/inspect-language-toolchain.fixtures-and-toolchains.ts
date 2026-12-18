@@ -294,7 +294,7 @@ async function worktree({
 }: {
   readonly root: string;
   readonly tools?: readonly string[];
-  readonly program?: { text: string }
+  readonly program?: { readonly text: string }
 }): Promise< void > {
   (await write({
     root,

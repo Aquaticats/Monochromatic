@@ -18,7 +18,7 @@ import {
 type PlanStep = {
   readonly label: string;
   readonly do: string;
-  [field: string]: unknown;
+  readonly [field: string]: unknown;
 };
 /**
  The plan function.

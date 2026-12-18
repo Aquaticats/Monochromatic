@@ -98,10 +98,10 @@ export async function record({
   extra = {}
 }: {
   readonly name: string;
-  readonly checks: [
+  readonly checks: readonly (readonly [
     string,
     boolean
-  ][];
+  ])[];
   readonly extra?: Record<string, unknown>
 }): Promise< void > {
   summary.cases

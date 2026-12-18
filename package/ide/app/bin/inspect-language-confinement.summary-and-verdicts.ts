@@ -19,6 +19,16 @@ import {
   port
 } from './inspect-language-confinement.environment.ts';
 /**
+ One probe verdict with the document that recorded it.
+ */
+type ProbeVerdict = {
+  readonly who: string;
+  readonly label: string;
+  readonly ok?: boolean;
+  readonly code?: string;
+  readonly stderr?: string
+};
+/**
  The summary value.
  */
 const summary: {
@@ -45,10 +55,10 @@ export async function record({
   extra = {}
 }: {
   readonly name: string;
-  readonly checks: [
+  readonly checks: readonly (readonly [
     string,
     boolean
-  ][];
+  ])[];
   readonly extra?: Record<string, unknown>
 }): Promise< void > {
   summary.cases
@@ -111,16 +121,10 @@ function mustSucceed(label: string): boolean {
 
  @internal
  */
-export function probeVerdicts(documents: ProbeDocument[]): {
-  readonly who: string;
-  readonly label: string;
-  readonly ok?: boolean;
-  readonly code?: string;
-  readonly stderr?: string
-}[] {
+export function probeVerdicts(documents: readonly ProbeDocument[]): ProbeVerdict[] {
   return documents.flatMap(function flatMapDocument(document) {
     return document.results
-      .map(function mapEntry(entry) { return ({
+      .map(function mapEntry(entry): ProbeVerdict { return ({
         who: document.who,
         ...entry
       }); });
@@ -136,16 +140,10 @@ export function probeVerdicts(documents: ProbeDocument[]): {
 
  @internal
  */
-export function projectWritesNotReadOnly(documents: ProbeDocument[]): {
-  readonly who: string;
-  readonly label: string;
-  readonly ok?: boolean;
-  readonly code?: string;
-  readonly stderr?: string
-}[] {
+export function projectWritesNotReadOnly(documents: readonly ProbeDocument[]): ProbeVerdict[] {
   return documents.flatMap(function flatMapDocument(document) {
     return document.results
-      .map(function mapEntry(entry) { return ({
+      .map(function mapEntry(entry): ProbeVerdict { return ({
         who: document.who,
         ...entry
       }); });

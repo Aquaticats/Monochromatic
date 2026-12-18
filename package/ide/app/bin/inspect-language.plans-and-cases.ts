@@ -13,7 +13,7 @@ type PlanStep = {
   readonly label: string;
   readonly do: string;
   readonly file?: string;
-  [field: string]: unknown;
+  readonly [field: string]: unknown;
 };
 /**
  The LanguagePlan type.

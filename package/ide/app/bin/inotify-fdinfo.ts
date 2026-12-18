@@ -28,7 +28,7 @@ const watchLineStart = 'inotify wd:';
  
  @param fdinfo - `fdinfo` holds the whole text of the descriptor's fdinfo file.
  */
-export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
+export function inotifyWatchCount({ fdinfo }: { readonly fdinfo: string }): number {
   /**
    The watches value.
    */
@@ -87,7 +87,7 @@ const inodeField = ' ino:';
  
  @param fdinfo - `fdinfo` holds the whole text of the descriptor's fdinfo file.
  */
-export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
+export function inotifyWatchInodes({ fdinfo }: { readonly fdinfo: string }): number[] {
   /**
    The inodes value.
    */

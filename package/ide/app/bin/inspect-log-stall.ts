@@ -56,6 +56,7 @@ import {
   VALUE_5_000
 } from './inspect-log-stall.setup.ts';
 import {
+  type ReadonlyVariant,
   type Variant,
   variants
 } from './inspect-log-stall.build-and-variants.ts';
@@ -100,7 +101,7 @@ if ((current === undefined) || (synchronous === undefined)) throw new Error('The
  
  @returns The describe result.
  */
-function describe(item: Variant): string {
+function describe(item: ReadonlyVariant): string {
   return `${item.keysHandled  } keys handled, longest pause ${
    item.longestInputPauseMs
    } ms; window shown: ${
@@ -113,7 +114,7 @@ function describe(item: Variant): string {
 
  @returns The describePicture result.
  */
-function describePicture(item: Variant): string {
+function describePicture(item: ReadonlyVariant): string {
   return (item.windowShown !== true) ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
    item.photographs
    } photographs, longest still ${
@@ -127,7 +128,7 @@ function describePicture(item: Variant): string {
 
  @returns The stalled result.
  */
-function stalled(item: Variant): boolean {
+function stalled(item: ReadonlyVariant): boolean {
   return (item.windowShown !== true) || (item.keysHandled === 0)
     || ((item.longestInputPauseMs ?? 0) >= VALUE_5_000);
 }
@@ -138,17 +139,17 @@ function stalled(item: Variant): boolean {
 
  @returns The stillPicture result.
  */
-function stillPicture(item: Variant): boolean {
+function stillPicture(item: ReadonlyVariant): boolean {
   return (item.windowShown !== true) || (item.longestStillMs === undefined)
     || ((item.longestStillMs ?? 0) >= VALUE_5_000);
 }
 /**
  The checks value.
  */
-const checks: [
+const checks: readonly (readonly [
   string,
   boolean
-][] = [
+])[] = [
   [
     `with the background writer, the window kept handling input (${  describe(current)
        })`,
@@ -171,7 +172,7 @@ const checks: [
   ],
   [
     'no process the compositor started outlived it',
-    results.every(function everyItem(item) { return item.leftovers
+    results.every(function everyItem(item: ReadonlyVariant) { return item.leftovers
       ?.length
       === 0; })
   ],

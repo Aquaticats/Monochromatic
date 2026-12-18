@@ -219,6 +219,20 @@ export type Variant = {
   readonly longestStillMs?: number;
 };
 /**
+ The read-only view of a variant used by checks and descriptions.
+ */
+export type ReadonlyVariant = {
+  readonly name: string;
+  readonly binary: string;
+  readonly windowShown?: boolean;
+  readonly keysHandled?: number;
+  readonly longestInputPauseMs?: number;
+  readonly pictureChanges?: number;
+  readonly photographs?: number;
+  readonly longestStillMs?: number;
+  readonly leftovers?: readonly string[];
+};
+/**
  The variants value.
  */
 export const variants: Variant[] = [{

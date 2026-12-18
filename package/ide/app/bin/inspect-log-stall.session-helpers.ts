@@ -211,7 +211,7 @@ export const NO_GAP: unique symbol = Symbol('fewer than two edges, so no gap');
  
  @internal
  */
-export function longestGap(edges: number[]): number | typeof NO_GAP {
+export function longestGap(edges: readonly number[]): number | typeof NO_GAP {
   return edges.length > 1 ? Math.max(...edges.slice(1)
     .map(function mapAt(
       at,

@@ -150,10 +150,10 @@ for (const item of cases) {
   /**
    The checks value.
    */
-  const checks: [
+  const checks: (readonly [
     string,
     boolean
-  ][] = [
+  ])[] = [
     [
       'process exited cleanly',
       run.status === 0

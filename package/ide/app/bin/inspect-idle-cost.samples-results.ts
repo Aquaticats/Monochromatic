@@ -242,6 +242,10 @@ function sample(sweep: number) {
             measure: sample(variant.sweep)
           });
           /**
+           The rejected reason value.
+           */
+          const rejected = forced_close && ((value.rejected === undefined) || (value.rejected === '')) ? 'the IDE did not close when asked, so it had stalled' : undefined;
+          /**
            The row value.
            */
           const row: IdleRow = {
@@ -250,9 +254,9 @@ function sample(sweep: number) {
             run,
             attempt,
             ...value,
+            ...(rejected === undefined ? {} : { rejected }),
             forced_close
           };
-          if (forced_close && ((row.rejected === undefined) || (row.rejected === ''))) row.rejected = 'the IDE did not close when asked, so it had stalled';
           results.push(row);
           (await save());
           console.log(JSON.stringify(row));

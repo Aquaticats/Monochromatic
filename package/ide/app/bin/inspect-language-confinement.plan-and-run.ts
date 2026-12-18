@@ -32,7 +32,7 @@ function assertConfinementEvent(value: unknown): value is ConfinementEvent {
 type PlanStep = {
   readonly label: string;
   readonly do: string;
-  [field: string]: unknown
+  readonly [field: string]: unknown
 };
 /**
  The Plan type.
@@ -52,7 +52,7 @@ type ConfinementEvent = {
     readonly matched?: boolean;
     readonly ready?: boolean
   };
-  readonly reply?: { outcome: { text?: string } };
+  readonly reply?: { readonly outcome: { readonly text?: string } };
   readonly status?: unknown;
 };
 /**

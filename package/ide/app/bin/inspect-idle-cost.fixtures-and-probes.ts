@@ -246,7 +246,7 @@ export async function io(pid: string): Promise< ProcessIo > {
     .trim()
     .split('\n')
     .map(function mapLine(line) { return line.split(': '); })
-    .map(function mapKey([key, value]): readonly [
+    .map(function mapKey([key, value]: readonly string[]): readonly [
       string,
       number
     ] { return [
@@ -365,7 +365,7 @@ export function round({
 
  @internal
  */
-export function differences(values: number[]): number[] {
+export function differences(values: readonly number[]): number[] {
   return values.slice(1)
     .map(function mapValue(
       value,

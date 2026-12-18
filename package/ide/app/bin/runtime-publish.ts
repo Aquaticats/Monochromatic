@@ -54,7 +54,7 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/u;
  
  @internal
  */
-export function stagingPathFor({ output }: { output: string }): string {
+export function stagingPathFor({ output }: { readonly output: string }): string {
   return `${output}.${process.pid}.${randomBytes(VALUE_4)
     .toString('hex')}.new`;
 }
@@ -253,7 +253,7 @@ export async function publishTree({
  
  @internal
  */
-export async function removeStaging({ root }: { root: string }): Promise<void> {
+export async function removeStaging({ root }: { readonly root: string }): Promise<void> {
   if (!(await pathExists(root))) {
     return;
   }

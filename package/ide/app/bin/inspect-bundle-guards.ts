@@ -276,7 +276,13 @@ for (const item of selected) {
   /**
    The verdicts value.
    */
-  const verdicts = records.map(function mapRecord(record) {
+  const verdicts = records.map(function mapRecord(record): {
+    readonly check: string;
+    readonly expected: string;
+    readonly passed: boolean;
+    readonly asExpected: boolean;
+    readonly detail?: string
+  } {
     /**
      The phrase value.
      */
@@ -292,11 +298,11 @@ for (const item of selected) {
       expected: phrase === undefined ? 'pass' : `fail: ${  phrase}`,
       passed: record.passed,
       asExpected,
-      detail: record.passed ? undefined : String(record.detail)
+      ...(record.passed ? {} : { detail: String(record.detail)
         .slice(
         0,
         VALUE_300
-        )
+        ) })
     };
   });
   /**

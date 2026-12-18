@@ -63,7 +63,7 @@ export async function checkRust({
   /**
    The probe lines value.
    */
-  const probeLines = (await pathExists(join(
+  const probeLines: readonly (readonly string[])[] = (await pathExists(join(
     state,
     'cache',
     'rust-probe.tsv'
@@ -89,7 +89,7 @@ export async function checkRust({
     target
   }: {
     readonly who: string;
-    target: string
+    readonly target: string
   }): string[] { return probeLines.filter(function filterLine(line) {
     return (line[0] === who) && (line[1] === target); 
   })

@@ -364,10 +364,10 @@ export async function listedGrammars(): Promise< {
 
  @internal
  */
-export async function expectedFiles(): Promise<[
+export async function expectedFiles(): Promise<readonly (readonly [
   string,
   string
-][]> {
+])[]> {
   /**
    The anonymous value.
    */
@@ -375,10 +375,10 @@ export async function expectedFiles(): Promise<[
   /**
    The files value.
    */
-  const files: [
+  const files: (readonly [
     string,
     string
-  ][] = [
+  ])[] = [
     [
       'runtime/manifest.json',
       join(
@@ -499,7 +499,7 @@ export async function binary(): Promise< Buffer > {
 
  @internal
  */
-export async function notEmbedded(paths: string[]): Promise<string[]> {
+export async function notEmbedded(paths: readonly string[]): Promise<string[]> {
   /**
    The expected value.
    */

@@ -17,9 +17,9 @@ export type IdleSample = {
   readonly log_lines_per_s: number;
   readonly log_bytes_per_s: number;
   readonly host_load: number;
-  readonly pressure_before: Record<string, number>;
-  readonly pressure_after: Record<string, number>;
-  rejected?: string;
+  readonly pressure_before: Readonly<Record<string, number>>;
+  readonly pressure_after: Readonly<Record<string, number>>;
+  readonly rejected?: string;
 };
 
 /**
@@ -31,7 +31,7 @@ export type IdleRow = {
   readonly run: number | string;
   readonly attempt?: number;
   readonly forced_close?: boolean;
-  readonly calls_per_s?: Record<string, number>;
+  readonly calls_per_s?: Readonly<Record<string, number>>;
   readonly inotify_watches?: number;
   readonly cpu_ms_per_s?: number;
   readonly read_calls_per_s?: number;
@@ -44,9 +44,9 @@ export type IdleRow = {
   readonly log_lines_per_s?: number;
   readonly log_bytes_per_s?: number;
   readonly host_load?: number;
-  readonly pressure_before?: Record<string, number>;
-  readonly pressure_after?: Record<string, number>;
-  rejected?: string;
+  readonly pressure_before?: Readonly<Record<string, number>>;
+  readonly pressure_after?: Readonly<Record<string, number>>;
+  readonly rejected?: string;
 };
 /**
  The number of measurement attempts per variant.

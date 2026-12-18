@@ -104,8 +104,12 @@ const fixture = join(
 /**
  The environment value.
  */
-const environment = Object.fromEntries(Object.entries(process.env)
-  .filter(function filterKey([key]) { return !key.startsWith('AGENT_BROWSER_'); }));
+const environment = Object.fromEntries(Object.keys(process.env)
+  .filter(function filterKey(key) { return !key.startsWith('AGENT_BROWSER_'); })
+  .map(function mapKey(key) { return [
+    key,
+    process.env[key]
+  ]; }));
 /**
  The options value.
  */
