@@ -24,7 +24,7 @@ import {
 import { home } from './inspect-language-confinement.environment.ts';
 import { record } from './inspect-language-confinement.summary-and-verdicts.ts';
 import { rustCase } from './inspect-language-confinement.rust-case.ts';
-import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
+import { tsCase } from './inspect-language-confinement.ts-case.ts';
 // region guard control: the same fixtures without the wrapper must change the project tree.
 {
   /**
