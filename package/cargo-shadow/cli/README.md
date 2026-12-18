@@ -3363,7 +3363,8 @@ Six mechanisms
   stopping it,
   and waiting bounded for the manager to list none,
   before the same enable;
-  a manager that keeps the copy because another loaded unit references it has the service started again on those older words,
+  a manager that keeps the copy because another loaded unit references it
+  has the service started again on those older words,
   prints one sentence naming them,
   when the written file is read,
   and the reload a person may run with its recorded cost,
