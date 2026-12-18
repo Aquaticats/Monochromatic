@@ -104,7 +104,8 @@ etc.) that you used to create the VM.
   never reads Beam's configuration file or handles its credential
 - No OpenSSH client is needed:
   the backend makes every machine with `--no-ssh` and moves
-  files through `beam vm exec`, compressing large pushes and pulled chunks
+  files through `beam vm exec`,
+  compressing large pushes and pulled chunks
 
 `mvm shell` is refused on this backend because an interactive shell would need SSH,
 and the machines carry no SSH service;
@@ -1531,12 +1532,15 @@ because every machine is made with `--no-ssh` and carries no SSH key.
 A push below one mebibyte streams raw bytes into one `cat` call in the guest.
 A larger push splits the host file into at most eight gzip-compressed ranges,
 sends those ranges in parallel `beam vm exec` calls,
-decompresses each into a temporary guest file, and joins them into the destination.
+decompresses each into a temporary guest file,
+and joins them into the destination.
 A failed range or join removes the temporary range files.
 A pull reads gzip-compressed base64 chunks of at most ten mebibytes of guest file each,
 which keeps the worst-case JSON answer below the CLI's sixteen-mebibyte message limit,
 and decompresses them on the host in file order.
-The measurements, the decomposition of the old push's time, and the host and guest tools are in
+The measurements,
+the decomposition of the old push's time,
+and the host and guest tools are in
 [the Beam file transfer measurements][beam-file-transfer-measurements].
 
 [beam-file-transfer-measurements]: doc/what-makes-moving-files-to-and-from-a-beam-machine-faster.md

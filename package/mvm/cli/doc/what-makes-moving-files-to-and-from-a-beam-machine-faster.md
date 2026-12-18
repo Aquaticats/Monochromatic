@@ -24,7 +24,8 @@ the package's built tests,
 type check and oxlint;
 the stand-in controls in `beam-backend.unit.test.ts` and `beam-parts.unit.test.ts`.
 What is open:
-the changed pull still starts one `beam vm exec` per chunk, so a much larger
+the changed pull still starts one `beam vm exec` per chunk,
+so a much larger
 file may need a concurrency cap;
 why Beam's guest process manager refused the old seventeen-call pull and
 whether ten calls always avoid it;
@@ -43,14 +44,16 @@ all chunks at once through `Promise.all`.
 ## Where the old push spent its time
 
 The payload was 104,857,600 bytes from the public repository archive.
-Three control pushes before any change took 172.839 s, 175.128 s and 152.740 s.
+Three control pushes before any change took 172.839 s,
+175.128 s and 152.740 s.
 
 Measured on the same machine in the final round:
 
 - Connection setup:
-  `mvm --backend beam exec ... -- true` took 3.045 s, 2.458 s and 2.008 s,
-  and direct `beam --no-input --json vm exec ... true` took 2.754 s, 2.331 s
-  and 2.300 s.
+  `mvm --backend beam exec ... -- true` took 3.045 s,
+  2.458 s and 2.008 s,
+  and direct `beam --no-input --json vm exec ... true` took 2.754 s,
+  2.331 s and 2.300 s.
 - Machine disk:
   a guest `dd` of 100 MiB with `conv=fsync` took 165 ms to write and 5.9 ms to
   read back.
@@ -59,8 +62,10 @@ Measured on the same machine in the final round:
   while the guest has `gzip` and neither `zstd` nor `xz`.
   `gzip -1` reduced the payload to 38,392,120 bytes,
   `gzip -6` to 35,888,955 bytes,
-  and host `gzip -6` took 1.637 s, 1.445 s and 1.694 s.
-  In the guest, `gzip -6` compressed the 100 MiB file in 1.390 s and
+  and host `gzip -6` took 1.637 s,
+  1.445 s and 1.694 s.
+  In the guest,
+  `gzip -6` compressed the 100 MiB file in 1.390 s and
   decompressed it in 0.287 s.
 - Transfer tool:
   direct `beam --no-input --json vm exec ... sh -c 'cat > /dev/null'` with the
@@ -89,32 +94,54 @@ raw 100 MiB through `beam vm exec`.
 
 ## Measurements against the control
 
-The same 104,857,600-byte payload, same round, alternating control and changed
-CLI, with the guest file's SHA-256 matching the host payload after every run:
+The same 104,857,600-byte payload,
+same round,
+alternating control and changed
+CLI,
+with the guest file's SHA-256 matching the host payload after every run:
 
-- Round 1: control 108.005 s, changed 23.977 s (4.50 times faster).
-- Round 2: changed 18.343 s, control 117.371 s (6.40 times faster).
-- Round 3: control 129.524 s, changed 33.481 s (3.87 times faster).
+- Round 1:
+  control 108.005 s,
+  changed 23.977 s (4.50 times faster).
+- Round 2:
+  changed 18.343 s,
+  control 117.371 s (6.40 times faster).
+- Round 3:
+  control 129.524 s,
+  changed 33.481 s (3.87 times faster).
 
 The control median was 117.371 s and the changed median was 23.977 s;
-the three paired speedups are 4.50, 6.40 and 3.87.
-Before the change, three control runs took 172.839 s, 175.128 s and 152.740 s.
+the three paired speedups are 4.50,
+6.40 and 3.87.
+Before the change,
+three control runs took 172.839 s,
+175.128 s and 152.740 s.
 
 Pull on the same 100 MiB file:
 
-- The old control pull failed all three runs after 68.205 s, 89.888 s and
+- The old control pull failed all three runs after 68.205 s,
+  89.888 s and
   68.487 s with
   `the beam command for vm exec printed no JSON (exited 1): Error: Failed to execute command`.
 - The changed pull returned the same 100 MiB file in 67.199 s in the final
-  round, and an earlier standalone run took 35.209 s;
+  round,
+  and an earlier standalone run took 35.209 s;
   its hash matched the payload both times.
 
-Pull on the first 10,485,760 bytes of the same payload, alternating control and
-changed in the same round, with matching hashes:
+Pull on the first 10,485,760 bytes of the same payload,
+alternating control and
+changed in the same round,
+with matching hashes:
 
-- Round 1: control 14.135 s, changed 21.366 s.
-- Round 2: changed 23.923 s, control 18.989 s.
-- Round 3: control 27.171 s, changed 21.441 s.
+- Round 1:
+  control 14.135 s,
+  changed 21.366 s.
+- Round 2:
+  changed 23.923 s,
+  control 18.989 s.
+- Round 3:
+  control 27.171 s,
+  changed 21.441 s.
 
 The control median was 18.989 s and the changed median was 21.441 s;
 the control's own spread was 14.135 to 27.171 s,
@@ -122,9 +149,11 @@ so no gain is shown on a file that fits in one chunk of ten mebibytes.
 
 ## What was left out
 
-- SSH, `beam vm scp` and `beam vm sync` were not used:
+- SSH,
+  `beam vm scp` and `beam vm sync` were not used:
   every machine is made with `--no-ssh`,
-  and no key, password or token goes to a machine.
+  and no key,
+  password or token goes to a machine.
 - `zstd` was not sent to the guest;
   the guest has no `zstd` binary.
 - A push range has no retry of its own;
