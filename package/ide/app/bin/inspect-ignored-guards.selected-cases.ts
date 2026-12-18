@@ -1,6 +1,7 @@
 // selected cases for inspect-ignored-guards.
 import {
-  cases
+  cases,
+  type Guard
 } from './inspect-ignored-guards.cases.data.ts';
 
 /**
@@ -17,7 +18,7 @@ const only = ((process.env
 /**
  The selected value.
  */
-export const selected = only ? cases.filter(function filterItem(item) {
+export const selected: readonly Guard[] = only ? cases.filter(function filterItem(item) {
   return only.has(item.name); 
 }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
