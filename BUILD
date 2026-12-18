@@ -491,6 +491,7 @@ system_binary(name="desktop-file-validate", binary_name="desktop-file-validate",
 system_binary(name="dprint", binary_name="dprint", fingerprint_args=["--version"])
 system_binary(name="echo", binary_name="echo", fingerprint_args=["--version"])
 system_binary(name="file-enforcer", binary_name="file-enforcer", fingerprint_args=["--version"])
+system_binary(name="git", binary_name="git", fingerprint_args=["--version"])
 system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=["--version"])
 system_binary(name="mise", binary_name="mise", fingerprint_args=["--version"])
 system_binary(name="mkdir", binary_name="mkdir", fingerprint_args=["--version"])
