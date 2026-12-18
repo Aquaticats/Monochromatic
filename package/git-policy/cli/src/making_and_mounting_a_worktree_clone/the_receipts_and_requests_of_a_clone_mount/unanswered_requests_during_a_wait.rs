@@ -16,10 +16,11 @@ use super::{
     unanswered_requests_nudge::{
         TheGaps,
         claim_for_wait,
-        offer_the_claim,
         the_gaps,
     },
 };
+#[cfg(all(test, target_os = "linux", feature = "zfs-lost-event-nudge"))]
+use super::unanswered_requests_nudge::offer_the_claim;
 use super::{
     unanswered_request_entry::RequestEntry,
     unanswered_request_names::EntryName,

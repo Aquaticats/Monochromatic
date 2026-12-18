@@ -154,7 +154,7 @@ pub(super) fn capture_parent(
 }
 
 /// The mount's facts, with a refused table read turned into the caller's error.
-fn mount_facts_or_error(mount_id: u64) -> Result<MountFacts, Error> {
+fn mount_facts_or_error(mount_id: u64) -> std::result::Result<MountFacts, Error> {
     return match mount_facts_of(mount_id) {
         Ok(facts) => Ok(facts),
         Err(refusal) => Err(Error::other(refusal.message())),

@@ -16,7 +16,6 @@
 //! return theVerdict(decoded, ended, settings); // passed, skipped with its line, or refused with its reason
 //! ```
 
-use super::companion_calls::Failure;
 use super::companion_lines::{
     CompanionVerdict,
     Refusal,

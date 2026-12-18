@@ -102,7 +102,7 @@ pub fn run(
         status,
         buffers,
         CompanionStep::UserNamespace,
-        unshare_user_namespace,
+        unshare_user_namespace(),
     );
     write_one(
         status,
@@ -135,7 +135,7 @@ pub fn run(
         status,
         buffers,
         CompanionStep::MountNamespace,
-        unshare_mount_namespace,
+        unshare_mount_namespace(),
     );
     stop_on_fixture(status, buffers, CompanionStep::PrivatePropagation);
     check(
