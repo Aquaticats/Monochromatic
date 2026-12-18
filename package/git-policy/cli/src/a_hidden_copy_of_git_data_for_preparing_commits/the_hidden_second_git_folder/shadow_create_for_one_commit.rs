@@ -301,7 +301,8 @@ pub(crate) fn carry_the_commit_parts(
 }
 
 /// What:
-///  Whether the named path itself is a regular file, without following a link.
+///  Whether the named path itself is a regular file,
+///  without following a link.
 /// Why:
 ///  Every shadow tree check asks the same question of one entry.
 ///
@@ -320,7 +321,8 @@ fn entry_is_a_file(path: &Path) -> bool {
 }
 
 /// What:
-///  Whether the named path itself is a directory, without following a link.
+///  Whether the named path itself is a directory,
+///  without following a link.
 /// Why:
 ///  Every shadow tree check asks the same question of one entry.
 ///

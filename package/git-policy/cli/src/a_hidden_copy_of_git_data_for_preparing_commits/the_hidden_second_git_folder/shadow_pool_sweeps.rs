@@ -337,7 +337,8 @@ fn older_than_the_fill_age(age: Duration) -> bool {
 }
 
 /// What:
-///  Remove one tree while the sweep's claim on it is held, and report how the removal ended.
+///  Remove one tree while the sweep's claim on it is held,
+///  and report how the removal ended.
 /// Why:
 ///  `remove_as_a_sweep` asks a named function rather than a closure this crate cannot keep,
 ///  and the claim covers the removal's whole walk before it drops.
