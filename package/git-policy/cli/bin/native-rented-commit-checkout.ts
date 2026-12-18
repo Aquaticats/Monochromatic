@@ -34,6 +34,31 @@ export function anonymousGitEnvironmentLinesOf(): readonly string[] {
 }
 
 /**
+ The line that takes the anonymous Git environment back once the checkout has proved its commit, so the commands the
+ same shell runs next (a build, a test run) see the machine's ordinary Git environment: a test that reads
+ `GIT_CONFIG_GLOBAL` or `GIT_CONFIG_NOSYSTEM` from its own process would otherwise meet the fetch's isolation.
+
+ @returns one `unset` line naming every variable the export lines set
+
+ @example
+ ```ts
+ anonymousGitEnvironmentUnsetLineOf(); // "unset GIT_ASKPASS GIT_TERMINAL_PROMPT ..."
+ ```
+ */
+export function anonymousGitEnvironmentUnsetLineOf(): string {
+  /**
+   The variable names, read from the export lines so the two lists cannot drift apart.
+   */
+  const names = anonymousGitEnvironmentLinesOf()
+    .map(function exportedName(line: string,): string {
+      return line.slice('export '.length,)
+        .split('=',)[0]
+        ?? '';
+    },);
+  return `unset ${names.join(' ',)}`;
+}
+
+/**
  One Git command inside the machine's tree, with any account wrapper a gate script puts before it.
 
  @param prefix - words before `git`, empty for a script already running as the account
@@ -248,6 +273,7 @@ export function commitCheckoutLinesOf({
     `  rm --recursive --force ${repositoryDir}`,
     '  exit 1',
     'fi',
+    anonymousGitEnvironmentUnsetLineOf(),
   ];
 }
 
