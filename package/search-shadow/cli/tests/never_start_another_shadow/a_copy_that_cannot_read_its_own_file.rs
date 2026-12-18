@@ -168,11 +168,10 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so() {
     let first_folder: PathBuf = root.path().join("first");
     let path_folders: [&Path; 3] = [&first_folder, &copy_folder, &real_folder];
 
-    // The second arm is the route that announces the tool before it starts it,
-    // so its standard output carries that announcement and never the real tool's answer.
-    for (arguments, standard_output_must_be_empty) in
-        [(&["needle"][..], true), (&["--version"][..], false)]
-    {
+    // The second arm is the route that announces the tool before it starts it;
+    // since issue 7035 that announcement is a line on standard error before the stop,
+    // and standard output stays empty on both routes because the real tool never answers.
+    for (arguments, announcement_lines) in [(&["needle"][..], 0), (&["--version"][..], 1)] {
         let stopped: Output = finished(run_bounded(command_for(&link, &path_folders, arguments)));
 
         let stderr: String = standard_error_of(&stopped);
@@ -183,8 +182,8 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so() {
         );
         assert_eq!(
             stderr.lines().count(),
-            1,
-            "{arguments:?}: the stop is one line: {stderr}"
+            1 + announcement_lines,
+            "{arguments:?}: the stop is one line, after the announcement on the route that has one: {stderr}"
         );
         assert!(
             stderr.contains(&copy_path),
@@ -213,12 +212,10 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so() {
             !stdout.contains("REAL "),
             "{arguments:?}: the real tool must not have run: {stdout}"
         );
-        if standard_output_must_be_empty {
-            assert!(
-                stdout.is_empty(),
-                "{arguments:?}: this route prints nothing before the stop: {stdout}"
-            );
-        }
+        assert!(
+            stdout.is_empty(),
+            "{arguments:?}: this route prints nothing on standard output: {stdout}"
+        );
     }
 }
 
