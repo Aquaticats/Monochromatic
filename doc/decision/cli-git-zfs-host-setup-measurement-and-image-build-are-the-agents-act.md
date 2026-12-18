@@ -173,7 +173,8 @@ and alpha.110 passed it with the same account wrapper and the same worktree
 Root's copy takes the release that mends it.
 It took alpha.112 at 2026-12-17T22:59:46-05:00 by the same steps,
 and removals through it went through at 23:00
-([issue 7036](https://github.com/Aquaticats/Monochromatic/issues/7036), closed).
+([issue 7036](https://github.com/Aquaticats/Monochromatic/issues/7036),
+closed).
 
 ## One AppArmor line for the unmount at the worktree, recorded 2026-12-17T16:16:01-05:00
 
