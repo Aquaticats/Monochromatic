@@ -51,8 +51,9 @@ struct RepairTheAddsWorktree<'steps, 'route> {
 
 impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::TheRepairAfterHandOver for RepairTheAddsWorktree<'_, '_> {
     fn repair(self) {
+        let steps = self.steps;
         #[cfg(target_os = "linux")]
-        repair_the_worktree(self.steps);
+        repair_the_worktree(steps);
     }
 }
 
