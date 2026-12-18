@@ -98,6 +98,7 @@ pub fn run(
     let status: RawFd = CHILD_STATUS_DESCRIPTOR;
     own_process(start.status);
     let buffers: &CompanionBuffers = start.buffers;
+    stop_on_fixture(status, buffers, CompanionStep::UserNamespace);
     check(
         status,
         buffers,
@@ -131,6 +132,7 @@ pub fn run(
         CompanionCall::OpenGidMap,
         CompanionCall::WriteGidMap,
     );
+    stop_on_fixture(status, buffers, CompanionStep::MountNamespace);
     check(
         status,
         buffers,
