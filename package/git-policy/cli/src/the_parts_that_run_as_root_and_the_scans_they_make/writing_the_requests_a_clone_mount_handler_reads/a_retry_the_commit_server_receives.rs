@@ -20,12 +20,11 @@ use super::clone_mount_intent_write::nudge_property;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     clone_mount_intent::{IntentReading,read_intent},
     clone_mount_receipts_folder::ReceiptsFolder,
-    mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE,
     request_nonce::RequestNonce,
     unanswered_request_entry::{RequestEntry,RequestOutcome,parse_entry},
     unanswered_request_names::EntryName,
     unanswered_requests_folder::UnansweredRequests,
-    unanswered_requests_while_the_helper_runs::{NextAction,NudgeResult},
+    unanswered_requests_while_the_helper_runs::{NextAction,NudgeResult,retry_a_claim},
 };
 /// Use the same kernel object type that the sweep accepts for a mount.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
@@ -33,21 +32,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{BeforeRequests,LiveGate,Verdict};
 /// A linked worktree names its common folder in a plain file.
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::{bytes_named,common_directory_named_by};
-/// Entry reads use the handle of the folder that was opened.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{entry_names,open_entry_for_reading,open_folder};
-/// The commit window has one definition for the command and the service.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 /// The typed device keeps an errno on failed writes.
 use monochromatic_zfs_request_to_openzfs_kernel_device::{CompatibilityStep, DatasetIdentity, ZfsDevice};
-/// Metadata carries the owning account and the permission bits a verified empty attempt needs.
-use std::os::unix::fs::MetadataExt;
 /// The worktree and its common directory can have distinct paths.
 use std::path::{Path,PathBuf};
 /// The original request starts the grace period.
 use std::time::SystemTime;
-
-/// The bits a file of the account's own may not carry.
-const OTHER_WRITERS: u32 = 0o077;
 
 /// What:
 /// Read the instance's common directory,
@@ -162,22 +152,43 @@ fn write_nonce(
     };
 }
 
-/// How one prepared retry can end before or after the write.
-enum ReadyRetry {
-    /// The gate refused the operation before any device request.
-    RefusedGate,
-    /// The device,
-    /// dataset identity or intent could not be verified.
-    RefusedDevice,
-    /// A successful read found an absent intent or another nonce.
-    NoMatchingIntent,
-    /// The open device and dataset that matched the claim.
-    Write {
-        /// The device kept open for the conditional write.
-        device: ZfsDevice,
-        /// The dataset whose intent matched the claim.
-        dataset: String,
-    },
+/// What:
+/// Keeps a write that owns its device and dataset until the retry runs it.
+/// Why:
+/// The retry keeps this callback after the comparison returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptWrite = (write) => write;
+/// ```
+fn kept_write<Write: FnOnce() -> NudgeResult + 'static>(write: Write) -> Write {
+    return write;
+}
+
+/// What:
+/// Keeps a read callback that owns its claim through the retry call.
+/// Why:
+/// The retry runs the callback after its first claim check,
+/// and the callback holds a copy of the claim for that duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function retryWithKeptRead(folder, receipts, name, claim, now, read) {
+///   retryAClaim(folder, receipts, name, claim, now, read);
+/// }
+/// ```
+fn retry_with_kept_read<
+    Write: FnOnce() -> NudgeResult,
+    Read: FnOnce() -> NextAction<Write> + 'static,
+>(
+    folder: &UnansweredRequests,
+    receipts: &ReceiptsFolder,
+    name: EntryName,
+    claim: &RequestEntry,
+    now: SystemTime,
+    read: Read,
+) {
+    retry_a_claim(folder, receipts, name, claim, now, read);
 }
 
 /// What:
@@ -194,207 +205,26 @@ enum ReadyRetry {
 fn prepare(
     gate: &dyn BeforeRequests,
     claim: &RequestEntry,
-) -> ReadyRetry {
+) -> NextAction<impl FnOnce() -> NudgeResult + use<>> {
     if let Verdict::Refused(reason) = gate.verdict() {
         return if reason.step == CompatibilityStep::Device {
-            ReadyRetry::RefusedDevice
+            NextAction::RefusedDevice
         } else {
-            ReadyRetry::RefusedGate
+            NextAction::RefusedGate
         };
     }
     let Ok(device) = ZfsDevice::open() else {
-        return ReadyRetry::RefusedDevice;
+        return NextAction::RefusedDevice;
     };
     let Ok(found) = device.objset_stats(&claim.dataset) else {
-        return ReadyRetry::RefusedDevice;
+        return NextAction::RefusedDevice;
     };
-    return match compare_intent(claim, &found, ()) {
-        NextAction::Write(()) => ReadyRetry::Write {
-            device,
-            dataset: claim.dataset.clone(),
-        },
-        NextAction::RefusedGate => ReadyRetry::RefusedGate,
-        NextAction::RefusedDevice => ReadyRetry::RefusedDevice,
-        NextAction::NoMatchingIntent => ReadyRetry::NoMatchingIntent,
-    };
-}
-
-/// What:
-/// Checks the private folder still holds the expected claimed entry.
-/// Why:
-/// A higher attempt must be verified empty before the lower claim counts as current.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const entry = highestReadableEntry(folder, name.guid);
-/// return entry?.name === name && entry.value === expected && higherAttemptsAreEmpty();
-/// ```
-fn still_owns_the_claim(
-    folder: &UnansweredRequests,
-    name: EntryName,
-    expected: &RequestEntry,
-) -> bool {
-    let mut held: Option<RequestEntry> = None;
-    for (candidate_name, candidate_entry) in folder.the_entries() {
-        if candidate_name == name {
-            held = Some(candidate_entry);
-            break;
-        }
-    }
-    let Some(entry) = held else {
-        return false;
-    };
-    if entry != *expected || entry.outcome != RequestOutcome::Claimed {
-        return false;
-    }
-    let Ok(opened) = open_folder(folder.path()) else {
-        return false;
-    };
-    let Ok(names) = entry_names(&opened) else {
-        return false;
-    };
-    let account: u32 = folder.account();
-    for leaf in names {
-        let Some(text) = leaf.to_str() else {
-            continue;
-        };
-        let Ok(attempt) = EntryName::parse(text) else {
-            continue;
-        };
-        if attempt.guid != name.guid || attempt.attempt <= name.attempt {
-            continue;
-        }
-        let Ok(file) = open_entry_for_reading(&opened, leaf.as_os_str()) else {
-            return false;
-        };
-        let Ok(facts) = file.metadata() else {
-            return false;
-        };
-        if facts.uid() != account || facts.mode() & OTHER_WRITERS != 0 || facts.len() != 0 {
-            return false;
-        }
-    }
-    return true;
-}
-
-/// What:
-/// Checks whether a receipt already answers the named claim.
-/// Why:
-/// A receipt that arrived while the device read ran ends the wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const receipt = receipts.read(entry.guid);
-/// return receipt?.nonce === entry.nonce && receipt.operation === entry.operation;
-/// ```
-fn the_receipt_answers(
-    receipts: &ReceiptsFolder,
-    entry: &RequestEntry,
-) -> bool {
-    let Ok(Some(receipt)) = receipts.read(entry.guid) else {
-        return false;
-    };
-    return receipt.nonce == entry.nonce && receipt.operation == entry.operation;
-}
-
-/// What:
-/// Checks whether the claim can still be acted on before or after the read.
-/// Why:
-/// A changed claim or an answering receipt makes the retry stop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (!stillOwnsClaim()) return false;
-/// if (receiptAnswers()) { removeAnswered(); return false; }
-/// return true;
-/// ```
-fn still_waiting(
-    folder: &UnansweredRequests,
-    receipts: &ReceiptsFolder,
-    name: EntryName,
-    claim: &RequestEntry,
-) -> bool {
-    if !still_owns_the_claim(folder, name, claim) {
-        return false;
-    }
-    if the_receipt_answers(receipts, claim) {
-        folder.remove_answered(claim);
-        return false;
-    }
-    return true;
-}
-
-/// What:
-/// Checks whether an absent or replaced intent outlasts the commit window.
-/// Why:
-/// A failed clock comparison cannot prove that interval has ended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return now - parseTime(writtenAt) > mountRequestDeadline;
-/// ```
-fn past_the_commit_window(
-    claim: &RequestEntry,
-    now: SystemTime,
-) -> bool {
-    let Some(written) = instant_of_iso(&claim.written_at) else {
-        return false;
-    };
-    let Ok(age) = now.duration_since(written) else {
-        return false;
-    };
-    return age > PROVISIONAL_MOUNT_REQUEST_DEADLINE;
-}
-
-/// What:
-/// Runs one retry from the claim check through the optional write.
-/// Why:
-/// The device stays open between the intent read and the write,
-/// and an unknown result stays retryable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (!stillWaiting()) return;
-/// const action = prepare();
-/// if (!stillWaiting()) return;
-/// settle(action);
-/// ```
-fn retry_the_claim(
-    folder: &UnansweredRequests,
-    receipts: &ReceiptsFolder,
-    name: EntryName,
-    claim: &RequestEntry,
-    now: SystemTime,
-) {
-    if !still_waiting(folder, receipts, name, claim) {
-        return;
-    }
-    let action = prepare(&LiveGate, claim);
-    if !still_waiting(folder, receipts, name, claim) {
-        return;
-    }
-    let outcome = match action {
-        ReadyRetry::RefusedGate => RequestOutcome::RefusedGate,
-        ReadyRetry::RefusedDevice => RequestOutcome::RefusedDevice,
-        ReadyRetry::NoMatchingIntent => {
-            if past_the_commit_window(claim, now) {
-                folder.remove_answered(claim);
-            }
-            return;
-        }
-        ReadyRetry::Write {
-            device,
-            dataset,
-        } => match write_nonce(&device, &dataset) {
-            NudgeResult::Written => RequestOutcome::Nudged,
-            NudgeResult::Refused => RequestOutcome::RefusedDevice,
-            NudgeResult::CloneGone => RequestOutcome::CloneGone,
-        },
-    };
-    if folder.record_the_nudge_result(name, claim, outcome) && outcome == RequestOutcome::CloneGone
-    {
-        folder.remove_answered(claim);
-    }
+    let dataset = claim.dataset.clone();
+    return compare_intent(
+        claim,
+        &found,
+        kept_write(move || return write_nonce(&device, &dataset)),
+    );
 }
 
 /// What:
@@ -423,12 +253,14 @@ pub(crate) fn handle(
         return;
     };
     let folder = UnansweredRequests::in_the_common_dir(&directory);
-    retry_the_claim(
+    let prepared_claim: RequestEntry = claim.clone();
+    retry_with_kept_read(
         &folder,
         &ReceiptsFolder::live(),
         name,
         &claim,
         SystemTime::now(),
+        move || return prepare(&LiveGate, &prepared_claim),
     );
 }
 
