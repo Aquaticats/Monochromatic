@@ -10,6 +10,8 @@ component NameLine inherits Rectangle {
     in property <length> tracking;
     in property <length> word-gap;
     in property <length> song-tracking;
+    // Optical offset from the measured clock and the visible end of this fixed sample.
+    in property <length> ink-overhang;
     background: Theme.deck;
     property <length> content-width: album-text.preferred-width + slash.preferred-width + song-text.preferred-width + 2 * root.word-gap;
     property <length> start: root.full ? 31px : (root.width - root.content-width) / 2;
@@ -34,7 +36,7 @@ component NameLine inherits Rectangle {
         color: Theme.on-surface-variant;
     }
     song-text := Text {
-        x: root.full ? root.width - 31px - self.width : slash.x + slash.width + root.word-gap;
+        x: root.full ? root.width - 31px - self.width + root.ink-overhang : slash.x + slash.width + root.word-gap;
         width: self.preferred-width;
         height: root.height;
         text: root.song;
@@ -58,6 +60,7 @@ export component Study inherits Window {
     in property <float> title-spacing;
     in property <float> focus-album-spacing;
     in property <float> focus-title-spacing;
+    in property <float> ink-overhang;
     in property <int> scheme: 2;
     width: 640px;
     height: 720px;
@@ -88,6 +91,7 @@ export component Study inherits Window {
             album: index == 1 ? root.shared-album : root.focus-album;
             song: index == 1 ? root.shared-song : root.focus-song;
             full: root.full;
+            ink-overhang: 1px * root.ink-overhang;
             tracking: 1px * (index == 1 ? root.album-spacing : root.focus-album-spacing);
             song-tracking: 1px * (index == 1 ? root.title-spacing : root.focus-title-spacing);
             word-gap: root.full ? 1px : 0px;
