@@ -54,6 +54,48 @@ how to balance columns around a slash, or which words to omit when both names ov
 The [design record](../HANDOFF.md) distinguishes fixture choices from owner decisions.
 The owner has not accepted a production algorithm.
 
+## Middle cuts and word boundaries in practice (2026-12-18T15:57:26-05:00)
+
+Codex checked the implementations and opened the linked ranges in `agent-browser`.
+We did not run these libraries or add dependencies.
+
+- Coggle's [friendly-truncate][coggle] prefers word boundaries on both sides of a middle cut.
+  Its default separators include a hyphen and an underscore. It works in string lengths.
+- [Pretrunc][pretrunc] uses measured width and can retreat to a nearby word boundary.
+  Its [multiline search][multiline] attempts word starts before trying individual graphemes.
+  Its [test for protected spans][protected] requires the cut to keep or drop a marked range in full.
+  This gives us a way to think about suffixes such as `(Live)` and `_v12`.
+  Its [single-line separator rule][punctuation] treats individual CJK characters as possible boundaries.
+  That alone cannot keep Japanese phrases intact.
+
+Codex tried `new Intl.Segmenter("ja", { granularity: "word" })` on the review strings
+in headless Chromium 158, using the [browser's segmenter][segmenter].
+It found the boundaries in `超 | 銀河 | 鉄道` and split `first-light-sessions` at the hyphens.
+It treated `RadioTransmissionArchive`, `summerNightRecordings`, `FMRadioAnthology`
+and `09_midnightRadioSignal_liveMix_v3` as one word each.
+The implementation would need a separate pass for case and filename separators.
+Use only boundaries that preserve whole grapheme clusters.
+
+For the Linux desktop build, Codex ran
+`cargo tree --locked --offline --edges features --invert parley_engine`
+in `package/music-player/desktop-app`.
+Slint 1.19.1 enabled Parley 0.12.0's `complex-scripts` feature.
+In `parley_engine-0.12.0/src/analysis.rs`, lines 109 to 117 and 153 to 163,
+that feature selects dictionary segmentation for words and lines.
+[ICU4X 2.4.0][dictionary] includes Japanese in its word dictionary.
+The [historical Parley 0.9 diagnosis](../../../../doc/troubleshooting/slint-parley-icu-cjk-segmentation.md)
+and the comment at `package/music-player/desktop-app/Cargo.toml:62` describe a different build.
+The dependency graph does not show that the deck uses those boundaries for its own cuts.
+The browser experiment does not predict the native engines' exact results.
+
+[coggle]: https://github.com/Coggle/friendly-truncate/blob/7490e102f20d8ecd545ec53335e01ac795599d34/index.js#L5-L24
+[pretrunc]: https://github.com/LewisAlderman/pretrunc/blob/e9c44911f2e2f9b9df4cf6d7c3c058d90b8acee9/src/cut.ts#L89-L101
+[punctuation]: https://github.com/LewisAlderman/pretrunc/blob/e9c44911f2e2f9b9df4cf6d7c3c058d90b8acee9/src/cut.ts#L131-L134
+[multiline]: https://github.com/LewisAlderman/pretrunc/blob/e9c44911f2e2f9b9df4cf6d7c3c058d90b8acee9/src/lines.ts#L520-L530
+[protected]: https://github.com/LewisAlderman/pretrunc/blob/e9c44911f2e2f9b9df4cf6d7c3c058d90b8acee9/src/cut.test.ts#L280-L294
+[segmenter]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter#examples
+[dictionary]: https://docs.rs/icu_segmenter/2.4.0/icu_segmenter/struct.WordSegmenter.html#method.new_dictionary
+
 [alphabetic]: https://www.unicode.org/reports/tr14/#LB28
 [camel]: <https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/StringUtils.html#splitByCharacterTypeCamelCase(java.lang.String)>
 [phrase]: https://developer.android.com/reference/kotlin/androidx/compose/ui/text/style/LineBreak.WordBreak#Phrase
