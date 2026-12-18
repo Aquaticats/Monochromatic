@@ -199,6 +199,13 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         return if (widest.span == target) widest else best
     }
 
+    fun balancedBreak(whole: String): Int {
+        require(whole.all { it in 'A'..'Z' || it in 'a'..'z' })
+        return (1 until whole.length).minBy { position ->
+            abs(width(whole.take(position)) - width(whole.drop(position)))
+        }
+    }
+
     // Two alternatives for the unbroken sample. Keep its outside positions and every glyph.
     // Search widths with this font. No inter-word spacing applies to this ASCII example.
     fun compareTracking(
@@ -213,11 +220,7 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         val start = reference.first().let { it.first + it.shift }
         val target = reference.maxOf { it.span }
         // Keep the wider sample measure to isolate the cost of each break.
-        val cut = if (treatment == "spread") lines.first().length else {
-            (1 until whole.length).minBy { position ->
-                abs(width(whole.take(position)) - width(whole.drop(position)))
-            }
-        }
+        val cut = if (treatment == "spread") lines.first().length else balancedBreak(whole)
         val results = listOf(whole.take(cut), whole.drop(cut)).map { raw ->
             val natural = probe(AnnotatedString(raw))
             var best = natural
@@ -352,7 +355,11 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                 val naturalAlbum = folderType.width(sample.album)
                 val naturalSong = songType.width(sample.song)
                 val fitsOne = maxOf(minimum, naturalAlbum) + maxOf(minimum, naturalSong) <= room
-                val albumWant = maxOf(minimum, if (fitsOne) naturalAlbum else folderType.needed(sample.albumBreak))
+                val albumBreak = if (treatment == "natural") {
+                    val cut = folderType.balancedBreak(sample.album)
+                    sample.album.take(cut) + "\n" + sample.album.drop(cut)
+                } else sample.albumBreak
+                val albumWant = maxOf(minimum, if (fitsOne) naturalAlbum else folderType.needed(albumBreak))
                 val songWant = maxOf(minimum, if (fitsOne) naturalSong else songType.needed(sample.songBreak))
                 // Try a word break before "Home" in this sample, if the full album still fits.
                 val balanced = minOf(albumWant, maxOf(room - songWant, room / 2))
@@ -379,10 +386,10 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                     }
                 } else {
                     Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
-                        studyName(folderType, sample.album, sample.albumBreak, albumWidth, true, full, height, treatment in listOf("ink", "spread", "flow"), treatment)
+                        studyName(folderType, sample.album, albumBreak, albumWidth, true, full, height, treatment in listOf("ink", "spread", "flow", "natural"), treatment)
                         Text("/", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(with(density) { separator.toDp() }), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        studyName(songType, sample.song, sample.songBreak, songWidth, false, full, height, treatment in listOf("ink", "spread", "flow"))
+                        studyName(songType, sample.song, sample.songBreak, songWidth, false, full, height, treatment in listOf("ink", "spread", "flow", "natural"))
                     }
                 }
             }
