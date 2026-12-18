@@ -710,6 +710,14 @@ await describe({
           folder: fixture.repo,
         },);
         /**
+         What the main checkout's status says before the landing tries.
+         */
+        const statusBefore = await gitIn({
+          fixture,
+          words: ['status', '--short',],
+          folder: fixture.repo,
+        },);
+        /**
          What the command answered.
          */
         const ran = await runLanding({
@@ -736,6 +744,24 @@ await describe({
           folder: fixture.repo,
         },);
         expect(after.stdout,).toBe(before.stdout,);
+        /**
+         Whether an unfinished merge was left in the main checkout.
+         */
+        const mergeHead = await pathExists(join(
+          fixture.repo,
+          '.git',
+          'MERGE_HEAD',
+        ),);
+        expect(mergeHead,).toBe(false,);
+        /**
+         What the main checkout's status says after the refused landing.
+         */
+        const statusAfter = await gitIn({
+          fixture,
+          words: ['status', '--short',],
+          folder: fixture.repo,
+        },);
+        expect(statusAfter.stdout,).toBe(statusBefore.stdout,);
         expect(await pathExists(worktree,),).toBe(true,);
         expect(await loggedBy({ fixture, },),).toBe('',);
       },
@@ -777,6 +803,112 @@ await describe({
         expect(logged,).toContain('task-run //package/example:test:unit',);
         expect(logged,).toContain('mise run //:check:files',);
         expect(logged,).not.toContain('gh issue',);
+      },
+    },),
+    it({
+      name: 'keeps a worktree holding uncommitted work and reports WORKTREE KEPT, never forcing its removal',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The branch's worktree.
+         */
+        const worktree = await addBranch({
+          fixture,
+          branch: 'feat/kept-worktree',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeFile(
+          join(
+            worktree,
+            'uncommitted.txt',
+          ),
+          'not committed\n',
+        );
+        /**
+         What the command answered.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'kept-worktree',
+            subject: 'feat(example): merge the branch whose worktree holds work',
+            body: 'The worktree must stay.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('WORKTREE KEPT:',);
+        expect(await pathExists(worktree,),).toBe(true,);
+        /**
+         Whether the uncommitted file is still in the kept worktree.
+         */
+        const kept = await readFile(
+          join(
+            worktree,
+            'uncommitted.txt',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(kept,).toBe('not committed\n',);
+      },
+    },),
+    it({
+      name: 'lands a line of settings files in turn and runs each landed one\'s after command',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/line-branch',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'line-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'line-branch',
+            subject: 'feat(example): merge the line branch',
+            body: 'A line of one landing.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+            after: [['mise', 'run', '//:after',],],
+          },),
+        );
+        /**
+         What the command answered.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`${specification} LANDED`,);
+        expect(ran.stdout,).toContain('after it: mise run //:after exit 0',);
+        expect(ran.stdout,).toContain('did not land: none',);
+        /**
+         What the landing wrote beside the specification.
+         */
+        const log = await readFile(
+          join(
+            fixture.state,
+            'line-spec.log',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(log,).toContain('LANDED feat/line-branch',);
+        expect(await loggedBy({ fixture, },),).toContain('mise run //:after',);
       },
     },),
     it({
