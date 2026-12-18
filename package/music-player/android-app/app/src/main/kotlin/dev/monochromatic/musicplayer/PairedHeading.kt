@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,7 +56,7 @@ private fun headingGlyphs(plan: HeadingLayout, style: TextStyle, start: Int, hei
                 modifier = Modifier
                     .offset { IntOffset(start + line.origin, centerBaseline + shift - line.baseline) }
                     .wrapContentSize(align = Alignment.TopStart, unbounded = true)
-                    .clearAndSetSemantics { },
+                    .testTag("deck-heading-$face"),
             )
         }
     }
@@ -118,7 +119,11 @@ internal fun pairedHeading(
             }
             val separator = plan.columns[HeadingFace.Separator.ordinal].firstOrNull()
             val targetWidth = with(density) { minimum.roundToPx() }
-            headingGlyphs(plan, style, start, constraints.maxHeight)
+            val headingHeight = constraints.maxHeight
+            // Screen readers get the full names on the actions, not the shortened visual lines.
+            Box(Modifier.matchParentSize().clearAndSetSemantics { }) {
+                headingGlyphs(plan, style, start, headingHeight)
+            }
             for (face in listOf(HeadingFace.Folder, HeadingFace.Title)) {
                 val column = plan.columns[face.ordinal]
                 if (column.isEmpty()) continue
