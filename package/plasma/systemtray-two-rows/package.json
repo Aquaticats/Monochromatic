@@ -5,6 +5,26 @@
   "type": "module",
   "private": true,
   "main": "src/index.ts",
+  "pants": {
+    "tasks": {
+      "install": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "qdbus6"
+        ]
+      },
+      "uninstall": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "qdbus6"
+        ]
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*"

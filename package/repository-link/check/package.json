@@ -33,6 +33,22 @@
     "LICENSES",
     "README.md"
   ],
+  "pants": {
+    "inputs": [
+      "package/git-policy/cli/src/repository_link_check/repository_link_shared_table.json"
+    ],
+    "tasks": {
+      "install:outside-repository": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "test:unit": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

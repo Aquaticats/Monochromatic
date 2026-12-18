@@ -8,6 +8,19 @@
     "systemd",
     "LICENSES"
   ],
+  "pants": {
+    "tasks": {
+      "install": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "check:installed-unit": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
