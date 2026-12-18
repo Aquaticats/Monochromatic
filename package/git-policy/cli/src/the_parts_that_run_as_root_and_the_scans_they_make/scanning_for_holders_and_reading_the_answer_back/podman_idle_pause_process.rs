@@ -21,6 +21,8 @@
 //! const pause = isPodmanIdlePauseProcess('/proc/1234');   // readdir(environ).includes('_PODMAN_PAUSE=1')
 //! ```
 
+/// The shared answer for the NUL byte.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use std::path::Path;
 
@@ -51,9 +53,12 @@ pub(crate) fn a_podman_idle_pause_process(task: &Path) -> bool {
     ) else {
         return false;
     };
-    return bytes
-        .split(|byte| return *byte == 0)
-        .any(|entry| return entry == PODMAN_PAUSE_MARKER);
+    for entry in bytes.split(is_nul_byte) {
+        if entry == PODMAN_PAUSE_MARKER {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.

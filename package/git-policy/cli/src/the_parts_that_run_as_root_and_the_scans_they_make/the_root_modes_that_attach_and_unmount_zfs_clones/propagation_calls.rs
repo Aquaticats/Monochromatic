@@ -188,11 +188,14 @@ impl PropagationCalls for TheKernelsCalls {
         &self,
         path: &Path,
     ) -> Result<std::fs::File, CallFailure> {
-        let text: CString = CString::new(path.as_os_str().as_bytes()).map_err(|_nul| {
-            return CallFailure::Open {
-                errno: libc::EINVAL,
-            };
-        })?;
+        let text: CString = match CString::new(path.as_os_str().as_bytes()) {
+            Ok(text) => text,
+            Err(_nul) => {
+                return Err(CallFailure::Open {
+                    errno: libc::EINVAL,
+                });
+            }
+        };
         // SAFETY: the path is a NUL-terminated string that outlives the call, and the call either answers a descriptor
         // this function then owns or answers negative, in which case no descriptor was made.
         let opened: libc::c_int = unsafe {
@@ -253,12 +256,14 @@ impl PropagationCalls for TheKernelsCalls {
     }
 
     fn read_the_table(&self) -> Result<Vec<MountFacts>, CallFailure> {
-        let text: Vec<u8> =
-            read_plain_file(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT).map_err(|error| {
-                return CallFailure::Table {
+        let text: Vec<u8> = match read_plain_file(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT) {
+            Ok(text) => text,
+            Err(error) => {
+                return Err(CallFailure::Table {
                     errno: error.raw_os_error().unwrap_or(libc::EIO),
-                };
-            })?;
+                });
+            }
+        };
         return Ok(parse_mount_table(text.as_slice()));
     }
 }

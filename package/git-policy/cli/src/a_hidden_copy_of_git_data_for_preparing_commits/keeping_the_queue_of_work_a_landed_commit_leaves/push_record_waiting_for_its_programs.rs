@@ -171,8 +171,15 @@ pub(crate) fn programs_from_in(text: &str) -> Option<String> {
     let mut parts = command.split('/');
     let boot: Option<&str> = parts.next();
     let birth: Option<&str> = parts.nth(1);
-    let complete: bool = boot.is_some_and(|part| return !part.is_empty())
-        && birth.is_some_and(|part| return !part.is_empty());
+    let boot_complete: bool = match boot {
+        Some(part) => !part.is_empty(),
+        None => false,
+    };
+    let birth_complete: bool = match birth {
+        Some(part) => !part.is_empty(),
+        None => false,
+    };
+    let complete: bool = boot_complete && birth_complete;
     return if complete { Some(command) } else { None };
 }
 
@@ -233,9 +240,14 @@ pub fn remember(
         item: String::from(item),
         programs,
     };
-    match held.iter_mut().find(|existing| {
-        return existing.git_dir == entry.git_dir && existing.item == entry.item;
-    }) {
+    let mut found: Option<&mut Held> = None;
+    for existing in held.iter_mut() {
+        if existing.git_dir == entry.git_dir && existing.item == entry.item {
+            found = Some(existing);
+            break;
+        }
+    }
+    match found {
         Some(existing) => *existing = entry,
         None => held.push(entry),
     }
@@ -260,14 +272,12 @@ pub fn held(
 ) -> Option<PushPrograms> {
     let held: std::sync::MutexGuard<'_, Vec<Held>> =
         HELD.lock().expect("the programs of the pushes in flight");
-    return held
-        .iter()
-        .find(|existing| {
-            return existing.git_dir == git_dir && existing.item == item;
-        })
-        .map(|found| {
-            return found.programs.clone();
-        });
+    for existing in held.iter() {
+        if existing.git_dir == git_dir && existing.item == item {
+            return Some(existing.programs.clone());
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -291,9 +301,14 @@ pub fn forget(
 ) {
     let mut held: std::sync::MutexGuard<'_, Vec<Held>> =
         HELD.lock().expect("the programs of the pushes in flight");
-    held.retain(|existing| {
-        return !(existing.git_dir == git_dir && existing.item == item);
-    });
+    let mut at: usize = 0;
+    while at < held.len() {
+        if held[at].git_dir == git_dir && held[at].item == item {
+            let _forgotten = held.remove(at);
+        } else {
+            at += 1;
+        }
+    }
 }
 
 /// What:
@@ -309,9 +324,14 @@ pub fn forget(
 pub fn forget_every(git_dir: &Path) {
     let mut held: std::sync::MutexGuard<'_, Vec<Held>> =
         HELD.lock().expect("the programs of the pushes in flight");
-    held.retain(|existing| {
-        return existing.git_dir != git_dir;
-    });
+    let mut at: usize = 0;
+    while at < held.len() {
+        if held[at].git_dir == git_dir {
+            let _forgotten = held.remove(at);
+        } else {
+            at += 1;
+        }
+    }
 }
 
 /// What:

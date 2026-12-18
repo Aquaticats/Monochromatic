@@ -98,8 +98,9 @@ pub(crate) fn read_tracked(
         ObjectFormat::Sha1
     };
     let bytes: &[u8] = source.clean.index_bytes.as_slice();
-    let Some(entries) = known.or_else(|| {
-        return stored_stats(bytes, hash_length);
+    let Some(entries) = (match known {
+        Some(entries) => Some(entries),
+        None => stored_stats(bytes, hash_length),
     }) else {
         return Err(String::from("the source's index changed shape"));
     };
@@ -193,8 +194,11 @@ pub(crate) fn the_recorded_stats(
             stats.insert(entry.path.clone(), fields_the_source_recorded(entry.stored));
         }
     }
-    stats.retain(|path: &Vec<u8>, _fields: &mut StatFields| {
-        return !written.contains(path);
-    });
-    return stats;
+    let mut kept: HashMap<Vec<u8>, StatFields> = HashMap::new();
+    for (path, fields) in stats.into_iter() {
+        if !written.contains(&path) {
+            kept.insert(path, fields);
+        }
+    }
+    return kept;
 }

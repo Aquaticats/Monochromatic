@@ -141,18 +141,25 @@ pub fn load_reporting(directory: &Path) -> LoadedPlans {
             };
         }
     };
-    let listed = listing.map(|listed| {
-        let entry: std::fs::DirEntry = listed?;
+    let mut listed_plans: Vec<std::io::Result<ListedPlan>> = Vec::new();
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                listed_plans.push(Err(error));
+                continue;
+            }
+        };
         let written: SystemTime = match entry.metadata() {
             Ok(meta) => meta.modified().unwrap_or(SystemTime::UNIX_EPOCH),
             Err(_) => SystemTime::UNIX_EPOCH,
         };
-        return Ok(ListedPlan {
+        listed_plans.push(Ok(ListedPlan {
             path: entry.path(),
             written,
-        });
-    });
-    return read_the_plans(directory, listed);
+        }));
+    }
+    return read_the_plans(directory, listed_plans.into_iter());
 }
 
 /// One file a listing named,

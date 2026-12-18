@@ -2216,12 +2216,13 @@ the trash's forty hexadecimal digits as its object and the manifest as its paren
 The service empties one worktree's trashes in order at idle I/O priority.
 It can work on different worktrees side by side.
 A ZFS clone's trash is marked kept in its manifest,
-because its set-aside directories share blocks with the source snapshot and removing them frees no space.
-For a kept trash the service removes only the copied Git administration the clone's exchange moved there,
-which is small and names the main repository's refs,
-remotes and hooks,
-and leaves the trash directory,
-its manifest and the directories the add set aside until the worktree is removed.
+because its set-aside directories and the copied Git administration the clone's exchange moved there
+share blocks with the source snapshot and removing any of them frees no space.
+For a kept trash the service removes nothing of the add's trash:
+it leaves the trash directory,
+its manifest,
+the copied Git administration and the directories the add set aside until the worktree is removed,
+and the manifest still records the copied administration for the add's resume proof.
 A copied worktree set aside whole carries its own ignored files into that same trash by the one rename,
 and in a kept trash they stay there until the worktree is removed;
 the trash parent is excluded from every commit,
@@ -2283,8 +2284,9 @@ and each entry removed is the recorded object (a replacement,
 a link or anything unrecorded is left alone and named in the failure).
 A worktree that is no longer there is done rather than failed:
 a removal of it took the trash with it.
-For a kept trash the recorded copied Git administration and the counted inherited entries are the targets,
-and a trash with only its kept entries left is done without removing the trash directory,
+For a kept trash only the counted inherited entries are targets,
+and a trash with only its kept entries and copied Git administration left is done without opening it,
+removing the trash directory,
 its manifest or those entries.
 Nothing is found by scanning the trash parent for names,
 so a directory the main checkout carried there is never touched.
@@ -2330,7 +2332,7 @@ a record still pending after one claim lease is one no service ever looked at,
 and a directory nothing recorded cannot be proven to be one the leave-out moved;
 nothing there is deleted,
 and a worktree with no trash parent costs the command one lookup.
-A kept trash whose copied Git administration and inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
+A kept trash whose inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
 A trash that says what it is,
 because the snapshot wrote its manifest inside it before the swap published it,
 is offered to the queue again when no record the service still works on accounts for it,

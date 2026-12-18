@@ -86,6 +86,19 @@ use std::path::Path;
 use std::time::Instant;
 
 /// What:
+///  Whether one watched descriptor reported an event.
+/// Why:
+///  The mode tests each poll entry for readiness.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (entry) => entry.revents !== 0
+/// ```
+fn has_events(entry: &libc::pollfd) -> bool {
+    return entry.revents != 0;
+}
+
+/// What:
 ///  The mode's one run:
 ///  where the record lives and which configuration names the source.
 /// Why:
@@ -136,15 +149,21 @@ impl<'a> ProbeMode<'a> {
         if switch == TestSwitch::Disabled {
             return skip_after_gate_refusal(self.place, paths, "test-switch");
         }
-        let fingerprint: ProbeFingerprint =
-            ProbeFingerprint::read(paths).map_err(|refusal| return refusal.message())?;
-        self.place
-            .prepare()
-            .map_err(|refusal: RecordFileRefusal| return refusal.message())?;
+        let fingerprint: ProbeFingerprint = match ProbeFingerprint::read(paths) {
+            Ok(fingerprint) => fingerprint,
+            Err(refusal) => return Err(refusal.message()),
+        };
+        let prepared: Result<(), RecordFileRefusal> = self.place.prepare();
+        if let Err(refusal) = prepared {
+            return Err(refusal.message());
+        }
         let time: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
-        self.place
+        if let Err(refusal) = self
+            .place
             .publish(started_text(&fingerprint, time.as_str()).as_str())
-            .map_err(|refusal| return refusal.message())?;
+        {
+            return Err(refusal.message());
+        }
         let hold: Option<crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::ProbeStep> = match switch {
             TestSwitch::Hold {
                 step,
@@ -165,29 +184,41 @@ impl<'a> ProbeMode<'a> {
     ) -> Result<String, String> {
         let deadline: std::time::Duration = deadline_from_environment();
         let keep_descriptor: bool = keep_descriptor_from_environment();
-        let request = pipe_pair().map_err(|error| return unstarted("request pipe", error.errno))?;
-        let reply = pipe_pair().map_err(|error| return unstarted("reply pipe", error.errno))?;
-        let status = pipe_pair().map_err(|error| return unstarted("status pipe", error.errno))?;
+        let request = match pipe_pair() {
+            Ok(pair) => pair,
+            Err(error) => return Err(unstarted("request pipe", error.errno)),
+        };
+        let reply = match pipe_pair() {
+            Ok(pair) => pair,
+            Err(error) => return Err(unstarted("reply pipe", error.errno)),
+        };
+        let status = match pipe_pair() {
+            Ok(pair) => pair,
+            Err(error) => return Err(unstarted("status pipe", error.errno)),
+        };
         let started: Instant = Instant::now();
-        let worker: libc::pid_t =
-            match fork().map_err(|error| return unstarted("worker", error.errno))? {
-                Some(pid) => pid,
-                None => {
-                    let start = super::probe_worker::WorkerStart {
-                        place: self.place,
-                        configuration: self.configuration,
-                        request: raw(&request.write),
-                        reply: raw(&reply.read),
-                        status: raw(&status.write),
-                        hold,
-                        keep_descriptor,
-                    };
-                    drop(request.read);
-                    drop(reply.write);
-                    drop(status.read);
-                    super::probe_worker::run(&start);
-                }
-            };
+        let forked = match fork() {
+            Ok(forked) => forked,
+            Err(error) => return Err(unstarted("worker", error.errno)),
+        };
+        let worker: libc::pid_t = match forked {
+            Some(pid) => pid,
+            None => {
+                let start = super::probe_worker::WorkerStart {
+                    place: self.place,
+                    configuration: self.configuration,
+                    request: raw(&request.write),
+                    reply: raw(&reply.read),
+                    status: raw(&status.write),
+                    hold,
+                    keep_descriptor,
+                };
+                drop(request.read);
+                drop(reply.write);
+                drop(status.read);
+                super::probe_worker::run(&start);
+            }
+        };
         let _ = set_process_group(worker);
         let mut worker_namespace: Option<String> = None;
         drop(request.write);
@@ -198,8 +229,10 @@ impl<'a> ProbeMode<'a> {
         let mut feed: LineFeed = LineFeed::new();
         let _ = set_nonblocking(raw(&status.read));
         let _ = set_nonblocking(raw(&request.read));
-        let pidfd = pid_descriptor(worker)
-            .map_err(|error| return unstarted("worker watch", error.errno))?;
+        let pidfd = match pid_descriptor(worker) {
+            Ok(pidfd) => pidfd,
+            Err(error) => return Err(unstarted("worker watch", error.errno)),
+        };
         let mut timed_out: bool = false;
         loop {
             if deadline_passed(started, Instant::now(), deadline) {
@@ -238,34 +271,27 @@ impl<'a> ProbeMode<'a> {
                 Ok(_) => {}
                 Err(_) => continue,
             }
-            if watched
-                .first()
-                .is_some_and(|entry| return entry.revents != 0)
-            {
+            if watched.first().is_some_and(has_events) {
                 let _ = drain_status(raw(&status.read), &mut feed, &mut report);
             }
-            if worker_namespace.is_none()
-                && report
-                    .lines()
-                    .iter()
-                    .any(|line| return line.step == crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::ProbeStep::Unshare)
-            {
+            let mut saw_unshare: bool = false;
+            for line in report.lines() {
+                if line.step
+                    == crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::ProbeStep::Unshare
+                {
+                    saw_unshare = true;
+                    break;
+                }
+            }
+            if worker_namespace.is_none() && saw_unshare {
                 worker_namespace = namespace_of(worker);
             }
-            if watched
-                .get(1)
-                .is_some_and(|entry| return entry.revents != 0)
-            {
+            if watched.get(1).is_some_and(has_events) {
                 answers.take_request(raw(&request.read));
             }
-            let holder_ready: bool = watched
-                .get(3)
-                .is_some_and(|entry| return entry.revents != 0);
+            let holder_ready: bool = watched.get(3).is_some_and(has_events);
             answers.answer(holder_ready, self.place, &mut report);
-            if watched
-                .get(2)
-                .is_some_and(|entry| return entry.revents != 0)
-            {
+            if watched.get(2).is_some_and(has_events) {
                 break;
             }
         }
@@ -282,12 +308,16 @@ impl<'a> ProbeMode<'a> {
                 last_finished: report.last_finished(),
             }
         } else {
-            if !report.stopped_on_purpose()
-                && report
-                    .lines()
-                    .iter()
-                    .all(|line| return line.step != crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::ProbeStep::Teardown)
-            {
+            let mut saw_teardown: bool = false;
+            for line in report.lines() {
+                if line.step
+                    == crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::ProbeStep::Teardown
+                {
+                    saw_teardown = true;
+                    break;
+                }
+            }
+            if !report.stopped_on_purpose() && !saw_teardown {
                 report.finish_with(match ending {
                     Exit::Signaled {
                         signal,
@@ -311,9 +341,9 @@ impl<'a> ProbeMode<'a> {
             holder_namespace: answers.namespace(),
             skip_reason: None,
         };
-        self.place
-            .publish(record.text().as_str())
-            .map_err(|refusal| return refusal.message())?;
+        if let Err(refusal) = self.place.publish(record.text().as_str()) {
+            return Err(refusal.message());
+        }
         let line: String = verdict_line(verdict, &report);
         // A refusal about the configuration file gets its sentence in the mode as well: the record keeps closed words,
         // and a person reads what the file, the table or the setup command needs (the project's second and fourth

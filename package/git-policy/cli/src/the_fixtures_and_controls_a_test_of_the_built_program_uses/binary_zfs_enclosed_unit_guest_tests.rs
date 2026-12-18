@@ -71,7 +71,8 @@ impl Drop for EnclosedUnit {
     fn drop(&mut self) {
         let mut command: Command = Command::new("systemctl");
         command.args(["stop", self.name.as_str()]);
-        let _stopped: std::io::Result<Output> = output_of_within_bound(&mut command, COMMAND_CEILING);
+        let _stopped: std::io::Result<Output> =
+            output_of_within_bound(&mut command, COMMAND_CEILING);
     }
 }
 
@@ -82,8 +83,8 @@ fn main_pid_of(unit: &str) -> String {
     loop {
         let mut command: Command = Command::new("systemctl");
         command.args(["show", "--property=MainPID", "--value", unit]);
-        let answer: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
-            .expect("systemctl show runs");
+        let answer: Output =
+            output_of_within_bound(&mut command, COMMAND_CEILING).expect("systemctl show runs");
         let pid: String = String::from_utf8_lossy(answer.stdout.as_slice())
             .trim()
             .to_string();
@@ -153,8 +154,7 @@ fn start_enclosed_unit(
     let cwd: std::path::PathBuf =
         std::fs::read_link(format!("/proc/{pid}/cwd")).expect("the unit's working folder reads");
     assert_eq!(
-        cwd,
-        other_worktree,
+        cwd, other_worktree,
         "the unit's only task works in the other worktree"
     );
     assert!(
@@ -206,8 +206,7 @@ fn zfs_enclosed_unit_guest() {
     );
     let unit: EnclosedUnit = start_enclosed_unit(&arm, other.as_path());
     let sweeper = arm.start_the_sweeper();
-    let removed: Output =
-        arm.wrapper_git(&["worktree", "remove", shown(arm.place.slot.as_path())]);
+    let removed: Output = arm.wrapper_git(&["worktree", "remove", shown(arm.place.slot.as_path())]);
     arm.stop_the_sweeper(sweeper);
     let said: String = Arm::said(&removed);
     assert_eq!(

@@ -20,7 +20,6 @@ import pLimitUpstream, {
 import {
   assert,
   array,
-  asyncProperty,
   boolean,
   integer,
   property,
@@ -174,7 +173,7 @@ await describe({
       name: 'scheduling traces match upstream p-limit on every generated workload',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Options both limiters are constructed with.
              */
@@ -203,7 +202,7 @@ await describe({
       name: 'map results and mapper failures match upstream p-limit',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             array(
               integer(),
               {
@@ -325,7 +324,7 @@ await describe({
     it({
       name: 'constructor validation messages match upstream p-limit',
       fn: async () => {
-        assert(
+        await assert(
           property(
             integer({
               min: -3,
@@ -381,7 +380,7 @@ await describe({
     it({
       name: 'attached member descriptors and enumerable keys match upstream p-limit',
       fn: async () => {
-        assert(
+        await assert(
           property(
             integer({
               min: 1,

@@ -377,10 +377,13 @@ pub(crate) fn prune_snapshot_beside_destination(
     }
     let count: usize = aside.count;
     let manifest: Option<TrashManifest> = match aside.trash {
-        Some(made) => made.finish(aside.entries).map(|mut finished| {
-            finished.inherited = inherited_into_trash;
-            return finished;
-        }),
+        Some(made) => match made.finish(aside.entries) {
+            Some(mut finished) => {
+                finished.inherited = inherited_into_trash;
+                Some(finished)
+            }
+            None => None,
+        },
         None => None,
     };
     debug(

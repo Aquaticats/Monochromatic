@@ -256,15 +256,17 @@ impl RemoveOperations for LinuxOperations {
         admin: &Path,
         common_dir: &Path,
     ) -> Result<(), String> {
-        return check_clean_for_a_removal(
+        return match check_clean_for_a_removal(
             request.context,
             &TheWorktreeToProve {
                 root: request.plan.target.as_path(),
                 git_dir: admin,
                 common_dir,
             },
-        )
-        .map_err(|refusal| return refusal.reason);
+        ) {
+            Ok(()) => Ok(()),
+            Err(refusal) => Err(refusal.reason),
+        };
     }
 
     fn check_clean_by_content(
@@ -273,15 +275,17 @@ impl RemoveOperations for LinuxOperations {
         admin: &Path,
         common_dir: &Path,
     ) -> Result<(), String> {
-        return check_clean_for_a_removal_by_content(
+        return match check_clean_for_a_removal_by_content(
             request.context,
             &TheWorktreeToProve {
                 root: request.plan.target.as_path(),
                 git_dir: admin,
                 common_dir,
             },
-        )
-        .map_err(|refusal| return refusal.reason);
+        ) {
+            Ok(()) => Ok(()),
+            Err(refusal) => Err(refusal.reason),
+        };
     }
 
     fn hand_over(

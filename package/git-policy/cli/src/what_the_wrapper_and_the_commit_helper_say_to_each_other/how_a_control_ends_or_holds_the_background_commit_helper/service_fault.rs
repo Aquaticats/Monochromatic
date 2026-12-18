@@ -194,10 +194,10 @@ pub fn stall(point: &str) {
     // ```ts
     // const milliseconds: number | undefined = Number.parseInt(testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL_MS') ?? '', 10) || undefined;
     // ```
-    let milliseconds: Option<u64> =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(STALL_MILLISECONDS_VARIABLE).and_then(|text| {
-            return text.parse::<u64>().ok();
-        });
+    let milliseconds: Option<u64> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(STALL_MILLISECONDS_VARIABLE) {
+        Some(text) => text.parse::<u64>().ok(),
+        None => None,
+    };
     // What:     `let Some(holding) = milliseconds else { return; }` takes the number out of the `Option` and ends
     //           the call when there is none.
     // Why:      A point armed without a length is no stall: a control that means one says how long it is.

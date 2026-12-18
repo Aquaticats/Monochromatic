@@ -16,5 +16,11 @@
     "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
     "file": "repository_facts_the_tree_word_resolution",
     "why": "It resolves a guarded form's revision word as that form's own Git command resolves it and lists the tree it writes, which the ignored-files and untracked-entry facts ask."
+  },
+  "native/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_facts_the_tree_word_object_queries.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "repository_facts_the_tree_word_object_queries",
+    "why": "It asks Git for the object a revision word names, its kind and the paths of its tree, which the tree-word resolution in this folder uses."
   }
 }

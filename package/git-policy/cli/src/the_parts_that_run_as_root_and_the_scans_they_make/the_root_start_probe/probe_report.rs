@@ -245,9 +245,12 @@ impl ProbeReport {
     /// the step after the last one the worker answered,
     /// or the worker's first step when it answered none.
     pub fn in_flight(&self) -> Option<ProbeStep> {
-        let last: Option<usize> = ProbeStep::WORKER_ORDER
-            .iter()
-            .rposition(|step| return self.line_for(*step).is_some());
+        let mut last: Option<usize> = None;
+        for (index, step) in ProbeStep::WORKER_ORDER.iter().enumerate() {
+            if self.line_for(*step).is_some() {
+                last = Some(index);
+            }
+        }
         return match last {
             None => ProbeStep::WORKER_ORDER.first().copied(),
             Some(index) => ProbeStep::WORKER_ORDER.get(index + 1).copied(),
@@ -257,11 +260,12 @@ impl ProbeReport {
     /// The last worker step that answered,
     /// where one did.
     pub fn last_finished(&self) -> Option<ProbeStep> {
-        return ProbeStep::WORKER_ORDER
-            .iter()
-            .rev()
-            .copied()
-            .find(|step| return self.line_for(*step).is_some());
+        for step in ProbeStep::WORKER_ORDER.iter().rev().copied() {
+            if self.line_for(step).is_some() {
+                return Some(step);
+            }
+        }
+        return None;
     }
 
     /// The line one step wrote,
@@ -270,18 +274,25 @@ impl ProbeReport {
         &self,
         step: ProbeStep,
     ) -> Option<&StepLine> {
-        return self.lines.iter().find(|line| return line.step == step);
+        for line in &self.lines {
+            if line.step == step {
+                return Some(line);
+            }
+        }
+        return None;
     }
 
     /// The first step that failed,
     /// in the worker's own order.
     pub fn first_failed_step(&self) -> Option<ProbeStep> {
-        return ProbeStep::WORKER_ORDER.iter().copied().find(|step| {
-            return matches!(
-                self.line_for(*step).map(|line| return &line.answer),
-                Some(StepAnswer::Failed { .. })
-            );
-        });
+        for step in ProbeStep::WORKER_ORDER.iter().copied() {
+            if let Some(line) = self.line_for(step)
+                && matches!(&line.answer, StepAnswer::Failed { .. })
+            {
+                return Some(step);
+            }
+        }
+        return None;
     }
 
     /// Whether the report already says why the worker stopped:
@@ -291,12 +302,15 @@ impl ProbeReport {
     ///  A worker that wrote either ended on purpose,
     ///  and a missing teardown line is then its own account rather than a child that died without answering.
     pub fn stopped_on_purpose(&self) -> bool {
-        return self.lines().iter().any(|line| {
-            return matches!(
-                line.answer,
+        for line in self.lines() {
+            if matches!(
+                &line.answer,
                 StepAnswer::Failed { .. } | StepAnswer::NotExercised { .. }
-            );
-        });
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// What became of one arm.
@@ -305,26 +319,27 @@ impl ProbeReport {
         arm: ProbeArm,
     ) -> ArmOutcome {
         let mut every_step_passed: bool = true;
-        for step in ProbeStep::ALL
-            .iter()
-            .copied()
-            .filter(|step| return step.arm() == arm)
-        {
-            match self.line_for(step).map(|line| return &line.answer) {
-                Some(StepAnswer::Passed) => {}
-                Some(StepAnswer::Failed {
-                    errno,
-                }) => {
-                    return ArmOutcome {
-                        arm,
-                        answer: ArmAnswer::Failed,
-                        errno: *errno,
-                    };
-                }
-                Some(StepAnswer::NotExercised {
-                    ..
-                })
-                | None => every_step_passed = false,
+        for step in ProbeStep::ALL.iter().copied() {
+            if step.arm() != arm {
+                continue;
+            }
+            match self.line_for(step) {
+                Some(line) => match &line.answer {
+                    StepAnswer::Passed => {}
+                    StepAnswer::Failed {
+                        errno,
+                    } => {
+                        return ArmOutcome {
+                            arm,
+                            answer: ArmAnswer::Failed,
+                            errno: *errno,
+                        };
+                    }
+                    StepAnswer::NotExercised {
+                        ..
+                    } => every_step_passed = false,
+                },
+                None => every_step_passed = false,
             }
         }
         return ArmOutcome {
@@ -341,18 +356,21 @@ impl ProbeReport {
     /// Every arm's outcome,
     /// in the design's order.
     pub fn arms(&self) -> Vec<ArmOutcome> {
-        return ProbeArm::ALL
-            .iter()
-            .map(|arm| return self.arm_outcome(*arm))
-            .collect();
+        let mut outcomes: Vec<ArmOutcome> = Vec::new();
+        for arm in ProbeArm::ALL {
+            outcomes.push(self.arm_outcome(*arm));
+        }
+        return outcomes;
     }
 
     /// Whether every arm passed.
     pub fn passed(&self) -> bool {
-        return self
-            .arms()
-            .iter()
-            .all(|outcome| return outcome.answer == ArmAnswer::Passed);
+        for outcome in self.arms() {
+            if outcome.answer != ArmAnswer::Passed {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// The verdict this report's lines and ending add up to.
@@ -368,13 +386,12 @@ impl ProbeReport {
             };
         }
         let arms: Vec<ArmOutcome> = self.arms();
-        if let Some(outcome) = arms
-            .iter()
-            .find(|outcome| return outcome.answer != ArmAnswer::Passed)
-        {
-            return ProbeVerdict::Blocked {
-                arm: outcome.arm,
-            };
+        for outcome in &arms {
+            if outcome.answer != ArmAnswer::Passed {
+                return ProbeVerdict::Blocked {
+                    arm: outcome.arm,
+                };
+            }
         }
         return ProbeVerdict::Passed;
     }

@@ -115,13 +115,15 @@ impl RestoreOutcome {
 /// The staging name this write fills before it takes `.git`'s name.
 fn staging_name() -> std::io::Result<String> {
     let mut random: [u8; STAGING_RANDOM_BYTES] = [0; STAGING_RANDOM_BYTES];
-    getrandom::fill(&mut random).map_err(|error| {
-        return std::io::Error::other(format!("the random source failed ({error})"));
-    })?;
-    let digits: String = random
-        .iter()
-        .map(|byte| return format!("{byte:02x}"))
-        .collect();
+    if let Err(error) = getrandom::fill(&mut random) {
+        return Err(std::io::Error::other(format!(
+            "the random source failed ({error})"
+        )));
+    }
+    let mut digits: String = String::new();
+    for byte in random {
+        digits.push_str(format!("{byte:02x}").as_str());
+    }
     return Ok(format!("{SLOT_POINTER_NAME}.pointer-restore.{digits}"));
 }
 

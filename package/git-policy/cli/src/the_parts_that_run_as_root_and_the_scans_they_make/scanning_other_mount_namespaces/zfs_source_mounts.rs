@@ -42,10 +42,13 @@ pub fn mounts_of_source<'a>(
     mounts: &'a [MountFacts],
     source: &str,
 ) -> Vec<&'a MountFacts> {
-    return mounts
-        .iter()
-        .filter(|facts| return is_of_source(facts, source))
-        .collect();
+    let mut held: Vec<&'a MountFacts> = Vec::new();
+    for facts in mounts {
+        if is_of_source(facts, source) {
+            held.push(facts);
+        }
+    }
+    return held;
 }
 
 /// Whether one mount is a mount of the exact ZFS source.

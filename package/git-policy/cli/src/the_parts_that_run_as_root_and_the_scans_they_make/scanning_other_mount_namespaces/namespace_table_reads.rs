@@ -280,23 +280,38 @@ pub(crate) fn read_for_probe(
         attempts: Vec::with_capacity(1),
     };
     let mut deferred: Vec<&Path> = Vec::new();
-    let mut try_table = |relative: &Path| {
-        let bytes = read_plain_file_at(proc, &relative.join(MOUNT_TABLE_FILE), MOUNT_TABLE_LIMIT);
-        return record_attempt(&mut read.attempts, &proc_root.join(relative), bytes);
-    };
     for (_tid, relative) in threads {
         if RootIdentity::of_at(proc, &relative.join(ROOT_LINK)).is_none() {
             deferred.push(relative);
-        } else if try_table(relative) {
+        } else if try_table(proc, proc_root, &mut read, relative) {
             return read;
         }
     }
     for relative in deferred {
-        if try_table(relative) {
+        if try_table(proc, proc_root, &mut read, relative) {
             break;
         }
     }
     return read;
+}
+
+/// What:
+///  Read one thread's representative mount table and record the attempt.
+/// Why:
+///  The probe tries each thread once and keeps whether its table answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tryTable(proc, procRoot, read, relative) { ... }
+/// ```
+fn try_table(
+    proc: std::os::fd::BorrowedFd<'_>,
+    proc_root: &Path,
+    read: &mut NamespaceTableRead,
+    relative: &Path,
+) -> bool {
+    let bytes = read_plain_file_at(proc, &relative.join(MOUNT_TABLE_FILE), MOUNT_TABLE_LIMIT);
+    return record_attempt(&mut read.attempts, &proc_root.join(relative), bytes);
 }
 
 /// Controls stay out of the release executable.

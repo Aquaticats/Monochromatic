@@ -158,12 +158,13 @@ impl DatasetReader for OpenedDevice {
         &self,
         dataset: &str,
     ) -> Result<DatasetIdentity, ReadFailure> {
-        return self.device.objset_stats(dataset).map_err(|error| {
-            return ReadFailure {
+        return match self.device.objset_stats(dataset) {
+            Ok(identity) => Ok(identity),
+            Err(error) => Err(ReadFailure {
                 said: error.to_string(),
                 errno: error.errno(),
-            };
-        });
+            }),
+        };
     }
 
     fn next_child(
@@ -171,10 +172,10 @@ impl DatasetReader for OpenedDevice {
         parent: &str,
         cursor: u64,
     ) -> Result<Option<ListedChild>, String> {
-        let listed: Option<ListedObject> = self
-            .device
-            .dataset_list_next(parent, cursor)
-            .map_err(|error| return error.to_string())?;
+        let listed: Option<ListedObject> = match self.device.dataset_list_next(parent, cursor) {
+            Ok(listed) => listed,
+            Err(error) => return Err(error.to_string()),
+        };
         // What:     `Ok(listed.map(..))` turns the binding's listed object into
         //           this walk's `ListedChild`, and wraps the option in the
         //           success variant of the read's `Result`.

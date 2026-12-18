@@ -583,13 +583,10 @@ pub(crate) fn a_folder_that_came_back_report(
 /// function aShortList(names: string[]): string; // 'node_modules, .cache and more'
 /// ```
 fn a_short_list(names: &[OsString]) -> String {
-    let shown: Vec<String> = names
-        .iter()
-        .take(NAMED_NAMES)
-        .map(|name: &OsString| {
-            return name.to_string_lossy().into_owned();
-        })
-        .collect();
+    let mut shown: Vec<String> = Vec::new();
+    for name in names.iter().take(NAMED_NAMES) {
+        shown.push(name.to_string_lossy().into_owned());
+    }
     return match names.len() > NAMED_NAMES {
         true => format!("{} and more", shown.join(", ")),
         false => shown.join(", "),

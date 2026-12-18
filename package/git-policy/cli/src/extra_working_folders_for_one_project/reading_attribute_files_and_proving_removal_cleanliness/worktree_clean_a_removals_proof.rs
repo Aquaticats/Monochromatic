@@ -212,8 +212,10 @@ pub(crate) fn check_clean_for_a_removal_by_content(
 /// const holds = theRegistrationHoldsASubmoduleRepository(gitDir); // Git's own is_directory
 /// ```
 pub(crate) fn the_registration_holds_a_submodule_repository(git_dir: &Path) -> bool {
-    return std::fs::metadata(git_dir.join("modules"))
-        .is_ok_and(|metadata: std::fs::Metadata| return metadata.is_dir());
+    return match std::fs::metadata(git_dir.join("modules")) {
+        Ok(metadata) => metadata.is_dir(),
+        Err(_) => false,
+    };
 }
 
 /// What:
@@ -564,10 +566,10 @@ fn the_index_equals_the_tree_of_head(
         )),
         other => Err(CleanRefusal::unreadable(format!(
             "Git could not compare the index with the commit of HEAD ({}): {}",
-            other.map_or_else(
-                || return String::from("ended without a status"),
-                |code| return code.to_string(),
-            ),
+            match other {
+                Some(code) => code.to_string(),
+                None => String::from("ended without a status"),
+            },
             String::from_utf8_lossy(output.stderr.as_slice()).trim()
         ))),
     };

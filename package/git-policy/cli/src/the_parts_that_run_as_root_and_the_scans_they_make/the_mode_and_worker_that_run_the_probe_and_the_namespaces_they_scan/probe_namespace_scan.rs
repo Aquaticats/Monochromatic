@@ -118,10 +118,12 @@ impl NamespaceTable {
         &self,
         source: &str,
     ) -> bool {
-        return self
-            .mounts
-            .iter()
-            .any(|facts| return is_of_source(facts, source));
+        for facts in &self.mounts {
+            if is_of_source(facts, source) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -220,24 +222,30 @@ pub fn scan_namespaces(
 ///  the namespace that thread is in is unknown,
 ///  and an arm that compared a set it could not read would compare nothing.
 pub fn namespaces_outside(proc_root: &Path) -> Result<Vec<NamespaceTable>, ScanRefusal> {
-    let listing = threads_for_the_probe(proc_root).map_err(|refusal| {
-        return ScanRefusal::Proc {
-            path: refusal.path,
-            reason: refusal.reason,
-        };
-    })?;
+    let listing = match threads_for_the_probe(proc_root) {
+        Ok(listing) => listing,
+        Err(refusal) => {
+            return Err(ScanRefusal::Proc {
+                path: refusal.path,
+                reason: refusal.reason,
+            });
+        }
+    };
     if let Some(link) = listing.unreadable.first() {
         return Err(ScanRefusal::Table {
             path: link.thread.clone(),
             reason: link.reason.clone(),
         });
     }
-    let proc = listing.directory.fd().map_err(|error| {
-        return ScanRefusal::Proc {
-            path: proc_root.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    let proc = match listing.directory.fd() {
+        Ok(proc) => proc,
+        Err(error) => {
+            return Err(ScanRefusal::Proc {
+                path: proc_root.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     let mut tables = Vec::with_capacity(listing.namespaces.len());
     for (namespace, threads) in listing.namespaces {
         let read = read_for_probe(proc, proc_root, namespace, &threads);
@@ -279,21 +287,26 @@ pub fn compare_namespaces(
     mentioned: &[String],
     expected: &[&str],
 ) -> Option<ScanDifference> {
-    if let Some(namespace) = mentioned
-        .iter()
-        .find(|namespace| return !expected.contains(&namespace.as_str()))
-    {
-        return Some(ScanDifference::Unexpected {
-            namespace: namespace.clone(),
-        });
+    for namespace in mentioned {
+        if !expected.contains(&namespace.as_str()) {
+            return Some(ScanDifference::Unexpected {
+                namespace: namespace.clone(),
+            });
+        }
     }
-    if let Some(namespace) = expected
-        .iter()
-        .find(|namespace| return !mentioned.iter().any(|found| return found == *namespace))
-    {
-        return Some(ScanDifference::Missing {
-            namespace: String::from(*namespace),
-        });
+    for namespace in expected {
+        let mut found: bool = false;
+        for candidate in mentioned {
+            if candidate.as_str() == *namespace {
+                found = true;
+                break;
+            }
+        }
+        if !found {
+            return Some(ScanDifference::Missing {
+                namespace: String::from(*namespace),
+            });
+        }
     }
     return None;
 }

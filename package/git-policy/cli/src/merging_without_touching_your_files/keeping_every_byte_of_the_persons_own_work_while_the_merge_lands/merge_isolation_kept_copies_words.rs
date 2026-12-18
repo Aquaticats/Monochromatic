@@ -178,10 +178,10 @@ fn the_copy_stays_sentence(
 /// holders.map(({ pid, command }) => `PID ${pid}${command ? ` (${command})` : ''}`).join(', ')
 /// ```
 fn the_holders(holders: &[Holder]) -> String {
-    let named: Vec<String> = holders
-        .iter()
-        .map(|holder| return holder_name(holder.pid, holder.command.as_deref()))
-        .collect();
+    let mut named: Vec<String> = Vec::new();
+    for holder in holders {
+        named.push(holder_name(holder.pid, holder.command.as_deref()));
+    }
     return named.join(", ");
 }
 

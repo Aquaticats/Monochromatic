@@ -30,6 +30,12 @@ The section "Held batches,
 and the tools that start,
 hold and wait for rounds" says what each does and how the session moves to them.
 
+One more command starts the waiting briefs of a queue whenever fewer agents run than its level allows,
+each start standing for itself:
+`start-each-waiting-brief-the-moment-a-place-frees` reads `queue.txt`,
+`started.txt` and `level.txt` from its state folder.
+The section named after that command says what it does and how the session moves to it.
+
 Four commands steer the rounds a session holds and read what they answered,
 which is what the last functions of the session's own scratch folder did until 2026-12-03
 (`gh issue view 6370`):
@@ -3549,6 +3555,83 @@ and one line per pass that holds the queue:
 2026-12-02T09:05:00-05:00 holding 3 batch(es), first 98-a-round (the pool cut 2 run(s) in the last 15 minutes; ...)
 ```
 
+### `start-each-waiting-brief-the-moment-a-place-frees`
+
+Unapproved and non-final:
+written and tested on 2026-12-18;
+the scratch script and the unit that runs it stay in place until the coordinating session switches over after the merge.
+
+`--folder`,
+`--launcher`,
+`--deadline-seconds`,
+`--period-seconds`,
+and `--arcstats-file`.
+
+It starts each waiting brief of a folder's queue as soon as fewer agents run than the folder's `level.txt` allows,
+each start standing for itself so a slow start holds up no other.
+It is the scratch script `fill-each-place.py` as a command of this package,
+so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.
+The batch pass (`start-held-batches-at-the-writers-pace`) made eight briefs wait
+behind one worktree that took seven minutes to copy;
+here each brief is handed to its launcher and the next place is looked at while that start goes on.
+
+`--folder` is the state folder,
+`--launcher` is the program that starts one waiting brief,
+and `--deadline-seconds` is how long the command runs.
+`--period-seconds` is 5 when no caller names one,
+and `--arcstats-file` is `/proc/spl/kstat/zfs/arcstats` when no caller names one.
+The files are the scratch script's own,
+in `--folder`:
+`queue.txt` holds one brief folder per line in start order,
+`started.txt` gets each folder's line appended when its start begins,
+and `level.txt` holds how many agents may run at once.
+Each start's output is kept in `start-of-<name>.log` in that folder,
+where the name is the brief folder's last part.
+The command reads `queue.txt` and `level.txt` on every look,
+so a session changes the level or the queue while it runs.
+
+On each look it:
+
+- completes every start that ended,
+  printing `started <name> | after <n> s, <n> other starts going` or
+  `NOT STARTED <name> | after <n> s, <n> other starts going <reason>`;
+- reads the latest of six ZFS cache target readings from `--arcstats-file`;
+- holds the queue,
+  printing `memory is short: ZFS gives its file cache away, <n> briefs wait`,
+  while the smallest reading leaves less than 4 GiB plus 2 GiB for each start in flight;
+- holds it,
+  printing `<level> agents at work or starting, <n> briefs wait`,
+  while the agents systemd lists as active or activating plus the starts going reach the level;
+- holds it,
+  printing `4 starts going, <n> briefs wait`,
+  while four starts are going;
+- otherwise takes the head of the queue,
+  removes its line from `queue.txt` under a `.new` name renamed into place,
+  appends it to `started.txt`,
+  writes an empty log for it and starts the launcher with the folder and 1800 seconds,
+  printing `starting <name> | <n> of <level>, cache target <n> GiB`;
+- prints `the queue is empty` once when no brief waits and no start is going.
+
+A failed start is told apart and named with its reason:
+a nonzero launcher status,
+a launcher that could not run,
+a start this command ended at its own bound,
+or a waiting-brief starter output line holding `agent started   -1.0`.
+The reason is the launcher's own `FAILED TO START:` line when it printed one,
+then that failed-agent line,
+then `reasonInAFailedLauncher`'s reading of the output.
+The folder's line stays in `started.txt`,
+as the scratch script left it.
+
+The launcher is a Node file,
+or a `.py` file run with `python3 -I` as the scratch `start-a-batch.py` is,
+and it is started with `startOneHeldBatch` and `reasonInAFailedLauncher` from `a-pass-of-held-batches.ts`,
+while the agents are counted through `roundsNamedInUnitListingOf` in `a-batch-started-in-turn.ts`.
+The recursion guard refuses a copy started by itself.
+The scratch script and the unit that runs it are unchanged until the coordinating session switches:
+its command line changes only the command it runs,
+naming the state folder and the launcher the scratch script held as constants.
+
 ### `start-batches-in-turn-and-say-which-rounds-did-not-start`
 
 `--batch`,
@@ -6235,14 +6318,23 @@ The driver therefore hands Pi its own environment with every variable whose name
 and notes the names it removed as the feed's `environment` line,
 which carries names and never a value.
 
-The rule fails closed:
+The same driver takes `DISPLAY`,
+`WAYLAND_DISPLAY` and `XAUTHORITY` out of what Pi inherits,
+the variables that name the owner's desktop display,
+so no program an agent starts can open a window there.
+The feed's `environment` line names them among the variables taken out.
+`DBUS_SESSION_BUS_ADDRESS` stays:
+the desktop notification the settled-agent plugin sends
+(`package/pi-plugin/agent-settled-notification`) goes over the session bus.
+`~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless` makes its own display,
+so a GUI check runs there,
+never on the owner's desktop.
+
+The credential rule fails closed:
 a credential nobody listed yet is removed too,
 and the only way back is the allow list in `src/environment-without-credentials.ts`,
 where each entry states what breaks without it.
-The list holds `XAUTHORITY`:
-the X server cookie file a browser check reads,
-where `xrandr --query` exits 0 with the variable and exits 1 with
-`Authorization required, but no authorization protocol specified` without it.
+The list holds no name today.
 
 The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,

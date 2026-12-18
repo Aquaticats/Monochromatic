@@ -233,9 +233,7 @@ pub struct CoordinatedForward {
     pub copy: Option<CopyFacts>,
     /// What stood outside the worktree where this command writes,
     ///  recorded before Git runs so the notice after it names only what Git overwrote.
-    pub(crate) outside_watch: Option<
-        Vec<StandingOutsideEntry>,
-    >,
+    pub(crate) outside_watch: Option<Vec<StandingOutsideEntry>>,
 }
 
 /// What kind of entry stood at the path.
@@ -358,7 +356,10 @@ fn platform_inode(_metadata: &Metadata) -> (u64, u64) {
 
 impl EntryIdentity {
     /// Whether two records describe the same entry.
-    pub(crate) fn same(&self, other: &EntryIdentity) -> bool {
+    pub(crate) fn same(
+        &self,
+        other: &EntryIdentity,
+    ) -> bool {
         return self == other;
     }
 }

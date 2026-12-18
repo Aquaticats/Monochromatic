@@ -178,6 +178,931 @@ function runConfigRootOf({
 }
 
 /**
+ Shared plan fields that command helpers start from.
+ */
+type PlanBase = {
+  readonly workdir: string;
+  readonly timeout: number;
+  readonly extraEnv: Readonly<Record<string, string>>;
+  readonly writer: boolean;
+  readonly usage: boolean;
+  readonly watch: boolean;
+  readonly outputs: readonly string[];
+  readonly extraEnvNames?: readonly string[];
+  readonly workspaceReason?: string;
+  readonly extraInvalidationPackages?: readonly string[];
+  readonly session?: boolean;
+};
+
+/**
+ Quote one word so mise's shell word parser hands the program the same token.
+
+ @param word - argument word
+
+ @returns shell-quoted word
+ */
+function shellWord(word: string,): string {
+  if (/^[A-Za-z0-9_@%+=:,./-]+$/u.test(word,)) {
+    return word;
+  }
+  return `'${word.replaceAll(
+    "'",
+    String.raw`'\''`,
+  )}'`;
+}
+
+/**
+ Join argument words for mise's forwarded-argument tail.
+
+ @param words - argument words
+
+ @returns space-separated shell-quoted words
+ */
+function shellJoin(words: readonly string[],): string {
+  return words
+    .map(function quoteWord(word: string,) {
+      return shellWord(word,);
+    },)
+    .join(' ',);
+}
+
+/**
+ Replace mise usage template placeholders with shell variable expansions.
+
+ @param text - expanded task body
+
+ @returns body with placeholders replaced and the placeholder names used
+ */
+function expandUsagePlaceholders(text: string,): {
+  readonly text: string;
+  readonly names: string[]
+} {
+  /**
+   Placeholder names referenced by the body.
+   */
+  const names = new Set<string>();
+  /**
+   Body with placeholders turned into usage environment expansions.
+   */
+  const replaced = text.replaceAll(
+    /\{\{\s*(?<name>[A-Za-z_][A-Za-z0-9_-]*)(?:\(\))?\s*\}\}/gu,
+    function replacePlaceholder(
+      _match: string,
+      name: string,
+    ): string {
+      names.add(name,);
+      return `\${usage_${name.replaceAll(
+        '-',
+        '_'
+      )}}`;
+    },
+  );
+  return {
+    text: replaced,
+    names: [...names],
+  };
+}
+
+/**
+ List environment names a shell body reads, so Pants can copy them from its invoking environment.
+
+ @param command - shell command text
+
+ @returns sorted variable names
+ */
+function shellEnvNamesOf(command: string,): string[] {
+  /**
+   Names referenced through `$NAME` or `${NAME...}`.
+   */
+  const names = new Set<string>();
+  for (const match of command.matchAll(/\$(?:\{(?<braced>[A-Za-z_][A-Za-z0-9_]*)[^}]*\}|(?<bare>[A-Za-z_][A-Za-z0-9_]*))/gu,)) {
+    /**
+     Variable name captured by either branch.
+     */
+    const name = match.groups
+      ?.braced
+      ?? match.groups
+        ?.bare;
+    if ((name !== undefined) && (name !== '')) {
+      names.add(name,);
+    }
+  }
+  return [...names].toSorted();
+}
+
+/**
+ Emit a shell body as a Pants target whose runnable is `sh`.
+
+ @param command - shell command text
+
+ @param base - shared plan fields
+
+ @param extraNames - additional environment names to copy
+
+ @returns argv plan running `sh -c`
+ */
+function shellCommandPlan({
+  command,
+  base,
+  extraNames = [],
+}: {
+  readonly command: string;
+  readonly base: PlanBase;
+  readonly extraNames?: readonly string[];
+},): TaskPlan {
+  return {
+    ...base,
+    kind: 'argv',
+    argv: [
+      'sh',
+      '-c',
+      command,
+    ],
+    outputs: [],
+    session: true,
+    workspaceReason: base.workspaceReason
+      ?? 'runs shell text or a checkout executable from the workspace',
+    extraEnvNames: [...new Set([
+      ...(base.extraEnvNames ?? []),
+      ...shellEnvNamesOf(command,),
+      ...extraNames.map(function usageName(name: string,) {
+        return `usage_${name.replaceAll(
+          '-',
+          '_'
+        )}`;
+      },),
+    ],)].toSorted(),
+  };
+}
+
+/**
+ Resolve a mise task reference to its package path and raw task name.
+
+ @param reference - local task name or `//package/...:task` spec
+
+ @param packagePath - package containing the calling task
+
+ @param repo - repository task index
+
+ @returns package path and task name, or a not-found result
+ */
+function rawTaskReference({
+  reference,
+  packagePath,
+  repo,
+}: {
+  readonly reference: string;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): {
+  readonly found: false;
+} | {
+  readonly found: true;
+  readonly packagePath: string;
+  readonly taskName: string
+} {
+  if (reference.startsWith('//',)) {
+    /**
+     Spec after the repository marker.
+     */
+    const rest = reference.slice(2,);
+    /**
+     First colon separating package path and task name.
+     */
+    const colon = rest.indexOf(':',);
+    /**
+     Package path from the reference.
+     */
+    const path = colon === (-1) ? rest : rest.slice(
+      0,
+      colon,
+    );
+    /**
+     Task name from the reference, keeping its own colons.
+     */
+    const taskName = colon === (-1) ? '' : rest.slice(colon + 1,);
+    if (!repo.namesByPackage
+      .get(path,)
+      ?.has(taskName,)) {
+      return { found: false, };
+    }
+    return {
+      found: true,
+      packagePath: path,
+      taskName,
+    };
+  }
+  if (repo.namesByPackage
+    .get(packagePath,)
+    ?.has(reference,)) {
+    return {
+      found: true,
+      packagePath,
+      taskName: reference,
+    };
+  }
+  return { found: false, };
+}
+
+/**
+ Convert a task's Pants workdir into a repository-root-relative absolute workdir.
+
+ @param packagePath - package containing the task
+
+ @param workdir - task workdir relative to its package BUILD
+
+ @returns Pants workdir beginning at the repository root
+ */
+function absoluteRepoWorkdir({
+  packagePath,
+  workdir,
+}: {
+  readonly packagePath: string;
+  readonly workdir: string;
+},): string {
+  /**
+   Repository-relative directory the task runs in.
+   */
+  const repoPath = workdirRepoPathOf({
+    packagePath,
+    workdir,
+  },);
+  return repoPath === '' ? '/' : `/${repoPath}`;
+}
+
+/**
+ Host session variables copied into a target that touches the display, a
+ desktop session or a user runtime directory.
+ */
+const HOST_SESSION_ENV_NAMES = [
+  'WAYLAND_DISPLAY',
+  'DISPLAY',
+  'XDG_RUNTIME_DIR',
+  'DBUS_SESSION_BUS_ADDRESS',
+  'XDG_SESSION_TYPE',
+  'XDG_CURRENT_DESKTOP',
+];
+
+/**
+ User home configuration folders copied into a target that reads or writes them.
+ */
+const HOST_HOME_ENV_NAMES = [
+  'XDG_CONFIG_HOME',
+  'XDG_DATA_HOME',
+  'XDG_STATE_HOME',
+  'XDG_CACHE_HOME',
+  'USER',
+];
+
+/**
+ Android and Java toolchain variables copied into a target that runs them.
+ */
+const HOST_ANDROID_ENV_NAMES = [
+  'ANDROID_HOME',
+  'ANDROID_SERIAL',
+  'ANDROID_NDK_HOME',
+  'JAVA_HOME',
+];
+
+/**
+ Every host variable this generator copies when a task reads it.
+ */
+const HOST_ENV_NAMES = [
+  ...HOST_SESSION_ENV_NAMES,
+  ...HOST_HOME_ENV_NAMES,
+  ...HOST_ANDROID_ENV_NAMES,
+];
+
+/**
+ Commands that belong to the repository toolchain rather than a host program.
+ */
+const REPO_TOOLCHAIN_COMMANDS = new Set([
+  'node',
+  'npm',
+  'pnpm',
+  'npx',
+  'cargo',
+  'rustc',
+  'rustup',
+  'cargo-nextest',
+  'git',
+  'mise',
+  'sh',
+  'bash',
+  'env',
+  'rolldown',
+  'tsrs',
+  'dprint',
+  'oxlint',
+  'file-enforcer',
+  'chromapm',
+  'python3',
+  'python',
+  'which',
+  'pkg-config',
+  'mv',
+  'cp',
+  'rm',
+  'mkdir',
+  'rmdir',
+  'ln',
+  'cat',
+  'sed',
+  'awk',
+  'grep',
+  'find',
+  'xargs',
+  'sort',
+  'uniq',
+  'head',
+  'tail',
+  'wc',
+  'tr',
+  'cut',
+  'tee',
+  'touch',
+  'chmod',
+  'test',
+  'true',
+  'false',
+  'echo',
+  'printf',
+  'sleep',
+  'kill',
+  'ps',
+  'basename',
+  'dirname',
+  'realpath',
+  'readlink',
+  'stat',
+  'date',
+  'tar',
+  'gzip',
+  'unzip',
+  'zip',
+  'tar',
+]);
+
+/**
+ Known host programs whose names count as host tools even when called from a
+ shell script or a package script file.
+ */
+const KNOWN_HOST_TOOL_NAMES = [
+  'agent-browser',
+  'adb',
+  'emulator',
+  'slint-viewer',
+  'magick',
+  'ffmpeg',
+  'ffplay',
+  'avifenc',
+  'ssimulacra2',
+  'caddy',
+  'gio',
+  'update-desktop-database',
+  'desktop-file-validate',
+  'qdbus6',
+  'kwriteconfig6',
+  'systemctl',
+  'systemd-run',
+  'wl-paste',
+  'wl-copy',
+  'pandoc',
+  'gh',
+  'wrangler',
+  'cargo-mutants',
+  'podman',
+  'docker',
+  'mutation-test',
+  'sops',
+  'age-keygen',
+  'age',
+  'mvm',
+  'virsh',
+  'qemu-img',
+  'virt-install',
+  'cosign',
+  'bun',
+  'rg',
+  'convert',
+];
+
+/**
+ Task name segments that make a target manual.
+ */
+const MANUAL_TAG_SEGMENTS = new Set([
+  'install',
+  'uninstall',
+  'publish',
+  'release',
+  'deploy',
+  'notarize',
+  'sign',
+  'campaign',
+  'distribute',
+  'migrate',
+  'publication',
+  'central',
+  'start',
+  'import',
+  'push',
+  'hetzner',
+  'ovh',
+  'live',
+  'e2e',
+]);
+
+/**
+ Text markers that show a task reads or changes host state.
+ */
+const HOST_STATE_MARKERS = /\bhomedir\(\)|process\.env\.HOME|['"]~\/|\.local\/share|\.local\/bin|\.config\/|\/sys\/|\/proc\/|\bsystemctl\b|\bqdbus6\b|\bkwriteconfig6?\b|\bjournalctl\b|\blsblk\b|\bsmartctl\b/u;
+
+/**
+ Collect the task body text with its variables expanded for host signals.
+
+ @param task - resolved task
+
+ @param configRoot - value of `{{config_root}}`
+
+ @param rootVars - root variables that belong to shared templates
+
+ @returns expanded body text
+ */
+function taskBodyTextOf({
+  task,
+  configRoot,
+  rootVars,
+}: {
+  readonly task: TaskDefinition;
+  readonly configRoot: string;
+  readonly rootVars: TomlTable;
+},): string {
+  /**
+   Body pieces from the task run field.
+   */
+  const parts: string[] = [];
+  /**
+   Raw run field value.
+   */
+  const {run} = task.merged;
+  if ((typeof run) === 'string') {
+    parts.push(run,);
+  }
+  else if (Array.isArray(run,)) {
+    for (const item of run) {
+      if ((typeof item) === 'string') {
+        parts.push(item,);
+      }
+      else if (((typeof item) === 'object') && (item !== null)) {
+        /**
+         Nested tasks list of an object run entry.
+         */
+        const tasksField = (item as TomlTable).tasks;
+        if (Array.isArray(tasksField,)) {
+          for (const entry of tasksField) {
+            if ((typeof entry) === 'string') {
+              parts.push(entry,);
+            }
+          }
+        }
+      }
+    }
+  }
+  /**
+   Joined raw body.
+   */
+  const joined = parts.join('\n',);
+  /**
+   Package-local variables, excluding shared root template variables.
+   */
+  const localVars = Object.fromEntries(Object.entries(task.vars,)
+    .filter(function localVariable(entry: readonly [
+      string,
+      unknown,
+    ],) {
+      return !Object.hasOwn(
+        rootVars,
+        entry[0],
+      );
+    },),);
+  return expandTemplate({
+    text: joined,
+    vars: localVars,
+    configRoot,
+  },) ?? joined;
+}
+
+/**
+ Compute target tags from the mise task name.
+
+ @param name - mise task name
+
+ @returns tags for the generated target
+ */
+function tagsForTask(name: string,): string[] {
+  if (name
+    .split(':',)
+    .some(function isManualSegment(segment: string,) {
+      return MANUAL_TAG_SEGMENTS.has(segment,);
+    },)) {
+    return ['manual',];
+  }
+  return [];
+}
+
+/**
+ Extract literal child_process command names from source text.
+
+ @param text - source text
+
+ @returns command names
+ */
+function spawnCommandsOf(text: string,): string[] {
+  /**
+   Commands found.
+   */
+  const commands = new Set<string>();
+  for (const match of text.matchAll(/(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*(?<quote>['"`])(?<command>[^'"`$\\\n]+)\k<quote>/gu,)) {
+    /**
+     Command captured from the literal first argument.
+     */
+    const command = (match.groups
+      ?.command
+      ?? '').trim();
+    if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(command,)) {
+      commands.add(command,);
+    }
+  }
+  return [...commands];
+}
+
+/**
+ Whether the task runs a package script file, such as `node src/cli.ts`.
+
+ @param task - resolved task
+
+ @returns true when the run body names a JavaScript or TypeScript script
+ */
+function taskRunsPackageScript(task: TaskDefinition,): boolean {
+  /**
+   Raw run field text.
+   */
+  const run = task.merged
+    .run;
+  if ((typeof run) !== 'string') {
+    return false;
+  }
+  return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(run,)
+    || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(run,);
+}
+
+/**
+ Collect host signals from a task body and the package it belongs to.
+
+ @param task - resolved task
+
+ @param repo - repository task index
+
+ @param configRoot - value of `{{config_root}}`
+
+ @returns environment names, session flag, workspace reason and host binaries
+ */
+function hostSignalsOf({
+  task,
+  repo,
+  configRoot,
+}: {
+  readonly task: TaskDefinition;
+  readonly repo: RepositoryTasks;
+  readonly configRoot: string;
+},): {
+  readonly extraEnvNames: string[];
+  readonly session: boolean;
+  readonly workspaceReason?: string;
+  readonly extraBinaries: string[];
+} {
+  /**
+   Expanded task body text.
+   */
+  const body = taskBodyTextOf({
+    task,
+    configRoot,
+    rootVars: repo.rootVars,
+  },);
+  /**
+   Raw run field text.
+   */
+  const rawRun = (typeof task.merged
+    .run) === 'string' ? task.merged
+      .run : '';
+  /**
+   Text searched for host names and variables.
+   */
+  const allText = `${body}\n${rawRun}`;
+  /**
+   Host programs this task can start.
+   */
+  const hostBinaries = new Set<string>();
+  for (const command of spawnCommandsOf(body,)) {
+    hostBinaries.add(command,);
+  }
+  for (const tool of KNOWN_HOST_TOOL_NAMES) {
+    /**
+     Match for the tool as a whole word.
+     */
+    const match = new RegExp(
+      `(?:^|[^A-Za-z0-9_.-])${tool.replaceAll(
+        '.',
+        String.raw`\.`,
+      )}(?:$|[^A-Za-z0-9_.-])`,
+      'u'
+    )
+      .test(allText,);
+    if (match) {
+      hostBinaries.add(tool,);
+    }
+  }
+  /**
+   Package metadata for the current package.
+   */
+  const info = repo.packageInfo
+    ?.get(task.packagePath,);
+  /**
+   Commands of package scripts this task runs.
+   */
+  const packageScriptCommands = ((info !== undefined) && taskRunsPackageScript(task,))
+    ? info.scriptCommands
+    : [];
+  for (const command of packageScriptCommands) {
+    hostBinaries.add(command,);
+  }
+  if (hostBinaries.has('mutation-test',)) {
+    hostBinaries.add('podman',);
+  }
+  /**
+   Environment names referenced in the task body.
+   */
+  const envNames = new Set<string>();
+  for (const name of HOST_ENV_NAMES) {
+    if (new RegExp(
+      `\\b${name}\\b`,
+      'u'
+    )
+      .test(allText,)) {
+      envNames.add(name,);
+    }
+  }
+  /**
+   Lowercase task name.
+   */
+  const nameLower = task.name
+    .toLowerCase();
+  /**
+   Task name segments.
+   */
+  const nameSegments = nameLower.split(':',);
+  /**
+   Whether the task is a Wayland or display-session task.
+   */
+  const isWayland = nameLower.includes('wayland',)
+    || allText.includes('WAYLAND_DISPLAY',)
+    || allText.includes('XDG_SESSION_TYPE',);
+  /**
+   Whether the task is an Android or Java Gradle task.
+   */
+  const isAndroid = nameLower.includes('android',)
+    || task.packagePath
+      .endsWith('/android-app',)
+    || hostBinaries.has('adb',)
+    || hostBinaries.has('emulator',)
+    || hostBinaries.has('gradlew',)
+    || allText.includes('ANDROID_HOME',)
+    || allText.includes('gradlew',);
+  /**
+   Whether the task changes or reads state outside a sandbox.
+   */
+  const isHomeState = nameSegments.some(function isHomeSegment(segment: string,) {
+    return [
+      'install',
+      'uninstall',
+      'campaign'
+    ].includes(segment,);
+  },)
+    || nameLower.includes('installed',)
+    || nameLower.includes('since-boot',)
+    || HOST_STATE_MARKERS.test(allText,);
+  /**
+   Whether the task reads or changes host state or starts a host process.
+   */
+  const isHostState = nameLower.startsWith('run:',)
+    || nameSegments.some(function isStateSegment(segment: string,) {
+      return [
+        'publish',
+        'release',
+        'deploy',
+        'start',
+        'import',
+        'push',
+        'hetzner',
+        'ovh',
+        'live',
+        'e2e'
+      ].includes(segment,);
+    },)
+    || nameLower.includes('capture',)
+    || nameLower.includes('mutation',)
+    || nameLower.includes('hetzner',)
+    || nameLower.includes('ovh',)
+    || nameLower.includes('live',)
+    || isHomeState
+    || packageScriptCommands.includes('git',);
+  /**
+   Whether the task starts host programs outside the repository toolchain.
+   */
+  const isHostTool = [...hostBinaries].some(function isHostProgram(command: string,) {
+    return !REPO_TOOLCHAIN_COMMANDS.has(command,);
+  },);
+  if (isWayland) {
+    for (const name of HOST_SESSION_ENV_NAMES) {
+      envNames.add(name,);
+    }
+  }
+  if (isAndroid) {
+    for (const name of HOST_ANDROID_ENV_NAMES) {
+      envNames.add(name,);
+    }
+  }
+  /**
+   Whether the task belongs to the host-tool or host-state route.
+   */
+  const hostTask = isWayland || isAndroid
+    || isHostState
+    || isHostTool;
+  if ((hostTask || packageScriptCommands.includes('git',)) && (info !== undefined)) {
+    for (const name of info.envNames) {
+      if (/^(?:OVH_|MVM_|HCLOUD_|HETZNER_|ANDROID_|JAVA_|XDG_|WAYLAND_|DISPLAY$|DBUS_|GRADLE_|GH_|GITHUB_|CLOUDFLARE_|USER$)/u.test(name,)) {
+        envNames.add(name,);
+      }
+    }
+  }
+  if (isHomeState) {
+    for (const name of [
+      ...HOST_HOME_ENV_NAMES,
+      'DBUS_SESSION_BUS_ADDRESS',
+      'XDG_RUNTIME_DIR',
+    ]) {
+      envNames.add(name,);
+    }
+  }
+  /**
+   Reason to run in the workspace when this task needs host access.
+   */
+  const workspaceReason = packageScriptCommands.includes('git',)
+    ? 'invokes git, whose repository metadata a Pants sandbox lacks'
+    : (hostTask
+      ? (isHostTool || isAndroid
+        ? 'runs host programs or toolchains from the workspace'
+        : 'reads host session variables or host state from the workspace')
+      : undefined);
+  return {
+    extraEnvNames: [...envNames].toSorted(),
+    session: hostTask,
+    ...(workspaceReason === undefined ? {} : { workspaceReason, }),
+    extraBinaries: [...hostBinaries]
+      .filter(function hostProgram(command: string,) {
+        return (command !== '') && (!REPO_TOOLCHAIN_COMMANDS.has(command,));
+      },)
+      .toSorted(),
+  };
+}
+
+/**
+ Plan a `mise run <target> -- <fixed args>` body as a Pants invocation of the
+ target with those arguments appended.
+
+ @param reference - target task reference
+
+ @param forwardedWords - fixed arguments after `--`
+
+ @param task - owning task
+
+ @param repo - repository task index
+
+ @param planningStack - tasks already being planned, to refuse cycles
+
+ @returns plan, or an unsupported reason
+ */
+function planForwardedInvocation({
+  reference,
+  forwardedWords,
+  task,
+  repo,
+  planningStack,
+}: {
+  readonly reference: string;
+  readonly forwardedWords: readonly string[];
+  readonly task: TaskDefinition;
+  readonly repo: RepositoryTasks;
+  readonly planningStack: ReadonlySet<string>;
+},): TaskPlan | string {
+  /**
+   Referenced task's package path and raw name.
+   */
+  const targetRef = rawTaskReference({
+    reference,
+    packagePath: task.packagePath,
+    repo,
+  },);
+  if (!targetRef.found) {
+    return `mise run names missing task ${reference}`;
+  }
+  /**
+   Target task and its package config environment.
+   */
+  const lookup = repo.taskFor?.({
+    packagePath: targetRef.packagePath,
+    taskName: targetRef.taskName,
+  },);
+  if ((lookup === undefined) || (!lookup.found)) {
+    return `mise run names missing task ${reference}`;
+  }
+  /**
+   Planning key of the referenced task.
+   */
+  const key = `${targetRef.packagePath}\0${targetRef.taskName}`;
+  if (planningStack.has(key,)) {
+    return `mise run references ${reference} in a planning cycle`;
+  }
+  /**
+   Plan of the referenced task.
+   */
+  const targetPlan = planTask({
+    task: lookup.task,
+    repo,
+    configEnv: lookup.configEnv,
+    planningStack: new Set([
+      ...planningStack,
+      key,
+    ],),
+  },);
+  if (targetPlan.kind === 'unsupported') {
+    return `mise run names task ${reference} that cannot run under Pants: ${targetPlan.reason ?? 'unsupported'}`;
+  }
+  /**
+   Plan fields shared by every forwarded shape.
+   */
+  const common = {
+    ...targetPlan,
+    workdir: absoluteRepoWorkdir({
+      packagePath: targetRef.packagePath,
+      workdir: targetPlan.workdir,
+    },),
+    extraEnv: { ...targetPlan.extraEnv, },
+    workspaceReason: `runs ${reference} with fixed forwarded arguments, so it reads that task from the checkout`,
+    extraInvalidationPackages: [...new Set([
+      ...(targetPlan.extraInvalidationPackages ?? []),
+      targetRef.packagePath,
+    ],)],
+  };
+  if (targetPlan.kind === 'argv') {
+    return {
+      ...common,
+      argv: [
+        ...(targetPlan.argv ?? []),
+        ...forwardedWords,
+      ],
+    };
+  }
+  if (targetPlan.kind === 'node-inline') {
+    /**
+     Inline Node arguments of the referenced task.
+     */
+    const args = targetPlan.args ?? [];
+    if ((args.length >= 3) && (forwardedWords.length > 0)) {
+      return {
+        ...common,
+        args: [
+          ...args.slice(
+            0,
+            2,
+          ),
+          `${args[2] ?? ''} ${shellJoin(forwardedWords,)}`,
+          ...args.slice(3,),
+        ],
+      };
+    }
+    return {
+      ...common,
+      args: [
+        ...args,
+        ...forwardedWords,
+      ],
+    };
+  }
+  return `mise run forwards arguments to ${reference}, whose ${targetPlan.kind} plan cannot receive them`;
+}
+
+/**
  Decide how one task maps onto Pants.
 
  @param task - resolved task
@@ -185,6 +1110,8 @@ function runConfigRootOf({
  @param repo - repository task index
 
  @param configEnv - package-level `[env]` table
+
+ @param planningStack - tasks already being planned, for forwarded references
 
  @returns plan
 
@@ -197,11 +1124,20 @@ export function planTask({
   task,
   repo,
   configEnv = {},
+  planningStack = new Set<string>(),
 }: {
   readonly task: TaskDefinition;
   readonly repo: RepositoryTasks;
   readonly configEnv?: TomlTable;
+  readonly planningStack?: ReadonlySet<string>;
 },): TaskPlan {
+  /**
+   This task's planning key, added before any forwarded recursion.
+   */
+  const stack = new Set([
+    ...planningStack,
+    `${task.packagePath}\0${task.name}`,
+  ],);
   /**
    Settings value computed for this task.
    */
@@ -230,33 +1166,9 @@ export function planTask({
       watch: task.name
         .startsWith('watch:',),
       outputs: [],
+      tags: tagsForTask(task.name,),
     };
   }
-  /**
-   Base value computed for this task.
-   */
-  const base = {
-    ...settings,
-    writer: isWriterTask(task,),
-    usage: task.merged
-      .usage
-      !== undefined,
-    watch: task.name
-      .startsWith('watch:',),
-    outputs: [] as string[],
-  };
-  /**
-   Build the unsupported plan for this task with the given reason.
-
-   @param reason - sentence saying why the task cannot be expressed
-
-   @returns an unsupported plan carrying the reason
-   */
-  function unsupported(reason: string,): TaskPlan { return {
-    ...base,
-    kind: 'unsupported',
-    reason,
-  }; }
   /**
    LocalNames value computed for this task.
    */
@@ -270,6 +1182,48 @@ export function planTask({
     packagePath: task.packagePath,
     workdir: settings.workdir,
   },);
+  /**
+   Host signals for this task.
+   */
+  const hostSignals = hostSignalsOf({
+    task,
+    repo,
+    configRoot,
+  },);
+  /**
+   Target tags for this task.
+   */
+  const planTags = tagsForTask(task.name,);
+  /**
+   Base value computed for this task.
+   */
+  const base = {
+    ...settings,
+    writer: isWriterTask(task,),
+    usage: task.merged
+      .usage
+      !== undefined,
+    watch: task.name
+      .startsWith('watch:',),
+    outputs: [] as string[],
+    extraEnvNames: hostSignals.extraEnvNames,
+    session: hostSignals.session,
+    ...(hostSignals.workspaceReason === undefined ? {} : { workspaceReason: hostSignals.workspaceReason, }),
+    extraBinaries: hostSignals.extraBinaries,
+    tags: planTags,
+  };
+  /**
+   Build the unsupported plan for this task with the given reason.
+
+   @param reason - sentence saying why the task cannot be expressed
+
+   @returns an unsupported plan carrying the reason
+   */
+  function unsupported(reason: string,): TaskPlan { return {
+    ...base,
+    kind: 'unsupported',
+    reason,
+  }; }
   /**
    Whether the package manifest names dist as a published folder.
    */
@@ -369,6 +1323,8 @@ export function planTask({
           repo,
           localNames,
           configRoot,
+          base,
+          planningStack: stack,
         },);
         if ((typeof parsed) === 'string') {
           return unsupported(parsed,);
@@ -468,21 +1424,34 @@ export function planTask({
     vars: task.vars,
     configRoot,
   },);
-  if ((expanded === null) || expanded.includes('{{',)) {
+  if (expanded === null) {
     /**
      Placeholder value computed for this task.
      */
-    const placeholder = /\{\{[^}]*\}\}/u.exec(expanded ?? run,)?.[0] ?? '{{...}}';
+    const placeholder = /\{\{[^}]*\}\}/u.exec(run,)?.[0] ?? '{{...}}';
+    return unsupported(`placeholder ${placeholder} is not a build-time variable Pants can expand`,);
+  }
+  /**
+   Body after replacing mise usage placeholders with environment expansions.
+   */
+  const usageExpanded = expandUsagePlaceholders(expanded,);
+  if (usageExpanded.text
+    .includes('{{',)) {
+    /**
+     Placeholder value computed for this task.
+     */
+    const placeholder = /\{\{[^}]*\}\}/u.exec(usageExpanded.text,)?.[0] ?? '{{...}}';
     return unsupported(`placeholder ${placeholder} is not a build-time variable Pants can expand`,);
   }
   if (merged.shell === 'node --input-type=module-typescript -e') {
     /**
      Body value computed for this task.
      */
-    const body = expanded.replace(
+    const body = usageExpanded.text
+      .replace(
       /\n+$/u,
       '',
-    );
+      );
     /**
      Outputs value computed for this task.
      */
@@ -503,22 +1472,55 @@ export function planTask({
   /**
    Trimmed value computed for this task.
    */
-  const trimmed = expanded.trim();
+  const trimmed = usageExpanded.text
+    .trim();
   /**
    MiseWords value computed for this task.
    */
   const miseWords = simpleArgv(trimmed,);
   if ((miseWords !== null) && (miseWords[0] === 'mise')
     && (miseWords[1] === 'run')) {
-    if (miseWords.length > 3) {
-      return unsupported('mise run with forwarded arguments cannot become one Pants dependency',);
-    }
     /**
      Target value computed for this task.
      */
     const target = miseWords[2];
     if (target === undefined) {
       return unsupported('mise run names no task',);
+    }
+    /**
+     Position of the `--` separator before forwarded arguments.
+     */
+    const separator = miseWords.indexOf(
+      '--',
+      3,
+    );
+    /**
+     Arguments forwarded after the target task name.
+     */
+    const forwardedWords = separator === (-1)
+      ? miseWords.slice(3,)
+      : [
+        ...miseWords.slice(
+          3,
+          separator,
+        ),
+        ...miseWords.slice(separator + 1,),
+      ];
+    if (forwardedWords.length > 0) {
+      /**
+       Planned invocation of the referenced task with the fixed arguments.
+       */
+      const planned = planForwardedInvocation({
+        reference: target,
+        forwardedWords,
+        task,
+        repo,
+        planningStack: stack,
+      },);
+      if ((typeof planned) === 'string') {
+        return unsupported(planned,);
+      }
+      return planned;
     }
     /**
      Address value computed for this task.
@@ -558,8 +1560,25 @@ export function planTask({
    Argv value computed for this task.
    */
   const argv = simpleArgv(trimmed,) ?? forwardedUsageArgv(trimmed,);
-  if (argv === null) {
-    return unsupported('run body uses shell syntax that cannot become an argv list',);
+  if ((argv === null) || (usageExpanded.names
+    .length
+    > 0)) {
+    return shellCommandPlan({
+      command: trimmed,
+      base,
+      extraNames: usageExpanded.names,
+    },);
+  }
+  /**
+   First value computed for this task.
+   */
+  const first = argv[0];
+  if ((first !== undefined) && (first.startsWith('./',) || first.startsWith('/',)
+    || first.startsWith('../',))) {
+    return shellCommandPlan({
+      command: trimmed,
+      base,
+    },);
   }
   /**
    Command value computed for this task.
@@ -657,6 +1676,10 @@ export function fanoutPackages({
 
  @param configRoot - value of `{{config_root}}`
 
+ @param base - shared plan fields of the owning task
+
+ @param planningStack - tasks already being planned, to refuse cycles
+
  @returns sequence step, or an unsupported reason
  */
 function classifyRunString({
@@ -665,12 +1688,16 @@ function classifyRunString({
   repo,
   localNames,
   configRoot,
+  base,
+  planningStack,
 }: {
   readonly raw: string;
   readonly task: TaskDefinition;
   readonly repo: RepositoryTasks;
   readonly localNames: readonly string[];
   readonly configRoot: string;
+  readonly base: PlanBase;
+  readonly planningStack: ReadonlySet<string>;
 },): SequenceStep | string {
   if (raw.includes('{{vars.fanout}}',)) {
     /**
@@ -709,27 +1736,80 @@ function classifyRunString({
     vars: task.vars,
     configRoot,
   },);
-  if ((expanded === null) || expanded.includes('{{',)) {
+  if (expanded === null) {
     /**
      Placeholder value computed for this task.
      */
-    const placeholder = /\{\{[^}]*\}\}/u.exec(expanded ?? raw,)?.[0] ?? '{{...}}';
+    const placeholder = /\{\{[^}]*\}\}/u.exec(raw,)?.[0] ?? '{{...}}';
     return `placeholder ${placeholder} is not a build-time variable Pants can expand`;
   }
-  if (expanded.includes('mise run ',)) {
+  /**
+   Body after replacing mise usage placeholders with environment expansions.
+   */
+  const usageExpanded = expandUsagePlaceholders(expanded,);
+  if (usageExpanded.text
+    .includes('{{',)) {
+    /**
+     Placeholder value computed for this task.
+     */
+    const placeholder = /\{\{[^}]*\}\}/u.exec(usageExpanded.text,)?.[0] ?? '{{...}}';
+    return `placeholder ${placeholder} is not a build-time variable Pants can expand`;
+  }
+  /**
+   Body with usage placeholders expanded.
+   */
+  const body = usageExpanded.text;
+  if (body.includes('mise run ',)) {
     /**
      Words value computed for this task.
      */
-    const words = simpleArgv(expanded,);
+    const words = simpleArgv(body,);
     if ((words !== null) && (words[0] === 'mise')
-      && (words[1] === 'run')
-      && (words.length === 3)) {
+      && (words[1] === 'run')) {
       /**
        Target value computed for this task.
        */
       const target = words[2];
       if (target === undefined) {
         return 'mise run names no task';
+      }
+      /**
+       Position of the `--` separator before forwarded arguments.
+       */
+      const separator = words.indexOf(
+        '--',
+        3,
+      );
+      /**
+       Arguments forwarded after the target task name.
+       */
+      const forwardedWords = separator === (-1)
+        ? words.slice(3,)
+        : [
+          ...words.slice(
+            3,
+            separator,
+          ),
+          ...words.slice(separator + 1,),
+        ];
+      if (forwardedWords.length > 0) {
+        /**
+         Planned invocation of the referenced task with the fixed arguments.
+         */
+        const planned = planForwardedInvocation({
+          reference: target,
+          forwardedWords,
+          task,
+          repo,
+          planningStack,
+        },);
+        if ((typeof planned) === 'string') {
+          return planned;
+        }
+        return {
+          kind: 'plan',
+          plan: planned,
+        };
       }
       /**
        Address value computed for this task.
@@ -747,36 +1827,43 @@ function classifyRunString({
         address,
       };
     }
-    if ((words !== null) && (words[0] === 'mise')
-      && (words[1] === 'run')) {
-      return 'mise run with forwarded arguments cannot become one Pants dependency';
-    }
   }
-  if (localNames.includes(expanded,)) {
+  if (localNames.includes(body,)) {
     return {
       kind: 'task',
-      address: `:${targetName(expanded,)}`,
+      address: `:${targetName(body,)}`,
     };
   }
   /**
    Argv value computed for this task.
    */
-  const argv = simpleArgv(expanded,);
-  if (argv === null) {
-    return 'run array item uses shell syntax that cannot become an argv list';
+  const argv = simpleArgv(body,);
+  if ((argv === null) || (usageExpanded.names
+    .length
+    > 0)) {
+    return {
+      kind: 'plan',
+      plan: shellCommandPlan({
+        command: body,
+        base,
+        extraNames: usageExpanded.names,
+      },),
+    };
   }
   /**
-   Base value computed for this task.
+   First value computed for this task.
    */
-  const base = {
-    workdir: '.',
-    timeout: 900,
-    extraEnv: {},
-    writer: false,
-    usage: false,
-    watch: false,
-    outputs: [],
-  };
+  const first = argv[0];
+  if ((first !== undefined) && (first.startsWith('./',) || first.startsWith('/',)
+    || first.startsWith('../',))) {
+    return {
+      kind: 'plan',
+      plan: shellCommandPlan({
+        command: body,
+        base,
+      },),
+    };
+  }
   /**
    Classified value computed for this task.
    */

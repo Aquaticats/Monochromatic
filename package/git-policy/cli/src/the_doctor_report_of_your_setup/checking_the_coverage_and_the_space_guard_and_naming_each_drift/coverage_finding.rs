@@ -124,6 +124,20 @@ pub struct CoverageAnswer {
     pub unproved: Option<String>,
 }
 
+/// What:
+///  The stable field name of one finding.
+/// Why:
+///  The answer lists the failed fields,
+///  and a named function is what `map` takes without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fieldName(entry: CoverageFinding): string;
+/// ```
+fn field_name(entry: &CoverageFinding) -> &str {
+    return entry.field.as_str();
+}
+
 impl CoverageAnswer {
     /// What:
     ///  The answer for one comparison.
@@ -143,10 +157,7 @@ impl CoverageAnswer {
         let outcome: CheckOutcome = match (&unproved, findings.first()) {
             (Some(reason), _) => unknown(reason.clone()),
             (None, Some(first)) => {
-                let fields: Vec<&str> = findings
-                    .iter()
-                    .map(|entry| return entry.field.as_str())
-                    .collect();
+                let fields: Vec<&str> = findings.iter().map(field_name).collect();
                 finding(
                     first.field.clone(),
                     format!("{} finding(s): {}", findings.len(), fields.join(", ")),

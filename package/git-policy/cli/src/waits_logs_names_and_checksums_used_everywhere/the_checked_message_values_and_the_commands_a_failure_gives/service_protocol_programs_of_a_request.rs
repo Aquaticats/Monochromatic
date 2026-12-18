@@ -154,13 +154,10 @@ impl std::fmt::Debug for PushPrograms {
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
-        let names: Vec<&str> = self
-            .variables
-            .iter()
-            .map(|(name, _value)| {
-                return name.as_str();
-            })
-            .collect();
+        let mut names: Vec<&str> = Vec::with_capacity(self.variables.len());
+        for (name, _value) in &self.variables {
+            names.push(name.as_str());
+        }
         return write!(
             formatter,
             "PushPrograms {{ variables: {names:?}, not_text: {:?}, transport: {} }}",
@@ -270,9 +267,12 @@ impl PushPrograms {
         &self,
         name: &str,
     ) -> bool {
-        return self.variables.iter().any(|(held, _value)| {
-            return held == name;
-        });
+        for (held, _value) in &self.variables {
+            if held == name {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// What:
@@ -286,13 +286,11 @@ impl PushPrograms {
     /// this.variables.map(([name, value]) => [name, value]);
     /// ```
     pub fn as_pairs(&self) -> Vec<(OsString, OsString)> {
-        return self
-            .variables
-            .iter()
-            .map(|(name, value)| {
-                return (OsString::from(name), OsString::from(value));
-            })
-            .collect();
+        let mut pairs: Vec<(OsString, OsString)> = Vec::with_capacity(self.variables.len());
+        for (name, value) in &self.variables {
+            pairs.push((OsString::from(name), OsString::from(value)));
+        }
+        return pairs;
     }
 }
 
@@ -317,12 +315,10 @@ pub(crate) fn programs_of(entry: &Value) -> Result<PushPrograms, String> {
         .and_then(Value::as_array)
         .ok_or("the programs carry no list of variables")?
     {
-        let pair: &Vec<Value> = item
-            .as_array()
-            .filter(|pair| {
-                return pair.len() == 2;
-            })
-            .ok_or("a carried variable is not a name and a value")?;
+        let pair: &Vec<Value> = match item.as_array() {
+            Some(pair) if pair.len() == 2 => pair,
+            _ => return Err(String::from("a carried variable is not a name and a value")),
+        };
         let (Some(name), Some(value)) = (pair[0].as_str(), pair[1].as_str()) else {
             return Err(String::from("a carried variable is not text"));
         };

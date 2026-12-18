@@ -97,6 +97,119 @@ fn failed(
 ///  exclusive create,
 ///  mount descriptor,
 ///  move.
+///  The worker keeps its own state in one value beside the step callback.
+///  It answers an error when a call failed,
+///  the read-back refused,
+///  or the mount could not be read through `fstatfs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// attachSnapshotWith(slot, source, context, onStep);
+/// ```
+pub(crate) fn attach_snapshot_with<Context>(
+    slot: &std::os::fd::OwnedFd,
+    slot_path: &std::path::Path,
+    source: &str,
+    keep_descriptor: bool,
+    context: &mut Context,
+    on_step: fn(&mut Context, super::probe_arms::ProbeStep),
+) -> Result<AttachEvidence, AttachFailure> {
+    use super::probe_arms::ProbeStep;
+    let filesystem = match fsopen(ZFS_FILESYSTEM) {
+        Ok(filesystem) => filesystem,
+        Err(error) => return Err(failed(ProbeStep::AttachContext, error)),
+    };
+    on_step(context, ProbeStep::AttachContext);
+    if let Err(error) = fsconfig_text(filesystem.as_raw_fd(), SOURCE_OPTION, source) {
+        return Err(failed(ProbeStep::AttachSource, error));
+    }
+    on_step(context, ProbeStep::AttachSource);
+    for option in [READ_ONLY_OPTION, NOSUID_OPTION, NODEV_OPTION] {
+        if let Err(error) = fsconfig_flag(filesystem.as_raw_fd(), option) {
+            return Err(failed(ProbeStep::AttachOptions, error));
+        }
+    }
+    on_step(context, ProbeStep::AttachOptions);
+    if let Err(error) = fsconfig_create(filesystem.as_raw_fd(), true) {
+        return Err(failed(ProbeStep::AttachExclusiveCreate, error));
+    }
+    on_step(context, ProbeStep::AttachExclusiveCreate);
+    let mount = match fsmount(filesystem.as_raw_fd()) {
+        Ok(mount) => mount,
+        Err(error) => return Err(failed(ProbeStep::AttachMountDescriptor, error)),
+    };
+    let mount_id: u64 = match mount_id_of(mount.as_raw_fd()) {
+        Ok(number) => number,
+        Err(_) => {
+            return Err(AttachFailure {
+                step: ProbeStep::AttachMountDescriptor,
+                errno: Some(libc::ENOENT),
+            });
+        }
+    };
+    on_step(context, ProbeStep::AttachMountDescriptor);
+    if let Err(error) = move_mount_onto_descriptor(mount.as_raw_fd(), slot.as_raw_fd()) {
+        return Err(failed(ProbeStep::AttachPlace, error));
+    }
+    on_step(context, ProbeStep::AttachPlace);
+    // The mount descriptor holds a reference on the mount, and a reference the worker keeps would make the unmount arm answer EBUSY.
+    if keep_descriptor {
+        std::mem::forget(mount);
+    } else {
+        drop(mount);
+    }
+    let evidence = match verify_after_move(slot_path, mount_id, source) {
+        Ok(evidence) => evidence,
+        Err(failure) => {
+            return Err(AttachFailure {
+                step: ProbeStep::VerifyMount,
+                errno: failure.errno,
+            });
+        }
+    };
+    on_step(context, ProbeStep::VerifyMount);
+    return Ok(evidence);
+}
+
+/// What:
+///  The state one control's step function receives.
+/// Why:
+///  A control hands in a callable and keeps the attach path unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StepClosure { constructor(readonly onStep) {} }
+/// ```
+struct StepClosure<'a, OnStep: FnMut(super::probe_arms::ProbeStep)> {
+    /// The callable the control hands in.
+    on_step: &'a mut OnStep,
+}
+
+/// What:
+///  Calls a control's callable with one attach step.
+/// Why:
+///  The attach path hands each step through this named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (context, step) => context.onStep(step)
+/// ```
+fn call_step_closure<OnStep: FnMut(super::probe_arms::ProbeStep)>(
+    context: &mut StepClosure<'_, OnStep>,
+    step: super::probe_arms::ProbeStep,
+) {
+    (context.on_step)(step);
+}
+
+/// What:
+///  Attach the configured source read-only through the held slot descriptor.
+/// Why:
+///  A control supplies one callable that receives each step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// attachSnapshot(slot, source, onStep);
+/// ```
 ///
 /// # Errors
 /// A call failed,
@@ -112,50 +225,17 @@ pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
     keep_descriptor: bool,
     mut on_step: F,
 ) -> Result<AttachEvidence, AttachFailure> {
-    use super::probe_arms::ProbeStep;
-    let context =
-        fsopen(ZFS_FILESYSTEM).map_err(|error| return failed(ProbeStep::AttachContext, error))?;
-    on_step(ProbeStep::AttachContext);
-    fsconfig_text(context.as_raw_fd(), SOURCE_OPTION, source)
-        .map_err(|error| return failed(ProbeStep::AttachSource, error))?;
-    on_step(ProbeStep::AttachSource);
-    for option in [READ_ONLY_OPTION, NOSUID_OPTION, NODEV_OPTION] {
-        fsconfig_flag(context.as_raw_fd(), option)
-            .map_err(|error| return failed(ProbeStep::AttachOptions, error))?;
-    }
-    on_step(ProbeStep::AttachOptions);
-    fsconfig_create(context.as_raw_fd(), true)
-        .map_err(|error| return failed(ProbeStep::AttachExclusiveCreate, error))?;
-    on_step(ProbeStep::AttachExclusiveCreate);
-    let mount = fsmount(context.as_raw_fd())
-        .map_err(|error| return failed(ProbeStep::AttachMountDescriptor, error))?;
-    let mount_id: u64 = match mount_id_of(mount.as_raw_fd()) {
-        Ok(number) => number,
-        Err(_) => {
-            return Err(AttachFailure {
-                step: ProbeStep::AttachMountDescriptor,
-                errno: Some(libc::ENOENT),
-            });
-        }
+    let mut context = StepClosure {
+        on_step: &mut on_step,
     };
-    on_step(ProbeStep::AttachMountDescriptor);
-    move_mount_onto_descriptor(mount.as_raw_fd(), slot.as_raw_fd())
-        .map_err(|error| return failed(ProbeStep::AttachPlace, error))?;
-    on_step(ProbeStep::AttachPlace);
-    // The mount descriptor holds a reference on the mount, and a reference the worker keeps would make the unmount arm answer EBUSY.
-    if keep_descriptor {
-        std::mem::forget(mount);
-    } else {
-        drop(mount);
-    }
-    let evidence = verify_after_move(slot_path, mount_id, source).map_err(|failure| {
-        return AttachFailure {
-            step: ProbeStep::VerifyMount,
-            errno: failure.errno,
-        };
-    })?;
-    on_step(ProbeStep::VerifyMount);
-    return Ok(evidence);
+    return attach_snapshot_with(
+        slot,
+        slot_path,
+        source,
+        keep_descriptor,
+        &mut context,
+        call_step_closure::<F>,
+    );
 }
 
 /// Controls stay out of the release executable.

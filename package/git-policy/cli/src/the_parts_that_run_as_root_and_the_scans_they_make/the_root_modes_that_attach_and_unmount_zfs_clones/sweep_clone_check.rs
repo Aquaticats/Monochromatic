@@ -296,13 +296,15 @@ pub fn verify(
             name: facts.name.clone(),
         });
     }
-    let dataset: DatasetGuid =
-        DatasetGuid::parse(facts.guid.to_string().as_str()).map_err(|reason| {
-            return CloneRefusal::Guid {
+    let dataset: DatasetGuid = match DatasetGuid::parse(facts.guid.to_string().as_str()) {
+        Ok(dataset) => dataset,
+        Err(reason) => {
+            return Err(CloneRefusal::Guid {
                 name: facts.name.clone(),
                 reason,
-            };
-        })?;
+            });
+        }
+    };
     let origin_prefix: String = format!("{checkout_dataset}{SNAPSHOT_SEPARATOR}");
     if facts.origin.is_empty() {
         return Err(CloneRefusal::NoOrigin {
