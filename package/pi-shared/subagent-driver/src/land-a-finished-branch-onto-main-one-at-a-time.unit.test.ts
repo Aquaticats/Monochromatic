@@ -795,6 +795,7 @@ await describe({
         expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
         expect(ran.stdout,).toContain('example:test:unit',);
+        expect(ran.stdout,).toContain('feat/red-check landed on main and a check after the merge is red',);
         expect(ran.stdout,).not.toContain('LANDED',);
         /**
          What the stand-ins logged.
@@ -909,6 +910,72 @@ await describe({
         );
         expect(log,).toContain('LANDED feat/line-branch',);
         expect(await loggedBy({ fixture, },),).toContain('mise run //:after',);
+      },
+    },),
+    it({
+      name: 'names a landed branch with a red check as on main in the line summary and closing line',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/red-line-branch',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'red-line-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'red-line-branch',
+            subject: 'feat(example): merge the red line branch',
+            body: 'The branch lands and its check fails.',
+            checks: ['example:test:unit',],
+            close: { 301: 'Should not close.', },
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         What the line command answered.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: { STAND_IN_FAIL_CHECK: 'example:test:unit', },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
+        expect(ran.stdout,).toContain('RED, no issue touched:',);
+        expect(ran.stdout,).toContain('feat/red-line-branch landed on main and a check after the merge is red',);
+        expect(ran.stdout,).toContain(`did not land: none; landed on main with RED checks: ${specification}`,);
+        expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`,);
+        /**
+         What the landing wrote beside the specification.
+         */
+        const log = await readFile(
+          join(
+            fixture.state,
+            'red-line-spec.log',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(log,).toContain('RED, no issue touched:',);
+        /**
+         The newest commit's subject, which proves the branch merged.
+         */
+        const subject = await gitIn({
+          fixture,
+          words: ['log', '--max-count=1', '--format=%s',],
+          folder: fixture.repo,
+        },);
+        expect(subject.stdout.trim(),).toBe('feat(example): merge the red line branch',);
+        expect(await loggedBy({ fixture, },),).not.toContain('gh issue',);
       },
     },),
     it({

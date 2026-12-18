@@ -241,6 +241,10 @@ function standInCommandOf({
 
  @param overrides - the options this hold changes from a period of a second and a hold of three seconds
 
+ @param wait - how the hold waits, which is the real timer unless a test hands over its own clock
+
+ @param now - the clock, which is the wall clock unless a test hands over its own
+
  @returns the hold, its two folders made and its stand-ins wired
 
  @example
@@ -251,9 +255,15 @@ function standInCommandOf({
 async function aTestHoldOf({
   times,
   overrides,
+  wait = waitMilliseconds,
+  now = function theClock(): Date {
+    return new Date();
+  },
 }: {
   readonly times: readonly { readonly sync: number; readonly control: number; }[];
   readonly overrides: AChangedOption;
+  readonly wait?: (milliseconds: number) => Promise<void>;
+  readonly now?: () => Date;
 },): Promise<ATestHold> {
   /**
    The folder this hold's files live in.
@@ -315,10 +325,8 @@ async function aTestHoldOf({
       },
       appendText: appendToFile,
       makeFolder,
-      wait: waitMilliseconds,
-      now: function theClock(): Date {
-        return new Date();
-      },
+      wait,
+      now,
       print: function keepThePrintedLine(line,) {
         printed.push(line,);
       },
@@ -424,11 +432,27 @@ await describe({
           name: 'takes its lines about a period apart',
           fn: async () => {
             /**
-             The hold, over three seconds at a period of one second.
+             The clock the hold reads, which only its waits advance.
+             */
+            const clock = { milliseconds: new Date('2026-12-07T12:00:00-05:00',)
+              .getTime(), };
+            /**
+             Every wait the hold asked for, in milliseconds.
+             */
+            const waits: number[] = [];
+            /**
+             The hold, over three seconds at a period of one second, on a clock that advances by its waits alone.
              */
             const hold = await aTestHoldOf({
               times: [{ sync: 1, control: 1, },],
               overrides: {},
+              wait: async function advance(milliseconds,) {
+                waits.push(milliseconds,);
+                clock.milliseconds += milliseconds;
+              },
+              now: function clockNow(): Date {
+                return new Date(clock.milliseconds,);
+              },
             },);
             await startTheReadingMinute(hold.request,);
             /**
@@ -444,11 +468,9 @@ await describe({
                 return Date.parse(reading.startedAt,)
                   - Date.parse(readings[index]?.startedAt ?? reading.startedAt,);
               },);
-            expect(gaps.length,).toBeGreaterThanOrEqual(1,);
-            for (const gap of gaps) {
-              expect(gap,).toBeGreaterThanOrEqual(900,);
-              expect(gap,).toBeLessThan(1_500,);
-            }
+            expect(readings.length,).toBe(4,);
+            expect(gaps,).toStrictEqual([1_000, 1_000, 1_000,],);
+            expect(waits,).toStrictEqual([1_000, 1_000, 1_000,],);
             await rm(
               hold.options.homeFolder,
               { recursive: true, force: true, },

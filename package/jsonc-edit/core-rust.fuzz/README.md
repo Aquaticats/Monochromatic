@@ -106,8 +106,9 @@ The house rule for that isolation is in `AGENTS.md` under hazardous commands.
    while still exiting 0.
 - `dictionary/jsonc-edit.dict` gives libFuzzer the JSONC tokens worth splicing.
 - `seed/` holds committed starting inputs;
-   `corpus/` and `artifacts/` are gitignored scratch that libFuzzer owns.
-   Tasks copy seeds into `corpus/<target>` and pass only that one directory,
+   `artifacts/` holds a tracked `.gitkeep` in each target directory so cargo-fuzz creates no new directory inside the checkout during a Pants workspace run;
+   crash artifacts written there stay untracked.
+   Tasks copy seeds into a temporary corpus directory outside the checkout and pass only that one directory,
    because passing `seed/` as a second corpus directory let libFuzzer write newly discovered units into it,
    polluting tracked files with binary blobs.
 
