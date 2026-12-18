@@ -8,10 +8,7 @@
 // scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
 import { assertLookupEvent } from './inspect-language-toolchain.lookup-event-guard.ts';
-import {
-  isJsonObject,
-  parseJsonAs
-} from './json-boundary.ts';
+import { parseJsonAs } from './json-boundary.ts';
 import { write } from './inspect-language-toolchain.fixture-writers.ts';
 import { spawnProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';

@@ -38,7 +38,8 @@ export async function finishInspection(): Promise<void> {
 /**
  Report each check result for one case.
 
- @param input - The case name and its check pairs.
+ @param name - The case name.
+ @param checks - The check pairs.
 
  @internal
  */

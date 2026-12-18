@@ -13,6 +13,11 @@ import { results } from './inspect-idle-cost.sample-records.ts';
 /**
  Write the collected idle-cost rows to the artifact directory.
 
+ @example
+ ```ts
+ await save();
+ ```
+
  @internal
  */
 /**
