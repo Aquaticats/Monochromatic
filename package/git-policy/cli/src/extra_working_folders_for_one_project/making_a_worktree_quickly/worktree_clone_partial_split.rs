@@ -295,10 +295,10 @@ pub fn split_the_tree(
         while at < entries.len() && entries[at].path.as_slice() < committed.path.as_slice() {
             at += 1;
         }
-        let same_path = |found: &&StatEntry| {
-            return found.path == committed.path;
-        };
-        let Some(entry) = entries.get(at).filter(same_path) else {
+        let Some(entry) = (match entries.get(at) {
+            Some(found) if found.path == committed.path => Some(found),
+            _ => None,
+        }) else {
             // The tree names a path the index lacks: a deletion staged in the source, which Git's checkout writes.
             writes.push(committed.path.clone());
             continue;

@@ -230,9 +230,15 @@ pub(crate) fn ensure_parents<'a>(
         }
         // The index is sorted by path, so a directory this entry left is never needed again;
         // dropping it keeps one descriptor per level of one entry, whichever engine holds the map.
-        directories.retain(|held: &Vec<OsString>, _file: &mut File| {
-            return parent.starts_with(held.as_slice());
-        });
+        let mut dropped: Vec<Vec<OsString>> = Vec::new();
+        for held in directories.keys() {
+            if !parent.starts_with(held.as_slice()) {
+                dropped.push(held.clone());
+            }
+        }
+        for held in dropped {
+            directories.remove(&held);
+        }
     }
     return match directories.get(parent) {
         Some(found) => Ok(found),

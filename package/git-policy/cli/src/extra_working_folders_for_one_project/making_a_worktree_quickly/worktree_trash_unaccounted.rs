@@ -234,24 +234,24 @@ fn settle_unrecorded_trash(
             continue;
         };
         let kept: bool = manifest.kept;
-        // A kept trash belongs to a ZFS clone, whose set-aside directories stay until the worktree is removed; the service
-        //  only takes the copied Git administration away. Once that copy is gone the trash is ordinary state of the
-        //  worktree, so no record is written and nothing is named as a failure.
+        // A kept trash belongs to a ZFS clone, whose set-aside directories and copied Git administration stay until the
+        //  worktree is removed; the service empties only inherited old trash entries. Once those are gone the trash is
+        //  ordinary state of the worktree, so no record is written and nothing is named as a failure.
         if kept {
-            let copied: PathBuf = entry.path().join(manifest.copied_entry_name());
-            let copied_stands: bool = manifest.copied_git.is_some()
-                && std::fs::symlink_metadata(copied.as_path()).is_ok();
-            let inherited_stands: bool = (0..manifest.inherited.min(manifest.entries.len())).any(
-                |index| {
-                    return std::fs::symlink_metadata(
-                        entry
-                            .path()
-                            .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index)),
-                    )
-                    .is_ok();
-                },
-            );
-            if !copied_stands && !inherited_stands {
+            let mut inherited_stands: bool = false;
+            for index in 0..manifest.inherited.min(manifest.entries.len()) {
+                if std::fs::symlink_metadata(
+                    entry
+                        .path()
+                        .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index)),
+                )
+                .is_ok()
+                {
+                    inherited_stands = true;
+                    break;
+                }
+            }
+            if !inherited_stands {
                 continue;
             }
         }
@@ -271,7 +271,7 @@ fn settle_unrecorded_trash(
                 waiting = true;
                 if kept {
                     format!(
-                        "monochromatic-git-policy-cli: {} holds the copied Git administration of a ZFS clone's trash that no record named, and the trash says what it is, so it is recorded now and the commit service takes that copy away, one worktree's trashes at a time; the rest of the trash stays until the worktree is removed.",
+                        "monochromatic-git-policy-cli: {} holds directories an earlier add left in a ZFS clone's trash that no record named, and the trash says what it is, so it is recorded now and the commit service empties those directories, one worktree's trashes at a time; the rest of the trash stays until the worktree is removed.",
                         entry.path().display()
                     )
                 } else {
@@ -286,7 +286,7 @@ fn settle_unrecorded_trash(
             Ok(Recorded::There) => {
                 if kept {
                     format!(
-                        "monochromatic-git-policy-cli: {} holds the copied Git administration of a ZFS clone's trash, and the trash says what it is, and a record of it is already in the queue, so the commit service takes that copy away when it next runs for this repository, one trash at a time; the rest of the trash stays until the worktree is removed.",
+                        "monochromatic-git-policy-cli: {} holds directories an earlier add left in a ZFS clone's trash, and the trash says what it is, and a record of it is already in the queue, so the commit service empties those directories when it next runs for this repository, one trash at a time; the rest of the trash stays until the worktree is removed.",
                         entry.path().display()
                     )
                 } else {

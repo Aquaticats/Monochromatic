@@ -96,7 +96,7 @@ run = "node stamp.js"
 run = "node real.js"
 
 [tasks.rootunsupported]
-run = "echo a | cat"
+run = "FOO=1 node x.js"
 `,);
   await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
   await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
@@ -141,7 +141,7 @@ timeout = 1
 run = "node hang.js"
 
 [tasks.unsupported]
-run = "echo a | cat"
+run = "FOO=1 node x.js"
 
 [tasks.distcopied]
 run = "node dist.js"
@@ -428,7 +428,7 @@ await describe({
             },],);
             const unsupported = byName.get('unsupported',);
             expect(unsupported?.status,).toBe('unsupported',);
-            expect(unsupported?.unsupportedReason,).toContain('shell syntax',);
+            expect(unsupported?.unsupportedReason,).toContain('environment assignment',);
             const report = formatCompareReport(result,);
             expect(report,).toContain('unsupported //package/demo/ts:unsupported:',);
             expect(report,).toContain('path.txt: task-run added, pants added, absolute-path-only',);

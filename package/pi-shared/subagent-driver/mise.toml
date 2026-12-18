@@ -152,6 +152,10 @@ run = "node src/start-reviews-of-finished-branches.ts"
 description = "One pass of the unit that starts held batches: ask the pools whether a held batch may start, start that many through `start-batches-in-turn-and-say-which-rounds-did-not-start`, move each started batch's file to the folder of started batches, and say of a batch that failed that it is not started and why, its file left where it is"
 run = "node src/start-held-batches-at-the-writers-pace.ts"
 
+[tasks."start-each-waiting-brief-the-moment-a-place-frees"]
+description = "Start each waiting brief of a folder's queue whenever fewer agents run than its level allows, each start standing for itself, keeping the queue.txt, started.txt and level.txt files and the printed words: --folder, --launcher and --deadline-seconds, and optional --period-seconds and --arcstats-file"
+run = "node src/start-each-waiting-brief-the-moment-a-place-frees.ts"
+
 [tasks."start-batches-in-turn-and-say-which-rounds-did-not-start"]
 description = "Start each batch list it is given, one after another, once no worktree add is in flight and the rounds going leave room for the whole batch, then say which of its rounds did not start"
 run = "node src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts"
@@ -255,3 +259,7 @@ run = "node src/wait-for-ended-silent-or-spinning-agents.ts"
 [tasks."send-back-an-ended-agent"]
 description = "Continue an ended agent in its own conversation with a new brief, under its own run name and branch, with the session file of its newest attempt and a turn cap sized from the runs that finished by themselves in the last seven days: --name, --run and --brief or --turn-cap-continue, and optional --runs-folder, --checkout-folder, --state-folder and --turn-cap"
 run = "node src/send-back-an-ended-agent.ts"
+
+[tasks."land-a-finished-branch-onto-main-one-at-a-time"]
+description = "Land one finished branch on main in the main checkout from a settings file on standard input, or a line of settings files with --line, or commit named paths on main with --commit-on-main, all under one lock: report NOT merged: conflicts and leave main untouched on a conflict, run each named check plus //:check:files after the merge, settle issues only when every check is green, remove the branch's worktree with the unforced git worktree remove, and print LANDED or RED"
+run = "node src/land-a-finished-branch-onto-main-one-at-a-time.ts"

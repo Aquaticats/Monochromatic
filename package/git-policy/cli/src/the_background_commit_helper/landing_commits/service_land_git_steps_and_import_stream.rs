@@ -359,9 +359,10 @@ pub(crate) fn holders_of(batch: &[&CommitRequest]) -> Vec<String> {
 pub(crate) fn transports_of(batch: &[&CommitRequest]) -> Vec<bool> {
     let mut transports: Vec<bool> = Vec::new();
     for request in batch {
-        transports.push(request.programs.as_ref().is_some_and(|programs| {
-            return programs.transport;
-        }));
+        transports.push(match request.programs.as_ref() {
+            Some(programs) => programs.transport,
+            None => false,
+        });
     }
     return transports;
 }

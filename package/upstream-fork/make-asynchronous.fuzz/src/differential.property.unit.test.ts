@@ -15,7 +15,7 @@
 import {
   array,
   assert,
-  asyncProperty,
+  property,
 } from 'fast-check';
 
 import {
@@ -205,7 +205,7 @@ await describe({
       name: 'single-call settlements match upstream make-asynchronous',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             wrappedFunctionSpecArb,
             baseUrlSpecArb,
             async function sameSettlements(spec: WrappedFunctionSpec, base: BaseUrlSpec,) {
@@ -236,7 +236,7 @@ await describe({
       name: 'iteration drains match upstream make-asynchronous',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             iterableFunctionSpecArb,
             baseUrlSpecArb,
             async function sameDrains(spec: IterableFunctionSpec, base: BaseUrlSpec,) {
@@ -267,7 +267,7 @@ await describe({
       name: 'concurrent calls match upstream make-asynchronous in order',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             array(
               wrappedFunctionSpecArb,
               {

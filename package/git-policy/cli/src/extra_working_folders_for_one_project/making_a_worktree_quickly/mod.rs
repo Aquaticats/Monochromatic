@@ -240,6 +240,8 @@
 //! - `worktree_ladder_run_rung_and_refusal.rs`:
 //!   the rung the ladder chose before real Git ran,
 //!   and the log line and abandoned read every refused rung leaves.
+//! - `worktree_ladder_run_choose_fences.rs`:
+//!   the named fence answers the rung choice hands to the target-tree skip check.
 //! - `worktree_ladder_run_choose.rs`:
 //!   the choice of rung for one invocation,
 //!   every check made before real Git runs.
@@ -505,6 +507,10 @@ pub mod worktree_ladder_run_rung_and_refusal;
 /// The choice of rung for one invocation,
 /// every check made before real Git runs.
 #[cfg(target_os = "linux")]
+/// The named fence answers the rung choice hands to the target-tree skip check.
+#[cfg(target_os = "linux")]
+pub mod worktree_ladder_run_choose_fences;
+
 pub mod worktree_ladder_run_choose;
 
 /// The ladder's choice of rung before real Git runs.

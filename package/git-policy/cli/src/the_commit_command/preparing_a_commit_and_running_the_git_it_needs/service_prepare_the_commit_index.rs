@@ -216,8 +216,10 @@ pub(crate) fn the_commit_index(
         ) {
             Ok(written) => written,
             Err(stop) => {
-                return staging_ending(stop)
-                    .map(|ended| return IndexBuilt::Ended(Prepared::Ended(ended)));
+                return match staging_ending(stop) {
+                    Ok(ended) => Ok(IndexBuilt::Ended(Prepared::Ended(ended))),
+                    Err(error) => Err(error),
+                };
             }
         };
     }

@@ -184,8 +184,14 @@ fn a_handler_sentence_is_kept_one_line_and_bounded() {
     assert_eq!(said_that_fits("line\nnext\tword"), "line next word");
     let long: String = "\u{e9}".repeat(MAXIMUM_SAID_BYTES);
     let cut: String = said_that_fits(long.as_str());
-    assert!(cut.len() <= MAXIMUM_SAID_BYTES, "the sentence fits its bound");
-    assert!(cut.ends_with("..."), "a cut sentence says it was cut: {cut}");
+    assert!(
+        cut.len() <= MAXIMUM_SAID_BYTES,
+        "the sentence fits its bound"
+    );
+    assert!(
+        cut.ends_with("..."),
+        "a cut sentence says it was cut: {cut}"
+    );
     assert!(std::str::from_utf8(cut.as_bytes()).is_ok());
     let long_said: String = done().text().replace(
         "said none",
@@ -201,9 +207,7 @@ fn a_handler_sentence_is_kept_one_line_and_bounded() {
         ),
         "a sentence over the bound is refused"
     );
-    let control_said: String = done()
-        .text()
-        .replace("said none", "said a\tb");
+    let control_said: String = done().text().replace("said none", "said a\tb");
     assert!(
         matches!(
             parse_receipt(control_said.as_str()),

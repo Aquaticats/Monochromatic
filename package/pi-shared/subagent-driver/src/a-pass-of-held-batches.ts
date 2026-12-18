@@ -599,6 +599,10 @@ export async function gateAnswerOf({
 
  @param run - how a command is run, which a test replaces
 
+ @param command - the program that runs the launcher, which is this Node when the caller names none
+
+ @param wordsBeforeLauncher - words the program takes before the launcher's path, such as `-I` for Python
+
  @returns what the launcher printed, and the status it ended with
 
  @example
@@ -613,6 +617,8 @@ export async function startOneHeldBatch({
   environment,
   timeoutMilliseconds,
   run,
+  command = process.execPath,
+  wordsBeforeLauncher = [],
 }: {
   readonly launcher: string;
   readonly words: readonly string[];
@@ -626,10 +632,13 @@ export async function startOneHeldBatch({
     readonly environment: Readonly<Record<string, string>>;
     readonly timeoutMilliseconds: number;
   }) => Promise<CommandOutput>;
+  readonly command?: string;
+  readonly wordsBeforeLauncher?: readonly string[];
 },): Promise<CommandOutput> {
   return await run({
-    command: process.execPath,
+    command,
     words: [
+      ...wordsBeforeLauncher,
       launcher,
       ...words,
     ],

@@ -417,9 +417,10 @@ impl InstallRequest {
                 self.unread_option_before_refusal
             }
         };
-        return (!unread_first).then(|| {
-            return refusal.reason();
-        });
+        if unread_first {
+            return None;
+        }
+        return Some(refusal.reason());
     }
 
     /// What:
@@ -457,9 +458,10 @@ impl InstallRequest {
         {
             return Some(InstallRefusal::Word(typed.to_owned()));
         }
-        let on: bool = given.is_none_or(|spelled| {
-            return boolean_value(spelled) == Some(true);
-        });
+        let on: bool = match given {
+            Some(spelled) => boolean_value(spelled) == Some(true),
+            None => true,
+        };
         match option {
             "local" => self.local = on,
             "worktree" => self.worktree = on,
@@ -564,9 +566,11 @@ impl InstallRequest {
                 break;
             }
             let refusal: Option<InstallRefusal> = if let Some(path) = text.strip_prefix("--file=") {
-                request.file = (!path.is_empty()).then(|| {
-                    return path.to_owned();
-                });
+                request.file = if path.is_empty() {
+                    None
+                } else {
+                    Some(path.to_owned())
+                };
                 None
             } else if text == "--file" {
                 match arguments.get(index) {
@@ -580,9 +584,10 @@ impl InstallRequest {
                 }
             } else if let Some(name) = text.strip_prefix("--") {
                 request.read_long_option(at, name, text.as_str())
-            } else if let Some(letters) = text.strip_prefix('-').filter(|letters| {
-                return !letters.starts_with('-');
-            }) {
+            } else if let Some(letters) = match text.strip_prefix('-') {
+                Some(letters) if !letters.starts_with('-') => Some(letters),
+                _ => None,
+            } {
                 request.read_short_group(letters, text.as_str())
             } else {
                 None

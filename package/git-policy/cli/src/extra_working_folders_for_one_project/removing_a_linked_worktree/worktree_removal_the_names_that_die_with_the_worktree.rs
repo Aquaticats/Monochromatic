@@ -215,9 +215,14 @@ pub(super) fn per_worktree_references(
         environment: checkout_environment(admin, root),
         ..GitRequest::default()
     };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("the references this worktree keeps cannot be listed ({error})");
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "the references this worktree keeps cannot be listed ({error})"
+            ));
+        }
+    };
     if output.code != Some(0) {
         return Err(format!(
             "the references this worktree keeps cannot be listed ({})",
@@ -259,9 +264,15 @@ pub(super) fn names_that_die_with_the_worktree(
     admin: &Path,
 ) -> Result<Vec<(String, String)>, String> {
     let mut held: Vec<(String, String)> = Vec::new();
-    for path in files_beneath(admin.join("logs").as_path()).map_err(|error| {
-        return format!("nothing proves which logs of the worktree would go with it ({error})");
-    })? {
+    let logs = match files_beneath(admin.join("logs").as_path()) {
+        Ok(logs) => logs,
+        Err(error) => {
+            return Err(format!(
+                "nothing proves which logs of the worktree would go with it ({error})"
+            ));
+        }
+    };
+    for path in logs {
         let Some(name) = path.file_name() else {
             continue;
         };
@@ -270,22 +281,31 @@ pub(super) fn names_that_die_with_the_worktree(
         }
         let holder: String = log_holder(admin, path.as_path());
         let text: Vec<u8> =
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
                 path.as_path(),
                 NAME_RECORD_LIMIT,
-            )
-            .map_err(|refusal| {
-                return format!(
-                    "{holder} cannot be read ({}), so nothing proves which commit it holds",
-                    refusal_words(&refusal)
-                );
-            })?;
+            ) {
+                Ok(text) => text,
+                Err(refusal) => {
+                    return Err(format!(
+                        "{holder} cannot be read ({}), so nothing proves which commit it holds",
+                        refusal_words(&refusal)
+                    ));
+                }
+            };
         for line in complete_lines(text.as_slice()) {
             let Some((old, new)) = reflog_line_names(line) else {
                 continue;
             };
             for object in [old, new] {
-                if object.bytes().all(|byte| return byte == b'0') {
+                let mut all_zero: bool = true;
+                for byte in object.bytes() {
+                    if byte != b'0' {
+                        all_zero = false;
+                        break;
+                    }
+                }
+                if all_zero {
                     continue;
                 }
                 held.push((object, holder.clone()));

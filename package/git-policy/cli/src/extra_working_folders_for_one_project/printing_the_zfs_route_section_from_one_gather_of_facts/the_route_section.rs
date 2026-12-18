@@ -92,12 +92,10 @@ const NO_BINDINGS: &str = "no managed worktree bindings were found in the checko
 /// const details = unreadSanoid ? [] : reasonAtEnd ? lines.slice(0, -1) : lines;
 /// ```
 fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
-    if facts
-        .unread
-        .iter()
-        .any(|read| return read.check == Check::Sanoid)
-    {
-        return &[];
+    for read in facts.unread.iter() {
+        if read.check == Check::Sanoid {
+            return &[];
+        }
     }
     let comparison = &facts.route.sanoid;
     if let CheckOutcome::Unknown {
@@ -324,21 +322,37 @@ fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
     for unread in &facts.unread {
         // What:     `position` finds the first line of the check the failed read fed.
         // Why:      The unknown takes that line's place, so the two never stand for one check.
-        let first: Option<usize> = lines
-            .iter()
-            .position(|report| return report.check == unread.check);
+        let mut first: Option<usize> = None;
+        for (at, report) in lines.iter().enumerate() {
+            if report.check == unread.check {
+                first = Some(at);
+                break;
+            }
+        }
         // What:     `match` takes the first line's place where one stands, and otherwise the place the design orders this check at.
         // Why:      A check no line was printed for still reads where its neighbours are read.
         let at: usize = match first {
             Some(index) => index,
-            None => lines
-                .iter()
-                .position(|report| return report.check > unread.check)
-                .unwrap_or(lines.len()),
+            None => {
+                let mut after: Option<usize> = None;
+                for (at, report) in lines.iter().enumerate() {
+                    if report.check > unread.check {
+                        after = Some(at);
+                        break;
+                    }
+                }
+                after.unwrap_or(lines.len())
+            }
         };
         // What:     `retain` drops every other line of that check, and `insert` writes the unknown where the first one stood.
         // Why:      One unknown stands for the check, whatever count of slots or datasets its lines would have covered.
-        lines.retain(|report| return report.check != unread.check);
+        let mut kept: Vec<CheckReport> = Vec::new();
+        for report in lines.into_iter() {
+            if report.check != unread.check {
+                kept.push(report);
+            }
+        }
+        lines = kept;
         lines.insert(at, unread.clone());
     }
     return lines;

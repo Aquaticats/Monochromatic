@@ -14,7 +14,6 @@ import {
 import {
   anything,
   assert,
-  asyncProperty,
   boolean,
   property,
   record,
@@ -112,7 +111,7 @@ await describe({
       name: 'starts mapper calls in FIFO order within the bound and settles each as specified',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             const trace = await runMapWorkload({
               adapter: createForkAdapter(),
               workload,
@@ -177,7 +176,7 @@ await describe({
       name: 'collects every mapper result in input order under any bound',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             workloadArb.map(resolveOnly,),
             async (workload,) => {
               const trace = await runMapWorkload({
@@ -199,7 +198,7 @@ await describe({
       name: 'streams mapper results in input order and keeps the backlog within backpressure',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             workloadArb.map(resolveOnly,),
             async (workload,) => {
               const trace = await runIterableWorkload({
@@ -223,7 +222,7 @@ await describe({
       name: 'surfaces one mapper failure from the async iterator',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             const trace = await runIterableWorkload({
               adapter: createForkAdapter(),
               workload,
@@ -245,7 +244,7 @@ await describe({
       name: 'configuration input totality: any options value schedules the run or one configuration error',
       fn: async () => {
         await assert(
-          asyncProperty(anything(), async (options: unknown,) => {
+          property(anything(), async (options: unknown,) => {
             /**
              Outcome classification for this configuration input.
              */
@@ -280,7 +279,7 @@ await describe({
     it({
       name: 'streaming configuration input totality: any input, mapper, and options yield a stream or one configuration error',
       fn: async () => {
-        assert(
+        await assert(
           property(
             anything(),
             anything(),

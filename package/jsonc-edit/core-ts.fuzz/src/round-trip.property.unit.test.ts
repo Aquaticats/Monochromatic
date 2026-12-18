@@ -39,7 +39,7 @@ await describe({
     it({
       name: 'a JSON value survives parse, read, and canonical comparison',
       fn: async () => {
-        assert(
+        await assert(
           property(container, (value,) => {
             const source = JSON.stringify(value,) as StringJsonc;
             const got = jsoncGetValue({
@@ -55,7 +55,7 @@ await describe({
     it({
       name: 'canonical stringify reaches a fixpoint after one normalization',
       fn: async () => {
-        assert(
+        await assert(
           property(container, (value,) => {
             const once = jsoncStringify({
               state: parseJsoncEdit({ source: JSON.stringify(value,) as StringJsonc, },),

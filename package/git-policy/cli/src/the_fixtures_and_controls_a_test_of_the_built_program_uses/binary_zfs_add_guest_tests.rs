@@ -1499,9 +1499,9 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         "Git lists the worktree"
     );
     // What: the trash place of the clone, which the add keeps until the worktree is removed.
-    // Why:  a ZFS clone's set-aside directories share blocks with the source snapshot, so the service takes
-    //       only the copied Git administration away and the trash with its manifest stays; the kept manifest
-    //       is what tells the later commands that the trash is ordinary state of this worktree.
+    // Why:  a ZFS clone's set-aside directories and its copied Git administration share blocks with the source
+    //       snapshot, so the service leaves the whole trash with its manifest; the kept manifest is what tells the
+    //       later commands that the trash is ordinary state of this worktree.
     let trash: PathBuf = slot.join(".claude").join("cli-git-trash");
     assert!(
         trash.is_dir(),

@@ -3318,6 +3318,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/jsonc-edit-core-rust": {
+        "kind": "workspace",
+        "path": "package/jsonc-edit/core-rust"
+      },
       "@monochromatic-dev/jsonc-edit-core-ts": {
         "kind": "workspace",
         "path": "package/jsonc-edit/core-ts"
@@ -7298,6 +7302,10 @@
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/test-fixture-toml-edit": {
+        "kind": "workspace",
+        "path": "package/test-fixture/toml-edit"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

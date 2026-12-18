@@ -59,6 +59,7 @@ const config: NodeFlavorConfig = nodeConfig({
     // The tools that start, hold and wait for rounds. Each was a script of the coordinating session's scratch folder until
     // 2026-12-02, when the day-old cleaner removed two of them under running work (issue 6893).
     'start-held-batches-at-the-writers-pace': './src/start-held-batches-at-the-writers-pace.ts',
+    'start-each-waiting-brief-the-moment-a-place-frees': './src/start-each-waiting-brief-the-moment-a-place-frees.ts',
     'start-batches-in-turn-and-say-which-rounds-did-not-start':
       './src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts',
     'say-whether-a-held-batch-may-start-this-pass': './src/say-whether-a-held-batch-may-start-this-pass.ts',
@@ -94,6 +95,8 @@ const config: NodeFlavorConfig = nodeConfig({
     // (`wait-leaving-out-the-ended.py` and `send-back.py`, `gh issue 6893`).
     'wait-for-ended-silent-or-spinning-agents': './src/wait-for-ended-silent-or-spinning-agents.ts',
     'send-back-an-ended-agent': './src/send-back-an-ended-agent.ts',
+    // The landing command the coordinating session's three scratch scripts became, so no day-old cleaner stops a landing.
+    'land-a-finished-branch-onto-main-one-at-a-time': './src/land-a-finished-branch-onto-main-one-at-a-time.ts',
   },
 },);
 

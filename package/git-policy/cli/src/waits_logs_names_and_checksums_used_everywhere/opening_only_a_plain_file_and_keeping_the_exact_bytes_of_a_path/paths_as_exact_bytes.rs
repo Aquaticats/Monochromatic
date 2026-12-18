@@ -132,7 +132,14 @@ fn an_escape_is_needed(byte: u8) -> bool {
 /// const quotedPathText = (bytes: Buffer): string => bytes.some(needsQuoting) ? `"${bytes.map(escape_one).join('')}"` : bytes.toString('ascii');
 /// ```
 pub(crate) fn quoted_path_text(bytes: &[u8]) -> String {
-    if !bytes.iter().any(|byte| return an_escape_is_needed(*byte)) {
+    let mut quoting_needed: bool = false;
+    for byte in bytes {
+        if an_escape_is_needed(*byte) {
+            quoting_needed = true;
+            break;
+        }
+    }
+    if !quoting_needed {
         // `.into_owned()` copies the borrowed text only when a byte was replaced, and here none was.
         return String::from_utf8_lossy(bytes).into_owned();
     }

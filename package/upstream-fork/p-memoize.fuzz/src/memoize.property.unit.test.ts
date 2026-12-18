@@ -13,7 +13,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   assert,
-  asyncProperty,
+  property,
 } from 'fast-check';
 
 import { fuzzRuns, } from './fuzz-budget.ts';
@@ -101,7 +101,7 @@ await describe({
       name: 'every call settles with its key behavior outcome',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Trace of one fork run.
              */
@@ -157,7 +157,7 @@ await describe({
       name: 'concurrent calls with one key share one promise',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Trace of one fork run.
              */
@@ -215,7 +215,7 @@ await describe({
       name: 'invocation ordinals count real runs from zero without gaps',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Trace of one fork run.
              */
@@ -243,7 +243,7 @@ await describe({
       name: 'writes to the cache only for fulfilled resolve outcomes',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Trace of one fork run.
              */
@@ -287,7 +287,7 @@ await describe({
       name: 'cached entries contain only fulfilled values',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Trace of one fork run.
              */

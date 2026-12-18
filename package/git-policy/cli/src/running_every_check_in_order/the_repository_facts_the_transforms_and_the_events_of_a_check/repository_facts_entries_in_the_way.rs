@@ -164,7 +164,8 @@ pub(crate) fn entries_those_forms_write_over(
         Some(paths) => paths,
         None => return Ok(Vec::<String>::new()),
     };
-    let (inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) = inside_and_outside_places(facts, written)?;
+    let (inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) =
+        inside_and_outside_places(facts, written)?;
     let mut found: Vec<String> = entries_at(facts, inside.as_slice())?;
     if command == GuardedCommand::Move {
         // A move's destination outside the worktree is refused as it was; only the two forms that write
@@ -199,7 +200,8 @@ pub(crate) fn outside_entries_a_form_would_write_over(
     let Some(written) = written_paths_of_form(facts, command, region)? else {
         return Ok(Vec::<StandingOutsideEntry>::new());
     };
-    let (_inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) = inside_and_outside_places(facts, written)?;
+    let (_inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) =
+        inside_and_outside_places(facts, written)?;
     return standing_outside_entries(outside.as_slice());
 }
 
@@ -290,10 +292,7 @@ fn read_tree_written_paths(
     let Some(target): Option<TargetTree> = target_tree(GuardedCommand::ReadTree, region) else {
         return Ok(Vec::<Vec<u8>>::new());
     };
-    let named: &OsStr = target
-        .revision
-        .as_deref()
-        .unwrap_or(OsStr::new("HEAD"));
+    let named: &OsStr = target.revision.as_deref().unwrap_or(OsStr::new("HEAD"));
     // A word Git writes no path for writes nothing below the prefix either.
     let Some(tree): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, target.form)? else {
         return Ok(Vec::<Vec<u8>>::new());

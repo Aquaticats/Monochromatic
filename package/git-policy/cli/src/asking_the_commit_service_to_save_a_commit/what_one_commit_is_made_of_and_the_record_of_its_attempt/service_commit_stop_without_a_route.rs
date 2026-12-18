@@ -49,14 +49,10 @@ pub(crate) fn refusal_without_route(
         NoRoute::GitDirectoryUnresolvable => TransactionStop::Message(format!(
             "{}, so this commit was not made and nothing was written. If the repository is on a drive that is not mounted, \
              mount it and run the commit again.",
-            try_instance_of(git_dir).err().map_or_else(
-                || {
-                    return String::from("the worktree's Git directory cannot be resolved");
-                },
-                |unreachable| {
-                    return unreachable.to_string();
-                }
-            )
+            match try_instance_of(git_dir).err() {
+                Some(unreachable) => unreachable.to_string(),
+                None => String::from("the worktree's Git directory cannot be resolved"),
+            }
         )),
         // What: No program of this command's own is a file, so the service cannot be started from it.
         // Why:  A person reads which program, so a wrapper that was deleted, replaced or copied to a path that is not a
@@ -64,14 +60,10 @@ pub(crate) fn refusal_without_route(
         NoRoute::ProgramIsNoFile => TransactionStop::Message(format!(
             "the program this command runs is not a file that can be started ({}), so the commit service of this worktree \
              cannot be started and this commit was not made. Run the commit again from the path the wrapper is installed at.",
-            program.map_or_else(
-                || {
-                    return String::from("no program was remembered");
-                },
-                |named| {
-                    return named.display().to_string();
-                }
-            )
+            match program {
+                Some(named) => named.display().to_string(),
+                None => String::from("no program was remembered"),
+            }
         )),
         // What: A session with no runtime directory and no home has nowhere of its own to put an address.
         // Why:  The sentence names the two places a person can give the command and never a service manager, because a

@@ -31,6 +31,8 @@
 //!   the marker,
 //!   the index,
 //!   the exchange and the end.
+//! - `add_route_steps_waiting.rs`:
+//!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
 //!   one step per phase,
 //!   each reading what a kill left.
@@ -42,6 +44,8 @@
 //! - `add_proof_tree.rs`:
 //!   the digest of a mounted copy's tree,
 //!   and the refusal that keeps a tree holding what the add did not write.
+//! - `add_proof_mount_request_back.rs`:
+//!   putting the clone's durable request back to `mount` after a refused unmount.
 //! - `add_proof_objects.rs`:
 //!   unmounting and destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
@@ -61,6 +65,9 @@
 //!   mount and fill loop with its bounded proof retry.
 //! - `add_route_claim.rs`:
 //!   the slot's single-owner claim.
+//! - `add_route_run_chosen_route.rs`:
+//!   the route one add runs with its gathered facts,
+//!   and the managed-lock check the route makes.
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
@@ -92,6 +99,9 @@ pub mod a_slot_that_already_has_a_root_record;
 /// The digest of a mounted copy's tree and the refusal that keeps an outsiders' tree.
 pub(crate) mod add_proof_tree;
 
+/// Putting the clone's durable request back to `mount` after a refused unmount.
+pub(crate) mod add_proof_mount_request_back;
+
 /// Unmounting and destroying the clone and snapshot an add itself recorded.
 pub(crate) mod add_proof_objects;
 
@@ -119,12 +129,19 @@ mod add_route_report;
 /// The slot's single-owner claim.
 pub(crate) mod add_route_claim;
 
+/// The route one add runs with its gathered facts,
+/// and the managed-lock check the route makes.
+pub mod add_route_run_chosen_route;
+
 /// The route's entry point and runner.
 pub mod add_route_run;
 
 /// The end of one add,
 /// after the fill.
 pub mod add_route_run_end;
+
+/// Waiting for the clone's mount and recording the verified mount.
+pub mod add_route_steps_waiting;
 
 pub mod add_route_steps;
 

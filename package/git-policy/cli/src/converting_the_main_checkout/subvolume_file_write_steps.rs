@@ -222,7 +222,15 @@ fn rename_staging_name(
 /// const isDigits = (text) => text.length > 0 && /^[0-9]+$/.test(text);
 /// ```
 fn is_digits(text: &str) -> bool {
-    return !text.is_empty() && text.bytes().all(|byte| return byte.is_ascii_digit());
+    if text.is_empty() {
+        return false;
+    }
+    for byte in text.bytes() {
+        if !byte.is_ascii_digit() {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:

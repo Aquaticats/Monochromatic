@@ -357,13 +357,134 @@ run = 'sh -c "exec cargo nextest run --release --features test-seams $usage_args
             const fixture = await makeFixture();
             await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `
 [tasks.unsupported]
-run = "echo a | cat"
+run = "FOO=1 node x.ts"
 `,);
             const generation = generateRepository(fixture.root,);
             expect(generation.notices.some((line) => line.includes('//package/demo/rust:unsupported',),),).toBe(true,);
             const text = generation.files.get('package/demo/rust/BUILD',) ?? '';
             expect(text,).toContain('name="unsupported"',);
             expect(text,).toContain('cannot run under Pants',);
+          },
+        },),
+        it({
+          name: 'emits shell syntax as an sh target that copies the variables it reads',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `
+[tasks.shelled]
+run = "node script.ts \\"$usage_target\\" && echo done"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0shelled',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.argv,).toEqual([
+              'sh',
+              '-c',
+              'node script.ts "$usage_target" && echo done',
+            ],);
+            expect(plan?.extraEnvNames,).toEqual(['usage_target',],);
+            const text = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(text,).toContain('runnable="//:sh"',);
+            expect(text,).toContain('"usage_target"',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
+          name: 'emits a relative command as a shell target in the task working directory',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `
+[tasks.relative]
+run = "./gradlew build --no-daemon"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0relative',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.argv,).toEqual(['sh', '-c', './gradlew build --no-daemon',],);
+            const text = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',)
+              .find((part) => part.includes('name="relative"',),) ?? '';
+            expect(block,).toContain('runnable="//:sh"',);
+            expect(block,).toContain('workdir="."',);
+          },
+        },),
+        it({
+          name: 'turns a usage placeholder into an environment expansion and copies the variable',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `
+[tasks.fuzz]
+usage = '''
+arg "target" help="Target name"
+arg "[args]" var=#true help="Extra flags"
+'''
+run = "cargo fuzz run {{ target }} corpus/{{ target }} -- {{ args() }}"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0fuzz',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.argv,).toEqual([
+              'sh',
+              '-c',
+              `cargo fuzz run \${usage_target} corpus/\${usage_target} -- \${usage_args}`,
+            ],);
+            expect(plan?.extraEnvNames,).toEqual(['usage_args', 'usage_target',],);
+            expect(generation.notices.some((line) => line.includes('placeholder',),),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'forwards fixed arguments to an argv or inline Node task of another package',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(fixture.root, 'package/demo/ts/mise.toml', `${currentConfig}
+[tasks."forward:target"]
+shell = "node --input-type=module-typescript -e"
+run = '''
+console.log(process.execArgv.at(-1))
+// mise appends forwarded arguments after this comment
+'''
+`,);
+            const rustPath = join(fixture.root, 'package/demo/rust/mise.toml',);
+            const rustConfig = await readFile(rustPath, 'utf8',);
+            await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `${rustConfig}
+[tasks."forward:argv"]
+run = "mise run //package/demo/ts:test:unit -- 'file one.ts' file2.ts"
+
+[tasks."forward:node"]
+run = "mise run //package/demo/ts:forward:target -- --max-warnings 0 'a b.ts'"
+
+[tasks.buildAndTest]
+run = ["mise run build", "mise run forward:argv"]
+`,);
+            const generation = generateRepository(fixture.root,);
+            const argvPlan = generation.packagePlans.get('package/demo/rust\0forward:argv',);
+            expect(argvPlan?.kind,).toBe('argv',);
+            expect(argvPlan?.argv,).toEqual([
+              'node',
+              'test-unit.ts',
+              'file one.ts',
+              'file2.ts',
+            ],);
+            expect(argvPlan?.workdir,).toBe('/package/demo/ts',);
+            expect(argvPlan?.workspaceReason,).toContain('fixed forwarded arguments',);
+            expect(argvPlan?.extraEnv?.MISE_TASK_NAME,).toBe('//package/demo/ts:test:unit',);
+            expect(argvPlan?.extraInvalidationPackages,).toEqual(['package/demo/ts',],);
+            const nodePlan = generation.packagePlans.get('package/demo/rust\0forward:node',);
+            expect(nodePlan?.kind,).toBe('node-inline',);
+            expect(nodePlan?.workdir,).toBe('/package/demo/ts',);
+            expect(nodePlan?.args?.[2],).toContain('// mise appends forwarded arguments after this comment --max-warnings 0',);
+            expect(nodePlan?.args?.[2],).toContain("'a b.ts'",);
+            const rustBuild = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(rustBuild,).toContain('workdir="/package/demo/ts"',);
+            expect(rustBuild,).toContain('../ts/mise.toml',);
+            const testStep = rustBuild.split('adhoc_tool(',)
+              .find((part) => part.includes('name="_buildAndTest_step_1"',),) ?? '';
+            expect(testStep,).toContain('":_buildAndTest_step_0"',);
+            expect(testStep,).toContain('file one.ts',);
+            expect(testStep,).not.toContain('":forward.argv"',);
           },
         },),
         it({

@@ -222,9 +222,14 @@ mod unix {
         }
         let mut stop: Vec<Vec<u8>> = Vec::new();
         for (name, value) in &listing {
-            if !plan.confirmed_tracking_refs.iter().any(|confirmed| {
-                return confirmed == name;
-            }) {
+            let mut confirmed = false;
+            for listed_name in &plan.confirmed_tracking_refs {
+                if listed_name == name {
+                    confirmed = true;
+                    break;
+                }
+            }
+            if !confirmed {
                 continue;
             }
             if let RefValue::Direct(hex) = value {

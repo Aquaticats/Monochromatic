@@ -165,14 +165,16 @@ impl EntryReader for LiveEntryReader {
         &self,
         path: &Path,
     ) -> Result<CoveredEntryFacts, EntryReadRefusal> {
-        let parent: &Path = path
-            .parent()
-            .filter(|one| return !one.as_os_str().is_empty())
-            .ok_or_else(|| {
-                return EntryReadRefusal::NoParent {
-                    path: path.to_path_buf(),
-                };
-            })?;
+        let Some(parent) = path.parent() else {
+            return Err(EntryReadRefusal::NoParent {
+                path: path.to_path_buf(),
+            });
+        };
+        if parent.as_os_str().is_empty() {
+            return Err(EntryReadRefusal::NoParent {
+                path: path.to_path_buf(),
+            });
+        }
         let entry: libc::statx = statx_one("the entry", path, libc::AT_SYMLINK_NOFOLLOW)?;
         let above: libc::statx = statx_one("its parent", parent, 0)?;
         let mode: u32 = u32::from(entry.stx_mode);
@@ -214,11 +216,14 @@ fn statx_one(
     path: &Path,
     flags: libc::c_int,
 ) -> Result<libc::statx, EntryReadRefusal> {
-    let text: CString = CString::new(path.as_os_str().as_bytes()).map_err(|_nul| {
-        return EntryReadRefusal::PathNotText {
-            path: path.to_path_buf(),
-        };
-    })?;
+    let text: CString = match CString::new(path.as_os_str().as_bytes()) {
+        Ok(text) => text,
+        Err(_nul) => {
+            return Err(EntryReadRefusal::PathNotText {
+                path: path.to_path_buf(),
+            });
+        }
+    };
     let mut facts: libc::statx = unsafe { std::mem::zeroed() };
     // SAFETY: the path is a NUL-terminated string that outlives the call, the flags are the two the read names, and the
     // answer is written into `facts`, which this function owns.

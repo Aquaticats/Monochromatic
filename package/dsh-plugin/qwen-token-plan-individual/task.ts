@@ -16,7 +16,10 @@ export default {
     "extends": "build:js"
   },
   "build:js:node": {
-    "extends": "build:js:node"
+    "extends": "build:js:node",
+    "depends": [
+      "//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"
+    ]
   },
   "lint:types": {
     "description": "Type check the package, which reads the listing core's generated Pi facts",
@@ -25,6 +28,9 @@ export default {
     ]
   },
   "lint:types:check": {
-    "extends": "lint:types"
+    "extends": "lint:types",
+    "depends": [
+      "//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"
+    ]
   }
 } as const;

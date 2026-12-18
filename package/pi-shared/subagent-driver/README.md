@@ -30,6 +30,12 @@ The section "Held batches,
 and the tools that start,
 hold and wait for rounds" says what each does and how the session moves to them.
 
+One more command starts the waiting briefs of a queue whenever fewer agents run than its level allows,
+each start standing for itself:
+`start-each-waiting-brief-the-moment-a-place-frees` reads `queue.txt`,
+`started.txt` and `level.txt` from its state folder.
+The section named after that command says what it does and how the session moves to it.
+
 Four commands steer the rounds a session holds and read what they answered,
 which is what the last functions of the session's own scratch folder did until 2026-12-03
 (`gh issue view 6370`):
@@ -3548,6 +3554,83 @@ and one line per pass that holds the queue:
 ```text
 2026-12-02T09:05:00-05:00 holding 3 batch(es), first 98-a-round (the pool cut 2 run(s) in the last 15 minutes; ...)
 ```
+
+### `start-each-waiting-brief-the-moment-a-place-frees`
+
+Unapproved and non-final:
+written and tested on 2026-12-18;
+the scratch script and the unit that runs it stay in place until the coordinating session switches over after the merge.
+
+`--folder`,
+`--launcher`,
+`--deadline-seconds`,
+`--period-seconds`,
+and `--arcstats-file`.
+
+It starts each waiting brief of a folder's queue as soon as fewer agents run than the folder's `level.txt` allows,
+each start standing for itself so a slow start holds up no other.
+It is the scratch script `fill-each-place.py` as a command of this package,
+so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.
+The batch pass (`start-held-batches-at-the-writers-pace`) made eight briefs wait
+behind one worktree that took seven minutes to copy;
+here each brief is handed to its launcher and the next place is looked at while that start goes on.
+
+`--folder` is the state folder,
+`--launcher` is the program that starts one waiting brief,
+and `--deadline-seconds` is how long the command runs.
+`--period-seconds` is 5 when no caller names one,
+and `--arcstats-file` is `/proc/spl/kstat/zfs/arcstats` when no caller names one.
+The files are the scratch script's own,
+in `--folder`:
+`queue.txt` holds one brief folder per line in start order,
+`started.txt` gets each folder's line appended when its start begins,
+and `level.txt` holds how many agents may run at once.
+Each start's output is kept in `start-of-<name>.log` in that folder,
+where the name is the brief folder's last part.
+The command reads `queue.txt` and `level.txt` on every look,
+so a session changes the level or the queue while it runs.
+
+On each look it:
+
+- completes every start that ended,
+  printing `started <name> | after <n> s, <n> other starts going` or
+  `NOT STARTED <name> | after <n> s, <n> other starts going <reason>`;
+- reads the latest of six ZFS cache target readings from `--arcstats-file`;
+- holds the queue,
+  printing `memory is short: ZFS gives its file cache away, <n> briefs wait`,
+  while the smallest reading leaves less than 4 GiB plus 2 GiB for each start in flight;
+- holds it,
+  printing `<level> agents at work or starting, <n> briefs wait`,
+  while the agents systemd lists as active or activating plus the starts going reach the level;
+- holds it,
+  printing `4 starts going, <n> briefs wait`,
+  while four starts are going;
+- otherwise takes the head of the queue,
+  removes its line from `queue.txt` under a `.new` name renamed into place,
+  appends it to `started.txt`,
+  writes an empty log for it and starts the launcher with the folder and 1800 seconds,
+  printing `starting <name> | <n> of <level>, cache target <n> GiB`;
+- prints `the queue is empty` once when no brief waits and no start is going.
+
+A failed start is told apart and named with its reason:
+a nonzero launcher status,
+a launcher that could not run,
+a start this command ended at its own bound,
+or a waiting-brief starter output line holding `agent started   -1.0`.
+The reason is the launcher's own `FAILED TO START:` line when it printed one,
+then that failed-agent line,
+then `reasonInAFailedLauncher`'s reading of the output.
+The folder's line stays in `started.txt`,
+as the scratch script left it.
+
+The launcher is a Node file,
+or a `.py` file run with `python3 -I` as the scratch `start-a-batch.py` is,
+and it is started with `startOneHeldBatch` and `reasonInAFailedLauncher` from `a-pass-of-held-batches.ts`,
+while the agents are counted through `roundsNamedInUnitListingOf` in `a-batch-started-in-turn.ts`.
+The recursion guard refuses a copy started by itself.
+The scratch script and the unit that runs it are unchanged until the coordinating session switches:
+its command line changes only the command it runs,
+naming the state folder and the launcher the scratch script held as constants.
 
 ### `start-batches-in-turn-and-say-which-rounds-did-not-start`
 
@@ -8069,6 +8152,92 @@ Each uses a throwaway home and stand-ins for the manager,
 `ps` and the process
 records,
 and touches no unit of this account and no folder of the account's runs.
+
+## Landing a finished branch onto main one at a time
+
+Unapproved and non-final:
+written and tested on 2026-12-18;
+the three scratch scripts stay in place until the coordinating session switches over after the merge.
+
+The session landed finished branches with three scripts under `${HOME}/temp/agent`,
+where the day-old cleaner removed them on 2026-12-18 and stopped landings until a snapshot restored them.
+`land-a-finished-branch-onto-main-one-at-a-time` now does that work as a command of this package,
+keeping the settings file shape and the printed words so the session switches by changing only the command it runs:
+
+- one landing reads a settings object from standard input:
+  `find`,
+  `subject`,
+  `body`,
+  `checks`,
+  `note`,
+  `close`,
+  `leave`,
+  and the optional `after` commands;
+- `--line <spec.json>...` lands each settings file in turn,
+  keeping each one's output in a `.log` file beside it,
+  and running its `after` commands in the main checkout once it landed;
+- `--commit-on-main <subject> <path>...` commits named paths in the main checkout.
+
+One lock covers every landing and every commit on main:
+`<checkout>/.git/land-a-finished-branch-onto-main-one-at-a-time.lock`,
+a directory made with `mkdir`,
+whose owner file names the holding process
+so a later command can clear one a killed holder left.
+`--lock-file` names another lock,
+and `--lock-wait-seconds` bounds the wait (one day by default).
+
+A landing:
+
+1. Finds the one local branch whose name holds `find`,
+   and reads the key the session's state files name it by from `--runs-folder` and `--state-folder`.
+2. Asks `git merge-tree --write-tree --name-only main <branch>` for conflicts first;
+   on a conflict it prints `NOT merged: conflicts` and leaves `main` untouched.
+3. Merges the branch into `main` in `--checkout-folder` with `--no-ff` and the settings' subject and body as messages,
+   times the Git merge call alone,
+   and prints `git merge alone took ... s with ... worktrees standing (issue 7013)`;
+   it brings package links up to date when `pnpm-lock.yaml` moved.
+   A merge that still fails aborts (and takes back a merge the wrapper parked) and prints `NOT merged`.
+4. Removes the branch's worktree with plain `git worktree remove` and never `--force`,
+   reporting `worktree gone` or `WORKTREE KEPT: ...`.
+5. Runs each check the settings name,
+   adding a package's `build` task before its first check when its `mise.toml` declares one,
+   and always runs the root `//:check:files` task.
+   Package tasks run through `task-run` and root tasks through `mise run`;
+   each line says its exit and elapsed seconds,
+   and its output is kept in `land-<task>.log` in the state folder.
+6. On any failing check prints `RED, no issue touched: [...]` and exits 1.
+   Only when every check is green does it close each issue of `close` and comment on each issue of `note` through `gh`,
+   then print `LANDED <branch>`.
+
+Options:
+`--checkout-folder=<folder>` (the checkout this command runs in by default),
+`--runs-folder=<folder>` (default `${HOME}/temp/agent/pi-runs`),
+`--state-folder=<folder>` (default `${HOME}/temp/agent/small-code-repairs-2026-12-15`),
+`--lock-file=<folder>`,
+`--repository=<owner/name>` (default `Aquaticats/Monochromatic`),
+`--lock-wait-seconds=<n>` (default 86400),
+and `--check-timeout-seconds=<n>` (default 1800,
+from the daily update's 30-minute Rust check bound in
+`package/monorepo-task/core-exec/src/daily-update-check-bounds.ts`).
+
+The scratch scripts' device-specific parts are left out:
+the host's btrfs check and environment,
+the Beam oxlint runner,
+bringing main into a plugin-bundle worktree,
+waiting for `origin/main` after the merge,
+and the removed `podman system migrate` line.
+`leave` stays in the settings shape but settles nothing here.
+
+The command's unit tests are in `src/land-a-finished-branch-onto-main-one-at-a-time.unit.test.ts`.
+They run against a throwaway Git repository with its own `HOME`,
+`runs` and `state` folders,
+with stand-ins for `task-run`,
+`mise` and `gh`;
+the real Git creates the merge and the worktree,
+and the tests cover a clean merge,
+a conflict,
+a red check,
+and a held lock.
 
 ## Running this package's tests
 
