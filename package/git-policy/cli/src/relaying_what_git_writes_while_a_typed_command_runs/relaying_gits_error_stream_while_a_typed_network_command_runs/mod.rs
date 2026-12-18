@@ -7,7 +7,8 @@
 //! Why:
 //!  `doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md` decides it:
 //!  a command ssh or HTTP(S) carries is relayed,
-//!  an HTTP(S) connection refused or reset before data moved is tried again, and a `git` or `file` remote keeps the process replacement it has today,
+//!  an HTTP(S) connection refused or reset before data moved is tried again,
+//!  and a `git` or `file` remote keeps the process replacement it has today,
 //!  the child is published to the existing signal relay,
 //!  and the person reads one sentence after OpenSSH's refusal at a new host key or a key no agent holds.
 //!  The four readers are Git's own answers,

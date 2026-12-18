@@ -1,9 +1,14 @@
 //! What:
 //!  The line and the wait between two tries of a typed network command whose HTTP(S) connection was refused or reset.
 //! Why:
-//!  Git retries only HTTP 429, so a connection that fails for a few minutes ends a fetch, pull, ls-remote, clone,
+//!  Git retries only HTTP 429,
+//!  so a connection that fails for a few minutes ends a fetch,
+//!  pull,
+//!  ls-remote,
+//!  clone,
 //!  remote update or push the wrapper could have repeated.
-//!  The wrapper prints one line per failed try that names the host, the try and the wait,
+//!  The wrapper prints one line per failed try that names the host,
+//!  the try and the wait,
 //!  then waits the bounded growing pause before the next try.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,7 +27,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use std::time::Duration;
 
 /// What:
-///  Print the line for a failed try and wait before the next one, or answer false once the bound is spent.
+///  Print the line for a failed try and wait before the next one,
+///  or answer false once the bound is spent.
 /// Why:
 ///  The relay calls this after Git's failure ended with a lost connection,
 ///  and a false answer tells it to end with Git's own last words instead of starting another child.

@@ -10,7 +10,8 @@
 //!
 //! - `a_connection_git_lost_before_data_moved.rs`:
 //!   the words of a connection Git lost before any data moved,
-//!   the host it named, and the retries' bounded waits and line.
+//!   the host it named,
+//!   and the retries' bounded waits and line.
 //! - `a_command_to_run_next.rs`:
 //!   the command a step hands the top level to run next:
 //!   its arguments and the environment it runs with.
@@ -25,7 +26,9 @@
 //! ```ts
 //! // running_a_git_command_reading_its_answers_and_naming_git_processes/index.ts: one `export * from './file'` per module below.
 //! ```
-/// The words of a connection Git lost before any data moved, its host, and the retries' waits and line.
+/// The words of a connection Git lost before any data moved,
+/// its host,
+/// and the retries' waits and line.
 pub mod a_connection_git_lost_before_data_moved;
 
 /// The command a step hands the top level to run next:

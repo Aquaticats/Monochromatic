@@ -73,10 +73,12 @@ pub fn pause_before(
 }
 
 /// What:
-///  The pause before the next try of a push: the usual growing pause,
+///  The pause before the next try of a push:
+///  the usual growing pause,
 ///  shortened to at most sixteen seconds when Git lost its connection before data moved.
 /// Why:
-///  A connection refused or reset clears in seconds to minutes (2026-12-18: refused from 14:49 to 15:05),
+///  A connection refused or reset clears in seconds to minutes (2026-12-18:
+///  refused from 14:49 to 15:05),
 ///  so the service's doubling schedule reached 80 seconds between tries while the wrapper's connection schedule
 ///  waits at most sixteen.
 ///  Every other cause keeps the configured schedule unchanged.

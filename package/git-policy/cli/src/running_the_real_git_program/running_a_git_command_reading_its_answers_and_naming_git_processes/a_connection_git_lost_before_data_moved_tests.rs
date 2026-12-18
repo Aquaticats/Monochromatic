@@ -27,7 +27,8 @@ use std::time::Duration;
 /// What:
 ///  The connection failure texts the 2026-12-18 capture and the local reset fixture printed.
 /// Why:
-///  Each is a phrase from the measured failure, and every one must count as a lost connection.
+///  Each is a phrase from the measured failure,
+///  and every one must count as a lost connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,9 +42,11 @@ const CONNECTION_FAILURES: &[&str] = &[
 ];
 
 /// What:
-///  The failures the server itself answered, which no retry may repeat.
+///  The failures the server itself answered,
+///  which no retry may repeat.
 /// Why:
-///  Authentication, a rejected push and a missing repository are the server's answers,
+///  Authentication,
+///  a rejected push and a missing repository are the server's answers,
 ///  and the wrapper must not treat any of them as a lost connection.
 ///
 /// In TS you'd write (pseudocode):
@@ -83,9 +86,11 @@ fn every_measured_lost_connection_counts() {
 }
 
 /// What:
-///  No failure the server answered counts, and no successful output counts.
+///  No failure the server answered counts,
+///  and no successful output counts.
 /// Why:
-///  A retry of an authentication failure, a rejected push or a missing repository wastes time and hides the real answer.
+///  A retry of an authentication failure,
+///  a rejected push or a missing repository wastes time and hides the real answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,9 +107,11 @@ fn no_server_answer_is_a_lost_connection() {
 }
 
 /// What:
-///  The host is read from the URL Git printed, without a user or a password.
+///  The host is read from the URL Git printed,
+///  without a user or a password.
 /// Why:
-///  The retry line must name the host, and a URL's credentials must never be printed.
+///  The retry line must name the host,
+///  and a URL's credentials must never be printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,7 +176,9 @@ fn the_waits_double_to_sixteen_seconds_and_stop_at_the_bound() {
 }
 
 /// What:
-///  One retry line names the host, the try, the bound and the wait.
+///  One retry line names the host,
+///  the try,
+///  the bound and the wait.
 /// Why:
 ///  A person reading the command's error sees why it is trying again and how long it waits.
 ///

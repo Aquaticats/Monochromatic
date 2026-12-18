@@ -161,7 +161,8 @@ fn ls_remote_and_remote_update_are_typed_network_commands() {
 }
 
 /// What:
-///  HTTP and HTTPS URLs are carried by `http_carries`, and no other URL is.
+///  HTTP and HTTPS URLs are carried by `http_carries`,
+///  and no other URL is.
 /// Why:
 ///  The connection retry covers only the HTTP(S) transport that 2026-12-18 measured.
 ///

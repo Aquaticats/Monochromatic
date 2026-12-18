@@ -13298,7 +13298,10 @@ A push whose words name a connection refused or reset before any data moved
 `Connection reset by peer`,
 `Connection refused`,
 `Unexpected TLS EOF`)
-takes the connection's shorter schedule of 1, 2, 4, 8 and 16 seconds instead of the 80 seconds the doubling schedule
+takes the connection's shorter schedule of 1,
+2,
+4,
+8 and 16 seconds instead of the 80 seconds the doubling schedule
 reached on 2026-12-18,
 while every other cause keeps the configured pauses
 (`wait_after_a_lost_connection` in
@@ -13498,7 +13501,10 @@ a port is written only after a host in a URL that has a scheme,
 a bracketed address is unwrapped because ssh reads the bare address,
 and a password a URL carries is never printed.
 An HTTP(S) command whose connection is refused or reset before any data moved is tried again up to six tries in all,
-after waits of 1, 2, 4, 8 and 16 seconds,
+after waits of 1,
+2,
+4,
+8 and 16 seconds,
 printing one line per failed try naming the host,
 the try and the wait;
 0.4 was the measured refusal rate at 15:05 on 2026-12-18 (4 of 10 tries),

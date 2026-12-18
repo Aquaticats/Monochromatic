@@ -11356,19 +11356,26 @@ and on a pipe otherwise,
 relays those bytes as they arrive,
 and prints one sentence when the transcript reads as a refused host key or a key no agent can unlock
 (`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/`).
-On an HTTP(S) remote, a failure whose words name a connection refused or reset before any data moved
+On an HTTP(S) remote,
+a failure whose words name a connection refused or reset before any data moved
 (`Could not connect to server`,
 `Failed to connect to`,
 `Connection reset by peer`,
 `Connection refused`,
 `Unexpected TLS EOF`)
 is tried again up to six tries in all,
-after pauses of 1, 2, 4, 8 and 16 seconds,
-printing one line per failed try with the host, the try and the wait;
+after pauses of 1,
+2,
+4,
+8 and 16 seconds,
+printing one line per failed try with the host,
+the try and the wait;
 0.4 was the measured refusal rate at 15:05 on 2026-12-18 (4 of 10 tries),
 so all six tries fall to about 0.4 percent,
 and the wrapper's own manual-push probe query is tried on that same schedule.
-A failure the server answered (authentication, a rejected push, a missing repository) is never tried again.
+A failure the server answered (authentication,
+a rejected push,
+a missing repository) is never tried again.
 At a terminal the person keeps the progress display,
 Git's colour and a security key's touch notice;
 in a capture the bytes are plain Git's,

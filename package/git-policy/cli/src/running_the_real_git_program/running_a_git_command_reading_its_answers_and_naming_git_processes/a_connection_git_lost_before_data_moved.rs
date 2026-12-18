@@ -7,10 +7,13 @@
 //!  `Failed to connect to github.com:443 after N ms: Could not connect to server`,
 //!  `Recv failure: Connection reset by peer` and once `Unexpected TLS EOF`,
 //!  while GitHub's own status page said all systems were operational.
-//!  Git retries only HTTP 429 (`http.maxRetries`, `man git-config` of Git 2.56.1),
+//!  Git retries only HTTP 429 (`http.maxRetries`,
+//!  `man git-config` of Git 2.56.1),
 //!  so the wrapper gives such a connection a few more tries,
 //!  and the commit service waits seconds rather than the 80 seconds its growing schedule had reached.
-//!  A failure the server answered (authentication, a rejected push, a missing repository) never counts,
+//!  A failure the server answered (authentication,
+//!  a rejected push,
+//!  a missing repository) never counts,
 //!  and neither does a transcript whose `remote:` lines carry a server's own words.
 //!
 //! In TS you'd write (pseudocode):
@@ -21,10 +24,15 @@
 //! ```
 
 /// What:
-///  `Duration` is a span of time in nanoseconds and seconds, owned by value.
-///  Its siblings are `Instant`, a clock reading, and `SystemTime`, a wall-clock time.
+///  `Duration` is a span of time in nanoseconds and seconds,
+///  owned by value.
+///  Its siblings are `Instant`,
+///  a clock reading,
+///  and `SystemTime`,
+///  a wall-clock time.
 /// Why:
-///  The retry waits are periods the caller sleeps for, and a `Duration` is what `std::thread::sleep` takes.
+///  The retry waits are periods the caller sleeps for,
+///  and a `Duration` is what `std::thread::sleep` takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,7 +61,8 @@ const CONNECTION_LOSS_PHRASES: &[&str] = &[
 /// What:
 ///  The phrases that prove the server answered and refused the command itself.
 /// Why:
-///  Authentication, a rejected push and a missing repository are answers from the server,
+///  Authentication,
+///  a rejected push and a missing repository are answers from the server,
 ///  which a retry cannot mend;
 ///  none may be mistaken for a lost connection even when a server's message quotes connection words.
 ///
@@ -80,8 +89,10 @@ const SERVER_ANSWERED_PHRASES: &[&str] = &[
 ///  How many tries a person's command or the wrapper's own push query makes when its connection is lost.
 /// Why:
 ///  At 15:05 on 2026-12-18 `github.com` refused 4 of 10 connections tried a second apart
-///  (an earlier run lost 1 of 6), so a refusal rate of 0.4 gives all six tries refused a chance of
-///  0.4^6, about 0.4 percent;
+///  (an earlier run lost 1 of 6),
+///  so a refusal rate of 0.4 gives all six tries refused a chance of
+///  0.4^6,
+///  about 0.4 percent;
 ///  the measured rate is the reason for this bound.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,9 +126,11 @@ const FIRST_CONNECTION_RETRY_WAIT: Duration = Duration::from_secs(1);
 const LONGEST_CONNECTION_RETRY_WAIT: Duration = Duration::from_secs(16);
 
 /// What:
-///  The prefix of the line a retried command prints: `monochromatic-git-policy-cli`.
+///  The prefix of the line a retried command prints:
+///  `monochromatic-git-policy-cli`.
 /// Why:
-///  The line is the wrapper's own, and the program's name has one definition.
+///  The line is the wrapper's own,
+///  and the program's name has one definition.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,7 +139,8 @@ const LONGEST_CONNECTION_RETRY_WAIT: Duration = Duration::from_secs(16);
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
 
 /// What:
-///  Whether one output line says the server itself answered, rather than only a connection's failure.
+///  Whether one output line says the server itself answered,
+///  rather than only a connection's failure.
 /// Why:
 ///  A server's own `remote:` line can quote the words of a connection failure inside a refusal,
 ///  and that refusal is not something a retry can mend.
@@ -170,7 +184,8 @@ fn says_the_server_answered(output: &str) -> bool {
 /// What:
 ///  Whether Git's output names a connection refused or reset before any data moved.
 /// Why:
-///  The wrapper retries only this kind of failure, and never one the server answered.
+///  The wrapper retries only this kind of failure,
+///  and never one the server answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,9 +207,11 @@ pub(crate) fn connection_lost_before_data_moved(output: &str) -> bool {
 }
 
 /// What:
-///  The host part of a URL, without any user information and without its port.
+///  The host part of a URL,
+///  without any user information and without its port.
 /// Why:
-///  A retry line names the host, and a URL's password must never reach a line a person reads.
+///  A retry line names the host,
+///  and a URL's password must never reach a line a person reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,9 +305,11 @@ fn host_of_url(url: &str) -> Option<String> {
 }
 
 /// What:
-///  The host a connection failure's `unable to access '<url>'` line names, or nothing when no line gives one.
+///  The host a connection failure's `unable to access '<url>'` line names,
+///  or nothing when no line gives one.
 /// Why:
-///  The retry line names the host, and the URL Git prints on that line is the one it actually tried.
+///  The retry line names the host,
+///  and the URL Git prints on that line is the one it actually tried.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -343,7 +362,9 @@ pub(crate) fn host_in_connection_failure(output: &str) -> Option<String> {
 }
 
 /// What:
-///  The pause after the given failed try of a lost connection: one second, then doubling to sixteen.
+///  The pause after the given failed try of a lost connection:
+///  one second,
+///  then doubling to sixteen.
 /// Why:
 ///  The same schedule serves the person's command and the commit service's push retry,
 ///  so neither waits a long growing pause while the connection is only briefly lost.
@@ -386,7 +407,8 @@ pub(crate) fn connection_retry_wait(attempt: u32) -> Duration {
 }
 
 /// What:
-///  The pause before the next try after `failed_try`, or nothing when `CONNECTION_RETRY_TRIES` is spent.
+///  The pause before the next try after `failed_try`,
+///  or nothing when `CONNECTION_RETRY_TRIES` is spent.
 /// Why:
 ///  One function bounds a person's command and its wrapper queries alike.
 ///
@@ -455,7 +477,8 @@ pub(crate) fn connection_retry_line(
     );
 }
 
-/// The controls of the words, host and schedule this file answers.
+/// The controls of the words,
+/// host and schedule this file answers.
 #[cfg(test)]
 #[path = "a_connection_git_lost_before_data_moved_tests.rs"]
 mod tests;

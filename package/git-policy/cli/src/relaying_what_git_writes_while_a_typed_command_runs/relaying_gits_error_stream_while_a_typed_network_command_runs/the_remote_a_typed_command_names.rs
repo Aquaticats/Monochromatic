@@ -105,7 +105,8 @@ pub fn typed_command(
 }
 
 /// What:
-///  Whether the command word is `remote` with Git's `update` subcommand, read after `remote`'s own options.
+///  Whether the command word is `remote` with Git's `update` subcommand,
+///  read after `remote`'s own options.
 /// Why:
 ///  `git remote update` fetches every selected remote,
 ///  and only that subcommand is a typed network command;
@@ -393,10 +394,12 @@ fn ask_for_a_url(
 
 /// What:
 /// What:
-///  Whether HTTP(S) carries a URL: the `http` and `https` schemes.
+///  Whether HTTP(S) carries a URL:
+/// the `http` and `https` schemes.
 /// Why:
 ///  A connection failure on these two transports is the one OpenSnitch and the 2026-12-18 capture measured,
-///  and the wrapper retries it; every other scheme keeps its own transport's behaviour.
+///  and the wrapper retries it;
+/// every other scheme keeps its own transport's behaviour.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

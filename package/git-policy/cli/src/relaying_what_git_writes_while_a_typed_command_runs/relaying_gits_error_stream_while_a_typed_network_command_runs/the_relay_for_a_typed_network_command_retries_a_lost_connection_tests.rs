@@ -32,7 +32,8 @@ use std::path::PathBuf;
 
 /// What:
 ///  A fixture root whose `projects/served.git` bare repository holds one commit,
-///  the seed repository that made it, and a server in front of `projects`.
+///  the seed repository that made it,
+///  and a server in front of `projects`.
 /// Why:
 ///  The relayed command needs a real repository to read over HTTP,
 ///  and the server can reset its first connections before serving that repository.
@@ -144,7 +145,8 @@ fn command_words(
 /// What:
 ///  An ls-remote whose first connection is reset succeeds on its second try.
 /// Why:
-///  This is the failure 2026-12-18 met, made common by a stand-in that resets once and then serves.
+///  This is the failure 2026-12-18 met,
+///  made common by a stand-in that resets once and then serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,7 +227,8 @@ fn a_fetch_is_tried_again_after_a_reset_connection() {
 /// What:
 ///  A missing repository's server answer is returned at once and never tried again.
 /// Why:
-///  The retry must cover only a lost connection, never a failure the server answered.
+///  The retry must cover only a lost connection,
+///  never a failure the server answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

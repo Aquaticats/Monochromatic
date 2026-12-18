@@ -11,7 +11,9 @@
 //! // runQueryRetryingLostConnection(git, args): QueryOutput
 //! ```
 
-/// The shared reading of a lost connection, its host, its wait and its line.
+/// The shared reading of a lost connection,
+/// its host,
+/// its wait and its line.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::{
     connection_lost_before_data_moved,
     connection_retry_line,
@@ -35,9 +37,11 @@ use std::ffi::OsString;
 use std::time::Duration;
 
 /// What:
-///  The host a query's failure names, or `the remote` when its words carry no URL.
+///  The host a query's failure names,
+///  or `the remote` when its words carry no URL.
 /// Why:
-///  The retry line must always name a host, even when a signal or another program cut the output before Git printed it.
+///  The retry line must always name a host,
+///  even when a signal or another program cut the output before Git printed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,7 +61,8 @@ fn host_of_failure(output: &str) -> String {
 }
 
 /// What:
-///  Run one remote query, trying it again with the shared waits while Git reports a lost connection.
+///  Run one remote query,
+///  trying it again with the shared waits while Git reports a lost connection.
 /// Why:
 ///  A refused connection is safe to repeat for the dry-run push and its ls-remote confirmation,
 ///  and a server's refusal is returned at once so its words stay the answer.

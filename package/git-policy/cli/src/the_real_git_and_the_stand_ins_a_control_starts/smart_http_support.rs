@@ -90,7 +90,8 @@ impl SmartHttp {
     ///  and every later connection serves the repositories under `project_root`.
     /// Why:
     ///  A control of the wrapper's retry needs a remote that fails like the 2026-12-18 connection
-    ///  and then answers, all on one loopback port.
+    ///  and then answers,
+    ///  all on one loopback port.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

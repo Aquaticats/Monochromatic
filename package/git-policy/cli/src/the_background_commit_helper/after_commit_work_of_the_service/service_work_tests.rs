@@ -3886,7 +3886,8 @@ fn the_line_a_planned_retry_writes_names_its_repository() {
 
 /// What:
 ///  A planned retry of a push whose connection was refused before data moved is due in seconds,
-///  and its words say those seconds, not the 80 the usual doubling schedule reached.
+///  and its words say those seconds,
+///  not the 80 the usual doubling schedule reached.
 /// Why:
 ///  On 2026-12-18 the commit service's pushes met refused or reset connections for minutes,
 ///  and the next retry waited 80 seconds once the schedule had doubled past the outage's start.

@@ -26,7 +26,9 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// What:
-///  A push-capable Git context in a fixture seed repository, the bare remote its push set up, and a smart-HTTP server.
+///  A push-capable Git context in a fixture seed repository,
+///  the bare remote its push set up,
+///  and a smart-HTTP server.
 /// Why:
 ///  The query needs a real repository and a loopback remote that can reset its first connection.
 ///
