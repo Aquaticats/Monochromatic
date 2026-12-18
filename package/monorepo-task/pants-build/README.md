@@ -535,26 +535,9 @@ non-deterministic:
   `sign:macos`,
   `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
-- `package/music-player/desktop-e2e`:
-  `run` starts the nested Wayland compositor,
-  PipeWire and the desktop app,
-  and calls host tools such as `magick`,
-  `wl-paste` and `systemctl --user`.
-- `package/music-player/readme-gallery`:
-  `library` calls host `ffmpeg`,
-  `capture:android` starts the Android emulator and adb,
-  `capture:desktop` starts the nested Wayland compositor and PipeWire,
-  `avif` calls host `avifenc` and `ssimulacra2`,
-  and `gallery` runs those capture tasks.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
-- `package/ssg/aquati.cat`:
-  `test:sweep` and `test:sweep:control` start Caddy and `agent-browser`,
-  `test:caddy-block` and `dev:serve` start Caddy,
-  `publish:aws`,
-  `publish:fastly` and `publish:verify` need cloud credentials,
-  and `audit:weight` is unsupported because mise forwards arguments after `--`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
@@ -681,6 +664,64 @@ These fuzz and conformance sidecars stay on `task-run`:
   the `run` benchmark task finished in the `task-run` arm and exceeded the
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
+
+## Packages of the second browser, emulator and media step still on `task-run`
+
+These six packages stay on `task-run` because the generator cannot express the
+route of the plan's step 10 for them yet;
+the generator source is not this step's to change.
+Their `BUILD` files are not committed and their comparisons were not run.
+
+- `package/music-player/android-app`:
+  `./gradlew` and `../../linter/kotlin/gradlew` are relative commands the
+  generator marks unsupported,
+  and the tasks need `ANDROID_HOME`,
+  `JAVA_HOME`,
+  `gradlew`,
+  `adb` and the emulator as declared tools and environment,
+  which the generator cannot emit.
+- `package/music-player/design`:
+  `test:offline-pages:render` starts `agent-browser` and the cover validation
+  calls `magick` from Node bodies;
+  the generator emits no `system_binary` target for either and runs the
+  read-only tasks in the sandbox with `cache_scope="success"`,
+  not in the browser route's workspace environment with session scope.
+- `package/music-player/desktop-e2e`:
+  `run` starts the nested Wayland compositor,
+  PipeWire and the desktop app,
+  and calls `magick`,
+  `wl-paste` and `systemctl --user`;
+  the generator emits no `system_binary` targets for those tools and copies
+  neither `WAYLAND_DISPLAY`,
+  `XDG_RUNTIME_DIR` nor `DBUS_SESSION_BUS_ADDRESS`.
+- `package/music-player/readme-gallery`:
+  `library` calls `ffmpeg`,
+  `capture:android` starts the emulator and calls `adb`,
+  `capture:desktop` starts the nested compositor and PipeWire,
+  and `avif` calls `avifenc` and `ssimulacra2`;
+  the generator emits these Node tasks in the sandbox with
+  `cache_scope="success"`, where their captures are discarded,
+  and emits no `system_binary` targets for the host tools or the
+  `ANDROID_HOME`,
+  `WAYLAND_DISPLAY`,
+  `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
+- `package/nested-wayland-session/cli`:
+  `run:built` and `inspect:cli` use the relative binaries
+  `./target/release/monochromatic-nested-wayland-session` and
+  `./target/debug/monochromatic-nested-wayland-session`,
+  which the generator marks unsupported,
+  the Slint tools are called from Node bodies without a `system_binary` target,
+  and the release tasks cannot carry `tags=["manual"]`.
+- `package/ssg/aquati.cat`:
+  `audit:weight` forwards arguments through `mise run //:page:weight --` and is
+  unsupported,
+  `test:sweep`,
+  `test:sweep:control`,
+  `test:caddy-block` and `dev:serve` start Caddy and `agent-browser` from Node
+  bodies without declared `system_binary` targets or the browser route's
+  workspace and session cache,
+  and `publish:aws`,
+  `publish:fastly` and `publish:verify` cannot carry `tags=["manual"]`.
 
 ## Why not file-enforcer
 
