@@ -33,7 +33,7 @@ function assertRuntimeManifest(value: unknown): value is {
   return isJsonObject(value)
     && Array.isArray(value.grammars)
     && value.grammars
-      .every(function isString(item) { return typeof item === 'string'; });
+      .every(function isString(item) { return (typeof item) === 'string'; });
 }
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
@@ -336,7 +336,10 @@ export async function listedGrammars(): Promise< {
   /**
    The manifest value.
    */
-  const manifest = parseJsonAs(manifestText, assertRuntimeManifest);
+  const manifest = parseJsonAs(
+    manifestText,
+    assertRuntimeManifest
+  );
   demand({
     condition: Array.isArray(manifest.grammars) && (manifest.grammars
       .length

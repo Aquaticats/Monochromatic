@@ -152,7 +152,10 @@ export async function control({
     /**
      The anonymous value.
      */
-    const response = await nextSocketData(socket, bound);
+    const response = await nextSocketData(
+      socket,
+      bound
+    );
     return String(response)
       .trim();
   

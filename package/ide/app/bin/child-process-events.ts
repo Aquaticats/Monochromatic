@@ -26,10 +26,16 @@ export function waitForChildExit(child: ChildProcess): Promise<ChildExit> {
   /**
    The settled exit promise.
    */
-  const { promise, resolve } = Promise.withResolvers<ChildExit>();
+  const {
+    promise,
+    resolve
+  } = Promise.withResolvers<ChildExit>();
   child.once(
     'exit',
-    function childExited(code, signal) {
+    function childExited(
+      code,
+      signal
+    ) {
       resolve({
         code,
         signal

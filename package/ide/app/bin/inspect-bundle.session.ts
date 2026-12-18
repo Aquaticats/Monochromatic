@@ -358,7 +358,10 @@ export async function session({
     /**
      The anonymous value.
      */
-    const { code, signal } = await exited;
+    const {
+      code,
+      signal
+    } = await exited;
     /**
      The ending value.
      */

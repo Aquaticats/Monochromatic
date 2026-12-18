@@ -13,11 +13,18 @@ import type { Socket } from 'node:net';
 
  @internal
  */
-export function nextSocketData(socket: Socket, bound?: { readonly signal: AbortSignal }): Promise<Buffer> {
+export function nextSocketData(
+  socket: Socket,
+  bound?: { readonly signal: AbortSignal }
+): Promise<Buffer> {
   /**
    The settled data promise.
    */
-  const { promise, resolve, reject } = Promise.withResolvers<Buffer>();
+  const {
+    promise,
+    resolve,
+    reject
+  } = Promise.withResolvers<Buffer>();
   /**
    The abort listener, when a timeout bound is given.
    */
@@ -27,13 +34,19 @@ export function nextSocketData(socket: Socket, bound?: { readonly signal: AbortS
    Clears the abort listener once data arrives.
    */
   function removeAbort(): void {
-    if (abort !== undefined) abort.removeEventListener('abort', onAbort);
+    if (abort !== undefined) abort.removeEventListener(
+      'abort',
+      onAbort
+    );
   }
   /**
    Rejects a timed-out socket data wait.
    */
   function onAbort(): void {
-    socket.off('data', onData);
+    socket.off(
+      'data',
+      onData
+    );
     reject(new Error('waiting for socket data timed out'));
   }
   /**
@@ -43,7 +56,14 @@ export function nextSocketData(socket: Socket, bound?: { readonly signal: AbortS
     removeAbort();
     resolve(chunk);
   }
-  socket.once('data', onData);
-  if (abort !== undefined) abort.addEventListener('abort', onAbort, { once: true });
+  socket.once(
+    'data',
+    onData
+  );
+  if (abort !== undefined) abort.addEventListener(
+    'abort',
+    onAbort,
+    { once: true }
+  );
   return promise;
 }
