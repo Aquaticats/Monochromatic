@@ -522,6 +522,8 @@ files(name="external_inputs_package_test-harness_core-matrix", sources=[".github
 
 files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
 
+files(name="external_inputs_package_wg_cli-quicker", sources=["chromapm.lock.json", "chromapm.plan.jsonc", "package/agent-harness-shared/neuralwatt-listing/src/constants.ts", "package/chromapm/cli/src/toolchain/**", "package/file-enforcer/core-rust/src/**", "package/search-fetch/core/src/deepseek-client.ts", "package/wg/cli-quicker-exempt/src/**"])
+
 system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
 system_binary(name="age", binary_name="age", fingerprint_args=["--version"])
 system_binary(name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"])

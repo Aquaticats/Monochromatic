@@ -44,6 +44,15 @@
   },
   "sideEffects": true,
   "pants": {
+    "inputs": [
+      "package/wg/cli-quicker-exempt/src",
+      "package/chromapm/cli/src/toolchain",
+      "package/file-enforcer/core-rust/src",
+      "chromapm.plan.jsonc",
+      "chromapm.lock.json",
+      "package/agent-harness-shared/neuralwatt-listing/src/constants.ts",
+      "package/search-fetch/core/src/deepseek-client.ts"
+    ],
     "tasks": {
       "run": {
         "workspace": true,
