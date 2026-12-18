@@ -54,10 +54,10 @@ export async function finishCompositor(input: {
   readonly live: string;
   readonly directory: string;
   readonly variant: Variant;
-  readonly probes: readonly (readonly [
+  readonly probes: [
     number,
     string
-  ])[];
+  ][];
   readonly measuredFrom?: number;
   readonly measuredTo?: number
 }): Promise<void> {
