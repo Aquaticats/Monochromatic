@@ -1210,7 +1210,8 @@ fn a_repository_whose_linked_worktree_merges_a_lock_change(
 ///  Issue 7050:
 ///  the merge printed `pnpm --dir <worktree> install` while the relink record stayed queued for the service,
 ///  asking the person for a second install beside the one the service later ran.
-///  While the record stays queued for the service, the merge says the service will bring the packages up to the lock
+///  While the record stays queued for the service,
+///  the merge says the service will bring the packages up to the lock
 ///  and where the record shows that it has.
 ///
 /// In TS you'd write (pseudocode):
