@@ -645,7 +645,7 @@ await describe({
       },
     },),
     it({
-      name: 'resumes the highest numbered attempt of the run and works without a state folder',
+      name: 'resumes the highest numbered attempt of the run and works without a state folder named on the command line',
       fn: async () => {
         await using fixture = await makeFixture();
         await writeRun({

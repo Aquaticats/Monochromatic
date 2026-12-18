@@ -8072,7 +8072,7 @@ Their rules are now commands of this package:
   `--brief` or `--turn-cap-continue`,
   and optional `--runs-folder`,
   `--checkout-folder`,
-  `--state-folder` and `--turn-cap`.
+  `--state-folder` (default `${HOME}/temp/agent/small-code-repairs-2026-12-15`) and `--turn-cap`.
 
 `PI_RUNS_PROCESS_FOLDER` names the process records folder the spinning check reads,
 `/proc` by default,
@@ -8169,9 +8169,12 @@ The command continues an ended agent in its own conversation under its own run n
   window it is the script's fallback of 400 turns,
   so 500 after the quarter.
   `--turn-cap` overrides it.
-- With `--state-folder`,
-  the run's key is removed from `handled.txt` and `ended-and-not-merged-yet.txt`,
-  as the script did.
+- The run's key is removed from `handled.txt` and `ended-and-not-merged-yet.txt`
+  when either file holds it,
+  each file rewritten by renaming a new file into place,
+  so the watch reports the new run's end once;
+  `--state-folder` defaults to `${HOME}/temp/agent/small-code-repairs-2026-12-15`,
+  the folder the landing command reads.
 - It prints `sent back to <branch> | turn cap <cap> | exit <status> <head of standard error>` and exits 1 when
   the manager's command did not end at 0.
 

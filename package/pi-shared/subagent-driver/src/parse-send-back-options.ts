@@ -7,7 +7,10 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { parseArgs, } from 'node:util';
-import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
+import {
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  DEFAULT_STATE_FOLDER_IN_HOME,
+} from './reviewer-of-a-change.ts';
 import {
   type RequiredOption,
   requiredPositiveNumber,
@@ -146,9 +149,9 @@ export type SendBackOptions = {
   readonly checkoutFolder?: string;
 
   /**
-   The state folder holding the session's keys and handled files, when the caller named one.
+   The state folder holding the session's keys and handled files, read from the session's default when the caller names none.
    */
-  readonly stateFolder?: string;
+  readonly stateFolder: string;
 
   /**
    The cap the new attempt gets, or nothing to size it from the runs.
@@ -235,10 +238,15 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
         value: values['checkout-folder'],
         name: 'checkout-folder',
       },),), }),
-      ...((values['state-folder'] === undefined) ? {} : { stateFolder: requiredText(optionOf({
-        value: values['state-folder'],
-        name: 'state-folder',
-      },),), }),
+      stateFolder: (values['state-folder'] === undefined)
+        ? join(
+          homedir(),
+          ...DEFAULT_STATE_FOLDER_IN_HOME,
+        )
+        : requiredText(optionOf({
+          value: values['state-folder'],
+          name: 'state-folder',
+        },),),
       ...((values['turn-cap'] === undefined) ? {} : { turnCap: wholeNumberOptionOf({
         value: values['turn-cap'],
         name: 'turn-cap',
