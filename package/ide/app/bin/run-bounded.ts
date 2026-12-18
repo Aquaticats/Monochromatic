@@ -9,6 +9,23 @@ import { gpuArguments } from './gpu-arguments.ts';
 import type { ContainerBounds } from './container-bounds.ts';
 
 /**
+ Run one file process for the default bounded executor.
+
+ @param command - The program to run.
+
+ @param args - The program arguments.
+
+ @param options - The process options.
+
+ @returns The process result.
+
+ @internal
+ */
+async function executeProcess(command: string, args: readonly string[], options: Parameters<typeof executeFileProcess>[2]): Promise<unknown> {
+  return (await executeFileProcess(command, args, options));
+}
+
+/**
  Limits and environment a run needs from the container bound.
  */
 export type BoundedContainerLimits = Pick<ContainerBounds, 'limitArguments' | 'environmentArguments'>;
@@ -134,17 +151,7 @@ export function createRunBounded({
   containerLimits,
   rootClippyConfig,
   workDirectory = process.cwd(),
-  execute = async function executeSync(
-    command,
-    args,
-    options,
-  ): Promise<unknown> {
-    return (await execFileProcess(
-      command,
-      args,
-      options,
-    ));
-  },
+  execute = executeProcess,
 }: {
   readonly image: string;
   readonly containerLimits: BoundedContainerLimits;

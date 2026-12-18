@@ -1,5 +1,12 @@
 
 /**
+ The no-op cleanup used after a signal handler has already removed containers.
+ */
+function cleanedUp(): void {
+  // The containers were already removed above.
+}
+
+/**
  The SIGINT_EXIT_CODE value used by this script.
  */
 const SIGINT_EXIT_CODE = 130;
@@ -60,9 +67,7 @@ export function registerStopHandlers(cleanUp: () => unknown): void {
     await cleanUp();
     stopForSignal({
       signal,
-      cleanUp: function cleanedUp() {
-        // The containers were already removed above.
-      }
+      cleanUp: cleanedUp
     });
   }
   process.on(

@@ -76,6 +76,28 @@ import {
 } from './inspect-cadence.disposable-inputs.ts';
 import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
+/**
+ Ask the compositor control socket to quit.
+
+ @returns The control reply.
+
+ @internal
+ */
+function askValue(): Promise<string> {
+  return control('quit');
+}
+
+/**
+ Stop the compositor process with one signal.
+
+ @param signal - The signal to send.
+
+ @internal
+ */
+function killSignal(signal: NodeJS.Signals): void {
+  host.kill(signal);
+}
+
 
 
 /**
@@ -165,9 +187,9 @@ let run: CadenceRun | undefined;
     async [Symbol.asyncDispose](): Promise<void> {
 
       await endSession({
-        ask: function askValue() { return control('quit'); },
+        ask: askValue,
         exited,
-        kill: function killSignal(signal) { host.kill(signal); },
+        kill: killSignal,
         leftovers: {
           compositorProcess: host.pid,
           application: binary,

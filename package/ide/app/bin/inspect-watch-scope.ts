@@ -41,6 +41,28 @@ import {
 } from './inspect-watch-scope.disposable-inputs.ts';
 
 /**
+ Whether a copied path is outside the excluded build and metadata folders.
+
+ @param path - The source path offered to the copy filter.
+
+ @returns Whether the path should be copied.
+
+ @internal
+ */
+function filterPath(path: string): boolean {
+  return ![
+    'target',
+    '.git',
+    'node_modules'
+  ].includes((relative(
+    origin,
+    path
+  )
+    .split(sep)[0]
+    ?? ''));
+}
+
+/**
  Assert a parsed watch-scope measurement line.
 
  @param value - The parsed JSON value.
@@ -73,16 +95,7 @@ async function copy(name: string): Promise< string > {
     target,
     {
       recursive: true,
-      filter: function filterPath(path) { return ![
-        'target',
-        '.git',
-        'node_modules'
-      ].includes(relative(
-        origin,
-        path
-      )
-        .split(sep)[0]
-        ?? ''); }
+      filter: filterPath
     }
   ));
   (await mkdir(

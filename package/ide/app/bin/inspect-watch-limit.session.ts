@@ -58,6 +58,42 @@ import {
   save
 } from './inspect-watch-limit.session-helpers.ts';
 
+/**
+ Ask the compositor control socket to quit.
+
+ @returns The control reply.
+
+ @internal
+ */
+async function askValue(): Promise<string> {
+  return (await control({
+    socketPath,
+    line: 'quit'
+  }));
+}
+
+/**
+ Stop the compositor process with one signal.
+
+ @param signal - The signal to send.
+
+ @internal
+ */
+function killSignal(signal: NodeJS.Signals): void {
+  host.kill(signal);
+}
+
+/**
+ Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
+ 
+ @returns The listed result.
+ */
+async function listed(): Promise<number> {
+  return new Set((await own())
+    .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
+    .map(function mapLine(line) { return listedDirectoryPath(line); })).size;
+}
+
 {
   /**
    The  finally cleanup value.
@@ -75,12 +111,9 @@ import {
       };
       await (host.exitCode === null
         ? endSession({
-          ask: async function askValue() { return (await control({
-            socketPath,
-            line: 'quit'
-          })); },
+          ask: askValue,
           exited,
-          kill: function killSignal(signal) { host.kill(signal); },
+          kill: killSignal,
           leftovers
         })
         : sweepSessionLeftovers(leftovers));
@@ -155,16 +188,6 @@ import {
     await wait(VALUE_200);
   }
   await wait(VALUE_1_500);
-/**
-   Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
- 
- @returns The listed result.
- */
-  async function listed(): Promise<number> {
-    return new Set((await own())
-      .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
-      .map(function mapLine(line) { return listedDirectoryPath(line); })).size;
-  }
   for (let attempt = 0; (attempt < VALUE_6) && ((await listed()) < folders); attempt++) {
     for (const name of [
       'tab',

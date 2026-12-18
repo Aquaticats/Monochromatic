@@ -27,6 +27,26 @@ import {
   VALUE_600,
   VALUE_78
 } from './inspect-bundle.setup.ts';
+
+/**
+   `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
+   the files below LICENSES/ and runtime/licenses/, and every other embedded file named like a license.
+ 
+@param relative - The relative argument.
+ 
+ @returns The licenseNamed result.
+ */
+function licenseNamed(relative: string): boolean {
+    /**
+     The name value.
+     */
+  const name = (relative.split('/')
+    .at(-1)
+    ?? '').toUpperCase();
+  return name.includes('LICENSE') || name.includes('LICENCE')
+    || name.startsWith('COPYING')
+    || name.startsWith('NOTICE');
+}
 /**
  The license text check callback.
 
@@ -210,25 +230,6 @@ export async function licenseTextsCheck(): Promise<Record<string, unknown>> {
          }/${
          file}`;
     }));
-  }
-/**
-     `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
-     the files below LICENSES/ and runtime/licenses/, and every other embedded file named like a license.
- 
-@param relative - The relative argument.
- 
- @returns The licenseNamed result.
- */
-  function licenseNamed(relative: string): boolean {
-      /**
-       The name value.
-       */
-    const name = (relative.split('/')
-      .at(-1)
-      ?? '').toUpperCase();
-    return name.includes('LICENSE') || name.includes('LICENCE')
-      || name.startsWith('COPYING')
-      || name.startsWith('NOTICE');
   }
 /**
      The crate license list is printed entry by entry; the crate-licenses check reads those entries.
