@@ -1159,6 +1159,183 @@ fn a_merge_that_changes_the_lock_relinks_the_worktree_packages() {
 }
 
 /// What:
+///  A repository with a linked worktree whose branch holds its own commit and whose main holds a changed lockfile.
+/// Why:
+///  The two merge controls below need the exact merge that moves `pnpm-lock.yaml` in a linked worktree,
+///  without running a wrapper command that would start a commit service first.
+///  The worktree's own `node_modules` is made here because native Git copies no ignored files.
+///
+fn a_repository_whose_linked_worktree_merges_a_lock_change(
+    fixture: &Fixture
+) -> (PathBuf, PathBuf, PathBuf) {
+    let repo: PathBuf = repository_with_node_modules(fixture);
+    let record: PathBuf = fake_pnpm(fixture, 0);
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../one"],
+    );
+    let one: PathBuf = fixture.root.join("one");
+    std::fs::create_dir_all(one.join("node_modules/dep")).expect("node_modules");
+    std::fs::write(
+        one.join("node_modules/dep/index.js"),
+        b"module.exports = 1;\n",
+    )
+    .expect("dependency");
+    std::fs::write(one.join("topic.txt"), b"topic\n").expect("the worktree's file");
+    git(fixture, one.as_path(), &["add", "--", "topic.txt"]);
+    git(
+        fixture,
+        one.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    std::fs::write(
+        repo.join("pnpm-lock.yaml"),
+        b"lockfileVersion: '9.0'\n# a lock change merged into the worktree\n",
+    )
+    .expect("the changed lockfile");
+    git(fixture, repo.as_path(), &["add", "--", "pnpm-lock.yaml"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=lock"],
+    );
+    return (repo, one, record);
+}
+
+/// What:
+///  A merge whose service read the wake and stayed busy past the greeting wait leaves the record queued for the service
+///  and prints no manual install advice.
+/// Why:
+///  Issue 7050:
+///  the merge printed `pnpm --dir <worktree> install` while the relink record stayed queued for the service,
+///  asking the person for a second install beside the one the service later ran.
+///  While the record stays queued for the service, the merge says the service will bring the packages up to the lock
+///  and where the record shows that it has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const busy = serviceThatReadsTheWakeAndNeverClaims(); const merged = merge(one, 'main');
+/// expect(merged.stderr).not.toContain('pnpm --dir'); expect(pendingRelink()).toHaveLength(1);
+/// ```
+#[test]
+fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install_advice() {
+    let fixture: Fixture = fixture("merge-relink-service-busy");
+    let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
+    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    let stand_in: StandIn = stand_in_at(
+        runtime.as_path(),
+        repo.as_path(),
+        StandInBehavior::LeavesTheRecordQueued,
+    );
+    let mut command: Command = wrapped(&fixture);
+    command
+        .env("XDG_RUNTIME_DIR", runtime.as_path())
+        .current_dir(one.as_path())
+        .args(["merge", "--no-edit", "main"]);
+    let merged: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    stand_in.finish();
+    let printed: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "{printed}");
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let pending: PathBuf =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+            work.as_path(),
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+        );
+    let queued: Vec<String> = std::fs::read_dir(pending.as_path())
+        .map(|listing| {
+            return listing
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.starts_with("relink-"))
+                .collect();
+        })
+        .unwrap_or_default();
+    assert_eq!(
+        queued.len(),
+        1,
+        "the busy service's relink record stays queued for the service: {queued:?}\n{printed}"
+    );
+    assert!(
+        !printed.contains("pnpm --dir"),
+        "the merge must not ask the person to run pnpm while the service will bring the packages up to the lock: {printed}"
+    );
+    assert!(
+        printed.contains("pnpm-lock.yaml") && printed.contains(queued[0].as_str()),
+        "the merge names the lock it moved and the queued record: {printed}"
+    );
+    let queue: String = format!("{}/{{pending,claimed,done,failed}}", work.display());
+    assert!(
+        printed.contains("up to the lock") && printed.contains(queue.as_str()),
+        "the merge says the service will bring the packages up to the lock and where the record shows it has: {printed}"
+    );
+    assert!(
+        recorded(record.as_path()).is_empty(),
+        "the merge itself starts no pnpm: {:?}",
+        recorded(record.as_path())
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A merge with no service route still prints the manual pnpm command and leaves no record for a later service.
+/// Why:
+///  The manual command is the truthful answer only where no service can take the record;
+///  a later service must not find a queued record and start a second install beside the person's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const merged = merge(one, 'main') /* no HOME, no runtime directory */;
+/// expect(merged.stderr).toContain('pnpm --dir'); expect(pendingRelink()).toHaveLength(0);
+/// ```
+#[test]
+fn a_merge_with_no_service_prints_the_manual_install_command() {
+    let fixture: Fixture = fixture("merge-relink-no-service");
+    let (repo, one, _record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
+    let mut command: Command = wrapped(&fixture);
+    command
+        .env_remove("XDG_RUNTIME_DIR")
+        .env_remove("HOME")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .current_dir(one.as_path())
+        .args(["merge", "--no-edit", "main"]);
+    let merged: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    let printed: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "{printed}");
+    assert!(
+        printed.contains("pnpm --dir"),
+        "a merge no service can relink names the manual command: {printed}"
+    );
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let pending: PathBuf =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+            work.as_path(),
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+        );
+    let queued: Vec<String> = std::fs::read_dir(pending.as_path())
+        .map(|listing| {
+            return listing
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.starts_with("relink-"))
+                .collect();
+        })
+        .unwrap_or_default();
+    assert!(
+        queued.is_empty(),
+        "no relink record waits for a later service beside the person's manual install: {queued:?}\n{printed}"
+    );
+    remove(&fixture);
+}
+
+/// What:
 ///  A merge that changes the lock in the main checkout says plainly that its installed packages are stale and how to update them.
 /// Why:
 ///  The main checkout's `.git` is a directory rather than a linked worktree's pointer,
@@ -2893,11 +3070,14 @@ const RELINKED_HERE_WORDS: &str = "work at its new location";
 #[derive(Clone, Copy)]
 enum StandInBehavior {
     /// It greets and reads nothing of the wake.
-    ReadsNothing,
+    GreetsOnly,
     /// It reads the wake line,
     /// claims the record,
     /// closes the connection and stops answering.
-    ReadsAndEnds,
+    ClaimsThenEnds,
+    /// It reads the wake line and closes without claiming the record,
+    /// as a service busy with earlier work does past the greeting wait.
+    LeavesTheRecordQueued,
 }
 
 /// A stand-in service that greets every connection at `address`,
@@ -3011,7 +3191,7 @@ fn stand_in_at(
                 stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
                 let _sent = Write::write_all(&mut stream, greeting_of_connection.as_bytes());
                 match behavior {
-                    StandInBehavior::ReadsNothing => {
+                    StandInBehavior::GreetsOnly => {
                         // Held open and never read, which is what a service inside a stopped read leaves the client to find.
                         let until: std::time::Instant =
                             std::time::Instant::now() + Duration::from_secs(30);
@@ -3022,7 +3202,7 @@ fn stand_in_at(
                         }
                         let _ = stream.shutdown(std::net::Shutdown::Both);
                     }
-                    StandInBehavior::ReadsAndEnds => {
+                    StandInBehavior::ClaimsThenEnds => {
                         let mut raw: String = String::new();
                         let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
                         let line: String = raw.trim_end().to_string();
@@ -3048,6 +3228,10 @@ fn stand_in_at(
                             std::thread::sleep(Duration::from_millis(1));
                         }
                         let _ = stream.shutdown(std::net::Shutdown::Both);
+                    }
+                    StandInBehavior::LeavesTheRecordQueued => {
+                        let mut raw: String = String::new();
+                        let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
                     }
                 }
             });
@@ -3106,7 +3290,7 @@ fn add_while_the_service_does(
 #[test]
 fn a_wake_the_service_never_read_answers_with_the_add_relinking_the_worktree_itself() {
     let (created, ran, fixture) =
-        add_while_the_service_does("wake-not-read-relink", StandInBehavior::ReadsNothing);
+        add_while_the_service_does("wake-not-read-relink", StandInBehavior::GreetsOnly);
     let printed: String = stderr_of(&created);
     assert_eq!(created.code, Some(0), "{printed}");
     assert!(
@@ -3143,7 +3327,7 @@ fn a_wake_the_service_never_read_answers_with_the_add_relinking_the_worktree_its
 fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add_relinking_the_worktree_itself()
  {
     let (created, ran, fixture) =
-        add_while_the_service_does("wake-read-then-ended", StandInBehavior::ReadsAndEnds);
+        add_while_the_service_does("wake-read-then-ended", StandInBehavior::ClaimsThenEnds);
     let printed: String = stderr_of(&created);
     assert_eq!(created.code, Some(0), "{printed}");
     assert!(
