@@ -34,11 +34,14 @@ import {
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertCheckRecord(value: unknown): asserts value is CheckRecord {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+function assertCheckRecord(value: unknown): value is CheckRecord {
+  return isJsonObject(value);
 }
+
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */

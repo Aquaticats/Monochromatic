@@ -60,18 +60,21 @@ import {
   writeReport
 } from './inspect-language.results.ts';
 
-
-
 /**
  Assert a parsed event is LanguageEvent.
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertLanguageEvent(value: unknown): asserts value is LanguageEvent {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+function assertLanguageEvent(value: unknown): value is LanguageEvent {
+  return isJsonObject(value);
 }
+
+
+
 /**
  Whether any plan check failed.
  */

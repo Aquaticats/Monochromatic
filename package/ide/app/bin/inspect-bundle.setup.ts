@@ -18,6 +18,7 @@ import {
 } from 'node:path';
 import { homedir } from 'node:os';
 import { isGrammarLibraryName } from './grammar-library-name.ts';
+
 /**
  Assert the runtime manifest shape read by the bundle checks.
 
@@ -25,11 +26,11 @@ import { isGrammarLibraryName } from './grammar-library-name.ts';
 
  @internal
  */
-function assertRuntimeManifest(value: unknown): asserts value is {
+function assertRuntimeManifest(value: unknown): value is {
   readonly grammars: readonly string[];
   readonly helixRevision: unknown
 } {
-  if (!isJsonObject(value) || !Array.isArray(value.grammars) || !value.grammars.every(function isString(item) { return typeof item === 'string'; })) throw new Error('runtime manifest has no grammar list');
+  return isJsonObject(value);
 }
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

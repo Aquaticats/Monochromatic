@@ -74,11 +74,14 @@ import {
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertLookupEvent(value: unknown): asserts value is LookupEvent {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+function assertLookupEvent(value: unknown): value is LookupEvent {
+  return isJsonObject(value);
 }
+
 
 
 

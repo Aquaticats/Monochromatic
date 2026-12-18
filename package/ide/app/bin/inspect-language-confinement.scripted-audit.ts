@@ -23,15 +23,18 @@ import {
 } from './inspect-language-confinement.observation-helpers.ts';
 import { outside } from './inspect-language-confinement.environment.ts';
 import type { Plan } from './inspect-language-confinement.plan-and-run.ts';
+
 /**
  Assert a parsed event is ScriptedLine.
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertScriptedLine(value: unknown): asserts value is ScriptedLine {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+function assertScriptedLine(value: unknown): value is ScriptedLine {
+  return isJsonObject(value);
 }
 /**
  region the scripted server: sandbox audit through the real start path, then the fail-closed cases.

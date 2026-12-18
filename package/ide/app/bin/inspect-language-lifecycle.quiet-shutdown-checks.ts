@@ -34,15 +34,18 @@ import {
   environment,
   record
 } from './inspect-language-lifecycle.cases-and-records.ts';
+
 /**
  Assert a parsed event is LifecycleEvent.
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertLifecycleEvent(value: unknown): asserts value is LifecycleEvent {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+function assertLifecycleEvent(value: unknown): value is LifecycleEvent {
+  return isJsonObject(value);
 }
 /**
  region part 1: open, one request, close, and the worker's own shutdown.

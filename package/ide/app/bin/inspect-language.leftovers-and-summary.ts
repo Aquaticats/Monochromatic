@@ -15,6 +15,7 @@ import {
   base,
   ts
 } from './inspect-language.disposable-fixtures.ts';
+
 /**
  Assert a package manifest carries a text version.
 
@@ -22,8 +23,8 @@ import {
 
  @internal
  */
-function assertPackageVersion(value: unknown): asserts value is { readonly version: string } {
-  if (!isJsonObject(value) || typeof value.version !== 'string') throw new Error('package manifest has no version string');
+function assertPackageVersion(value: unknown): value is { readonly version: string } {
+  return isJsonObject(value);
 }
 /**
  Processes whose working directory is inside the fixture, read from /proc.

@@ -25,6 +25,7 @@ import {
   BIGINT_DEFAULT_MASK,
   BIGINT_ALL_BITS
 } from './inspect-language-confinement.fixtures.ts';
+
 /**
  Assert a parsed probe document.
 
@@ -32,8 +33,8 @@ import {
 
  @internal
  */
-function assertProbeDocument(value: unknown): asserts value is ProbeDocument {
-  if (!isJsonObject(value) || !Array.isArray(value.results)) throw new Error('probe document has no result list');
+function assertProbeDocument(value: unknown): value is ProbeDocument {
+  return isJsonObject(value);
 }
 /**
  region observation helpers

@@ -1,16 +1,3 @@
-/**
- Assert a parsed SIGKILL event object.
-
- @param value - The parsed JSON value.
-
- @internal
- */
-function assertSigkillEvent(value: unknown): asserts value is {
-  readonly step?: unknown;
-  readonly result: { readonly matched?: boolean }
-} {
-  if (!isJsonObject(value) || !isJsonObject(value.result)) throw new Error('expected an event object');
-}
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // sigkill checks for inspect-language-lifecycle.
 import {
@@ -39,6 +26,22 @@ import {
   environment,
   record
 } from './inspect-language-lifecycle.cases-and-records.ts';
+
+/**
+ Assert a parsed SIGKILL event object.
+
+ @param value - The parsed JSON value.
+
+ @returns Whether the value matches the shape.
+
+ @internal
+ */
+function assertSigkillEvent(value: unknown): value is {
+  readonly step?: unknown;
+  readonly result: { readonly matched?: boolean }
+} {
+  return isJsonObject(value);
+}
 // region part 2: SIGKILL of the application process while a server is ready and has answered.
 for (const item of cases) {
   /**

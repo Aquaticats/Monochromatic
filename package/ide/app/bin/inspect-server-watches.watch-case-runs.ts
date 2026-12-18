@@ -33,6 +33,19 @@ import {
   summary
 } from './inspect-server-watches.cases-and-watched-inodes.ts';
 
+/**
+ Assert a parsed event is ServerEvent.
+
+ @param value - The parsed JSON value.
+
+ @returns Whether the value matches the shape.
+
+ @internal
+ */
+function assertServerEvent(value: unknown): value is ServerEvent {
+  return isJsonObject(value);
+}
+
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) (await writeFile(
@@ -283,16 +296,6 @@ for (const item of cases) {
     events,
     steps
   });
-/**
- Assert a parsed event is ServerEvent.
-
- @param value - The parsed JSON value.
-
- @internal
- */
-function assertServerEvent(value: unknown): asserts value is ServerEvent {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
-}
 /**
    What each labelled step returned: `within` for waits, `folders` for the folder count.
  

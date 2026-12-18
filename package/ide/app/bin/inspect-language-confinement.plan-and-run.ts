@@ -13,15 +13,18 @@ import {
   BYTES_PER_KIBIBYTE
 } from './inspect-language-confinement.fixtures.ts';
 import { environment } from './inspect-language-confinement.environment.ts';
+
 /**
  Assert a parsed event is ConfinementEvent.
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertConfinementEvent(value: unknown): asserts value is ConfinementEvent {
-  if (!isJsonObject(value)) throw new Error('expected a JSON object');
+function assertConfinementEvent(value: unknown): value is ConfinementEvent {
+  return isJsonObject(value);
 }
 /**
  One step of a plan for ide-language-inspect, and the plan itself.

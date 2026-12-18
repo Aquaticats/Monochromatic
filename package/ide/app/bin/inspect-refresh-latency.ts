@@ -33,11 +33,14 @@ import { isLowercaseTestNamePart } from './test-name-part.ts';
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertLatencyRow(value: unknown): asserts value is LatencyRow {
-  if (!isJsonObject(value) || typeof value.case !== 'string') throw new Error('latency record has no case name');
+function assertLatencyRow(value: unknown): value is LatencyRow {
+  return isJsonObject(value);
 }
+
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */

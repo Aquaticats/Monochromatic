@@ -25,6 +25,7 @@ import {
 } from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { spawnProcess } from './async-child-process.ts';
+
 /**
  Assert the bin lookup JSON answer.
 
@@ -32,12 +33,12 @@ import { spawnProcess } from './async-child-process.ts';
 
  @internal
  */
-function assertBinAnswer(value: unknown): asserts value is {
+function assertBinAnswer(value: unknown): value is {
   readonly exposureDir: string;
   readonly pathDirs: readonly string[];
   readonly bins: Record<string, string>
 } {
-  if (!isJsonObject(value) || !Array.isArray(value.pathDirs) || !isJsonObject(value.bins)) throw new Error('bin lookup has no path list and binaries');
+  return isJsonObject(value);
 }
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

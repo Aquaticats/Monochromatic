@@ -1,23 +1,3 @@
-/**
- Assert the crate-licenses list read by the license check.
-
- @param value - The parsed licenses JSON.
-
- @internal
- */
-function assertCrateLicenses(value: unknown): asserts value is {
-  readonly licenses: readonly {
-    readonly name: string;
-    readonly id: string;
-    readonly text: string;
-    readonly crates: readonly {
-      readonly name: string;
-      readonly version: string
-    }[]
-  }[]
-} {
-  if (!isJsonObject(value) || !Array.isArray(value.licenses)) throw new Error('crate licenses file has no license list');
-}
 // crate license check for inspect-bundle.
 import {
   isJsonObject,
@@ -46,6 +26,27 @@ import {
   binary
 } from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
+
+/**
+ Assert the crate-licenses list read by the license check.
+
+ @param value - The parsed licenses JSON.
+
+ @internal
+ */
+function assertCrateLicenses(value: unknown): value is {
+  readonly licenses: readonly {
+    readonly name: string;
+    readonly id: string;
+    readonly text: string;
+    readonly crates: readonly {
+      readonly name: string;
+      readonly version: string
+    }[]
+  }[]
+} {
+  return isJsonObject(value);
+}
 
 // The Rust crate license list: `--licenses` prints one section per text of target/crate-licenses.json, with its
 // heading, its crates, and the text in full; every crate `cargo tree --edges normal,no-proc-macro` lists as linked

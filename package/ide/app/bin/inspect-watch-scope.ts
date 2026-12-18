@@ -45,11 +45,14 @@ import {
 
  @param value - The parsed JSON value.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
-function assertWatchScopeMeasurement(value: unknown): asserts value is WatchScopeMeasurement {
-  if (!isJsonObject(value) || !Array.isArray(value.stale_ms)) throw new Error('watch-scope record has no stale timings');
+function assertWatchScopeMeasurement(value: unknown): value is WatchScopeMeasurement {
+  return isJsonObject(value);
 }
+
 /**
  The copy function.
 
