@@ -237,9 +237,8 @@ Each is landed when it ends:
   sent back for the regression the gate of alpha.116 found
   (open item 1).
 - `the-generator-ignores-tool-names-in-comments`:
-  the generator's scan for known host programs (`src/plan.ts`,
-  the loop over `KNOWN_HOST_TOOL_NAMES`)
-  reads comments,
+  the generator's scan for known host programs reads comments
+  (the loop over `KNOWN_HOST_TOOL_NAMES` in `src/plan.ts`),
   so `nested-wayland-session/cli` requires `cargo-mutants`,
   which no lock provides.
 
