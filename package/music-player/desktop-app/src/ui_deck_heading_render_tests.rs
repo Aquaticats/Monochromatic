@@ -32,7 +32,10 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
     let mut slash_offset = None;
     for (folder, title, wrap) in [
         ("Sun", "05 Tide", false),
-        ("夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", false),
+        // Slint's software renderer skips glyph zero, while FemtoVG draws
+        // its missing-glyph box. Keep the outside stroke measurable even on
+        // a DejaVu-only host. The actual CJK-first pair stays in the GPU check.
+        ("01 夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", false),
         (
             "summerNightRecordings",
             "09_midnightRadioSignal_liveMix_v3",
