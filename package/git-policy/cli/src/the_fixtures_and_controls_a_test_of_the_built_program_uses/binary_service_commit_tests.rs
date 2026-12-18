@@ -93,8 +93,7 @@ pub(super) fn query(
 /// so it lives in the short agent scratch directory.
 /// The token in the directory name is random per process,
 /// not its process number:
-/// a process number comes round on a
-/// busy host (a whole run here started hundreds of thousands of processes),
+/// a process number comes round on a busy host (a whole run here started hundreds of thousands of processes),
 /// and a stale service or socket folder
 /// from an earlier process of the same number would then serve a later run's worktree.
 pub(super) fn runtime_for(name: &str) -> PathBuf {
@@ -129,8 +128,7 @@ pub(super) fn runtime_for(name: &str) -> PathBuf {
 }
 
 /// The names and runtime directories `runtime_for` has given so far in this process,
-/// and the random token their
-/// folder names carry.
+/// and the random token their folder names carry.
 ///  A mutex guards them because tests of one process may name runtimes from several threads;
 /// a test-only state,
 /// so no production code waits on it.

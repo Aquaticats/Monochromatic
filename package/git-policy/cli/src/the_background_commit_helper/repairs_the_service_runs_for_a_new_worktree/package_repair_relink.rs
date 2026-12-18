@@ -89,15 +89,13 @@ pub fn hand_over_to_the_service(
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
-    let told: Result<Answer, String> =
-        run_on_runtime(hand_over_to_the_service_awaiting_for_a_merge(
-            real_git,
-            common_dir,
-            destination,
-            entry,
-            start,
-        ))
-        .map_err(|refusal| format!("{refusal}"));
+    let told = run_on_runtime(hand_over_to_the_service_awaiting_for_a_merge(
+        real_git,
+        common_dir,
+        destination,
+        entry,
+        start,
+    ));
     return match told {
         Ok(answer) => answered_for_merge(answer),
         Err(refusal) => Err(NotTaken {
