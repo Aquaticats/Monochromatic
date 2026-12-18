@@ -59,9 +59,135 @@ use std::time::Duration;
 /// ```ts
 /// type TheSeamsOfAStop = { stop; lineOf; tasksOf; wait; callerAlive; stateAfter };
 /// ```
+/// What:
+///  The manager's stop of one unit,
+///  as a seam a control can replace.
+pub(super) trait StopsTheUnit {
+    /// Stop the unit the request names.
+    fn stop(
+        &self,
+        the: &TheUnitsStop<'_>,
+    ) -> Result<StoppedUnit, UnitNotStopped>;
+}
+
+impl<F: Fn(&TheUnitsStop<'_>) -> Result<StoppedUnit, UnitNotStopped>> StopsTheUnit for F {
+    fn stop(
+        &self,
+        the: &TheUnitsStop<'_>,
+    ) -> Result<StoppedUnit, UnitNotStopped> {
+        return self(the);
+    }
+}
+
+/// What:
+///  Whether the process that asked still lives,
+///  as a seam a control can replace.
+pub(super) trait TellsIfTheCallerLives {
+    /// Whether the requester's record still names the same process.
+    fn caller_alive(&self) -> bool;
+}
+
+impl<F: Fn() -> bool> TellsIfTheCallerLives for F {
+    fn caller_alive(&self) -> bool {
+        return self();
+    }
+}
+
+/// What:
+///  One read of a unit after the last signal,
+///  as a seam a control can replace.
+pub(super) trait ReadsTheUnitsStateAfterTheLastSignal {
+    /// The manager's answer about the unit after the stage's last signal.
+    fn state_after(
+        &self,
+        the: &TheUnitsStop<'_>,
+        stage: &SignalStage,
+    ) -> TheUnitsStateAfterTheLastSignal;
+}
+
+impl<F: Fn(&TheUnitsStop<'_>, &SignalStage) -> TheUnitsStateAfterTheLastSignal>
+    ReadsTheUnitsStateAfterTheLastSignal for F
+{
+    fn state_after(
+        &self,
+        the: &TheUnitsStop<'_>,
+        stage: &SignalStage,
+    ) -> TheUnitsStateAfterTheLastSignal {
+        return self(the, stage);
+    }
+}
+
+/// What:
+///  The release's stop of one unit on this account's own bus.
+struct TheReleaseStop<'a> {
+    /// The bus the manager listens on.
+    bus_socket: &'a Path,
+    /// The pause between a signal and the look after it.
+    wait: Duration,
+}
+
+impl StopsTheUnit for TheReleaseStop<'_> {
+    fn stop(
+        &self,
+        the: &TheUnitsStop<'_>,
+    ) -> Result<StoppedUnit, UnitNotStopped> {
+        return stop_the_unit(self.bus_socket, the, self.wait);
+    }
+}
+
+/// What:
+///  The requester's record read as the proof this command lives.
+struct TheStoppedRequestersRecord {
+    /// The process that asked for the removal.
+    requester: Blocker,
+}
+
+impl TellsIfTheCallerLives for TheStoppedRequestersRecord {
+    fn caller_alive(&self) -> bool {
+        let Some(now) = Blocker::read(self.requester.pid) else {
+            return false;
+        };
+        return now.started == self.requester.started;
+    }
+}
+
+/// What:
+///  The manager's read of the unit after the last signal.
+struct TheUnitsStateAfterTheRelease<'a> {
+    /// The bus the manager listens on.
+    bus_socket: &'a Path,
+    /// The pause between a signal and the look after it.
+    wait: Duration,
+}
+
+impl ReadsTheUnitsStateAfterTheLastSignal for TheUnitsStateAfterTheRelease<'_> {
+    fn state_after(
+        &self,
+        the: &TheUnitsStop<'_>,
+        _stage: &SignalStage,
+    ) -> TheUnitsStateAfterTheLastSignal {
+        return the_units_state_after_the_last_signal(self.bus_socket, the.unit, self.wait);
+    }
+}
+
+/// What:
+///  One task's control-group line as the kernel answers it.
+fn the_line_as_the_kernel_answered(file: &Path) -> Result<String, String> {
+    return match read_plain_text_at(file, THE_LINE_LIMIT) {
+        Ok(text) => Ok(text),
+        Err(error) => Err(format!("the kernel answered {error}")),
+    };
+}
+
+/// What:
+///  The tasks one unit's control group lists.
+fn the_tasks_of_a_control_group(cgroup: &str) -> Result<Vec<Blocker>, TheFallbackThisCannotRun> {
+    return the_tasks_the_unit_holds(the_tasks_file_of(cgroup).as_path());
+}
+
 pub(super) struct TheSeamsOfAStop<'a> {
     /// The manager's stop of one unit.
-    pub(super) stop: Box<dyn Fn(&TheUnitsStop<'_>) -> Result<StoppedUnit, UnitNotStopped> + 'a>,
+    pub(super) stop: Box<dyn StopsTheUnit + 'a>,
     /// One task's control-group line,
     /// or what the read answered.
     pub(super) line_of: Box<dyn Fn(&Path) -> Result<String, String> + 'a>,
@@ -72,11 +198,10 @@ pub(super) struct TheSeamsOfAStop<'a> {
     /// (`the_pause_before_the_next_look`).
     pub(super) wait: Box<dyn Fn(Duration) + 'a>,
     /// Whether the process that asked for this removal still lives.
-    pub(super) caller_alive: Box<dyn Fn() -> bool + 'a>,
+    pub(super) caller_alive: Box<dyn TellsIfTheCallerLives + 'a>,
     /// The manager's one answer about a unit after the last signal,
     /// asked about the unit whose tasks the stage ended.
-    pub(super) state_after:
-        Box<dyn Fn(&TheUnitsStop<'_>, &SignalStage) -> TheUnitsStateAfterTheLastSignal + 'a>,
+    pub(super) state_after: Box<dyn ReadsTheUnitsStateAfterTheLastSignal + 'a>,
 }
 
 impl TheSeamsOfAStop<'_> {
@@ -101,15 +226,12 @@ impl TheSeamsOfAStop<'_> {
         requester: Blocker,
     ) -> TheSeamsOfAStop<'_> {
         return TheSeamsOfAStop {
-            stop: Box::new(move |the| return stop_the_unit(bus_socket, the, wait)),
-            line_of: Box::new(|file| {
-                return read_plain_text_at(file, THE_LINE_LIMIT).map_err(|error| {
-                    return format!("the kernel answered {error}");
-                });
+            stop: Box::new(TheReleaseStop {
+                bus_socket,
+                wait,
             }),
-            tasks_of: Box::new(|cgroup| {
-                return the_tasks_the_unit_holds(the_tasks_file_of(cgroup).as_path());
-            }),
+            line_of: Box::new(the_line_as_the_kernel_answered),
+            tasks_of: Box::new(the_tasks_of_a_control_group),
             // What: the release's own pause, which the stop of a locked holder's unit makes on the thread it runs on.
             // Why:  a control states this seam so no wait of the shipped lengths is spent, and the release answers it
             //       from the one function that owns every pause of that stop, so no second sleeping clock stands here
@@ -119,13 +241,13 @@ impl TheSeamsOfAStop<'_> {
             // ```ts
             // wait: (pause) => thePauseBeforeTheNextLook(pause),
             // ```
-            wait: Box::new(|pause| return the_pause_before_the_next_look(pause)),
-            caller_alive: Box::new(move || {
-                return Blocker::read(requester.pid)
-                    .is_some_and(|now| return now.started == requester.started);
+            wait: Box::new(the_pause_before_the_next_look),
+            caller_alive: Box::new(TheStoppedRequestersRecord {
+                requester,
             }),
-            state_after: Box::new(move |the, _stage| {
-                return the_units_state_after_the_last_signal(bus_socket, the.unit, wait);
+            state_after: Box::new(TheUnitsStateAfterTheRelease {
+                bus_socket,
+                wait,
             }),
         };
     }

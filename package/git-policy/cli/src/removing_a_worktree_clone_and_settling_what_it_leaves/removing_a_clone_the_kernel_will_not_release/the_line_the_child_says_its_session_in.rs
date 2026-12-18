@@ -234,9 +234,13 @@ pub(crate) fn read_the_session_line(
     if let Some(rest) = line.strip_prefix(format!("{THE_FAILED_LINE} ").as_str()) {
         let mut fields = rest.split(' ');
         let step: &str = fields.next().unwrap_or("a call");
-        let errno: Option<i32> = fields
-            .next()
-            .and_then(|word| return word.parse::<i32>().ok());
+        let errno: Option<i32> = match fields.next() {
+            Some(word) => match word.parse::<i32>() {
+                Ok(value) => Some(value),
+                Err(_) => None,
+            },
+            None => None,
+        };
         return Err(ChildRefusal {
             calling: THE_CHILD_STOPPED_STEP,
             errno,

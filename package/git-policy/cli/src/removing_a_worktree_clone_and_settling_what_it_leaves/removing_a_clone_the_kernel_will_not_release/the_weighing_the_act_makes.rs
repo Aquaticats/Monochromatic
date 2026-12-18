@@ -46,12 +46,16 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheRestOfTheRemoval,
 };
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::CallerChain;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::AHolderProvedEndable;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
-    ProcessRecord,
-    ReadOutcome,
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    AProcessRecordRead,
+    CallerChain,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::AHolderProvedEndable;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::{
+    RereadsThePlan,
+    ThePlanToReread as TheChildsPlan,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::ProcessRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::SparedBy;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::{
     TheNeverEndSet,
@@ -222,9 +226,9 @@ pub(crate) fn the_weighing_the_act_makes<Read>(
     namespaces: &dyn AHolderNamespacesTasks,
 ) -> Result<TheWeighingTheActMade, AHolderItCannotEnd>
 where
-    Read: Fn(i32) -> ReadOutcome,
+    Read: AProcessRecordRead,
 {
-    let proved: TheTasksTheActWeighed = the_tasks_the_act_weighs(
+    let proved: TheTasksTheActWeighed = match the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
             records_root: request.records_root,
             holders: request.holders,
@@ -232,8 +236,10 @@ where
         read,
         namespaces,
         AnEmptyNamespace::RefusesTheRemoval,
-    )
-    .map_err(|refusal| return the_refusal_after_the_plan(request.slot, refusal))?;
+    ) {
+        Ok(proved) => proved,
+        Err(refusal) => return Err(the_refusal_after_the_plan(request.slot, refusal)),
+    };
     let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(proved.weighed.len());
     for task in proved.weighed {
         weighed.push(AHolderTheActWeighed {
@@ -245,8 +251,11 @@ where
             session: task.holder.session,
             how: task.holder.how,
             protected: the_command_may_not_end(chain, &task.record),
-            spared: the_holder_the_set_spares(set, &task.record, task.where_it_runs.as_str())
-                .map(|(_pid, half)| return half),
+            spared: match the_holder_the_set_spares(set, &task.record, task.where_it_runs.as_str())
+            {
+                Some((_pid, half)) => Some(half),
+                None => None,
+            },
             spared_by_group: String::from(set.the_group_a_sentence_names()),
         });
     }
@@ -317,10 +326,34 @@ pub(super) fn the_command_may_not_end(
     if record.pid == chain.caller.session {
         return true;
     }
-    return chain
-        .ancestors
-        .iter()
-        .any(|ancestor| return ancestor.pid == record.pid && ancestor.started == record.started);
+    for ancestor in chain.ancestors.iter() {
+        if ancestor.pid == record.pid && ancestor.started == record.started {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  The plan reread the child makes for one act request.
+/// Why:
+///  The request carries the reader the child uses,
+///  and this value hands it to the detach without a closure.
+pub(super) struct TheRereadForTheChild<'a, 'b> {
+    /// The act's request.
+    pub(super) request: &'a TheActTheArmMakes<'b>,
+}
+
+impl RereadsThePlan<()> for TheRereadForTheChild<'_, '_> {
+    fn reread(
+        self,
+        place: &TheChildsPlan<'_>,
+    ) -> Result<(), String> {
+        return (self.request.reread)(&ThePlanToReread {
+            common_dir: place.common_dir,
+            dataset_guid: place.dataset.value(),
+        });
+    }
 }
 
 /// Controls stay out of the release executable.

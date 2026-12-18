@@ -155,10 +155,10 @@ pub(super) fn end_here_with_stops(
     // ```ts
     // const unweighed = couldNotWeigh.map((task) => task.said());
     // ```
-    let unweighed: Vec<String> = could_not_weigh
-        .iter()
-        .map(|task| return task.said())
-        .collect();
+    let mut unweighed: Vec<String> = Vec::with_capacity(could_not_weigh.len());
+    for task in could_not_weigh {
+        unweighed.push(task.said());
+    }
     let mut endable: Vec<AHolderProvedEndable> = Vec::with_capacity(weighed.len());
     for holder in weighed {
         if let Some(half) = holder.spared {
@@ -256,12 +256,15 @@ pub(super) fn end_here_with_stops(
             lines: the_unweighed_and_then_the_endings(unweighed, stopped),
         });
     }
-    let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: refusal.to_string(),
-        };
-    })?;
-    let stage: SignalStage = end_the_holders_the_request_names(
+    let window: TimeoutWindow = match TimeoutWindow::of_the_constants() {
+        Ok(window) => window,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
+                said: refusal.to_string(),
+            });
+        }
+    };
+    let stage: SignalStage = match end_the_holders_the_request_names(
         &TheRequestThatEndsHolders {
             requester: Blocker {
                 pid: requester.pid,
@@ -271,8 +274,12 @@ pub(super) fn end_here_with_stops(
         },
         window,
         std::thread::sleep,
-    )
-    .map_err(|refusal| return the_request_it_could_not_serve(request.slot, refusal))?;
+    ) {
+        Ok(stage) => stage,
+        Err(refusal) => {
+            return Err(the_request_it_could_not_serve(request.slot, refusal));
+        }
+    };
     // What: every ending the stage answered, collected before any of them is judged.
     // Why:  an act that ended one holder and stopped at another still owes the person the line of what it
     //       ended, and a return at the first ending that is no end drops that line with the local list
@@ -298,10 +305,14 @@ pub(super) fn end_here_with_stops(
     let mut ended: Vec<String> = Vec::new();
     let mut left: Vec<String> = Vec::new();
     for (blocker, result) in &stage.endings {
-        let Some(holder) = weighed
-            .iter()
-            .find(|holder| return holder.proved.pid == blocker.pid)
-        else {
+        let mut found_holder: Option<&AHolderTheActWeighed> = None;
+        for holder in weighed.iter() {
+            if holder.proved.pid == blocker.pid {
+                found_holder = Some(holder);
+                break;
+            }
+        }
+        let Some(holder) = found_holder else {
             continue;
         };
         match result {
@@ -327,7 +338,10 @@ pub(super) fn end_here_with_stops(
                 // ```
                 let one: ABlockersEnd<'_> = ABlockersEnd {
                     namespace: holder.namespace.as_str(),
-                    mount_id: holder.mounts.first().map(|mount| return mount.mount_id),
+                    mount_id: match holder.mounts.first() {
+                        Some(mount) => Some(mount.mount_id),
+                        None => None,
+                    },
                     pid: holder.proved.pid,
                     started: holder.proved.started,
                     session: holder.session,

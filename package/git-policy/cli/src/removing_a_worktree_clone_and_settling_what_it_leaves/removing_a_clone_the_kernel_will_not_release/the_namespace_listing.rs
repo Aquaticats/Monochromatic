@@ -374,9 +374,41 @@ impl std::fmt::Display for TheCallsRefusal {
 /// ```ts
 /// const ids = pagesUntilTheEnd((cursor) => theCall(cursor));   // stops at ENOENT, or when a page adds nothing
 /// ```
-pub fn pages_until_the_end<Page>(mut ask: Page) -> Result<Vec<u64>, TheCallsRefusal>
+/// What:
+///  One reader of the kernel's namespace pages.
+/// Why:
+///  The walk takes a named reader value,
+///  and a closure implementing this trait still answers for a control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AReaderOfNamespacePages { ask(cursor): PageAnswer }
+/// ```
+pub(crate) trait AReaderOfNamespacePages {
+    /// Ask for the page after the cursor.
+    fn ask(
+        &mut self,
+        cursor: Option<u64>,
+    ) -> PageAnswer;
+}
+
+impl<F: FnMut(Option<u64>) -> PageAnswer> AReaderOfNamespacePages for F {
+    fn ask(
+        &mut self,
+        cursor: Option<u64>,
+    ) -> PageAnswer {
+        return self(cursor);
+    }
+}
+
+/// What:
+///  Walk the kernel's pages over one checked page reader.
+/// Why:
+///  The validated loop lives here once,
+///  and the public entry wraps a closure reader in one value.
+pub(crate) fn pages_until_the_end_checked<Page>(mut ask: Page) -> Result<Vec<u64>, TheCallsRefusal>
 where
-    Page: FnMut(Option<u64>) -> PageAnswer,
+    Page: AReaderOfNamespacePages,
 {
     // What: the ids every page answered, in the order the kernel gave them.
     // Why: the walk's answer is this list, and the cursor is its last id.
@@ -385,7 +417,7 @@ where
     // Why: the call takes the last id it listed as its cursor, and zero asks for the first page.
     let mut cursor: Option<u64> = None;
     loop {
-        let page: PageAnswer = ask(cursor);
+        let page: PageAnswer = ask.ask(cursor);
         // What: how many ids the walk held before this page.
         // Why: a page that adds none is a kernel the walk cannot progress on, and asking again would never end.
         let before: usize = listed.len();
@@ -410,26 +442,33 @@ where
 }
 
 /// What:
-///  Every mount namespace this machine has,
-///  as `listns` lists them.
+///  Walk the kernel's pages until it answers the end.
 /// Why:
-///  The walk's first half is the kernel's own list,
-///  and a caller that meets `ENOSYS` here learns this kernel cannot answer for a namespace no task holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ids = theMountNamespacesOnThisMachine();
-/// ```
-pub fn the_mount_namespaces_on_this_machine() -> Result<Vec<u64>, TheCallsRefusal> {
-    // What: the syscall number this build may call, or nothing on an architecture whose table it does not carry.
-    // Why: a build that called another architecture's number 470 would make a different call entirely.
-    let Some(number) = LISTNS_SYSCALL else {
-        return Err(TheCallsRefusal {
-            calling: "listns",
-            errno: libc::ENOSYS,
-        });
-    };
-    return pages_until_the_end(|cursor| {
+///  The public entry takes any reader implementing `FnMut`,
+///  and the checked walk carries the trait bound.
+pub fn pages_until_the_end<Page>(ask: Page) -> Result<Vec<u64>, TheCallsRefusal>
+where
+    Page: FnMut(Option<u64>) -> PageAnswer,
+{
+    return pages_until_the_end_checked(ask);
+}
+
+/// What:
+///  One listns page call over its syscall number.
+/// Why:
+///  The syscall number is the only state the call needs,
+///  and a named value lets the page walk take the call without a closure.
+struct TheListnsPages {
+    /// The syscall number this build calls.
+    number: libc::c_long,
+}
+
+impl AReaderOfNamespacePages for TheListnsPages {
+    fn ask(
+        &mut self,
+        cursor: Option<u64>,
+    ) -> PageAnswer {
+        let number: libc::c_long = self.number;
         // What: the request the call reads: its own size, the cursor, the kind of namespace and whose.
         // Why: the kernel reads the size first and refuses a request it does not know.
         let mut request: TheRequest = TheRequest {
@@ -475,6 +514,31 @@ pub fn the_mount_namespaces_on_this_machine() -> Result<Vec<u64>, TheCallsRefusa
             ids,
             errno: None,
         };
+    }
+}
+
+/// What:
+///  Every mount namespace this machine has,
+///  as `listns` lists them.
+/// Why:
+///  The walk's first half is the kernel's own list,
+///  and a caller that meets `ENOSYS` here learns this kernel cannot answer for a namespace no task holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ids = theMountNamespacesOnThisMachine();
+/// ```
+pub fn the_mount_namespaces_on_this_machine() -> Result<Vec<u64>, TheCallsRefusal> {
+    // What: the syscall number this build may call, or nothing on an architecture whose table it does not carry.
+    // Why: a build that called another architecture's number 470 would make a different call entirely.
+    let Some(number) = LISTNS_SYSCALL else {
+        return Err(TheCallsRefusal {
+            calling: "listns",
+            errno: libc::ENOSYS,
+        });
+    };
+    return pages_until_the_end_checked(TheListnsPages {
+        number,
     });
 }
 

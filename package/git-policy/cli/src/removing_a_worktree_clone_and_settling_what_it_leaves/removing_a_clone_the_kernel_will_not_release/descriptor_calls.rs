@@ -35,12 +35,20 @@ use std::path::Path;
 
 /// What:
 ///  A name as the NUL-terminated text the calls take.
+/// What:
+///  The error a name with an interior NUL answers.
+/// Why:
+///  The open never sees a cut-short name,
+///  and every such name answers the same invalid-argument error.
+fn a_name_with_a_nul(_nul: std::ffi::NulError) -> std::io::Error {
+    return std::io::Error::from_raw_os_error(libc::EINVAL);
+}
+
 /// Why:
 ///  A name with an interior NUL cannot be opened,
 ///  and the refusal says so rather than cutting it short.
 fn name_of(name: &str) -> Result<CString, std::io::Error> {
-    return CString::new(name)
-        .map_err(|_nul| return std::io::Error::from_raw_os_error(libc::EINVAL));
+    return CString::new(name).map_err(a_name_with_a_nul);
 }
 
 /// What:
@@ -54,8 +62,7 @@ fn name_of(name: &str) -> Result<CString, std::io::Error> {
 /// The path could not be opened,
 /// or it is not a directory.
 pub fn open_directory(path: &Path) -> Result<std::fs::File, std::io::Error> {
-    let text: CString = CString::new(path.as_os_str().as_bytes())
-        .map_err(|_nul| return std::io::Error::from_raw_os_error(libc::EINVAL))?;
+    let text: CString = CString::new(path.as_os_str().as_bytes()).map_err(a_name_with_a_nul)?;
     // SAFETY: `text` is one NUL-terminated path that outlives the call, and the descriptor it answers is owned exactly
     // once, by the `File` returned.
     let descriptor: RawFd = unsafe {

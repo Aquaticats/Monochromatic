@@ -67,9 +67,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_units_tasks_that_would_not_end,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_tasks_ended_where_the_stop_did_not::{
+    ReadsTheStateAfterTheStage,
     THE_FALLBACKS_ENDING,
+    TellsIfTheCallerStillLives,
     TheFallbacksWork,
-    end_the_units_tasks,
+    end_the_units_tasks_with_named_seams,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_weighing_the_act_makes::AHolderTheActWeighed;
 use std::path::{
@@ -169,7 +171,7 @@ pub(super) fn stop_the_units(
         // const the = named.asTheStop(holder.namespace);
         // ```
         let the: TheUnitsStop<'_> = named.as_the_stop(holder.namespace.as_str());
-        match (seams.stop)(&the) {
+        match seams.stop.stop(&the) {
             // What: the manager ended the unit,
             //       so this act prints the one sentence and files the one entry
             //       for a stopped unit.
@@ -467,6 +469,27 @@ fn the_task_was_ended(result: EndResult) -> bool {
 /// ```ts
 /// const ended = theUnitsTasksEnded(work, seams, the, notStopped);   // throws
 /// ```
+struct TheSeamsCallerAlive<'a, 'b> {
+    seams: &'a TheSeamsOfAStop<'b>,
+}
+
+impl TellsIfTheCallerStillLives for TheSeamsCallerAlive<'_, '_> {
+    fn caller_alive(&self) -> bool {
+        return self.seams.caller_alive.caller_alive();
+    }
+}
+
+struct TheSeamsStateAfter<'a, 'b, 'c> {
+    seams: &'a TheSeamsOfAStop<'b>,
+    the: &'a TheUnitsStop<'c>,
+}
+
+impl ReadsTheStateAfterTheStage for TheSeamsStateAfter<'_, '_, '_> {
+    fn read_the_state(self, stage: &SignalStage) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal{
+        return self.seams.state_after.state_after(self.the, stage);
+    }
+}
+
 fn the_units_tasks_ended(
     work: &TheStopsTheActMakes<'_>,
     seams: &TheSeamsOfAStop<'_>,
@@ -501,13 +524,16 @@ fn the_units_tasks_ended(
     // ```ts
     // const window = TimeoutWindow.ofTheConstants() ?? throw;
     // ```
-    let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refused| {
-        return AHolderItCannotEnd {
-            said: format!(
-                "two forces were given, and this removal met a locked holder whose stop did not end it, and the waits its stage is given have no value in this build ({refused}), so its tasks were not signalled and nothing was concluded"
-            ),
-        };
-    })?;
+    let window: TimeoutWindow = match TimeoutWindow::of_the_constants() {
+        Ok(window) => window,
+        Err(refused) => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "two forces were given, and this removal met a locked holder whose stop did not end it, and the waits its stage is given have no value in this build ({refused}), so its tasks were not signalled and nothing was concluded"
+                ),
+            });
+        }
+    };
     // What: the stage's own ending of the unit's tasks,
     //       at the row's own ending for this kind.
     // Why:  the stage is the one mechanism the forced act ends a process with,
@@ -517,25 +543,32 @@ fn the_units_tasks_ended(
     // ```ts
     // const fallback = endTheUnitsTasks({ the, answer: notStopped, ending: THE_FALLBACKS_ENDING, tasks, window, wait, callerAlive, readTheState });
     // ```
-    let fallback = end_the_units_tasks(TheFallbacksWork {
+    let fallback = match end_the_units_tasks_with_named_seams(TheFallbacksWork {
         the,
         answer: not_stopped,
         ending: THE_FALLBACKS_ENDING,
         tasks: tasks.as_slice(),
         window,
-        wait: |pause| return (seams.wait)(pause),
-        caller_alive: || return (seams.caller_alive)(),
-        read_the_state: |stage: &SignalStage| return (seams.state_after)(the, stage),
-    })
-    .map_err(|cannot| {
-        return AHolderItCannotEnd {
-            said: format!(
-                "{}\n{}",
-                cannot.said,
-                the_stop_that_could_not_be_followed(work.slot),
-            ),
-        };
-    })?;
+        wait: seams.wait.as_ref(),
+        caller_alive: TheSeamsCallerAlive {
+            seams,
+        },
+        read_the_state: TheSeamsStateAfter {
+            seams,
+            the,
+        },
+    }) {
+        Ok(fallback) => fallback,
+        Err(cannot) => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "{}\n{}",
+                    cannot.said,
+                    the_stop_that_could_not_be_followed(work.slot),
+                ),
+            });
+        }
+    };
     if fallback.stage.caller_gone {
         return Err(AHolderItCannotEnd {
             said: format!(

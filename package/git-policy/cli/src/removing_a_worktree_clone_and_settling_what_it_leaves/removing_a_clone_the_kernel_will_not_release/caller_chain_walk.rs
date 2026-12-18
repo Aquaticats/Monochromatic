@@ -31,10 +31,12 @@
 //! chain.ancestors;   // the set the request records for the detached child
 //! ```
 
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::PinnedMember;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::CallerIdentity;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
     ProcessRecord,
     ReadOutcome,
+    read_process_record,
 };
 
 /// How many ancestors one walk asks for.
@@ -45,6 +47,81 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 ///  it guards a tree that cannot be walked,
 ///  and no chain of finishable depth reaches it.
 pub const MOST_ANCESTORS_ASKED_FOR: usize = 4096;
+
+/// What:
+///  One reader of a process record by its number.
+/// Why:
+///  The walk and the act take a named reader value,
+///  and a closure implementing this trait still answers for a control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AProcessRecordRead { read(pid): ReadOutcome }
+/// ```
+pub(crate) trait AProcessRecordRead {
+    /// Read one process record by its number.
+    fn read(
+        &self,
+        pid: i32,
+    ) -> ReadOutcome;
+}
+
+impl<F: Fn(i32) -> ReadOutcome> AProcessRecordRead for F {
+    fn read(
+        &self,
+        pid: i32,
+    ) -> ReadOutcome {
+        return self(pid);
+    }
+}
+
+/// What:
+///  One borrowed process record reader.
+/// Why:
+///  A function taking a reader by reference needs a value implementing the trait,
+///  and this newtype carries the reference there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ABorrowedProcessRecordRead { constructor(read) { this.read = read } }
+/// ```
+pub(crate) struct ABorrowedProcessRecordRead<'a, T: ?Sized> {
+    /// The reader this value borrows.
+    pub(crate) read: &'a T,
+}
+
+impl<T: AProcessRecordRead + ?Sized> AProcessRecordRead for ABorrowedProcessRecordRead<'_, T> {
+    fn read(
+        &self,
+        pid: i32,
+    ) -> ReadOutcome {
+        return self.read.read(pid);
+    }
+}
+
+/// What:
+///  The process records under one kernel process table root.
+/// Why:
+///  The release act reads the tree its request names,
+///  and the reader is one value rather than a closure over the root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AProcessRecordReader { constructor(recordsRoot) { this.recordsRoot = recordsRoot } read(pid) { return readProcessRecord(this.recordsRoot, pid) } }
+/// ```
+pub(crate) struct AProcessRecordReader<'a> {
+    /// The process table root to read under.
+    pub(crate) records_root: &'a std::path::Path,
+}
+
+impl AProcessRecordRead for AProcessRecordReader<'_> {
+    fn read(
+        &self,
+        pid: i32,
+    ) -> ReadOutcome {
+        return read_process_record(self.records_root, pid);
+    }
+}
 
 /// What:
 ///  Why the walk could not prove the session leader and the ancestors.
@@ -134,14 +211,19 @@ pub struct CallerChain {
 /// let child = readTheCaller(identity); const ancestors = [];
 /// while (child.parent > 1) { const parent = read(child.parent); reRead(child); ancestors.push(parent); child = parent; }
 /// ```
-pub fn walk_the_caller_chain<Read>(
+/// What:
+///  Walk the caller chain over one checked process reader.
+/// Why:
+///  The validated walk lives here once,
+///  and the public entry wraps a closure reader in one value.
+pub(crate) fn walk_the_caller_chain_checked<Read>(
     read: Read,
     identity: &CallerIdentity,
 ) -> Result<CallerChain, ChainRefusal>
 where
-    Read: Fn(i32) -> ReadOutcome,
+    Read: AProcessRecordRead,
 {
-    let caller: ProcessRecord = match read(identity.pid) {
+    let caller: ProcessRecord = match read.read(identity.pid) {
         ReadOutcome::Found(record) if record.started == identity.started => record,
         ReadOutcome::Found(_record) => return Err(ChainRefusal::CallerGone),
         ReadOutcome::Gone => return Err(ChainRefusal::CallerGone),
@@ -167,7 +249,7 @@ where
             reached_the_first_process = true;
             break;
         }
-        let parent: ProcessRecord = match read(child.parent) {
+        let parent: ProcessRecord = match read.read(child.parent) {
             ReadOutcome::Found(record) => record,
             ReadOutcome::Gone => return Err(ChainRefusal::ParentGone),
             ReadOutcome::Blind {
@@ -192,7 +274,7 @@ where
                 return Err(ChainRefusal::ParentGone);
             }
         }
-        let again: ProcessRecord = match read(child.pid) {
+        let again: ProcessRecord = match read.read(child.pid) {
             ReadOutcome::Found(record) => record,
             ReadOutcome::Gone => return Err(ChainRefusal::ParentGone),
             ReadOutcome::Blind {
@@ -209,7 +291,14 @@ where
                 found: again.parent,
             });
         }
-        if ancestors.iter().any(|seen| return seen.pid == parent.pid) {
+        let mut seen_before: bool = false;
+        for seen in &ancestors {
+            if seen.pid == parent.pid {
+                seen_before = true;
+                break;
+            }
+        }
+        if seen_before {
             return Err(ChainRefusal::TooDeep);
         }
         ancestors.push(parent.clone());
@@ -222,6 +311,49 @@ where
         caller,
         ancestors,
     });
+}
+
+/// What:
+///  Walk from the command that asked to the first process.
+/// Why:
+///  The public entry takes any reader implementing `Fn`,
+///  and the checked walk carries the trait bound.
+pub fn walk_the_caller_chain<Read>(
+    read: Read,
+    identity: &CallerIdentity,
+) -> Result<CallerChain, ChainRefusal>
+where
+    Read: Fn(i32) -> ReadOutcome,
+{
+    return walk_the_caller_chain_checked(read, identity);
+}
+
+/// What:
+///  Whether the command that asked still lives,
+///  as a value the signal stage reads.
+pub(super) trait CallerStillLives {
+    /// Whether the command that asked still lives.
+    fn still_lives(&self) -> bool;
+}
+
+impl<F: Fn() -> bool> CallerStillLives for F {
+    fn still_lives(&self) -> bool {
+        return (self)();
+    }
+}
+
+/// What:
+///  The pinned process that asked,
+///  read as the proof the command still lives.
+pub(super) struct TheRequesterAlive<'a> {
+    /// The pinned process that asked.
+    pub(super) requester: &'a PinnedMember,
+}
+
+impl CallerStillLives for TheRequesterAlive<'_> {
+    fn still_lives(&self) -> bool {
+        return !self.requester.has_ended();
+    }
 }
 
 /// Controls stay out of the release executable.

@@ -212,16 +212,28 @@ pub(super) fn refused_by_a_locked_holder(
     at: &TheSlotTheBindIsAbout<'_>,
 ) -> UnmountOutcome {
     let named: String = at.slot_path.display().to_string();
-    let copy: Option<HeldMount> = scan
-        .holders
-        .iter()
-        .find(|one| return one.namespace() == namespace)
-        .and_then(|one| return one.mounts.first().cloned());
+    let mut found_holder = None;
+    for one in scan.holders.iter() {
+        if one.namespace() == namespace {
+            found_holder = Some(one);
+            break;
+        }
+    }
+    let copy: Option<HeldMount> = match found_holder {
+        Some(one) => match one.mounts.first() {
+            Some(mount) => Some(mount.clone()),
+            None => None,
+        },
+        None => None,
+    };
     let mount_point: String = match &copy {
         Some(mount) => mount.mount_point.display().to_string(),
         None => String::from("the slot"),
     };
-    let mount_id: u64 = copy.map(|mount| return mount.mount_id).unwrap_or(0);
+    let mount_id: u64 = match copy {
+        Some(mount) => mount.mount_id,
+        None => 0,
+    };
     return UnmountOutcome::Refused {
         step: String::from(RefusalWord::HolderLocked.word()),
         errno: 0,
@@ -302,13 +314,10 @@ fn describe_remaining_mounts(
             records_root,
         )
     {
-        let mounts: Vec<(u64, String)> = holder
-            .mounts
-            .iter()
-            .map(|mount| {
-                return (mount.mount_id, mount.mount_point.display().to_string());
-            })
-            .collect();
+        let mut mounts: Vec<(u64, String)> = Vec::with_capacity(holder.mounts.len());
+        for mount in &holder.mounts {
+            mounts.push((mount.mount_id, mount.mount_point.display().to_string()));
+        }
         return format!(
             "the removal of {} stopped before it changed anything: {}\n{}\n",
             quoted(slot),

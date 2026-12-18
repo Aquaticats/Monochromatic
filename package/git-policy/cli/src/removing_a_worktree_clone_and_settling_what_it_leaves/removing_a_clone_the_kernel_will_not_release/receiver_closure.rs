@@ -152,10 +152,12 @@ pub fn parent_of<'a>(
     acting: &'a NamespaceTable,
     copy: &MountRow,
 ) -> Option<&'a MountRow> {
-    return acting
-        .rows
-        .iter()
-        .find(|row| return row.mount_id == copy.parent_id);
+    for row in &acting.rows {
+        if row.mount_id == copy.parent_id {
+            return Some(row);
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -205,16 +207,31 @@ pub fn plan_the_receivers(
         grew = false;
         for table in tables {
             for row in &table.rows {
-                let joined: bool = row.shared.iter().any(|group| return groups.contains(group))
-                    || row
-                        .master
-                        .is_some_and(|master| return groups.contains(&master));
+                let mut joined: bool = false;
+                for group in &row.shared {
+                    if groups.contains(group) {
+                        joined = true;
+                        break;
+                    }
+                }
+                if !joined {
+                    if let Some(master) = row.master {
+                        if groups.contains(&master) {
+                            joined = true;
+                        }
+                    }
+                }
                 if !joined {
                     continue;
                 }
-                if !members.iter().any(|(namespace, mount)| {
-                    return *namespace == table.namespace && *mount == row.mount_id;
-                }) {
+                let mut is_member: bool = false;
+                for (namespace, mount) in &members {
+                    if *namespace == table.namespace && *mount == row.mount_id {
+                        is_member = true;
+                        break;
+                    }
+                }
+                if !is_member {
                     members.push((table.namespace.clone(), row.mount_id));
                 }
                 for group in &row.shared {
@@ -229,10 +246,14 @@ pub fn plan_the_receivers(
     let mut receivers: Vec<Receiver> = Vec::new();
     let mut outside: Vec<String> = Vec::new();
     for table in tables {
-        if !members
-            .iter()
-            .any(|(namespace, _mount)| return *namespace == table.namespace)
-        {
+        let mut has_member: bool = false;
+        for (namespace, _mount) in &members {
+            if *namespace == table.namespace {
+                has_member = true;
+                break;
+            }
+        }
+        if !has_member {
             continue;
         }
         let Some(slot) = table.at_the_slot.as_ref() else {

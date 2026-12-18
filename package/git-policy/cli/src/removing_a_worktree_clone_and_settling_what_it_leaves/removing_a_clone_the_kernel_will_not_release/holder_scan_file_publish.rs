@@ -62,6 +62,31 @@ pub(super) fn the_staging_name(name: &str) -> String {
 /// so no publish ever shares another's sibling.
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+/// What:
+///  Write one staged scan file and rename it under its final name.
+/// Why:
+///  The body is one fallible sequence of file calls,
+///  and a named function lets its error travel to the caller without a closure.
+///
+/// # Errors
+/// Any staging write,
+/// mode,
+/// sync,
+/// rename or directory sync the folder answers.
+fn write_the_staged_file(
+    directory: &std::fs::File,
+    staging: &str,
+    name: &str,
+    text: &str,
+) -> std::io::Result<()> {
+    let mut file: std::fs::File = create_at(directory, staging, RECEIPT_MODE)?;
+    file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE))?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    rename_at(directory, staging, name)?;
+    return sync_directory(directory);
+}
+
 impl ScanFile {
     /// What:
     ///  Publish one scan's own text beside the receipt,
@@ -99,23 +124,18 @@ impl ScanFile {
             }
         }
         let directory: std::fs::File =
-            make_and_prove(self.folder.as_path(), self.owner, DIRECTORY_MODE).map_err(
-                |refusal| {
-                    return ScanFileRefusal::Folder {
+            match make_and_prove(self.folder.as_path(), self.owner, DIRECTORY_MODE) {
+                Ok(directory) => directory,
+                Err(refusal) => {
+                    return Err(ScanFileRefusal::Folder {
                         path: self.folder.clone(),
                         reason: format!("{refusal:?}"),
-                    };
-                },
-            )?;
+                    });
+                }
+            };
         let staging: String = the_staging_name(name.as_str());
-        let staged: Result<(), std::io::Error> = (|| {
-            let mut file: std::fs::File = create_at(&directory, staging.as_str(), RECEIPT_MODE)?;
-            file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE))?;
-            file.write_all(text.as_bytes())?;
-            file.sync_all()?;
-            rename_at(&directory, staging.as_str(), name.as_str())?;
-            return sync_directory(&directory);
-        })();
+        let staged: Result<(), std::io::Error> =
+            write_the_staged_file(&directory, staging.as_str(), name.as_str(), text.as_str());
         if let Err(error) = staged {
             // A rename may have completed before a failed directory sync, and then there is no sibling to remove.
             let _removed: std::io::Result<()> = unlink_at(&directory, staging.as_str());

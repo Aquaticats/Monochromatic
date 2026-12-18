@@ -41,7 +41,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::Route;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::mount_namespace_child::run_in;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::mount_namespace_child::{
+    AWorkTheChildRuns,
+    run_in_with_a_named_work,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::receiver_closure::MountRow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::recorded_handle::{
     mount_id_of,
@@ -65,34 +68,61 @@ use std::os::fd::AsRawFd;
 /// the topmost mount at the slot is not the clone's,
 /// the copy's parent is not the checkout's own mount,
 /// the slave change or the directory was refused.
+struct TheReadyInHere<'a, 'b> {
+    wanted: Route,
+    copy: &'a NamespaceCopy<'b>,
+}
+
+impl AWorkTheChildRuns for TheReadyInHere<'_, '_> {
+    fn run(&self) -> ActReport {
+        return ready_in_here(self.wanted, self.copy);
+    }
+}
+
 pub fn make_the_way_ready(
     route: Route,
     copy: &NamespaceCopy<'_>,
 ) -> Result<Ready, CopyRefusal> {
     let wanted: Route = route;
-    let report: ActReport =
-        run_in(copy.namespace, || return ready_in_here(wanted, copy)).map_err(|refusal| {
-            return CopyRefusal {
+    let report: ActReport = match run_in_with_a_named_work(
+        copy.namespace,
+        TheReadyInHere {
+            wanted,
+            copy,
+        },
+    ) {
+        Ok(report) => report,
+        Err(refusal) => {
+            return Err(CopyRefusal {
                 word: RefusalWord::HolderUnendable,
                 calling: refusal.calling,
                 errno: refusal.errno,
                 said: refusal.said,
-            };
-        })?;
+            });
+        }
+    };
     let mount_id: u64 = match report.outcome {
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_report::ActOutcome::Done => report
-            .detail
-            .split('|')
-            .next()
-            .and_then(|text| return text.parse::<u64>().ok())
-            .ok_or_else(|| {
-                return CopyRefusal {
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_report::ActOutcome::Done => {
+            let Some(first) = report.detail.split('|').next() else {
+                return Err(CopyRefusal {
                     word: RefusalWord::HolderUnendable,
                     calling: "report",
                     errno: None,
                     said: String::from("the child's report names no copy mount"),
-                };
-            })?,
+                });
+            };
+            match first.parse::<u64>() {
+                Ok(id) => id,
+                Err(_) => {
+                    return Err(CopyRefusal {
+                        word: RefusalWord::HolderUnendable,
+                        calling: "report",
+                        errno: None,
+                        said: String::from("the child's report names no copy mount"),
+                    });
+                }
+            }
+        }
         _ => return Err(refused_from(&report)),
     };
     let rows: Vec<MountRow> = rows_of(report.table.as_str());
@@ -138,13 +168,17 @@ fn ready_in_here(
     route: Route,
     copy: &NamespaceCopy<'_>,
 ) -> ActReport {
-    let step = |calling: &'static str, error: std::io::Error, said: &str| -> ActReport {
+    fn step(
+        calling: &'static str,
+        error: std::io::Error,
+        said: &str,
+    ) -> ActReport {
         return ActReport::failed(
             format!("{calling}: {said}"),
             error.raw_os_error().unwrap_or(libc::EINVAL),
             String::new(),
         );
-    };
+    }
     let checkout: std::fs::File = match open_directory(copy.checkout) {
         Ok(folder) => folder,
         Err(error) => return step("open", error, "the checkout's own directory"),

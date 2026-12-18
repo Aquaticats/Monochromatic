@@ -298,11 +298,21 @@ pub fn the_stops_verdict(
     // ```ts
     // if (left.tasksCgroup?.split('\n').some((line) => line.endsWith(`/${unit}`))) throw ...
     // ```
-    if let Some(text) = left.tasks_cgroup
-        && text
-            .lines()
-            .any(|line| return line.ends_with(&format!("/{unit}")))
-    {
+    let stayed_in_the_unit: bool = match left.tasks_cgroup.as_deref() {
+        Some(text) => {
+            let suffix: String = format!("/{unit}");
+            let mut found: bool = false;
+            for line in text.lines() {
+                if line.ends_with(suffix.as_str()) {
+                    found = true;
+                    break;
+                }
+            }
+            found
+        }
+        None => false,
+    };
+    if stayed_in_the_unit {
         return Err(UnitNotStopped::TheUnitStayed {
             unit: String::from(unit),
             said: String::from("a task is still in the unit's control group when the wait ends"),
@@ -372,11 +382,14 @@ pub fn stop_the_unit(
     // ```ts
     // const bus = Bus.connect(busSocket, wait);
     // ```
-    let mut bus: Bus = Bus::connect(bus_socket, wait).map_err(|error| {
-        return UnitNotStopped::TheBusRefused {
-            said: said_of(&error),
-        };
-    })?;
+    let mut bus: Bus = match Bus::connect(bus_socket, wait) {
+        Ok(bus) => bus,
+        Err(error) => {
+            return Err(UnitNotStopped::TheBusRefused {
+                said: said_of(&error),
+            });
+        }
+    };
     // What: the manager's own stop of that unit, answered once the job is queued.
     // Why:  this is the one act the owner's answer allows: the manager ends the unit's jobs its own way.
     //
@@ -384,12 +397,15 @@ pub fn stop_the_unit(
     // ```ts
     // bus.stopUnit(the.unit);
     // ```
-    bus.stop_unit(the.unit).map_err(|error| {
-        return UnitNotStopped::TheStopRefused {
-            unit: String::from(the.unit),
-            said: said_of(&error),
-        };
-    })?;
+    match bus.stop_unit(the.unit) {
+        Ok(()) => {}
+        Err(error) => {
+            return Err(UnitNotStopped::TheStopRefused {
+                unit: String::from(the.unit),
+                said: said_of(&error),
+            });
+        }
+    }
     // What: the time the reads that follow may take.
     // Why:  the connection spent part of the wait, and the wait is about the unit, not about the connect.
     //
@@ -433,12 +449,14 @@ pub fn stop_the_unit(
         // if (Date.now() >= deadline) return found;
         // ```
         if Instant::now() >= deadline {
-            break found.unwrap_or_else(|| {
-                return UnitNotStopped::TheUnitStayed {
+            let answer: UnitNotStopped = match found {
+                Some(found) => found,
+                None => UnitNotStopped::TheUnitStayed {
                     unit: String::from(the.unit),
                     said: String::from("the wait ended before the manager was read once"),
-                };
-            });
+                },
+            };
+            break answer;
         }
         // What: the manager's own state for the unit, which answers nothing for one it unloaded.
         // Why:  the design waits for the manager to report the unit inactive.

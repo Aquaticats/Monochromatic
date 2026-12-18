@@ -209,6 +209,66 @@ pub(crate) struct TheChildsRequest<'a, Plan> {
 }
 
 /// What:
+///  The plan reread the child makes before it acts.
+/// Why:
+///  The detach takes a named value,
+///  and a closure implementing this trait still answers for a control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface RereadsThePlan<Plan> { reread(plan): Result<Plan, string> }
+/// ```
+pub(crate) trait RereadsThePlan<Plan> {
+    /// Reread the plan the request names.
+    fn reread(
+        self,
+        plan: &ThePlanToReread<'_>,
+    ) -> Result<Plan, String>;
+}
+
+impl<F, Plan> RereadsThePlan<Plan> for F
+where
+    F: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
+{
+    fn reread(
+        self,
+        plan: &ThePlanToReread<'_>,
+    ) -> Result<Plan, String> {
+        return self(plan);
+    }
+}
+
+/// What:
+///  The act the child makes on its reread request.
+/// Why:
+///  The detach takes a named value,
+///  and a closure implementing this trait still answers for a control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ActsOnTheChildsRequest<Plan> { act(request): [TheActsAnswer, string[]] }
+/// ```
+pub(crate) trait ActsOnTheChildsRequest<Plan> {
+    /// Make the act on the request the child holds.
+    fn act(
+        self,
+        request: &TheChildsRequest<'_, Plan>,
+    ) -> (TheActsAnswer, Vec<String>);
+}
+
+impl<F, Plan> ActsOnTheChildsRequest<Plan> for F
+where
+    F: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
+{
+    fn act(
+        self,
+        request: &TheChildsRequest<'_, Plan>,
+    ) -> (TheActsAnswer, Vec<String>) {
+        return self(request);
+    }
+}
+
+/// What:
 ///  Wait until the child's line can be read,
 ///  but no longer than the bound the caller gives,
 ///  and answer whether it can.
@@ -389,8 +449,8 @@ pub(super) fn makes_its_own_session<Plan, Reread, Act>(
     act: Act,
 ) -> !
 where
-    Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
-    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
+    Reread: RereadsThePlan<Plan>,
+    Act: ActsOnTheChildsRequest<Plan>,
 {
     // SAFETY: `setsid` takes no argument and touches no memory of this process.
     let session: libc::pid_t = unsafe { libc::setsid() };
@@ -506,10 +566,10 @@ fn makes_the_act<Plan, Reread, Act>(
     act: Act,
 ) -> (TheActsAnswer, Vec<String>)
 where
-    Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
-    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
+    Reread: RereadsThePlan<Plan>,
+    Act: ActsOnTheChildsRequest<Plan>,
 {
-    let plan: Plan = match reread(&handed.plan) {
+    let plan: Plan = match reread.reread(&handed.plan) {
         Ok(plan) => plan,
         // What: a plan the child could not reread is a read the act could not make, which is the design's
         //       `holder-blind`.
@@ -586,7 +646,7 @@ where
         // ```
         Err(_refusal) => None,
     };
-    let answer: (TheActsAnswer, Vec<String>) = act(&TheChildsRequest {
+    let answer: (TheActsAnswer, Vec<String>) = act.act(&TheChildsRequest {
         handed,
         requester,
         plan,

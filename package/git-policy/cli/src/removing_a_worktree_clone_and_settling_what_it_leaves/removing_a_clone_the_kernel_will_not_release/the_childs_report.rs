@@ -202,7 +202,14 @@ impl ActReport {
         let mut table_bytes: Option<usize> = None;
         for _line in 0..4 {
             let rest: &[u8] = &bytes[at..];
-            let Some(end) = rest.iter().position(|byte| return *byte == b'\n') else {
+            let mut end: Option<usize> = None;
+            for (at_byte, byte) in rest.iter().enumerate() {
+                if *byte == b'\n' {
+                    end = Some(at_byte);
+                    break;
+                }
+            }
+            let Some(end) = end else {
                 return Err(String::from(
                     "the report's header ended before its four lines did",
                 ));
@@ -220,11 +227,10 @@ impl ActReport {
                 if number == "none" {
                     errno = None;
                 } else {
-                    errno = Some(
-                        number
-                            .parse::<i32>()
-                            .map_err(|_error| return String::from("the errno is not a number"))?,
-                    );
+                    errno = Some(match number.parse::<i32>() {
+                        Ok(value) => value,
+                        Err(_error) => return Err(String::from("the errno is not a number")),
+                    });
                 }
             } else if let Some(text) = line.strip_prefix("detail ") {
                 let mut plain: String = String::with_capacity(text.len());
@@ -246,9 +252,12 @@ impl ActReport {
                 }
                 detail = Some(plain);
             } else if let Some(number) = line.strip_prefix("table ") {
-                table_bytes = Some(number.parse::<usize>().map_err(|_error| {
-                    return String::from("the table's length is not a number");
-                })?);
+                table_bytes = Some(match number.parse::<usize>() {
+                    Ok(value) => value,
+                    Err(_error) => {
+                        return Err(String::from("the table's length is not a number"));
+                    }
+                });
             } else {
                 return Err(format!(
                     "the header line `{line}` is not one this build writes"

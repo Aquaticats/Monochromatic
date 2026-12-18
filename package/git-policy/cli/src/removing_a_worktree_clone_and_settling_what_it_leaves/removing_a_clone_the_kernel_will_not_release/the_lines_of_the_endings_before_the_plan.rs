@@ -129,7 +129,10 @@ pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>)
         &journal,
         &ABlockersEnd {
             namespace: one.holder.namespace.as_str(),
-            mount_id: one.holder.mounts.first().map(|mount| return mount.mount_id),
+            mount_id: match one.holder.mounts.first() {
+                Some(mount) => Some(mount.mount_id),
+                None => None,
+            },
             pid: one.holder.proved.pid,
             started: one.holder.proved.started,
             session: one.holder.session,

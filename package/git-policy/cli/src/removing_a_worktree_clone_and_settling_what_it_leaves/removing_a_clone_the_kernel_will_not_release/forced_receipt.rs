@@ -163,7 +163,10 @@ pub fn receipt_of(
         }
         None => None,
     };
-    let errno: Option<String> = answer.errno.map(|number| return number.to_string());
+    let errno: Option<String> = match answer.errno {
+        Some(number) => Some(number.to_string()),
+        None => None,
+    };
     return Ok(CloneMountReceipt {
         dataset: answer.dataset,
         // The forced act runs under the standing unmount intent, which is the request whose nonce it answers.
@@ -201,15 +204,15 @@ pub(crate) fn file_the_receipt(
     trace: TheForcedActsTrace<'_>,
     answer: &TheActsAnswer,
 ) -> Result<(), FilingRefusal> {
-    let boot: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
-            .map(|text| return text.trim().to_string())
-            .map_err(|error| {
-                return FilingRefusal::Boot {
-                    path: BOOT_ID_PATH,
-                    said: error.to_string(),
-                };
-            })?;
+    let boot: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH)) {
+        Ok(text) => text.trim().to_string(),
+        Err(error) => {
+            return Err(FilingRefusal::Boot {
+                path: BOOT_ID_PATH,
+                said: error.to_string(),
+            });
+        }
+    };
     let receipt: CloneMountReceipt = receipt_of(answer, boot.as_str(), now_iso().as_str())?;
     // What: the answer's text published over the file the removal named, which the next command reads.
     // Why:  the account owns that folder, so no other account reads it, and a kill or a full disk between the
@@ -220,8 +223,10 @@ pub(crate) fn file_the_receipt(
     // ```ts
     // writeTheWholeFile(trace.receipt, receipt.text());   // throws
     // ```
-    return write_the_whole_file(trace.receipt, receipt.text().as_str())
-        .map_err(|said| return FilingRefusal::Folder(said));
+    return match write_the_whole_file(trace.receipt, receipt.text().as_str()) {
+        Ok(()) => Ok(()),
+        Err(said) => Err(FilingRefusal::Folder(said)),
+    };
 }
 
 /// What:
@@ -297,23 +302,26 @@ fn write_the_whole_file(
     // ```ts
     // mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     // ```
-    if let Some(folder) = path
-        .parent()
-        .filter(|folder| return !folder.as_os_str().is_empty())
+    if let Some(folder) = path.parent()
+        && !folder.as_os_str().is_empty()
     {
-        create_private_directory_all(folder).map_err(|error| {
-            return format!(
-                "the folder at {} could not be made ({error})",
-                folder.display()
-            );
-        })?;
+        match create_private_directory_all(folder) {
+            Ok(()) => {}
+            Err(error) => {
+                return Err(format!(
+                    "the folder at {} could not be made ({error})",
+                    folder.display()
+                ));
+            }
+        }
     }
-    return replace_private_file(path, text.as_bytes()).map_err(|error| {
-        return format!(
+    return match replace_private_file(path, text.as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!(
             "the file at {} could not be written ({error})",
             path.display()
-        );
-    });
+        )),
+    };
 }
 
 /// What:

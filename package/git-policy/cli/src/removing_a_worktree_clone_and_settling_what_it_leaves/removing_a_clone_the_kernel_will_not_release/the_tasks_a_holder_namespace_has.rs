@@ -350,9 +350,12 @@ pub(crate) fn is_under(
     path: &Path,
     mount_points: &[PathBuf],
 ) -> bool {
-    return mount_points
-        .iter()
-        .any(|point| return path.starts_with(point));
+    for point in mount_points.iter() {
+        if path.starts_with(point) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -367,10 +370,107 @@ pub(crate) fn is_under(
 /// const pid = Number(process.split('/').at(-1));
 /// ```
 pub(crate) fn the_number_of_a_process_folder(process: &Path) -> Option<i32> {
-    return process
-        .file_name()
-        .and_then(|name| return name.to_str())
-        .and_then(|text| return text.parse::<i32>().ok());
+    let Some(name) = process.file_name() else {
+        return None;
+    };
+    let Some(text) = name.to_str() else {
+        return None;
+    };
+    return match text.parse::<i32>() {
+        Ok(number) => Some(number),
+        Err(_) => None,
+    };
+}
+
+/// What:
+///  Every process folder of one mount namespace,
+///  one per thread group,
+///  in the kernel's own order of their numbers.
+/// Why:
+///  A signal names a process and not a thread,
+///  so a namespace's threads are folded to their thread groups here,
+///  and the kernel's own order keeps a control's list stable.
+///  A thread that took a mount namespace of its own is skipped:
+///  its process's own folder names the namespace its other threads share,
+///  so a process no thread of which is in the holder's namespace is one the holder's copy does not need ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const byNumber = new Set(threads.map((t) => Number(t.thread.split('/')[2])));
+/// return [...byNumber].sort((a, b) => a - b).map((n) => `${root}/${n}`);
+/// ```
+pub(crate) fn the_processes_of_one_namespace(
+    records_root: &Path,
+    namespace: &str,
+) -> Result<Vec<PathBuf>, String> {
+    let entries = match std::fs::read_dir(records_root) {
+        Ok(entries) => entries,
+        Err(refusal) => {
+            return Err(format!(
+                "{} could not be listed ({refusal})",
+                records_root.display()
+            ));
+        }
+    };
+    let mut processes: std::collections::BTreeSet<PathBuf> = std::collections::BTreeSet::new();
+    for listed in entries {
+        let Ok(entry) = listed else {
+            continue;
+        };
+        let process: PathBuf = entry.path();
+        let Some(file_name) = process.file_name() else {
+            continue;
+        };
+        let Some(name) = file_name.to_str() else {
+            continue;
+        };
+        let mut all_digits: bool = true;
+        for character in name.chars() {
+            if !character.is_ascii_digit() {
+                all_digits = false;
+                break;
+            }
+        }
+        if !all_digits {
+            continue;
+        }
+        // What: every thread of that process, read through the folder the kernel keeps them in.
+        // Why:  a namespace is named by its threads, and a process whose every thread left this namespace is no task of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const thread of readdir(`${process}/task`)) { if (readlink(`${process}/task/${thread}/ns/mnt`) === namespace) { hit = true; } }
+        // ```
+        let Ok(threads) = std::fs::read_dir(process.join("task")) else {
+            continue;
+        };
+        let mut holds_the_namespace: bool = false;
+        for one_thread in threads {
+            let Ok(thread) = one_thread else {
+                continue;
+            };
+            let link: PathBuf = thread
+                .path()
+                .join(NAMESPACES_FOLDER)
+                .join(MOUNT_NAMESPACE_LINK);
+            let Ok(now) = std::fs::read_link(link) else {
+                continue;
+            };
+            if now.to_string_lossy() == namespace {
+                holds_the_namespace = true;
+                break;
+            }
+        }
+        if holds_the_namespace {
+            processes.insert(process);
+        }
+    }
+    if processes.is_empty() {
+        return Err(format!(
+            "no thread of {namespace} is in this process table any more"
+        ));
+    }
+    return Ok(processes.into_iter().collect());
 }
 
 /// Controls stay out of the release executable.
