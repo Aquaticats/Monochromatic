@@ -10897,6 +10897,67 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   or one whose count is below four,
   cannot read as green.
 
+### The branch check on rented machines
+
+One task checks one wrapper branch at Beam and hands it to the landing command when every step is green:
+`native:rented:branch`
+(`bin/native-rented-branch.ts`).
+It is the scratch script `wrapper-branch-at-beam.py` moved into the package with its settings file shape and its printed
+words kept.
+
+```sh
+# Run from the repository top level. The settings file has the scratch script's own fields: branch, letters,
+# "letters for the tests", library, program, known, land, lints, "merge main" and "one machine".
+mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
+```
+
+- The command finds the branch's worktree in the main checkout's worktree listing,
+  or makes one under `.claude/worktrees/checked-at-beam-<the branch's last part>` and removes it when the check ends.
+  It refuses a worktree with uncommitted changes (ignoring `?? .pants.d/`),
+  merges `main` when `merge main` is true and refuses a conflict with the files still unmerged,
+  checks that GitHub holds the branch's full commit
+  (pushing it when origin does not),
+  and waits up to the scratch script's five minutes for GitHub to answer.
+- The lints named by `lints` (default `check` and `clippy`) run on the machine named by `letters` and the library and
+  executable test filters named by `library` and `program` run on the machine named by `letters for the tests`.
+  With `one machine` true all of them run on the first machine in order;
+  otherwise the lints and the tests run at once.
+  Each step runs the branch worktree's own `native-rented-machine.ts` with the words its `native:rented:*` task runs,
+  with `--backend beam`.
+- A step whose machine create met the account's full quota words waits a minute and tries again,
+  printing one `waits for a machine: the account is full` line,
+  for up to the scratch script's three hours.
+  Each step prints one line with its time,
+  machine slot,
+  action,
+  filter words,
+  exit status,
+  duration,
+  nextest's summary sentence when there was one,
+  the known-failure count when anything failed,
+  and the new failed test names (the first eight),
+  excusing every name a pattern in `known` matches.
+  A test action that ran no test is red;
+  a nonzero action with a new failure,
+  or with no failure line at all,
+  is red.
+  Its masked output is kept in
+  `package/git-policy/cli/target/rented-machine-logs/beam-<letters>-<slot>-<action>-<filters>.log`.
+- After the steps the command destroys both prefixes,
+  prints `destroy r1 exit <status>` and `destroy r2 exit <status>`,
+  lists each prefix with `mvm --backend beam list --prefix <letters>-`,
+  prints the masked last part of each listing after `listing after:`,
+  and lands nothing unless both listings answered and named no machine of the prefix.
+- When every step is green and no machine stands,
+  each `land` entry (one name or a list) hands its landing settings file to the landing command:
+  `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver` through its `mise` task,
+  or its source file when the repository holds that file,
+  with the landing settings file's path
+  as the last word and the main checkout as the working folder.
+  Its masked combined output is written beside the landing settings file with `.json` changed to `.log`,
+  and the lines naming an exit,
+  verdict or error are printed under `== <entry>` with the same filter and lengths the scratch script used.
+
 ### The checks and the install
 
 Two further commands fold the coordinator's last scratch scripts into the package:
