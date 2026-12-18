@@ -221,7 +221,9 @@ The per-arm logs go to `--log-dir` when given.
 ## What a target carries
 
 - Every `adhoc_tool` has `timeout=900` unless the task's own `timeout` field names
-  a positive number of seconds or duration.
+  a positive number of seconds or duration; a watch task gets 86400 seconds
+  (one day) by default, because watch tasks run through `pants run` and must not
+  be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
@@ -300,7 +302,8 @@ The per-arm logs go to `--log-dir` when given.
   A task that depends on another package's build task,
   or a sequence whose run array starts a build,
   still runs in the workspace,
-  with session scope when its package declares that placement.
+  with session scope when its package declares that placement or when any
+  sequence or array step starts a host program or a package script that runs one.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
   A package whose `package.json` lists `dist` in `files` or `exports` also declares
   `build_outputs` when its build task is a plain Node script,
@@ -333,7 +336,12 @@ The per-arm logs go to `--log-dir` when given.
   them.
   `pants.tasks.<task>` with `workspace: true` places that task in the checkout
   workspace with the reason `package declares this task runs in the workspace`;
-  `session: true` gives it `cache_scope="session"`.
+  `session: true` gives it `cache_scope="session"`;
+  `manual: true` adds `tags=["manual"]` so ordinary runs and comparisons skip it;
+  `binaries: ["ip", "ip6tables", ...]` declares the host programs that task
+  runs, adding each as a root `system_binary` target and a `runnable_dependency`
+  and placing the task in the workspace with session scope, alongside the
+  generator's literal scan of task argv and package source.
   A package uses these declarations instead of adding to the generator's fixed
   root configuration list.
 - `extra_env_vars` passes `PATH`,
@@ -376,7 +384,8 @@ The per-arm logs go to `--log-dir` when given.
   out silently.
 - Tasks whose `usage` spec takes arguments after `--` get a target for the
   no-argument case and a notice saying Pants cannot forward arguments;
-  watch tasks get a notice saying the timeout ends them.
+  watch tasks get a notice saying the timeout ends them, with a one-day default
+  timeout unless the task sets its own.
 
 ## Which generated files are committed
 
@@ -891,8 +900,8 @@ The decision of 2026-12-17 records that a generated `BUILD` file is committed
 when its package is cut over.
 Status:
 unapproved and non-final,
-written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
-and the comparison probe,
-mask and manual-skip round of 2026-12-18;
+written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18,
+the comparison probe,
+mask and manual-skip round of 2026-12-18 and the generator gaps round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
