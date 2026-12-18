@@ -157,9 +157,7 @@ pub fn a_prune_that_removes_nothing(words: &[OsString]) -> bool {
 /// function longOption(bytes: Uint8Array): Uint8Array | undefined;
 /// ```
 fn long_option(bytes: &[u8]) -> Option<&[u8]> {
-    let Some(long) = bytes.strip_prefix(b"--") else {
-        return None;
-    };
+    let long = bytes.strip_prefix(b"--")?;
     if long.starts_with(b"-") {
         return None;
     }
