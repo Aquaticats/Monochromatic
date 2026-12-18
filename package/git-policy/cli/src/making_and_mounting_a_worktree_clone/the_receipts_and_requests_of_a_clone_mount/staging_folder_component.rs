@@ -61,10 +61,10 @@ pub(crate) fn is_a_staging_folder_name(name: &str) -> bool {
 /// const staged = isAStagingFolderMount('/home/u/.cache/monochromatic-git-policy-cli-staging-1234');
 /// ```
 pub(crate) fn is_a_staging_folder_mount(mount_point: &Path) -> bool {
-    let Some(name) = mount_point
-        .file_name()
-        .and_then(|name| return name.to_str())
-    else {
+    let Some(name) = mount_point.file_name() else {
+        return false;
+    };
+    let Some(name) = name.to_str() else {
         return false;
     };
     return is_a_staging_folder_name(name);

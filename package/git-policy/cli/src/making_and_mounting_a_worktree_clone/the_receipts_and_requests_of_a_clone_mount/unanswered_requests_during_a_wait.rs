@@ -125,12 +125,7 @@ impl RecordedWait {
             if self.pending.is_none() || elapsed < gaps.wait_delay {
                 return;
             }
-            let Some(common) = self.folder.path().parent().map(Path::to_path_buf) else {
-                return;
-            };
-            self.when_due(elapsed, &gaps, &ReceiptsFolder::live(), &mut |attempt, claim| {
-                crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(&common,attempt,claim);
-            });
+            self.when_due_for_service(elapsed, &gaps, &ReceiptsFolder::live());
         }
         #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
         let _no_retry = elapsed;
@@ -147,6 +142,24 @@ impl RecordedWait {
     /// if (elapsed >= delay && pending) offerIfWon(take(pending));
     /// ```
     #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    fn take_due_offer(
+        &mut self,
+        elapsed: Duration,
+        gaps: &TheGaps,
+        receipts: &ReceiptsFolder,
+    ) -> Option<EntryName> {
+        if elapsed < gaps.wait_delay {
+            return None;
+        }
+        let name = self.pending.take()?;
+        if the_receipt_answers(receipts, &self.entry) {
+            self.folder.remove_answered(&self.entry);
+            return None;
+        }
+        return claim_for_wait(&self.folder, name, &self.entry);
+    }
+
+    #[cfg(all(test, target_os = "linux", feature = "zfs-lost-event-nudge"))]
     pub(crate) fn when_due(
         &mut self,
         elapsed: Duration,
@@ -154,18 +167,36 @@ impl RecordedWait {
         receipts: &ReceiptsFolder,
         offer: &mut dyn FnMut(String, String),
     ) {
-        if elapsed < gaps.wait_delay {
-            return;
-        }
-        let Some(name) = self.pending.take() else {
+        let Some(winner) = self.take_due_offer(elapsed, gaps, receipts) else {
             return;
         };
-        if the_receipt_answers(receipts, &self.entry) {
-            self.folder.remove_answered(&self.entry);
+        offer_the_claim(winner, &self.entry, offer);
+    }
+
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    fn when_due_for_service(
+        &mut self,
+        elapsed: Duration,
+        gaps: &TheGaps,
+        receipts: &ReceiptsFolder,
+    ) {
+        if self.pending.is_none() || elapsed < gaps.wait_delay {
             return;
         }
-        if let Some(winner) = claim_for_wait(&self.folder, name, &self.entry) {
-            offer_the_claim(winner, &self.entry, offer);
-        }
+        let Some(common) = self.folder.path().parent().map(Path::to_path_buf) else {
+            return;
+        };
+        let Some(winner) = self.take_due_offer(elapsed, gaps, receipts) else {
+            return;
+        };
+        let claim = RequestEntry {
+            outcome: RequestOutcome::Claimed,
+            ..self.entry.clone()
+        };
+        crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(
+            common.as_path(),
+            winner.file_name(),
+            claim.text(),
+        );
     }
 }

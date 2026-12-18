@@ -98,9 +98,10 @@ impl EntryName {
         let Some((guid_part, attempt_part)) = name.split_once(ATTEMPT_SEPARATOR) else {
             return Err(NameRefusal::Attempt);
         };
-        let guid: DatasetGuid = DatasetGuid::parse(guid_part).map_err(|_refusal| {
-            return NameRefusal::Guid;
-        })?;
+        let guid: DatasetGuid = match DatasetGuid::parse(guid_part) {
+            Ok(guid) => guid,
+            Err(_refusal) => return Err(NameRefusal::Guid),
+        };
         let Ok(attempt) = attempt_part.parse::<u32>() else {
             return Err(NameRefusal::Attempt);
         };
@@ -117,6 +118,11 @@ impl EntryName {
     }
 }
 
+/// Whether a byte is an ASCII digit or a lowercase hexadecimal letter.
+fn is_lowercase_hex_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+}
+
 /// Whether one name in the folder is a staging name a writer made.
 /// The shape is the slot identity store's:
 /// a dot and 32 lowercase hexadecimal digits.
@@ -127,9 +133,7 @@ pub(crate) fn is_a_staging_name(name: &str) -> bool {
     if token.len() != STAGING_NAME_DIGITS {
         return false;
     }
-    return token
-        .bytes()
-        .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    return token.bytes().all(is_lowercase_hex_byte);
 }
 
 /// What:

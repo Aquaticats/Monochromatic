@@ -317,41 +317,44 @@ async fn read_the_receipt(
 ) -> Result<Observation, WaitRefusal> {
     #[cfg(test)]
     count_the_read();
-    return run_blocking_job({
-        let holder: ReceiptsFolder = folder.clone();
-        let expected = request.clone();
-        move || {
-            let answer = holder
-                .read(expected.dataset)
-                .map(|found| return found.map(|receipt| return standing_of(&expected, &receipt)));
-            if let Some(mut filed) = pending.take() {
-                match &answer {
-                    Ok(Some(ReceiptStanding::Answer(_))) => filed.answered(),
-                    Ok(_)
-                    | Err(ReceiptsRefusal::DirectoryAbsent {
-                        ..
-                    }) => {
-                        let elapsed = started.elapsed();
-                        if elapsed < deadline {
-                            filed.still_waiting(elapsed);
-                        }
-                        pending = Some(filed);
-                    }
-                    Err(_) => {}
-                }
-            }
-            return Observation {
-                answer,
-                pending,
-            };
-        }
-    })
-    .await
-    .map_err(|refusal| {
-        return WaitRefusal::Unread {
-            refusal,
+    let holder: ReceiptsFolder = folder.clone();
+    let expected = request.clone();
+    let outcome = run_blocking_job(move || {
+        let answer = match holder.read(expected.dataset) {
+            Ok(found) => match found {
+                Some(receipt) => Ok(Some(standing_of(&expected, &receipt))),
+                None => Ok(None),
+            },
+            Err(refusal) => Err(refusal),
         };
-    });
+        if let Some(mut filed) = pending.take() {
+            match &answer {
+                Ok(Some(ReceiptStanding::Answer(_))) => filed.answered(),
+                Ok(_)
+                | Err(ReceiptsRefusal::DirectoryAbsent {
+                    ..
+                }) => {
+                    let elapsed = started.elapsed();
+                    if elapsed < deadline {
+                        filed.still_waiting(elapsed);
+                    }
+                    pending = Some(filed);
+                }
+                Err(_) => {}
+            }
+        }
+        return Observation {
+            answer,
+            pending,
+        };
+    })
+    .await;
+    return match outcome {
+        Ok(observation) => Ok(observation),
+        Err(refusal) => Err(WaitRefusal::Unread {
+            refusal,
+        }),
+    };
 }
 
 /// Carry the one-shot retry with the read that decides it.

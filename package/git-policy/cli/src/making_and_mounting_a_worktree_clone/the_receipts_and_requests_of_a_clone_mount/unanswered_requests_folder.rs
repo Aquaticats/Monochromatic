@@ -70,6 +70,46 @@ const FOLDER_MODE: u32 = 0o700;
 /// Only the account that asked for the mount may read or change its record.
 pub(super) const ENTRY_MODE: u32 = 0o600;
 
+/// A folder refusal naming its path and reason.
+fn folder_refusal(
+    path: PathBuf,
+    reason: String,
+) -> RequestsRefusal {
+    return RequestsRefusal::Folder {
+        path,
+        reason,
+    };
+}
+
+/// Compare attempt names highest GUID and attempt first.
+fn compare_names_highest_first(
+    left: &EntryName,
+    right: &EntryName,
+) -> std::cmp::Ordering {
+    return right
+        .guid
+        .value()
+        .cmp(&left.guid.value())
+        .then(right.attempt.cmp(&left.attempt));
+}
+
+/// Write or claim one entry in the open folder and link it under its name.
+fn write_and_link(
+    file: &mut File,
+    folder: &File,
+    entry: &RequestEntry,
+    text: &str,
+    staged: &OsStr,
+    name: &EntryName,
+) -> std::io::Result<()> {
+    if entry.outcome == RequestOutcome::Claimed {
+        file.write_all(text.as_bytes())?;
+    } else {
+        fill_entry_and_sync(file, text.as_bytes(), ENTRY_MODE)?;
+    }
+    return link_entry(folder, staged, OsStr::new(&name.file_name()));
+}
+
 /// What:
 ///  The folder of unanswered requests of one repository,
 ///  and the account that owns it.
@@ -131,8 +171,10 @@ impl UnansweredRequests {
     ///  no `read_dir`,
     ///  no receipt read and no device.
     pub(crate) fn stands(&self) -> bool {
-        return std::fs::symlink_metadata(self.directory.as_path())
-            .is_ok_and(|facts| return facts.is_dir());
+        return match std::fs::symlink_metadata(self.directory.as_path()) {
+            Ok(facts) => facts.is_dir(),
+            Err(_error) => false,
+        };
     }
 
     /// What:
@@ -153,12 +195,12 @@ impl UnansweredRequests {
     ) -> Result<EntryName, RequestsRefusal> {
         self.make()?;
         let folder = open_requests(&self.directory, self.account)?;
-        let attempts = Self::attempts_in(&folder, entry.guid).map_err(|error| {
-            return RequestsRefusal::Folder {
-                path: self.directory.clone(),
-                reason: error.to_string(),
-            };
-        })?;
+        let attempts = match Self::attempts_in(&folder, entry.guid) {
+            Ok(attempts) => attempts,
+            Err(error) => {
+                return Err(folder_refusal(self.directory.clone(), error.to_string()));
+            }
+        };
         let name: EntryName = EntryName {
             guid: entry.guid,
             attempt: one_past_the_highest(attempts.as_slice()),
@@ -259,20 +301,13 @@ impl UnansweredRequests {
         };
         // What: highest attempt first, so the first readable one of a clone ends its turn.
         // Why:  the design's reader takes the highest attempt and uses the highest readable lower one.
-        numbered.sort_by(|left, right| {
-            return right
-                .guid
-                .value()
-                .cmp(&left.guid.value())
-                .then(right.attempt.cmp(&left.attempt));
-        });
+        numbered.sort_by(compare_names_highest_first);
         let mut taken: Vec<(EntryName, RequestEntry)> = Vec::<(EntryName, RequestEntry)>::new();
         for name in numbered {
-            if taken
-                .last()
-                .is_some_and(|(found, _)| return found.guid == name.guid)
-            {
-                continue;
+            if let Some((found, _entry)) = taken.last() {
+                if found.guid == name.guid {
+                    continue;
+                }
             }
             if let Ok(entry) = read_at(&folder, &self.directory, self.account, name) {
                 taken.push((name, entry));
@@ -320,39 +355,41 @@ impl UnansweredRequests {
         folder: &File,
         guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
     ) -> std::io::Result<Vec<u32>> {
-        let mut attempts: Vec<u32> = Self::names(folder)?
-            .into_iter()
-            .filter(|name| return name.guid == guid)
-            .map(|name| return name.attempt)
-            .collect();
+        let mut attempts: Vec<u32> = Vec::new();
+        for name in Self::names(folder)? {
+            if name.guid == guid {
+                attempts.push(name.attempt);
+            }
+        }
         attempts.sort_unstable();
         return Ok(attempts);
     }
 
     /// Only canonical attempt names can affect the choice of an entry or its cleanup.
     fn names(folder: &File) -> std::io::Result<Vec<EntryName>> {
-        return Ok(entry_names(folder)?
-            .iter()
-            .filter_map(|leaf| return EntryName::parse(leaf.to_str()?).ok())
-            .collect());
+        let mut names: Vec<EntryName> = Vec::new();
+        for leaf in entry_names(folder)? {
+            let Some(text) = leaf.to_str() else {
+                continue;
+            };
+            let Ok(name) = EntryName::parse(text) else {
+                continue;
+            };
+            names.push(name);
+        }
+        return Ok(names);
     }
 
     /// Make the folder when it is absent,
     /// readable by the account alone.
     fn make(&self) -> Result<(), RequestsRefusal> {
-        let refused = |error: std::io::Error| {
-            return RequestsRefusal::Folder {
-                path: self.directory.clone(),
-                reason: error.to_string(),
-            };
-        };
         return match std::fs::DirBuilder::new()
             .mode(FOLDER_MODE)
             .create(self.directory.as_path())
         {
             Ok(()) => Ok(()),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
-            Err(error) => Err(refused(error)),
+            Err(error) => Err(folder_refusal(self.directory.clone(), error.to_string())),
         };
     }
 
@@ -365,38 +402,34 @@ impl UnansweredRequests {
         name: EntryName,
         entry: &RequestEntry,
     ) -> Result<bool, RequestsRefusal> {
-        let refused = |path: PathBuf, error: std::io::Error| {
-            return RequestsRefusal::Folder {
-                path,
-                reason: error.to_string(),
-            };
-        };
-        let staging: String = fresh_staging_name().map_err(|refusal| {
-            return RequestsRefusal::Folder {
-                path: self.directory.clone(),
-                reason: refusal.message(),
-            };
-        })?;
-        let staged = OsStr::new(&staging);
-        let mut file = create_new_entry(folder, staged, ENTRY_MODE)
-            .map_err(|error| return refused(self.directory.join(staged), error))?;
-        let text = entry.text();
-        let mut write = || -> std::io::Result<()> {
-            if entry.outcome == RequestOutcome::Claimed {
-                file.write_all(text.as_bytes())?;
-            } else {
-                fill_entry_and_sync(&mut file, text.as_bytes(), ENTRY_MODE)?;
+        let staging: String = match fresh_staging_name() {
+            Ok(staging) => staging,
+            Err(refusal) => {
+                return Err(folder_refusal(self.directory.clone(), refusal.message()));
             }
-            return link_entry(folder, staged, OsStr::new(&name.file_name()));
         };
-        let landed = write();
+        let staged = OsStr::new(&staging);
+        let mut file = match create_new_entry(folder, staged, ENTRY_MODE) {
+            Ok(file) => file,
+            Err(error) => {
+                return Err(folder_refusal(
+                    self.directory.join(staged),
+                    error.to_string(),
+                ));
+            }
+        };
+        let text = entry.text();
+        let landed = write_and_link(&mut file, folder, entry, text.as_str(), staged, &name);
         let _cleaned = remove_entry(folder, staged);
         return match landed {
             Ok(()) => Ok(true),
             // What: a name another writer took is the one answer that is not a failure.
             // Why:  the claim's whole decision is which writer linked first, and the loser returns without a line.
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
-            Err(error) => Err(refused(self.directory.join(name.file_name()), error)),
+            Err(error) => Err(folder_refusal(
+                self.directory.join(name.file_name()),
+                error.to_string(),
+            )),
         };
     }
 }

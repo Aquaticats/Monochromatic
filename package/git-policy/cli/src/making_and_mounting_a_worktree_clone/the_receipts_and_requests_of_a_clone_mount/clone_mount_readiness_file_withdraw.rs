@@ -223,12 +223,12 @@ pub(crate) fn withdraw_the_record(
             });
         }
     }
-    sync_directory(&held).map_err(|error| {
-        return WithdrawRefusal::Removal {
+    if let Err(error) = sync_directory(&held) {
+        return Err(WithdrawRefusal::Removal {
             path: record_path.clone(),
             reason: format!("the directory could not be synced after the removal ({error})"),
-        };
-    })?;
+        });
+    }
     drop(held);
     return match record_file.read() {
         Ok(None) => Ok(Withdrawal {
@@ -325,11 +325,12 @@ fn prove_the_directory(
     directory: &Path,
     owner: u32,
 ) -> Result<std::fs::File, WithdrawRefusal> {
-    return make_and_prove(directory, owner, READINESS_DIRECTORY_MODE).map_err(|refusal| {
-        return WithdrawRefusal::Directory {
+    return match make_and_prove(directory, owner, READINESS_DIRECTORY_MODE) {
+        Ok(proved) => Ok(proved),
+        Err(refusal) => Err(WithdrawRefusal::Directory {
             refusal: Box::new(directory_refusal(directory, refusal)),
-        };
-    });
+        }),
+    };
 }
 
 /// One directory proof's refusal in the record family's own words.

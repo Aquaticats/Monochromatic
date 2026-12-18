@@ -95,6 +95,11 @@ pub struct DatasetGuid {
     value: u64,
 }
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
 impl DatasetGuid {
     /// Read a value as a canonical numeric GUID.
     ///
@@ -103,7 +108,7 @@ impl DatasetGuid {
     /// holds a non-digit,
     /// begins with a zero or does not fit 64 bits.
     pub fn parse(text: &str) -> Result<Self, DatasetGuidRefusal> {
-        if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
+        if text.is_empty() || !text.bytes().all(is_decimal_byte) {
             return Err(DatasetGuidRefusal::NotDigits {
                 value: String::from(text),
             });
