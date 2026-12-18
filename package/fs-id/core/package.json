@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/fs-id-core",
   "description": "Cross-platform filesystem and volume identity resolution with explicit stable and degraded results.",
   "type": "module",
-  "version": "0.0.22",
+  "version": "0.0.23",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
