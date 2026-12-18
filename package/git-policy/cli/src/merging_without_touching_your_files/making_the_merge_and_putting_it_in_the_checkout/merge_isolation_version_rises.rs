@@ -492,7 +492,14 @@ pub(crate) fn raise_changed_versions_on_merge(
         workspace_for(&mut store, &tree_oid, &base_commit)?;
     let mut paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
     for path in touched {
-        if !paths.iter().any(|known: &Vec<u8>| return known == path) {
+        let mut known = false;
+        for held in &paths {
+            if held == path {
+                known = true;
+                break;
+            }
+        }
+        if !known {
             paths.push(path.clone());
         }
     }
