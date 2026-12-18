@@ -230,12 +230,15 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/ide/app/bin/inspect-annotation-guards.ts',
     'package/ide/app/bin/inspect-find-guards.ts',
     'package/ide/app/bin/inspect-idle-cost.ts',
+    'package/ide/app/bin/inspect-idle-cost.setup.ts',
     'package/ide/app/bin/inspect-ignored-guards.ts',
     'package/ide/app/bin/inspect-language-guards.ts',
     'package/ide/app/bin/inspect-language-lifecycle-guards.ts',
     'package/ide/app/bin/inspect-language-navigation-guards.ts',
     'package/ide/app/bin/inspect-language-reap-rate.ts',
+    'package/ide/app/bin/inspect-language-reap-rate.measurement.ts',
     'package/ide/app/bin/inspect-log-stall.ts',
+    'package/ide/app/bin/inspect-log-stall.build-and-variants.ts',
     'package/ide/app/bin/inspect-refresh-latency.ts',
     'package/ide/app/bin/inspect-search-guards.ts',
     'package/ide/app/bin/inspect-sidebar-guards.ts',
@@ -243,11 +246,13 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/ide/app/bin/inspect-theme-guards.ts',
     'package/ide/app/bin/inspect-watch-guards.ts',
     'package/ide/app/bin/inspect-watch-limit.ts',
+    'package/ide/app/bin/inspect-watch-limit.setup.ts',
     'package/ide/app/bin/inspect-watch-scope.ts',
     'package/ide/app/bin/run-bounded.ts',
+    'package/ide/app/bin/stress-native.containers.ts',
     'package/ide/app/bin/stress-native.ts',
     'package/ide/app/mise.toml',
-    'package/ide/app/task.ts',
+    'package/ide/app/task.data.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-constants.ts',
     'package/linter/monochromatic-lint/bin/clippy-container.ts',
     'package/linter/monochromatic-lint/bin/test-container.ts',
@@ -261,7 +266,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/repository-move/cli/src/guided-cutover-stages.data.ts',
     'package/search-shadow/cli/mise.toml',
     'package/terminal/app/mise.toml',
-    'package/terminal/app/task.ts',
+    'package/terminal/app/tasks_for_compiling_the_app.ts',
+    'package/terminal/app/tasks_for_linting_and_testing_the_app.ts',
+    'package/terminal/app/tasks_for_running_in_the_container.ts',
+    'package/terminal/app/tasks_for_running_the_terminal.ts',
     'package/test-harness/core-matrix/src/container.ts',
     'package/test-harness/core/mise.toml',
     'package/upstream-fork/conf/mise.toml',
@@ -282,7 +290,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-rented-gate-images.ts',
     'package/git-policy/cli/bin/native-test-base.ts',
     'package/monorepo-task/core-exec/src/music-player-alpine-action-images.ts',
-    'package/linter/monochromatic-lint/fixtures/music-player-release.yml',
     'package/monorepo-task/core-exec/src/playwright-image-build.ts',
     'package/mutation-test/cli/src/host/image.ts',
     'package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts',
@@ -375,6 +382,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
+    'package/mvm/cli/src/backend/beam/run-commit-work-needs.ts',
+    'package/mvm/cli/src/backend/beam/toolchain-pins.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
@@ -479,12 +488,15 @@ const CONTAINER_LINT_CONFIG_SITES: readonly { readonly path: string; readonly ma
   // The IDE's task files hand the path to `bin/run-bounded.ts`, which mounts it read-only at `/clippy-conf/clippy.toml`
   // and names it in the container's environment; each file is where the path is resolved, so that is its word.
   { path: 'package/ide/app/mise.toml', markers: ['../../../clippy.toml',], },
-  { path: 'package/ide/app/task.ts', markers: ['../../../clippy.toml',], },
+  { path: 'package/ide/app/task.data.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/mise.toml', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/task.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/nested-wayland-session/cli/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
   { path: 'package/terminal/app/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
-  { path: 'package/terminal/app/task.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  { path: 'package/terminal/app/tasks_for_compiling_the_app.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  { path: 'package/terminal/app/tasks_for_linting_and_testing_the_app.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  { path: 'package/terminal/app/tasks_for_running_in_the_container.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  { path: 'package/terminal/app/tasks_for_running_the_terminal.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
 ];
 
 /**
@@ -930,7 +942,10 @@ function describeUncoveredStart({ path, line, argvText, }: UncoveredStart,): str
 function packageTaskFilesRunningAContainerLint(): readonly string[] {
   return ledger
     .map((entry,) => entry.path,)
-    .filter((path,) => path.endsWith('/mise.toml',) || path.endsWith('/task.ts',),)
+    .filter((path,) => path.endsWith('/mise.toml',)
+      || path.endsWith('/task.ts',)
+      || path.endsWith('/task.data.ts',)
+      || (path.split('/',).at(-1,) ?? '').startsWith('tasks_for_',),)
     .filter((path,) => {
       /**
        Text of the entry's file.

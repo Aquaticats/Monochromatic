@@ -271,6 +271,74 @@ function cargoPathDependencies({
 }
 
 /**
+ Whether a manifest path names the package's dist folder.
+
+ @param value - manifest key or value
+
+ @returns true when the text names dist
+ */
+function namesDistPath(value: unknown,): boolean {
+  if ((typeof value) !== 'string') {
+    return false;
+  }
+  return (value === 'dist')
+    || value.startsWith('dist/')
+    || (value === './dist')
+    || value.startsWith('./dist/');
+}
+
+/**
+ Whether package.json names dist in its files list or exports map.
+
+ @param manifest - parsed package.json fields
+
+ @returns true when the package publishes a dist folder
+ */
+function manifestNamesDist(manifest: {
+  readonly files?: unknown;
+  readonly exports?: unknown
+},): boolean {
+  /**
+   Values still to inspect for a dist path.
+   */
+  const stack: unknown[] = [
+    manifest.files,
+    manifest.exports,
+  ];
+  while (stack.length > 0) {
+    /**
+     Current manifest value.
+     */
+    const current = stack.pop();
+    if ((typeof current) === 'string') {
+      if (namesDistPath(current,)) {
+        return true;
+      }
+      continue;
+    }
+    if ((current === null) || ((typeof current) !== 'object')) {
+      continue;
+    }
+    if (Array.isArray(current,)) {
+      for (const item of current) {
+        stack.push(item,);
+      }
+      continue;
+    }
+    for (const [key, value] of Object.entries(current,)) {
+      if (namesDistPath(key,)) {
+        return true;
+      }
+      if (namesDistPath(value,)) {
+        return true;
+      }
+      stack.push(value,);
+    }
+  }
+  return false;
+}
+
+/**
  Read each package's workspace dependency closure from package.json links.
 
  @param repoRoot - repository root
@@ -296,7 +364,9 @@ function packageInfosOf({
   const manifests = new Map<string, {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
-    optionalDependencies?: Record<string, string>
+    optionalDependencies?: Record<string, string>;
+    files?: unknown;
+    exports?: unknown
   }>();
   for (const packagePath of packages) {
     /**
@@ -320,7 +390,9 @@ function packageInfosOf({
       name?: string;
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
-      optionalDependencies?: Record<string, string>
+      optionalDependencies?: Record<string, string>;
+      files?: unknown;
+      exports?: unknown
     };
     manifests.set(
       packagePath,
@@ -422,6 +494,7 @@ function packageInfosOf({
           packagePath,
           'bundle'
         )),
+        buildsDist: manifestNamesDist(manifests.get(packagePath,) ?? {},),
         workspaceDeps: [...seen].toSorted(),
         entries: invalidationEntries({
           repoRoot,

@@ -131,6 +131,10 @@ export type PackageInfo = {
    */
   readonly hasBundle: boolean;
   /**
+   Whether package.json lists dist in its published files or exports.
+   */
+  readonly buildsDist: boolean;
+  /**
    Repository-relative workspace packages in this package's dependency closure.
    */
   readonly workspaceDeps: readonly string[];

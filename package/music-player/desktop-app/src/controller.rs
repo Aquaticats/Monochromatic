@@ -392,7 +392,8 @@ pub(crate) struct Controller {
     /// pendingPeak: PendingPeakMeasurement | null;
     /// ```
     pub(crate) pending_peak: Option<PendingPeakMeasurement>,
-    /// Receivers for running scans of tracks we have left. Their gain never applies to the new track.
+    /// Receivers for running scans of tracks we have left.
+    /// Their gain never applies to the new track.
     pub(crate) previous_peaks: Vec<PendingPeakMeasurement>,
     /// What:
     ///      `peaks: CacheHandle`.
@@ -447,7 +448,8 @@ pub(crate) struct Controller {
     /// Fingerprints taken by the sweeps of the newest queue load,
     /// shared with every refresh sweep of that load.
     pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
-    /// The last failed version of each file. A replacement or a successful decode allows a new report.
+    /// The last failed version of each file.
+    /// A replacement or a successful decode allows a new report.
     pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).

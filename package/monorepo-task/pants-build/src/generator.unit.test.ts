@@ -12,7 +12,9 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -379,6 +381,28 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'gives a sandboxed task build_outputs when package.json names dist and the build runs a node script',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/font/package.json', JSON.stringify({
+              name: '@demo/font',
+              files: ['dist/',],
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/font/mise.toml', `
+[tasks.build]
+run = "node src/build-font.ts"
+
+[tasks."test:unit"]
+run = "node test-unit.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const fontText = generation.files.get('package/demo/font/BUILD',) ?? '';
+            expect(fontText,).toContain('files(name="build_outputs", sources=["dist/**"])',);
+            const unitBlock = fontText.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).toContain('":build_outputs"',);
+          },
+        },),
+        it({
           name: 'caches a read-only task in the sandbox without an implicit build dependency',
           fn: async () => {
             const fixture = await makeFixture();
@@ -496,6 +520,48 @@ run = "echo a | cat"
             const drifted = checkBuilds({ rootDir: fixture.root, },);
             expect(drifted.differences,).toEqual(['differs: package/demo/rust/BUILD',],);
             expect(runCli(['--check', '--root', fixture.root,],),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'names sandbox-deps.json when it differs from the installed store',
+          fn: async () => {
+            const fixture = await makeFixture();
+            writeBuilds({ rootDir: fixture.root, },);
+            expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([],);
+            await writeFile(
+              join(fixture.root, 'sandbox-deps.json',),
+              '{"storeRoot":"stale","packages":{}}\n',
+            );
+            expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([
+              'differs: sandbox-deps.json',
+            ],);
+            expect(runCli(['--check', '--root', fixture.root,],),).toBe(1,);
+            await rm(join(fixture.root, 'sandbox-deps.json',),);
+            expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([
+              'missing: sandbox-deps.json',
+            ],);
+          },
+        },),
+        it({
+          name: 'writes only sandbox-deps.json for --write --sandbox-deps-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(runCli(['--write', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readdir(fixture.root,),).not.toContain('BUILD',);
+            const manifest = JSON.parse(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),) as {
+              readonly packages?: Record<string, unknown>;
+            };
+            expect(Object.hasOwn(manifest.packages ?? {}, '.',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'writes no sandbox-deps.json without a lockfile and refuses --sandbox-deps-only without --write',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await rm(join(fixture.root, 'pnpm-lock.yaml',),);
+            expect(runCli(['--write', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readdir(fixture.root,),).not.toContain('sandbox-deps.json',);
+            expect(runCli(['--sandbox-deps-only', '--root', fixture.root,],),).toBe(2,);
           },
         },),
         it({
