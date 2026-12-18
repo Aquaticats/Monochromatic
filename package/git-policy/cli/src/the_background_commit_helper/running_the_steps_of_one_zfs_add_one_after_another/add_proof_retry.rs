@@ -281,15 +281,15 @@ pub(crate) fn read_settle_marker(
     if marker_nonce.as_deref() != Some(nonce.as_str()) {
         return Ok(None);
     }
-    let Some(next) = next else {
+    let Some(settle_next) = next else {
         return Err(format!("the settle marker {} names no next settle", path.display()));
     };
-    let Some(attempt) = attempt else {
+    let Some(attempt_number) = attempt else {
         return Err(format!("the settle marker {} names no attempt", path.display()));
     };
     return Ok(Some(SettleMarker {
-        next,
-        attempt,
+        next: settle_next,
+        attempt: attempt_number,
         reason,
         tree,
     }));

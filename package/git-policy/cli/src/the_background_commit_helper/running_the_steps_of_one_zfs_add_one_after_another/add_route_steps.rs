@@ -269,7 +269,7 @@ pub fn step_mount(
     // Why:  a wait killed before its deadline must leave the trigger a later command reads, and a `.git` this
     //       command cannot write in costs the trigger rather than the whole add, whose intent still runs the
     //       handler's own event (the design's V15, and L22's cost of the write on every add).
-    let wait = match RecordedWait::publish(steps.route.common_dir.as_path(), entry) {
+    let published_wait = match RecordedWait::publish(steps.route.common_dir.as_path(), entry) {
         Ok(filed) => Some(filed),
         Err(refusal) => {
             steps.out.borrow_mut().push(format!(
@@ -284,7 +284,7 @@ pub fn step_mount(
         .request_the_mount(record.clone_dataset.as_str(), &record.nonce)
         .map_err(StepRefusal::refused)?;
     steps.stops.after("mount-intent");
-    let wait_cell = std::rc::Rc::new(std::cell::RefCell::new(wait));
+    let wait_cell = std::rc::Rc::new(std::cell::RefCell::new(published_wait));
     let mounted: MountedHere = match wait_while_mounting(
         steps.route.destination.as_path(),
         record.clone_dataset.as_str(),
@@ -293,12 +293,12 @@ pub fn step_mount(
         Ok(mounted) => mounted,
         Err(refusal) => return Err(StepRefusal::refused(refusal)),
     };
-    let wait = wait_cell.borrow_mut().take();
+    let recorded_wait = wait_cell.borrow_mut().take();
     let _mount = mounted;
     // What: the answered request's entry goes before the step reports the mount.
     // Why:  a repository whose request was answered returns to the one-`stat` case, and a command's receipt read
     //       would otherwise be the only thing that clears it.
-    if let Some(filed) = wait {
+    if let Some(filed) = recorded_wait {
         filed.answered();
     }
     steps.stops.after("mount");
@@ -390,7 +390,7 @@ pub fn step_fill(
         )));
     };
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
-        super::add_fill::fill_the_clone_telling_a_proof_refusal(
+        match super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
                 source: steps.source,
                 plan: steps.plan,
@@ -409,11 +409,15 @@ pub fn step_fill(
                 quiet: steps.quiet,
                 stops: steps.stops,
             },
-        )
-        .map_err(|refusal| match refusal.proof {
-            true => StepRefusal::proof(refusal.message),
-            false => StepRefusal::refused(refusal.message),
-        })?;
+        ) {
+            Ok(filled) => filled,
+            Err(refusal) => {
+                return Err(match refusal.proof {
+                    true => StepRefusal::proof(refusal.message),
+                    false => StepRefusal::refused(refusal.message),
+                });
+            }
+        };
     record.phase = Phase::Filled;
     write_the_record(steps, record)?;
     steps.stops.after("filled");

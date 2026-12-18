@@ -80,9 +80,7 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
 /// const kept = markKept(manifest); // manifest && { ...manifest, kept: true }
 /// ```
 pub(super) fn a_clones_trash(manifest: Option<TrashManifest>) -> Option<TrashManifest> {
-    let Some(mut kept) = manifest else {
-        return None;
-    };
+    let mut kept = manifest?;
     kept.kept = true;
     return Some(kept);
 }

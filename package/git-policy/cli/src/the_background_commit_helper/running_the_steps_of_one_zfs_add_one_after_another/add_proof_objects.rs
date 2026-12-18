@@ -376,7 +376,6 @@ fn unmount_with_the_handler(
         Ok(added) => Ok(added),
         Err(stop) => Err(StepRefusal::refused(stop.message())),
     };
-    drop(staged);
     drop(staging);
     return result;
 }

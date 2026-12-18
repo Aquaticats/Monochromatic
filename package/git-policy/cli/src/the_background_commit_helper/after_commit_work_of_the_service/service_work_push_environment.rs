@@ -129,14 +129,14 @@ fn kept_from_the_service(
             break;
         }
     }
-    let Some(known) = known else {
+    let Some(the_known) = known else {
         return true;
     };
-    if TRANSPORT.contains(&known) {
+    if TRANSPORT.contains(&the_known) {
         return false;
     }
     for dropped in &carried.not_text {
-        if dropped.as_str() == known {
+        if dropped.as_str() == the_known {
             return true;
         }
     }
