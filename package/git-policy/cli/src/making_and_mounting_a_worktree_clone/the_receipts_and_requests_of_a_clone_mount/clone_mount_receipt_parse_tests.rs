@@ -23,6 +23,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     ABSENT_WORD,
     CloneMountReceipt,
     MAXIMUM_RECEIPT_BYTES,
+    MAXIMUM_SAID_BYTES,
+    said_that_fits,
     RECEIPT_KEYS,
     RECEIPT_KIND,
     ReceiptMountIdentity,
@@ -158,6 +160,56 @@ fn the_handler_sentence_belongs_only_to_an_outcome_that_names_one() {
             }
         ),
         "{refusal:?}"
+    );
+}
+
+/// What:
+///  One handler sentence becomes one bounded line and a bad sentence in a receipt is refused.
+/// Why:
+///  A refusal must carry the handler's wording without breaking the receipt's one-line-per-field shape
+///  or its byte bound, and a file carrying a control character or an over-long field is no receipt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(saidThatFits('a\nb')).toBe('a b');
+/// expect(parseReceipt(withLongSaid)).toFail('said');
+/// ```
+#[test]
+fn a_handler_sentence_is_kept_one_line_and_bounded() {
+    let sentence: &str = "the staging claim is gone";
+    assert_eq!(said_that_fits(sentence), sentence);
+    assert_eq!(said_that_fits("line\nnext\tword"), "line next word");
+    let long: String = "\u{e9}".repeat(MAXIMUM_SAID_BYTES);
+    let cut: String = said_that_fits(long.as_str());
+    assert!(cut.len() <= MAXIMUM_SAID_BYTES, "the sentence fits its bound");
+    assert!(cut.ends_with("..."), "a cut sentence says it was cut: {cut}");
+    assert!(std::str::from_utf8(cut.as_bytes()).is_ok());
+    let long_said: String = done().text().replace(
+        "said none",
+        format!("said {}", "x".repeat(MAXIMUM_SAID_BYTES + 1)).as_str(),
+    );
+    assert!(
+        matches!(
+            parse_receipt(long_said.as_str()),
+            Err(ReceiptRefusal::Value {
+                key: "said",
+                ..
+            })
+        ),
+        "a sentence over the bound is refused"
+    );
+    let control_said: String = done()
+        .text()
+        .replace("said none", "said a\tb");
+    assert!(
+        matches!(
+            parse_receipt(control_said.as_str()),
+            Err(ReceiptRefusal::Value {
+                key: "said",
+                ..
+            })
+        ),
+        "a sentence with a control character is refused"
     );
 }
 
