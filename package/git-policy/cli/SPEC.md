@@ -28846,6 +28846,17 @@ a `git rebase --abort` whose `rebase-merge/orig-head` was a pipe hung there for 
 with nothing able to end it.
 An ignored file at one of those paths keeps the rejection and is named,
 as for a forced `checkout` and a hard `reset`.
+For a merge abort,
+both the ignored-file and the untracked-file questions are asked only about the paths the abort can write back:
+the paths where the worktree and the index differ,
+and the paths the merge changed
+(`written_paths` in `repository_facts_abort_discard.rs`).
+Both questions build their `git ls-files --others` pathspecs only from paths that can stand as an entry:
+a directory the tree needs as a directory is left out,
+and so is a path absent from the worktree
+(`paths_a_write_could_replace` in `repository_facts_abort_discard_worktree_entries.rs`).
+Git therefore opens no folder below an ignored folder no tree names,
+and an ignored file at a path the abort writes is still asked about and seen.
 
 A skip writes back the tree of the commit it stopped at,
 which is `HEAD`,

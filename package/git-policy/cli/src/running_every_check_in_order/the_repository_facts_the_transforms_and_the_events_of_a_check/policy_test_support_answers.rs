@@ -147,6 +147,7 @@ impl RepositoryFacts for ScriptedFacts {
         &mut self,
         revision: Option<&OsStr>,
         _form: TreeWordForm,
+        _written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
         self.asked.push(format!(
             "ignored-and-tracked:{}",
@@ -158,6 +159,7 @@ impl RepositoryFacts for ScriptedFacts {
     fn untracked_files_the_tree_tracks(
         &mut self,
         revision: &OsStr,
+        _written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
         self.asked.push(format!(
             "untracked-and-tracked:{}",

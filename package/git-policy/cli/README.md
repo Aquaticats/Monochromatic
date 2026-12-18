@@ -5698,6 +5698,9 @@ which then goes through.
 One thing keeps the rejection beyond the work itself:
 an ignored file at a path the tree the abort writes back tracks,
 which is named because the abort replaces that file just as a hard reset would.
+For a merge abort the ignored- and untracked-file questions ask only the paths the abort can write back,
+and leave out every directory the tree needs as a directory,
+so a large ignored build folder that no tree names is not walked.
 The worktree the command runs in no longer matters:
 the main worktree,
 a linked one and a place outside one are decided by the same rule.
