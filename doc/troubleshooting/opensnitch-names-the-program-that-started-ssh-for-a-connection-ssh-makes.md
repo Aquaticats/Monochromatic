@@ -495,6 +495,14 @@ So the 27 refusals fit `reject-git` answering for a connection `git-remote-https
 and for 11 of them an outage is ruled out.
 The daemon's own account of those verdicts does not exist.
 
+On 2026-12-18T15:04:13-05:00 the same `Failed to connect to github.com:443 after N ms: Could not connect to server` message came with an `allow` verdict:
+OpenSnitch at debug level judged all three `git-remote-http` connections to `github.com:443` between 15:04:06 and 15:04:13 `allow` under `allow-git-https-transport`,
+and two of those calls still failed
+(see [github.com refuses some HTTPS connections from this machine](github-com-refuses-some-https-connections-from-this-machine.md)).
+So such a refusal is no proof of the fault this record is about;
+where the daemon's debug verdict exists,
+read it.
+
 ### Why the table fills: an entry outlives the program that made it when the `execve` came from a thread
 
 The exit tracepoint looks the entry up by `bpf_get_current_pid_tgid()`,
