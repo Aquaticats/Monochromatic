@@ -3792,6 +3792,9 @@ importers:
       '@monochromatic-dev/oxlint-plugin-test-support':
         specifier: workspace:*
         version: link:../test-support
+      '@monochromatic-dev/test-fixture-effect-subject-toml-edit':
+        specifier: workspace:*
+        version: link:../../test-fixture/effect-subject-toml-edit
       '@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax':
         specifier: workspace:*
         version: link:../../test-fixture/oxlint-no-restricted-syntax

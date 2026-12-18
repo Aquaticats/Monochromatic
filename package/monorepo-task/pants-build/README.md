@@ -400,6 +400,7 @@ placement step are committed too:
 `package/pnpm-override/stub-throwing`
 declares its two repository-root inputs in `pants.inputs`,
 `package/oxlint-plugin/prefer-readonly-parameter-type`
+declares the effect-subject fixture package its workspace-source test reads and
 runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
 and `package/fs-path/core`
 declares its `test:unit` workspace and session placement.

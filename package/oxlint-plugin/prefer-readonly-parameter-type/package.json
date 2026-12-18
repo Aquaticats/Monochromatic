@@ -22,6 +22,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/test-fixture-effect-subject-toml-edit": "workspace:*",
     "@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "@types/node": "catalog:",
@@ -34,11 +35,6 @@
     "dist/final",
     "LICENSES"
   ],
-  "pants": {
-    "inputs": [
-      "package/test-fixture/effect-subject-toml-edit/src/cargo/apply-plan.ts"
-    ]
-  },
   "author": {
     "name": "Aquaticat",
     "email": "an@aquati.cat",
