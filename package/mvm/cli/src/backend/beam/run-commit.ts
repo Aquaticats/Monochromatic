@@ -309,11 +309,14 @@ export async function beamRunCommit({
      Pins and digest read from the worktree's lock file.
      */
     const {
+      androidDigest,
       digest,
       pins,
     } = await readToolchainPins({ root: needs.lockRoot, },);
     return runCommitPreparationScriptOf({
+      androidDigest,
       digest,
+      needsAndroidSdk: needs.needsAndroidSdk,
       needsCCompiler: needs.needsCCompiler,
       needsWorkspace: needs.needsWorkspace,
       pins,

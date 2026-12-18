@@ -11,12 +11,17 @@
  @module
  */
 
-import { access, } from 'node:fs/promises';
 import {
   dirname,
   join,
   resolve,
 } from 'node:path';
+
+import {
+  ANDROID_MARKERS,
+  packageNeedsAndroidSdk,
+  pathExists,
+} from './run-commit-package-needs.ts';
 
 //region Constants
 
@@ -59,6 +64,29 @@ const JAVASCRIPT_TOOL_WORDS: readonly string[] = [
 const TOOLCHAIN_ONLY_WORDS: readonly string[] = [
   'monochromatic-lint',
   'podman',
+];
+
+/**
+ Tool names whose commands need the Android SDK and a JDK.
+ */
+const ANDROID_TOOL_WORDS: readonly string[] = [
+  'aapt',
+  'aapt2',
+  'adb',
+  'android',
+  'apkanalyzer',
+  'apksigner',
+  'avdmanager',
+  'cargo-ndk',
+  'd8',
+  'dexdump',
+  'emulator',
+  'fastboot',
+  'gradle',
+  'gradlew',
+  'ndk-build',
+  'sdkmanager',
+  'zipalign',
 ];
 
 /**
@@ -109,6 +137,10 @@ export type RunCommitNeeds = {
    */
   readonly needsWorkspace: boolean;
   /**
+   Whether the Android SDK and JDK must be installed.
+   */
+  readonly needsAndroidSdk: boolean;
+  /**
    Whether any pinned toolchain is needed.
    */
   readonly needsToolchain: boolean;
@@ -117,45 +149,6 @@ export type RunCommitNeeds = {
 //endregion Shapes
 
 //region Reading
-
-/**
- Whether one caught filesystem error says the path is not there.
-
- @param error - caught value
-
- @returns whether its code is `ENOENT`
-
- @example
- ```ts
- isMissingPath({ code: 'ENOENT' }); // true
- ```
- */
-function isMissingPath(error: unknown,): boolean {
-  return Error.isError(error,)
-    && ('code' in error)
-    && (error.code === 'ENOENT');
-}
-
-/**
- Whether one path exists, telling absence from another failure.
-
- @param path - file or folder path
-
- @returns whether the path exists
-
- @throws Error when the check fails for a reason other than absence
- */
-async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch (error) {
-    if (isMissingPath(error,))
-      return false;
-    throw error;
-  }
-}
 
 /**
  Walks one path and its ancestors for the toolchain lock.
@@ -384,6 +377,7 @@ export async function runCommitNeedsOf({
   const lockRoot = await lockRootOf({ root, },);
   if (lockRoot === NO_LOCK_ROOT) {
     return {
+      needsAndroidSdk: false,
       needsCCompiler: false,
       needsToolchain: false,
       needsWorkspace: false,
@@ -419,6 +413,17 @@ export async function runCommitNeedsOf({
         'Cargo.toml',
       ),),
     };
+  },),);
+  /**
+   Whether each named package runs Gradle or Android work.
+   */
+  const packageAndroidNeeds = await Promise.all(packagePaths.map(async function packageAndroid(
+    path: string,
+  ): Promise<boolean> {
+    return await packageNeedsAndroidSdk({
+      packagePath: path,
+      root: lockRoot,
+    },);
   },),);
   /**
    Whether a named package holds a Rust crate.
@@ -457,9 +462,21 @@ export async function runCommitNeedsOf({
     },)
     || namesTaskRunner;
   /**
+   Whether the command needs the Android SDK and JDK.
+   */
+  const needsAndroidSdk = packageAndroidNeeds.some(Boolean,)
+    || namesAnyWord({
+      tokens,
+      words: ANDROID_TOOL_WORDS,
+    },)
+    || ANDROID_MARKERS.some(function textMentionsAndroid(marker: string,): boolean {
+      return text.includes(marker,);
+    },);
+  /**
    Whether any pinned toolchain is needed.
    */
-  const needsToolchain = needsCCompiler
+  const needsToolchain = needsAndroidSdk
+    || needsCCompiler
     || needsWorkspace
     || namesAnyWord({
       tokens,
@@ -467,6 +484,7 @@ export async function runCommitNeedsOf({
     },);
   return {
     lockRoot,
+    needsAndroidSdk,
     needsCCompiler,
     needsToolchain,
     needsWorkspace,
