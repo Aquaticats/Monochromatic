@@ -36,10 +36,12 @@ run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { join } = await import('node:path')
 const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\\n').map((line) => line.trim()).filter(Boolean)
-const scratch = mkdtempSync(join(tmpdir(), 'xml-edit-fuzz-smoke-'))
+const scratchParent = join(homedir(), '.cache', 'monochromatic-dev')
+mkdirSync(scratchParent, { recursive: true })
+const scratch = mkdtempSync(join(scratchParent, 'xml-edit-fuzz-smoke-'))
 try {
   for (const target of targets) {
     console.log(`--- ${target} ---`)
@@ -75,7 +77,7 @@ run = """
 {{vars.parse_usage_args}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync, mkdtempSync, rmSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { join } = await import('node:path')
 const forwardedWords = parseUsageArgs(usageArgWords())
 const target = process.env.usage_target ?? forwardedWords.at(0) ?? ''
@@ -88,7 +90,9 @@ if (target === '') {
   throw new Error('run needs a target name: pass one after --')
 }
 const extras = process.env.usage_target === undefined ? forwardedWords.slice(1) : forwardedWords
-const scratch = mkdtempSync(join(tmpdir(), 'xml-edit-fuzz-run-'))
+const scratchParent = join(homedir(), '.cache', 'monochromatic-dev')
+mkdirSync(scratchParent, { recursive: true })
+const scratch = mkdtempSync(join(scratchParent, 'xml-edit-fuzz-run-'))
 try {
   const corpus = join(scratch, 'corpus', target)
   mkdirSync(corpus, { recursive: true })
