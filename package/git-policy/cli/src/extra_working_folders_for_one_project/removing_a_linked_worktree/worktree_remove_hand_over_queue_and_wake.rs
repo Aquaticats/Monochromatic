@@ -72,7 +72,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// ```ts
 /// interface TheServiceTold { tell(context: GitContext, gitDir: string): string | undefined }
 /// ```
-pub trait TheServiceTold {
+pub(crate) trait TheServiceTold {
     /// Tell the service of `context` about the record of `git_dir`.
     fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String>;
 }
@@ -386,7 +386,7 @@ pub(crate) fn a_record_is_queued(
 ///
 /// The words for a record that cannot be written,
 /// and for a worktree whose path is not absolute or not nameable in text.
-pub fn hand_over_worktree_removal(
+pub(crate) fn hand_over_worktree_removal(
     context: &GitContext,
     git_dir: &Path,
     target: &Path,

@@ -122,7 +122,7 @@ struct TargetTree {
 ///   const served = first(changed); return served && theSentence(tree.shown, served);
 /// };
 /// ```
-pub trait TheFirstChangeNotServed {
+pub(super) trait TheFirstChangeNotServed {
     /// Answer the first changed path the fence cannot serve.
     fn first(&self, changed: &[Vec<u8>]) -> Option<ChangeNotServed>;
 }
@@ -136,7 +136,7 @@ where
     }
 }
 
-pub fn skip_reason_for_the_target_tree(
+pub(super) fn skip_reason_for_the_target_tree(
     source: &SnapshotSource,
     context: &GitContext,
     plan: &AddPlan,

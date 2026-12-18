@@ -103,7 +103,7 @@ enum Attempt {
 /// ```
 fn remove_here_or_hand_over(
     place: &LandedPlace<'_>,
-    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
+    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold,
     operations: &dyn RemoveOperations,
     one: &RegisteredWorktree,
 ) -> Attempt {
@@ -230,7 +230,7 @@ pub(crate) enum Examined {
 /// ```
 pub(crate) fn examine_and_remove(
     place: &LandedPlace<'_>,
-    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
+    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold,
     one: &RegisteredWorktree,
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
