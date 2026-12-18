@@ -753,8 +753,7 @@ and four that held commits `main` lacks,
 `prototype/music-player-cover-picker`,
 `prototype/music-player-first-run-access`,
 `prototype/music-player-theme-compose`
-(each 200 to 236 commits past `main`)
-and `test/music-player-ui-fix-variants-prototype`
+(each 200 to 236 commits past `main`) and `test/music-player-ui-fix-variants-prototype`
 (one commit past `main`).
 Asked whether to delete only the merged ones,
 all of them,
@@ -794,8 +793,31 @@ quoted:
 What it gives up:
 each run is slower than on eight vCPUs,
 and the 30-vCPU cap still binds when several agents check at once.
-Built as `RENTED_GATE_BEAM_VCPUS` in
-`package/git-policy/cli/bin/native-rented-gate-machine-size.ts`:
+Built as `RENTED_GATE_BEAM_VCPUS` in `package/git-policy/cli/bin/native-rented-gate-machine-size.ts`:
 Beam is asked for four vCPUs and the same sixteen gibibytes,
 the memory a whole-library run needs;
 libvirt keeps eight.
+
+## Orphaned agent containers are stopped after their state is read (recorded 2026-12-18T13:20:56-05:00)
+
+At 13:15 -05:00 `podman stats` failed for every container on this machine,
+because one running container's network namespace file was no longer a mounted namespace.
+That container,
+a Pants comparison an agent had started at 13:08 the day before,
+outlived its agent's run by about a day
+(issue 7052 records why the driver's bound did not stop it).
+Asked whether to keep it briefly and then stop it,
+stop it at once,
+or leave it,
+the owner chose the recommended "Keep briefly,
+then stop",
+and added:
+"I'm granting you standing permission to do things like this this session."
+So for this session,
+a container an agent started whose run has ended is stopped and removed by the coordinating session
+once anything worth reading about its state has been read,
+without asking again.
+The permission covers stopping such orphans;
+it does not cover containers a running agent or the owner started,
+or `podman system migrate`,
+`reset` or `prune`.
