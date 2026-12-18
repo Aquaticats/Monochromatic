@@ -51,6 +51,12 @@ export const installStandInDirectoryVariable = 'INSTALL_STAND_IN_DIR';
 export const installStandInVersionVariable = 'INSTALL_STAND_IN_VERSION';
 
 /**
+ Environment variable that names the stream the stand-in `git` writes the wrapper's version line on: `stdout` for an older
+ release, and `stderr` (the default) for this branch.
+ */
+export const installStandInVersionNoticeStreamVariable = 'INSTALL_STAND_IN_VERSION_NOTICE_STREAM';
+
+/**
  Environment variable that names the step whose stand-in fails: `update` or `install`.
  */
 export const installStandInFailStepVariable = 'INSTALL_STAND_IN_FAIL_STEP';
@@ -167,6 +173,8 @@ if (args.includes('--version')) {
     process.stdout.write('monochromatic-git-policy-cli zfs-root ' + version + '\\n');
     process.exit(0);
   }
+  const noticeStream = process.env.${installStandInVersionNoticeStreamVariable} ?? 'stderr';
+  const noticeOutput = noticeStream === 'stdout' ? process.stdout : process.stderr;
   const concurrentLockVersion = process.env.${installStandInConcurrentLockVersionVariable} ?? '';
   if (concurrentLockVersion !== '') {
     fs.writeFileSync(path.join(process.cwd(), 'chromapm.lock.json'), '{"tools":{"cargo:monochromatic-git-policy-cli":"' + concurrentLockVersion + '"}}\\n');
@@ -176,7 +184,7 @@ if (args.includes('--version')) {
     if (done.status !== 0) process.exit(done.status === null ? 1 : done.status);
   }
   process.stdout.write('git version 2.56.0\\n');
-  process.stderr.write('monochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
+  noticeOutput.write('monochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
   process.exit(0);
 }
 const done = runReal(args);
@@ -237,8 +245,9 @@ export function lockRecordText({ version }: { readonly version: string; }): stri
    install of a release already recorded, `stagedLockVersion` writes that release into the lockfile and stages it before
    the install begins, `concurrentLockVersion` is a release another process writes into the lockfile while the install
    runs, `concurrentCommit` makes another process commit this release's lock first, `failStep` names the step whose
-   stand-in fails, `timingLine` is one recorded timing line to write beside the common Git directory, and `withoutRootModes`
-   makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone
+   stand-in fails, `timingLine` is one recorded timing line to write beside the common Git directory, `versionNoticeStream`
+   selects the stream the wrapper version line is written on (the branch's `stderr` by default, or an older release's
+   `stdout`), and `withoutRootModes` makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone
 
  @returns the fixture; declare it with `await using`
 
@@ -259,6 +268,7 @@ export async function createInstallFixture({
     readonly concurrentCommit?: boolean;
     readonly failStep?: string;
     readonly timingLine?: string;
+    readonly versionNoticeStream?: 'stdout' | 'stderr';
     readonly withoutRootModes?: boolean;
   };
 }): Promise<InstallFixture> {
@@ -381,6 +391,7 @@ export async function createInstallFixture({
       ...(options.lockUnchanged === true ? { [installStandInLockUnchangedVariable]: '1' } : {}),
       ...(options.concurrentLockVersion === undefined ? {} : { [installStandInConcurrentLockVersionVariable]: options.concurrentLockVersion }),
       ...(options.concurrentCommit === true ? { [installStandInConcurrentCommitVariable]: '1' } : {}),
+      ...(options.versionNoticeStream === undefined ? {} : { [installStandInVersionNoticeStreamVariable]: options.versionNoticeStream }),
       ...(options.withoutRootModes === true ? { [installStandInWithoutRootModesVariable]: '1' } : {}),
     } as Readonly<Record<string, string>>,
     async [Symbol.asyncDispose](): Promise<void> {

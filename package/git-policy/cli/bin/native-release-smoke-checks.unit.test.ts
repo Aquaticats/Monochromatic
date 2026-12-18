@@ -293,6 +293,17 @@ await describe({
           },
         },),
         it({
+          name: 'passes a build that writes its three answer lines on standard error',
+          fn: async () => {
+            expect(await findingsOf({
+              answers: {
+                ...goodAnswers,
+                lineStream: 'stderr',
+              },
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'passes a build that names the release the call expects, on both root-mode routes',
           fn: async () => {
             expect(await findingsOf({
