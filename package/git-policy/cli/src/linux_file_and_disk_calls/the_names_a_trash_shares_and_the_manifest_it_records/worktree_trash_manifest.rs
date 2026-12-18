@@ -12,10 +12,9 @@
 //!  deletes an object only when it is still the one written down.
 //!  A ZFS clone's trash shares its blocks with the source snapshot,
 //!  so removing its set-aside directories frees nothing;
-//!  the copied Git administration the exchange set aside shares those blocks too,
-//!  so the manifest marks that trash as kept until the worktree is removed
-//!  and records the copied Git administration apart from those directories
-//!  for the add's resume proof, while the service removes none of it.
+//!  the manifest marks that trash as kept until the worktree is removed
+//!  and records the copied Git administration apart from those directories,
+//!  so the service still removes that small copy soon after the add and leaves the rest.
 //!  Directories moved out of an earlier add's trash that the source carried are counted apart:
 //!  they are not what this add set aside,
 //!  so the service still empties them and a worktree never passes an old trash on to the next one.
@@ -168,16 +167,16 @@ impl TrashManifest {
 
     /// What this manifest says the emptying may remove:
     /// every set-aside entry of a trash the service empties,
-    /// plus the copied Git administration of a trash the service empties,
-    /// and only the counted inherited entries of a kept trash.
+    /// plus the copied Git administration in either kind of trash,
+    /// and only that copy of a kept trash.
     /// Why:
     ///   The service empties a snapshot's or copy's trash as before,
-    /// while a ZFS clone's trash keeps its set-aside entries and its copied Git administration
-    /// until the worktree is removed; only old trash entries moved in from an earlier add are emptied.
+    /// while a ZFS clone's trash keeps its set-aside entries until the worktree is removed and still
+    /// has its copied Git administration taken away.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// manifest.removalTargets() // [{ name: 'd0', id }, ...] or [{ name: entryName(entries.length), id: copiedGit }] for an emptied trash
+    /// manifest.removalTargets() // [{ name: 'd0', id }, ...] or [{ name: entryName(entries.length), id: copiedGit }]
     /// ```
     pub(crate) fn removal_targets(&self) -> Vec<(String, ObjectId)> {
         let mut targets: Vec<(String, ObjectId)> = Vec::new();
@@ -189,9 +188,7 @@ impl TrashManifest {
         for (index, entry) in self.entries.iter().take(ordinary).enumerate() {
             targets.push((entry_name(index), *entry));
         }
-        if !self.kept
-            && let Some(copied) = self.copied_git
-        {
+        if let Some(copied) = self.copied_git {
             targets.push((self.copied_entry_name(), copied));
         }
         return targets;

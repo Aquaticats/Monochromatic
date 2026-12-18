@@ -136,11 +136,6 @@ pub fn delete_trash(
     git_dir: &Path,
     manifest: &TrashManifest,
 ) -> Result<(), TrashLeft> {
-    // A kept trash whose inherited entries are gone has nothing the service removes, so an old record naming it
-    //  settles without opening the trash or walking any entry of it.
-    if manifest.kept && manifest.removal_targets().is_empty() {
-        return Ok(());
-    }
     let opened: ATrashToOpen = ATrashToOpen {
         repository: repository.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
@@ -159,8 +154,8 @@ pub fn delete_trash(
         //  them apart, so what the trash holds is not shown to be the snapshot's own.
         return Err(TrashLeft::kept(left.join("; ")));
     }
-    // A kept trash keeps its set-aside directories and copied Git administration until the worktree is removed; the
-    //  service took only the inherited old trash entries and leaves the trash directory, its manifest and the rest in place.
+    // A kept trash keeps its set-aside directories until the worktree is removed; the service took only the copied Git
+    //  administration and leaves the trash directory, its manifest and its entries in place.
     if manifest.kept {
         return Ok(());
     }
@@ -190,11 +185,6 @@ pub async fn delete_trash_awaiting(
     git_dir: &Path,
     manifest: &TrashManifest,
 ) -> Result<(), TrashLeft> {
-    // A kept trash whose inherited entries are gone has nothing the service removes, so an old record naming it
-    //  settles without opening the trash or walking any entry of it.
-    if manifest.kept && manifest.removal_targets().is_empty() {
-        return Ok(());
-    }
     let opened: ATrashToOpen = ATrashToOpen {
         repository: repository.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
@@ -227,8 +217,8 @@ pub async fn delete_trash_awaiting(
         //  them apart, so what the trash holds is not shown to be the snapshot's own.
         return Err(TrashLeft::kept(left.join("; ")));
     }
-    // A kept trash keeps its set-aside directories and copied Git administration until the worktree is removed; the
-    //  service took only the inherited old trash entries and leaves the trash directory, its manifest and the rest in place.
+    // A kept trash keeps its set-aside directories until the worktree is removed; the service took only the copied Git
+    //  administration and leaves the trash directory, its manifest and its entries in place.
     if manifest.kept {
         return Ok(());
     }
