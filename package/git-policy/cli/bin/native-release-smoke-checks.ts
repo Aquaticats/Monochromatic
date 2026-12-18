@@ -209,7 +209,10 @@ export function carriesLine({
   readonly outcome: Pick<GateCommandOutcome, 'stdout' | 'stderr'>;
   readonly prefix: string;
 },): boolean {
-  return [outcome.stdout, outcome.stderr]
+  return [
+    outcome.stdout,
+    outcome.stderr,
+  ]
     .some(function streamStartsWithPrefix(text,) {
       return text.split('\n',)
         .some(function startsWithPrefix(line,) {
@@ -239,7 +242,10 @@ export function carriesExactLine({
   readonly outcome: Pick<GateCommandOutcome, 'stdout' | 'stderr'>;
   readonly line: string;
 },): boolean {
-  return [outcome.stdout, outcome.stderr]
+  return [
+    outcome.stdout,
+    outcome.stderr,
+  ]
     .some(function streamEqualsLine(text,) {
       return text.split('\n',)
         .some(function equalsLine(candidate,) {
