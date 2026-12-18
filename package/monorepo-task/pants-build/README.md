@@ -700,7 +700,8 @@ Their `BUILD` files are not committed and their comparisons were not run.
   `capture:desktop` starts the nested compositor and PipeWire,
   and `avif` calls `avifenc` and `ssimulacra2`;
   the generator emits these Node tasks in the sandbox with
-  `cache_scope="success"`, where their captures are discarded,
+  `cache_scope="success"`,
+  where their captures are discarded,
   and emits no `system_binary` targets for the host tools or the
   `ANDROID_HOME`,
   `WAYLAND_DISPLAY`,
