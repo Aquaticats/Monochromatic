@@ -838,9 +838,28 @@ which the code-naming rule (NCD) rejects;
 and the wording was shortened to fit the 200-character limit of rule RLM,
 so the programme's plan or decision record "keeps it" where the proposal said
 "keep the programme in its plan or decision record".
-The rule as written:
+The rule as first written:
 "A task is one piece of work a check shows done.
 A programme of many pieces (a migration,
 a platform goal) is no task:
 list its next checkable pieces as tasks;
 its plan or decision record keeps it."
+
+Minutes later the owner added:
+"Purely reactive/passive things are not tasks."
+The session had kept tasks such as landing each agent's work when it ends and checks that wait for a reboot.
+It moved the reboot checks to `doc/handover/what-to-check-after-the-owners-next-reboot.md`,
+dropped the waits and reactions from the task list,
+and proposed a second rule beside TKP.
+Asked to add it,
+rewrite TKP for both,
+or leave it,
+the owner chose "Rewrite TKP for both" over the recommended separate rule.
+Within the 200-character limit,
+TKP now reads:
+"A task is work one starts and a check shows done.
+A programme is no task:
+list its next checkable pieces;
+its plan keeps it.
+Waiting for or reacting to an event is no task;
+the handover keeps it."

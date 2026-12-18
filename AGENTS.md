@@ -214,11 +214,12 @@ state,
 commit hashes and evidence go in the task's description or the handover.
 
 TKP:
-A task is one piece of work a check shows done.
-A programme of many pieces (a migration,
-a platform goal) is no task:
-list its next checkable pieces as tasks;
-its plan or decision record keeps it.
+A task is work one starts and a check shows done.
+A programme is no task:
+list its next checkable pieces;
+its plan keeps it.
+Waiting for or reacting to an event is no task;
+the handover keeps it.
 
 ### Pre-response checklist
 
