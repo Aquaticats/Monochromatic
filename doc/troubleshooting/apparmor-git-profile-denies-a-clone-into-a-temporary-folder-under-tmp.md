@@ -344,8 +344,13 @@ Append one scoped rule to the profile's local include.
 The rule was checked offline with `apparmor_parser 5.0.2` against a copy of
 `/etc/apparmor.d/git` and a copy of `/etc/apparmor.d/local/git` with the line appended;
 the parse exited 0 and the preprocessed output contained the rule.
-It has not been loaded on the workstation by this round.
-The coordinating session is the one that loads it.
+The coordinating session loaded it on the workstation at 2026-12-18T02:32:30-05:00
+(backup `/etc/apparmor.d/local/git.before-the-tmp-tempdir-rule-2026-12-18`,
+reload `apparmor_parser --replace /etc/apparmor.d/git` exit 0).
+At 02:33:11 `monochromatic-lint` with `TMPDIR=/tmp` and `DYLINT_DRIVER_PATH` naming an empty folder
+built a fresh Dylint driver for `nightly-2026-12-18`,
+which cloned `rust-clippy` into `/tmp/.tmpXXXXXX`,
+and the closure rule checked its file with no error (exit 0).
 
 ```text
 # /etc/apparmor.d/local/git (append)
@@ -362,7 +367,7 @@ are:
 # /etc/apparmor.d/local/git and /etc/apparmor.d/git
 sudo --non-interactive cp --archive \
   /etc/apparmor.d/local/git \
-  /etc/apparmor.d/local/git.before-the-tmp-tempdir-2026-12-18
+  /etc/apparmor.d/local/git.before-the-tmp-tempdir-rule-2026-12-18
 printf '%s\n' \
   '# 2026-12-18: Dylint 6.7.0 clones rust-clippy into /tmp/.tmpXXXXXX; Git is refused opendir there.' \
   'owner @{tmp}/.tmp@{rand6}{,/**} rwlk -> @{tmp}/.tmp@{rand6}{,/**},' |
@@ -381,7 +386,7 @@ restore the backup and reload:
 ```bash
 # /etc/apparmor.d/local/git and /etc/apparmor.d/git
 sudo --non-interactive cp --archive \
-  /etc/apparmor.d/local/git.before-the-tmp-tempdir-2026-12-18 \
+  /etc/apparmor.d/local/git.before-the-tmp-tempdir-rule-2026-12-18 \
   /etc/apparmor.d/local/git
 sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git
 ```
@@ -396,9 +401,8 @@ and no execute mapping (`m`),
 and the `owner` qualifier limits it to files owned by the Git process's user.
 This is the same reach as the existing `owner @{HOME}/temp/agent{,/**}` rule,
 moved to the name `tempfile::tempdir()` creates under `/tmp`.
-Because the rule has not been loaded here,
-the container runs prove the refusal and that a named path grant works;
-they do not prove the loaded host profile until that reload runs.
+The container runs prove the refusal and that a named path grant works;
+the host's fresh driver build after the reload proves the loaded profile.
 
 ## What does not work
 
