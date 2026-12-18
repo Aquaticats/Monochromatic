@@ -1,0 +1,8 @@
+{
+  "native/running_every_check_in_order/the_list_of_checks_every_commit_runs/the_list_of_shipped_checks_argument_checks.rs": {
+    "crate": "cli",
+    "folder": "the_list_of_checks_every_commit_runs",
+    "file": "the_list_of_shipped_checks_argument_checks",
+    "why": "It is one of the files the folder holds: The one pass that runs every shipped policy."
+  }
+}
