@@ -155,7 +155,9 @@ for (const item of cases) {
       targets,
       hoverText
     }
-  });ue.
+  });
+  /**
+   The left value.
    */
   const left = (await leftovers());
   // The plan's reload steps rewrite the displayed file from the application side; nothing else may change.

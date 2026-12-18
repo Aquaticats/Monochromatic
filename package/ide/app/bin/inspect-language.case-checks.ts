@@ -30,9 +30,6 @@ export function caseChecks({
   readonly queries: EventQueries
 }): [string, boolean][] {
   return [
-    string,
-    boolean
-  ][] = [
     [
       'process exited cleanly',
       run.status === 0
@@ -169,5 +166,5 @@ export function caseChecks({
           key: 'diagnostics'
         }))
           .includes(item.diagnostic)
-    ],;
+    ];
 }
