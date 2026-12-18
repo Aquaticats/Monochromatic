@@ -473,6 +473,7 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
             Spelling(lines, maxOf(minimum, lines.maxOf(::width)), maxOf(minimum, lines.maxOf(::tight)),
                 lines.sumOf { name -> name.count { it != '…' && it != ' ' } })
         }
+    fun visibleWidth(form: Spelling, step: Float) = form.lines.maxOf { probe(letters(it, step)).span + 1 }
     fun tightPair(first: String, second: String) = maxOf(tight(first), tight(second))
     private fun tight(text: String) = width(letters(text, -0.018f))
 
@@ -536,7 +537,7 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
 
 // Measure each authored break, reserve complete names when possible and distribute the rest to their peers.
 private fun wordColumns(sample: Sample, scene: String, folder: StudyType, song: StudyType, room: Int, minimum: Int,
-    wrap: Boolean): WordColumns {
+    outerPadding: Int, slashPadding: Int, wrap: Boolean): WordColumns {
     val (albumForms, titleForms) = words.getValue(scene.dropLast(3))
     val albums = folder.spellings(sample.album, albumForms, wrap, minimum)
     val titles = song.spellings(sample.song, titleForms, wrap, minimum)
@@ -551,9 +552,26 @@ private fun wordColumns(sample: Sample, scene: String, folder: StudyType, song: 
     )
     val natural = a.natural + t.natural
     val cut = a.kept + t.kept < albums.first().kept + titles.first().kept
-    val fill = cut || natural >= room
+    // A near fit can reach both edges within the usual spacing range, even if no word was cut.
+    // Count the outside inset and the gap before the slash toward each side's target area.
+    // This leaves a short word at its own width without sacrificing the 48 dp touch target.
+    val bodyMinimum = (minimum - outerPadding - slashPadding).coerceAtLeast(0)
+    val left = folder.visibleWidth(a, 0f)
+    val right = song.visibleWidth(t, 0f)
+    val open = 0.022f
+    val leftLimit = folder.visibleWidth(a, open)
+    val rightLimit = song.visibleWidth(t, open)
+    val nearFit = !cut && natural < room && leftLimit + rightLimit >= room
+    val fill = cut || natural >= room || nearFit
     val spare = room - natural
-    val portion = (a.natural + spare/2).coerceIn(a.min, room - t.min)
+    val portion = when {
+        fill && left < minimum -> maxOf(bodyMinimum, left, room - rightLimit)
+        fill && right < minimum -> room - maxOf(bodyMinimum, right, room - leftLimit)
+        nearFit -> (left + (room - left - right) / 2).coerceIn(room - rightLimit, leftLimit)
+        else -> (a.natural + spare/2).coerceIn(a.min, room - t.min)
+    }
+    Log.i(STUDY_LOG, "spacing $scene widths=$left/$right expanded=$leftLimit/$rightLimit space=$room near=$nearFit")
+    if (fill) check(portion >= bodyMinimum && room - portion >= bodyMinimum)
     val albumWidth = if (fill) portion else a.natural
     val titleWidth = if (fill) room - portion else t.natural
     Log.i(STUDY_LOG,"words $scene album=${a.lines} title=${t.lines} widths=$albumWidth/$titleWidth fill=$fill")
@@ -609,7 +627,8 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                 val room = available - separator
                 if (treatment == "words") {
                     val columns = remember(folderType, songType, scene, room) {
-                        wordColumns(sample, scene, folderType, songType, room, minimum, wrap)
+                        wordColumns(sample, scene, folderType, songType, room, minimum,
+                            with(density) { edge.roundToPx() }, with(density) { gap.roundToPx() }, wrap)
                     }
                     Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
                         wordsPart(folderType, columns.folder, columns.albumWidth, true, columns.fill, height)
