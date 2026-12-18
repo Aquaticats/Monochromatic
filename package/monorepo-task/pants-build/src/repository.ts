@@ -10,8 +10,10 @@
 /* oxlint-disable no-restricted-syntax/no-function-root-let -- scoped suppression justified in README.md */
 /* oxlint-disable tsdoc/require-returns-check -- scoped suppression justified in README.md */
 /* oxlint-disable no-restricted-syntax/no-immediate-mutation -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-regex -- scoped suppression justified in README.md */
 
 import {
+  type Dirent,
   existsSync,
   readFileSync,
   readdirSync,
@@ -44,6 +46,7 @@ import type {
   PackageInfo,
   RepositoryTasks,
   TaskDefinition,
+  TaskLookup,
   TaskPlan,
   TomlTable,
 } from './types.ts';
@@ -423,6 +426,369 @@ function manifestNamesDist(manifest: {
 }
 
 /**
+ Source file extensions scanned for external inputs and host commands.
+ */
+const SCANNED_SOURCE_EXTENSIONS = [
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.rs',
+  '.kt',
+  '.kts',
+  '.py',
+  '.sh',
+];
+
+/**
+ Largest source file read while scanning for external inputs and host commands.
+ */
+const MAX_SCANNED_FILE_BYTES = 1_000_000;
+
+/**
+ Longest upper-case environment variable name kept from source scans.
+ */
+const MAX_ENV_NAME_LENGTH = 48;
+
+/**
+ Directories not walked while scanning package sources.
+ */
+const SCANNED_SKIPPED_DIRECTORIES = new Set([
+  'node_modules',
+  'dist',
+  'target',
+  'build',
+  'coverage',
+  '.git',
+  '.cache',
+  'bundle',
+  'LICENSES',
+  'doc',
+  'docs',
+]);
+
+/**
+ Scan one package's source files for external repository inputs and host
+ programs called through child_process.
+
+ @param repoRoot - repository root
+
+ @param packagePath - repository-relative package path
+
+ @returns external inputs and literal child_process commands
+ */
+function scanPackageSources({
+  repoRoot,
+  packagePath,
+}: {
+  readonly repoRoot: string;
+  readonly packagePath: string;
+},): {
+  readonly externalInputs: readonly string[];
+  readonly scriptCommands: readonly string[];
+  readonly envNames: readonly string[];
+} {
+  /**
+   Repository-relative files or globs outside the package.
+   */
+  const externalInputs = new Set<string>();
+  /**
+   Child process program names found in non-test source files.
+   */
+  const scriptCommands = new Set<string>();
+  /**
+   Upper-case environment variable names read by package sources.
+   */
+  const envNames = new Set<string>();
+  /**
+   Directories still to scan.
+   */
+  const stack: string[] = [
+    join(
+      repoRoot,
+      packagePath,
+    ),
+  ];
+  while (stack.length > 0) {
+    /**
+     Directory being read.
+     */
+    const directory = stack.pop();
+    if (directory === undefined) {
+      continue;
+    }
+    /**
+     Entries of the directory.
+     */
+    let entries: Dirent[] = [];
+    try {
+      entries = readdirSync(
+        directory,
+        { withFileTypes: true, },
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
+      }
+      continue;
+    }
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) {
+        continue;
+      }
+      /**
+       Absolute path of the entry.
+       */
+      const absolute = join(
+        directory,
+        entry.name,
+      );
+      if (entry.isDirectory()) {
+        if (SCANNED_SKIPPED_DIRECTORIES.has(entry.name,)
+          || entry.name
+            .startsWith('.',)) {
+          continue;
+        }
+        stack.push(absolute,);
+        continue;
+      }
+      if ((!entry.isFile()) || (!SCANNED_SOURCE_EXTENSIONS.some(function extensionMatches(extension: string,) {
+        return entry.name
+          .endsWith(extension,);
+      },))) {
+        continue;
+      }
+      /**
+       Repository-relative path of the source file.
+       */
+      const relativePath = relative(
+        repoRoot,
+        absolute,
+      )
+        .replaceAll(
+        '\\',
+        '/',
+        );
+      /**
+       Whether this source file is a test or a test fixture.
+       */
+      const isTestFile = /\.(?:unit\.test|browser\.test|e2e\.test|test)\./u.test(entry.name,)
+        || relativePath.includes('/tests/',)
+        || relativePath.includes('/test-fixture/',);
+      /**
+       Source text.
+       */
+      let text = '';
+      try {
+        text = readFileSync(
+          absolute,
+          'utf8',
+        );
+      }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          continue;
+        }
+        continue;
+      }
+      if (text.length > MAX_SCANNED_FILE_BYTES) {
+        continue;
+      }
+      for (const match of text.matchAll(/(?<quote>['"`])(?<body>[^'"`\n]+)\k<quote>/gu,)) {
+        /**
+         Raw literal text.
+         */
+        let candidate = (match.groups
+          ?.body
+          ?? '').trim();
+        /**
+         Index of an interpolation cut.
+         */
+        const interpolation = candidate.indexOf('${',);
+        if (interpolation !== (-1)) {
+          /**
+           Literal prefix before the interpolation.
+           */
+          const prefix = candidate.slice(
+            0,
+            interpolation,
+          );
+          if (!prefix.endsWith('/',)) {
+            continue;
+          }
+          candidate = prefix;
+        }
+        if (candidate.startsWith('./',)) {
+          candidate = candidate.slice(2,);
+        }
+        if ((candidate === '') || candidate.startsWith('/',)
+          || candidate.startsWith('..',)
+          || (candidate.startsWith('.',) && (!candidate.startsWith('.github/',)))) {
+          continue;
+        }
+        if (/[\s\\:?<>|,()]/u.test(candidate,)) {
+          continue;
+        }
+        /**
+         Whether this literal names one of the repository inputs packages
+         read outside their own folder.
+         */
+        const sharedInput = candidate.startsWith('.github/',)
+          || candidate.startsWith('package/test-fixture/',)
+          || (candidate === 'package/*/*/package.json');
+        if (!sharedInput) {
+          continue;
+        }
+        if (candidate.startsWith(`${packagePath}/`) || (candidate === packagePath)) {
+          continue;
+        }
+        if (candidate.includes('*',)) {
+          /**
+           Literal directory prefix before the first glob wildcard.
+           */
+          const prefix = candidate.slice(
+            0,
+            candidate.indexOf('*',),
+          );
+          /**
+           Directory checked for the wildcard's fixed prefix.
+           */
+          const prefixDirectory = prefix.endsWith('/',) ? prefix.slice(
+            0,
+            -1,
+          ) : prefix;
+          if ((prefixDirectory === '') || (!existsSync(join(
+            repoRoot,
+            prefixDirectory,
+          ),))) {
+            continue;
+          }
+          externalInputs.add(candidate,);
+          continue;
+        }
+        /**
+         Candidate path without an edge slash.
+         */
+        const withoutTrailing = candidate.endsWith('/',) ? candidate.slice(
+          0,
+          -1,
+        ) : candidate;
+        if (withoutTrailing === '') {
+          continue;
+        }
+        /**
+         Absolute candidate path at the repository root.
+         */
+        const absoluteCandidate = join(
+          repoRoot,
+          withoutTrailing,
+        );
+        if (!existsSync(absoluteCandidate,)) {
+          continue;
+        }
+        /**
+         Whether the candidate is a directory.
+         */
+        let isDirectory = false;
+        try {
+          isDirectory = statSync(absoluteCandidate,)
+            .isDirectory();
+        }
+        catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+            continue;
+          }
+          continue;
+        }
+        /**
+         Path of this candidate relative to the package directory.
+         */
+        const fromPackage = relative(
+          join(
+            repoRoot,
+            packagePath,
+          ),
+          absoluteCandidate,
+        );
+        if (!fromPackage.startsWith('..',)) {
+          continue;
+        }
+        externalInputs.add(
+          (candidate.endsWith('/',) || isDirectory)
+            ? `${withoutTrailing}/**`
+            : withoutTrailing,
+        );
+      }
+      for (const match of text.matchAll(/process\.env\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
+        /**
+         Environment variable name.
+         */
+        const name = match.groups
+          ?.name;
+        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
+          envNames.add(name,);
+        }
+      }
+      for (const match of text.matchAll(/process\.env\[\s*['"](?<name>[A-Z][A-Z0-9_]+)['"]\s*\]/gu,)) {
+        /**
+         Environment variable name.
+         */
+        const name = match.groups
+          ?.name;
+        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
+          envNames.add(name,);
+        }
+      }
+      for (const match of text.matchAll(/\benv\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
+        /**
+         Environment variable name.
+         */
+        const name = match.groups
+          ?.name;
+        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
+          envNames.add(name,);
+        }
+      }
+      for (const match of text.matchAll(/['"](?<name>[A-Z][A-Z0-9]*_[A-Z0-9_]+)['"]/gu,)) {
+        /**
+         Environment variable name.
+         */
+        const name = match.groups
+          ?.name;
+        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)
+          && (!name.endsWith('_ENV',))) {
+          envNames.add(name,);
+        }
+      }
+      if (isTestFile) {
+        continue;
+      }
+      for (const match of text.matchAll(/(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*(?<quote>['"`])(?<command>[^'"`$\\\n]+)\k<quote>/gu,)) {
+        /**
+         Program name from a literal first argument.
+         */
+        const command = (match.groups
+          ?.command
+          ?? '').trim();
+        if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(command,)) {
+          scriptCommands.add(command,);
+        }
+      }
+    }
+  }
+  return {
+    externalInputs: [...externalInputs].toSorted(),
+    scriptCommands: [...scriptCommands].toSorted(),
+    envNames: [...envNames].toSorted(),
+  };
+}
+
+/**
  Read each package's workspace dependency closure from package.json links.
 
  @param repoRoot - repository root
@@ -571,6 +937,13 @@ function packageInfosOf({
       repoRoot,
       packagePath
     });
+    /**
+     External inputs and literal host commands scanned from this package's sources.
+     */
+    const scanned = scanPackageSources({
+      repoRoot,
+      packagePath,
+    },);
     infos.set(
       packagePath,
       {
@@ -591,6 +964,9 @@ function packageInfosOf({
         buildsDist: manifestNamesDist(manifests.get(packagePath,) ?? {},),
         workspaceDeps: [...seen].toSorted(),
         entries,
+        externalInputs: scanned.externalInputs,
+        scriptCommands: scanned.scriptCommands,
+        envNames: scanned.envNames,
       }
     );
   }
@@ -706,9 +1082,53 @@ export function generateRepository(rootDir: string,): Generation {
    */
   const sandbox = sandboxConfigFor(repoRoot);
   /**
+   Root `[env]` table, shared by root task planning.
+   */
+  const rootConfigEnv = (rootConfig.env ?? {}) as TomlTable;
+  /**
+   Look up one task and its package config environment for a forwarded invocation.
+
+   @param packagePath - package path or empty string for root tasks
+
+   @param taskName - raw mise task name
+
+   @returns lookup result carrying the task and config environment when found
+   */
+  function taskFor({
+    packagePath,
+    taskName,
+  }: {
+    readonly packagePath: string;
+    readonly taskName: string;
+  },): TaskLookup {
+    /**
+     Tasks of the requested package or the root config.
+     */
+    const tasks = packagePath === '' ? rootTasks : (packageTasks.get(packagePath,) ?? []);
+    /**
+     Resolved task matching the requested name.
+     */
+    const task = tasks.find(function namedTask(candidate: TaskDefinition,) {
+      return candidate.name === taskName;
+    },);
+    if (task === undefined) {
+      return { found: false, };
+    }
+    return {
+      found: true,
+      task,
+      configEnv: packagePath === ''
+        ? rootConfigEnv
+        : ((packageConfigs.get(packagePath,)
+          ?.env
+          ?? {}) as TomlTable),
+    };
+  }
+  /**
    Value of repo.
    */
   const repo: RepositoryTasks = {
+    taskFor,
     namesByPackage,
     packages,
     rootConfig,
@@ -823,10 +1243,6 @@ export function generateRepository(rootDir: string,): Generation {
    RootPlans value computed for this task.
    */
   const rootPlans = new Map<string, TaskPlan>();
-  /**
-   RootConfigEnv value computed for this task.
-   */
-  const rootConfigEnv = (rootConfig.env ?? {}) as TomlTable;
   for (const task of rootTasks) {
     /**
      Plan value computed for this task.
