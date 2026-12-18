@@ -94,6 +94,8 @@ const config: NodeFlavorConfig = nodeConfig({
     // (`wait-leaving-out-the-ended.py` and `send-back.py`, `gh issue 6893`).
     'wait-for-ended-silent-or-spinning-agents': './src/wait-for-ended-silent-or-spinning-agents.ts',
     'send-back-an-ended-agent': './src/send-back-an-ended-agent.ts',
+    // The landing command the coordinating session's three scratch scripts became, so no day-old cleaner stops a landing.
+    'land-a-finished-branch-onto-main-one-at-a-time': './src/land-a-finished-branch-onto-main-one-at-a-time.ts',
   },
 },);
 

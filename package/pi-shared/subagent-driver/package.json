@@ -53,7 +53,8 @@
     "hold-the-write-and-sync-probe": "dist/final/node/hold-the-write-and-sync-probe.mjs",
     "resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes": "dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs",
     "wait-for-ended-silent-or-spinning-agents": "dist/final/node/wait-for-ended-silent-or-spinning-agents.mjs",
-    "send-back-an-ended-agent": "dist/final/node/send-back-an-ended-agent.mjs"
+    "send-back-an-ended-agent": "dist/final/node/send-back-an-ended-agent.mjs",
+    "land-a-finished-branch-onto-main-one-at-a-time": "dist/final/node/land-a-finished-branch-onto-main-one-at-a-time.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

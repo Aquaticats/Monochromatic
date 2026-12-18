@@ -255,3 +255,7 @@ run = "node src/wait-for-ended-silent-or-spinning-agents.ts"
 [tasks."send-back-an-ended-agent"]
 description = "Continue an ended agent in its own conversation with a new brief, under its own run name and branch, with the session file of its newest attempt and a turn cap sized from the runs that finished by themselves in the last seven days: --name, --run and --brief or --turn-cap-continue, and optional --runs-folder, --checkout-folder, --state-folder and --turn-cap"
 run = "node src/send-back-an-ended-agent.ts"
+
+[tasks."land-a-finished-branch-onto-main-one-at-a-time"]
+description = "Land one finished branch on main in the main checkout from a settings file on standard input, or a line of settings files with --line, or commit named paths on main with --commit-on-main, all under one lock: report NOT merged: conflicts and leave main untouched on a conflict, run each named check plus //:check:files after the merge, settle issues only when every check is green, remove the branch's worktree with the unforced git worktree remove, and print LANDED or RED"
+run = "node src/land-a-finished-branch-onto-main-one-at-a-time.ts"
