@@ -402,6 +402,9 @@ function workspaceReasonFor({
   if (plan.writer) {
     return 'formats or generates files in the checkout, so it is never cached or replayed';
   }
+  if (task.name === 'run') {
+    return 'run tasks execute in the checkout and are never cached';
+  }
   if (packagePath === '') {
     return 'root task runs in the checkout';
   }
@@ -681,12 +684,12 @@ function environmentFor({
     /**
      Loop binding for the surrounding operation.
      */
-    const {writer} = plan;
+    const alwaysRuns = plan.writer || (task.name === 'run');
     return {
       workspace: true,
       reason,
-      cacheScope: writer ? 'session' : (packagePath === '' ? 'session' : 'success'),
-      workspaceInvalidation: writer || (packagePath === '') ? [] : invalidationSourcesFor({
+      cacheScope: alwaysRuns ? 'session' : (packagePath === '' ? 'session' : 'success'),
+      workspaceInvalidation: alwaysRuns || (packagePath === '') ? [] : invalidationSourcesFor({
         packagePath,
         repo,
       },),

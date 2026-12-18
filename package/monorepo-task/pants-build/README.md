@@ -125,6 +125,8 @@ The per-arm logs go to `--log-dir` when given.
   Tasks that depend on a build,
   write the TypeScript build info cache,
   or run the Oxlint wrapper that builds the shared config also run there,
+  and top-level `run` tasks run there with session scope so they read the
+  checkout's Git and workspace and are never replayed from a cache,
   as does every sequence step of a workspace task,
   so their files stay where task-run writes them.
   Oxlint config and plugin sources join workspace invalidation sources.

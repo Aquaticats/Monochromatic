@@ -124,6 +124,9 @@ run = "node test.ts"
 
 [tasks."test:sequencebuild"]
 run = ["mise run build:js:node", "node test.ts"]
+
+[tasks.run]
+run = "node run.ts"
 `,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
@@ -294,6 +297,19 @@ run = "echo a | cat"
               expect(block,).toContain('workspace_invalidation_sources=',);
               expect(block,).not.toContain('sandbox-setup.ts',);
             }
+          },
+        },),
+        it({
+          name: 'runs a run task in the workspace with session scope and no invalidation list',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const runBlock = tsText.split('adhoc_tool(',)
+              .find((part) => part.includes('name="run"',),) ?? '';
+            expect(runBlock,).toContain('environment="workspace"',);
+            expect(runBlock,).toContain('cache_scope="session"',);
+            expect(runBlock,).not.toContain('sandbox-setup.ts',);
           },
         },),
         it({
