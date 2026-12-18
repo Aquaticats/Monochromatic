@@ -13,7 +13,6 @@ import { setTimeout as wait } from 'node:timers/promises';
 import {
   readyFromEvents,
   stepEvent,
-  stepOutcome,
   type ServerEvent
 } from './server-watch-steps.ts';
 import {
@@ -26,6 +25,10 @@ import {
 } from './inspect-server-watches.disposable-projects.ts';
 import { descendants } from './inspect-server-watches.process-watch-rows.ts';
 import {
+  outcome,
+  assertServerEvent
+} from './inspect-server-watches.watch-case-helpers.ts';
+import {
   cases,
   type PlanStepWithAction,
   env,
@@ -33,48 +36,6 @@ import {
   inodes,
   summary
 } from './inspect-server-watches.cases-and-watched-inodes.ts';
-
-/**
- What one labelled step returned.
-
- @param label - The step label.
-
- @param events - The event stream.
-
- @param steps - The recorded steps.
-
- @returns The step result.
-
- @internal
- */
-function outcome({
-  label,
-  events,
-  steps
-}: {
-  readonly label: string;
-  readonly events: readonly ServerEvent[];
-  readonly steps: readonly PlanStepWithAction[]
-}): ServerEvent['result'] {
-  return stepOutcome({
-    events,
-    steps,
-    label
-  });
-}
-
-/**
- Assert a parsed event is ServerEvent.
-
- @param value - The parsed JSON value.
-
- @returns Whether the value matches the shape.
-
- @internal
- */
-function assertServerEvent(value: unknown): value is ServerEvent {
-  return isJsonObject(value);
-}
 
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.

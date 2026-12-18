@@ -7,8 +7,6 @@
 // project trees compared before and after every run. Everything runs on disposable worktrees below the private agent
 // scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
-import { assertLookupEvent } from './inspect-language-toolchain.lookup-event-guard.ts';
-import { parseJsonAs } from './json-boundary.ts';
 import { write } from './inspect-language-toolchain.fixture-writers.ts';
 import { spawnProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';
@@ -47,6 +45,8 @@ import {
   outside
 } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 import { cases } from './inspect-language-toolchain.plans-and-cases.ts';
+import { result } from './inspect-language-toolchain.result.ts';
+import { readLookupEvents } from './inspect-language-toolchain.lookup-events.ts';
 import {
   finishInspection,
   reportChecks
@@ -55,49 +55,10 @@ import {
   snapshot,
   environment,
   difference,
-  type LookupEvent,
-  noticeText,
   unchanged,
   leftovers,
   summary
 } from './inspect-language-toolchain.snapshots-and-results.ts';
-
-/**
- The result function.
-
- @param label - The label argument.
-
- @param steps - The step events.
-
- @param item - The current inspection case.
-
- @returns The result result.
-
- @internal
- */
-function result({
-  label,
-  steps,
-  item
-}: {
-  readonly label: string;
-  readonly steps: readonly LookupEvent[];
-  readonly item: (typeof cases)[number]
-}): {
-  readonly ready?: boolean;
-  readonly matched?: boolean
-} {
-  return steps[item.plan
-    .steps
-    .findIndex(function findIndexStep(step) { return step.label === label; })]
-    ?.result
-    ?? {};
-}
-
-
-
-
-
 
 for (const item of cases) {
   /**
@@ -163,39 +124,13 @@ for (const item of cases) {
   ));
   if (run.error) throw run.error;
   /**
-   The events value.
+   The lookup results.
    */
-  const events = (run.stdout ?? '').split('\n')
-    .filter(Boolean)
-    .map(function mapLine(line): LookupEvent { return parseJsonAs({
-      text: line,
-      guard: assertLookupEvent
-    }); });
-  /**
-   The steps value.
-   */
-  const steps = events.filter(function filterEvent(event) {
-    return event.step !== undefined; 
-  });
-  /**
-   The replies value.
-   */
-  const replies = events.flatMap(function flatMapEvent(event) {
-    return (event.reply ? [event.reply] : []); 
-  });
-  /**
-   The hover value.
-   */
-  const hover = replies.map(function mapReply(reply) {
-    return reply.outcome
-      .text
-      ?? '';
-  })
-    .join('\n');
-  /**
-   The notice value.
-   */
-  const notice = noticeText(events);
+  const {
+    steps,
+    hover,
+    notice
+  } = readLookupEvents(run.stdout ?? '');
   /**
    The stderr value.
    */
