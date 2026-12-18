@@ -413,11 +413,14 @@ export function realCheckEffects(repository: string,): CheckEffects {
         directory,
       },);
     },
-    runCheck: function runCheck(check,): Promise<CheckOutcome> {
+    runCheck: function runCheck(check, environment,): Promise<CheckOutcome> {
       return runCheckBounded({
         repository,
         check,
-        environment: CHECK_ENVIRONMENT,
+        environment: {
+          ...CHECK_ENVIRONMENT,
+          ...environment,
+        },
       },);
     },
     fileAt: function fileAt({

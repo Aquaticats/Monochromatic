@@ -47,6 +47,8 @@ export const CHECK_KINDS: readonly CheckKind[] = [
 
  @param check - the check
 
+ @param environment - extra environment for the check, when the pass has one
+
  @param deadlineAt - clock time after which a check that has not started is skipped
 
  @param log - writes one journal line
@@ -61,11 +63,13 @@ export const CHECK_KINDS: readonly CheckKind[] = [
 export async function runOneCheck({
   effects,
   check,
+  environment,
   deadlineAt,
   log,
 }: {
   readonly effects: CheckEffects;
   readonly check: PackageCheck;
+  readonly environment?: Readonly<Record<string, string>>;
   readonly deadlineAt: number;
   readonly log: (line: string,) => void;
 },): Promise<CheckResult> {
@@ -81,7 +85,7 @@ export async function runOneCheck({
     /**
      How the command ended.
      */
-    const outcome = await effects.runCheck(check,);
+    const outcome = await effects.runCheck(check, environment,);
     /**
      The build this check ran first, absent when its package's check reads no built file.
      */
@@ -149,6 +153,8 @@ export async function runOneCheck({
 
  @param checks - checks of one kind, in order
 
+ @param environment - extra environment for every check, when the pass has one
+
  @param workers - how many run at once
 
  @param deadlineAt - clock time after which a check that has not started is skipped
@@ -165,12 +171,14 @@ export async function runOneCheck({
 export async function runPool({
   effects,
   checks,
+  environment,
   workers,
   deadlineAt,
   log,
 }: {
   readonly effects: CheckEffects;
   readonly checks: readonly PackageCheck[];
+  readonly environment?: Readonly<Record<string, string>>;
   readonly workers: number;
   readonly deadlineAt: number;
   readonly log: (line: string,) => void;
@@ -198,6 +206,7 @@ export async function runPool({
             result: await runOneCheck({
               effects,
               check,
+              environment,
               deadlineAt,
               log,
             },),
@@ -220,6 +229,8 @@ export async function runPool({
 
  @param checks - the checks
 
+ @param environment - extra environment for every check, when the pass has one
+
  @param deadlineAt - clock time after which a check that has not started is skipped
 
  @param log - writes one journal line
@@ -235,11 +246,13 @@ export async function runChecks({
   prepareRust,
   effects,
   checks,
+  environment,
   deadlineAt,
   log,
 }: {
   readonly effects: CheckEffects;
   readonly checks: readonly PackageCheck[];
+  readonly environment?: Readonly<Record<string, string>>;
   readonly deadlineAt: number;
   readonly log: (line: string,) => void;
   readonly prepareRust?: () => Promise<void>;
@@ -256,6 +269,7 @@ export async function runChecks({
       checks: checks.filter(function isKind(check,) {
         return check.kind === kind;
       },),
+      environment,
       workers: CHECK_PARALLEL[kind],
       deadlineAt,
       log,

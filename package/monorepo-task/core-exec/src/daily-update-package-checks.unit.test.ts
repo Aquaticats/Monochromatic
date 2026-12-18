@@ -46,6 +46,7 @@ import { parseNotificationLog, } from './daily-update-notification-recorder-fixt
 import {
   fixture,
   FIXTURE_GLOBAL_LOCK,
+  type FixtureWorld,
   PASSES,
   type ScriptedPass,
 } from './daily-update-checks-fixture.ts';
@@ -1116,6 +1117,69 @@ await describe({
             expect(result.exitCode,).toBe(0,);
             expect(result.checks.newlyRed.map((entry,) => entry.check.package,),).toEqual(['package/a/b',],);
             expect(result.checks.alreadyRed.map((entry,) => entry.check.package,),).toEqual(['package/c/d',],);
+          },
+        },),
+        it({
+          name: 'gives a Rust check after the toolchain lock moves the new toolchain, so a compiler that refuses the old one passes',
+          fn: async () => {
+            /**
+             Toolchain each pass ran the check with: the inherited old toolchain unless the pass names one.
+             */
+            const toolchainsSeen: string[] = [];
+            /**
+             The fixture world, read by the stand-in compiler for the lock in force at the pass.
+             */
+            let world: FixtureWorld | undefined;
+            const {
+              effects,
+              checkEffects,
+              world: fixtureWorld,
+            } = fixture({
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
+              checks: { '//package/git-policy/cli:lint:clippy': { before: PASSES, after: PASSES, }, },
+              commands: {
+                '//package/git-policy/cli:lint:clippy': 'cargo clippy --locked --offline --all-targets -- -D warnings',
+              },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              runCheck: async function compileOnLockedToolchain(_check, environment,) {
+                /**
+                 The lock in force at this pass.
+                 */
+                const lock = world?.files.get('/repo/chromapm.lock.json',) ?? '';
+                /**
+                 The Rust version the lock names now.
+                 */
+                const expected = lock.includes('nightly-2026-11-07',) ? 'nightly-2026-11-07' : 'nightly-2026-11-01';
+                /**
+                 The toolchain the compiler ran under: the lock's when the pass names one, else the toolchain the daily
+                 update process inherited before the move.
+                 */
+                const ranUnder = environment?.RUSTUP_TOOLCHAIN ?? 'nightly-2026-11-01';
+                toolchainsSeen.push(ranUnder,);
+                if (ranUnder !== expected) {
+                  return {
+                    exitCode: 101,
+                    timedOut: false,
+                    seconds: 1,
+                    firstError: errorIn('error[E0308]: higher-ranked lifetime error\n',),
+                  };
+                }
+                return {
+                  exitCode: 0,
+                  timedOut: false,
+                  seconds: 1,
+                };
+              },
+            },);
+            world = fixtureWorld;
+            const result = await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(toolchainsSeen,).toEqual(['nightly-2026-11-01', 'nightly-2026-11-07',],);
+            expect(result.checks.newlyRed,).toEqual([],);
+            expect(result.checks.comparisons.map((entry,) => entry.verdict,),).toEqual(['still-green',],);
           },
         },),
         it({
