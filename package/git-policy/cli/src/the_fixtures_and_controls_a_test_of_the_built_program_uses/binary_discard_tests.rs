@@ -4750,13 +4750,21 @@ fn a_linked_worktree_with_an_edit_the_index_mark_hides(
     let path: PathBuf = linked.join("f.txt");
     let before: std::fs::Metadata = std::fs::metadata(path.as_path()).expect("the tracked file");
     let saved: std::time::SystemTime = before.modified().expect("its modification time");
-    std::fs::write(path.as_path(), b"evil\n").expect("the person's edit");
+    // What: the edit is written to a new file and renamed over the tracked one, so its inode differs from the index
+    //  entry's while its length and modification time are the ones the mark hides.
+    // Why: overwriting the same inode leaves an index entry whose stored inode matches the file; whether Git
+    //  compares the bytes or trusts the stat then depends on the second the index file was last written in (the
+    //  racy rule), so a whole run that crossed that boundary left the opt-out checkout skipping the path.
+    let edited: PathBuf = linked.join("f.txt.edited");
+    std::fs::write(edited.as_path(), b"evil\n").expect("the person's edit");
     let file: std::fs::File = std::fs::File::options()
         .write(true)
-        .open(path.as_path())
-        .expect("the file");
+        .open(edited.as_path())
+        .expect("the edited file");
     file.set_times(std::fs::FileTimes::new().set_modified(saved))
         .expect("the time put back");
+    drop(file);
+    std::fs::rename(edited.as_path(), path.as_path()).expect("the edit replaces the tracked file");
     return (repo, linked);
 }
 
