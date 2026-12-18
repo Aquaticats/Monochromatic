@@ -3364,7 +3364,7 @@ fn in_an_owner_mismatch_namespace(test: &str) -> bool {
     });
     if !has_newuidmap {
         println!(
-            "CONTROL NOT RUN: {test} needs newuidmap to map a second uid for the claim folder's owner"
+            "CLAIM-OWNER CONTROL NOT RUN: {test} needs newuidmap to map a second uid for the claim folder's owner"
         );
         return false;
     }
