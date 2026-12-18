@@ -750,9 +750,21 @@ await describe({
               sourceRoot: fixture.root,
               destRoot,
             },);
-            expect(existsSync(join(destRoot, 'node_modules/.monochromatic/2026-12-17',)),).toBe(false,);
-            expect(existsSync(join(destRoot, 'node_modules/.monochromatic/.logger-retention-sweep',)),).toBe(false,);
-            expect(existsSync(join(destRoot, 'node_modules/.monochromatic/2026-12-17T00-00-00.000Z.probe.tmp',)),).toBe(false,);
+            const dayPath = join(
+              destRoot,
+              'node_modules/.monochromatic/2026-12-17',
+            );
+            const stampPath = join(
+              destRoot,
+              'node_modules/.monochromatic/.logger-retention-sweep',
+            );
+            const probePath = join(
+              destRoot,
+              'node_modules/.monochromatic/2026-12-17T00-00-00.000Z.probe.tmp',
+            );
+            expect(existsSync(dayPath,),).toBe(false,);
+            expect(existsSync(stampPath,),).toBe(false,);
+            expect(existsSync(probePath,),).toBe(false,);
             const kept = await readFile(
               join(destRoot, 'node_modules/.monochromatic/search-fetch/keep.txt',),
               'utf8',

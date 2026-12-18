@@ -179,6 +179,16 @@ const PROBE_ENV_IGNORED_NAMES = new Set([
   'SHLVL',
 ]);
 
+/**
+ Folder under node_modules where the logger writes its day folders and stamp.
+ */
+const LOGGER_DIRECTORY_NAME = '.monochromatic';
+
+/**
+ Logger day folder name pattern.
+ */
+const LOGGER_DAY_DIRECTORY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
+
 //endregion Constants
 
 //region Types
@@ -1757,6 +1767,64 @@ async function copyRegularFile({
 }
 
 /**
+ Whether one entry inside a node_modules logger folder holds logger logs or debris.
+
+ @param parentName - folder name holding the entry
+
+ @param entry - directory entry
+
+ @returns true for day folders, retention stamps, log files and probe files
+ */
+function isLoggerLogEntry({
+  parentName,
+  entry,
+}: {
+  readonly parentName: string;
+  readonly entry: Dirent;
+},): boolean {
+  if (parentName !== LOGGER_DIRECTORY_NAME) {
+    return false;
+  }
+  /**
+   directory entry name.
+   */
+  const { name, } = entry;
+  if (entry.isDirectory()) {
+    return LOGGER_DAY_DIRECTORY_PATTERN.test(name,);
+  }
+  return (name === '.logger-retention-sweep')
+    || name.endsWith('.log.jsonl',)
+    || name.endsWith('.probe.tmp',);
+}
+
+/**
+ Read one directory's entries, treating an unreadable logger folder as empty.
+
+ @param sourcePath - directory being copied
+
+ @returns directory entries
+ */
+async function copyDirectoryEntries(sourcePath: string,): Promise<Dirent[]> {
+  try {
+    return await readdir(
+      sourcePath,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    /**
+     error code reported by the operating system.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'EACCES')
+      && (basename(sourcePath,) === LOGGER_DIRECTORY_NAME)) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/**
  Copy a directory tree preserving links as described by {@link copySymlink}.
 
  @param sourceRoot - source checkout root
@@ -1787,10 +1855,7 @@ async function copyDirectoryTree({
   /**
    entries value computed for this task.
    */
-  const entries = (await readdir(
-    sourcePath,
-    { withFileTypes: true, },
-  ))
+  const entries = (await copyDirectoryEntries(sourcePath,))
     .toSorted(function byName(
       left,
       right,
@@ -1798,7 +1863,17 @@ async function copyDirectoryTree({
       return left.name
         .localeCompare(right.name,);
     },);
+  /**
+   name of the directory holding these entries.
+   */
+  const parentName = basename(sourcePath,);
   for (const entry of entries) {
+    if (isLoggerLogEntry({
+      parentName,
+      entry,
+    },)) {
+      continue;
+    }
     /**
      from value computed for this task.
      */
