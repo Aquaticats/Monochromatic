@@ -7,8 +7,8 @@
 //!  so branches never pick the same next version.
 //!  A hand-written higher version stays;
 //!  an equal or lower one becomes a higher patch.
-//!  The check plans during a wrapped `git commit` and proposes the manifest
-//!  correction, which the commit adds to itself like the dependent rule does.
+//!  The check plans during a wrapped `git commit` and proposes the manifest correction,
+//!  which the commit adds to itself like the dependent rule does.
 //!  A merge computes the same rise over the merge tree before committing.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +37,8 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dep
 };
 /// The finding shape and candidate helpers.
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::DependentFinding;
-/// The commit path's notes, real-index listing and corrections.
+/// The commit path's notes,
+/// real-index listing and corrections.
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version_commit::{
     added_entries,
     committed_correction,
@@ -59,7 +60,8 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
     Correction,
     LifecycleContent,
 };
-/// The finding, note and outcome types.
+/// The finding,
+/// note and outcome types.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyNote,
@@ -88,7 +90,8 @@ use std::rc::Rc;
 /// What:
 ///  Everything one changed-package check reads and returns.
 /// Why:
-///  The check needs the candidates, the facts,
+///  The check needs the candidates,
+///  the facts,
 ///  the trigger and whether a commit receives its corrections.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,8 +180,8 @@ fn unsupported_note(message: String) -> PolicyNote {
 ///  Only a commit that lands on `main` receives a rise;
 ///  another branch plans nothing.
 ///  The plan's corrections are applied to the commit and installed in the worktree
-///  where the copies still match `HEAD`, through the same commit helpers as the
-///  dependent rule.
+///  where the copies still match `HEAD`,
+///  through the same commit helpers as the dependent rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

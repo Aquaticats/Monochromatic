@@ -60,6 +60,7 @@ pub const RECEIPT_KEYS: &[&str] = &[
     "canonical-path",
     "failed-step",
     "errno",
+    "said",
     "boot",
     "time",
 ];
@@ -98,6 +99,14 @@ pub const MAXIMUM_PATH_BYTES: usize = 4095;
 
 /// The bound one step or errno word may use.
 pub const MAXIMUM_WORD_BYTES: usize = 64;
+
+/// The bound one handler sentence carried by a refused request's receipt may use.
+/// Why:
+///  The refusal sentence of the unmount request check is a few hundred bytes with
+///  a claim path and the operating system's own wording,
+/// and 1,024 bytes holds every reason the check writes while a sentence longer than this is cut with
+///  a trailing ellipsis rather than refusing to file the answer (issue 7036).
+pub const MAXIMUM_SAID_BYTES: usize = 1024;
 
 /// The most bytes one line of the receipt takes:
 /// its key,
@@ -142,8 +151,9 @@ pub const MAXIMUM_RECEIPT_BYTES: usize = RECEIPT_KEYS[0].len()
     + line_bytes(RECEIPT_KEYS[10], MAXIMUM_PATH_BYTES)
     + line_bytes(RECEIPT_KEYS[11], MAXIMUM_WORD_BYTES)
     + line_bytes(RECEIPT_KEYS[12], MAXIMUM_WORD_BYTES)
-    + line_bytes(RECEIPT_KEYS[13], MAXIMUM_BOOT_BYTES)
-    + line_bytes(RECEIPT_KEYS[14], MAXIMUM_TIME_BYTES)
+    + line_bytes(RECEIPT_KEYS[13], MAXIMUM_SAID_BYTES)
+    + line_bytes(RECEIPT_KEYS[14], MAXIMUM_BOOT_BYTES)
+    + line_bytes(RECEIPT_KEYS[15], MAXIMUM_TIME_BYTES)
     + RECEIPT_KEYS.len();
 
 /// What:
@@ -249,6 +259,10 @@ pub struct CloneMountReceipt {
     pub failed_step: Option<String>,
     /// The errno a failure names.
     pub errno: Option<String>,
+    /// The handler's own sentence for a refusal or failure,
+    /// one line and bounded by `MAXIMUM_SAID_BYTES`,
+    /// so a refused request's reason reaches the person who ran the removal.
+    pub said: Option<String>,
     /// The boot the result belongs to,
     /// as the kernel's own identifier.
     pub boot: String,
@@ -257,6 +271,45 @@ pub struct CloneMountReceipt {
     /// a standing clone's unchanged answer is not rewritten,
     /// so a later sweep does not move this time.
     pub time: String,
+}
+
+/// What:
+///  One handler sentence as one receipt line value of at most `MAXIMUM_SAID_BYTES`.
+/// Why:
+///  The sentence comes from a refusal this handler wrote and can hold a path,
+///  an operating system's wording and a line break;
+///  a receipt is one line per field,
+///  so a control character becomes a space,
+///  and a sentence longer than the bound is cut on a character boundary with
+///  a trailing ellipsis instead of refusing to file the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = saidThatFits(said); // one line of at most MAXIMUM_SAID_BYTES bytes
+/// ```
+pub fn said_that_fits(said: &str) -> String {
+    let one_line: String = said
+        .chars()
+        .map(|character| {
+            return if character.is_control() {
+                ' '
+            } else {
+                character
+            };
+        })
+        .collect();
+    if one_line.len() <= MAXIMUM_SAID_BYTES {
+        return one_line;
+    }
+    let mut cut: String = String::with_capacity(MAXIMUM_SAID_BYTES);
+    for character in one_line.chars() {
+        if cut.len() + character.len_utf8() + 3 > MAXIMUM_SAID_BYTES {
+            break;
+        }
+        cut.push(character);
+    }
+    cut.push_str("...");
+    return cut;
 }
 
 impl CloneMountReceipt {
@@ -289,7 +342,7 @@ impl CloneMountReceipt {
             .mount
             .as_ref()
             .map_or(ABSENT_WORD, |mount| return mount.canonical_path.as_str());
-        let lines: [String; 15] = [
+        let lines: [String; 16] = [
             String::from(RECEIPT_VERSION),
             format!("kind {RECEIPT_KIND}"),
             format!("dataset {}", self.dataset.file_name()),
@@ -306,6 +359,12 @@ impl CloneMountReceipt {
                 self.failed_step.as_deref().unwrap_or(ABSENT_WORD)
             ),
             format!("errno {}", self.errno.as_deref().unwrap_or(ABSENT_WORD)),
+            format!(
+                "said {}",
+                self.said
+                    .as_deref()
+                    .map_or_else(|| return String::from(ABSENT_WORD), said_that_fits)
+            ),
             format!("boot {}", self.boot),
             format!("time {}", self.time),
         ];

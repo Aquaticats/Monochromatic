@@ -78,12 +78,13 @@ import {
 
 /**
  Directory names never walked or compared because they hold checkout metadata,
- dependency links or the Pants work directory.
+ dependency links, Cargo build outputs or the Pants work directory.
  */
 const IGNORED_DIRECTORIES = new Set([
   '.git',
   '.pants.d',
   'node_modules',
+  'target',
 ]);
 
 /**

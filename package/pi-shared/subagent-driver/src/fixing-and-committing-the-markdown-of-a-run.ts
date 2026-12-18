@@ -7,7 +7,7 @@
  @module
  */
 
-import { existsSync, } from 'node:fs';
+import { access, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -25,6 +25,7 @@ import type {
 } from './fixing-the-line-breaks-of-a-runs-markdown.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 import { holdsSameWords, } from './the-words-of-a-markdown-file.ts';
+import { errorCodeOf, } from './error-code-of.ts';
 
 //region Constants
 
@@ -131,6 +132,35 @@ function commitMessageOf({ runName, }: { readonly runName: string },): string {
 }
 
 /**
+ The code the operating system gives a path that is not there.
+ */
+const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ Whether a file is at `path`.
+
+ Why: only a missing file makes the fixer fall back to the older folder, so every other refusal of the check is thrown.
+
+ @param path - linter path the fixer would run, checked before it is chosen
+
+ @returns whether that path names a file, so a missing one chooses the older folder
+
+ @throws any refusal other than a missing path, which says nothing about where the linter is
+ */
+async function aFileIsAt(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error) {
+    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/**
  Runs the fixer over the files, checks that each changed file holds the same words, and commits the ones it changed.
  Expects the files' bytes from before the fixer ran and puts them back whenever the step cannot finish.
 
@@ -170,7 +200,10 @@ export async function fixAndCommitOf({
     request.checkoutFolder,
     ...LINTER_PATH_PARTS,
   );
-  const linter = existsSync(newLinter,)
+  /**
+   The linter the fixer runs: the new exposure folder's when it holds one, the older folder's otherwise.
+   */
+  const linter = (await aFileIsAt(newLinter,))
     ? newLinter
     : join(
       request.checkoutFolder,

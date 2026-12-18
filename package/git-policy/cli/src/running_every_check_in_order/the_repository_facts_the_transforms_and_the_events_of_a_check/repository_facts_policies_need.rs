@@ -22,29 +22,12 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     PreparedCandidates,
     prepare_candidates,
 };
-use crate::running_the_real_git_program::what_clean_deletes_and_which_config_file_is_read_or_written::command_clean::clean_deleted_paths_from_answer;
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_branch_worktree_only::{
-    a_stranded_commit_was_found,
-    remote_guess_creates_branch,
-    remote_guess_query_arguments,
-    stranded_commit_query_arguments,
-};
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_repository_stash::{
-    stash_from_output,
-    stash_query_arguments,
-};
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
-    DirtyScope,
-    dirty_from_output,
-    dirty_query_arguments,
-};
+/// The index-versus-head question's answer.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::IndexVsHead;
+/// The dirty-worktree question's scope.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::{
-    IndexVsHead,
-    index_query_arguments,
-    index_state_from_exit,
-};
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::{
     SequencerFacts,
     SequencerState,
@@ -168,31 +151,6 @@ impl RepositoryFacts for GitFacts {
         return answer;
     }
 
-    fn head_reference(&mut self) -> Result<Option<String>, String> {
-        let mut arguments: Vec<OsString> = self.global_prefix.clone();
-        arguments.push(OsString::from("symbolic-ref"));
-        arguments.push(OsString::from("--quiet"));
-        arguments.push(OsString::from("HEAD"));
-        let output: MetadataOutput = self.query(arguments, "the checked-out branch")?;
-        if !output.success {
-            return Ok(None);
-        }
-        let text: String = String::from_utf8_lossy(output.stdout.as_slice())
-            .trim()
-            .to_owned();
-        if text.is_empty() {
-            return Ok(None);
-        }
-        return Ok(Some(text));
-    }
-
-    fn index_vs_head(&mut self) -> Result<IndexVsHead, String> {
-        let arguments: Vec<OsString> = index_query_arguments(self.global_prefix.as_slice());
-        // A trailing `?` returns the failure to our caller, or unwraps the output.
-        let output: MetadataOutput = self.query(arguments, "the index state")?;
-        return Ok(index_state_from_exit(output.code));
-    }
-
     fn staged_selection(
         &mut self,
         pathspecs: Vec<OsString>,
@@ -200,29 +158,6 @@ impl RepositoryFacts for GitFacts {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_staged_selection::staged_selection(
             self, pathspecs,
         );
-    }
-
-    fn worktree_dirty(
-        &mut self,
-        scope: DirtyScope,
-    ) -> Result<bool, String> {
-        let arguments: Vec<OsString> = dirty_query_arguments(self.global_prefix.as_slice(), scope);
-        let output: MetadataOutput = self.query(arguments, "the worktree status")?;
-        return dirty_from_output(&output);
-    }
-
-    fn repository_holds_a_stash(&mut self) -> Result<bool, String> {
-        let arguments: Vec<OsString> = stash_query_arguments(self.global_prefix.as_slice());
-        let output: MetadataOutput = self.query(arguments, "the repository stash")?;
-        return stash_from_output(&output);
-    }
-
-    fn clean_deleted_paths(
-        &mut self,
-        arguments: Vec<OsString>,
-    ) -> Result<Vec<Vec<u8>>, String> {
-        let output: MetadataOutput = self.query(arguments, "what the clean would delete")?;
-        return clean_deleted_paths_from_answer(&output);
     }
 
     fn ignored_files_the_tree_tracks(
@@ -339,39 +274,6 @@ impl RepositoryFacts for GitFacts {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard::abort_discard(self, command);
     }
 
-    fn remote_guess_creates_branch(
-        &mut self,
-        target: &OsStr,
-    ) -> Result<bool, String> {
-        let arguments: Vec<OsString> =
-            remote_guess_query_arguments(self.global_prefix.as_slice(), target);
-        let output: MetadataOutput = self.query(arguments, "branch names")?;
-        if !output.success {
-            return Ok(false);
-        }
-        // `.as_encoded_bytes()` lends the raw bytes of the branch name.
-        return Ok(remote_guess_creates_branch(
-            output.stdout.as_slice(),
-            target.as_encoded_bytes(),
-        ));
-    }
-
-    fn no_branch_or_tag_reaches_commit(
-        &mut self,
-        revision: &OsStr,
-    ) -> Result<bool, String> {
-        let arguments: Vec<OsString> =
-            stranded_commit_query_arguments(self.global_prefix.as_slice(), revision);
-        let output: MetadataOutput = self.query(arguments, "a commit no branch or tag reaches")?;
-        if !output.success {
-            // A revision Git cannot resolve reaches no commit, so the branch creation stays refused.
-            return Ok(false);
-        }
-        return Ok(a_stranded_commit_was_found(output.stdout.as_slice()));
-    }
-
-    /// Prepare the candidates with this provider's Git,
-    ///  prefix and environment.
     fn candidates(
         &mut self,
         request: &CandidateRequest,
@@ -408,6 +310,34 @@ impl RepositoryFacts for GitFacts {
         }
         let found = self.layout()?;
         return Some(found.git_dir.clone());
+    }
+
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::head_reference(self);
+    }
+
+    fn index_vs_head(&mut self) -> Result<IndexVsHead, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::index_vs_head(self);
+    }
+
+    fn worktree_dirty(&mut self, scope: DirtyScope) -> Result<bool, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::worktree_dirty(self, scope);
+    }
+
+    fn repository_holds_a_stash(&mut self) -> Result<bool, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::repository_holds_a_stash(self);
+    }
+
+    fn clean_deleted_paths(&mut self, arguments: Vec<OsString>) -> Result<Vec<Vec<u8>>, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::clean_deleted_paths(self, arguments);
+    }
+
+    fn remote_guess_creates_branch(&mut self, target: &OsStr) -> Result<bool, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::remote_guess_creates_branch_at(self, target);
+    }
+
+    fn no_branch_or_tag_reaches_commit(&mut self, revision: &OsStr) -> Result<bool, String> {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::no_branch_or_tag_reaches_commit_at(self, revision);
     }
 
     fn transaction_context(&self) -> GitContext {

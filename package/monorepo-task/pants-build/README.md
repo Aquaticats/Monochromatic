@@ -68,9 +68,13 @@ that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
 excluding `.git`,
 `node_modules`,
-`.pants.d` and Pants' `dist/codegen` export
+`.pants.d`,
+Cargo's `target` build folder and Pants' `dist/codegen` export
 materialization,
 then compares the after states.
+Cargo's `target` folder is excluded because its fingerprints,
+incremental folders and some artifacts embed the copy's absolute path;
+a Cargo task is compared by its exit status and by the files outside `target`.
 For a differing text file under the classification size bound,
 the task-run copy's absolute root and the Pants copy's absolute root are each replaced by
 `<COPY_ROOT>`.
@@ -126,6 +130,12 @@ The per-arm logs go to `--log-dir` when given.
   or reads outputs after a build dependency also runs in the workspace.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
+  Workspace targets take no sandbox setup,
+  manifest or `build_outputs`
+  dependencies,
+  and a Cargo build declares no `build_outputs` target because it writes
+  `target/`,
+  not `dist/`.
   Other targets,
   including read-only tasks of packages with a `package.json`,
   run in the local sandbox with `cache_scope="success"`.

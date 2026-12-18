@@ -111,6 +111,9 @@ run = "node only.js"
 [tasks.fresh]
 run = "node fresh.js"
 
+[tasks.targetdiff]
+run = "node target.js"
+
 [tasks.hang]
 timeout = 1
 run = "node hang.js"
@@ -123,7 +126,7 @@ run = "node dist.js"
 `,);
   function runnerSourceOf(arm: string,): string {
     return `#!/usr/bin/env node
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const ARM = ${JSON.stringify(arm,)}
 const spec = process.argv.at(-1) ?? ''
@@ -159,6 +162,9 @@ if (task === 'same' || task === 'rootsame') {
   }
 } else if (task === 'fresh') {
   writeFileSync(join(cwd, 'fresh.txt'), 'fresh\\n')
+} else if (task === 'targetdiff') {
+  mkdirSync(join(cwd, 'target'), { recursive: true })
+  writeFileSync(join(cwd, 'target', 'artifact.txt'), ARM === 'task-run' ? 'left\\n' : 'right\\n')
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -402,6 +408,23 @@ await describe({
               pants: 'unchanged',
               classification: 'real',
             },],);
+          },
+        },),
+        it({
+          name: 'ignores Cargo target artifacts whose fingerprints and paths differ between copies',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['targetdiff',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.differences,).toEqual([],);
           },
         },),
         it({

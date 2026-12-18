@@ -143,6 +143,9 @@ run = "node after-build.ts"
   await writeFixtureFile(root, 'package/demo/crate/mise.toml', `
 [tasks.build]
 run = "cargo build --locked"
+
+[tasks.lint]
+depends = ["build"]
 `,);
   await writeFixtureFile(root, 'package/demo/rust/mise.toml', `
 [vars]
@@ -262,6 +265,19 @@ run = "echo a | cat"
             expect(crateText,).toContain('HOME',);
             expect(crateText,).toContain('CARGO_HOME',);
             expect(crateText,).toContain('../crate-dep/Cargo.toml',);
+          },
+        },),
+        it({
+          name: 'gives workspace Cargo targets no sandbox inputs or build_outputs manifest',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const crateText = generation.files.get('package/demo/crate/BUILD',) ?? '';
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(crateText,).not.toContain('build_outputs',);
+            expect(crateText,).not.toContain('//:sandbox_',);
+            expect(tsText,).toContain('build_outputs',);
+            expect(tsText,).toContain('//:sandbox_setup',);
           },
         },),
         it({

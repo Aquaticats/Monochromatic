@@ -21,8 +21,10 @@
 //! then "Systemd units are fine."
 //! So nothing in cargo-shadow starts itself:
 //! the installer writes the unit,
-//! `systemctl --user enable` links it into the user manager,
-//! and only then does the manager start it.
+//! `systemctl --user enable --no-reload --now` links it into the user manager without a reload
+//! and only then does the manager start it on the words of the file it just wrote,
+//! or the manager lets go of the copy it already holds
+//! (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
 //! Each pass ends on its own deadline,
 //! the unit kills a pass that outlasts `RuntimeMaxSec`,
 //! and the next pass starts `PAUSE_BETWEEN_PASSES_SECONDS` after the last one ended,
@@ -40,23 +42,26 @@
 //! export function renderService(repository: string, binary: string): string
 //! ```
 
-/// Files,
-/// paths and child processes.
+/// Files and paths.
 use std::{
     fs,
     path::{
         Path,
         PathBuf,
     },
-    process::Command,
-    time::Duration,
 };
 
-/// Imports the names this file uses from `crate::bounded_run`.
-use crate::bounded_run::{
-    Bound,
-    RunError,
-    output_within,
+/// Re-exports the manager's absent-unit answer under the name the service unit tests use.
+pub(crate) use crate::lean_manager_commands::absent_unit;
+/// Imports the reload-free manager commands this file uses.
+use crate::lean_manager_commands::{
+    held_units,
+    reset_the_last_run,
+    stop_unit,
+    systemctl,
+    the_lingering_answer_of,
+    the_service_runs_with_the_older_words,
+    wait_for_the_manager_to_let_go,
 };
 /// Imports the names this file uses from `crate::lean_policy`.
 use crate::lean_policy::{
@@ -71,9 +76,6 @@ pub const SERVICE_NAME: &str = "cargo-shadow-lean.service";
 /// It is no longer written:
 /// `install_service` stops and disables it and removes its file.
 pub const TIMER_NAME: &str = "cargo-shadow-lean.timer";
-
-/// How long `systemctl` may take to answer.
-const SYSTEMCTL_LIMIT: Duration = Duration::from_secs(60);
 
 /// The time `RuntimeMaxSec` grants one pass above the run's own deadline:
 /// thirty minutes,
@@ -135,63 +137,6 @@ pub fn render_service(
 }
 
 /// What:
-/// `fn systemctl(arguments: &[&str]) -> Result<String, String>` runs `systemctl --user` with a deadline.
-/// Why:
-/// The user manager can be slow to answer under load,
-/// and a wait must end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function systemctl(args: string[]): string  // throws
-/// ```
-fn systemctl(arguments: &[&str]) -> Result<String, String> {
-    let bound: Bound = Bound {
-        limit: SYSTEMCTL_LIMIT,
-        what: format!("systemctl --user {}", arguments.join(" ")),
-        rerun: String::from("cargo-shadow lean service-install"),
-    };
-    return match output_within(
-        Command::new("systemctl").arg("--user").args(arguments),
-        None,
-        &bound,
-    ) {
-        Ok(output) if output.status.success() => {
-            Ok(String::from_utf8_lossy(&output.stdout).to_string())
-        }
-        Ok(output) => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
-        Err(RunError::TimedOut {
-            what,
-            limit,
-            ..
-        }) => Err(format!(
-            "{what} did not answer within {} s",
-            limit.as_secs()
-        )),
-        Err(other) => Err(other.to_string()),
-    };
-}
-
-/// What:
-/// `fn absent_unit(reason: &str) -> bool` says whether `systemctl` refused because it does not know the unit.
-/// Why:
-/// The once-a-day timer was never enabled on most machines,
-/// so `systemctl --user disable --now` answers that it does not exist,
-/// which is exactly the state this install wants.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const absentUnit = (reason: string): boolean => ['does not exist', 'not loaded', 'not found', 'No such file'].some((needle) => reason.includes(needle))
-/// ```
-pub(crate) fn absent_unit(reason: &str) -> bool {
-    for needle in ["does not exist", "not loaded", "not found", "No such file"] {
-        if reason.contains(needle) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
 /// `fn stop_old_timer() -> Result<String, String>` stops and disables the once-a-day timer an older install enabled.
 /// Why:
 /// A running timer would start a second pass beside the continuous service,
@@ -203,7 +148,7 @@ pub(crate) fn absent_unit(reason: &str) -> bool {
 /// function stopOldTimer(): string  // throws
 /// ```
 fn stop_old_timer() -> Result<String, String> {
-    return match systemctl(&["disable", "--now", TIMER_NAME]) {
+    return match systemctl(&["disable", "--no-reload", "--now", TIMER_NAME]) {
         Ok(_) => Ok(format!("stopped and disabled {TIMER_NAME}")),
         Err(reason) if absent_unit(&reason) => Ok(format!(
             "{TIMER_NAME} was not enabled in the user manager, so there was nothing to stop"
@@ -214,27 +159,45 @@ fn stop_old_timer() -> Result<String, String> {
     };
 }
 
+/// What an install wrote and whether the manager is running those written words.
+/// Why:
+/// A manager that keeps an older copy of the service runs those words instead of the file this install wrote,
+/// and the command ends one while still printing every line of what it wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ServiceInstallOutcome = { lines: string[]; complete: boolean };
+/// ```
+pub struct ServiceInstallOutcome {
+    /// The lines this install reports, in the order a person reads them.
+    pub lines: Vec<String>,
+    /// True when the service was enabled and started on the words of the written file,
+    /// false when the manager kept its older copy and the service was started again on those words.
+    pub complete: bool,
+}
+
 /// What:
-/// `pub fn install_service(repository: &Path, binary: &Path, unit_directory: &Path, enable: bool) -> Result<Vec<String>, String>`
+/// `pub fn install_service_outcome(repository: &Path, binary: &Path, unit_directory: &Path, enable: bool) -> Result<ServiceInstallOutcome, String>`
 /// writes the service,
 /// stops and removes the once-a-day timer it once wrote,
 /// and,
 /// when asked,
-/// reloads the user manager and enables the service.
+/// lets the manager read the written file without reloading it and enables the service.
 /// Why:
 /// It is the only place anything of this tool is made to start by itself,
-/// and only because the user ran it.
+/// and only because the user ran it;
+/// a manager that keeps the older copy gets a sentence a person can act on instead of a reload.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function installService(repository: string, binary: string, unitDirectory: string, enable: boolean): string[]  // throws
+/// export function installServiceOutcome(repository: string, binary: string, unitDirectory: string, enable: boolean): ServiceInstallOutcome  // throws
 /// ```
-pub fn install_service(
+pub fn install_service_outcome(
     repository: &Path,
     binary: &Path,
     unit_directory: &Path,
     enable: bool,
-) -> Result<Vec<String>, String> {
+) -> Result<ServiceInstallOutcome, String> {
     if !binary.is_file() {
         return Err(format!(
             "{} does not exist; run `mise run chromapm:install` first so the installed cargo-shadow is linked there",
@@ -266,22 +229,84 @@ pub fn install_service(
         Err(error) => return Err(format!("{}: {error}", timer.display())),
     }
     if enable {
-        systemctl(&["daemon-reload"])?;
-        systemctl(&["enable", "--now", SERVICE_NAME])?;
+        let held: Vec<String> = match held_units(&[SERVICE_NAME]) {
+            Ok(held) => held,
+            Err(reason) => {
+                return Err(format!(
+                    "could not ask the user manager which units it holds, so the service file is written in {} and no unit was started or stopped: {reason}",
+                    unit_directory.display()
+                ));
+            }
+        };
+        let still_held: Vec<String> = if held.is_empty() {
+            held
+        } else {
+            reset_the_last_run(SERVICE_NAME)?;
+            stop_unit(SERVICE_NAME)?;
+            wait_for_the_manager_to_let_go(&[SERVICE_NAME])?
+        };
+        if !still_held.is_empty() {
+            let lingering = the_lingering_answer_of();
+            if let Err(reason) = systemctl(&["start", SERVICE_NAME]) {
+                return Err(format!(
+                    "could not start {SERVICE_NAME} with the words the manager holds, so the service is stopped and the file {} is written: {reason}",
+                    service.display()
+                ));
+            }
+            lines.push(the_service_runs_with_the_older_words(
+                &still_held,
+                lingering,
+            ));
+            return Ok(ServiceInstallOutcome {
+                lines,
+                complete: false,
+            });
+        }
+        if let Err(reason) = systemctl(&["enable", "--no-reload", "--now", SERVICE_NAME]) {
+            return Err(format!(
+                "could not enable {SERVICE_NAME}, so the units are written in {} and {SERVICE_NAME} is stopped, and no pass runs until you start it with `systemctl --user start {SERVICE_NAME}`: {reason}",
+                unit_directory.display()
+            ));
+        }
         lines.push(format!("enabled {SERVICE_NAME}: a pass runs now, each pass ends on its own deadline, and the next starts {PAUSE_BETWEEN_PASSES_SECONDS} s after it"));
         if let Ok(state) = systemctl(&["is-active", SERVICE_NAME]) {
             let answer: &str = state.trim();
-            lines.push(format!("{SERVICE_NAME} is {answer}"));
-            if answer == "active" {
-                lines.push(String::from(
-                    "a pass that is running now ends first; the next pass starts under this file",
-                ));
+            if !answer.is_empty() {
+                lines.push(format!("{SERVICE_NAME} is {answer}"));
             }
         }
     } else {
         lines.push(format!("{SERVICE_NAME} was written and not enabled (--no-enable); if {TIMER_NAME} is still enabled in the user manager, `systemctl --user disable --now {TIMER_NAME}` removes the link it left"));
     }
-    return Ok(lines);
+    return Ok(ServiceInstallOutcome {
+        lines,
+        complete: true,
+    });
+}
+
+/// What:
+/// `pub fn install_service(repository: &Path, binary: &Path, unit_directory: &Path, enable: bool) -> Result<Vec<String>, String>`
+/// runs {@link install_service_outcome} and answers its lines when the install completed.
+/// Why:
+/// The older callers and tests read the lines alone;
+/// the command reads the outcome so it can end one when the manager kept the older copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function installService(repository: string, binary: string, unitDirectory: string, enable: boolean): string[]  // throws
+/// ```
+pub fn install_service(
+    repository: &Path,
+    binary: &Path,
+    unit_directory: &Path,
+    enable: bool,
+) -> Result<Vec<String>, String> {
+    let outcome: ServiceInstallOutcome =
+        install_service_outcome(repository, binary, unit_directory, enable)?;
+    if !outcome.complete {
+        return Err(outcome.lines.join("\n"));
+    }
+    return Ok(outcome.lines);
 }
 
 /// The tests of the service units.

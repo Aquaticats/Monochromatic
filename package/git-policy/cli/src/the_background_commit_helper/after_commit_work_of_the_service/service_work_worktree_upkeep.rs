@@ -273,8 +273,7 @@ pub(super) fn landed_sweep(
 ///  which refuses a call made from inside itself.
 ///  So the sweep gets a thread of its own,
 ///  and the round awaits its answer no longer than a bulk Git step may take.
-///  A thread the system refuses and one that gives no answer at the ceiling
-///  are both a sweep that did not finish,
+///  A thread the system refuses and one that gives no answer at the ceiling are both a sweep that did not finish,
 ///  and the record keeps its lease for the next round.
 ///
 /// In TS you'd write (pseudocode):

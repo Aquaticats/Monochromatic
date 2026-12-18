@@ -35,6 +35,11 @@
 //!   the receipt's text and its identity fields.
 //! - `clone_mount_receipt_refusals.rs`:
 //!   why a file is not a receipt.
+//! - `clone_mount_receipt_parse_field_values.rs`:
+//!   the field-value rules of a receipt:
+//!   a decimal count,
+//!   a bounded dataset name,
+//!   bounded text and the outcome's agreement with its failure words.
 //! - `clone_mount_receipt_parse.rs`:
 //!   the receipt's parse,
 //!   bounded before any line.
@@ -158,6 +163,9 @@ pub mod clone_mount_receipt;
 
 /// Why a file is not a receipt this route wrote.
 pub mod clone_mount_receipt_refusals;
+
+/// The field-value rules of a receipt.
+pub mod clone_mount_receipt_parse_field_values;
 
 /// The receipt's parse,
 /// bounded before any line.

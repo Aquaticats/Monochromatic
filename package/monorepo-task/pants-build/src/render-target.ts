@@ -1350,12 +1350,24 @@ export function renderTarget({
               '-e',
               '',
             ],
-            dependencies: [
-              ...baseDeps,
-              ...stepBase,
-              ...ordered,
-              ...(address === '' ? [] : [address,]),
-            ],
+            dependencies: environment.workspace
+              ? [
+                ...baseDeps,
+                ...stepBase,
+                ...ordered,
+                ...(address === '' ? [] : [address,]),
+              ]
+              : withSandboxDependencies({
+                base: [
+                  ...sandboxDeps,
+                  ...stepBase,
+                  ...ordered,
+                  ...(address === '' ? [] : [address,]),
+                ],
+                packagePath,
+                repo,
+                hasBuildOutputs,
+              },),
             workdir: plan.workdir,
             environment: environment.workspace ? 'workspace' : undefined,
             cacheScope: environment.cacheScope,
@@ -1372,12 +1384,24 @@ export function renderTarget({
               '-e',
               '',
             ],
-            dependencies: [
-              ...baseDeps,
-              ...stepBase,
-              ...ordered,
-              ...(address === '' ? [] : [address,]),
-            ],
+            dependencies: environment.workspace
+              ? [
+                ...baseDeps,
+                ...stepBase,
+                ...ordered,
+                ...(address === '' ? [] : [address,]),
+              ]
+              : withSandboxDependencies({
+                base: [
+                  ...sandboxDeps,
+                  ...stepBase,
+                  ...ordered,
+                  ...(address === '' ? [] : [address,]),
+                ],
+                packagePath,
+                repo,
+                hasBuildOutputs,
+              },),
             workdir: plan.workdir,
             environment: environment.workspace ? 'workspace' : undefined,
             cacheScope: environment.cacheScope,

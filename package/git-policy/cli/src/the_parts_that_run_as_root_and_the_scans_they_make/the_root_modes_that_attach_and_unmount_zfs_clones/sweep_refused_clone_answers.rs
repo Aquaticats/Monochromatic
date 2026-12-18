@@ -121,6 +121,7 @@ fn the_key_refusals_receipt(
         mount: None,
         failed_step: Some(String::from(step)),
         errno: None,
+        said: None,
         boot: String::from(context.boot),
         time: (context.time)(),
     });

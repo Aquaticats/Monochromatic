@@ -744,12 +744,9 @@ The stand-in `systemd-run` runs the unit's own command in the check's process tr
 inside a private user and mount namespace of its own exactly when the launcher's unit command carries a path property:
 `ReadOnlyPaths=` or `ReadWritePaths=`,
 as a real systemd unit does;
-the launcher's own `theCheckoutStaysOpen` switch is the one place that decides whether the checkout is enclosed,
-so the check reads that switch through the unit words it is handed.
-Today the checkout is open,
-so the run has no mount namespace of its own;
-with the enclosure switched on again the check judges the enclosed run,
-and its `gh issue view` question fails until the host's AppArmor profile is widened
+the launcher always encloses the checkout,
+so the check judges the enclosed run in a mount namespace of its own,
+and its `gh issue view` question answers because the host's AppArmor profile lets `gh` reach its login there
 (`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`).
 The driver really runs and really talks to the stand-in Pi;
 the stand-in `systemctl` names no unit at all.
@@ -2263,18 +2260,11 @@ the writable set and both.
 The repository's own test starts a scope from inside the unit the launcher builds,
 and requires the checkout to stay read-only around it.
 
-Since 2026-12-16T16:44:56-05:00 the launcher asks for no closed folder,
-so what follows describes the enclosure that is there and switched off.
-The owner's words of 2026-12-16 decide it:
-"Protection:
-prefer allow when something useful has to be blocked too."
-With it on,
-`gh` found no login inside a run (issue 6998),
-and every run held a copy of every worktree's mount,
-so no finished worktree could be removed (issue 6992).
-The guard that reads each shell command for a write into the main checkout stays on.
-`theCheckoutStaysOpen` in `src/start-pi-run-in-a-worktree.ts` is the switch;
-it goes back when both issues are mended inside the enclosure.
+Inside the unit `gh` keeps its login (issue 6998),
+and a run's unit holds its own copy of every worktree's mount,
+which the Git wrapper's removal leaves out of the holders that stop it when no task of the run works in that worktree,
+so a finished worktree is removed while runs go on (issue 7037).
+The guard that reads each shell command for a write into the main checkout stays on beside the enclosure.
 
 The unit is started with the checkout read-only:
 the checkout's own path is a `ReadOnlyPaths=`,
@@ -2290,9 +2280,8 @@ so `gh` loses its keyring login,
 and an enclosed `git` cannot fill a GitHub password through `gh auth git-credential` either.
 The remedy is a widened host profile,
 not a wrapper around `gh`
-(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
-until that is applied,
-the launcher keeps the checkout open (`theCheckoutStaysOpen`).
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`),
+and this workstation has it.
 A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
 which is what a run's agent sees when it tries.
 The folders are Git's own answers about the checkout,

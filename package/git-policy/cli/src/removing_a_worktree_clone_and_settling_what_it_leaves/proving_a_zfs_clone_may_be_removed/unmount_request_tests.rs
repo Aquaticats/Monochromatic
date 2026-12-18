@@ -44,6 +44,7 @@ fn a_done_answer(intent: &RemovalIntent) -> UnmountAnswer {
         mount_id: None,
         failed_step: None,
         errno: None,
+        said: None,
     };
 }
 
@@ -115,6 +116,47 @@ fn an_answer_of_another_dataset_operation_or_nonce_authorizes_nothing() {
             ..
         }) => assert_eq!(step, "answer-nonce"),
         other => panic!("another nonce's answer refuses, not {other:?}"),
+    }
+}
+
+/// What:
+///  The handler's own sentence in a receipt reaches the removal's refusal.
+/// Why:
+///  Issue 7036:
+///  the refusal at `removal-request` named only the outcome and errno,
+///  and the handler's reason went only to a standard error no log kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(verify(answerWithSentence).said).toContain(sentence);
+/// ```
+#[test]
+fn an_answer_carrying_the_handlers_sentence_prints_it() {
+    let intent: RemovalIntent = RemovalIntent::fresh().expect("the random source answers");
+    let handler_sentence: &str =
+        "the staging claim is gone and no destruction plan stands for this request";
+    let answer: UnmountAnswer = UnmountAnswer {
+        outcome: ReceiptOutcome::Cancelled,
+        failed_step: Some(String::from("removal-request")),
+        said: Some(String::from(handler_sentence)),
+        ..a_done_answer(&intent)
+    };
+    match verify_the_answer(&answer, &expected(&intent)) {
+        Err(RemovalStop::UnmountFailed {
+            step,
+            said,
+        }) => {
+            assert_eq!(step, "removal-request");
+            assert!(
+                said.contains(handler_sentence),
+                "the refusal carries the handler's sentence: {said}"
+            );
+            assert!(
+                said.contains("with errno none"),
+                "the refusal keeps the outcome and errno: {said}"
+            );
+        }
+        other => panic!("a refused answer stops the removal, not {other:?}"),
     }
 }
 

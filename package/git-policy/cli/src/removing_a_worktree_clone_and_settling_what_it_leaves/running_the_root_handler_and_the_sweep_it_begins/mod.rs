@@ -12,6 +12,8 @@
 //!   whether one durable unmount request's command still waits or a destruction plan names it.
 //! - `sweep_unmount_under_the_claim_end_record.rs`:
 //!   the end of a slot's record after an unmount this handler finished.
+//! - `sweep_unmount_under_the_claim_turn_slot_record_state.rs`:
+//!   the previous done receipt and the host mount table read for a clone whose slot identity record is absent.
 //! - `sweep_unmount_under_the_claim_turn.rs`:
 //!   the unmount turn once a clone's slot is claimed.
 //! - `sweep_unmount_under_the_claim.rs`:
@@ -45,6 +47,9 @@ pub mod sweep_unmount_request_may_be_answered;
 /// The unmount turn once a clone's slot is claimed.
 /// The end of a slot's record after an unmount this handler finished.
 pub mod sweep_unmount_under_the_claim_end_record;
+
+/// The previous done receipt and the host mount table read for a clone whose slot identity record is absent.
+pub mod sweep_unmount_under_the_claim_turn_slot_record_state;
 
 pub mod sweep_unmount_under_the_claim_turn;
 

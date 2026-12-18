@@ -26,14 +26,21 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     ABSENT_WORD,
     CloneMountReceipt,
-    MAXIMUM_DATASET_NAME_BYTES,
     MAXIMUM_PATH_BYTES,
+    MAXIMUM_SAID_BYTES,
     MAXIMUM_WORD_BYTES,
     RECEIPT_KEYS,
     RECEIPT_KIND,
     RECEIPT_VERSION,
     ReceiptMountIdentity,
     ReceiptOutcome,
+};
+/// The field-value rules read out of this parser's own file.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt_parse_field_values::{
+    check_outcome_words,
+    dataset_name_of,
+    decimal_of,
+    text_of,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt_refusals::ReceiptRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -101,15 +108,16 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
     let mount: Option<ReceiptMountIdentity> = read_mount(&lines, outcome, operation)?;
     let failed_step: Option<String> = read_word(&lines, 11, RECEIPT_KEYS[11])?;
     let errno: Option<String> = read_word(&lines, 12, RECEIPT_KEYS[12])?;
-    check_outcome_words(outcome, &failed_step, &errno)?;
-    let boot: &str = value_of(&lines, 13, RECEIPT_KEYS[13])?;
+    let said: Option<String> = read_said(&lines, 13, RECEIPT_KEYS[13])?;
+    check_outcome_words(outcome, &failed_step, &errno, &said)?;
+    let boot: &str = value_of(&lines, 14, RECEIPT_KEYS[14])?;
     if !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid(boot) {
         return Err(ReceiptRefusal::Value {
-            key: RECEIPT_KEYS[13],
+            key: RECEIPT_KEYS[14],
             shown: String::from(boot),
         });
     }
-    let time: &str = value_of(&lines, 14, RECEIPT_KEYS[14])?;
+    let time: &str = value_of(&lines, 15, RECEIPT_KEYS[15])?;
     if instant_of_iso(time).is_none() {
         return Err(ReceiptRefusal::Time {
             value: String::from(time),
@@ -123,9 +131,41 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
         mount,
         failed_step,
         errno,
+        said,
         boot: String::from(boot),
         time: String::from(time),
     });
+}
+
+/// What:
+///  One optional handler sentence from its receipt line.
+/// Why:
+///  The sentence is free text on one line,
+///  bounded by `MAXIMUM_SAID_BYTES`,
+///  and `none` is the word an absent sentence carries;
+///  a control character would break the file's one-line-per-field shape
+///  and is refused rather than read as part of the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = readSaid(lines, 13, 'said'); // string | null
+/// ```
+fn read_said(
+    lines: &[&str],
+    index: usize,
+    key: &'static str,
+) -> Result<Option<String>, ReceiptRefusal> {
+    let value: &str = value_of(lines, index, key)?;
+    if value == ABSENT_WORD {
+        return Ok(None);
+    }
+    if value.len() > MAXIMUM_SAID_BYTES || value.chars().any(char::is_control) {
+        return Err(ReceiptRefusal::Value {
+            key,
+            shown: String::from(value),
+        });
+    }
+    return Ok(Some(String::from(value)));
 }
 
 /// What:
@@ -278,135 +318,6 @@ fn read_mount(
         source,
         canonical_path,
     }));
-}
-
-/// What:
-///  A decimal count or the refusal naming its field.
-/// Why:
-///   The mount identity's three numbers are the kernel's own,
-///  and a sign or a prefix would name another number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const count = decimalOf('mount-id', '41');
-/// ```
-fn decimal_of(
-    key: &'static str,
-    word: &str,
-) -> Result<u64, ReceiptRefusal> {
-    if word.is_empty() || !word.bytes().all(|byte| return byte.is_ascii_digit()) {
-        return Err(ReceiptRefusal::Value {
-            key,
-            shown: String::from(word),
-        });
-    }
-    return word.parse::<u64>().map_err(|_| {
-        return ReceiptRefusal::Value {
-            key,
-            shown: String::from(word),
-        };
-    });
-}
-
-/// What:
-///  A bounded dataset name.
-/// Why:
-///   The source is a ZFS dataset's own name,
-///  whose letters,
-///  digits and `_-.:/@` are the kernel's alphabet,
-///  so a space or a control character is another value and no name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const name = datasetNameOf('source', word);
-/// ```
-fn dataset_name_of(
-    key: &'static str,
-    word: &str,
-) -> Result<String, ReceiptRefusal> {
-    let allowed = |byte: u8| {
-        return byte.is_ascii_alphanumeric()
-            || matches!(byte, b'_' | b'-' | b'.' | b':' | b'/' | b'@' | b'$' | b'%');
-    };
-    if word.is_empty()
-        || word.len() > MAXIMUM_DATASET_NAME_BYTES
-        || !word.bytes().all(allowed)
-        || word.starts_with('/')
-    {
-        return Err(ReceiptRefusal::Value {
-            key,
-            shown: String::from(word),
-        });
-    }
-    return Ok(String::from(word));
-}
-
-/// What:
-///  A bounded text value with no control character.
-/// Why:
-///   The source and the canonical path are written one per line,
-///  and a control character or a newline would break the file's own shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const text = textOf('source', word, 255);
-/// ```
-fn text_of(
-    key: &'static str,
-    word: &str,
-    bound: usize,
-) -> Result<String, ReceiptRefusal> {
-    if word.is_empty() || word.len() > bound || word.chars().any(char::is_control) {
-        return Err(ReceiptRefusal::Value {
-            key,
-            shown: String::from(word),
-        });
-    }
-    return Ok(String::from(word));
-}
-
-/// What:
-///  Whether a result's outcome agrees with its failure words.
-/// Why:
-///   A done result names no failing step,
-///  and a refused or failed one names the step,
-///  so the two fields cannot quietly disagree with the outcome.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// checkOutcomeWords(outcome, failedStep, errno); // throws
-/// ```
-fn check_outcome_words(
-    outcome: ReceiptOutcome,
-    failed_step: &Option<String>,
-    errno: &Option<String>,
-) -> Result<(), ReceiptRefusal> {
-    return match outcome {
-        ReceiptOutcome::Done => {
-            if failed_step.is_some() {
-                return Err(ReceiptRefusal::Value {
-                    key: RECEIPT_KEYS[11],
-                    shown: String::from("a step on a done result"),
-                });
-            }
-            if errno.is_some() {
-                return Err(ReceiptRefusal::Value {
-                    key: RECEIPT_KEYS[12],
-                    shown: String::from("an errno on a done result"),
-                });
-            }
-            Ok(())
-        }
-        ReceiptOutcome::Refused | ReceiptOutcome::Failed | ReceiptOutcome::Cancelled => {
-            if failed_step.is_none() {
-                return Err(ReceiptRefusal::MountField {
-                    key: RECEIPT_KEYS[11],
-                    wanted: true,
-                });
-            }
-            Ok(())
-        }
-    };
 }
 
 /// Controls stay out of the release executable.

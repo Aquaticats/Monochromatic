@@ -669,6 +669,7 @@ fn publish_the_records() {
         errno: None,
         boot,
         time: String::from("2026-11-23T00:00:00+00:00"),
+        said: None,
     };
     ReceiptsFolder::at(PathBuf::from(RESULTS_DIRECTORY), 0)
         .publish(&receipt)
