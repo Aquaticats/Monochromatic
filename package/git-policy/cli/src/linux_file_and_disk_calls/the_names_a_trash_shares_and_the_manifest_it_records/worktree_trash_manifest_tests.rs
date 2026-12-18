@@ -146,7 +146,8 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
 }
 
 /// The entries the emptying may remove are every set-aside entry and the copied Git administration of a trash
-/// the service empties, and only inherited old trash entries of a kept trash.
+/// the service empties,
+/// and only inherited old trash entries of a kept trash.
 #[test]
 fn the_removal_targets_follow_whether_the_trash_is_kept() {
     let name: String = "34".repeat(20);
