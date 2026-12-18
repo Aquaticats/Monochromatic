@@ -64,6 +64,39 @@ agent briefs and package documents.
 A package left on `task-run` because its tasks start a container or another host tool
 needs a Pants route before the migration counts as done.
 
+## Four answers on how the last packages are proven and moved
+
+Recorded 2026-12-18T11:12:08-05:00.
+The steps are in `doc/planning/the-end-of-task-run.md`,
+whose section "Open questions" the owner answered that day:
+
+- Tasks that publish a release,
+  create a cloud machine or call a paid provider are proven by a probe that compares the command and environment each
+  runner would start,
+  stopping before anything is created or published.
+  The owner chose "Probe,
+  create nothing" over one live run per backend and over leaving them on `task-run`.
+- Tasks whose output differs between two runs
+  (live listings,
+  the DNS cache,
+  generated provider facts,
+  font build timestamps)
+  are compared with the changing fields masked.
+  The owner chose "Compare with fields masked",
+  against the recommendation to pin them with fixtures and a fixed date;
+  what it gives up is that a real difference inside a masked field goes unseen.
+- Watch tasks become runnable Pants targets with a long timeout,
+  started with `pants run`.
+  The owner chose "Through pants run" over keeping `mise run` until Mise is removed.
+- Historical records
+  (decision records,
+  audits,
+  dated handovers,
+  troubleshooting pages)
+  and the paused package that names `task-run` keep their wording;
+  the check that `task-run` is gone reads only live files.
+  The owner chose "Keep history as written".
+
 ## The cause of slow first runs comes before the move
 
 Recorded 2026-12-17T01:23:44-05:00.

@@ -1,11 +1,12 @@
 /**
  Many pushes, and the newest state still gets its result.
 
- This is the case of the page of 2026-12-16: pushes arrive nearly every minute, so GitHub's one-running-one-waiting
- quick-job group replaces the waiting quick jobs of commits a newer push overtook. Those runs write no plan and no
- carry; the runs whose quick job still finishes carry every check's last pass forward, so the newest push plans its
- checks from the carried pass and covers every change since it, and its status is a whole result. Every replaced quick
- run reads green with the replacement GitHub wrote, and a hand cancel stays red.
+ This is the case of the page of 2026-12-16, carried to the workflow-level concurrency the owner chose on 2026-12-18:
+ pushes arrive nearly every minute, and GitHub lets one whole run execute per event and ref while one newer run waits.
+ A newer push replaces only the waiting run before any of its jobs start, so those runs write no plan, no carry and no
+ status check run at all; the running run finishes every job it selected. The run whose quick job still finishes carries
+ every check's last pass forward, so the newest push plans its checks from the carried pass and covers every change
+ since it, and its status is a whole result. A cancelled job of a run that did start stays red.
 
  @module
  */
@@ -27,7 +28,6 @@ import {
   type DependencyGraph,
   type JobAnswer,
   type RecordState,
-  type StatusInput,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The fixture: sixty pushes, one carried pass at the base
@@ -46,31 +46,6 @@ const BASE = 'a'.repeat(40,);
  The commit the newest push validates.
  */
 const HEAD = 'f'.repeat(40,);
-
-/**
- The workflow name, the event and the ref the concurrency group and its replacement message read.
- */
-const WORKFLOW_NAME = 'push-checks';
-const EVENT_NAME = 'push';
-const REF_NAME = 'refs/heads/main';
-
-/**
- The words GitHub puts around one job's concurrency group in the annotation it writes on the job a higher-priority waiting
- request replaced, copied from the real capture quoted in `ci-push-checks-status-logic.unit.test.ts`.
- */
-const REPLACEMENT_LEAD = 'Canceling since a higher priority waiting request for ';
-const REPLACEMENT_TAIL = ' exists';
-
-/**
- The run's own names, as the last job reads them from GitHub's variables.
- */
-const RUN_OF_FIXTURE = {
-  workflow: WORKFLOW_NAME,
-  event: EVENT_NAME,
-  ref: REF_NAME,
-  repository: 'Example/Repository',
-  runId: '49969239538',
-};
 
 /**
  The graph of a fixture that declares no workspace dependencies, so only the checks' own `reads` patterns select.
@@ -117,23 +92,6 @@ function recordAtBase(id: string,): RecordState {
     ...(id === 'oxlint-packages' ? { state: 'state=0', } : {}),
     observedAt: new Date('2026-12-16T22:00:00Z',),
   };
-}
-
-/**
- The replacement message GitHub writes for one job's group, built here from the parts and not asked of the code under
- test.
-
- @param job - the job whose group the message names
-
- @returns the exact message
-
- @example
- ```ts
- replacementMessageFor({ job: 'quick' });
- ```
- */
-function replacementMessageFor({ job, }: { readonly job: string; },): string {
-  return `${REPLACEMENT_LEAD}${WORKFLOW_NAME}-${job}-${EVENT_NAME}-${REF_NAME}${REPLACEMENT_TAIL}`;
 }
 
 /**
@@ -285,22 +243,19 @@ await describe({
               input: {
                 plan,
                 jobs: jobAnswersFor({ decisions, },),
-                run: RUN_OF_FIXTURE,
-                annotations: {},
               },
             },);
             expect(report.problem,).toBe('',);
             expect(report.failedJobs,).toStrictEqual([],);
             expect(report.passed,).toBe(true,);
-            expect(report.replacedRun,).toBe('',);
             expect(report.planned,).toBe(planned.length,);
           },
         },),
         it({
-          name: 'reads each of the replaced waiting quick jobs as green with its checks moved to a later run, and a hand cancel as red',
+          name: 'keeps a cancelled job of a run that did start red, while a waiting run a newer push replaced never reaches the status at all',
           fn: async () => {
             /**
-             The answer every other job gives for a run whose quick job never ran: skipped, with no outputs.
+             The answer every other job gives for a run whose quick job was cancelled.
              */
             const skipped = allJobs()
               .map(function skippedJob(job: string,): JobAnswer {
@@ -311,50 +266,25 @@ await describe({
                 };
               },);
             /**
-             The quick job GitHub reports as cancelled after the newer push waited on its group.
+             The quick job GitHub reports as cancelled.
              */
-            const replacedQuick = {
+            const cancelledQuick = {
               job: 'quick',
               result: 'cancelled',
               outputs: {},
             };
-            for (let at = 0; at < (PUSH_COUNT - 1); at += 1) {
-              /**
-               The run's answer for one of the fifty-nine overtaken pushes.
-               */
-              const replaced = verdictOf({
-                input: {
-                  plan: {},
-                  jobs: [replacedQuick, ...skipped,],
-                  run: RUN_OF_FIXTURE,
-                  annotations: {
-                    quick: {
-                      kind: 'read',
-                      messages: [replacementMessageFor({ job: 'quick', },),],
-                    },
-                  },
-                },
-              },);
-              expect(replaced.passed,).toBe(true,);
-              expect(replaced.failedJobs,).toStrictEqual([],);
-              expect(replaced.replacedRun,).toContain('quick job',);
-            }
             /**
-             The same run when a person cancelled the quick job instead, whose annotation is not GitHub's replacement
-             message: the words are made up for this boundary alone.
+             The run's answer for a cancelled quick job, which wrote no plan and gets no green status.
              */
-            const cancelledByHand: StatusInput = {
-              plan: {},
-              jobs: [replacedQuick, ...skipped,],
-              run: RUN_OF_FIXTURE,
-              annotations: {
-                quick: {
-                  kind: 'read',
-                  messages: ['The job was canceled by a person.',],
-                },
+            const cancelled = verdictOf({
+              input: {
+                plan: {},
+                jobs: [cancelledQuick, ...skipped,],
               },
-            };
-            expect(verdictOf({ input: cancelledByHand, },).passed,).toBe(false,);
+            },);
+            expect(cancelled.passed,).toBe(false,);
+            expect(cancelled.problem,).toContain('checks-run',);
+            expect(cancelled.failedJobs,).toStrictEqual(['quick ended "cancelled"',],);
           },
         },),
       ],

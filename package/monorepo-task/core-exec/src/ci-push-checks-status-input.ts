@@ -1,6 +1,6 @@
 /**
- What the last job reads off the workflow and the runner: one job's variable name, one variable's JSON, the run's own
- names, and every job's answer as `needs` hands them over.
+ What the last job reads off the workflow and the runner: one job's variable name, one variable's JSON, and every job's
+ answer as `needs` hands them over.
 
  The comparison itself is `ci-push-checks-status-logic.ts` beside this module, which decides what the answers mean; this
  module is the whole of what the step reads, so a case drives the comparison with literals and the environment is read in
@@ -18,7 +18,6 @@ import {
 import {
   QUICK_JOB,
   type JobAnswer,
-  type RunIdentity,
   type StatusInput,
 } from './ci-push-checks-status-logic.ts';
 
@@ -125,45 +124,9 @@ export function recordOf({ text, }: { readonly text: string; },): Readonly<Recor
 //region The step's own reads
 
 /**
- The run's own names, read from the variables the workflow leaves to every step.
-
- A variable that is not set answers an empty string, and no replacement message then names the group built from it, so a
- cancelled job stays red instead of passing on a guess.
-
- @returns the five names
-
- @example
- ```ts
- runOf(); // { workflow: 'push-checks', event: 'push', ref: 'refs/heads/main', ... }
- ```
- */
-export function runOf(): RunIdentity {
-  /**
-   The five names the workflow leaves to every step, each of which GitHub sets to nothing when it names nothing.
-   */
-  const {
-    GITHUB_WORKFLOW,
-    GITHUB_EVENT_NAME,
-    GITHUB_REF,
-    GITHUB_REPOSITORY,
-    GITHUB_RUN_ID,
-  } = process.env;
-  return {
-    workflow: GITHUB_WORKFLOW ?? '',
-    event: GITHUB_EVENT_NAME ?? '',
-    ref: GITHUB_REF ?? '',
-    repository: GITHUB_REPOSITORY ?? '',
-    runId: GITHUB_RUN_ID ?? '',
-  };
-}
-
-/**
  Reads the plan and the jobs from the variables the workflow gives this step.
 
- `annotations` starts empty: the job's own reads of a cancelled job's annotations fill it before the comparison, and a case
- that never fills it sees every cancelled job as unexplained instead of as replaced.
-
- @returns the plan's answers, every job's own answer and the run's own names
+ @returns the plan's answers and every job's own answer
 
  @example
  ```ts
@@ -175,8 +138,6 @@ export function inputOf(): StatusInput {
     plan: recordOf({ text: process.env
       .PLAN
       ?? '', },),
-    run: runOf(),
-    annotations: {},
     jobs: [
       // The quick job's own conclusion: every one of its checks reports through `PLAN`, so only its result tells the
       // comparison that a step of that job itself failed.

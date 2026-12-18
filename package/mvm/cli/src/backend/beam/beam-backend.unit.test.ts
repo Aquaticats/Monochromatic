@@ -75,6 +75,12 @@ const REAL_SHARED_SIZE_REFUSAL = 'Error: the shared tier supports at most 8 vCPU
 const REAL_ACCOUNT_QUOTA_REFUSAL = 'Error: concurrency_limit_reached: cpu quota exceeded\n';
 
 /**
+ The message inside Beam's account processor quota refusal, derived from the
+ captured line so the scenario's error-state record carries the same words.
+ */
+const REAL_ACCOUNT_QUOTA_MESSAGE = REAL_ACCOUNT_QUOTA_REFUSAL.slice('Error: '.length,).trim();
+
+/**
  A shared-tier size refusal with a lower ceiling the case makes up, built from
  the shape of the real refusal above; it rests on no provider answer.
  */
@@ -947,6 +953,206 @@ await describe({
       },
     },),
     it({
+      name: 'removes the error-state machine a create Beam refused left on the account quota refusal',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create records an error-state machine before
+         answering the real account quota refusal.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            newEndsInError: { message: REAL_ACCOUNT_QUOTA_MESSAGE, },
+          },
+        },);
+        /**
+         What this refused create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '4',
+            '--memory',
+            '8',
+            'dev-refused',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('the account\'s processors are all in use',);
+        /**
+         World after the refused create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-refused'],).toBeUndefined();
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function removed(call,) {
+          /**
+           The words after `vm`.
+           */
+          const after = call.slice(call.indexOf('vm',),);
+          return (after[1] === 'rm') && (after[2] === 'mvm-dev-refused');
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'removes the error-state machine a generic refused create left and says when that removal failed',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create records an error-state machine and fails
+         with a generic message.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            newEndsInError: { message: 'VM failed to start', },
+          },
+        },);
+        /**
+         What this refused create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            'dev-failed',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('VM failed to start',);
+        /**
+         World after the refused create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-failed'],).toBeUndefined();
+        /**
+         State directory whose rm also refuses, so the error-state machine stays.
+         */
+        const stuckState = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            newEndsInError: { message: 'VM failed to start', },
+            rmFails: true,
+          },
+        },);
+        /**
+         What this create whose removal failed printed.
+         */
+        const stuck = await runBeamCli({
+          args: [
+            'create',
+            'dev-stuck',
+          ],
+          env: beamEnv({ state: stuckState, }),
+          sandbox,
+        },);
+        expect(stuck.exitCode,).not.toBe(0,);
+        expect(stuck.stderr,).toContain('Removing mvm-dev-stuck also failed',);
+        expect(stuck.stderr,).toContain('mvm --backend beam list',);
+        expect(stuck.stderr,).toContain('mvm --backend beam destroy dev-stuck',);
+        /**
+         World after the create whose removal failed.
+         */
+        const stuckWorld = await readBeamWorld({ state: stuckState, },);
+        expect(stuckWorld.machines['mvm-dev-stuck']?.status,).toBe('error',);
+      },
+    },),
+    it({
+      name: 'removes the error-state machine a create answer reports on a zero status',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create answers a JSON record whose state is error.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            newEndsInError: {
+              exitStatus: 0,
+              message: 'VM failed to start',
+            },
+          },
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            'dev-error-answer',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('state error',);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-error-answer'],).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'removes the machine a capacity refusal left before trying the next tier',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose every tier records an error-state machine and
+         answers a capacity refusal.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            newEndsInError: { message: 'no spare capacity', },
+          },
+        },);
+        /**
+         What this refused create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            'dev-capacity',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('no Beam tier could take a machine',);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-capacity'],).toBeUndefined();
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'shared',
+          'performance',
+        ],);
+      },
+    },),
+    it({
       name: 'refuses a location before any Beam call, because Beam places machines itself',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -1071,7 +1277,7 @@ await describe({
       },
     },),
     it({
-      name: 'leaves the machine standing and names the commands when a create is ended by SIGTERM midway',
+      name: 'removes the machine it made when a create is ended by SIGTERM midway',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -1100,13 +1306,12 @@ await describe({
          */
         const ending = await ended;
         expect((ending.status === 0) && (ending.signal === null),).toBe(false,);
-        expect(ending.stderr,).toContain('mvm --backend beam list',);
-        expect(ending.stderr,).toContain('mvm --backend beam destroy dev-sigterm',);
+        expect(ending.stderr,).toContain('mvm-dev-sigterm was removed',);
         /**
          World after the interrupted create.
          */
         const world = await readBeamWorld({ state, },);
-        expect(world.machines['mvm-dev-sigterm'],).toBeDefined();
+        expect(world.machines['mvm-dev-sigterm'],).toBeUndefined();
         /**
          Calls recorded after the interruption.
          */
@@ -1117,7 +1322,7 @@ await describe({
            */
           const after = call.slice(call.indexOf('vm',),);
           return (after[1] === 'rm') && (after[2] === 'mvm-dev-sigterm');
-        },),).toBe(false,);
+        },),).toBe(true,);
       },
     },),
     it({
