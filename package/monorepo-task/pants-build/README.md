@@ -123,6 +123,9 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
+  Only the task body decides:
+  a description or usage that names `--write` or `--fix`
+  does not make a read-only default run a writer.
   Builds and Cargo packages also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,

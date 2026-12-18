@@ -147,6 +147,12 @@ run = "pnpm install --filter @demo/ts --lockfile-only --ignore-scripts --offline
 [tasks."fixture:builtin-catalog"]
 shell = "node --input-type=module-typescript -e"
 run = "writeFileSync('./src/builtin-catalog.fixture.json', '{}')"
+
+[tasks."fuzz:coverage"]
+description = "Coverage gate; --write refreezes the baseline"
+usage = 'flag "--write" help="Refreeze the baseline"'
+shell = "node --input-type=module-typescript -e"
+run = "console.log('check')"
 `,);
   await writeFixtureFile(root, 'package/demo/extends/mise.toml', `
 [tasks."lint:types"]
@@ -351,6 +357,20 @@ run = "echo a | cat"
             }
             expect(blockOf.get('lint.oxlint',),).toContain('../../config/oxlint/src/**',);
             expect(blockOf.get('lint.types',),).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'keeps a read-only task whose usage names --write in the sandbox',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/ts\0fuzz:coverage',);
+            expect(plan?.writer,).toBe(false,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const block = tsText.split('adhoc_tool(',)
+              .find((candidate) => candidate.includes('name="fuzz.coverage"',),) ?? '';
+            expect(block,).not.toContain('environment="workspace"',);
+            expect(block,).toContain('cache_scope="success"',);
           },
         },),
         it({
