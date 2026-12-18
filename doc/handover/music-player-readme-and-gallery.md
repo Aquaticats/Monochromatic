@@ -8,7 +8,8 @@ and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
 ## Current player work (2026-12-18T16:07:13-05:00)
 
-The owner said "Do design rounds first, showing me html with images."
+The owner said "Do design rounds first,
+showing me html with images."
 Keep both applications and installations unchanged during review.
 The owner chose "Balance both names + Columns."
 The [scrollable review](../../package/music-player/design/questions/deck-heading-edges.html)
@@ -16,7 +17,8 @@ shows the selected layout against the control edges.
 The owner chose "Rebalance and fit" and asked to avoid splitting obvious words as much as possible.
 Breaks between the words in PascalCase and camelCase names are welcome.
 The [precedents](../../package/music-player/design/evidence/deck-heading-prior-art.md)
-include VLC, Compose and examples of preserving initials.
+include VLC,
+Compose and examples of preserving initials.
 The owner wants up to two lines at all sizes on both platforms before a middle cut.
 Codex is checking the gap from the visible text to each side of the slash for every sample,
 and the baseline of the digits in `vol.3 / 05 Tide`.

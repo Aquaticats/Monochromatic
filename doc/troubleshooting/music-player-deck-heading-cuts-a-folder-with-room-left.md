@@ -4,7 +4,8 @@
 
 On the desktop a long folder name ends in an ellipsis before the slash.
 The whole heading looks centered and is much narrower than the seek row.
-On a phone the folder can also wrap, with different starting positions for its lines.
+On a phone the folder can also wrap,
+with different starting positions for its lines.
 The owner said "And my pixel 6's 超 and P are not aligned."
 
 ## Root cause
@@ -12,7 +13,8 @@ The owner said "And my pixel 6's 超 and P are not aligned."
 The following paths are relative to `package/music-player` at `music-player-v0.1.19`.
 The player limits the folder before it knows how much of the row the song will leave.
 The desktop measures both names but uses the title measurement only after limiting the folder.
-It centers the result, so a title shorter than the remaining width leaves space on both sides.
+It centers the result,
+so a title shorter than the remaining width leaves space on both sides.
 
 ```slint
 // desktop-app/ui/deck.slint:374-385
@@ -67,23 +69,33 @@ Neither check establishes that a long folder gets spare width or that its lines 
 
 Codex checked the desktop screenshot and the running Linux executable.
 The 640 logical pixel pane at scale 3 occupies 1,920 px.
-At a minimum RGB component above 129, excluding colored annotations,
+At a minimum RGB component above 129,
+excluding colored annotations,
 the visible heading had insets of 245 and 246 px.
-The clock digits were 96 px from each edge, and the mode control 93 px.
+The clock digits were 96 px from each edge,
+and the mode control 93 px.
 The 768 px folder limit left the heading centered within a pixel.
 
 Codex checked the focused player and two settled captures on the USB Pixel 6 at 1080 by 2400,
-356 dpi, three-button navigation, API 37 and 150% text.
+356 dpi,
+three-button navigation,
+API 37 and 150% text.
 The folder text box began at x = 36 px.
 The two lines of visible text began at x = 99 and 154 px on both captures.
 The first and second lines ended at x = 530 and 528 px.
 The physical captures stay private.
 
-To reproduce, open a library and select a track inside a folder.
-Try a short pair, then a long folder and a short track, then a short folder and a long track.
+To reproduce,
+open a library and select a track inside a folder.
+Try a short pair,
+then a long folder and a short track,
+then a short folder and a long track.
 Use a folder such as `超銀河鉄道 (Cosmic Polaris Express)` with a long track at 150% on the phone.
-Compare the first visible glyph of each wrapped line, the complete names, the slash and both clocks.
-For a single-display phone with the player in front, run the following commands.
+Compare the first visible glyph of each wrapped line,
+the complete names,
+the slash and both clocks.
+For a single-display phone with the player in front,
+run the following commands.
 
 ```sh
 # Repository root
@@ -93,13 +105,15 @@ adb -d shell dumpsys package dev.monochromatic.musicplayer | rg versionName
 adb -d shell dumpsys window | rg mCurrentFocus
 ```
 
-Short pairs fit. A long title after a short folder can use the remaining row.
+Short pairs fit.
+A long title after a short folder can use the remaining row.
 A long folder before a short title loses text at the cap.
 A wrapped folder with unequal line lengths shows the difference between the starts.
 
 ## Verified workarounds
 
-No change to the installed apps. The owner asked for design rounds first.
+No change to the installed apps.
+The owner asked for design rounds first.
 The candidate images show invented names using the reported geometry.
 They establish the appearance of these examples only.
 
@@ -113,7 +127,10 @@ Codex discarded the gesture comparison and captured new images at the matching w
 
 ## Upstream filing decision
 
-The limits, alignment and overflow behavior are application choices.
+The limits,
+alignment and overflow behavior are application choices.
 No defect or fix in Slint or Compose has been established.
-Upstream support, contribution policy, acceptance prospects and an upstream prototype do not apply.
+Upstream support,
+contribution policy,
+acceptance prospects and an upstream prototype do not apply.
 Nothing to file.

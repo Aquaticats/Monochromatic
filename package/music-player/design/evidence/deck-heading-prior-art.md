@@ -1,24 +1,31 @@
 # Where music players break long names
 
-**For the [deck heading study](../questions/deck-heading-edges.html), preserve words before evening up lines.**
+**For the [deck heading study](../questions/deck-heading-edges.html),
+preserve words before evening up lines.**
 A name like `RadioTransmissionArchive` has useful breaks at the starts of `Transmission` and `Archive`.
 A cut halfway through `Transmission` costs the reader a recognizable word.
-If even the best break leaves too little room, a middle cut can preserve the start and the version at the end.
+If even the best break leaves too little room,
+a middle cut can preserve the start and the version at the end.
 
 ## Long names in released music players (2026-12-18T15:48:30-05:00)
 
-The owner asked, “Also check prior arts. We can't be the only ones having this issue.”
+The owner asked,
+“Also check prior arts.
+We can't be the only ones having this issue.”
 The Codex research agent checked tagged source and opened each selected line range in `agent-browser`.
-These observations describe the code. We did not run the other players.
+These observations describe the code.
+We did not run the other players.
 
 - VLC for Android 3.7.2 puts the [audio player][vlc-player] title and subtitle on [separate lines][vlc-lines].
   The [title and joined artist and album][vlc-fields] use the same [overflow preference][vlc-choices].
-  It offers a middle cut alongside cuts at either end and scrolling. Middle is an option.
+  It offers a middle cut alongside cuts at either end and scrolling.
+  Middle is an option.
 - KDE Elisa 26.12.0 requests [word wrapping for track metadata][elisa-metadata].
   Its [mobile playback title][elisa-title] sets a single line and an ellipsis on the right.
   Reading the wrap setting alone would miss the line limit.
 - Strawberry 1.2.31 [separates title, artist and album][strawberry-details].
-  Its large display centers the text, sets a width and recalculates height when fields wrap.
+  Its large display centers the text,
+  sets a width and recalculates height when fields wrap.
 - Gramophone 1.1.2 [stacks title and artist][gramophone-player].
   Each [scrolls on a single line][gramophone-marquee].
   The authors warn that restarting the scroll during work on the main thread can cause visible jitter.
@@ -28,29 +35,41 @@ These observations describe the code. We did not run the other players.
 Codex checked the following primary references and verified the target sections in `agent-browser`.
 They cover different parts of the problem.
 
-- **Find words and phrases.** [Unicode line breaking][alphabetic] normally keeps alphabetic runs together.
-  For names without spaces, [Apache Commons Lang][camel] shows a useful refinement.
-  It splits `fooBar` into `foo` and `Bar`, and `ASFRules` into `ASF` and `Rules`.
-  These are places to consider a break. Preserve the original spelling and punctuation.
-  For Japanese, [Compose phrase breaks][phrase] can keep words in the same phrase together.
-  This is a language-sensitive choice. A change of script alone does not establish a word boundary.
-- **Choose a layout.** [Compose balanced breaking][balanced] and the [CSS Text draft][balance]
+- **Find words and phrases.**
+  [Unicode line breaking][alphabetic] normally keeps alphabetic runs together.
+  For names without spaces,
+  [Apache Commons Lang][camel] shows a useful refinement.
+  It splits `fooBar` into `foo` and `Bar`,
+  and `ASFRules` into `ASF` and `Rules`.
+  These are places to consider a break.
+  Preserve the original spelling and punctuation.
+  For Japanese,
+  [Compose phrase breaks][phrase] can keep words in the same phrase together.
+  This is a language-sensitive choice.
+  A change of script alone does not establish a word boundary.
+- **Choose a layout.**
+  [Compose balanced breaking][balanced] and the [CSS Text draft][balance]
   provide examples of selecting breaks across a paragraph.
   Try changing both column widths and the line breaks together before [adjusting letter spacing][tracking].
   The [CSS emergency wrapping rule][anywhere] protects grapheme clusters even if a word cannot fit.
   It gives a useful lower bound for handling combined accents or emoji sequences.
-- **Keep useful endings.** [Pango][middle] and VLC both offer middle ellipsis.
+- **Keep useful endings.**
+  [Pango][middle] and VLC both offer middle ellipsis.
   Neither reference promises a cut between words.
   [Compose on Android][overflow] falls back to clipping for multiline middle ellipsis.
   A two-line column therefore needs an explicit choice of the visible beginning and end.
   Retain the full names for accessibility.
-- **Check the ink.** Android's [drawing bounds][bounds] describe actual glyphs in a layout from API 35.
+- **Check the ink.**
+  Android's [drawing bounds][bounds] describe actual glyphs in a layout from API 35.
   A box around the whole layout cannot verify each individual line.
-  On the test images, compare the outside of each curve and the last dot to the mode control.
-  A short second line can end naturally. A pair that fits comfortably can stay centered.
+  On the test images,
+  compare the outside of each curve and the last dot to the mode control.
+  A short second line can end naturally.
+  A pair that fits comfortably can stay centered.
 
 The reviewed players do not establish how much title to trade for folder text,
-how to balance columns around a slash, or which words to omit when both names overflow.
+how to balance columns around a slash,
+or which words to omit when both names overflow.
 The [design record](../HANDOFF.md) distinguishes fixture choices from owner decisions.
 The owner has not accepted a production algorithm.
 
@@ -60,7 +79,8 @@ Codex checked the implementations and opened the linked ranges in `agent-browser
 We did not run these libraries or add dependencies.
 
 - Coggle's [friendly-truncate][coggle] prefers word boundaries on both sides of a middle cut.
-  Its default separators include a hyphen and an underscore. It works in string lengths.
+  Its default separators include a hyphen and an underscore.
+  It works in string lengths.
 - [Pretrunc][pretrunc] uses measured width and can retreat to a nearby word boundary.
   Its [multiline search][multiline] attempts word starts before trying individual graphemes.
   Its [test for protected spans][protected] requires the cut to keep or drop a marked range in full.
@@ -69,18 +89,21 @@ We did not run these libraries or add dependencies.
   That alone cannot keep Japanese phrases intact.
 
 Codex tried `new Intl.Segmenter("ja", { granularity: "word" })` on the review strings
-in headless Chromium 158, using the [browser's segmenter][segmenter].
+in headless Chromium 158,
+using the [browser's segmenter][segmenter].
 It found the boundaries in `超 | 銀河 | 鉄道` and split `first-light-sessions` at the hyphens.
-It treated `RadioTransmissionArchive`, `summerNightRecordings`, `FMRadioAnthology`
-and `09_midnightRadioSignal_liveMix_v3` as one word each.
+It treated `RadioTransmissionArchive`,
+`summerNightRecordings`,
+`FMRadioAnthology` and `09_midnightRadioSignal_liveMix_v3` as one word each.
 The implementation would need a separate pass for case and filename separators.
 Use only boundaries that preserve whole grapheme clusters.
 
-For the Linux desktop build, Codex ran
-`cargo tree --locked --offline --edges features --invert parley_engine`
+For the Linux desktop build,
+Codex ran `cargo tree --locked --offline --edges features --invert parley_engine`
 in `package/music-player/desktop-app`.
 Slint 1.19.1 enabled Parley 0.12.0's `complex-scripts` feature.
-In `parley_engine-0.12.0/src/analysis.rs`, lines 109 to 117 and 153 to 163,
+In `parley_engine-0.12.0/src/analysis.rs`,
+lines 109 to 117 and 153 to 163,
 that feature selects dictionary segmentation for words and lines.
 [ICU4X 2.4.0][dictionary] includes Japanese in its word dictionary.
 The [historical Parley 0.9 diagnosis](../../../../doc/troubleshooting/slint-parley-icu-cjk-segmentation.md)
