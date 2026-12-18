@@ -538,6 +538,10 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
 fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
     for placement in [one_row(), two_by_two(), one_per_row()] {
         let deck = deck_at(placement, REFERENCE_FOLDER, 1);
+        // The column widths and whole-word cuts must be those of the app.
+        // The host default can leave an entire word outside the tracking range.
+        deck.set_font_family("Inter Variable".into());
+        crate::ui_test_support::settle();
         let control = box_one(&deck, "TransportDeck::mode-control");
         let short = box_one(&deck, "TransportDeck::title-text");
         assert!(near(short.0 + short.2 / 2.0, control.0 + control.2 / 2.0));
