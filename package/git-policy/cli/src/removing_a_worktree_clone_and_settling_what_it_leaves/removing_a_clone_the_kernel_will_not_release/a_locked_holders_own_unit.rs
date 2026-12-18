@@ -205,7 +205,7 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // return last;
     // ```
-    return Ok(String::from(last));
+    return Ok(String::from(last_text));
 }
 
 /// Controls stay out of the release executable.
