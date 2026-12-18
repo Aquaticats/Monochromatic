@@ -508,6 +508,8 @@ files(name="external_inputs_package_monorepo-task_pants-build", sources=[".githu
 
 files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
 
+files(name="external_inputs_package_mutation-test_cli", sources=["package/mutation-test/cli.fixture/**"])
+
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/test-fixture/oxlint-test-import/case/standard/package.json"])
@@ -555,6 +557,7 @@ system_binary(name="gdbus", binary_name="gdbus", fingerprint_args=["--version"])
 system_binary(name="gh", binary_name="gh", fingerprint_args=["--version"])
 system_binary(name="gio", binary_name="gio", fingerprint_args=["--version"])
 system_binary(name="git-lfs", binary_name="git-lfs", fingerprint_args=["--version"])
+system_binary(name="kstart", binary_name="kstart", fingerprint_args=["--version"])
 system_binary(name="kwriteconfig6", binary_name="kwriteconfig6", fingerprint_args=["--version"])
 system_binary(name="ldd", binary_name="ldd", fingerprint_args=["--version"])
 system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=["--version"])
@@ -567,6 +570,7 @@ system_binary(name="monochromatic-lint", binary_name="monochromatic-lint", finge
 system_binary(name="mutation-test", binary_name="mutation-test", fingerprint_args=["--version"])
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
 system_binary(name="nft", binary_name="nft", fingerprint_args=["--version"])
+system_binary(name="nice", binary_name="nice", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
 system_binary(name="notify-send", binary_name="notify-send", fingerprint_args=["--version"])
 system_binary(name="nsenter", binary_name="nsenter", fingerprint_args=["--version"])
@@ -593,7 +597,9 @@ system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
 system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])
 system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
 system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
+system_binary(name="sync", binary_name="sync", fingerprint_args=["--version"])
 system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--version"])
+system_binary(name="systemd-run", binary_name="systemd-run", fingerprint_args=["--version"])
 system_binary(name="task-run", binary_name="task-run", fingerprint_args=["--version"])
 system_binary(name="tofu", binary_name="tofu", fingerprint_args=["--version"])
 system_binary(name="tsc", binary_name="tsc", fingerprint_args=["--version"])
@@ -606,6 +612,7 @@ system_binary(name="wl-paste", binary_name="wl-paste", fingerprint_args=["--vers
 system_binary(name="wrangler", binary_name="wrangler", fingerprint_args=["--version"])
 system_binary(name="xdg-open", binary_name="xdg-open", fingerprint_args=["--version"])
 system_binary(name="xdg-user-dir", binary_name="xdg-user-dir", fingerprint_args=["--version"])
+system_binary(name="ydotool", binary_name="ydotool", fingerprint_args=["--version"])
 
 # mise task //:try
 # Workspace: root task runs in the checkout

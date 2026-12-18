@@ -15,6 +15,32 @@
     "@monochromatic-dev/shell-argument-core": "workspace:*",
     "@msgpack/msgpack": "catalog:"
   },
+  "pants": {
+    "tasks": {
+      "install": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "kwriteconfig6"
+        ]
+      },
+      "run": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "kstart",
+          "ydotool"
+        ]
+      },
+      "run:dev": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
