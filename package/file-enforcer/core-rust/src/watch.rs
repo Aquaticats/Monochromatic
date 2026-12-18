@@ -41,6 +41,7 @@ use crate::view_types::Observed;
 /// Imports the change classification helpers from `crate::watch_changes`.
 use crate::watch_changes::{
     collect_changed,
+    events_lost,
     needs_full_rescan,
     pending_matters,
 };
@@ -122,6 +123,81 @@ pub(crate) fn clock_lost(
 }
 
 /// What:
+///  The pending paths this watch depends on.
+/// Why:
+///  Only a source, output or config file may hold the cycle back; a swap file must not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockedOpenWrites(pending: Set<string>, config: string | undefined, paths: WatchPaths): string[]
+/// ```
+fn blocked_open_writes(
+    pending: &BTreeSet<String>,
+    config_relative: Option<&str>,
+    paths: &WatchPaths,
+) -> Vec<String> {
+    let mut blocked: Vec<String> = Vec::new();
+    for path in pending {
+        if pending_matters(path, config_relative, paths) {
+            blocked.push(path.clone());
+        }
+    }
+    return blocked;
+}
+
+/// What:
+///  Tell the client each open write the cycle waits for and say whether one holds it.
+/// Why:
+///  Every path that skips a cycle for an open write names itself once,
+/// whether the wait came from an event, a wakeup or a renamed watched folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function announceOpenWrites(sink: RpcSink, blocked: string[], announced: Set<string>): boolean
+/// ```
+fn announce_open_writes(
+    sink: &mut RpcSink,
+    blocked: &[String],
+    announced: &mut BTreeSet<String>,
+) -> bool {
+    if blocked.is_empty() {
+        return false;
+    }
+    for path in blocked {
+        if !announced.contains(path) {
+            emit_waiting(sink, path, "its write is still open");
+            announced.insert(path.clone());
+        }
+    }
+    return true;
+}
+
+/// What:
+///  Drop pending open writes whose path no longer exists.
+/// Why:
+///  Renaming or removing a watched folder can take an open write's close event away,
+/// and a path that is gone must not hold every later cycle back forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pruneMissingPending(root: string, pending: Set<string>): void
+/// ```
+fn prune_missing_pending(
+    root: &Path,
+    pending: &mut BTreeSet<String>,
+) {
+    let mut missing: Vec<String> = Vec::new();
+    for path in pending.iter() {
+        if !root.join(path).symlink_metadata().is_ok() {
+            missing.push(path.clone());
+        }
+    }
+    for path in &missing {
+        pending.remove(path);
+    }
+}
+
+/// What:
 ///  Serve one `watch` subscription until the client leaves or the server shuts down.
 /// Why:
 ///  The first cycle brings every file current;
@@ -198,18 +274,21 @@ pub fn watch_connection(
             cache.clear_all();
             forget_watches(&mut watcher, &mut current);
             changed.clear();
-            pending.clear();
             announced.clear();
-            cycle(
-                shared,
-                &mut sink,
-                &base,
-                &BTreeSet::new(),
-                &mut paths,
-                &mut notifier,
-                &mut last_written,
-                &mut cache,
-            );
+            prune_missing_pending(&root, &mut pending);
+            let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+            if !announce_open_writes(&mut sink, &blocked, &mut announced) {
+                cycle(
+                    shared,
+                    &mut sink,
+                    &base,
+                    &BTreeSet::new(),
+                    &mut paths,
+                    &mut notifier,
+                    &mut last_written,
+                    &mut cache,
+                );
+            }
             last_wall = wall_now;
             last_mono = Instant::now();
             continue;
@@ -225,16 +304,19 @@ pub fn watch_connection(
         // the watch produced no event. One more cycle, started after the watch exists, settles it:
         // anything changed later is reported by the watcher.
         if armed_new {
-            cycle(
-                shared,
-                &mut sink,
-                &base,
-                &BTreeSet::new(),
-                &mut paths,
-                &mut notifier,
-                &mut last_written,
-                &mut cache,
-            );
+            let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+            if !announce_open_writes(&mut sink, &blocked, &mut announced) {
+                cycle(
+                    shared,
+                    &mut sink,
+                    &base,
+                    &BTreeSet::new(),
+                    &mut paths,
+                    &mut notifier,
+                    &mut last_written,
+                    &mut cache,
+                );
+            }
             continue;
         }
         // A closed client is noticed by a failing write, so ping on a clock, not only when the file system is quiet.
@@ -246,6 +328,7 @@ pub fn watch_connection(
         }
         match receiver.recv_timeout(TICK) {
             Ok(first) => {
+                let mut lost = events_lost(&first);
                 let mut rescan = needs_full_rescan(&first, &current);
                 rescan |= collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
                 let debounce_started = Instant::now();
@@ -253,6 +336,7 @@ pub fn watch_connection(
                     let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
                         break;
                     };
+                    lost |= events_lost(&next);
                     rescan |= needs_full_rescan(&next, &current);
                     rescan |=
                         collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
@@ -261,18 +345,25 @@ pub fn watch_connection(
                     cache.clear_all();
                     forget_watches(&mut watcher, &mut current);
                     changed.clear();
-                    pending.clear();
+                    if lost {
+                        pending.clear();
+                    } else {
+                        prune_missing_pending(&root, &mut pending);
+                    }
                     announced.clear();
-                    cycle(
-                        shared,
-                        &mut sink,
-                        &base,
-                        &BTreeSet::new(),
-                        &mut paths,
-                        &mut notifier,
-                        &mut last_written,
-                        &mut cache,
-                    );
+                    let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+                    if !announce_open_writes(&mut sink, &blocked, &mut announced) {
+                        cycle(
+                            shared,
+                            &mut sink,
+                            &base,
+                            &BTreeSet::new(),
+                            &mut paths,
+                            &mut notifier,
+                            &mut last_written,
+                            &mut cache,
+                        );
+                    }
                     last_wall = SystemTime::now()
                         .duration_since(UNIX_EPOCH)
                         .unwrap_or_default();
@@ -283,23 +374,10 @@ pub fn watch_connection(
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => return,
         }
-        // What: `blocked` is the list of pending paths this watch depends on.
-        // Why: Only a source, output or config file may hold the cycle back; a swap file must not.
-        let mut blocked: Vec<String> = Vec::new();
-        for path in &pending {
-            if pending_matters(path, config_relative.as_deref(), &paths) {
-                blocked.push(path.clone());
-            }
-        }
+        let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
         // A write still open is half a file; wait for its close instead of reading it,
         // and say which path holds the wait.
-        if !blocked.is_empty() {
-            for path in &blocked {
-                if !announced.contains(path) {
-                    emit_waiting(&mut sink, path, "its write is still open");
-                    announced.insert(path.clone());
-                }
-            }
+        if announce_open_writes(&mut sink, &blocked, &mut announced) {
             continue;
         }
         if changed.is_empty() {
