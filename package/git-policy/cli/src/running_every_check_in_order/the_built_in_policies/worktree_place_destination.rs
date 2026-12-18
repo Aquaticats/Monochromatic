@@ -160,13 +160,20 @@ pub(crate) fn worktree_place_question(
                 }
                 match copy_add_operands(region) {
                     Some(operands) => match operands.first() {
-                        Some(first) => (
-                            region
-                                .iter()
-                                .position(|token| return std::ptr::eq(token, *first))
-                                .map(|found| return found + verb_index + 1),
-                            Some((*first).clone()),
-                        ),
+                        Some(first) => {
+                            let mut found_at: Option<usize> = None;
+                            for (at, token) in region.iter().enumerate() {
+                                if std::ptr::eq(token, *first) {
+                                    found_at = Some(at);
+                                    break;
+                                }
+                            }
+                            let index: Option<usize> = match found_at {
+                                Some(found) => Some(found + verb_index + 1),
+                                None => None,
+                            };
+                            (index, Some((*first).clone()))
+                        }
                         None => (None, None),
                     },
                     None => first_plain_operand(region, verb_index + 1),
@@ -216,10 +223,17 @@ pub(crate) fn worktree_place_question(
                             )),
                         });
                     };
-                    let index: Option<usize> = region
-                        .iter()
-                        .position(|token| return std::ptr::eq(token, *first))
-                        .map(|found| return found + verb_index + 1);
+                    let mut found_at: Option<usize> = None;
+                    for (at, token) in region.iter().enumerate() {
+                        if std::ptr::eq(token, *first) {
+                            found_at = Some(at);
+                            break;
+                        }
+                    }
+                    let index: Option<usize> = match found_at {
+                        Some(found) => Some(found + verb_index + 1),
+                        None => None,
+                    };
                     (index, Some((*first).clone()))
                 }
                 None => {

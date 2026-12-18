@@ -73,9 +73,12 @@ pub(crate) fn has_digit(description: &str) -> bool {
     // ```ts
     // return [...description].some((character) => character >= '0' && character <= '9');
     // ```
-    return description
-        .chars()
-        .any(|character| return character.is_ascii_digit());
+    for character in description.chars() {
+        if character.is_ascii_digit() {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -100,9 +103,13 @@ fn word_has_vowel(word: &str) -> bool {
     // ```ts
     // return VOWEL_CHARACTERS.some((vowel) => lower.includes(vowel));
     // ```
-    return VOWEL_CHARACTERS
-        .iter()
-        .any(|vowel| return word.to_lowercase().contains(*vowel));
+    let lower: String = word.to_lowercase();
+    for vowel in VOWEL_CHARACTERS.iter() {
+        if lower.contains(*vowel) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -128,10 +135,14 @@ fn has_long_no_vowel_word(words: &[String]) -> bool {
     // ```ts
     // return words.some((word) => [...word].length >= MIN_NO_VOWEL_WORD_LENGTH && !wordHasVowel({ word }));
     // ```
-    return words.iter().any(|word| {
-        return (word.chars().count() >= MIN_NO_VOWEL_WORD_LENGTH)
-            && (!word_has_vowel(word.as_str()));
-    });
+    for word in words {
+        if (word.chars().count() >= MIN_NO_VOWEL_WORD_LENGTH)
+            && (!word_has_vowel(word.as_str()))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
