@@ -2405,10 +2405,21 @@ and that container is therefore outside the confinement:
 it can mount the checkout writable and write it,
 and it reads the manager's environment rather than the run's.
 A container is not in the run's unit either,
-so it outlives a stopped or a killed unit;
-the launcher removes what a run left,
-by the label its containers carry,
-once the unit has ended.
+and its `conmon` runs under the account manager's pause process,
+so stopping the service or its `RuntimeMaxSec` alone left the container running
+(issue 7052).
+The transient service carries `BindsTo=` and `After=` on the unit named to the hand-over,
+so ending that unit stops the service.
+A `run` command's service also carries `ExecStop=` and `ExecStopPost=`,
+which run `podman rm --force --time=0 --ignore --filter label=pi-container-service=<service unit>`
+to remove the one container that hand-over labelled
+(`src/container-service-lifecycle.ts`).
+The container gets podman's own `--timeout` of the service's bound (`CONTAINER_SERVICE_SECONDS`),
+so it ends within that bound even if the service's `RuntimeMaxSec` kills only the client
+(`podman-run(1)` and `podman-create(1)`).
+The launcher still removes what a run left,
+by the `pi-container-of=` label its containers carry,
+once the unit has ended (`src/containers-of-a-run-that-ended.ts`).
 The service carries `KillMode=process`,
 because the manager's default killed the cleanup child,
 `conmon`,
@@ -2463,6 +2474,13 @@ The guard's stand-in tests are `src/a-podman-command-that-reaches-containers-of-
 they use a stand-in `podman` that prints a container list and writes down what it was asked,
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
+The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
+it starts its own named container through the hand-over,
+ends the unit named to the hand-over,
+and checks that the container is gone;
+it skips with the reason it got on a machine with no answering manager,
+no account podman,
+or the image the container runs.
 
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
