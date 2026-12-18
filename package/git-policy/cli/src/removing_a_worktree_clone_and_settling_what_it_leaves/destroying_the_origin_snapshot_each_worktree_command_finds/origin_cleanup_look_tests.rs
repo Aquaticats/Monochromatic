@@ -151,13 +151,15 @@ fn a_worktree_command_does_not_retry_the_record_it_has_just_created() {
     folder
         .publish(&own)
         .expect("the removal keeps its own pending origin");
-    let old_report = earlier.attempt_records(&|_| panic!("the new record is not an older origin"));
+    let old_report = earlier.attempt_records(&|_: &OriginCleanupRecord| {
+        panic!("the new record is not an older origin")
+    });
     assert_eq!(old_report.refused, 1);
     assert!(old_report.lines[0].contains("notes.txt"));
     assert!(folder.path().join(&own.origin_snapshot).exists());
     let later = PendingOrigins::before_command(&common).expect("the next command sees the origin");
     let attempts: Cell<usize> = Cell::new(0);
-    let answer = later.attempt_records(&|record| {
+    let answer = later.attempt_records(&|record: &OriginCleanupRecord| {
         assert_eq!(record, &own);
         attempts.set(attempts.get() + 1);
         return super::CleanupOutcome::Finished {

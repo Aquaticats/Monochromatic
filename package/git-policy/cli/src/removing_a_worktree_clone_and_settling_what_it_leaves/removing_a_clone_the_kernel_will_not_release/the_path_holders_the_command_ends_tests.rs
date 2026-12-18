@@ -55,7 +55,10 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     state_the_task_has_not_ended,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::CallerChain;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    AProcessRecordRead,
+    CallerChain,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::CallerIdentity;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
@@ -448,7 +451,7 @@ fn a_request<'a>(
     chain: &'a CallerChain,
     set: &'a TheNeverEndSet,
     namespaces: &'a dyn AHolderNamespacesTasks,
-    read: &'a dyn Fn(i32) -> ReadOutcome,
+    read: &'a dyn AProcessRecordRead,
 ) -> TheHoldersTheCommandEndsBeforeThePlan<'a> {
     return TheHoldersTheCommandEndsBeforeThePlan {
         slot: SLOT,

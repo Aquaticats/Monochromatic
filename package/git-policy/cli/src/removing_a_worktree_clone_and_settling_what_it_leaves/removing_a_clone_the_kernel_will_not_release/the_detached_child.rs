@@ -77,14 +77,11 @@
 //! ```
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::TheActsAnswer;
 /// The folder the kernel keeps a task's records in,
 /// which the test-only reader below opens.
 #[cfg(test)]
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::THE_RECORDS_ROOT;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::TheChildsRequest;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::TheHandedRequest;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::ThePlanToReread;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_report::ChildRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_line_the_child_says_its_session_in::{
     THE_CHILD_STOPPED_STEP,
@@ -124,6 +121,8 @@ use std::path::{
 /// import { makesItsOwnSession, theLineCanBeReadWithin } from './the_acts_the_child_makes.js';
 /// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::{
+    ActsOnTheChildsRequest,
+    RereadsThePlan,
     makes_its_own_session,
     the_line_can_be_read_within,
 };
@@ -313,8 +312,8 @@ pub(crate) fn detach<Plan, Reread, Act>(
     act: Act,
 ) -> Result<TheDetachedChild, TheDetachRefused>
 where
-    Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
-    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
+    Reread: RereadsThePlan<Plan>,
+    Act: ActsOnTheChildsRequest<Plan>,
 {
     // What: the bound the read of the child's line runs under, taken from the crate's own window constants before
     //       anything is forked.
@@ -456,12 +455,15 @@ fn the_session_the_line_names(
     // ```ts
     // try { return readTheSessionLine(child, line); } catch (refusal) { throw refusal.calling === THE_CHILD_STOPPED_STEP ? noActFollows(refusal) : theActMayBeRunning(refusal); }
     // ```
-    return read_the_session_line(child, line).map_err(|refusal| {
-        if refusal.calling == THE_CHILD_STOPPED_STEP {
-            return TheDetachRefused::NoActFollows(refusal);
+    return match read_the_session_line(child, line) {
+        Ok(session) => Ok(session),
+        Err(refusal) => {
+            if refusal.calling == THE_CHILD_STOPPED_STEP {
+                return Err(TheDetachRefused::NoActFollows(refusal));
+            }
+            return Err(TheDetachRefused::TheActMayBeRunning(refusal));
         }
-        return TheDetachRefused::TheActMayBeRunning(refusal);
-    });
+    };
 }
 
 /// Controls stay out of the release executable.

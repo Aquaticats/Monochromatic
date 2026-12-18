@@ -128,13 +128,16 @@ fn owner_is_shaped(value: &str) -> bool {
 /// const header = parseHeader(headerBytes);
 /// ```
 pub(super) fn parse_header(header: &[u8]) -> Result<(HeaderValues, HeadWord, u64), PlanRefusal> {
-    let text: &str = std::str::from_utf8(header).map_err(|_| {
-        return PlanRefusal::at(
-            PlanRefusalCause::NotCanonical,
-            "header",
-            "bytes that are not text",
-        );
-    })?;
+    let text: &str = match std::str::from_utf8(header) {
+        Ok(text) => text,
+        Err(_) => {
+            return Err(PlanRefusal::at(
+                PlanRefusalCause::NotCanonical,
+                "header",
+                "bytes that are not text",
+            ));
+        }
+    };
     let mut region: &str = text;
     let first: &str = take_line(&mut region, PlanRefusalCause::EndsEarly)?;
     if first != PLAN_HEADER {
@@ -165,10 +168,14 @@ pub(super) fn parse_header(header: &[u8]) -> Result<(HeaderValues, HeadWord, u64
             ));
         };
         if key != *expected {
-            let seen: PlanRefusalCause = match PLAN_KEYS_IN_ORDER
-                .iter()
-                .position(|known| return known == &key)
-            {
+            let mut found_at: Option<usize> = None;
+            for (index, known) in PLAN_KEYS_IN_ORDER.iter().enumerate() {
+                if known == &key {
+                    found_at = Some(index);
+                    break;
+                }
+            }
+            let seen: PlanRefusalCause = match found_at {
                 Some(at) if at < place => PlanRefusalCause::RepeatedKey,
                 Some(_) => PlanRefusalCause::OutOfOrderKey,
                 None => PlanRefusalCause::UnknownKey,
@@ -184,13 +191,50 @@ pub(super) fn parse_header(header: &[u8]) -> Result<(HeaderValues, HeadWord, u64
             region.lines().next().unwrap_or(region),
         ));
     }
-    let head: HeadWord = values
-        .head
-        .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "head"))?;
-    let count: u64 = values
-        .attempts
-        .ok_or_else(|| return PlanRefusal::of(PlanRefusalCause::MissingKey, "attempts"))?;
+    let Some(head) = values.head else {
+        return Err(PlanRefusal::of(PlanRefusalCause::MissingKey, "head"));
+    };
+    let Some(count) = values.attempts else {
+        return Err(PlanRefusal::of(PlanRefusalCause::MissingKey, "attempts"));
+    };
     return Ok((values, head, count));
+}
+
+fn not_canonical(
+    key: &str,
+    found: &str,
+) -> PlanRefusal {
+    return PlanRefusal::at(PlanRefusalCause::NotCanonical, key, found);
+}
+
+fn a_parsed<T, E>(
+    result: Result<T, E>,
+    key: &str,
+    value: &str,
+) -> Result<T, PlanRefusal> {
+    return match result {
+        Ok(parsed) => Ok(parsed),
+        Err(_) => Err(not_canonical(key, value)),
+    };
+}
+
+fn a_chosen<T>(
+    value: Option<T>,
+    key: &str,
+    text: &str,
+) -> Result<T, PlanRefusal> {
+    return match value {
+        Some(chosen) => Ok(chosen),
+        None => Err(not_canonical(key, text)),
+    };
+}
+
+fn a_number(
+    value: &str,
+    bound: usize,
+    key: &str,
+) -> Result<u64, PlanRefusal> {
+    return a_chosen(parse_canonical_u64(value, bound), key, value);
 }
 
 /// One field's value,
@@ -200,109 +244,91 @@ fn assign_field(
     key: &str,
     value: &str,
 ) -> Result<(), PlanRefusal> {
-    let not_canonical =
-        |found: &str| return PlanRefusal::at(PlanRefusalCause::NotCanonical, key, found);
     match key {
         "run" => {
-            values.run = Some(RequestNonce::parse(value).map_err(|_| return not_canonical(value))?)
+            values.run = Some(a_parsed(RequestNonce::parse(value), key, value)?);
         }
         "owner" => {
             if !owner_is_shaped(value) {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             }
             values.owner = Some(String::from(value));
         }
         "started" => {
             if !is_seconds_with_offset(value) {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             }
             values.started = Some(String::from(value));
         }
         "cloneDataset" => {
             if !is_dataset_name(value) {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             }
             values.clone_dataset = Some(String::from(value));
         }
         "cloneGuid" => {
-            values.clone_guid =
-                Some(DatasetGuid::parse(value).map_err(|_| return not_canonical(value))?)
+            values.clone_guid = Some(a_parsed(DatasetGuid::parse(value), key, value)?);
         }
         "cloneCreatetxg" => {
-            values.clone_createtxg = Some(
-                parse_canonical_u64(value, NUMBER_MAXIMUM_DIGITS)
-                    .ok_or_else(|| return not_canonical(value))?,
-            )
+            values.clone_createtxg = Some(a_number(value, NUMBER_MAXIMUM_DIGITS, key)?);
         }
         "originDataset" => {
             if !is_dataset_name(value) {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             }
             values.origin_dataset = Some(String::from(value));
         }
         "originDatasetGuid" => {
-            values.origin_dataset_guid =
-                Some(DatasetGuid::parse(value).map_err(|_| return not_canonical(value))?)
+            values.origin_dataset_guid = Some(a_parsed(DatasetGuid::parse(value), key, value)?);
         }
         "originSnapshot" => {
             let Some(dataset) = values.origin_dataset.as_deref() else {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             };
             if !is_snapshot_name(value) || !is_a_snapshot_of(dataset, value) {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             }
             values.origin_snapshot = Some(String::from(value));
         }
         "originSnapshotGuid" => {
-            values.origin_snapshot_guid =
-                Some(DatasetGuid::parse(value).map_err(|_| return not_canonical(value))?)
+            values.origin_snapshot_guid = Some(a_parsed(DatasetGuid::parse(value), key, value)?);
         }
         "originSnapshotCreatetxg" => {
-            values.origin_snapshot_createtxg = Some(
-                parse_canonical_u64(value, NUMBER_MAXIMUM_DIGITS)
-                    .ok_or_else(|| return not_canonical(value))?,
-            );
+            values.origin_snapshot_createtxg = Some(a_number(value, NUMBER_MAXIMUM_DIGITS, key)?);
         }
         "registrationIdHex" => {
             let Some(bytes) = hexadecimal_as_bytes(value) else {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             };
             values.registration_id = Some(bytes);
         }
         "admin" => {
             let Some(identity) = ObjectId::decode(value) else {
-                return Err(not_canonical(value));
+                return Err(not_canonical(key, value));
             };
             values.admin = Some(identity.encode());
         }
         "targetHex" => {
-            values.target =
-                Some(path_from_hexadecimal(value).ok_or_else(|| return not_canonical(value))?)
+            values.target = Some(a_chosen(path_from_hexadecimal(value), key, value)?);
         }
         "unmountNonce" => {
-            values.unmount_nonce =
-                Some(RequestNonce::parse(value).map_err(|_| return not_canonical(value))?)
+            values.unmount_nonce = Some(a_parsed(RequestNonce::parse(value), key, value)?);
         }
         "unmountMountId" => {
             if value == NO_MOUNT_ID {
                 values.unmount_mount_id = Some(None);
             } else {
-                values.unmount_mount_id = Some(Some(
-                    parse_canonical_u64(value, NUMBER_MAXIMUM_DIGITS)
-                        .ok_or_else(|| return not_canonical(value))?,
-                ));
+                values.unmount_mount_id = Some(Some(a_number(value, NUMBER_MAXIMUM_DIGITS, key)?));
             }
         }
         "head" => {
-            values.head = Some(HeadWord::parse(value).ok_or_else(|| {
-                return PlanRefusal::at(PlanRefusalCause::UnknownHead, key, value);
-            })?)
+            let Some(head) = HeadWord::parse(value) else {
+                return Err(PlanRefusal::at(PlanRefusalCause::UnknownHead, key, value));
+            };
+            values.head = Some(head);
         }
         "attempts" => {
-            values.attempts = Some(
-                parse_canonical_u64(value, ATTEMPT_COUNT_MAXIMUM_DIGITS)
-                    .ok_or_else(|| return not_canonical(value))?,
-            );
+            values.attempts = Some(a_number(value, ATTEMPT_COUNT_MAXIMUM_DIGITS, key)?);
         }
         other => return Err(PlanRefusal::at(PlanRefusalCause::UnknownKey, other, value)),
     }

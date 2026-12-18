@@ -78,7 +78,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     TheRequestThatEndsHolders,
     end_the_holders_the_request_names,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::CallerChain;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    AProcessRecordRead,
+    CallerChain,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::CallerIdentity;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::AHolderProvedEndable;
@@ -92,11 +95,12 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::{
     TheNeverEndSet,
+    the_half_of_a_spared_holder,
     the_holder_the_set_spares,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_path_holders_the_commands_namespace_has::{
     APathHolderTheCommandsNamespaceHas,
-    AReadThatShowsAPathHolder,
+    the_acts_word,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusals_the_endings_make::the_refusal_of_a_holder_a_half_spares;
@@ -112,7 +116,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
-    HowItHolds,
     WhyTheTaskWasNotRead,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
@@ -181,7 +184,7 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
     pub(crate) window: TimeoutWindow,
     ///  One reader of the machine's process records,
     ///  which a control plants and a release answers from the kernel.
-    pub(crate) read: &'a dyn Fn(i32) -> ReadOutcome,
+    pub(crate) read: &'a dyn AProcessRecordRead,
     ///  The reads of one task's own control-group line,
     ///  which is the only read that says whether the set spares a holder by the group it runs in.
     pub(crate) namespaces: &'a dyn AHolderNamespacesTasks,
@@ -254,9 +257,13 @@ pub(super) fn the_holders_this_command_may_end(
     // ```
     let mut unweighed: Vec<String> = Vec::new();
     for holder in request.holders {
-        match the_one_holder_weighed(request, holder)
-            .map_err(|refusal| return the_stop(unweighed.as_slice(), refusal.said))?
-        {
+        let weighed_one = match the_one_holder_weighed(request, holder) {
+            Ok(weighed_one) => weighed_one,
+            Err(refusal) => {
+                return Err(the_stop(unweighed.as_slice(), refusal.said));
+            }
+        };
+        match weighed_one {
             TheWeighingOfOneHolder::EndsTheHolder(one) => weighed.push(one),
             TheWeighingOfOneHolder::CouldNotWeigh(task) => unweighed.push(task.said()),
             TheWeighingOfOneHolder::IsNoHolderNow => continue,
@@ -324,7 +331,10 @@ pub(super) fn the_endings_of_the_weighed_holders(
             lines: unweighed,
         });
     }
-    let endable: Vec<AHolderProvedEndable> = weighed.iter().map(|one| return one.proved).collect();
+    let mut endable: Vec<AHolderProvedEndable> = Vec::with_capacity(weighed.len());
+    for one in weighed.iter() {
+        endable.push(one.proved);
+    }
     // What: every ending one request makes, through the stage's own pin, ask and kill.
     // Why:  one mechanism serves every kind the table ends by ending its blockers, and the request is refused whole
     //       rather than served in part, so no holder is left unmentioned by the answer.
@@ -333,7 +343,7 @@ pub(super) fn the_endings_of_the_weighed_holders(
     // ```ts
     // const stage = endTheHoldersTheRequestNames({ requester: { pid, started }, holders: endable }, window, wait);
     // ```
-    let stage = end_the_holders_the_request_names(
+    let stage = match end_the_holders_the_request_names(
         &TheRequestThatEndsHolders {
             requester: Blocker {
                 pid: request.requester.pid,
@@ -343,20 +353,26 @@ pub(super) fn the_endings_of_the_weighed_holders(
         },
         request.window,
         &mut *wait,
-    )
-    .map_err(|refusal| {
-        return the_stop(
-            unweighed.as_slice(),
-            the_sentence_before_the_plan(request.slot, refusal.said, request.changed),
-        );
-    })?;
+    ) {
+        Ok(stage) => stage,
+        Err(refusal) => {
+            return Err(the_stop(
+                unweighed.as_slice(),
+                the_sentence_before_the_plan(request.slot, refusal.said, request.changed),
+            ));
+        }
+    };
     let mut made: Vec<String> = Vec::new();
     let mut left: Vec<String> = Vec::new();
     for (blocker, result) in &stage.endings {
-        let Some(one) = weighed
-            .iter()
-            .find(|one| return one.proved.pid == blocker.pid)
-        else {
+        let mut found_one: Option<&AHolderTheActWeighed> = None;
+        for one in weighed.iter() {
+            if one.proved.pid == blocker.pid {
+                found_one = Some(one);
+                break;
+            }
+        }
+        let Some(one) = found_one else {
             continue;
         };
         match result {
@@ -511,7 +527,7 @@ fn the_one_holder_weighed(
     request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
     holder: &APathHolderTheCommandsNamespaceHas,
 ) -> Result<TheWeighingOfOneHolder, AHolderItCannotEnd> {
-    let record: ProcessRecord = match (request.read)(holder.proved.pid) {
+    let record: ProcessRecord = match request.read.read(holder.proved.pid) {
         ReadOutcome::Found(record) if !record.has_exited() => record,
         ReadOutcome::Found(_ended) => return Ok(TheWeighingOfOneHolder::IsNoHolderNow),
         ReadOutcome::Gone => return Ok(TheWeighingOfOneHolder::IsNoHolderNow),
@@ -606,7 +622,7 @@ fn the_one_holder_weighed(
         how: the_acts_word(holder.how),
         protected: the_command_may_not_end(request.chain, &record),
         spared: the_holder_the_set_spares(request.set, &record, where_it_runs.as_str())
-            .map(|(_pid, half)| return half),
+            .and_then(the_half_of_a_spared_holder),
         spared_by_group: String::from(request.set.the_group_a_sentence_names()),
     };
     // What: the kind of holder this command may not end, which is the command itself, the shell it was started from, a
@@ -637,31 +653,6 @@ fn the_one_holder_weighed(
         });
     }
     return Ok(TheWeighingOfOneHolder::EndsTheHolder(one));
-}
-
-/// What:
-///  The act's answer for a row round C1's read wrote,
-///  in the word this act's own sentence and line use for that read.
-/// Why:
-///  The read that finds a path holder of the command's own namespace spells seven reads in its own words,
-///  and two of them have no word in this table until the round that prints a line for them adds one:
-///  a running program and a bound socket.
-///  Every arm is spelled out rather than answered by a catch-all,
-///  so a read a later round adds to the other table stops this build compiling instead of being reported as a word that would be false of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const how: HowItHolds = { 'working-directory': 'working-directory', root: 'root', … }[read];
-/// ```
-fn the_acts_word(how: AReadThatShowsAPathHolder) -> HowItHolds {
-    return match how {
-        AReadThatShowsAPathHolder::WorkingDirectory => HowItHolds::WorkingDirectory,
-        AReadThatShowsAPathHolder::Root => HowItHolds::Root,
-        AReadThatShowsAPathHolder::OpenFile => HowItHolds::OpenFile,
-        AReadThatShowsAPathHolder::RunningProgram => HowItHolds::RunningProgram,
-        AReadThatShowsAPathHolder::Mapping => HowItHolds::Mapping,
-        AReadThatShowsAPathHolder::Socket => HowItHolds::Socket,
-    };
 }
 
 ///  Controls stay out of the release executable.

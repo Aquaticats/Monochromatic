@@ -78,25 +78,36 @@ impl ThePoolACommandReadsWhenAsked {
     /// opened once,
     /// with the gate's own refusal kept as it answered.
     fn the_removal_s_reads(&self) -> Result<&LiveRemovalReads, String> {
-        return self
-            .pool
-            .get_or_init(LiveRemovalReads::open)
-            .as_ref()
-            .map_err(|said| return said.clone());
+        return match self.pool.get_or_init(LiveRemovalReads::open).as_ref() {
+            Ok(reads) => Ok(reads),
+            Err(said) => Err(said.clone()),
+        };
     }
 
     /// The absence proof's reader,
     /// whose open waits for the pool's own open so the gate speaks first.
     fn the_absence_reader(&self) -> Result<&ZfsDatasetReader, ReadFailure> {
-        return self
-            .children
-            .get_or_init(|| {
-                self.the_removal_s_reads().map_err(ReadFailure::at)?;
-                return ZfsDatasetReader::open()
-                    .map_err(|error| return ReadFailure::at(error.to_string()));
-            })
-            .as_ref()
-            .map_err(|failure| return failure.clone());
+        if self.children.get().is_none() {
+            let opened: Result<ZfsDatasetReader, ReadFailure> = self.open_the_absence_reader();
+            let _ = self.children.set(opened);
+        }
+        return match self.children.get() {
+            Some(Ok(reader)) => Ok(reader),
+            Some(Err(failure)) => Err(failure.clone()),
+            None => unreachable!("the absence reader was set just above"),
+        };
+    }
+
+    /// Open the absence reader after the removal's own pool open answered.
+    fn open_the_absence_reader(&self) -> Result<ZfsDatasetReader, ReadFailure> {
+        match self.the_removal_s_reads() {
+            Ok(_) => {}
+            Err(said) => return Err(ReadFailure::at(said)),
+        }
+        return match ZfsDatasetReader::open() {
+            Ok(reader) => Ok(reader),
+            Err(error) => Err(ReadFailure::at(error.to_string())),
+        };
     }
 }
 
@@ -149,9 +160,10 @@ impl DatasetReader for ThePoolACommandReadsWhenAsked {
         parent: &str,
         cursor: u64,
     ) -> Result<Option<ListedChild>, String> {
-        return self
-            .the_absence_reader()
-            .map_err(|failure| return failure.said)?
-            .next_child(parent, cursor);
+        let reader: &ZfsDatasetReader = match self.the_absence_reader() {
+            Ok(reader) => reader,
+            Err(failure) => return Err(failure.said),
+        };
+        return reader.next_child(parent, cursor);
     }
 }

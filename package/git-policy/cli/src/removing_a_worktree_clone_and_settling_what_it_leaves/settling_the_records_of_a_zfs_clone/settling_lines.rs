@@ -165,10 +165,10 @@ fn the_cleanup_line(cleanup: Option<&OriginCleanupRecord>) -> String {
         "an origin cleanup record stands for `{}` (state `{}`, `{}`) and names the same objects as the binding; it is left standing, because the origin's cleanup is the origin look's business and no settling command removes or rewrites it.",
         record.origin_snapshot,
         record.state.word(),
-        record.block.map_or_else(
-            || return String::from("no block recorded"),
-            |block| return block.detail()
-        )
+        match record.block {
+            Some(block) => block.detail(),
+            None => String::from("no block recorded"),
+        }
     );
 }
 

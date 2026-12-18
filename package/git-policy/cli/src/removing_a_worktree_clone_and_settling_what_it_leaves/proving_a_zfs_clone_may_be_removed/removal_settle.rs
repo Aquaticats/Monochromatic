@@ -167,18 +167,41 @@ pub trait RegistrationSettle {
 /// ```
 pub struct TheLiveSettle;
 
+fn a_settle_debug_refusal<T, E: std::fmt::Debug>(
+    result: Result<T, E>,
+    step: &'static str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(refusal) => Err(RemovalStop::TheSettleRefused {
+            step: String::from(step),
+            said: format!("{refusal:?}"),
+        }),
+    };
+}
+
+fn a_settle_text_refusal<T, E: ToString>(
+    result: Result<T, E>,
+    step: &'static str,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(RemovalStop::TheSettleRefused {
+            step: String::from(step),
+            said: error.to_string(),
+        }),
+    };
+}
+
 impl RegistrationSettle for TheLiveSettle {
     fn settle_the_registration(
         &self,
         request: &SettleRequest<'_>,
     ) -> Result<SettleAnswer, RemovalStop> {
-        let facts: RecordedLockFacts = read_the_recorded_facts(request.common_dir, request.slot)
-            .map_err(|refusal| {
-                return RemovalStop::TheSettleRefused {
-                    step: String::from("the binding's lock facts"),
-                    said: format!("{refusal:?}"),
-                };
-            })?;
+        let facts: RecordedLockFacts = a_settle_debug_refusal(
+            read_the_recorded_facts(request.common_dir, request.slot),
+            "the binding's lock facts",
+        )?;
         if facts.clone.dataset != request.proof.clone_dataset() {
             return Err(RemovalStop::TheSettleRefused {
                 step: String::from("the recorded clone"),
@@ -193,19 +216,12 @@ impl RegistrationSettle for TheLiveSettle {
         let registration_name: String =
             String::from_utf8_lossy(request.registration_id).into_owned();
         let registration_path: PathBuf = worktrees.join(registration_name.as_str());
-        let registration: std::fs::File = std::fs::File::open(registration_path.as_path())
-            .map_err(|error| {
-                return RemovalStop::TheSettleRefused {
-                    step: String::from("the registration"),
-                    said: error.to_string(),
-                };
-            })?;
-        let live: ObjectId = identity_of(&registration).map_err(|error| {
-            return RemovalStop::TheSettleRefused {
-                step: String::from("the registration's identity"),
-                said: error.to_string(),
-            };
-        })?;
+        let registration: std::fs::File = a_settle_text_refusal(
+            std::fs::File::open(registration_path.as_path()),
+            "the registration",
+        )?;
+        let live: ObjectId =
+            a_settle_text_refusal(identity_of(&registration), "the registration's identity")?;
         if live.encode() != request.admin {
             return Err(RemovalStop::TheSettleRefused {
                 step: String::from("the registration's identity"),
@@ -286,18 +302,10 @@ fn clear_the_registration(
             said: String::from("it names no parent"),
         });
     };
-    let slot_parent_file: std::fs::File = std::fs::File::open(slot_parent).map_err(|error| {
-        return RemovalStop::TheSettleRefused {
-            step: String::from("the slot's parent"),
-            said: error.to_string(),
-        };
-    })?;
-    let worktrees_parent: std::fs::File = std::fs::File::open(worktrees).map_err(|error| {
-        return RemovalStop::TheSettleRefused {
-            step: String::from("Git's worktrees folder"),
-            said: error.to_string(),
-        };
-    })?;
+    let slot_parent_file: std::fs::File =
+        a_settle_text_refusal(std::fs::File::open(slot_parent), "the slot's parent")?;
+    let worktrees_parent: std::fs::File =
+        a_settle_text_refusal(std::fs::File::open(worktrees), "Git's worktrees folder")?;
     let to: ToClear<'_> = ToClear {
         slot_parent: &slot_parent_file,
         slot_pointer_name: slot_name,
@@ -335,12 +343,8 @@ fn remove_the_underlay(request: &SettleRequest<'_>) -> Result<bool, RemovalStop>
             said: String::from("it names no parent"),
         });
     };
-    let parent: std::fs::File = std::fs::File::open(slot_parent).map_err(|error| {
-        return RemovalStop::TheSettleRefused {
-            step: String::from("the slot's parent"),
-            said: error.to_string(),
-        };
-    })?;
+    let parent: std::fs::File =
+        a_settle_text_refusal(std::fs::File::open(slot_parent), "the slot's parent")?;
     let folder: std::fs::File = match open_directory_at(&parent, slot_name) {
         Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -351,12 +355,7 @@ fn remove_the_underlay(request: &SettleRequest<'_>) -> Result<bool, RemovalStop>
             });
         }
     };
-    let live: ObjectId = identity_of(&folder).map_err(|error| {
-        return RemovalStop::TheSettleRefused {
-            step: String::from("the underlay's identity"),
-            said: error.to_string(),
-        };
-    })?;
+    let live: ObjectId = a_settle_text_refusal(identity_of(&folder), "the underlay's identity")?;
     if let Some(recorded) = request.slot_identity
         && (live.inode != recorded.inode() || live.birth != recorded.birth())
     {
@@ -369,12 +368,8 @@ fn remove_the_underlay(request: &SettleRequest<'_>) -> Result<bool, RemovalStop>
             ),
         });
     }
-    let entries: Vec<std::ffi::OsString> = entry_names(&folder).map_err(|error| {
-        return RemovalStop::TheSettleRefused {
-            step: String::from("the underlay's entries"),
-            said: error.to_string(),
-        };
-    })?;
+    let entries: Vec<std::ffi::OsString> =
+        a_settle_text_refusal(entry_names(&folder), "the underlay's entries")?;
     if !entries.is_empty() {
         return Err(RemovalStop::TheSettleRefused {
             step: String::from("the underlay's entries"),

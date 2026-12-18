@@ -339,11 +339,12 @@ fn the_refusals_the_read_makes(
     let Some(the_arm) = forced_arm else {
         return Ok(());
     };
-    return the_arm
+    return match the_arm
         .the_read_and_its_refusals_before_the_locks_answer(&the_question(found, changed))
-        .map_err(|refusal| {
-            return RemovalStop::TheForcedArmMadeNoEnding {
-                said: refusal.said,
-            };
-        });
+    {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(RemovalStop::TheForcedArmMadeNoEnding {
+            said: refusal.said,
+        }),
+    };
 }

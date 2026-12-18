@@ -121,36 +121,10 @@ pub(crate) fn the_failed_acts_line(
         // ```ts
         // case (receipt): return answersThisPlan(plan, receipt) ? theFailedActsReceiptSentence(plan, receipt, lines) : undefined;
         // ```
-        Ok(Some(receipt)) => answers_this_plan(plan, &receipt).then(|| {
-            // What: the lines the act filed beside its answer,
-            // the file they stand in,
-            // and the read that found the file there and could not read it.
-            // Why: the sentence names that file,
-            // and a person who opens it reads which holders were ended and which step stopped the rest (the alpha.58 read's finding 5).
-            // A file that stands and cannot be read is said to be so rather than said to hold no lines,
-            // because the reader's own reason and the file's name are what a person acts on (`the_failed_acts_receipt_sentence.rs`).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const read = traces.
-            // readLines(plan.facts.cloneGuid);
-            // // lines | undefined | a refusal const lines = read.
-            // kind === 'undefined' ?
-            // { kind:
-            // 'none' } :
-            // read.
-            // kind === 'lines' ?
-            // { kind:
-            // 'lines',
-            // lines:
-            // read.
-            // lines } :
-            // { kind:
-            // 'unreadable',
-            // refusal:
-            // read.
-            // refusal };
-            // ```
+        Ok(Some(receipt)) => {
+            if !answers_this_plan(plan, &receipt) {
+                return None;
+            }
             let read_lines: Result<Option<Vec<String>>, String> =
                 traces.read_lines(plan.facts.clone_guid);
             let the_lines: TheActsLines<'_> = match &read_lines {
@@ -158,13 +132,15 @@ pub(crate) fn the_failed_acts_line(
                 Ok(Some(held)) => TheActsLines::Lines(held.as_slice()),
                 Err(refusal) => TheActsLines::Unreadable(refusal.as_str()),
             };
-            return the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
-                slot: the_slots_name(plan).as_str(),
-                receipt: &receipt,
-                lines: the_lines,
-                lines_path: traces.lines_path(plan.facts.clone_guid),
-            });
-        }),
+            return Some(the_failed_acts_receipt_sentence(
+                &TheActsReceiptAsAPersonReadsIt {
+                    slot: the_slots_name(plan).as_str(),
+                    receipt: &receipt,
+                    lines: the_lines,
+                    lines_path: traces.lines_path(plan.facts.clone_guid),
+                },
+            ));
+        }
     };
 }
 

@@ -44,22 +44,22 @@ pub(crate) fn holders_using_the_clone(
 ) -> Vec<String> {
     let mut using: Vec<String> = Vec::new();
     for holder in &scan.holders {
-        let points: Vec<std::path::PathBuf> = holder
-            .mounts
-            .iter()
-            .map(|mount| return mount.mount_point.clone())
-            .collect();
-        let Some((pid, how)) = the_task_using_the_clone(holder, points.as_slice(), namespaces) else {
+        let mut points: Vec<std::path::PathBuf> = Vec::new();
+        for mount in &holder.mounts {
+            points.push(mount.mount_point.clone());
+        }
+        let Some((pid, how)) = the_task_using_the_clone(holder, points.as_slice(), namespaces)
+        else {
             continue;
         };
+        let mut shown: Vec<String> = Vec::new();
+        for point in &points {
+            shown.push(point.display().to_string());
+        }
         using.push(format!(
             "namespace {} at {} is used by process {pid} in {}",
             holder.namespace,
-            points
-                .iter()
-                .map(|point| return point.display().to_string())
-                .collect::<Vec<String>>()
-                .join(", "),
+            shown.join(", "),
             how.said()
         ));
     }
@@ -80,11 +80,10 @@ pub(crate) fn holder_uses_the_clone(
     holder: &NamespaceHolder,
     namespaces: &dyn AHolderNamespacesTasks,
 ) -> bool {
-    let points: Vec<std::path::PathBuf> = holder
-        .mounts
-        .iter()
-        .map(|mount| return mount.mount_point.clone())
-        .collect();
+    let mut points: Vec<std::path::PathBuf> = Vec::new();
+    for mount in &holder.mounts {
+        points.push(mount.mount_point.clone());
+    }
     return the_task_using_the_clone(holder, points.as_slice(), namespaces).is_some();
 }
 
@@ -108,13 +107,14 @@ fn the_task_using_the_clone(
         return None;
     };
     for task in tasks {
-        if let TaskHolds::Holds(how) =
-            namespaces.why_this_task_holds(task.as_path(), points)
-        {
-            let pid: String = task
-                .file_name()
-                .and_then(|name| return name.to_str())
-                .map_or_else(|| return String::from("?"), String::from);
+        if let TaskHolds::Holds(how) = namespaces.why_this_task_holds(task.as_path(), points) {
+            let pid: String = match task.file_name() {
+                Some(name) => match name.to_str() {
+                    Some(text) => String::from(text),
+                    None => String::from("?"),
+                },
+                None => String::from("?"),
+            };
             return Some((pid, how));
         }
     }

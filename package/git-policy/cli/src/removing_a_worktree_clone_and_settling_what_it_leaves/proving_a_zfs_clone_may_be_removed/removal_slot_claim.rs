@@ -125,20 +125,29 @@ pub enum ClaimEnd {
 /// ```ts
 /// const claim = takeTheRemovalsClaim(commonDir, slot);
 /// ```
-pub fn take_the_removals_claim(
-    common_dir: &Path,
+fn a_record_home_or_its_stop<T, E: std::fmt::Display>(
+    result: Result<T, E>,
     slot: &str,
-) -> Result<RemovalClaim, RemovalStop> {
-    let home: PathBuf = home_folder(common_dir);
-    open_or_create_home(common_dir).map_err(|error| {
-        return RemovalStop::TheClaimCannotBeTaken {
+    home: &Path,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(RemovalStop::TheClaimCannotBeTaken {
             slot: String::from(slot),
             said: format!(
                 "the wrapper's record folder {} cannot be opened ({error})",
                 home.display()
             ),
-        };
-    })?;
+        }),
+    };
+}
+
+pub fn take_the_removals_claim(
+    common_dir: &Path,
+    slot: &str,
+) -> Result<RemovalClaim, RemovalStop> {
+    let home: PathBuf = home_folder(common_dir);
+    a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
     return match take_claim(home.as_path(), claim_prefix(slot).as_os_str()) {
         Ok(ClaimOutcome::Held(claim)) => Ok(RemovalClaim {
             claim,

@@ -40,10 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     NoSeams,
     clear_registration,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::{
-    RecipeRefusal,
-    ToClear,
-};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::ToClear;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use std::ffi::{
@@ -132,17 +129,15 @@ pub struct RemovalsGone {
 /// const name = registrationNameOf(path);
 /// ```
 pub fn the_registration_name(registration: &Path) -> Result<OsString, SettlingStop> {
-    return registration
-        .file_name()
-        .map(OsStr::to_os_string)
-        .ok_or_else(|| {
-            return SettlingStop::TheRecipeStopped {
-                said: format!(
-                    "the registration {} names no folder below Git's `worktrees`",
-                    registration.display()
-                ),
-            };
-        });
+    return match registration.file_name() {
+        Some(name) => Ok(OsStr::to_os_string(name)),
+        None => Err(SettlingStop::TheRecipeStopped {
+            said: format!(
+                "the registration {} names no folder below Git's `worktrees`",
+                registration.display()
+            ),
+        }),
+    };
 }
 
 /// What:
@@ -217,27 +212,29 @@ fn write_the_lock_sentence(
     path: &Path,
     nonce: &RequestNonce,
 ) -> Result<bool, SettlingStop> {
-    let mut file: std::fs::File = std::fs::OpenOptions::new()
+    let mut file: std::fs::File = match std::fs::OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(true)
         .open(path)
-        .map_err(|error| {
-            return SettlingStop::TheRecipeStopped {
+    {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(SettlingStop::TheRecipeStopped {
                 said: format!("the lock {} could not be written ({error})", path.display()),
-            };
-        })?;
-    file.write_all(lock_file_bytes(nonce).as_slice())
-        .map_err(|error| {
-            return SettlingStop::TheRecipeStopped {
-                said: format!("the lock {} could not be written ({error})", path.display()),
-            };
-        })?;
-    file.sync_all().map_err(|error| {
-        return SettlingStop::TheRecipeStopped {
+            });
+        }
+    };
+    if let Err(error) = file.write_all(lock_file_bytes(nonce).as_slice()) {
+        return Err(SettlingStop::TheRecipeStopped {
+            said: format!("the lock {} could not be written ({error})", path.display()),
+        });
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(SettlingStop::TheRecipeStopped {
             said: format!("the lock {} could not be synced ({error})", path.display()),
-        };
-    })?;
+        });
+    }
     return Ok(true);
 }
 
@@ -257,55 +254,63 @@ fn write_the_lock_sentence(
 /// ```
 fn clear_the_registration(to: &RemovalsToMake<'_>) -> Result<(), SettlingStop> {
     let registration_name: OsString = the_registration_name(to.registration)?;
-    let slot_parent_path: PathBuf =
-        to.slot_path
-            .parent()
-            .map(Path::to_path_buf)
-            .ok_or_else(|| {
-                return SettlingStop::TheRecipeStopped {
-                    said: format!("the slot {} names no parent folder", to.slot_path.display()),
-                };
-            })?;
+    let slot_parent_path: PathBuf = match to.slot_path.parent() {
+        Some(parent) => parent.to_path_buf(),
+        None => {
+            return Err(SettlingStop::TheRecipeStopped {
+                said: format!("the slot {} names no parent folder", to.slot_path.display()),
+            });
+        }
+    };
     let worktrees_parent_path: PathBuf = to.common_dir.join("worktrees");
-    let slot_parent: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
+    let slot_parent: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         slot_parent_path.as_path(),
-    )
-    .map_err(|error| {
-        return SettlingStop::TheRecipeStopped {
-            said: format!(
-                "the folder {} cannot be opened ({error})",
-                slot_parent_path.display()
-            ),
-        };
-    })?;
-    let worktrees_parent: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
+    ) {
+        Ok(folder) => folder,
+        Err(error) => {
+            return Err(SettlingStop::TheRecipeStopped {
+                said: format!(
+                    "the folder {} cannot be opened ({error})",
+                    slot_parent_path.display()
+                ),
+            });
+        }
+    };
+    let worktrees_parent: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         worktrees_parent_path.as_path(),
-    )
-    .map_err(|error| {
-        return SettlingStop::TheRecipeStopped {
-            said: format!(
-                "the folder {} cannot be opened ({error})",
-                worktrees_parent_path.display()
-            ),
-        };
-    })?;
+    ) {
+        Ok(folder) => folder,
+        Err(error) => {
+            return Err(SettlingStop::TheRecipeStopped {
+                said: format!(
+                    "the folder {} cannot be opened ({error})",
+                    worktrees_parent_path.display()
+                ),
+            });
+        }
+    };
+    let slot_pointer_name: &OsStr = match to.slot_path.file_name() {
+        Some(name) => name,
+        None => {
+            return Err(SettlingStop::TheRecipeStopped {
+                said: String::from("the slot names no folder"),
+            });
+        }
+    };
     let to_clear: ToClear<'_> = ToClear {
         slot_parent: &slot_parent,
-        slot_pointer_name: to.slot_path.file_name().ok_or_else(|| {
-            return SettlingStop::TheRecipeStopped {
-                said: String::from("the slot names no folder"),
-            };
-        })?,
+        slot_pointer_name,
         slot: to.slot_path,
         worktrees_parent: &worktrees_parent,
         registration_name: registration_name.as_os_str(),
         registration: to.registration,
     };
-    return clear_registration(&to_clear, &mut NoSeams).map_err(|refusal: RecipeRefusal| {
-        return SettlingStop::TheRecipeStopped {
+    return match clear_registration(&to_clear, &mut NoSeams) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(SettlingStop::TheRecipeStopped {
             said: refusal.message(),
-        };
-    });
+        }),
+    };
 }
 
 /// What:
@@ -403,12 +408,12 @@ pub fn make_the_removals(
                 gone.files.push(name);
             }
             SettlingStep::TheClaim => {
-                claim.release().map_err(|error| {
-                    return SettlingStop::TheClaimCannotBeReleased {
+                if let Err(error) = claim.release() {
+                    return Err(SettlingStop::TheClaimCannotBeReleased {
                         slot: String::from(to.slot),
                         said: format!("{error:?}"),
-                    };
-                })?;
+                    });
+                }
             }
         }
         gone.steps.push(*step);

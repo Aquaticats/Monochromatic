@@ -59,9 +59,10 @@ pub fn line_of_a_block(
     path: &Path,
     detail: &str,
 ) -> String {
-    let reason: &str = record
-        .block
-        .map_or("blocked", |held| return held.reason.clause());
+    let reason: &str = match record.block {
+        Some(held) => held.reason.clause(),
+        None => "blocked",
+    };
     return format!(
         "the origin cleanup of the snapshot `{}` is not finished: {reason} ({detail}); the record at {} keeps the work, a later worktree command tries it again, and nothing expires it.",
         record.full_snapshot_name(),
@@ -107,7 +108,10 @@ pub fn the_reason_changed(
     previous: Option<&OriginCleanupRecord>,
     next: &OriginCleanupRecord,
 ) -> bool {
-    let before: Option<CleanupBlock> = previous.and_then(|held| return held.block);
+    let before: Option<CleanupBlock> = match previous {
+        Some(held) => held.block,
+        None => None,
+    };
     return before != next.block;
 }
 

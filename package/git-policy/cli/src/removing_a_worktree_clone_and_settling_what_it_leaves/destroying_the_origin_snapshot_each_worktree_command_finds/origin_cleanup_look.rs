@@ -26,20 +26,22 @@
 //! const lines = theOriginCleanupLook({ commonDir, reads, device, now });
 //! ```
 
+use super::origin_cleanup_look_attempts::{
+    AnAttemptForOneRecord,
+    AnswerParts,
+    after_opening_with as attempt_after_opening_with,
+    attempt_records as attempt_the_records,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::origin_cleanup_attempt::{
     CleanupAttempt,
     CleanupOutcome,
     attempt_the_cleanup,
     doctor_advice,
-    blocked,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
-    line_of_a_block,
-    line_of_a_destruction,
-    line_of_a_refusal,
-    the_reason_changed,
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
+    LiveRemovalReads,
+    RemovalPoolReads,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
     list_the_origin_cleanups,
@@ -48,15 +50,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
-    LiveRemovalReads,
-    RemovalPoolReads,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
-use std::cell::OnceCell;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
+use std::cell::OnceCell;
 use std::path::{
     Path,
     PathBuf,
@@ -116,6 +111,20 @@ pub struct LookAnswer {
 }
 
 /// What:
+///  The public answer the look reports from the parts an attempt produced.
+/// Why:
+///  The attempt helpers count and print without depending on the public answer type,
+///  so the public module stays the one file that names the public types.
+fn look_answer_from(parts: AnswerParts) -> LookAnswer {
+    return LookAnswer {
+        lines: parts.lines,
+        finished: parts.finished,
+        blocked: parts.blocked,
+        refused: parts.refused,
+    };
+}
+
+/// What:
 ///  The cleanup names found before a worktree command,
 ///  or the reason the folder could not be read.
 /// Why:
@@ -131,9 +140,9 @@ pub struct LookAnswer {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct PendingOrigins {
     /// The repository whose validated records authorize the attempts.
-    common_dir: PathBuf,
+    pub(super) common_dir: PathBuf,
     /// What was pending when the command started.
-    listing: Result<CleanupListing, CleanupRefusal>,
+    pub(super) listing: Result<CleanupListing, CleanupRefusal>,
 }
 
 impl PendingOrigins {
@@ -200,71 +209,45 @@ impl PendingOrigins {
     }
 
     /// Use the command's real clock and publication code even when a test supplies the gate refusal.
-    fn after_opening_with(
+    pub(super) fn after_opening_with(
         &self,
         open: fn() -> Result<LiveRemovalReads, String>,
     ) -> LookAnswer {
-        let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
-        // Cleanup records require seconds and a numeric offset, like the removal that wrote them.
-        let now: String = now_with_offset();
-        return self.attempt_records(&|record| {
-            let reads: &LiveRemovalReads = match live.get_or_init(open) {
-                Ok(opened) => opened,
-                Err(error) => {
-                    return blocked(record, now.as_str(), BlockReason::Unproved, error.clone());
-                }
-            };
-            return attempt_the_cleanup(&CleanupAttempt {
-                record,
-                reads,
-                device: reads.checked_device(),
-                attempted_at: now.as_str(),
-            });
-        });
+        let parts: AnswerParts =
+            attempt_after_opening_with(self.common_dir.as_path(), &self.listing, open);
+        return look_answer_from(parts);
     }
 
     /// Check only the names this command saw and keep one unreadable entry from hiding its siblings.
-    fn attempt_records(
+    pub(super) fn attempt_records(
         &self,
-        attempt: &dyn Fn(&OriginCleanupRecord) -> CleanupOutcome,
+        attempt: &dyn AnAttemptForOneRecord,
     ) -> LookAnswer {
-        let mut answer = LookAnswer::default();
-        let listing: &CleanupListing = match &self.listing {
-            Ok(entries) => entries,
-            Err(refusal) => {
-                answer.refused += 1;
-                answer.lines.push(line_of_a_refusal(
-                    "<the folder>",
-                    refusal,
-                    origin_cleanups_folder(self.common_dir.as_path()).as_path(),
-                ));
-                return answer;
-            }
-        };
-        for name in &listing.foreign {
-            answer.refused += 1;
-            let refusal: CleanupRefusal = CleanupRefusal::at(
-                CleanupRefusalCause::NotCanonical,
-                "name",
-                String::from(name),
-            );
-            let path: PathBuf = origin_cleanups_folder(self.common_dir.as_path()).join(name);
-            answer
-                .lines
-                .push(line_of_a_refusal(name, &refusal, path.as_path()));
-        }
-        for name in &listing.staging {
-            answer.refused += 1;
-            let path: PathBuf = origin_cleanups_folder(self.common_dir.as_path()).join(name);
-            answer.lines.push(format!(
-                "the origin cleanup folder holds a staging file at {}. A writer may still be using it. This check left it in place.",
-                path.display()
-            ));
-        }
-        for name in &listing.records {
-            attempt_one(self.common_dir.as_path(), name, attempt, &mut answer);
-        }
-        return answer;
+        let parts: AnswerParts =
+            attempt_the_records(self.common_dir.as_path(), &self.listing, attempt);
+        return look_answer_from(parts);
+    }
+}
+
+/// An attempt that uses the pool and clock the caller handed to the look.
+struct AnAttemptFromTheLook<'look, 'data> {
+    /// The look whose pool,
+    /// device and moment every record uses.
+    look: &'look OriginCleanupLook<'data>,
+}
+
+impl AnAttemptForOneRecord for AnAttemptFromTheLook<'_, '_> {
+    /// Attempt the cleanup of one record with the look's own inputs.
+    fn outcome(
+        &self,
+        record: &OriginCleanupRecord,
+    ) -> CleanupOutcome {
+        return attempt_the_cleanup(&CleanupAttempt {
+            record,
+            reads: self.look.reads,
+            device: self.look.device,
+            attempted_at: self.look.now,
+        });
     }
 }
 
@@ -281,80 +264,10 @@ pub fn the_origin_cleanup_look(look: &OriginCleanupLook<'_>) -> LookAnswer {
     let Some(pending) = PendingOrigins::before_command(look.common_dir) else {
         return LookAnswer::default();
     };
-    return pending.attempt_records(&|record| {
-        return attempt_the_cleanup(&CleanupAttempt {
-            record,
-            reads: look.reads,
-            device: look.device,
-            attempted_at: look.now,
-        });
-    });
-}
-
-/// One record's attempt and the lines it prints.
-fn attempt_one(
-    common_dir: &Path,
-    name: &str,
-    attempt: &dyn Fn(&OriginCleanupRecord) -> CleanupOutcome,
-    answer: &mut LookAnswer,
-) {
-    let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
-    let record: OriginCleanupRecord = match read_the_cleanup_record(common_dir, name) {
-        Ok(read) => read,
-        Err(refusal) => {
-            answer.refused += 1;
-            answer
-                .lines
-                .push(line_of_a_refusal(name, &refusal, path.as_path()));
-            return;
-        }
+    let attempt: AnAttemptFromTheLook<'_, '_> = AnAttemptFromTheLook {
+        look,
     };
-    let folder: CleanupFolder = match CleanupFolder::open_or_create(common_dir) {
-        Ok(opened) => opened,
-        Err(refusal) => {
-            answer.refused += 1;
-            answer
-                .lines
-                .push(line_of_a_refusal(name, &refusal, path.as_path()));
-            return;
-        }
-    };
-    let outcome: CleanupOutcome = attempt(&record);
-    match outcome {
-        CleanupOutcome::Finished {
-            destroyed,
-        } => {
-            if let Err(refusal) = folder.remove(name) {
-                answer.refused += 1;
-                answer
-                    .lines
-                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
-                return;
-            }
-            answer.finished += 1;
-            if let Some(snapshot) = destroyed {
-                answer.lines.push(line_of_a_destruction(snapshot.as_str()));
-            }
-        }
-        CleanupOutcome::Blocked {
-            record: next,
-            detail,
-        } => {
-            if let Err(refusal) = folder.publish(next.as_ref()) {
-                answer.refused += 1;
-                answer
-                    .lines
-                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
-                return;
-            }
-            answer.blocked += 1;
-            if the_reason_changed(Some(&record), next.as_ref()) {
-                answer
-                    .lines
-                    .push(line_of_a_block(&next, path.as_path(), detail.as_str()));
-            }
-        }
-    }
+    return pending.attempt_records(&attempt);
 }
 
 /// What:

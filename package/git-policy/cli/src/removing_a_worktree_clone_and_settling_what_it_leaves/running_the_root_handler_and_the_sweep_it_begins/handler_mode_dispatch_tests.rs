@@ -18,16 +18,16 @@
 //! expect(run(['--help'])).toBe(0); expect(runBehindAt(gate, fixtures, [])).toBe(2);
 //! ```
 
+use super::super::attaching_sweep_mode;
+use super::super::boot_reconcile_mode;
 use super::{
     DispatchPlaces,
     EXIT_DONE,
     EXIT_REFUSED,
     EventIdentity,
     answer_a_delivery,
-    attaching_sweep_mode,
     behind_the_gate,
     behind_the_gate_for_the_probe_as,
-    boot_reconcile_mode,
     opening_with_the_words,
     report,
     run_behind,

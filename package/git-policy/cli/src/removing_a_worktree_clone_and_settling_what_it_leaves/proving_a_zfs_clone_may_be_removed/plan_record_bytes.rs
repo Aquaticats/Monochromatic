@@ -48,6 +48,17 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::is_seconds_with_offset;
 
+fn the_ordered_attempts(
+    left: &&PlanAttempt,
+    right: &&PlanAttempt,
+) -> std::cmp::Ordering {
+    return left
+        .snapshot
+        .name
+        .cmp(&right.snapshot.name)
+        .then(left.attempt.cmp(&right.attempt));
+}
+
 impl DestructionPlan {
     /// What:
     ///  The record's bytes,
@@ -142,13 +153,7 @@ impl DestructionPlan {
     /// sorted and each checked against its name bound.
     fn attempt_lines(&self) -> Result<Vec<String>, PlanRefusal> {
         let mut ordered: Vec<&PlanAttempt> = self.attempts.iter().collect();
-        ordered.sort_by(|left, right| {
-            return left
-                .snapshot
-                .name
-                .cmp(&right.snapshot.name)
-                .then(left.attempt.cmp(&right.attempt));
-        });
+        ordered.sort_by(the_ordered_attempts);
         let mut lines: Vec<String> = Vec::with_capacity(ordered.len());
         for line in ordered {
             if line.snapshot.name.len() > ZFS_NAME_MAXIMUM_BYTES {
@@ -208,11 +213,10 @@ impl DestructionPlan {
     /// a line after a `destroyed` one,
     /// or an attempt number out of order in the file.
     fn refuse_a_broken_history(&self) -> Result<(), PlanRefusal> {
-        let mut names: Vec<&str> = self
-            .attempts
-            .iter()
-            .map(|line| return line.snapshot.name.as_str())
-            .collect();
+        let mut names: Vec<&str> = Vec::with_capacity(self.attempts.len());
+        for line in self.attempts.iter() {
+            names.push(line.snapshot.name.as_str());
+        }
         names.sort_unstable();
         names.dedup();
         for name in names {

@@ -363,20 +363,26 @@ impl ProgressFile {
     /// Open the folder and prove it is the designed one.
     pub(super) fn open_the_folder(&self) -> Result<std::fs::File, ProgressRefusal> {
         let path: &Path = self.folder.as_path();
-        let folder: std::fs::File = open_directory(path).map_err(|error| {
-            return ProgressRefusal {
-                calling: "folder",
-                errno: error.raw_os_error(),
-                said: format!("the results folder {}", path.display()),
-            };
-        })?;
-        let facts: std::fs::Metadata = folder.metadata().map_err(|error| {
-            return ProgressRefusal {
-                calling: "folder",
-                errno: error.raw_os_error(),
-                said: format!("the facts of the results folder {}", path.display()),
-            };
-        })?;
+        let folder: std::fs::File = match open_directory(path) {
+            Ok(folder) => folder,
+            Err(error) => {
+                return Err(ProgressRefusal {
+                    calling: "folder",
+                    errno: error.raw_os_error(),
+                    said: format!("the results folder {}", path.display()),
+                });
+            }
+        };
+        let facts: std::fs::Metadata = match folder.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(ProgressRefusal {
+                    calling: "folder",
+                    errno: error.raw_os_error(),
+                    said: format!("the facts of the results folder {}", path.display()),
+                });
+            }
+        };
         if facts.uid() != self.owner {
             return Err(ProgressRefusal {
                 calling: "folder",

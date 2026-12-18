@@ -72,21 +72,32 @@ impl<'a> TheMountRequestFiledWhenAsked<'a> {
 
     /// The release writer for the clone this slot's record names.
     fn the_writer(&self) -> Result<&LiveTheMountRequest, String> {
-        return self
-            .writer
-            .get_or_init(|| {
-                let recorded: RecordedBinding =
-                    read_the_recorded_binding(self.common_dir, self.slot)
-                        .map_err(|stop| return stop.message())?;
-                return LiveTheMountRequest::open(
-                    self.common_dir,
-                    recorded.clone_dataset.as_str(),
-                    recorded.clone_guid,
-                )
-                .map_err(|refusal| return refusal.message());
-            })
-            .as_ref()
-            .map_err(|said| return said.clone());
+        if self.writer.get().is_none() {
+            let opened: Result<LiveTheMountRequest, String> = self.open_the_writer();
+            let _ = self.writer.set(opened);
+        }
+        return match self.writer.get() {
+            Some(Ok(writer)) => Ok(writer),
+            Some(Err(said)) => Err(said.clone()),
+            None => unreachable!("the writer was set just above"),
+        };
+    }
+
+    /// Read the slot's record and open the release writer for the clone it names.
+    fn open_the_writer(&self) -> Result<LiveTheMountRequest, String> {
+        let recorded: RecordedBinding = match read_the_recorded_binding(self.common_dir, self.slot)
+        {
+            Ok(recorded) => recorded,
+            Err(stop) => return Err(stop.message()),
+        };
+        return match LiveTheMountRequest::open(
+            self.common_dir,
+            recorded.clone_dataset.as_str(),
+            recorded.clone_guid,
+        ) {
+            Ok(writer) => Ok(writer),
+            Err(refusal) => Err(refusal.message()),
+        };
     }
 }
 
@@ -95,11 +106,14 @@ impl TheMountRequest for TheMountRequestFiledWhenAsked<'_> {
         &self,
         intent: &MountIntent,
     ) -> Result<MountAnswer, CancelRefusal> {
-        let writer: &LiveTheMountRequest = self.the_writer().map_err(|said| {
-            return CancelRefusal::TheMountRequestCouldNotBeWritten {
-                said,
-            };
-        })?;
+        let writer: &LiveTheMountRequest = match self.the_writer() {
+            Ok(writer) => writer,
+            Err(said) => {
+                return Err(CancelRefusal::TheMountRequestCouldNotBeWritten {
+                    said,
+                });
+            }
+        };
         return writer.request_the_mount(intent);
     }
 }

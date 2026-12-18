@@ -116,13 +116,15 @@ pub fn the_clone_absence(
     let parent: String = the_pinned_parent(clone_dataset)?;
     let mut cursor: u64 = 0;
     loop {
-        let next: Option<ListedChild> =
-            probe.next_child(parent.as_str(), cursor).map_err(|said| {
-                return RemovalStop::DoesNotAnswer {
+        let next: Option<ListedChild> = match probe.next_child(parent.as_str(), cursor) {
+            Ok(next) => next,
+            Err(said) => {
+                return Err(RemovalStop::DoesNotAnswer {
                     object: parent.clone(),
                     reason: said,
-                };
-            })?;
+                });
+            }
+        };
         let Some(child) = next else {
             return match reused {
                 Some(guid) => Ok(CloneAbsence::Reused {
@@ -158,10 +160,11 @@ fn guid_of_reply(
     identity: &DatasetIdentity,
     name: &str,
 ) -> Result<DatasetGuid, RemovalStop> {
-    return DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()).map_err(|_| {
-        return RemovalStop::DoesNotAnswer {
+    return match DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()) {
+        Ok(guid) => Ok(guid),
+        Err(_) => Err(RemovalStop::DoesNotAnswer {
             object: String::from(name),
             reason: String::from("the reply carries no GUID"),
-        };
-    });
+        }),
+    };
 }

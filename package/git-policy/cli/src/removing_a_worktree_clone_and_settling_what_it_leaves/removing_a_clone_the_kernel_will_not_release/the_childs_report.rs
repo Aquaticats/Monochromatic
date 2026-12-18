@@ -202,15 +202,22 @@ impl ActReport {
         let mut table_bytes: Option<usize> = None;
         for _line in 0..4 {
             let rest: &[u8] = &bytes[at..];
-            let Some(end) = rest.iter().position(|byte| return *byte == b'\n') else {
+            let mut end: Option<usize> = None;
+            for (at_byte, byte) in rest.iter().enumerate() {
+                if *byte == b'\n' {
+                    end = Some(at_byte);
+                    break;
+                }
+            }
+            let Some(header_end) = end else {
                 return Err(String::from(
                     "the report's header ended before its four lines did",
                 ));
             };
-            let Ok(line) = std::str::from_utf8(&rest[..end]) else {
+            let Ok(line) = std::str::from_utf8(&rest[..header_end]) else {
                 return Err(String::from("a header line is not text"));
             };
-            at += end + 1;
+            at += header_end + 1;
             if let Some(word) = line.strip_prefix("outcome ") {
                 outcome = ActOutcome::parse(word);
                 if outcome.is_none() {
@@ -220,11 +227,10 @@ impl ActReport {
                 if number == "none" {
                     errno = None;
                 } else {
-                    errno = Some(
-                        number
-                            .parse::<i32>()
-                            .map_err(|_error| return String::from("the errno is not a number"))?,
-                    );
+                    errno = Some(match number.parse::<i32>() {
+                        Ok(value) => value,
+                        Err(_error) => return Err(String::from("the errno is not a number")),
+                    });
                 }
             } else if let Some(text) = line.strip_prefix("detail ") {
                 let mut plain: String = String::with_capacity(text.len());
@@ -246,9 +252,12 @@ impl ActReport {
                 }
                 detail = Some(plain);
             } else if let Some(number) = line.strip_prefix("table ") {
-                table_bytes = Some(number.parse::<usize>().map_err(|_error| {
-                    return String::from("the table's length is not a number");
-                })?);
+                table_bytes = Some(match number.parse::<usize>() {
+                    Ok(value) => value,
+                    Err(_error) => {
+                        return Err(String::from("the table's length is not a number"));
+                    }
+                });
             } else {
                 return Err(format!(
                     "the header line `{line}` is not one this build writes"

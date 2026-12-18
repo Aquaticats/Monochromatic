@@ -20,7 +20,10 @@
 //! const done = theHeadGonePath(input, folder, plan, planPath, lost, pool);
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::the_stop_naming_what_force_did;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::{
+    a_stop_after_the_unmount_for,
+    a_stop_naming_what_force_did_for,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::loss_names::NamesToBeLost;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_names_and_states::the_names_destroyed;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
@@ -99,9 +102,13 @@ pub(super) fn the_head_gone_path(
     // ```ts
     // return theRestOfTheHeadGonePath(...).catch((stop) => stop.afterTheUnmount(input.entry.slot)).catch((stop) => theStopNamingWhatForceDid(stop, acts));
     // ```
-    return the_rest_of_the_head_gone_path(input, folder, standing, plan_path, lost, forced)
-        .map_err(|stop| return stop.after_the_unmount(input.entry.slot))
-        .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
+    return a_stop_naming_what_force_did_for(
+        a_stop_after_the_unmount_for(
+            the_rest_of_the_head_gone_path(input, folder, standing, plan_path, lost, forced),
+            input.entry.slot,
+        ),
+        &acts_a_force_made,
+    );
 }
 
 /// What:
@@ -155,11 +162,11 @@ fn the_rest_of_the_head_gone_path(
         }
     }
     for snapshot in plan.named_snapshots() {
-        if plan
-            .current_state(snapshot.name.as_str())
-            .map(|held| return held.outcome == SnapshotOutcome::Destroyed)
-            .unwrap_or(false)
-        {
+        let destroyed: bool = match plan.current_state(snapshot.name.as_str()) {
+            Some(held) => held.outcome == SnapshotOutcome::Destroyed,
+            None => false,
+        };
+        if destroyed {
             continue;
         }
         push_a_line(

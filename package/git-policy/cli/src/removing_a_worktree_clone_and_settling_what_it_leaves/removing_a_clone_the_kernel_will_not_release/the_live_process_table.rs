@@ -9,7 +9,7 @@
 //!  so the root travels with the value rather than being a constant here.
 //!  This folder may not name the folder that owns the shared namespace walk
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`),
-//!  so the walk of one namespace's threads is written here and reads nothing else of that folder.
+//!  so the walk of one namespace's threads lives in the tasks file and reads nothing else of that folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,6 +38,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     WORKING_DIRECTORY_LINK,
     WhyTheTaskWasNotRead,
     is_under,
+    the_processes_of_one_namespace,
 };
 use std::path::{
     Path,
@@ -114,7 +115,14 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         }
         match the_paths_the_descriptors_name(task) {
             Ok(paths) => {
-                if paths.iter().any(|path| return is_under(path, mount_points)) {
+                let mut holds: bool = false;
+                for path in &paths {
+                    if is_under(path, mount_points) {
+                        holds = true;
+                        break;
+                    }
+                }
+                if holds {
                     return TaskHolds::Holds(HowItHolds::OpenFile);
                 }
             }
@@ -127,7 +135,14 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         }
         match the_paths_the_mappings_name(task) {
             Ok(paths) => {
-                if paths.iter().any(|path| return is_under(path, mount_points)) {
+                let mut holds: bool = false;
+                for path in &paths {
+                    if is_under(path, mount_points) {
+                        holds = true;
+                        break;
+                    }
+                }
+                if holds {
                     return TaskHolds::Holds(HowItHolds::Mapping);
                 }
             }
@@ -159,9 +174,11 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         task: &Path,
     ) -> Result<String, WhyTheTaskWasNotRead> {
         let link: PathBuf = task.join(NAMESPACES_FOLDER).join(MOUNT_NAMESPACE_LINK);
-        return std::fs::read_link(link.as_path())
-            .map(|target| return target.to_string_lossy().into_owned())
-            .map_err(|error| return why_the_task_was_not_read(link.as_path(), &error));
+        let target: PathBuf = match std::fs::read_link(link.as_path()) {
+            Ok(target) => target,
+            Err(error) => return Err(why_the_task_was_not_read(link.as_path(), &error)),
+        };
+        return Ok(target.to_string_lossy().into_owned());
     }
 
     fn the_control_group_line_of(
@@ -169,8 +186,10 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         task: &Path,
     ) -> Result<String, WhyTheTaskWasNotRead> {
         let file: PathBuf = task.join(CONTROL_GROUP_FILE);
-        let text: String = read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
-            .map_err(|error| return why_the_task_was_not_read(file.as_path(), &error))?;
+        let text: String = match read_plain_text_at(file.as_path(), THE_LINE_LIMIT) {
+            Ok(text) => text,
+            Err(error) => return Err(why_the_task_was_not_read(file.as_path(), &error)),
+        };
         return match the_path_the_line_prints(text.as_str()) {
             Some(_path) => Ok(text),
             None => Err(WhyTheTaskWasNotRead::Refused {
@@ -208,15 +227,17 @@ fn the_path_one_link_names(
     link: &str,
 ) -> Result<PathBuf, (PathBuf, String, bool)> {
     let at: PathBuf = task.join(link);
-    return std::fs::read_link(at.as_path())
-        .map(|target| return without_the_removal_suffix(target))
-        .map_err(|error| {
-            return (
+    let target: PathBuf = match std::fs::read_link(at.as_path()) {
+        Ok(target) => target,
+        Err(error) => {
+            return Err((
                 at.clone(),
                 format!("{} ({error})", at.display()),
                 is_a_task_that_ended(&error),
-            );
-        });
+            ));
+        }
+    };
+    return Ok(without_the_removal_suffix(target));
 }
 
 /// What:
@@ -307,13 +328,16 @@ fn why_the_task_was_not_read(
 /// ```
 fn the_paths_the_descriptors_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf, String, bool)> {
     let folder: PathBuf = task.join(DESCRIPTORS_FOLDER);
-    let listing = std::fs::read_dir(folder.as_path()).map_err(|error| {
-        return (
-            folder.clone(),
-            format!("{} ({error})", folder.display()),
-            is_a_task_that_ended(&error),
-        );
-    })?;
+    let listing = match std::fs::read_dir(folder.as_path()) {
+        Ok(listing) => listing,
+        Err(error) => {
+            return Err((
+                folder.clone(),
+                format!("{} ({error})", folder.display()),
+                is_a_task_that_ended(&error),
+            ));
+        }
+    };
     let mut paths: Vec<PathBuf> = Vec::new();
     for listed in listing {
         let Ok(open) = listed else {
@@ -345,13 +369,16 @@ fn the_paths_the_descriptors_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf,
 /// ```
 fn the_paths_the_mappings_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf, String, bool)> {
     let file: PathBuf = task.join(MAPPINGS_FILE);
-    let text: String = read_plain_text_at(file.as_path(), MAPPINGS_LIMIT).map_err(|error| {
-        return (
-            file.clone(),
-            the_reason_a_mappings_table_could_not_be_read(file.as_path(), &error),
-            is_a_task_that_ended(&error),
-        );
-    })?;
+    let text: String = match read_plain_text_at(file.as_path(), MAPPINGS_LIMIT) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err((
+                file.clone(),
+                the_reason_a_mappings_table_could_not_be_read(file.as_path(), &error),
+                is_a_task_that_ended(&error),
+            ));
+        }
+    };
     let mut paths: Vec<PathBuf> = Vec::new();
     for line in text.lines() {
         // The five fields before the path are the addresses, the permissions, the offset, the device and the inode.
@@ -387,80 +414,4 @@ fn without_the_removal_suffix(path: PathBuf) -> PathBuf {
         return path;
     };
     return PathBuf::from(clean);
-}
-
-/// What:
-///  Every process folder of one mount namespace,
-///  one per thread group,
-///  in the kernel's own order of their numbers.
-/// Why:
-///  A signal names a process and not a thread,
-///  so a namespace's threads are folded to their thread groups here,
-///  and the kernel's own order keeps a control's list stable.
-///  A thread that took a mount namespace of its own is skipped:
-///  its process's own folder names the namespace its other threads share,
-///  so a process no thread of which is in the holder's namespace is one the holder's copy does not need ended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const byNumber = new Set(threads.map((t) => Number(t.thread.split('/')[2])));
-/// return [...byNumber].sort((a, b) => a - b).map((n) => `${root}/${n}`);
-/// ```
-pub(crate) fn the_processes_of_one_namespace(
-    records_root: &Path,
-    namespace: &str,
-) -> Result<Vec<PathBuf>, String> {
-    let entries = std::fs::read_dir(records_root).map_err(|refusal| {
-        return format!("{} could not be listed ({refusal})", records_root.display());
-    })?;
-    let mut processes: std::collections::BTreeSet<PathBuf> = std::collections::BTreeSet::new();
-    for listed in entries {
-        let Ok(entry) = listed else {
-            continue;
-        };
-        let process: PathBuf = entry.path();
-        if !process
-            .file_name()
-            .and_then(|name| return name.to_str())
-            .is_some_and(|name| return name.chars().all(|one| return one.is_ascii_digit()))
-        {
-            continue;
-        }
-        // What: every thread of that process, read through the folder the kernel keeps them in.
-        // Why:  a namespace is named by its threads, and a process whose every thread left this namespace is no task of it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const thread of readdir(`${process}/task`)) { if (readlink(`${process}/task/${thread}/ns/mnt`) === namespace) { hit = true; } }
-        // ```
-        let Ok(threads) = std::fs::read_dir(process.join("task")) else {
-            continue;
-        };
-        let mut holds_the_namespace: bool = false;
-        for one_thread in threads {
-            let Ok(thread) = one_thread else {
-                continue;
-            };
-            let link: PathBuf = thread
-                .path()
-                .join(NAMESPACES_FOLDER)
-                .join(MOUNT_NAMESPACE_LINK);
-            let Ok(now) = std::fs::read_link(link) else {
-                continue;
-            };
-            if now.to_string_lossy() == namespace {
-                holds_the_namespace = true;
-                break;
-            }
-        }
-        if holds_the_namespace {
-            processes.insert(process);
-        }
-    }
-    if processes.is_empty() {
-        return Err(format!(
-            "no thread of {namespace} is in this process table any more"
-        ));
-    }
-    return Ok(processes.into_iter().collect());
 }

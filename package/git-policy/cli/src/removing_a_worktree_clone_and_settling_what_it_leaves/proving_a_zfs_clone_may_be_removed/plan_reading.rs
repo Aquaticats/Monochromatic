@@ -67,23 +67,45 @@ pub const HEADER_LINE_COUNT: usize = 1 + PLAN_KEYS_IN_ORDER.len();
 /// ```ts
 /// const plan = readPlanAt(path, fileName);
 /// ```
+fn an_open_plan_error(error: std::io::Error) -> PlanRefusal {
+    return match error.kind() {
+        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::NotFound => {
+            PlanRefusal::at(PlanRefusalCause::Unreadable, "file", error.to_string())
+        }
+        _ => PlanRefusal::of(PlanRefusalCause::NotARegularFile, error.to_string()),
+    };
+}
+
+fn an_unreadable_plan_error(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::of(PlanRefusalCause::Unreadable, error.to_string());
+}
+
+fn an_unreadable_folder(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::at(PlanRefusalCause::Unreadable, "folder", error.to_string());
+}
+
+fn an_unreadable_file(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::at(PlanRefusalCause::Unreadable, "file", error.to_string());
+}
+
+fn an_unreadable_common_directory(error: std::io::Error) -> PlanRefusal {
+    return PlanRefusal::at(
+        PlanRefusalCause::Unreadable,
+        "common directory",
+        error.to_string(),
+    );
+}
+
 pub fn read_the_plan_at(
     path: &Path,
     filed_under: Option<&str>,
 ) -> Result<DestructionPlan, PlanRefusal> {
-    let mut file: std::fs::File = open_plain_file(path).map_err(|error| {
-        return match error.kind() {
-            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::NotFound => {
-                PlanRefusal::at(PlanRefusalCause::Unreadable, "file", error.to_string())
-            }
-            _ => PlanRefusal::of(PlanRefusalCause::NotARegularFile, error.to_string()),
-        };
-    })?;
+    let mut file: std::fs::File = open_plain_file(path).map_err(an_open_plan_error)?;
     let mut stage_one: Vec<u8> = Vec::new();
     (&mut file)
         .take(PLAN_HEADER_MAXIMUM_BYTES)
         .read_to_end(&mut stage_one)
-        .map_err(|error| return PlanRefusal::of(PlanRefusalCause::Unreadable, error.to_string()))?;
+        .map_err(an_unreadable_plan_error)?;
     let header_bytes: usize = header_region_bytes(stage_one.as_slice())?;
     let parsed_header: PlanHeader = parse_plan_header(stage_one[..header_bytes].as_ref())?;
     let count: u64 = parsed_header.count;
@@ -92,10 +114,7 @@ pub fn read_the_plan_at(
     // region, which holds at most one widest line for each line the record declares. Their sum is
     // `plan_maximum_bytes(count)`, and this is where the second half of it is refused, after the length read and
     // before an attempt byte.
-    let length: u64 = file
-        .metadata()
-        .map_err(|error| return PlanRefusal::of(PlanRefusalCause::Unreadable, error.to_string()))?
-        .len();
+    let length: u64 = file.metadata().map_err(an_unreadable_plan_error)?.len();
     let held_after_the_header: u64 = length - header_bytes as u64;
     let already_read: u64 = stage_one.len() as u64 - header_bytes as u64;
     if already_read > held_after_the_header {
@@ -121,7 +140,7 @@ pub fn read_the_plan_at(
     (&mut file)
         .take(remaining)
         .read_to_end(&mut stage_two)
-        .map_err(|error| return PlanRefusal::of(PlanRefusalCause::Unreadable, error.to_string()))?;
+        .map_err(an_unreadable_plan_error)?;
     if stage_two.len() as u64 != held_after_the_header {
         return Err(PlanRefusal::of(
             PlanRefusalCause::MissingAttemptLines,
@@ -134,11 +153,7 @@ pub fn read_the_plan_at(
     // A byte past what the length promised means the file changed between the two stages, and a
     // record that changed while it was read is not the record either stage saw.
     let mut past: [u8; 1] = [0; 1];
-    if file
-        .read(&mut past)
-        .map_err(|error| return PlanRefusal::of(PlanRefusalCause::Unreadable, error.to_string()))?
-        > 0
-    {
+    if file.read(&mut past).map_err(an_unreadable_plan_error)? > 0 {
         return Err(PlanRefusal::of(
             PlanRefusalCause::Oversized,
             "the file grew while the reader held it",
@@ -199,9 +214,7 @@ pub fn check_the_folder(
     folder: &Path,
     owner: u32,
 ) -> Result<(), PlanRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(folder).map_err(|error| {
-        return PlanRefusal::at(PlanRefusalCause::Unreadable, "folder", error.to_string());
-    })?;
+    let metadata: std::fs::Metadata = std::fs::metadata(folder).map_err(an_unreadable_folder)?;
     if !metadata.is_dir() {
         return Err(PlanRefusal::at(
             PlanRefusalCause::NotARegularFile,
@@ -250,9 +263,8 @@ pub fn check_the_record_owner(
     path: &Path,
     owner: u32,
 ) -> Result<(), PlanRefusal> {
-    let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).map_err(|error| {
-        return PlanRefusal::at(PlanRefusalCause::Unreadable, "file", error.to_string());
-    })?;
+    let metadata: std::fs::Metadata =
+        std::fs::symlink_metadata(path).map_err(an_unreadable_file)?;
     if !metadata.is_file() {
         return Err(PlanRefusal::at(
             PlanRefusalCause::NotARegularFile,
@@ -278,13 +290,8 @@ pub fn check_the_record_owner(
 
 /// The account that owns the common Git directory.
 fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(common_dir).map_err(|error| {
-        return PlanRefusal::at(
-            PlanRefusalCause::Unreadable,
-            "common directory",
-            error.to_string(),
-        );
-    })?;
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(common_dir).map_err(an_unreadable_common_directory)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;

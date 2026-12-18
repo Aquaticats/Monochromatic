@@ -80,14 +80,17 @@ impl TheRoute {
         home: Option<PathBuf>,
     ) -> Result<TheRoute, AnAnswer> {
         let mut facts = git_facts(real_git, global_arguments, overlay);
-        let location: RepositoryLocation = facts.location().map_err(|reason| {
-            return AnAnswer::on_standard_error(
-                CALLERS_MISTAKE,
-                format!(
-                    "git monochromatic-git-policy-cli {word}: this invocation selects no repository, and Git answered: {reason}"
-                ),
-            );
-        })?;
+        let location: RepositoryLocation = match facts.location() {
+            Ok(location) => location,
+            Err(reason) => {
+                return Err(AnAnswer::on_standard_error(
+                    CALLERS_MISTAKE,
+                    format!(
+                        "git monochromatic-git-policy-cli {word}: this invocation selects no repository, and Git answered: {reason}"
+                    ),
+                ));
+            }
+        };
         let Some(checkout) = worktree_root(&location.identity) else {
             return Err(AnAnswer::on_standard_error(
                 CALLERS_MISTAKE,

@@ -25,9 +25,16 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
+    DestructionPlan,
+    PlanAttempt,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+
+fn the_state_outcome(held: &PlanAttempt) -> SnapshotOutcome {
+    return held.outcome;
+}
 
 /// What:
 ///  Settle every tuple of one plan against the clone's live snapshots.
@@ -52,9 +59,8 @@ pub fn settle_the_destroy_outcomes(
     let mut destroyed: Vec<String> = Vec::new();
     for snapshot in plan.named_snapshots() {
         let name: String = snapshot.name.clone();
-        let state: Option<SnapshotOutcome> = plan
-            .current_state(name.as_str())
-            .map(|held| return held.outcome);
+        let state: Option<SnapshotOutcome> =
+            plan.current_state(name.as_str()).map(the_state_outcome);
         if state == Some(SnapshotOutcome::Unknown) {
             return Err(CancelRefusal::AnUnknownOutcome {
                 snapshot: name,
@@ -66,9 +72,13 @@ pub fn settle_the_destroy_outcomes(
             destroyed.push(name);
             continue;
         }
-        let by_guid: Option<&LiveObject> = live.iter().find(|object| {
-            return object.kind == EntryKind::Snapshot && object.guid == snapshot.guid;
-        });
+        let mut by_guid: Option<&LiveObject> = None;
+        for object in live {
+            if object.kind == EntryKind::Snapshot && object.guid == snapshot.guid {
+                by_guid = Some(object);
+                break;
+            }
+        }
         if let Some(object) = by_guid {
             if object.full_name() != name {
                 return Err(CancelRefusal::TheRecordsDisagree {
@@ -81,9 +91,13 @@ pub fn settle_the_destroy_outcomes(
             }
             continue;
         }
-        let reused: Option<&LiveObject> = live
-            .iter()
-            .find(|object| return object.kind == EntryKind::Snapshot && object.full_name() == name);
+        let mut reused: Option<&LiveObject> = None;
+        for object in live {
+            if object.kind == EntryKind::Snapshot && object.full_name() == name {
+                reused = Some(object);
+                break;
+            }
+        }
         if let Some(object) = reused {
             return Err(CancelRefusal::ASnapshotNameIsReused {
                 name,

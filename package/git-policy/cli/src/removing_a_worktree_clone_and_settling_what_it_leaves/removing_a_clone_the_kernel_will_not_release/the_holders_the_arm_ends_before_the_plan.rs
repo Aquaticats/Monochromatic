@@ -59,19 +59,18 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheEndingsItMade,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    ABorrowedProcessRecordRead,
+    AProcessRecordRead,
+    AProcessRecordReader,
     CallerChain,
     ChainRefusal,
-    walk_the_caller_chain,
+    walk_the_caller_chain_checked,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
-    ReadOutcome,
-    read_process_record,
-};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::TheNeverEndSet;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_path_holders_in_the_commands_namespace::the_path_holders_the_commands_namespace_has;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_path_holders_the_command_ends::{
@@ -247,7 +246,7 @@ pub(super) struct TheHoldersThisReadSees<'a> {
 pub(super) fn the_holders_the_read_sees<'a>(
     question: &TheQuestionTheArmIsAsked<'a>,
     own: &TheCommandOwnRead,
-    read: &dyn Fn(i32) -> ReadOutcome,
+    read: &dyn AProcessRecordRead,
 ) -> Result<TheReadOfTheCommandsOwnHolders<'a>, AHolderItCannotEnd> {
     // What: nothing to read at all, for a removal whose clone is not mounted in this command's own namespace.
     // Why:  a path holder is a process whose path lies under one of those mounts, so a namespace with none holds no
@@ -329,25 +328,35 @@ pub(super) fn the_holders_the_read_sees<'a>(
     // const chain = walkTheCallerChain(read, requester);   // throws
     // ```
     let requester =
-        the_requester_of_this_process(question.nonce.clone(), question.records_root, mine)
-            .map_err(|refusal| {
-                return AHolderItCannotEnd {
+        match the_requester_of_this_process(question.nonce.clone(), question.records_root, mine) {
+            Ok(requester) => requester,
+            Err(refusal) => {
+                return Err(AHolderItCannotEnd {
                     said: a_holder_could_not_be_weighed(
                         question.slot,
                         refusal.to_string().as_str(),
                         question.changed,
                     ),
-                };
-            })?;
-    let chain: CallerChain = walk_the_caller_chain(read, &requester).map_err(|refusal| {
-        return AHolderItCannotEnd {
-            said: a_holder_could_not_be_weighed(
-                question.slot,
-                the_words_of_a_chain_refusal(&refusal).as_str(),
-                question.changed,
-            ),
+                });
+            }
         };
-    })?;
+    let chain: CallerChain = match walk_the_caller_chain_checked(
+        ABorrowedProcessRecordRead {
+            read,
+        },
+        &requester,
+    ) {
+        Ok(chain) => chain,
+        Err(refusal) => {
+            return Err(AHolderItCannotEnd {
+                said: a_holder_could_not_be_weighed(
+                    question.slot,
+                    the_words_of_a_chain_refusal(&refusal).as_str(),
+                    question.changed,
+                ),
+            });
+        }
+    };
     // What: the two halves of the processes a removal never ends, read from the command's own record and unit.
     // Why:  the walk's own record of this command is the set's first half, and the unit and control group this read of
     //  the command's own file answered are its other two, so no read is made twice.
@@ -401,7 +410,7 @@ pub(super) fn the_holders_the_read_sees<'a>(
 /// ```
 pub(super) fn the_request_over<'a>(
     question: &TheQuestionTheArmIsAsked<'a>,
-    read: &'a dyn Fn(i32) -> ReadOutcome,
+    read: &'a dyn AProcessRecordRead,
     seen: &'a TheHoldersThisReadSees<'a>,
 ) -> TheHoldersTheCommandEndsBeforeThePlan<'a> {
     return TheHoldersTheCommandEndsBeforeThePlan {
@@ -451,7 +460,9 @@ pub(crate) fn the_read_and_its_refusals_before_the_locks_answer(
     // ```ts
     // const read = (pid: number) => readProcessRecord(recordsRoot, pid);
     // ```
-    let read = |pid: i32| return read_process_record(question.records_root, pid);
+    let read: AProcessRecordReader<'_> = AProcessRecordReader {
+        records_root: question.records_root,
+    };
     // What: every refusal this command's own reads can prove, and the two halves of the never-end set they left.
     // Why:  these refusals come before any holder is weighed, so a command the manager started with no unit in its
     //  line stops here with nothing ended.
@@ -530,7 +541,9 @@ pub(crate) fn the_endings_after_the_last_refusal(
     // ```ts
     // const read = (pid: number) => readProcessRecord(recordsRoot, pid);
     // ```
-    let read = |pid: i32| return read_process_record(question.records_root, pid);
+    let read: AProcessRecordReader<'_> = AProcessRecordReader {
+        records_root: question.records_root,
+    };
     // What: every refusal this command's own reads can prove, made again at this position.
     // Why:  a command's own control-group line or a holder's record can change between the two positions, and the
     //  state the signals are made in has to be the state this read answered.
@@ -575,9 +588,10 @@ pub(crate) fn the_endings_after_the_last_refusal(
     let request: TheHoldersTheCommandEndsBeforeThePlan<'_> =
         the_request_over(question, &read, &the_holders);
     let made: Result<TheEndingsItMade, AHolderItCannotEnd> =
-        the_holders_this_command_may_end(&request).and_then(|weighing| {
-            return the_endings_of_the_weighed_holders(&request, weighing, wait);
-        });
+        match the_holders_this_command_may_end(&request) {
+            Ok(weighing) => the_endings_of_the_weighed_holders(&request, weighing, wait),
+            Err(refusal) => Err(refusal),
+        };
     return match made {
         Ok(ended) => Ok(TheEndingsItMade {
             lines: the_reads_it_could_not_make_and_then_the_endings(blind, ended.lines),

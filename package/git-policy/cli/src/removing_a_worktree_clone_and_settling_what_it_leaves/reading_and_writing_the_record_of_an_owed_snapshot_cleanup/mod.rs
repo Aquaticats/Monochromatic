@@ -21,6 +21,12 @@
 //!   its two state constructors and its bytes.
 //! - `origin_cleanup_lines.rs`:
 //!   the lines it prints and when a block speaks.
+//! - `origin_cleanup_parse_hexadecimal.rs`:
+//!   the path hexadecimal decoder.
+//!
+//! - `origin_cleanup_parse_the_record.rs`:
+//!   the record built from the held keys.
+//!
 //! - `origin_cleanup_parse.rs`:
 //!   reading those bytes back.
 //! - `origin_cleanup_reading.rs`:
@@ -40,6 +46,10 @@
 pub mod origin_cleanup_bounds;
 
 pub mod origin_cleanup_lines;
+
+mod origin_cleanup_parse_hexadecimal;
+
+mod origin_cleanup_parse_the_record;
 
 pub mod origin_cleanup_parse;
 

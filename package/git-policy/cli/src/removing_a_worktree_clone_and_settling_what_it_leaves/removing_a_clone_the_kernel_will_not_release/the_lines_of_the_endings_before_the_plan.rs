@@ -37,6 +37,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_shapes_and_endings::{
     the_line_of_one_ending,
+    the_mount_id_of_a_held_mount,
     the_signals_of,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_journal_entry_of_one_ending::the_line_and_its_entry;
@@ -129,7 +130,7 @@ pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>)
         &journal,
         &ABlockersEnd {
             namespace: one.holder.namespace.as_str(),
-            mount_id: one.holder.mounts.first().map(|mount| return mount.mount_id),
+            mount_id: one.holder.mounts.first().map(the_mount_id_of_a_held_mount),
             pid: one.holder.proved.pid,
             started: one.holder.proved.started,
             session: one.holder.session,

@@ -154,11 +154,14 @@ impl FreshHolderScan for TheLiveHolderScan {
         dataset: &str,
         dataset_guid: DatasetGuid,
     ) -> Result<HolderScan, RemovalStop> {
-        let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
-            return RemovalStop::NoRunNonce {
-                reason: refusal.message(),
-            };
-        })?;
+        let nonce: RequestNonce = match RequestNonce::fresh() {
+            Ok(nonce) => nonce,
+            Err(refusal) => {
+                return Err(RemovalStop::NoRunNonce {
+                    reason: refusal.message(),
+                });
+            }
+        };
         let self_task: &Path = Path::new(SELF_TASK);
         let own_namespace: Option<String> =
             namespace_target(self_task.join("ns").join("mnt").as_path());

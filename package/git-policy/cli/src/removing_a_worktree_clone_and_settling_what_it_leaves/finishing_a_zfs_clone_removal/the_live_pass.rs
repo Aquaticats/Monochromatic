@@ -100,7 +100,10 @@ trait TheDatasetReaderOpener {
 struct TheLiveDatasetReader;
 impl TheDatasetReaderOpener for TheLiveDatasetReader {
     fn open(&self) -> Result<ZfsDatasetReader, String> {
-        return ZfsDatasetReader::open().map_err(|error| return error.to_string());
+        return match ZfsDatasetReader::open() {
+            Ok(reader) => Ok(reader),
+            Err(error) => Err(error.to_string()),
+        };
     }
 }
 

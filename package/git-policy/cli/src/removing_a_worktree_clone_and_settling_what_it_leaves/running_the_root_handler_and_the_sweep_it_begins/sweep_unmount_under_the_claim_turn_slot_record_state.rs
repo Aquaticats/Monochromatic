@@ -44,21 +44,22 @@ pub(super) fn previous_done_and_still_mounted(
     verified: &VerifiedClone,
     canonical_slot: &Path,
 ) -> (bool, bool) {
-    let previous_done: bool = context
-        .receipts
-        .read(verified.dataset)
-        .ok()
-        .flatten()
-        .is_some_and(|receipt| {
-            return receipt.operation == MountOperation::Unmount
-                && receipt.outcome == ReceiptOutcome::Done;
-        });
-    let table: String = read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT)
-        .unwrap_or_default();
+    let mut previous_done: bool = false;
+    if let Some(receipt) = context.receipts.read(verified.dataset).ok().flatten() {
+        previous_done =
+            receipt.operation == MountOperation::Unmount && receipt.outcome == ReceiptOutcome::Done;
+    }
+    let table: String =
+        read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT).unwrap_or_default();
     let rows = parse_mount_table(table.as_bytes());
-    let still_mounted: bool = rows.iter().any(|row| {
-        return row.mount_point == canonical_slot
-            || (row.filesystem_type == "zfs" && row.source == verified.dataset_name);
-    });
+    let mut still_mounted: bool = false;
+    for row in rows.iter() {
+        if row.mount_point == canonical_slot
+            || (row.filesystem_type == "zfs" && row.source == verified.dataset_name)
+        {
+            still_mounted = true;
+            break;
+        }
+    }
     return (previous_done, still_mounted);
 }

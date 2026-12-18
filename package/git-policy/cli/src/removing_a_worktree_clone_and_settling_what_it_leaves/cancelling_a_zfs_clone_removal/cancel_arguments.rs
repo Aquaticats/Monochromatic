@@ -216,12 +216,13 @@ pub fn parse_cancel_arguments(arguments: &[OsString]) -> Result<CancelInvocation
 /// One argument as text,
 /// or the mistake a name this route cannot read is.
 fn text_of(argument: &OsString) -> Result<String, CancelMistake> {
-    return argument.clone().into_string().map_err(|refused| {
-        return CancelMistake::NotASlotName {
+    return match argument.clone().into_string() {
+        Ok(text) => Ok(text),
+        Err(refused) => Err(CancelMistake::NotASlotName {
             slot: refused.to_string_lossy().into_owned(),
             reason: String::from("it is not UTF-8 text"),
-        };
-    });
+        }),
+    };
 }
 
 /// One name as the request,

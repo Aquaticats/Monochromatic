@@ -116,14 +116,17 @@ impl StopsTheLockedUnits for TheStopsThroughTheAccountsManager {
         let Some(bus) = the_accounts_own_session_bus() else {
             return Err(the_bus_that_is_not_there(work.slot));
         };
-        let wait: Duration = the_stop_wait().map_err(|refused| {
-            return AHolderItCannotEnd {
-                said: format!(
-                    "two forces were given, and this removal of the slot {} met a locked holder that is a service unit of this account's own user manager, and the wait its stop is given has no value in this build ({refused}), so nothing was stopped and nothing was ended",
-                    shell_quote(Path::new(work.slot))
-                ),
-            };
-        })?;
+        let wait: Duration = match the_stop_wait() {
+            Ok(wait) => wait,
+            Err(refused) => {
+                return Err(AHolderItCannotEnd {
+                    said: format!(
+                        "two forces were given, and this removal of the slot {} met a locked holder that is a service unit of this account's own user manager, and the wait its stop is given has no value in this build ({refused}), so nothing was stopped and nothing was ended",
+                        shell_quote(Path::new(work.slot))
+                    ),
+                });
+            }
+        };
         return stop_the_units(
             work,
             &TheSeamsOfAStop::of_the_release(bus.as_path(), wait, work.requester),
@@ -142,9 +145,12 @@ impl StopsTheLockedUnits for TheStopsThroughTheAccountsManager {
 /// const hasOne = weighed.some((holder) => holder.proved.kind === 'locked-unit-holder');
 /// ```
 fn the_act_has_a_locked_unit(weighed: &[AHolderTheActWeighed]) -> bool {
-    return weighed
-        .iter()
-        .any(|holder| return holder.proved.kind == HolderKind::LockedUnitHolder);
+    for holder in weighed.iter() {
+        if holder.proved.kind == HolderKind::LockedUnitHolder {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.

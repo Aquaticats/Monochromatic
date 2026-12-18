@@ -191,11 +191,14 @@ impl TheForcedArmThisBuildHas {
         // ```ts
         // const nonce = RequestNonce.fresh();   // throws
         // ```
-        let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
-            return AHolderItCannotEnd {
-                said: refusal.message(),
-            };
-        })?;
+        let nonce: RequestNonce = match RequestNonce::fresh() {
+            Ok(nonce) => nonce,
+            Err(refusal) => {
+                return Err(AHolderItCannotEnd {
+                    said: refusal.message(),
+                });
+            }
+        };
         // What: the window the signal stage keeps, from the build's own two constants.
         // Why:  a build that leaves one unset answers the refusal that names the constant rather than a default.
         //
@@ -203,11 +206,14 @@ impl TheForcedArmThisBuildHas {
         // ```ts
         // const window = TimeoutWindow.ofTheConstants();
         // ```
-        let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
-            return AHolderItCannotEnd {
-                said: refusal.to_string(),
-            };
-        })?;
+        let window: TimeoutWindow = match TimeoutWindow::of_the_constants() {
+            Ok(window) => window,
+            Err(refusal) => {
+                return Err(AHolderItCannotEnd {
+                    said: refusal.to_string(),
+                });
+            }
+        };
         // What: the two answers of this command's own control-group file, read once.
         // Why:  the refusals and the set the endings are weighed against are measured from one read, so a holder
         //  cannot be weighed against a set the refusals never saw.
@@ -385,8 +391,10 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     /// return { wait: T_RELEASE, pause: RELEASE_ASK_PAUSE };   // throws while T_release is unset
     /// ```
     fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
-        let wait: std::time::Duration =
-            the_release_wait().map_err(|refusal| return refusal.to_string())?;
+        let wait: std::time::Duration = match the_release_wait() {
+            Ok(wait) => wait,
+            Err(refusal) => return Err(refusal.to_string()),
+        };
         return Ok(TheBoundsOnTheDestroysReAsk {
             wait,
             pause: RELEASE_ASK_PAUSE,
@@ -507,12 +515,19 @@ pub(crate) fn the_callers_property_read_under(
     // ```ts
     // const requester: CallerIdentity = theRequesterOfThisProcessReading(requestNonce, recordsRoot, bootPath, mine);   // throws
     // ```
-    let requester = the_requester_of_this_process_reading(request_nonce, records_root, boot_path, mine)
-        .map_err(|refusal| {
-            return format!(
+    let requester = match the_requester_of_this_process_reading(
+        request_nonce,
+        records_root,
+        boot_path,
+        mine,
+    ) {
+        Ok(requester) => requester,
+        Err(refusal) => {
+            return Err(format!(
                 "the caller property this removal's unmount intent travels with could not be written, because the identity of the process that asked could not be read: {refusal}"
-            );
-        })?;
+            ));
+        }
+    };
     // What: the list holding the one value, under the name a handler reads it at.
     // Why:  a value under another name reaches no handler, and the name is spelled once in `forced_removal_words.rs`.
     //
@@ -576,12 +591,13 @@ pub(crate) fn the_force_property(nonce: &str) -> Result<NvList, String> {
 /// const nonce: RequestNonce = aNonce(text);   // throws
 /// ```
 fn a_nonce(text: &str) -> Result<RequestNonce, String> {
-    return RequestNonce::parse(text).map_err(|refusal| {
-        return format!(
+    return match RequestNonce::parse(text) {
+        Ok(nonce) => Ok(nonce),
+        Err(refusal) => Err(format!(
             "the request's own nonce could not be read back from the intent it belongs to, so no value was written: {}",
             refusal.message()
-        );
-    });
+        )),
+    };
 }
 
 /// Controls stay out of the release executable.

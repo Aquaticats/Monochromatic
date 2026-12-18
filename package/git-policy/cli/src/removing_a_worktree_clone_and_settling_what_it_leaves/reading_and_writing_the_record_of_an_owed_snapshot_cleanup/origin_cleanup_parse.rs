@@ -21,38 +21,20 @@
 //! const record = parseRecord(bytes); // throws CleanupRefusal
 //! ```
 
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_from_bytes;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_bounds::{
+use super::origin_cleanup_bounds::{
     ORIGIN_CLEANUP_MAXIMUM_BYTES,
     field_maximum_bytes,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
-    CleanupBlock,
-    OriginCleanupRecord,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::{
+use super::origin_cleanup_parse_the_record::the_record;
+use super::origin_cleanup_record::OriginCleanupRecord;
+use super::origin_cleanup_refusal::{
     CleanupRefusal,
     CleanupRefusalCause,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::{
-    BlockReason,
-    CleanupState,
+use super::origin_cleanup_words::{
     ORIGIN_CLEANUP_HEADER,
     ORIGIN_CLEANUP_KEYS_IN_ORDER,
-    ORIGIN_SNAPSHOT_PREFIX,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::is_seconds_with_offset;
-
-/// The keys whose presence the record's state decides,
-/// and so the ones a reader must see absent or present as the state says.
-const STATE_KEYS: &[&str] = &[
-    "attemptedAt",
-    "blockedReason",
-    "blockedErrno",
-    "numClones",
-    "userRefs",
-];
 
 /// What:
 ///  One record's bytes as its value,
@@ -81,9 +63,15 @@ pub fn parse_the_record(bytes: &[u8]) -> Result<OriginCleanupRecord, CleanupRefu
             ),
         ));
     }
-    let text: &str = std::str::from_utf8(bytes).map_err(|error| {
-        return CleanupRefusal::of(CleanupRefusalCause::NotCanonical, error.to_string());
-    })?;
+    let text: &str = match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(CleanupRefusal::of(
+                CleanupRefusalCause::NotCanonical,
+                error.to_string(),
+            ));
+        }
+    };
     let mut region: &str = text;
     let first: &str = take_line(&mut region)?;
     if first != ORIGIN_CLEANUP_HEADER {
@@ -135,236 +123,6 @@ fn take_line<'a>(region: &mut &'a str) -> Result<&'a str, CleanupRefusal> {
     let line: &'a str = &region[..end];
     *region = &region[end + 1..];
     return Ok(line);
-}
-
-/// What:
-///  The keys a record was read with,
-///  checked for order,
-///  repetition and a key the grammar does not hold.
-/// Why:
-///  One walk in the grammar's order refuses all three at once:
-///  a key the reader does not expect next is either out of place or one the grammar lacks.
-fn ordered(held: &[(&str, &str)]) -> Result<(), CleanupRefusal> {
-    let mut place: usize = 0;
-    for (index, (key, _)) in held.iter().enumerate() {
-        if held[..index].iter().any(|pair| return pair.0 == *key) {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::RepeatedKey,
-                key,
-                String::from("written twice"),
-            ));
-        }
-        let Some(found) = ORIGIN_CLEANUP_KEYS_IN_ORDER
-            .get(place..)
-            .and_then(|rest| return rest.iter().position(|named| return named == key))
-        else {
-            if ORIGIN_CLEANUP_KEYS_IN_ORDER.contains(key) {
-                return Err(CleanupRefusal::at(
-                    CleanupRefusalCause::OutOfOrder,
-                    key,
-                    String::from("the grammar writes it earlier"),
-                ));
-            }
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::UnknownKey,
-                key,
-                String::from("the grammar holds no such key"),
-            ));
-        };
-        place += found + 1;
-    }
-    return Ok(());
-}
-
-/// One key's value,
-/// or nothing when the record does not carry it.
-fn value_of<'a>(
-    held: &'a [(&str, &'a str)],
-    key: &str,
-) -> Option<&'a str> {
-    for (named, value) in held {
-        if *named == key {
-            return Some(value);
-        }
-    }
-    return None;
-}
-
-/// What:
-///  The record the held keys spell,
-///  with each line's kind checked and the state's own lines required or forbidden.
-/// Why:
-///  The state paragraph is the record's whole consistency rule:
-///  a blocked record without its counts is one a person cannot act on,
-///  and an owed one with them would say an attempt ran that did not.
-fn the_record(held: &[(&str, &str)]) -> Result<OriginCleanupRecord, CleanupRefusal> {
-    ordered(held)?;
-    let state: CleanupState = required(held, "state").and_then(|word| {
-        return CleanupState::parse(word).ok_or_else(|| return not_canonical("state", word));
-    })?;
-    let started_at: String = String::from(required(held, "startedAt")?);
-    if !is_seconds_with_offset(started_at.as_str()) {
-        return Err(not_canonical("startedAt", started_at.as_str()));
-    }
-    let blocked: bool = state == CleanupState::Blocked;
-    let attempted_at: Option<String> = optional(held, "attemptedAt");
-    for &key in STATE_KEYS {
-        let present: bool = value_of(held, key).is_some();
-        if present != blocked && key != "attemptedAt" {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::UnexpectedKey,
-                key,
-                format!("`{}` holds it as {present}", state.word()),
-            ));
-        }
-    }
-    if attempted_at.is_some() != blocked {
-        return Err(CleanupRefusal::at(
-            CleanupRefusalCause::UnexpectedKey,
-            "attemptedAt",
-            format!("`{}` holds it as {}", state.word(), attempted_at.is_some()),
-        ));
-    }
-    if let Some(when) = &attempted_at
-        && !is_seconds_with_offset(when.as_str())
-    {
-        return Err(not_canonical("attemptedAt", when.as_str()));
-    }
-    let block: Option<CleanupBlock> = if blocked {
-        let reason: BlockReason = required(held, "blockedReason").and_then(|word| {
-            return BlockReason::parse(word)
-                .ok_or_else(|| return not_canonical("blockedReason", word));
-        })?;
-        Some(CleanupBlock {
-            reason,
-            errno: small_number(held, "blockedErrno")?,
-            clones: number(held, "numClones")?,
-            holds: number(held, "userRefs")?,
-        })
-    } else {
-        None
-    };
-    let origin_dataset: String = String::from(required(held, "originDataset")?);
-    let origin_dataset_guid: DatasetGuid = guid(held, "originDatasetGuid")?;
-    let origin_snapshot: String = String::from(required(held, "originSnapshot")?);
-    if origin_snapshot.len() != ORIGIN_SNAPSHOT_PREFIX.len() + 32
-        || !origin_snapshot.starts_with(ORIGIN_SNAPSHOT_PREFIX)
-    {
-        return Err(not_canonical("originSnapshot", origin_snapshot.as_str()));
-    }
-    let origin_snapshot_guid: DatasetGuid = guid(held, "originSnapshotGuid")?;
-    let origin_snapshot_createtxg: u64 = number(held, "originSnapshotCreatetxg")?;
-    let clone_dataset: String = String::from(required(held, "cloneDataset")?);
-    let clone_guid: Option<DatasetGuid> = match value_of(held, "cloneGuid") {
-        Some(_) => Some(guid(held, "cloneGuid")?),
-        None => None,
-    };
-    let Some(slot_path) = path_from_bytes(hexadecimal(required(held, "slotPath")?)?.as_slice())
-    else {
-        return Err(not_canonical("slotPath", required(held, "slotPath")?));
-    };
-    return Ok(OriginCleanupRecord {
-        state,
-        started_at,
-        attempted_at,
-        block,
-        origin_dataset,
-        origin_dataset_guid,
-        origin_snapshot,
-        origin_snapshot_guid,
-        origin_snapshot_createtxg,
-        clone_dataset,
-        clone_guid,
-        slot_path,
-    });
-}
-
-/// One key the record must carry.
-fn required<'a>(
-    held: &'a [(&str, &'a str)],
-    key: &str,
-) -> Result<&'a str, CleanupRefusal> {
-    return value_of(held, key).ok_or_else(|| {
-        return CleanupRefusal::at(
-            CleanupRefusalCause::MissingKey,
-            key,
-            String::from("the record does not carry it"),
-        );
-    });
-}
-
-/// One key the record may carry.
-fn optional(
-    held: &[(&str, &str)],
-    key: &str,
-) -> Option<String> {
-    return value_of(held, key).map(String::from);
-}
-
-/// One canonical `u64` value.
-fn number(
-    held: &[(&str, &str)],
-    key: &str,
-) -> Result<u64, CleanupRefusal> {
-    let text: &str = required(held, key)?;
-    if !crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::canonical_decimal::is_canonical_decimal(
-        text,
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_bounds::NUMBER_MAXIMUM_DIGITS,
-    ) {
-        return Err(not_canonical(key, text));
-    }
-    return text
-        .parse::<u64>()
-        .map_err(|_| return not_canonical(key, text));
-}
-
-/// One canonical number that fits an errno.
-fn small_number(
-    held: &[(&str, &str)],
-    key: &str,
-) -> Result<u32, CleanupRefusal> {
-    let held_number: u64 = number(held, key)?;
-    return u32::try_from(held_number)
-        .map_err(|_| return not_canonical(key, required(held, key).unwrap_or_default()));
-}
-
-/// One canonical GUID value.
-fn guid(
-    held: &[(&str, &str)],
-    key: &str,
-) -> Result<DatasetGuid, CleanupRefusal> {
-    let text: &str = required(held, key)?;
-    return DatasetGuid::parse(text).map_err(|_| return not_canonical(key, text));
-}
-
-/// One path's hexadecimal bytes decoded,
-/// refused when the spelling is not lowercase hexadecimal of even length.
-fn hexadecimal(text: &str) -> Result<Vec<u8>, CleanupRefusal> {
-    if !text.len().is_multiple_of(2) {
-        return Err(not_canonical("slotPath", text));
-    }
-    let mut bytes: Vec<u8> = Vec::with_capacity(text.len() / 2);
-    let digits: Vec<char> = text.chars().collect();
-    for pair in digits.chunks(2) {
-        let mut value: u8 = 0;
-        for digit in pair {
-            let Some(nibble) = digit.to_digit(16) else {
-                return Err(not_canonical("slotPath", text));
-            };
-            value = (value << 4) | (nibble as u8);
-        }
-        bytes.push(value);
-    }
-    return Ok(bytes);
-}
-
-/// One value's refusal,
-/// naming the key and what it held.
-fn not_canonical(
-    key: &str,
-    said: &str,
-) -> CleanupRefusal {
-    return CleanupRefusal::at(CleanupRefusalCause::NotCanonical, key, String::from(said));
 }
 
 /// Controls stay out of the release executable.

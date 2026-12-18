@@ -229,15 +229,18 @@ impl ProgressFile {
         let folder: std::fs::File = self.open_the_folder()?;
         self.publish(&folder, FIRST_STAGE, 1)?;
         let (stop, listening) = std::sync::mpsc::channel::<()>();
-        let thread_folder: std::fs::File = folder.try_clone().map_err(|error| {
-            return ProgressRefusal {
-                calling: "folder",
-                errno: error.raw_os_error(),
-                said: String::from(
-                    "the results folder's descriptor could not be shared with its heartbeat",
-                ),
-            };
-        })?;
+        let thread_folder: std::fs::File = match folder.try_clone() {
+            Ok(thread_folder) => thread_folder,
+            Err(error) => {
+                return Err(ProgressRefusal {
+                    calling: "folder",
+                    errno: error.raw_os_error(),
+                    said: String::from(
+                        "the results folder's descriptor could not be shared with its heartbeat",
+                    ),
+                });
+            }
+        };
         let period: Duration = self.heartbeat;
         let shared: Arc<AtomicU64> = Arc::clone(&counter);
         let held: ProgressFile = self.clone();
@@ -267,22 +270,25 @@ impl ProgressFile {
                     let _published: Result<(), ProgressRefusal> =
                         held.publish(&thread_folder, stage, next);
                 }
-            })
-            .map_err(|error| {
-                return ProgressRefusal {
+            });
+        let heartbeat_thread = match heartbeat {
+            Ok(started) => started,
+            Err(error) => {
+                return Err(ProgressRefusal {
                     calling: "thread",
                     errno: error.raw_os_error(),
                     said: monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence(
                         "advance the forced removal's progress file",
                         &error,
                     ),
-                };
-            })?;
+                });
+            }
+        };
         return Ok(ProgressWriting {
             file: self.clone(),
             counter,
             stop,
-            heartbeat,
+            heartbeat: heartbeat_thread,
             stage_word: self.stage_word.clone(),
         });
     }
@@ -519,6 +525,99 @@ impl ProgressFile {
     }
 
     /// What:
+    ///  Write one staged progress file and rename it under its final name.
+    /// Why:
+    ///  The fallible sequence is one named method,
+    ///  and its errors travel to the caller without a closure.
+    ///
+    /// # Errors
+    /// Any staging create,
+    /// mode,
+    /// write,
+    /// sync,
+    /// rename or directory sync the folder answers.
+    fn write_the_staged_progress(
+        &self,
+        folder: &std::fs::File,
+        _stage: Stage,
+        staging: &str,
+        name: &str,
+        text: &str,
+    ) -> Result<(), ProgressRefusal> {
+        let mut file: std::fs::File = Self::a_checked_stage(
+            create_at(folder, staging, RECEIPT_MODE),
+            format!("the progress file's staging sibling {staging}"),
+        )?;
+        // The reader requires the exact receipt mode. Set it on our open file before any progress is visible.
+        match file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE)) {
+            Ok(()) => {}
+            Err(error) => {
+                return Err(Self::a_staging_refusal(
+                    format!("setting the mode of {staging} to {RECEIPT_MODE:04o} failed: {error}"),
+                    error,
+                ));
+            }
+        }
+        Self::a_checked_stage(
+            file.write_all(text.as_bytes()),
+            format!("the write of {staging}"),
+        )?;
+        Self::a_checked_stage(file.sync_all(), format!("the sync of {staging}"))?;
+        drop(file);
+        // What: the seam a control plants over this file's next publish, which is where a write the act's end
+        //       must not be overtaken by is held; a build without tests carries no hold and meets nothing here.
+        // Why:  issue 6850 is one publish the heartbeat had already begun landing after the last word, and a control
+        //       can only make that crossing on purpose if it can stop a publish between its staging write and its
+        //       rename.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // meetTheHoldAControlPlanted(stage);   // a test build only; nothing in a release build
+        // ```
+        #[cfg(test)]
+        self.meet_the_hold_a_control_planted(_stage);
+        Self::a_checked_stage(
+            rename_at(folder, staging, name),
+            format!("the rename of {staging} over {name}"),
+        )?;
+        return Self::a_checked_stage(
+            sync_directory(folder),
+            format!("the sync of the folder after {name}"),
+        );
+    }
+
+    /// What:
+    ///  One staging refusal with its error number.
+    /// Why:
+    ///  Every staging step names the same calling step,
+    ///  so only the error and its sentence differ.
+    fn a_staging_refusal(
+        said: String,
+        error: std::io::Error,
+    ) -> ProgressRefusal {
+        return ProgressRefusal {
+            calling: "staging",
+            errno: error.raw_os_error(),
+            said,
+        };
+    }
+
+    /// What:
+    ///  One checked staging step,
+    ///  or its staging refusal naming the step.
+    /// Why:
+    ///  A step that answers no error of its own reports its refusal in one line.
+    fn a_checked_stage<T>(
+        result: std::io::Result<T>,
+        said: String,
+    ) -> Result<T, ProgressRefusal> {
+        return match result {
+            Ok(value) => Ok(value),
+            Err(error) => Err(Self::a_staging_refusal(said, error)),
+        };
+    }
+
+    /// What:
     ///  Write one whole file at the dataset's name,
     ///  through a staging sibling.
     /// Why:
@@ -531,71 +630,14 @@ impl ProgressFile {
         stage: Stage,
         counter: u64,
     ) -> Result<(), ProgressRefusal> {
-        let name: String = self.entry_name();
         let staging: String = self.staging_name();
-        let text: String = progress_text(self.dataset, &self.nonce, stage, counter);
-        let staged: Result<(), ProgressRefusal> = (|| {
-            let mut file: std::fs::File = create_at(folder, staging.as_str(), RECEIPT_MODE)
-                .map_err(|error| {
-                    return ProgressRefusal {
-                        calling: "staging",
-                        errno: error.raw_os_error(),
-                        said: format!("the progress file's staging sibling {staging}"),
-                    };
-                })?;
-            // The reader requires the exact receipt mode. Set it on our open file before any progress is visible.
-            file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE))
-                .map_err(|error| {
-                    return ProgressRefusal {
-                        calling: "staging",
-                        errno: error.raw_os_error(),
-                        said: format!(
-                            "setting the mode of {staging} to {RECEIPT_MODE:04o} failed: {error}"
-                        ),
-                    };
-                })?;
-            file.write_all(text.as_bytes()).map_err(|error| {
-                return ProgressRefusal {
-                    calling: "staging",
-                    errno: error.raw_os_error(),
-                    said: format!("the write of {staging}"),
-                };
-            })?;
-            file.sync_all().map_err(|error| {
-                return ProgressRefusal {
-                    calling: "staging",
-                    errno: error.raw_os_error(),
-                    said: format!("the sync of {staging}"),
-                };
-            })?;
-            drop(file);
-            // What: the seam a control plants over this file's next publish, which is where a write the act's end
-            //       must not be overtaken by is held; a build without tests carries no hold and meets nothing here.
-            // Why:  issue 6850 is one publish the heartbeat had already begun landing after the last word, and a control
-            //       can only make that crossing on purpose if it can stop a publish between its staging write and its
-            //       rename.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // meetTheHoldAControlPlanted(stage);   // a test build only; nothing in a release build
-            // ```
-            #[cfg(test)]
-            self.meet_the_hold_a_control_planted(stage);
-            rename_at(folder, staging.as_str(), name.as_str()).map_err(|error| {
-                return ProgressRefusal {
-                    calling: "staging",
-                    errno: error.raw_os_error(),
-                    said: format!("the rename of {staging} over {name}"),
-                };
-            })?;
-            return sync_directory(folder).map_err(|error| {
-                return ProgressRefusal {
-                    calling: "staging",
-                    errno: error.raw_os_error(),
-                    said: format!("the sync of the folder after {name}"),
-                };
-            });
-        })();
+        let staged: Result<(), ProgressRefusal> = self.write_the_staged_progress(
+            folder,
+            stage,
+            staging.as_str(),
+            self.entry_name().as_str(),
+            progress_text(self.dataset, &self.nonce, stage, counter).as_str(),
+        );
         if staged.is_err() {
             let _removed: Result<(), std::io::Error> = remove_entry_at(folder, staging.as_str());
         }

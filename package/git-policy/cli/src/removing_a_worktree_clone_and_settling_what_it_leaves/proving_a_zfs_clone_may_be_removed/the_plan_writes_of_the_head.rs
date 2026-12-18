@@ -30,10 +30,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 /// Import every way a removal stops,
 ///  and what became of the clone when a write refused.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
-    RemovalStop,
-    WhatBecameOfTheClone,
-};
+use super::removal_stop::{RemovalStop, WhatBecameOfTheClone};
 /// Import the owned path buffer a plan's file is named by.
 use std::path::PathBuf;
 
@@ -162,7 +159,8 @@ pub(crate) fn publish(
     slot: &str,
     what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
-    return the_plan_write(folder, plan).map_err(|failed| {
-        return the_plan_write_stop(slot, &failed, what_became_of_the_clone);
-    });
+    return match the_plan_write(folder, plan) {
+        Ok(()) => Ok(()),
+        Err(failed) => Err(the_plan_write_stop(slot, &failed, what_became_of_the_clone)),
+    };
 }

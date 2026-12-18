@@ -159,10 +159,7 @@ pub fn attempt_the_cleanup(attempt: &CleanupAttempt<'_>) -> CleanupOutcome {
             match answer {
                 Ok(_) => {}
                 Err(error) => {
-                    let errno: u32 = error
-                        .errno()
-                        .and_then(|held| return u32::try_from(held).ok())
-                        .unwrap_or(0);
+                    let errno: u32 = error.errno().and_then(an_errno_number).unwrap_or(0);
                     return blocked_with_errno(
                         record,
                         attempt.attempted_at,
@@ -258,7 +255,7 @@ pub(crate) fn doctor_advice(
     };
     let quoted: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(full_name.as_bytes());
     if let Some((observed, detail)) = the_counts(record, &record.started_at, &identity) {
-        return match observed.block.map(|block| return block.reason) {
+        return match observed.block.map(the_blocks_reason) {
             Some(BlockReason::Dependency) => format!(
                 "The snapshot is still in use ({detail}). Inspect its holds with `zfs holds -- {quoted}` and its clones with `zfs list -o clones -- {quoted}`."
             ),
@@ -279,6 +276,14 @@ pub(crate) fn doctor_advice(
     return format!(
         "{grants}The recorded snapshot matches and has no live blocker. Run `git worktree list` to retry with fresh checks. For manual cleanup, recheck the identity immediately before running `zfs destroy -- {quoted}`."
     );
+}
+
+pub(super) fn an_errno_number(held: i32) -> Option<u32> {
+    return u32::try_from(held).ok();
+}
+
+fn the_blocks_reason(block: CleanupBlock) -> BlockReason {
+    return block.reason;
 }
 
 /// Controls stay out of the release executable.

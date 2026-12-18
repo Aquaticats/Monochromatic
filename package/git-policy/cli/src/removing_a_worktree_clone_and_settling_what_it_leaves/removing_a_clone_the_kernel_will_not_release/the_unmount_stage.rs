@@ -40,7 +40,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::Route;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::mount_namespace_child::run_in;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::mount_namespace_child::{
+    AWorkTheChildRuns,
+    run_in_with_a_named_work,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::receiver_closure::MountRow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::recorded_handle::open_from_the_handle;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_report::ActReport;
@@ -62,20 +65,39 @@ use std::os::fd::AsRawFd;
 /// the copy is not where the structural stage left it,
 /// the unmount,
 /// the move or the directory's removal was refused.
+struct TheUnmountInHere<'a, 'b> {
+    planned: Ready,
+    copy: &'a NamespaceCopy<'b>,
+}
+
+impl AWorkTheChildRuns for TheUnmountInHere<'_, '_> {
+    fn run(&self) -> ActReport {
+        return unmount_in_here(&self.planned, self.copy);
+    }
+}
+
 pub fn take_the_copy_out(
     ready: &Ready,
     copy: &NamespaceCopy<'_>,
 ) -> Result<WayOut, CopyRefusal> {
     let planned: Ready = ready.clone();
-    let report: ActReport = run_in(copy.namespace, || return unmount_in_here(&planned, copy))
-        .map_err(|refusal| {
-            return CopyRefusal {
+    let report: ActReport = match run_in_with_a_named_work(
+        copy.namespace,
+        TheUnmountInHere {
+            planned,
+            copy,
+        },
+    ) {
+        Ok(report) => report,
+        Err(refusal) => {
+            return Err(CopyRefusal {
                 word: RefusalWord::HolderUnendable,
                 calling: refusal.calling,
                 errno: refusal.errno,
                 said: refusal.said,
-            };
-        })?;
+            });
+        }
+    };
     if report.outcome != crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_report::ActOutcome::Done {
         return Err(refused_from(&report));
     }
@@ -116,13 +138,17 @@ fn unmount_in_here(
     ready: &Ready,
     copy: &NamespaceCopy<'_>,
 ) -> ActReport {
-    let step = |calling: &'static str, error: std::io::Error, said: &str| -> ActReport {
+    fn step(
+        calling: &'static str,
+        error: std::io::Error,
+        said: &str,
+    ) -> ActReport {
         return ActReport::failed(
             format!("{calling}: {said}"),
             error.raw_os_error().unwrap_or(libc::EINVAL),
             String::new(),
         );
-    };
+    }
     match ready.route {
         Route::InPlaceByTheHandle => {
             let checkout: std::fs::File = match open_directory(copy.checkout) {
