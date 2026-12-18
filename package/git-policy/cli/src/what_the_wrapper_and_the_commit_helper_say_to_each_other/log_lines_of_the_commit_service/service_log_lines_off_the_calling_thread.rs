@@ -219,7 +219,23 @@ fn queue() -> SharedQueue {
     // ```ts
     // return QUEUE.value ??= startTheQueue(THE_POLICY, MESSAGE_PREFIX.current);
     // ```
-    return QUEUE.get_or_init(|| return start_the_queue(&THE_POLICY, MESSAGE_PREFIX.current));
+    return QUEUE.get_or_init(start_the_process_queue);
+}
+
+/// What:
+///  The one queue of this process,
+///  made with its policy and message prefix.
+/// Why:
+///  `OnceLock::get_or_init` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startTheProcessQueue(): SharedQueue {
+///   return startTheQueue(THE_POLICY, MESSAGE_PREFIX.current);
+/// }
+/// ```
+fn start_the_process_queue() -> SharedQueue {
+    return start_the_queue(&THE_POLICY, MESSAGE_PREFIX.current);
 }
 
 /// What:

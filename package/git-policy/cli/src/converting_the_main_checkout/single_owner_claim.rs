@@ -415,8 +415,9 @@ pub(crate) fn take_claim_over(
     // ```ts
     // rewriteAsOwned(directory, held, record);
     // ```
-    rewrite_as_owned(directory, held, &record)
-        .map_err(|error| return MigrateError::io("take the claim over", held, &error))?;
+    if let Err(error) = rewrite_as_owned(directory, held, &record) {
+        return Err(MigrateError::io("take the claim over", held, &error));
+    }
     // What: the generations read once more, because a command that judged the command gone may have
     //       published a newer one while this record was written.
     // Why:  a newer generation means this child lost the slot and must not act;

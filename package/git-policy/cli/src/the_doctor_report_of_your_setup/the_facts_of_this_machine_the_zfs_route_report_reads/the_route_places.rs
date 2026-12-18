@@ -171,11 +171,11 @@ impl TheRoutePlaces {
             zedlets_folder: the_zedlets_folder(),
             zed_units: ZED_UNIT_PLACES
                 .iter()
-                .map(|place| return PathBuf::from(place))
+                .map(PathBuf::from)
                 .collect(),
             zed_enablements: ZED_ENABLEMENT_PLACES
                 .iter()
-                .map(|place| return PathBuf::from(place))
+                .map(PathBuf::from)
                 .collect(),
             system_unit_directory: PathBuf::from(SYSTEM_UNIT_DIRECTORY),
             key_units: KeyUnitFiles::System,

@@ -143,18 +143,15 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
             "a destruction plan stands for `{clone}` and no namespace holds the clone, so the removal is not blocked by a holder"
         ));
     }
-    let destroyed: Vec<String> = facts
-        .recorded
-        .iter()
-        .filter(|line| return line.outcome == SnapshotOutcome::Destroyed)
-        .map(|line| return line.name.clone())
-        .collect();
-    let remaining: Vec<String> = facts
-        .recorded
-        .iter()
-        .filter(|line| return line.outcome != SnapshotOutcome::Destroyed)
-        .map(|line| return line.name.clone())
-        .collect();
+    let mut destroyed: Vec<String> = Vec::new();
+    let mut remaining: Vec<String> = Vec::new();
+    for line in &facts.recorded {
+        if line.outcome == SnapshotOutcome::Destroyed {
+            destroyed.push(line.name.clone());
+        } else {
+            remaining.push(line.name.clone());
+        }
+    }
     let loss: String = if destroyed.is_empty() {
         String::from("no snapshot of the clone is recorded as destroyed, so nothing is lost yet")
     } else {
@@ -181,26 +178,22 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
             "No `unmount` intent of the clone's own stands, so nothing the wrapper wrote keeps it unmounted.",
         ),
     };
-    let blocked_by: Vec<String> = facts
-        .holders
-        .holders
-        .iter()
-        .map(|holder| {
-            // What: one blocking holder named by its namespace, path and the process behind its task.
-            // Why:  a person reading a blocked removal needs the program, its process number and when it started.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return `${holder.namespace} mounts it at ${holder.mountPoint}: ${holder.processWords}`;
-            // ```
-            return format!(
-                "{} mounts it at {}: {}",
-                holder.namespace,
-                holder.mount_point.display(),
-                holder.process_words
-            );
-        })
-        .collect();
+    let mut blocked_by: Vec<String> = Vec::new();
+    for holder in &facts.holders.holders {
+        // What: one blocking holder named by its namespace, path and the process behind its task.
+        // Why:  a person reading a blocked removal needs the program, its process number and when it started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${holder.namespace} mounts it at ${holder.mountPoint}: ${holder.processWords}`;
+        // ```
+        blocked_by.push(format!(
+            "{} mounts it at {}: {}",
+            holder.namespace,
+            holder.mount_point.display(),
+            holder.process_words
+        ));
+    }
     let caller: String = if facts.in_the_callers_session.is_empty() {
         String::from("None of the identified holders belongs to this session.")
     } else {

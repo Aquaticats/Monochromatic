@@ -190,12 +190,15 @@ pub fn read_file_only_root_may_write_owned_by(
         Some(file) => file,
         None => return Ok(None),
     };
-    let facts: std::fs::Metadata = held.metadata().map_err(|error| {
-        return FileControlRefusal::Open {
-            path: path.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match held.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(FileControlRefusal::Open {
+                path: path.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     if facts.uid() != owner {
         return Err(FileControlRefusal::Owner {
             path: path.to_path_buf(),
@@ -212,12 +215,12 @@ pub fn read_file_only_root_may_write_owned_by(
     }
     let mut text: String = String::new();
     let mut text_reader: std::fs::File = held;
-    text_reader.read_to_string(&mut text).map_err(|error| {
-        return FileControlRefusal::Open {
+    if let Err(error) = text_reader.read_to_string(&mut text) {
+        return Err(FileControlRefusal::Open {
             path: path.to_path_buf(),
             reason: error.to_string(),
-        };
-    })?;
+        });
+    }
     return Ok(Some(text));
 }
 
@@ -235,13 +238,16 @@ pub fn read_file_only_root_may_write_owned_by(
 /// const file = openWithoutFollowingALink(path); // undefined when absent
 /// ```
 fn open_without_following_a_link(path: &Path) -> Result<Option<std::fs::File>, FileControlRefusal> {
-    let text: std::ffi::CString = std::ffi::CString::new(path.as_os_str().as_encoded_bytes())
-        .map_err(|_nul| {
-            return FileControlRefusal::Open {
+    let text: std::ffi::CString = match std::ffi::CString::new(path.as_os_str().as_encoded_bytes())
+    {
+        Ok(text) => text,
+        Err(_nul) => {
+            return Err(FileControlRefusal::Open {
                 path: path.to_path_buf(),
                 reason: String::from("the path holds a NUL byte"),
-            };
-        })?;
+            });
+        }
+    };
     // SAFETY: `text` is a NUL-terminated string that outlives the call, and `open` takes no other pointer.
     let descriptor: libc::c_int = unsafe {
         libc::open(

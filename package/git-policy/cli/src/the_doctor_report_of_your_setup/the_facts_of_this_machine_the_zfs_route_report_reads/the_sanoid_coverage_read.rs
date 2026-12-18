@@ -86,9 +86,10 @@ fn the_coverage_facts(
     inventory: Result<MeasuredTree, String>,
 ) -> Result<CoverageFacts, String> {
     let config_path: String = places.sanoid.display().to_string();
-    let text: String = read_plain_text(&places.sanoid).map_err(|error| {
-        return format!("{config_path} could not be read ({error})");
-    })?;
+    let text: String = match read_plain_text(&places.sanoid) {
+        Ok(text) => text,
+        Err(error) => return Err(format!("{config_path} could not be read ({error})")),
+    };
     let tree: MeasuredTree = inventory?;
     let decision: CoverageDecision = decided_coverage();
     let root: &str = decision.recursive_root.as_str();
@@ -128,22 +129,24 @@ fn the_verified_store(
     mounts: &[MountFacts],
     tree: &MeasuredTree,
 ) -> Result<String, String> {
-    let Some(home) = places
-        .home
-        .as_deref()
-        .filter(|home| return home.is_absolute())
-    else {
-        return Err(String::from(
-            "the environment names no absolute home, so the pnpm store for the Sanoid check cannot be located",
-        ));
+    let home = match places.home.as_deref() {
+        Some(home) if home.is_absolute() => home,
+        _ => {
+            return Err(String::from(
+                "the environment names no absolute home, so the pnpm store for the Sanoid check cannot be located",
+            ));
+        }
     };
     let store: PathBuf = home.join(STORE_FROM_HOME);
-    let resolved: PathBuf = store.canonicalize().map_err(|error| {
-        return format!(
-            "the pnpm store at {} could not be resolved ({error})",
-            store.display()
-        );
-    })?;
+    let resolved: PathBuf = match store.canonicalize() {
+        Ok(resolved) => resolved,
+        Err(error) => {
+            return Err(format!(
+                "the pnpm store at {} could not be resolved ({error})",
+                store.display()
+            ));
+        }
+    };
     let path: &str = store_path_text(&resolved)?;
     if !resolved.is_dir() {
         return Err(format!(
@@ -182,11 +185,12 @@ fn the_verified_store(
 /// const path = new TextDecoder('utf-8', { fatal: true }).decode(resolved);
 /// ```
 fn store_path_text(resolved: &std::path::Path) -> Result<&str, String> {
-    return resolved.to_str().ok_or_else(|| {
-        return format!(
+    return match resolved.to_str() {
+        Some(path) => Ok(path),
+        None => Err(format!(
             "the resolved pnpm store at {resolved:?} has a path the Sanoid comparison cannot read as UTF-8"
-        );
-    });
+        )),
+    };
 }
 
 #[cfg(test)]

@@ -32,7 +32,7 @@ await describe({
     it({
       name: 'postcss accepts every generated document css-edit accepts',
       fn: async () => {
-        assert(
+        await assert(
           property(cssDocumentArb, (css,) => {
             /**
              css-edit output for the generated document; byte-equal to input

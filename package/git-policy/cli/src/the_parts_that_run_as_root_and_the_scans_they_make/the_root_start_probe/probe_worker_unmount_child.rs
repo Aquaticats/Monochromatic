@@ -96,8 +96,14 @@ pub(crate) fn fork_unmount_child(
     mount_id: u64,
     hold: Option<ProbeStep>,
 ) -> Result<UnmountChild, Option<&'static str>> {
-    let control = pipe_pair().map_err(|error| return error.errno_name())?;
-    let reports = pipe_pair().map_err(|error| return error.errno_name())?;
+    let control = match pipe_pair() {
+        Ok(pair) => pair,
+        Err(error) => return Err(error.errno_name()),
+    };
+    let reports = match pipe_pair() {
+        Ok(pair) => pair,
+        Err(error) => return Err(error.errno_name()),
+    };
     match fork() {
         Err(error) => return Err(error.errno_name()),
         Ok(None) => {

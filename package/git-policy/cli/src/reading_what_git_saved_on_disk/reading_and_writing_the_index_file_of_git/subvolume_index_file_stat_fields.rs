@@ -170,14 +170,13 @@ pub(crate) fn is_racy(
 ) -> bool {
     let Some(known) = tick else { return true };
     let index_nanos: i128 = i128::from(index_mtime.0) * 1_000_000_000 + i128::from(index_mtime.1);
-    let newest: i128 = [
-        (stored.mtime_seconds, stored.mtime_nanos),
-        (stored.ctime_seconds, stored.ctime_nanos),
-    ]
-    .into_iter()
-    .map(|(seconds, nanos)| return i128::from(seconds) * 1_000_000_000 + i128::from(nanos))
-    .max()
-    .unwrap_or(0);
+    let mut newest: i128 =
+        i128::from(stored.mtime_seconds) * 1_000_000_000 + i128::from(stored.mtime_nanos);
+    let ctime: i128 =
+        i128::from(stored.ctime_seconds) * 1_000_000_000 + i128::from(stored.ctime_nanos);
+    if ctime > newest {
+        newest = ctime;
+    }
     return newest + i128::from(known) > index_nanos;
 }
 

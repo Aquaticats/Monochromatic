@@ -56,7 +56,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 /// standingOutside([resolved('/abs/outside/a.txt')]) === [{ shown: '/abs/outside/a.txt', identity, path }];
 /// ```
 pub(crate) fn standing_outside_entries(
-    places: &[PathBuf],
+    places: &[PathBuf]
 ) -> Result<Vec<StandingOutsideEntry>, String> {
     let mut found: Vec<StandingOutsideEntry> = Vec::<StandingOutsideEntry>::new();
     for place in places {
@@ -103,7 +103,10 @@ pub(crate) fn standing_outside_entries(
 
 /// The order the notice's entries are kept in,
 /// by the path each is shown as.
-fn compare_shown(left: &StandingOutsideEntry, right: &StandingOutsideEntry) -> std::cmp::Ordering {
+fn compare_shown(
+    left: &StandingOutsideEntry,
+    right: &StandingOutsideEntry,
+) -> std::cmp::Ordering {
     return left.shown.cmp(&right.shown);
 }
 

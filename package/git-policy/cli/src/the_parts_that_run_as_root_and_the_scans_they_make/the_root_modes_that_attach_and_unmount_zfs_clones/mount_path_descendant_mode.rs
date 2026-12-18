@@ -61,12 +61,15 @@ use super::mount_path_descendant_mount_placement::place_the_mount;
 /// or everything `run_with` refuses.
 pub fn run(request: &MountPathDescendantRequest) -> Result<String, MountPathDescendantFailure> {
     let effective_user = geteuid();
-    let datasets: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
-        return MountPathDescendantFailure::DatasetRead {
-            dataset: String::from("<the device>"),
-            failure: ReadFailure::at(error.to_string()),
-        };
-    })?;
+    let datasets: ZfsDatasetReader = match ZfsDatasetReader::open() {
+        Ok(datasets) => datasets,
+        Err(error) => {
+            return Err(MountPathDescendantFailure::DatasetRead {
+                dataset: String::from("<the device>"),
+                failure: ReadFailure::at(error.to_string()),
+            });
+        }
+    };
     let places: MountPlaces<'_> = MountPlaces {
         record: PathBuf::from(CHECKOUT_RECORD_PATH),
         configuration: PathBuf::from(CONFIGURATION_PATH),

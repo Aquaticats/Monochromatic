@@ -64,6 +64,8 @@
 //!   its `git add` arguments and the interactive selection.
 //! - `commit_no_change.rs`:
 //!   the normalization-only transaction for a correction that removed every change.
+//! - `commit_objects_pack_workers.rs`:
+//!   the number of threads the pack writer starts for a window of blobs.
 //! - `commit_objects_pack.rs`:
 //!   the one pack file a commit's staged worktree bytes are written into,
 //!   and its index,
@@ -317,6 +319,9 @@ pub mod commit_index_named_worktree_entries_paths_git_would_rewrite;
 /// The named worktree files an explicit-path commit writes into its private index in process,
 /// so the policies know which of the paths it names they correct before `git add` stages any of them.
 pub mod commit_index_named_worktree_entries;
+
+/// The number of threads the pack writer starts for a window of blobs.
+pub mod commit_objects_pack_workers;
 
 /// The one pack file a commit's staged worktree bytes are written into,
 /// and its index,

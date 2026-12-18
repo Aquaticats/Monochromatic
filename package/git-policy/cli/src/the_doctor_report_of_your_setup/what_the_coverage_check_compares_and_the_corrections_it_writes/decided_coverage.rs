@@ -116,6 +116,23 @@ pub struct CoverageDecision {
 }
 
 /// What:
+///  One exclusion built from its named pair and mount kind.
+/// Why:
+///  The array of pairs becomes the exclusion list,
+///  and a named function is what `map` takes without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function exclusionOf(pair: [string, ExclusionMount]): Exclusion;
+/// ```
+fn exclusion_of((dataset, mount): (&str, ExclusionMount)) -> Exclusion {
+    return Exclusion {
+        dataset: String::from(dataset),
+        mount,
+    };
+}
+
+/// What:
 ///  This host's decided coverage,
 ///  as the design and the start probe's decision name it.
 /// Why:
@@ -142,12 +159,7 @@ pub fn decided_coverage() -> CoverageDecision {
         ),
     ]
     .into_iter()
-    .map(|(dataset, mount)| {
-        return Exclusion {
-            dataset: String::from(dataset),
-            mount,
-        };
-    })
+    .map(exclusion_of)
     .collect();
     return CoverageDecision {
         recursive_root: String::from(RECURSIVE_ROOT),
@@ -162,10 +174,12 @@ impl CoverageDecision {
         &self,
         dataset: &str,
     ) -> bool {
-        return self
-            .exclusions
-            .iter()
-            .any(|exclusion| return exclusion.dataset == dataset);
+        for exclusion in &self.exclusions {
+            if exclusion.dataset == dataset {
+                return true;
+            }
+        }
+        return false;
     }
 }
 

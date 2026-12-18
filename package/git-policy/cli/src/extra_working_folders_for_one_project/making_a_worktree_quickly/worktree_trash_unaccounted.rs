@@ -241,16 +241,19 @@ fn settle_unrecorded_trash(
             let copied: PathBuf = entry.path().join(manifest.copied_entry_name());
             let copied_stands: bool = manifest.copied_git.is_some()
                 && std::fs::symlink_metadata(copied.as_path()).is_ok();
-            let inherited_stands: bool = (0..manifest.inherited.min(manifest.entries.len())).any(
-                |index| {
-                    return std::fs::symlink_metadata(
-                        entry
-                            .path()
-                            .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index)),
-                    )
-                    .is_ok();
-                },
-            );
+            let mut inherited_stands: bool = false;
+            for index in 0..manifest.inherited.min(manifest.entries.len()) {
+                if std::fs::symlink_metadata(
+                    entry
+                        .path()
+                        .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index)),
+                )
+                .is_ok()
+                {
+                    inherited_stands = true;
+                    break;
+                }
+            }
             if !copied_stands && !inherited_stands {
                 continue;
             }

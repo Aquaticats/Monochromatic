@@ -107,7 +107,13 @@ pub(crate) fn read_a_long_option<'a>(
     // ```ts
     // const equals = long.indexOf('=');
     // ```
-    let equals: Option<usize> = long.iter().position(|byte| return *byte == b'=');
+    let mut equals: Option<usize> = None;
+    for (at, byte) in long.iter().enumerate() {
+        if *byte == b'=' {
+            equals = Some(at);
+            break;
+        }
+    }
     // What: `match equals { Some(at) => ..., None => ... }` splits the option name from an attached value.
     // Why: The name decides what the token is; the value decides whether a branch was named.
     //

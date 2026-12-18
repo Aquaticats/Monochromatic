@@ -33,6 +33,10 @@
 //! ```
 
 /// The debug line a decision is recorded on.
+use super::lfs_destination_confirms_tracking_refs_reading::{
+    TrackingRef,
+    is_filled,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The read-only Git questions,
 /// and the answers their callers read.
@@ -60,27 +64,6 @@ const TAG: &str = "monochromatic-git-policy-cli lfs-destination";
 ///  which would eat a trailing or leading tab.
 /// A line in any other shape is refused rather than read as a ref with no commit.
 const TRACKING_FORMAT: &str = "--format=%(objectname)%09%(symref)%09%(refname)";
-
-/// One of this clone's tracking refs:
-/// the branch it came from and the commit it holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TrackingRef = { branch: string; oid: string };
-/// ```
-struct TrackingRef {
-    /// The branch on the other side,
-    /// without `refs/heads/`.
-    branch: String,
-    /// The commit this clone believes that branch holds.
-    oid: String,
-}
-
-/// Whether a listing field holds text,
-/// which for `%(symref)` means the ref is symbolic.
-fn is_filled(field: &str) -> bool {
-    return !field.is_empty();
-}
 
 /// What:
 ///  The refs of a `for-each-ref` listing of one remote's tracking refs that hold a belief of their own,
@@ -529,10 +512,11 @@ pub fn tracking_refs_confirmed_by(
     if tracked.is_empty() {
         return unconfirmed(true);
     }
-    let heads: Option<HashMap<String, String>> = match known.and_then(|carried| {
-        return carried.heads_for(remote);
-    }) {
-        Some(answered) => Some(answered),
+    let heads: Option<HashMap<String, String>> = match known {
+        Some(carried) => match carried.heads_for(remote) {
+            Some(answered) => Some(answered),
+            None => read_destination_heads(remote, query),
+        },
         None => read_destination_heads(remote, query),
     };
     return evidence_holds(tracked.as_slice(), heads, remote);
@@ -552,10 +536,11 @@ pub async fn tracking_refs_confirmed_by_awaiting(
     if tracked.is_empty() {
         return unconfirmed(true);
     }
-    let heads: Option<HashMap<String, String>> = match known.and_then(|carried| {
-        return carried.heads_for(remote);
-    }) {
-        Some(answered) => Some(answered),
+    let heads: Option<HashMap<String, String>> = match known {
+        Some(carried) => match carried.heads_for(remote) {
+            Some(answered) => Some(answered),
+            None => read_destination_heads_awaiting(remote, query).await,
+        },
         None => read_destination_heads_awaiting(remote, query).await,
     };
     return evidence_holds(tracked.as_slice(), heads, remote);

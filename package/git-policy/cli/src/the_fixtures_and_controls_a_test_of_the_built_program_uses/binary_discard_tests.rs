@@ -4151,7 +4151,13 @@ fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
     let failed: Observed = run_wrapped(
         &fixture,
         linked.as_path(),
-        &["checkout-index", "-f", "--prefix=../outside/", "--", "missing.txt"],
+        &[
+            "checkout-index",
+            "-f",
+            "--prefix=../outside/",
+            "--",
+            "missing.txt",
+        ],
     );
     assert!(!rejected_by_policy(&failed), "{}", stderr_of(&failed));
     assert_eq!(failed.code, Some(1), "{}", stderr_of(&failed));
@@ -4174,13 +4180,12 @@ fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
         linked.as_path(),
         &["checkout-index", "-f", "--prefix=link-out/", "-a"],
     );
-    assert!(!rejected_by_policy(&through_link), "{}", stderr_of(&through_link));
-    assert_eq!(
-        through_link.code,
-        Some(0),
+    assert!(
+        !rejected_by_policy(&through_link),
         "{}",
         stderr_of(&through_link)
     );
+    assert_eq!(through_link.code, Some(0), "{}", stderr_of(&through_link));
     assert_eq!(
         std::fs::read(outside.as_path()).expect("person file outside"),
         b"from-the-index\n",
@@ -4208,8 +4213,7 @@ fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
         "the checkout-index did not write at the link's target"
     );
     assert!(
-        !stderr_of(&free_link).contains("overwrote")
-            && !stderr_of(&free_link).contains("no copy"),
+        !stderr_of(&free_link).contains("overwrote") && !stderr_of(&free_link).contains("no copy"),
         "a free path through a link gave a notice: {}",
         stderr_of(&free_link)
     );
@@ -4221,7 +4225,11 @@ fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
         linked.as_path(),
         &["checkout-index", "-q", "-f", "--prefix=../outside/", "-a"],
     );
-    assert!(!rejected_by_policy(&quiet_short), "{}", stderr_of(&quiet_short));
+    assert!(
+        !rejected_by_policy(&quiet_short),
+        "{}",
+        stderr_of(&quiet_short)
+    );
     assert_eq!(quiet_short.code, Some(0), "{}", stderr_of(&quiet_short));
     assert_eq!(
         std::fs::read(outside.as_path()).expect("person file outside"),
@@ -4238,9 +4246,19 @@ fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
     let quiet_long: Observed = run_wrapped(
         &fixture,
         linked.as_path(),
-        &["checkout-index", "--quiet", "-f", "--prefix=../outside/", "-a"],
+        &[
+            "checkout-index",
+            "--quiet",
+            "-f",
+            "--prefix=../outside/",
+            "-a",
+        ],
     );
-    assert!(!rejected_by_policy(&quiet_long), "{}", stderr_of(&quiet_long));
+    assert!(
+        !rejected_by_policy(&quiet_long),
+        "{}",
+        stderr_of(&quiet_long)
+    );
     assert_eq!(quiet_long.code, Some(0), "{}", stderr_of(&quiet_long));
     assert!(
         !stderr_of(&quiet_long).contains("overwrote")
@@ -4274,8 +4292,17 @@ fn a_read_tree_prefix_outside_the_worktree_is_left_to_git() {
         std::fs::write(outside.as_path(), person).expect("person file outside");
         let direct: Observed = run_direct(&fixture, linked.as_path(), arguments.as_slice());
         let read: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
-        assert!(!rejected_by_policy(&read), "{arguments:?}: {}", stderr_of(&read));
-        assert_eq!(read.code, direct.code, "{arguments:?}: {}", stderr_of(&read));
+        assert!(
+            !rejected_by_policy(&read),
+            "{arguments:?}: {}",
+            stderr_of(&read)
+        );
+        assert_eq!(
+            read.code,
+            direct.code,
+            "{arguments:?}: {}",
+            stderr_of(&read)
+        );
         assert_eq!(
             std::fs::read(outside.as_path()).expect("person file outside"),
             person,

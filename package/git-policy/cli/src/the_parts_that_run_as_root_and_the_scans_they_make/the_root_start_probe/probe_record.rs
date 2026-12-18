@@ -128,18 +128,16 @@ impl ProbeRecord<'_> {
         lines.insert(2, String::from("state finished"));
         lines.push(format!("time {}", self.time));
         lines.push(format!("verdict {}", self.verdict.word()));
-        lines.push(format!(
-            "verdict-step {}",
-            self.verdict
-                .named_step()
-                .map_or("none", |step| return step.name())
-        ));
-        lines.push(format!(
-            "last-finished {}",
-            self.report
-                .last_finished()
-                .map_or("none", |step| return step.name())
-        ));
+        let verdict_step: &str = match self.verdict.named_step() {
+            Some(step) => step.name(),
+            None => "none",
+        };
+        lines.push(format!("verdict-step {verdict_step}"));
+        let last_finished: &str = match self.report.last_finished() {
+            Some(step) => step.name(),
+            None => "none",
+        };
+        lines.push(format!("last-finished {last_finished}"));
         lines.push(format!("in-flight {}", self.in_flight_word()));
         lines.push(format!(
             "worker-namespace {}",
@@ -236,7 +234,10 @@ impl ProbeRecord<'_> {
             ProbeVerdict::TimedOut {
                 in_flight,
                 ..
-            } => in_flight.map_or("none", |step| return step.name()),
+            } => match in_flight {
+                Some(step) => step.name(),
+                None => "none",
+            },
             ProbeVerdict::Failed {
                 step,
             } => step.name(),
@@ -253,12 +254,14 @@ impl ProbeRecord<'_> {
     /// Whether the kernel found the source,
     /// as the attach arm answered.
     fn source_presence(&self) -> SourcePresence {
-        let Some(line) = self
-            .report
-            .lines()
-            .iter()
-            .find(|line| return line.step == ProbeStep::AttachExclusiveCreate)
-        else {
+        let mut found = None;
+        for line in self.report.lines() {
+            if line.step == ProbeStep::AttachExclusiveCreate {
+                found = Some(line);
+                break;
+            }
+        }
+        let Some(line) = found else {
             return SourcePresence::Unknown;
         };
         return match &line.answer {

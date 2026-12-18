@@ -138,7 +138,14 @@ impl OpenedDevice {
                 verdict_line(&verdict)
             ));
         }
-        let device: ZfsDevice = ZfsDevice::open().map_err(|error| return format!("the kernel's ZFS device cannot be opened ({error}), so the clone route cannot serve this add"))?;
+        let device: ZfsDevice = match ZfsDevice::open() {
+            Ok(device) => device,
+            Err(error) => {
+                return Err(format!(
+                    "the kernel's ZFS device cannot be opened ({error}), so the clone route cannot serve this add"
+                ));
+            }
+        };
         return Ok(OpenedDevice {
             device,
         });
@@ -152,9 +159,14 @@ impl OpenedDevice {
         &self,
         name: &str,
     ) -> Result<DatasetGuid, String> {
-        let value: u64 = self.device.pool_guid(name).map_err(|error| {
-            return format!("the storage pool {name} did not answer with its GUID ({error})");
-        })?;
+        let value: u64 = match self.device.pool_guid(name) {
+            Ok(value) => value,
+            Err(error) => {
+                return Err(format!(
+                    "the storage pool {name} did not answer with its GUID ({error})"
+                ));
+            }
+        };
         return guid_of(value, name);
     }
 
@@ -205,10 +217,12 @@ impl OpenedDevice {
         &self,
         name: &str,
     ) -> Result<CloneObjectFacts, String> {
-        let identity: DatasetIdentity = self
-            .device
-            .objset_stats(name)
-            .map_err(|error| return format!("{name} does not answer the pool ({error})"))?;
+        let identity: DatasetIdentity = match self.device.objset_stats(name) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(format!("{name} does not answer the pool ({error})"));
+            }
+        };
         return Ok(facts_from_the_reply(name, &identity));
     }
 
@@ -233,7 +247,14 @@ impl OpenedDevice {
         // "Dataset and path layout"). Sending `mountpoint` needs a delegation
         // the design forbids this account, so the request it carries is refused
         // (`doc/decision/cli-git-zfs-clone-inherits-legacy-from-the-container.md`).
-        let reply: Option<NvList> = self.device.clone(target, origin, None).map_err(|error| return format!("the clone {target} was refused ({error}); the pool may be full, and the origin snapshot's identity is recorded"))?;
+        let reply: Option<NvList> = match self.device.clone(target, origin, None) {
+            Ok(reply) => reply,
+            Err(error) => {
+                return Err(format!(
+                    "the clone {target} was refused ({error}); the pool may be full, and the origin snapshot's identity is recorded"
+                ));
+            }
+        };
         refuse_any_element(reply.as_ref(), "the clone")?;
         return read_the_clone(&self.device, target);
     }
@@ -248,12 +269,14 @@ impl OpenedDevice {
         clone: &str,
         slot: &str,
     ) -> Result<(), String> {
-        let _reply = self
-            .device
-            .set_prop(clone, &clone_slot_property(slot))
-            .map_err(|error| {
-                return format!("the slot property of {clone} was refused ({error})");
-            })?;
+        let _reply = match self.device.set_prop(clone, &clone_slot_property(slot)) {
+            Ok(reply) => reply,
+            Err(error) => {
+                return Err(format!(
+                    "the slot property of {clone} was refused ({error})"
+                ));
+            }
+        };
         return Ok(());
     }
 
@@ -266,11 +289,17 @@ impl OpenedDevice {
         &self,
         name: &str,
     ) -> Result<Option<String>, String> {
-        let identity: DatasetIdentity = self
-            .device
-            .objset_stats(name)
-            .map_err(|error| return format!("{name} does not answer the pool ({error})"))?;
-        return Ok(Some(identity.stats.origin()).filter(|origin| return !origin.is_empty()));
+        let identity: DatasetIdentity = match self.device.objset_stats(name) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(format!("{name} does not answer the pool ({error})"));
+            }
+        };
+        let origin: String = identity.stats.origin();
+        return Ok(match origin.is_empty() {
+            true => None,
+            false => Some(origin),
+        });
     }
 
     /// One dataset's delegations and its ancestors',
@@ -283,14 +312,20 @@ impl OpenedDevice {
         &self,
         dataset: &str,
     ) -> Result<Vec<Grant>, String> {
-        let reply: NvList = self.device.get_fsacl(dataset).map_err(|error| {
-            return format!("the delegations of {dataset} cannot be read ({error})");
-        })?;
-        return grants_of(&reply).map_err(|reason| {
-            return format!(
+        let reply: NvList = match self.device.get_fsacl(dataset) {
+            Ok(reply) => reply,
+            Err(error) => {
+                return Err(format!(
+                    "the delegations of {dataset} cannot be read ({error})"
+                ));
+            }
+        };
+        return match grants_of(&reply) {
+            Ok(grants) => Ok(grants),
+            Err(reason) => Err(format!(
                 "the delegations of {dataset} are not a shape this reader represents ({reason})"
-            );
-        });
+            )),
+        };
     }
 
     /// Ask the handler for the clone's mount.
@@ -304,11 +339,21 @@ impl OpenedDevice {
         clone: &str,
         nonce: &RequestNonce,
     ) -> Result<(), String> {
-        let writer: CloneIntentWriter =
-            CloneIntentWriter::open(&LiveGate, clone).map_err(|refusal| {
-                return format!("the mount request cannot be written ({refusal:?})");
-            })?;
-        return writer.request(&MountIntent { operation: MountOperation::Mount, nonce: nonce.clone() }).map_err(|refusal| return format!("the mount request for {clone} was refused ({refusal:?}); the clone and its records stand, and the next sweep may still act on it"));
+        let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
+            Ok(writer) => writer,
+            Err(refusal) => {
+                return Err(format!("the mount request cannot be written ({refusal:?})"));
+            }
+        };
+        return match writer.request(&MountIntent {
+            operation: MountOperation::Mount,
+            nonce: nonce.clone(),
+        }) {
+            Ok(()) => Ok(()),
+            Err(refusal) => Err(format!(
+                "the mount request for {clone} was refused ({refusal:?}); the clone and its records stand, and the next sweep may still act on it"
+            )),
+        };
     }
 }
 
@@ -322,9 +367,10 @@ impl DatasetGuidReads for OpenedDevice {
         &self,
         dataset: &str,
     ) -> Result<DatasetGuid, String> {
-        return self
-            .identity_of(dataset)
-            .map(|identity| return identity.guid);
+        return match self.identity_of(dataset) {
+            Ok(identity) => Ok(identity.guid),
+            Err(error) => Err(error),
+        };
     }
 }
 

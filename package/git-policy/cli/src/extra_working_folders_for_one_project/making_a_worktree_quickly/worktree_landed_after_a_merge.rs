@@ -85,7 +85,7 @@ fn working_directory(identity: &WorktreeIdentity) -> Option<PathBuf> {
 
 /// The root of the worktree the command runs in,
 /// which the sweep never removes.
-fn current_root(identity: &WorktreeIdentity) -> Option<PathBuf> {
+pub(crate) fn current_root(identity: &WorktreeIdentity) -> Option<PathBuf> {
     // `match` on the repository shape: only a worktree has a root.
     match identity {
         WorktreeIdentity::MainWorktree {
@@ -105,7 +105,7 @@ fn current_root(identity: &WorktreeIdentity) -> Option<PathBuf> {
 
 /// The repository's common Git directory,
 /// which owns every registration.
-fn common_directory(identity: &WorktreeIdentity) -> Option<PathBuf> {
+pub(crate) fn common_directory(identity: &WorktreeIdentity) -> Option<PathBuf> {
     match identity {
         WorktreeIdentity::MainWorktree {
             common_dir,
@@ -318,15 +318,16 @@ pub(crate) fn after_a_merge_telling(
         now.as_str(),
         branch.as_str(),
     ) {
-        Ok(found) => found
-            .into_iter()
-            .map(|one| {
-                return LandedCandidate {
+        Ok(found) => {
+            let mut landed: Vec<LandedCandidate> = Vec::new();
+            for one in found.into_iter() {
+                landed.push(LandedCandidate {
                     reference: one.reference,
                     tip: one.tip,
-                };
-            })
-            .collect(),
+                });
+            }
+            landed
+        }
         Err(reason) => {
             let sweep: LandedSweep = LandedSweep {
                 landed_branch: branch.clone(),

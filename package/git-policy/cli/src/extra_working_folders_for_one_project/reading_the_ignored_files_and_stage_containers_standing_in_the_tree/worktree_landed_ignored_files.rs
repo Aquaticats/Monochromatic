@@ -177,9 +177,11 @@ pub(crate) fn ignored_entries_alone_here(
     let mut alone: AloneHere = AloneHere::default();
     for name in output
         .stdout
-        .split(|byte: &u8| return *byte == 0)
-        .filter(|name: &&[u8]| return !name.is_empty())
+        .split(crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte)
     {
+        if name.is_empty() {
+            continue;
+        }
         match alone_in_the_worktree(worktree, source, name) {
             Ok(true) => {
                 alone.count += 1;
@@ -215,13 +217,16 @@ fn alone_in_the_worktree(
 ) -> Result<bool, String> {
     // The listing names a whole ignored directory with the separator that ends it, which names no entry of its own.
     let entry_name: &[u8] = name.strip_suffix(b"/").unwrap_or(name);
-    let inside: PathBuf = filesystem_path(worktree, entry_name).map_err(|error| {
-        return format!(
-            "{} names no path this program can read ({})",
-            String::from_utf8_lossy(entry_name),
-            error.0
-        );
-    })?;
+    let inside: PathBuf = match filesystem_path(worktree, entry_name) {
+        Ok(inside) => inside,
+        Err(error) => {
+            return Err(format!(
+                "{} names no path this program can read ({})",
+                String::from_utf8_lossy(entry_name),
+                error.0
+            ));
+        }
+    };
     let here = match lstat_or_absent(inside.as_path()) {
         Ok(Some(metadata)) => metadata,
         Ok(None) => return Ok(false),

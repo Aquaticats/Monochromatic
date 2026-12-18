@@ -123,7 +123,7 @@ await describe({
     it({
       name: 'store operation sequences produce identical observations in the vendored upstream snapshot and the fork',
       fn: async () => {
-        assert(
+        await assert(
           property(sequenceArb, (sequence: StoreOperationSequence,) => {
             expect(
               comparable(runOnFork(sequence,)),
