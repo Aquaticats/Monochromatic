@@ -7,9 +7,9 @@
  */
 function assertSigkillEvent(value: unknown): asserts value is {
   readonly step?: unknown;
-  readonly result?: { readonly matched?: boolean }
+  readonly result: { readonly matched?: boolean }
 } {
-  if (!isJsonObject(value)) throw new Error('expected an event object');
+  if (!isJsonObject(value) || !isJsonObject(value.result)) throw new Error('expected an event object');
 }
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // sigkill checks for inspect-language-lifecycle.
