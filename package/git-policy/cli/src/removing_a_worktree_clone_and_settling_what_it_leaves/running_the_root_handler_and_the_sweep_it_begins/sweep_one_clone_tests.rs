@@ -3195,7 +3195,7 @@ fn an_unmount_request_whose_command_ended_without_a_plan_is_refused() {
         filed
             .said
             .as_deref()
-            .is_some_and(|said| said.contains(handler_sentence)),
+            .is_some_and(|said| return said.contains(handler_sentence)),
         "the receipt carries the handler's sentence: {:?}",
         filed.said
     );
