@@ -40,8 +40,12 @@ use crate::planning_version_bumps_of_dependents::dependent_version_graph::{
     WorkspaceNode,
     plan_dependent_bumps,
 };
-/// Strict decoding of the registry configuration.
-use crate::planning_version_bumps_of_dependents::dependent_version_manifest::strict_text;
+/// Strict decoding of a manifest and the registry configuration,
+/// and the manifest's facts.
+use crate::planning_version_bumps_of_dependents::dependent_version_manifest::{
+    read_manifest_facts,
+    strict_text,
+};
 /// The registry configuration's path.
 use crate::planning_version_bumps_of_dependents::dependent_version_paths::PNPR_CONFIG_PATH;
 /// The publish set from the registry configuration.
@@ -209,6 +213,77 @@ fn manifest_bump(
 }
 
 /// What:
+/// Whether a merge-side manifest's bytes declare the given version.
+/// Why:
+/// A side manifest is a comparison reference,
+/// not a candidate state,
+/// so unreadable side bytes mean the rise did not come from that side instead of stopping the plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mergeSideDeclares(path: Uint8Array, bytes: Uint8Array, wanted: string | null): boolean;
+/// ```
+fn merge_side_declares(
+    path: &[u8],
+    bytes: &[u8],
+    wanted: Option<&[u16]>,
+) -> bool {
+    // `let Ok(...)` keeps a side manifest this reader cannot decode from matching any version.
+    let Ok(text) = strict_text(path, bytes) else {
+        return false;
+    };
+    let Ok(facts) = read_manifest_facts(path, text) else {
+        return false;
+    };
+    return facts.version.as_deref() == wanted;
+}
+
+/// What:
+/// Whether every version rise of this candidate came unchanged from a merge side parent.
+/// Why:
+/// A merge that only brings another branch's releases did not raise a version itself,
+/// so its dependents need no ripple.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function risesAllComeFromMergeSide(content: WorkspaceContent, states: ManifestState[]): boolean;
+/// ```
+fn rises_all_come_from_merge_side(
+    content: &mut dyn WorkspaceContent,
+    states: &[ManifestState],
+) -> Result<bool, PlanError> {
+    for state in states {
+        let raised: bool =
+            state.base_version.is_some() && state.facts.version != state.base_version;
+        if !raised {
+            continue;
+        }
+        let sides: Vec<Option<Vec<u8>>> = content.merge_side_bytes(state.path.as_slice())?;
+        if sides.is_empty() {
+            return Ok(false);
+        }
+        let mut from_side: bool = false;
+        for side in sides {
+            // `let Some(bytes)` skips a side parent that lacks the manifest.
+            let Some(bytes) = side else {
+                continue;
+            };
+            if merge_side_declares(
+                state.path.as_slice(),
+                bytes.as_slice(),
+                state.facts.version.as_deref(),
+            ) {
+                from_side = true;
+                break;
+            }
+        }
+        if !from_side {
+            return Ok(false);
+        }
+    }
+    return Ok(true);
+}
+
 /// The outcome of a plan that bumps nothing,
 /// for the named raised packages.
 /// Why:
@@ -244,12 +319,30 @@ pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOu
     if bumped.is_empty() {
         return Ok(planned_without_bumps(bumped));
     }
+    if rises_all_come_from_merge_side(content, &states)? {
+        return Ok(planned_without_bumps(Vec::new()));
+    }
     let publishable: Vec<String> = publishable_names(content, &tracked)?;
     // `if let Some(...)` returns the first duplicate as the failure.
     if let Some(duplicate) = duplicate_name(&states) {
         return Err(PlanError::WhatMakesAPolicyCheckIncomplete(duplicate));
     }
     let bundled: Vec<Vec<String>> = bundled_development_edges(content, &tracked, &states, &bumped)?;
+    // What: only packages that had a version at the base may receive a dependent bump.
+    // Why:  a package absent from the first parent never had a version to rise above.
+    let mut bumpable: Vec<String> = Vec::new();
+    for name in &publishable {
+        let mut existed_at_base: bool = false;
+        for state in &states {
+            if state.facts.name == *name && state.base_version.is_some() {
+                existed_at_base = true;
+                break;
+            }
+        }
+        if existed_at_base {
+            bumpable.push(name.clone());
+        }
+    }
     // `.zip` pairs each state with its bundled edges.
     let mut nodes: Vec<WorkspaceNode> = Vec::new();
     for (state, edges) in states.iter().zip(bundled) {
@@ -260,7 +353,7 @@ pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOu
             edge_names: [state.facts.runtime_dependency_names.clone(), edges].concat(),
         });
     }
-    let planned: Vec<PlannedBump> = match plan_dependent_bumps(&nodes, &bumped, &publishable) {
+    let planned: Vec<PlannedBump> = match plan_dependent_bumps(&nodes, &bumped, &bumpable) {
         Ok(found) => found,
         Err(unsupported) => return Ok(PlanOutcome::Unsupported(unsupported)),
     };

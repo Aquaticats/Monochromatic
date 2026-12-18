@@ -141,7 +141,7 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
     {
         let shared: Vec<String> = request
             .facts
-            .ignored_files_the_tree_tracks(written.revision.as_deref(), written.form)?;
+            .ignored_files_the_tree_tracks(written.revision.as_deref(), written.form, None)?;
         if !shared.is_empty() {
             let message: String = ignored_file_message(
                 request.command,

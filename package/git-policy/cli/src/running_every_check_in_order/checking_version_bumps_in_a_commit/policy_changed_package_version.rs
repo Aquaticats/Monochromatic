@@ -253,7 +253,7 @@ pub(crate) fn check_changed_package_version<F: RepositoryFacts>(
         );
     };
     let mut workspace: LifecycleWorkspace<'_> =
-        lifecycle_workspace(store, corrected, listed.as_slice());
+        lifecycle_workspace(store, corrected, listed.as_slice(), &[]);
     let outcome: ChangedPackagePlanOutcome =
         match plan_changed_package_bumps(&mut workspace, changed_paths.as_slice()) {
             Ok(found) => found,

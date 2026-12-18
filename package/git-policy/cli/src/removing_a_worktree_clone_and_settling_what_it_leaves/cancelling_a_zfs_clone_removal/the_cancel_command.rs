@@ -142,19 +142,26 @@ pub struct TheCancelReport {
     pub guid: String,
     /// Every snapshot the removal destroyed.
     pub destroyed: Vec<String>,
+    /// Whether the reversing request did not finish and the mount was read as back anyway.
+    pub reversal_unanswered: bool,
     /// Where the clone stands after the run,
     /// in words.
     pub mount_state: String,
-    /// What became of the staged state.
-    pub staged: StagedSettlement,
-    /// What became of the plan.
-    pub plans: ThePlansFate,
+    /// What became of the staged state,
+    /// and nothing when no checked answer let it be settled.
+    pub staged: Option<StagedSettlement>,
+    /// What became of the plan,
+    /// and nothing when no checked answer let it be acted on.
+    pub plans: Option<ThePlansFate>,
     /// The nonce the reversing request was filed under,
     /// where one was written.
     pub nonce: Option<String>,
     /// The mount the answer observed,
     /// where one was asked for.
     pub mount_id: Option<u64>,
+    /// What is still open after the mount is back or after a refusal,
+    /// one sentence per item.
+    pub open: Vec<String>,
 }
 
 impl TheCancelReport {
@@ -182,6 +189,13 @@ impl TheCancelReport {
                 dataset = self.dataset,
                 guid = self.guid
             ));
+        } else if self.reversal_unanswered {
+            lines.push(format!(
+                "the clone of `{slot}` (`{dataset}`, GUID `{guid}`) is back at its slot, while the reversing request did not finish.",
+                slot = self.slot,
+                dataset = self.dataset,
+                guid = self.guid
+            ));
         } else {
             lines.push(format!(
                 "cancelled the removal of `{slot}` (`{dataset}`, GUID `{guid}`).",
@@ -204,35 +218,50 @@ impl TheCancelReport {
             ));
         }
         match &self.plans {
-            ThePlansFate::NoPlan => lines.push(String::from("No destruction plan stood for this clone.")),
-            ThePlansFate::Removed { path } => lines.push(format!(
+            Some(ThePlansFate::NoPlan) => lines.push(String::from("No destruction plan stood for this clone.")),
+            Some(ThePlansFate::Removed { path }) => lines.push(format!(
                 "The destruction plan at {} witnessed nothing and left, so the removal's records are gone.",
                 path.display()
             )),
-            ThePlansFate::Kept { path, .. } => lines.push(format!(
+            Some(ThePlansFate::Kept { path, .. }) => lines.push(format!(
                 "The destruction plan at {} keeps the removal's own outcomes, and lives until this clone's next removal reads it, carries the loss forward and ends it.",
                 path.display()
+            )),
+            Some(ThePlansFate::KeptWithFailure { path, said }) => lines.push(format!(
+                "Still open: the destruction plan at {} witnessed nothing and could not be removed ({said}).",
+                path.display()
+            )),
+            None => lines.push(String::from(
+                "The destruction plan was not acted on because the reversing request did not produce a checked answer."
             )),
         }
         lines.push(format!("The clone is {}.", self.mount_state));
         match &self.staged {
-            StagedSettlement::NoStagedFolder => lines.push(String::from("No staging folder, record or claim stood for this clone.")),
-            StagedSettlement::Removed { record, claim } => lines.push(format!(
+            Some(StagedSettlement::NoStagedFolder) => lines.push(String::from("No staging folder, record or claim stood for this clone.")),
+            Some(StagedSettlement::Removed { record, claim }) => lines.push(format!(
                 "The removal's staging folder is gone, and its record {} and its claim {}.",
                 if *record { "left with it" } else { "was not there" },
                 if *claim { "was released" } else { "was not there" }
             )),
-            StagedSettlement::ReleasedNoFolder => lines.push(String::from("The staging claim named a folder that was never made, and both left.")),
-            StagedSettlement::Retained { step, said } => lines.push(format!(
-                "The staging folder, its record and its claim are kept and reported ({step}: {said})."
+            Some(StagedSettlement::ReleasedNoFolder) => lines.push(String::from("The staging claim named a folder that was never made, and both left.")),
+            Some(StagedSettlement::Retained { step, said }) => lines.push(format!(
+                "Still open: the staging folder, its record and its claim are kept ({step}: {said})."
+            )),
+            None => lines.push(String::from(
+                "The staging folder was not settled because the reversing request did not produce a checked answer; any folder, record or claim still stands."
             )),
         }
-        match &self.nonce {
-            Some(nonce) => lines.push(format!(
-                "The clone's request asks for the mount under nonce `{nonce}`, and the handler observed mount {}.",
-                self.mount_id.map_or_else(|| return String::from("none"), |mount| return mount.to_string())
-            )),
-            None => lines.push(String::from("No new request was written, because the clone's own request already asks for the mount.")),
+        if !self.reversal_unanswered {
+            match &self.nonce {
+                Some(nonce) => lines.push(format!(
+                    "The clone's request asks for the mount under nonce `{nonce}`, and the handler observed mount {}.",
+                    self.mount_id.map_or_else(|| return String::from("none"), |mount| return mount.to_string())
+                )),
+                None => lines.push(String::from("No new request was written, because the clone's own request already asks for the mount.")),
+            }
+        }
+        for open in &self.open {
+            lines.push(format!("Still open: {open}"));
         }
         lines.push(String::from(
             "Run `git monochromatic-git-policy-cli doctor` to check the mount and read `zfs: removal-plan:` and `zfs: blocked-removal:` for any remaining removal records.",
@@ -249,13 +278,15 @@ impl TheCancelReport {
 /// What:
 ///  What one run of the command answers.
 /// Why:
-///  The two arms differ in whether a request was written,
-///  and both are a successful run,
+///  The arms differ in whether a request was written and answered,
+///  whether the removal was already cancelled,
+///  or whether the mount is back while the reversing request did not finish,
+///  and all three are a successful run when the mount is back,
 ///  so one value carries the report and the status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Outcome = { kind: 'reversed' | 'already-cancelled'; report };
+/// type Outcome = { kind: 'reversed' | 'already-cancelled' | 'mount-back-open'; report };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TheCancellation {
@@ -270,16 +301,26 @@ pub enum TheCancellation {
         /// The report.
         report: TheCancelReport,
     },
+    /// The mount is back at its slot,
+    /// while the reversing request did not finish
+    /// and its records are still open.
+    MountBackWithOpenWork {
+        /// The report.
+        report: TheCancelReport,
+    },
 }
 
 impl TheCancellation {
-    /// The report either arm prints.
+    /// The report every arm prints.
     pub fn report(&self) -> &TheCancelReport {
         return match self {
             TheCancellation::Reversed {
                 report,
-            } => report,
-            TheCancellation::AlreadyCancelled {
+            }
+            | TheCancellation::AlreadyCancelled {
+                report,
+            }
+            | TheCancellation::MountBackWithOpenWork {
                 report,
             } => report,
         };
@@ -354,38 +395,37 @@ fn act_under_the_claim(
         proved.intent.operation == MountOperation::Mount && counts_as_at_its_slot(&where_it_stands);
     if already {
         let staged: StagedSettlement = input.staged.settle(proved.recorded.clone_guid);
-        if let StagedSettlement::Retained {
-            step,
-            said,
-        } = &staged
-        {
-            return Err(CancelRefusal::TheStagedStateIsKept {
-                step: step.clone(),
-                said: said.clone(),
-            });
-        }
-        let plans: ThePlansFate = the_plan_a_cancellation_leaves(
+        let mut open: Vec<String> = Vec::new();
+        let plans: Option<ThePlansFate> = match the_plan_a_cancellation_leaves(
             input.common_dir,
             recorded,
             proved.plan.as_ref(),
             proved.destroyed.as_slice(),
-        )?;
+        ) {
+            Ok(fate) => Some(fate),
+            Err(refusal) => {
+                open.push(refusal.message());
+                None
+            }
+        };
         return Ok(TheCancellation::AlreadyCancelled {
             report: TheCancelReport {
                 already_cancelled: true,
+                reversal_unanswered: false,
                 slot: input.request.slot.clone(),
                 dataset: proved.recorded.clone_dataset.clone(),
                 guid: proved.recorded.clone_guid.file_name(),
                 destroyed: proved.destroyed.clone(),
                 mount_state: slot_word(&where_it_stands),
-                staged,
+                staged: Some(staged),
                 plans,
                 nonce: None,
                 mount_id: None,
+                open,
             },
         });
     }
-    let reversal: TheReversalDone = reverse_the_removal(&TheReversalRequest {
+    let reversal: TheReversalDone = match reverse_the_removal(&TheReversalRequest {
         common_dir: input.common_dir,
         recorded,
         slot_path: proved.slot_path.as_path(),
@@ -393,17 +433,34 @@ fn act_under_the_claim(
         destroyed: proved.destroyed.as_slice(),
         mount_request: input.mount_request,
         staged: input.staged,
-    })?;
-    if let StagedSettlement::Retained {
-        step,
-        said,
-    } = &reversal.staged
-    {
-        return Err(CancelRefusal::TheStagedStateIsKept {
-            step: step.clone(),
-            said: said.clone(),
-        });
-    }
+    }) {
+        Ok(done) => done,
+        Err(refusal) => {
+            let now: CloneMount = input.mounts.where_the_clone_stands(
+                proved.recorded.clone_dataset.as_str(),
+                proved.slot_path.as_path(),
+            );
+            if counts_as_at_its_slot(&now) {
+                return Ok(TheCancellation::MountBackWithOpenWork {
+                    report: TheCancelReport {
+                        already_cancelled: false,
+                        reversal_unanswered: true,
+                        slot: input.request.slot.clone(),
+                        dataset: proved.recorded.clone_dataset.clone(),
+                        guid: proved.recorded.clone_guid.file_name(),
+                        destroyed: proved.destroyed.clone(),
+                        mount_state: slot_word(&now),
+                        staged: None,
+                        plans: None,
+                        nonce: None,
+                        mount_id: None,
+                        open: vec![refusal.message()],
+                    },
+                });
+            }
+            return Err(refusal);
+        }
+    };
     let after: CloneMount = input.mounts.where_the_clone_stands(
         proved.recorded.clone_dataset.as_str(),
         proved.slot_path.as_path(),
@@ -419,15 +476,17 @@ fn act_under_the_claim(
     return Ok(TheCancellation::Reversed {
         report: TheCancelReport {
             already_cancelled: false,
+            reversal_unanswered: false,
             slot: input.request.slot.clone(),
             dataset: proved.recorded.clone_dataset.clone(),
             guid: proved.recorded.clone_guid.file_name(),
             destroyed: reversal.destroyed.clone(),
             mount_state: slot_word(&after),
-            staged: reversal.staged,
-            plans: reversal.plans,
+            staged: Some(reversal.staged),
+            plans: Some(reversal.plans),
             nonce: Some(reversal.nonce),
             mount_id: Some(reversal.mount_id),
+            open: Vec::new(),
         },
     });
 }

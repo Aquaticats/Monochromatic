@@ -578,6 +578,7 @@ impl RepositoryFacts for FixedFacts {
         &mut self,
         _revision: Option<&OsStr>,
         _form: TreeWordForm,
+        _written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
         return Ok(self.ignored_and_tracked.clone());
     }
@@ -596,6 +597,7 @@ impl RepositoryFacts for FixedFacts {
     fn untracked_files_the_tree_tracks(
         &mut self,
         _revision: &OsStr,
+        _written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
         return Ok(self.untracked_and_tracked.clone());
     }
@@ -846,6 +848,8 @@ impl RepositoryFacts for FixedFacts {
                 Vec::<Vec<u8>>::new()
             },
             conflicted: Vec::<Vec<u8>>::new(),
+            // The fake answers fixed lists whatever paths are asked about, so the abort asks about its whole tree.
+            written_paths: None,
         });
     }
 

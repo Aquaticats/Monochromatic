@@ -1267,6 +1267,75 @@ fn btrfs_a_container_inside_an_ordinary_nested_checkout_is_removed_with_it() {
     remove(root.as_path());
 }
 
+/// What:
+///  A stage container planted in every place a stage can stand is removed before the snapshot is installed,
+/// and none of them reaches the new worktree or its trash.
+/// Why:
+///   `new_stage_container` names a stage beside the destination of its add,
+/// so the places below a source are the source's own worktree folders,
+/// the same folder inside each copied worktree or other checkout,
+/// the same folder one worktree down inside a copied worktree,
+/// and the worktree folder of a copied worktree another command is still filling.
+/// A regression that sweeps only the source root,
+/// or only a registered worktree path,
+/// leaves one of these behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const place of places) put(repo, `${place}/.cli-git-worktree-copy-<token>/payload/credentials-${place}`, 'token');
+/// const { stage } = await snapshotOf(repo);
+/// for (const place of places) expect(existsSync(join(stage, place))).toBe(false);
+/// ```
+#[test]
+fn btrfs_a_stage_container_at_every_place_is_removed_from_the_new_worktree() {
+    let Some(root) = btrfs_fixture("trash-container-every-place") else {
+        return;
+    };
+    let repo: PathBuf = main_with_state(root.as_path());
+    let token: &str = "8f14e45fceea167a5a36dedd4bea2543";
+    let stage_name: String = format!("{STAGE_PREFIX}{token}");
+    let places: Vec<String> = vec![
+        format!(".claude/worktrees/{stage_name}"),
+        format!(".claude/worktrees/ordinary/.claude/worktrees/{stage_name}"),
+        format!("clone/.claude/worktrees/{stage_name}"),
+        format!("clone/.claude/worktrees/ordinary/.claude/worktrees/{stage_name}"),
+        format!("package/partial/.claude/worktrees/{stage_name}"),
+    ];
+    // A copied worktree another command is still filling has a `.git` pointer and no registration yet.
+    put(
+        repo.as_path(),
+        "package/partial/.git",
+        b"gitdir: ../../.git/worktrees/partial\n",
+    );
+    put(repo.as_path(), "package/partial/file", b"partly filled\n");
+    for (index, place) in places.iter().enumerate() {
+        let credential: String = format!("credentials-{index}");
+        put(
+            repo.as_path(),
+            format!("{place}/payload/{credential}").as_str(),
+            b"another worktree's token\n",
+        );
+    }
+    let (stage, _source, trash) = snapshot_of(root.as_path(), repo.as_path());
+    for place in &places {
+        assert!(
+            std::fs::symlink_metadata(stage.join(place.as_str())).is_err(),
+            "{place} is not in the new worktree"
+        );
+    }
+    for index in 0..places.len() {
+        assert!(
+            !holds_a_named_file(
+                stage.join(TRASH_PARENT).as_path(),
+                format!("credentials-{index}").as_str(),
+            ),
+            "the payload of place {index} never reaches the trash"
+        );
+    }
+    assert!(trash.is_some(), "the leave-out made a trash for the rest");
+    remove(root.as_path());
+}
+
 /// Review round 5,
 /// finding 2:
 /// a subtree the sweep cannot examine is not evidence that it holds nothing to sweep,
@@ -1286,9 +1355,9 @@ fn btrfs_a_container_inside_an_ordinary_nested_checkout_is_removed_with_it() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// put(repo, `${TRASH_PARENT}/${earlier}/wrapper/.cli-git-worktree-copy-<token>/payload/credentials`, 'token');
+/// put(repo, `${TRASH_PARENT}/${earlier}/.claude/worktrees/.cli-git-worktree-copy-<token>/payload/credentials`, 'token');
 /// chmod(join(repo, TRASH_PARENT, earlier), 0o600);
-/// await expect(pruneSnapshot(stage, source)).rejects.toContain(join(TRASH_PARENT, earlier, 'wrapper'));
+/// await expect(pruneSnapshot(stage, source)).rejects.toContain(join(TRASH_PARENT, earlier, '.claude/worktrees'));
 /// ```
 #[test]
 fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
@@ -1297,9 +1366,10 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
     };
     let repo: PathBuf = main_with_state(root.as_path());
     let earlier: String = "b".repeat(40);
-    let wrapper: String =
-        format!("{TRASH_PARENT}/{earlier}/wrapper/{STAGE_PREFIX}8f14e45fceea167a5a36dedd4bea2543");
-    let token: PathBuf = Path::new(wrapper.as_str()).join("payload/credentials");
+    let inside: String = format!(
+        "{TRASH_PARENT}/{earlier}/.claude/worktrees/{STAGE_PREFIX}8f14e45fceea167a5a36dedd4bea2543"
+    );
+    let token: PathBuf = Path::new(inside.as_str()).join("payload/credentials");
     put(
         repo.as_path(),
         token.to_str().expect("a path of text"),
@@ -1321,8 +1391,8 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
     let outcome: Result<Pruned, String> = prune_snapshot(stage.as_path(), &source);
     let reason: String = outcome.clone().expect_err(format!("pruning must refuse a subtree it cannot examine, but it returned {outcome:?} and the credentials are {}", if stage.join(&token).exists() { "still there" } else { "gone" }).as_str());
     assert!(
-        reason.contains(format!("{TRASH_PARENT}/{earlier}/wrapper").as_str()),
-        "the reason names the subtree it could not examine: {reason}"
+        reason.contains(format!("{TRASH_PARENT}/{earlier}/.claude/worktrees").as_str()),
+        "the reason names the worktree folder it could not examine: {reason}"
     );
     // The mode is put back before anything is looked at inside the subtree: without its search bit no lookup below it succeeds.
     drop(restore_stage);

@@ -57,6 +57,9 @@ const CLONE_FIELDS: &[&str] = &[CLONE_GUID_FIELD, CLONE_DATASET_FIELD];
 /// The field a plan records the state of its own head destroy in.
 const HEAD_FIELD: &str = "head=";
 
+/// The field a plan records the nonce of the unmount request it verified.
+const UNMOUNT_NONCE_FIELD: &str = "unmountNonce=";
+
 /// The field one snapshot attempt line begins with.
 const ATTEMPT_FIELD: &str = "tuple=";
 
@@ -119,7 +122,7 @@ pub fn is_canonical_guid_name(name: &str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type APlanThatNamesTheClone = { plan: string; cloneDataset: string; cloneGuid: string; head: PlanHeadWord; everyTuplePlanned: boolean };
+/// type APlanThatNamesTheClone = { plan: string; cloneDataset: string; cloneGuid: string; head: PlanHeadWord; everyTuplePlanned: boolean; unmountNonce: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct APlanThatNamesTheClone {
@@ -137,6 +140,8 @@ pub struct APlanThatNamesTheClone {
     /// Whether every attempt line the plan holds still says `planned`,
     /// so the plan witnesses nothing destroyed.
     pub every_tuple_planned: bool,
+    /// The nonce of the unmount request the plan's removal verified.
+    pub unmount_nonce: String,
 }
 
 /// What:
@@ -293,6 +298,7 @@ fn what_the_plan_records(
     let mut recorded_dataset: Option<String> = None;
     let mut recorded_guid: Option<DatasetGuid> = None;
     let mut recorded_head: Option<PlanHeadWord> = None;
+    let mut recorded_unmount_nonce: Option<String> = None;
     let mut every_tuple_planned: bool = true;
     for line in text.lines() {
         if let Some(found) = line.strip_prefix(CLONE_DATASET_FIELD) {
@@ -319,6 +325,10 @@ fn what_the_plan_records(
             recorded_head = Some(parsed);
             continue;
         }
+        if let Some(found) = line.strip_prefix(UNMOUNT_NONCE_FIELD) {
+            recorded_unmount_nonce = Some(String::from(found.trim()));
+            continue;
+        }
         if line.starts_with(ATTEMPT_FIELD) && !says_planned(line) {
             every_tuple_planned = false;
         }
@@ -341,6 +351,12 @@ fn what_the_plan_records(
             "it carries no `head=` line, so this add cannot tell which command the plan's head gives",
         ));
     };
+    let Some(unmount_nonce) = recorded_unmount_nonce else {
+        return Err(unreadable(
+            path,
+            "it carries no `unmountNonce=` line, so nothing proves which unmount request its plan belongs to",
+        ));
+    };
     // What:     `Ok(APlanThatNamesTheClone { .. })` builds the success variant
     //           of `Result`, wrapping the four values the stop reads.
     // Why:      Hand the add's stop a whole record, or one sentence saying
@@ -356,6 +372,7 @@ fn what_the_plan_records(
         clone_guid,
         head,
         every_tuple_planned,
+        unmount_nonce,
     });
 }
 

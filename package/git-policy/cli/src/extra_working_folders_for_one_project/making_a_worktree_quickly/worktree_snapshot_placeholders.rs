@@ -76,12 +76,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 ///   A stage container of an add in flight is named beside its destination,
 /// so it lies in one of these folders;
 /// a folder outside the source is in no snapshot of it.
+/// The leave-out sweeps those same folders inside each directory it sets aside whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function worktreeFolders({ nested, destination, sourceRoot }): string[];
 /// ```
-fn worktree_folders(
+pub(crate) fn worktree_folders(
     nested: &[PathBuf],
     destination: &Path,
     source_root: &Path,

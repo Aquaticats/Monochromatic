@@ -2148,15 +2148,14 @@ A directory that is set aside whole,
 a registered nested worktree or another checkout,
 is swept for the same containers first,
 because a container stands beside the destination of one add and such a directory is another place one can stand:
-every entry named with the stage prefix,
-at any depth,
-is removed with the directory's own files still in it,
+the sweep visits the folders that hold worktrees,
+the source's own folders and the same folders inside a copied worktree,
+and the same folder one worktree down,
+removing every entry named with the stage prefix with the directory's own files still in it,
 so nothing of another command's reaches the trash through that route either.
-The sweep walks the directory it is moving,
-`.git` included,
-because that directory is itself another checkout and a container can stand beside that marker,
+The sweep does not list every `target` and `node_modules` of a copied worktree,
 reads no file and follows no link.
-A directory the sweep cannot look inside is never taken for one with nothing to sweep:
+A folder the sweep cannot look inside is never taken for one with nothing to sweep:
 the leave-out refuses and names it,
 so nothing is set aside on a guess.
 
@@ -2223,6 +2222,10 @@ which is small and names the main repository's refs,
 remotes and hooks,
 and leaves the trash directory,
 its manifest and the directories the add set aside until the worktree is removed.
+A copied worktree set aside whole carries its own ignored files into that same trash by the one rename,
+and in a kept trash they stay there until the worktree is removed;
+the trash parent is excluded from every commit,
+so they are expected state of the worktree.
 The manifest records that copied administration apart from the set-aside entries,
 and counts apart any leading entries moved out of an earlier add's trash the source carried:
 those are not what this add set aside,
@@ -17930,10 +17933,17 @@ logs,
 the rerere cache and holder records outside `refs`.
 At the root of each Git directory it also skips the private job queue,
 the worktree copy records,
-the discarded file store and the folder that stores copies of displaced Cargo locks.
+the discarded file store and the folder that stores copies of displaced Cargo locks,
+and the common Git directory's whole `worktrees` folder (issue 7028).
 Both spellings of the data folder and worktree copy folder can be present together.
 Each spelling is private.
-The queue under `worktrees/<id>` belongs to that linked worktree even during a scan of the common directory.
+A command in a linked worktree passes its own administrative directory as a root beside the common directory,
+so it meets its own locks there and no sibling's.
+A command in the main checkout opens no linked worktree's registration at all;
+a lock another linked worktree's command would meet is cleared by a command in that worktree.
+A record of a dead holder that only such an unseen lock needed can go in the full pass's sweep,
+and that worktree's command then keeps the lock with the bounded wait and the report it always had,
+as it does for a record outside the bounded window.
 The exclusions match paths from a Git directory,
 so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` still needs proof.
 A branch like `logs/example` can still hold a lock.
@@ -24419,8 +24429,12 @@ so every question a claim asks is asked of the tree that is handed out.
   `git worktree prune` deletes the registration alone,
   and a registration deleted by hand leaves even less,
   so the members of that folder would otherwise keep the shape of a checkout that is gone for ever.
-  The question is asked of the repository's own `worktrees` folder and never of Git,
-  so a command whose repository has no pool pays one `read_dir` that finds nothing.
+  The question is asked of the repository's own `worktrees` folder and never of Git.
+  A command whose pool holds no `worktree-` folder pays one `read_dir` of the pool and opens no registration folder.
+  A pool whose key names its worktree's own registration folder directly is checked at that one path,
+  and the `worktrees` folder is listed only when a candidate is not found there,
+  so a name whose bytes do not decode still finds its live pool by the lossy key comparison
+  (issue 7028).
   A worktree Git is adding keeps its folder,
   because Git makes a registration before it makes the checkout,
   and a folder the wrapper did not name stays,
@@ -28832,6 +28846,17 @@ a `git rebase --abort` whose `rebase-merge/orig-head` was a pipe hung there for 
 with nothing able to end it.
 An ignored file at one of those paths keeps the rejection and is named,
 as for a forced `checkout` and a hard `reset`.
+For a merge abort,
+both the ignored-file and the untracked-file questions are asked only about the paths the abort can write back:
+the paths where the worktree and the index differ,
+and the paths the merge changed
+(`written_paths` in `repository_facts_abort_discard.rs`).
+Both questions build their `git ls-files --others` pathspecs only from paths that can stand as an entry:
+a directory the tree needs as a directory is left out,
+and so is a path absent from the worktree
+(`paths_a_write_could_replace` in `repository_facts_abort_discard_worktree_entries.rs`).
+Git therefore opens no folder below an ignored folder no tree names,
+and an ignored file at a path the abort writes is still asked about and seen.
 
 A skip writes back the tree of the commit it stopped at,
 which is `HEAD`,
@@ -29623,6 +29648,13 @@ transitively,
 and its manifest joins the commit as an added path
 (`policy_added_path::commit_refusal`,
 "Added paths").
+The base is the first parent (`HEAD`).
+A package whose manifest is absent from that base is never raised as a dependent.
+When the candidate is a merge's result,
+a version rise that matches a merge side parent's version there is not treated as a hand raise;
+if every rise matches a side parent,
+the merge brought only those releases and no dependent is raised.
+The wrapper reads the merge's other parents from `MERGE_HEAD` while a commit concludes it.
 After the landing the wrapper writes each committed manifest into the worktree
 while that copy still holds the bytes the bump was computed against
 (`commit_worktree_records.rs`,

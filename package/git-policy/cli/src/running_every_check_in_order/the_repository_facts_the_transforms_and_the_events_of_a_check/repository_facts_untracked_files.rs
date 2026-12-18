@@ -61,9 +61,10 @@ use std::ffi::OsStr;
 pub(crate) fn untracked_files_the_tree_tracks(
     facts: &mut GitFacts,
     revision: &OsStr,
+    written_paths: Option<&[Vec<u8>]>,
 ) -> Result<Vec<String>, String> {
     // The revision the abort restores; a tree Git did not list is a failure that names the word and the opt-out.
-    let Some(tracked): Option<Vec<Vec<u8>>> =
+    let Some(mut tracked): Option<Vec<Vec<u8>>> =
         paths_the_word_writes(facts, revision, TreeWordForm::AS_A_STORED_OBJECT)?
     else {
         return Err(format!(
@@ -71,10 +72,28 @@ pub(crate) fn untracked_files_the_tree_tracks(
             revision.to_string_lossy()
         ));
     };
+    if let Some(only) = written_paths {
+        // A set lets each tree path be compared with the paths the write can touch in one lookup.
+        let wanted: std::collections::BTreeSet<&[u8]> = only.iter().map(Vec::as_slice).collect();
+        let mut only_written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(tracked.len());
+        for path in std::mem::take(&mut tracked) {
+            if wanted.contains(path.as_slice()) {
+                only_written.push(path);
+            }
+        }
+        tracked = only_written;
+    }
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
     }
-    let asked: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    let with_directories: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    // A directory no tree names is left out, so a pathspec never makes Git walk an ignored build folder.
+    let asked: Vec<Vec<u8>> =
+        super::repository_facts_abort_discard_worktree_entries::paths_a_write_could_replace(
+            facts,
+            with_directories.as_slice(),
+            tracked.as_slice(),
+        );
     // Git answers for these paths alone, so no query walks the worktree.
     let mut shared: Vec<String> = Vec::<String>::new();
     for query in untracked_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {

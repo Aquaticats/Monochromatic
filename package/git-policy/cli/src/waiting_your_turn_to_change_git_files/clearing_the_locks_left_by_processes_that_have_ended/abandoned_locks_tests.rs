@@ -41,6 +41,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
     spawn_owned_quiet,
 };
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::path::{
     Path,
@@ -118,6 +119,79 @@ fn a_linked_worktrees_command_meets_its_own_administrative_directory_and_the_sha
         !stands_in_the_way(Path::new("/r/.git/worktrees/other/index.lock"), own, common),
         "a sibling's index lock is not"
     );
+}
+
+/// What:
+///  A walk of the common Git directory finds no lock inside a linked worktree's registration,
+///  and a walk of that worktree's own administrative directory beside the common directory finds its lock
+///  and no sibling's.
+/// Why:
+///  Issue 7028 measured the lock pass opening every registration under `.git/worktrees` on every command
+///  that needs a lock,
+///  which grows with the count of other worktrees.
+///  A command that needs nothing of another worktree reads none of its files,
+///  and a command in a linked worktree reads its own registration and no sibling's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(walked([common]).locks).toEqual([commonLock]);
+/// expect(walked([firstAdmin, common]).locks).toEqual([commonLock, firstAdminLock]);
+/// ```
+#[test]
+fn a_common_walk_finds_no_linked_worktrees_lock_and_its_own_command_finds_only_its_own() {
+    let root: PathBuf = fixture("lock-walk-linked-worktrees");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repo.join(".git");
+    // Two linked worktrees made by Git itself, each with its own administrative directory.
+    for (branch, destination) in [("topic-one", "../wt-one"), ("topic-two", "../wt-two")] {
+        let _made = git(
+            repo.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "--no-checkout",
+                "--lock",
+                "-b",
+                branch,
+                destination,
+            ],
+        );
+    }
+    // The registrations Git made, in name order, so the two worktrees are the ones this control plants locks in.
+    let mut admins: Vec<PathBuf> = std::fs::read_dir(git_dir.join(super::LINKED_WORKTREES_FOLDER))
+        .expect("the worktrees folder")
+        .flatten()
+        .map(|entry| return entry.path())
+        .collect();
+    admins.sort();
+    assert_eq!(admins.len(), 2, "Git registered both linked worktrees");
+    let first: &PathBuf = &admins[0];
+    let second: &PathBuf = &admins[1];
+    // A lock in each registration, at a place the old common-directory walk descended into,
+    // and one shared lock at the common directory's root.
+    let first_lock: PathBuf = first.join("index.lock");
+    let second_lock: PathBuf = second.join("index.lock");
+    let common_lock: PathBuf = git_dir.join("packed-refs.lock");
+    for lock in [&first_lock, &second_lock, &common_lock] {
+        std::fs::write(lock.as_path(), b"").expect("a planted lock");
+    }
+    // The main checkout needs none of the linked worktrees: its walk finds the shared lock and no registration.
+    let common: Walked = walked(std::slice::from_ref(&git_dir));
+    assert!(
+        common.complete,
+        "the common walk reached every folder it searched"
+    );
+    assert_eq!(common.locks, vec![common_lock.clone()]);
+    // A command in the first linked worktree walks its own administrative directory beside the common one:
+    // its own lock and the shared one, and nothing of the sibling worktree.
+    let own: Walked = walked(&[first.clone(), git_dir.clone()]);
+    assert!(
+        own.complete,
+        "the linked worktree's walk reached every folder it searched"
+    );
+    assert_eq!(own.locks, vec![common_lock, first_lock.clone()]);
+    remove(root.as_path());
 }
 
 //region The sweep of the records where the walk stopped at its bound

@@ -18,8 +18,10 @@
 //!  a tree a restart forgets is never handed out twice,
 //!  and it is left to the sweep by its age,
 //!  so nothing here can hand one tree to two commits.
-//!  A tree the stock holds is renewed while it waits and claimed by the service,
-//!  so no sweep takes a stocked tree;
+//!  A tree the stock holds is renewed while it waits;
+//!  the claim on the tree is taken when the tree is handed out,
+//!  so a tree waiting in the stock holds no descriptor of the tree open,
+//!  and a sweep finds the tree by its renewal while it waits;
 //!  the claim moves with the answer to the commit that asks,
 //!  and the service keeps it until that commit's own claim exists.
 //!
@@ -214,10 +216,10 @@ struct HandedOut {
 ///  the first beat at once and then at the pace a holding command uses,
 ///  which is half the age a sweep takes a tree at,
 ///  so no sweep ever finds a stocked tree old enough to take (`shadow_drawn.rs`,
-///  `nothing_holds`),
-///  and it carries the claim on the tree,
-///  which no wall-clock step can take away
-///  (`tree_held_by_a_live_process.rs`).
+///  `nothing_holds`).
+///  It holds no claim and so no descriptor of the tree:
+///  the claim is taken by `hand_out` when the tree becomes one commit's work,
+///  so a service that has finished drawing and waits holds nothing open in the worktree.
 ///  Both stop when the entry leaves the stock,
 ///  and with the service:
 ///  a service that is gone renews and claims nothing,
@@ -234,9 +236,8 @@ struct Waiting {
     /// When the draw stocked it,
     /// which `A_DRAWN_TREE_IS_KEPT_FOR` counts from.
     since: Instant,
-    /// The renewal that keeps it from aging out while it waits,
-    /// and the claim on it,
-    /// both of which stop when this value goes.
+    /// The renewal that keeps it from aging out while it waits;
+    /// it holds no claim and stops when this value goes.
     _renewal: ScratchRenewal,
 }
 
@@ -275,6 +276,11 @@ impl DrawnShadows {
     ///  The renewal beats at the pace a holding command uses (`SCRATCH_REFRESH_EVERY`),
     ///  the first beat at once,
     ///  so a stocked tree is never half-way to the age a sweep takes one at.
+    ///  It holds no claim:
+    ///  taking a claim opens a descriptor of the tree,
+    ///  and that descriptor would keep a linked worktree's clone from being removed while the service waits for a commit
+    ///  that may never come;
+    ///  `hand_out` takes the claim at the moment the tree becomes a commit's work.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -284,35 +290,18 @@ impl DrawnShadows {
         &self,
         tree: PathBuf,
     ) {
-        // What: The renewal is started before the entry is listed, so no answer can name a tree that nothing marks.
-        // Why:  A tree a sweep had already taken is one this stock cannot hand out: nothing can keep a tree alive that a removal
-        //       is emptying, so the stock leaves it to the sweep and the next fill draws another
-        //       (`tree_held_by_a_live_process.rs`, `claim_a_made_tree`).
-        // What: The renewal keeps the tree whether or not its claim can be taken.
-        // Why:  A stocked tree's freshness is its mark, and the claim is the second answer a sweep reads;
-        //       a stock that dropped the tree would draw another for nothing, and a commit handed it asks for its own claim
-        //       before it builds (`shadow_drawn.rs`, `HandedShadow`).
-        let kept: PathBuf = tree.clone();
-        let (path, held): (PathBuf, Option<HeldTree>) = match claim_a_made_tree(tree) {
-            Err(TreeIsGoing) => (kept, None),
-            Ok(ClaimOnAMadeTree::TheVolumeCannotSay(unanswered)) => (unanswered, None),
-            Ok(ClaimOnAMadeTree::Claimed(claimed)) => {
-                let (made, claim) = claimed.into_parts();
-                (made, Some(claim))
-            }
-        };
         let renewal: ScratchRenewal = ScratchRenewal::start_marking_and_holding(
-            path.as_path(),
+            tree.as_path(),
             SCRATCH_REFRESH_EVERY,
             mark_a_held_tree,
-            held,
+            None,
         );
         let mut ready = self
             .ready
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         ready.push(Waiting {
-            path,
+            path: tree,
             since: Instant::now(),
             _renewal: renewal,
         });
@@ -320,7 +309,8 @@ impl DrawnShadows {
 
     /// What:
     ///  Takes one drawn tree for a commit,
-    ///  or nothing when the stock holds none.
+    ///  or nothing when the stock holds none,
+    ///  and takes the claim on it while the answer travels to the commit.
     /// Why:
     ///  One tree leaves the list with each answer,
     ///  so two commits that ask at the same moment never get the same tree:
@@ -332,7 +322,10 @@ impl DrawnShadows {
     ///  (`service_server_connection_handling_one_message.rs`,
     ///  `answer_the_shadow_question`).
     ///  The renewal that kept the tree fresh while it waited stops with this answer,
-    ///  and the commit's own renewal takes over from the moment it holds the tree
+    ///  and the claim that keeps a sweep off it begins here,
+    ///  because this is the piece of work the tree is wanted for;
+    ///  a tree a sweep had already taken is no tree this answer offers.
+    ///  The commit's own renewal takes over from the moment it holds the tree
     ///  (`shadow_drawn.rs`,
     ///  `HandedShadow`).
     ///
@@ -349,9 +342,17 @@ impl DrawnShadows {
             ready.pop()
         };
         let waiting: Waiting = taken?;
-        // The claim moves from the renewal to the handed entry in one step, so no sweep finds the tree unheld
+        let held: Option<HeldTree> = match claim_a_made_tree(waiting.path.clone()) {
+            Err(TreeIsGoing) => return None,
+            Ok(ClaimOnAMadeTree::TheVolumeCannotSay(_unanswered)) => None,
+            Ok(ClaimOnAMadeTree::Claimed(claimed)) => {
+                let (_tree, claim) = claimed.into_parts();
+                Some(claim)
+            }
+        };
+        // The claim starts with the hand-out and moves to the handed entry, so no sweep finds the tree unheld
         //  while the answer that names it travels to the commit that will claim it.
-        if let Some(held) = waiting._renewal.into_claim() {
+        if let Some(claim) = held {
             let mut handed = self
                 .handed
                 .lock()
@@ -359,7 +360,7 @@ impl DrawnShadows {
             handed.push(HandedOut {
                 path: waiting.path.clone(),
                 since: Instant::now(),
-                _claim: held,
+                _claim: claim,
             });
         }
         return Some(waiting.path);

@@ -80,7 +80,19 @@ pub(crate) fn acquire_placing(
         Some(made) => {
             // The file was flushed while the service was idle: what was waited for is what the preparation measured.
             notes.stage_kind = "pre";
-            (made.marker, made.staged, made.held)
+            let Some(held) = made.held else {
+                service_error_line(
+                    format!(
+                        "cannot take the index lock {}: the marker made ahead carried no open file",
+                        lock.display()
+                    )
+                    .as_str(),
+                );
+                return Err(LockFailure {
+                    code: FailureCode::Unavailable,
+                });
+            };
+            (made.marker, made.staged, held)
         }
         None => {
             let naming_began: std::time::Instant = std::time::Instant::now();

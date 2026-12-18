@@ -547,6 +547,8 @@ run the real Git unchanged.
   Two of them add content:
    a hand-raised workspace manifest makes `mono/dependent-version-bump` bump every dependent it reaches
    and put those manifests in the same commit,
+   while a package absent from the first parent is never raised as a dependent
+   and a merge whose version rises all match a side parent leaves the packages that parent brought alone,
    and an enabled `mono/changed-package-version-bump` raises a registry package whose shipped content changed
    in a commit or merge landing on `main` when its version is not higher than the first parent's,
    then the dependent rule raises the dependents in the same commit or merge.
@@ -1294,11 +1296,14 @@ run the real Git unchanged.
    and run records aside in a trash directory under `.claude/`,
      and the add hands that trash to the commit service and returns without waiting for it.
    A directory set aside whole is swept for those containers first,
-     at any depth,
+     in the folders that hold worktrees:
+     the source's own worktree folders and the same folders inside a copied worktree,
+     one worktree down as well,
      a nested worktree and another checkout among them,
    so nothing of another command's reaches the trash through that route either;
-     the sweep reads no file and follows no link,
-     and a directory it cannot look inside
+     the sweep does not list every `target` and `node_modules` of a copied worktree,
+     reads no file and follows no link,
+     and a folder it cannot look inside
    stops the leave-out with that path named instead of counting as one with nothing to sweep.
    Another command's stage container is not put in that trash at all:
      it is removed before the worktree is installed,
@@ -1334,6 +1339,11 @@ run the real Git unchanged.
      remotes and hooks,
      and leaves the trash directory,
      its manifest and the directories the add set aside until the worktree is removed.
+     A copied worktree set aside whole carries its own ignored files into that same trash,
+     because setting it aside is one rename of the directory;
+     in a kept trash they stay there until the worktree is removed,
+     which is the meant lifetime,
+     and they reach no commit because the trash parent is excluded.
      The manifest records that copy apart from the set-aside entries,
      and counts apart any leading entries moved out of an earlier add's trash the source carried,
      which the service still empties so the next add does not inherit them.
@@ -2220,6 +2230,12 @@ as before.
 A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
 a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 A `git worktree remove` a person types still attempts the removal and prints its whole report.
+When the handler's unmount receipt reports a holder,
+the report names not only the tasks of other mount namespaces that hold a copy of the clone,
+but also the processes of this account in this command's own mount namespace shown to hold it through a path,
+such as a working directory or an open file under it,
+with each process's program,
+number and start time.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -5684,6 +5700,9 @@ which then goes through.
 One thing keeps the rejection beyond the work itself:
 an ignored file at a path the tree the abort writes back tracks,
 which is named because the abort replaces that file just as a hard reset would.
+For a merge abort the ignored- and untracked-file questions ask only the paths the abort can write back,
+and leave out every directory the tree needs as a directory,
+so a large ignored build folder that no tree names is not walked.
 The worktree the command runs in no longer matters:
 the main worktree,
 a linked one and a place outside one are decided by the same rule.
@@ -6756,8 +6775,11 @@ the audit of 0.6.1-alpha.14 met exactly that after a merge's process group was k
 A file named `topic.lock` with a matching `topic~pid.lock` in a saved copy is still your data.
 The lock scan leaves the wrapper's discarded files,
 worktree copy records and work queues alone.
-It recognizes both names of these folders,
-including queues it reaches through the common Git directory's `worktrees/<id>`.
+It recognizes both names of these folders.
+The common Git directory's `worktrees` folder is skipped whole,
+so a command that needs nothing of another worktree opens none of its registration's files (issue 7028).
+A command in a linked worktree passes its own administrative directory as a root beside the common directory,
+so it meets its own locks and no sibling's.
 A branch with the same name under `refs` still gets the usual lock checks.
 
 The wrapper now keeps its own account of what it starts,
@@ -6822,13 +6844,21 @@ the number,
 and the `rm` that clears it,
 because that lock cannot release itself and nothing here may remove it.
 
-The pass runs before every wrapped command reaches Git,
+The pass runs before every wrapped command that may take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
 so a commit is not withdrawn over a lock the wrapper can prove dead.
 It reads the Git directories by their own entries,
 starts no Git and leaves the object store,
 logs,
 rerere cache and holder records alone.
+It also skips the common Git directory's `worktrees` folder whole,
+so a command in the main checkout opens no linked worktree's registration,
+and a command in a linked worktree reads its own registration there and no sibling's.
+A lock another linked worktree's command would meet is cleared by a command in that worktree,
+which walks its own administrative directory by the same proof.
+A record of a dead holder that only such an unseen lock needed can go in this pass's sweep,
+and that worktree's command then keeps the lock with the bounded wait and the line it always had,
+as it does for a record outside the bounded window.
 It also skips the Git directory's job queue and saved Cargo lock copies.
 These exclusions do not hide branches such as `logs/example`.
 A lock on that branch is still a Git lock.
@@ -8027,6 +8057,10 @@ and a configuration that does not name a policy behaves exactly as it did before
   A real index the commit could not list is named the same way,
    once for each dependent whose copies that listing would have proved,
    so a failed lookup never reads as an index that holds nothing.
+  A package whose manifest is absent from the first parent is never raised as a dependent.
+  When the candidate is a merge's result and every version rise matches a merge side parent's copy,
+   the merge only brought those releases,
+   so nothing is raised for them.
   `git monochromatic-git-policy-cli check` and
    `git monochromatic-git-policy-cli fix` report the same ripple for the worktree.
 - `mono/catalog-specifiers`:
@@ -9464,6 +9498,12 @@ A folder the wrapper did not name is left alone,
 so anything you keep in that folder stays.
 A member holds none of your branches or refs,
 so one removed is built again the next time a commit in that worktree needs it.
+The service also draws a finished repository ahead of the next commit under `monochromatic-git-policy-cli-shadow-drawn`:
+while that tree waits,
+the service renews its mark and keeps no claim or descriptor of it open,
+and it opens the tree and takes the claim only while the hand-out to a commit lasts.
+A marker the service makes ahead for the next index lock closes its file when making and flushing it ends,
+and a landing opens the file again when it takes that marker for the lock.
 The service's after-commit work records and the notices of a failed backup push are kept under `monochromatic-git-policy-cli/`.
 The timing record of each wrapped commit is appended to `monochromatic-git-policy-cli-commit-timing.jsonl` (see "Splitting a slow commit").
 A directory `cli-git-transactions` in the worktree's Git directory belongs to an earlier release:
