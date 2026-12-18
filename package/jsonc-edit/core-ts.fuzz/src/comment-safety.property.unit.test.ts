@@ -31,7 +31,7 @@ await describe({
     it({
       name: 'an arbitrary comment body emits parseable, fixpoint JSONC',
       fn: async () => {
-        assert(
+        await assert(
           property(string(), (text,) => {
             const withComment = jsoncSetComment({
               state: parseJsoncEdit({ source: '{ "a": 1 } // seed' as StringJsonc, },),

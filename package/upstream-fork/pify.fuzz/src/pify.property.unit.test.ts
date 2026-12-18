@@ -8,7 +8,6 @@
 import {
   anything,
   assert,
-  asyncProperty,
   property,
   string,
 } from 'fast-check';
@@ -141,7 +140,7 @@ await describe({
       name: 'forwards the args tuple before the callback and settles like the model',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             wrappedFunctionSpecArb,
             flagSlotArb,
             flagSlotArb,
