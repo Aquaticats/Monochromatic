@@ -89,7 +89,7 @@ pub fn pause_before(
 ///   return Math.min(usual, Math.min(first * 2 ** (attempt - 1), 16000));
 /// }
 /// ```
-pub fn wait_after_a_lost_connection(
+pub(crate) fn wait_after_a_lost_connection(
     attempt: u32,
     first: Duration,
     lost: bool,
