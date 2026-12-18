@@ -5,7 +5,7 @@ use crate::jni_call::{run_with_env, JniBody};
 use jni::{
     Env, EnvUnowned, JValue, jni_sig, jni_str,
     errors::{Error, Result as JniResult},
-    objects::{JFloatArray, JObject, JString},
+    objects::{IntoAuto, JFloatArray, JObject, JString},
     sys::{jboolean,jfloat,jint},
 };
 use paired_text::{Face,Ink,Line,Metrics,Space};
@@ -29,7 +29,7 @@ impl Metrics for AndroidMetrics<'_,'_> {
 
     fn ink(&mut self, face: Face, text: &str, tracking: f32) -> JniResult<Ink> {
         let value = self.env.new_string(text)?;
-        let argument = self.env.auto_local(value);
+        let argument = value.auto();
         let bounds = self.env.call_method(
             &self.host,
             jni_str!("ink"),
@@ -43,7 +43,7 @@ impl Metrics for AndroidMetrics<'_,'_> {
     fn advances(&mut self, face: Face, text: &str) -> JniResult<Vec<f32>> {
         if text.is_empty() {return Ok(Vec::new());}
         let value = self.env.new_string(text)?;
-        let argument = self.env.auto_local(value);
+        let argument = value.auto();
         let result = self.env.call_method(
             &self.host,
             jni_str!("advances"),
@@ -60,7 +60,7 @@ impl Metrics for AndroidMetrics<'_,'_> {
 impl AndroidMetrics<'_,'_> {
     fn emit(&mut self, face: Face, row: &Line) -> JniResult<()> {
         let value = self.env.new_string(&row.text)?;
-        let argument = self.env.auto_local(value);
+        let argument = value.auto();
         return self.env.call_method(
             &self.host,
             jni_str!("place"),

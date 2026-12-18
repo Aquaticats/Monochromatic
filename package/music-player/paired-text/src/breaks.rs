@@ -143,6 +143,29 @@ impl<'a> Breaks<'a> {
         return self.text[best..].trim_start();
     }
 
+    /// The next whole word may still fit with the allowed tighter tracking.
+    /// Ask for it separately so a failed attempt keeps the shorter whole cut.
+    pub(super) fn adjacent_word(
+        &self,
+        prefix: bool,
+        budget: f32,
+    ) -> &'a str {
+        if prefix {
+            for point in &self.points {
+                if point.word && point.width > budget {
+                    return self.text[..point.byte].trim_end();
+                }
+            }
+        } else {
+            for point in self.points.iter().rev() {
+                if point.word && self.total - point.width > budget {
+                    return self.text[point.byte..].trim_start();
+                }
+            }
+        }
+        return "";
+    }
+
     pub(super) fn first_grapheme(&self) -> &'a str {
         return &self.text[..self
             .points

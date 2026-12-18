@@ -218,8 +218,22 @@ impl Block {
             let reserve = if head { mark.line.ink.width() } else { 0 };
             let mut budget = (width - reserve) as f32;
             let mut selected = None;
-            // One word candidate, one grapheme fallback, then a single
-            // cluster. This also bounds shaping for adversarial long names.
+            // Natural advances sometimes discard a complete suffix that fits
+            // at the tightest tracking. Shape the adjacent word first.
+            let adjacent = cuts.adjacent_word(head, budget);
+            if !adjacent.is_empty() {
+                let mut value = adjacent.to_owned();
+                if head {
+                    value.push('…');
+                }
+                let mut candidate = Run::new(m, self.face, &value)?;
+                candidate.tight = m.ink(self.face, &value, em * ALIGN_CLOSE)?;
+                if candidate.tight.width() <= width {
+                    runs.push(candidate);
+                    continue;
+                }
+            }
+            // The remaining choices bound work even for arbitrarily long names.
             for words in [true, false] {
                 let piece = cuts.edge(head, budget, words);
                 if piece.is_empty() {
