@@ -5,6 +5,8 @@
  */
 
 /* oxlint-disable no-restricted-syntax/no-regex -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-function-root-let -- scoped suppression justified in README.md */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/prefer-destructuring -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/max-lines -- scoped suppression justified in README.md */
@@ -590,7 +592,7 @@ const KNOWN_HOST_TOOL_NAMES = [
 /**
  Default timeout in seconds for watch targets that name none of their own, one day.
  */
-const DEFAULT_WATCH_TIMEOUT_SECONDS = 24 * 60 * 60;
+const DEFAULT_WATCH_TIMEOUT_SECONDS = 86_400;
 
 /**
  Task name segments that make a target manual.
@@ -1258,7 +1260,13 @@ export function planTask({
   /**
    Whether the task is a watch task.
    */
-  const watchTask = task.name.startsWith('watch:',);
+  const watchTask = task.name
+    .startsWith('watch:',);
+  /**
+   Timeout the task itself declares, when it declares one.
+   */
+  const timeoutOverride = task.merged
+    .timeout;
   /**
    Settings value computed for this task.
    */
@@ -1278,7 +1286,7 @@ export function planTask({
       kind: 'unsupported',
       reason: settings.error,
       workdir: '.',
-      timeout: watchTask && (task.merged.timeout === undefined)
+      timeout: watchTask && (timeoutOverride === undefined)
         ? DEFAULT_WATCH_TIMEOUT_SECONDS
         : 900,
       extraEnv: {},
@@ -1325,7 +1333,7 @@ export function planTask({
    */
   const base = {
     ...settings,
-    timeout: watchTask && (task.merged.timeout === undefined)
+    timeout: watchTask && (timeoutOverride === undefined)
       ? DEFAULT_WATCH_TIMEOUT_SECONDS
       : settings.timeout,
     writer: isWriterTask(task,),
@@ -1406,17 +1414,26 @@ export function planTask({
 
    @returns the sequence plan
    */
-  function sequencePlan(steps: SequenceStep[],): TaskPlan {
-    let session = base.session === true;
-    let workspaceReason = base.workspaceReason;
+  function sequencePlan(steps: readonly SequenceStep[],): TaskPlan {
+    /**
+     Whether the sequence needs session cache scope.
+     */
+    let session = base.session;
+    /**
+     Workspace reason inherited from a privileged step, when the task has none.
+     */
+    let sequenceWorkspaceReason = base.workspaceReason;
     for (const step of steps) {
-      if (session && (workspaceReason !== undefined)) {
+      if (session && (sequenceWorkspaceReason !== undefined)) {
         break;
       }
       if ((step.kind === 'plan') && (step.plan !== undefined)) {
-        if (step.plan.session === true) {
+        if (step.plan
+          .session
+          === true) {
           session = true;
-          workspaceReason ??= step.plan.workspaceReason;
+          sequenceWorkspaceReason ??= step.plan
+            .workspaceReason;
         }
         continue;
       }
@@ -1427,7 +1444,7 @@ export function planTask({
       if ((command !== undefined) && (command !== '')
         && (!REPO_TOOLCHAIN_COMMANDS.has(command,))) {
         session = true;
-        workspaceReason ??= 'runs host programs or toolchains from the workspace';
+        sequenceWorkspaceReason ??= 'runs host programs or toolchains from the workspace';
         continue;
       }
       if ((step.kind === 'task') && (step.address !== undefined)) {
@@ -1437,12 +1454,13 @@ export function planTask({
         const childPlan = planForAddress(step.address,);
         if (childPlan?.session === true) {
           session = true;
-          workspaceReason ??= childPlan.workspaceReason;
+          sequenceWorkspaceReason ??= childPlan.workspaceReason;
         }
         continue;
       }
       if ((step.kind === 'fanout') && (step.address !== undefined)) {
-        for (const address of step.address.split(' ',)) {
+        for (const address of step.address
+          .split(' ',)) {
           if (address === '') {
             continue;
           }
@@ -1452,14 +1470,14 @@ export function planTask({
           const childPlan = planForAddress(address,);
           if (childPlan?.session === true) {
             session = true;
-            workspaceReason ??= childPlan.workspaceReason;
+            sequenceWorkspaceReason ??= childPlan.workspaceReason;
           }
         }
       }
     }
     return {
       ...base,
-      ...(workspaceReason === undefined ? {} : { workspaceReason, }),
+      ...(sequenceWorkspaceReason === undefined ? {} : { workspaceReason: sequenceWorkspaceReason, }),
       session,
       kind: 'sequence',
       steps,

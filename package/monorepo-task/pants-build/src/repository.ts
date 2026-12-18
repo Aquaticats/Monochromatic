@@ -934,7 +934,14 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
         }
       }
     }
-    if (workspace || session || manual || (binaries.length > 0)) {
+    /**
+     Whether the declaration sets any field the generator reads.
+     */
+    const hasDeclaredField = workspace
+      || session
+      || manual
+      || (binaries.length > 0);
+    if (hasDeclaredField) {
       out[taskName] = {
         workspace,
         session,
