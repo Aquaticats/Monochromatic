@@ -2271,13 +2271,13 @@ async function createFreshCopy({
 }
 
 /**
- Remove one file, link or directory tree even when Pants left it read-only.
+ Make every directory in one tree writable so removal can unlink its entries.
 
- @param path - path to remove
+ @param path - file, link or directory path
 
  @returns nothing
  */
-async function forceRemoveTree({ path, }: {
+async function makeTreeWritable({ path, }: {
   readonly path: string;
 },): Promise<void> {
   /**
@@ -2297,10 +2297,6 @@ async function forceRemoveTree({ path, }: {
     return;
   }
   if (!metadata.isDirectory()) {
-    await rm(
-      path,
-      { force: true, },
-    );
     return;
   }
   try {
@@ -2332,11 +2328,44 @@ async function forceRemoveTree({ path, }: {
     throw error;
   }
   for (const entry of entries) {
-    await forceRemoveTree({ path: join(
+    await makeTreeWritable({ path: join(
       path,
       entry.name,
     ), },);
   }
+}
+
+/**
+ Remove one file, link or directory tree, widening permissions only after a
+ refused removal such as Pants' read-only sandbox input folders.
+
+ @param path - path to remove
+
+ @returns nothing
+ */
+async function forceRemoveTree({ path, }: {
+  readonly path: string;
+},): Promise<void> {
+  try {
+    await rm(
+      path,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+    return;
+  }
+  catch (error) {
+    /**
+     error code reported by the operating system.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code !== 'EACCES') && (code !== 'EPERM')) {
+      throw error;
+    }
+  }
+  await makeTreeWritable({ path, },);
   await rm(
     path,
     {
