@@ -377,9 +377,15 @@ ran for 270 seconds and the second property file had started;
 their exit status and files agreed.
 The scanner and linter container batch packages whose deterministic task
 comparison matched `task-run` are committed too:
+`package/forbidden-strings/cli`,
 `package/forbidden-strings/cli.fuzz`,
+`package/forbidden-strings/core`,
 `package/linter/monochromatic-lint.fuzz`
 and `package/jsonc-edit/core-ts`.
+The generator emits no `tags` field yet, so the release tasks of
+`package/forbidden-strings/cli` and `package/forbidden-strings/core`
+are not tagged `manual` in this tree;
+their commands and environments were probed without running them.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -679,21 +685,11 @@ These fuzz and conformance sidecars stay on `task-run`:
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
 
-The scanner and linter container batch packages left on `task-run` are:
+The scanner and linter container batch package left on `task-run` is:
 
-- `package/forbidden-strings/cli`:
-  its `release` and `release:wait` tasks need `tags=["manual"]`,
-  which the generator cannot emit yet,
-  so an ordinary Pants selection could start a release.
-- `package/forbidden-strings/core`:
-  its `release` and `release:wait` tasks need `tags=["manual"]`,
-  which the generator cannot emit yet,
-  so an ordinary Pants selection could start a release.
 - `package/linter/monochromatic-lint`:
   its `lint` task runs `mise run //:lint:monochromatic-lint -- package/linter/monochromatic-lint`,
-  which the generator marks unsupported as `mise run` with forwarded arguments,
-  and its `release` and `release:wait` tasks need `tags=["manual"]`,
-  which the generator cannot emit yet.
+  which the generator marks unsupported as `mise run` with forwarded arguments.
 
 ## Why not file-enforcer
 
