@@ -190,7 +190,7 @@ try {
 // rebuild.
 const lockedVersion = execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().replace('CARGO_ABOUT_VERSION=', 'cargo-about ')
 if (version !== lockedVersion) {
-  throw new Error('The build image has ' + version + ', but the repository lock records ' + lockedVersion + '. Rebuild the image with task-run //package/ide/app:image, which installs it, then run this task again.')
+  throw new Error('The build image has ' + version + ', but the repository lock records ' + lockedVersion + '. Rebuild the image with mise run //package/ide/app:image, which installs it, then run this task again.')
 }
 // The list depends only on these inputs, and one run takes about a minute, so an unchanged list is kept.
 const inputs = createHash('sha256')
@@ -1252,12 +1252,12 @@ await runCargo({ args: ['fmt', '--check'] })
   },
   "lint": {
     run: [
-      "task-run //package/ide/app:lint:clippy",
-      "task-run //package/ide/app:lint:rustfmt",
-      "task-run lint:monochromatic-lint -- package/ide/app",
-      "task-run //package/ide/app:lint:slint",
-      "task-run //package/ide/app:lint:oxlint",
-      "task-run //package/ide/app:lint:types",
+      "mise run //package/ide/app:lint:clippy",
+      "mise run //package/ide/app:lint:rustfmt",
+      "mise run //:lint:monochromatic-lint -- package/ide/app",
+      "mise run //package/ide/app:lint:slint",
+      "mise run //package/ide/app:lint:oxlint",
+      "mise run //package/ide/app:lint:types",
     ],
   },
   "format:rust": {
