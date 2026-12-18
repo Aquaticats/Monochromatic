@@ -44,6 +44,18 @@ a `Send` RPITIT that awaits another trait's `Send` RPITIT directly fails with
 `error: S does not live long enough`;
 dropping `+ Send` from the outer RPIT makes it compile there.
 
+### Android native crate: `jni` 0.22.5
+
+Added on 2026-12-18 by a Pi run;
+unapproved and non-final.
+
+`mise run //package/music-player/android-app:lint:clippy` fails on the update with
+`error[E0478]: lifetime bound not satisfied` in `jni-0.22.5/src/refs/cast.rs:217`;
+`error[E0311]: the parameter type `T` may not live long enough` in `jni-0.22.5/src/refs/reference.rs:449`;
+and `error[E0309]: the parameter type `T` may not live long enough` in `jni-0.22.5/src/refs/auto.rs:288`.
+The failure is in the dependency crate,
+not in `musicplayer-native`'s own code.
+
 ## Root cause
 
 The nightly commits differ by the bors rollup PR #167731.
@@ -244,6 +256,30 @@ the option defaults to
 and the reproduction fails with no
 `-Z` flag.
 
+### The `jni` 0.22.5 surface
+
+The same new opaque and RPITIT inferred-outlives clauses require explicit bounds on three
+`Reference` implementations in `jni` 0.22.5 because each implements the trait's RPITIT method
+`lookup_class<'caller>(...) -> Result<impl Deref<Target = Global<JClass<'static>>> + 'caller>`:
+
+- `src/refs/reference.rs:431`:
+  `unsafe impl<T> Reference for &T where T: Reference` needs its elided lifetime named;
+  the added bound is `T: Reference + 'a`.
+- `src/refs/auto.rs:270`:
+  `unsafe impl<'local, T> Reference for Auto<'local, T>` adds the bound:
+  `T: Reference + Into<JObject<'local>> + 'local`.
+- `src/refs/cast.rs:202`:
+  `unsafe impl<'any, 'from, To: Reference> Reference for Cast<'any, 'from, To>` adds the bound:
+  `'any: 'from`,
+  which its `PhantomData<&'from JObject<'any>>` already requires.
+
+The three bounds are already implied by those type definitions,
+so the patch changes no runtime behavior.
+The published `jni` crate has no newer release:
+the crates.io release list checked on 2026-12-18 through `gh api repos/jni-rs/jni-rs/releases`
+has `v0.22.5` (2026-12-15) as the latest,
+and `gh api repos/jni-rs/jni-rs/commits?per_page=20` shows no fix after it on `master`.
+
 ## Verification
 
 Toolchains under test,
@@ -430,6 +466,23 @@ Tradeoffs:
   the change only changes the future's
   representation and bounds.
 
+### Explicit lifetime bounds in vendored `jni` 0.22.5
+
+The Android native crate carries the patched source at `package/music-player/android-app/rust/vendor/jni-0.22.5/`,
+with the complete difference from the published crate in
+`package/music-player/android-app/rust/vendor/jni-0.22.5-lifetime-bounds.patch`,
+and maps crates.io `jni` to it with `[patch.crates-io]` in `package/music-player/android-app/rust/Cargo.toml`.
+With the patch,
+`mise run //package/music-player/android-app:lint:clippy` exits 0 for both ABIs.
+
+Tradeoffs:
+
+- The repository carries a copy of `jni` 0.22.5 until a published release carries the bounds;
+  its daily update no longer moves `jni` while the patch table stands,
+  so remove both together.
+- The three bounds add no runtime requirement beyond the well-formedness of the reference types;
+  the compiled code and JNI behavior stay unchanged.
+
 ## What does not work
 
 - **`-Znext-solver=no`.**
@@ -452,6 +505,12 @@ Tradeoffs:
   fix forward" in
   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1353-1355`.
   The project keeps the newer nightly and fixes the code forward.
+- **Pinning `jni` back or waiting for a newer release.**
+  `jni` 0.22.5 was already the latest release on 2026-12-18;
+  pinning the toolchain back conflicts with the owner's recorded direction above,
+  so the package maps `jni` to the patched vendored copy.
+  No release or `master` commit on `jni-rs/jni-rs` added the bounds by 2026-12-18,
+  so the patch stays until one does.
 - **No compiler fix was prototyped.**
   A compiler change would touch the inferred-outlives code
   named in Root cause,

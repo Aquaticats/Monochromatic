@@ -154,7 +154,9 @@ The per-arm logs go to `--log-dir` when given.
   A task whose body writes the TypeScript build info into `.cache/typescript`,
   runs the Oxlint wrapper that builds the shared Oxlint config into the checkout,
   is a watch-build task,
-  or reads outputs after a build dependency also runs in the workspace.
+  or reads outputs after a build dependency also runs in the workspace,
+  and top-level `run` tasks run there with session scope so they read the
+  checkout's Git and workspace and are never replayed from a cache.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
   Workspace targets take no sandbox setup,
@@ -244,6 +246,7 @@ The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
 the TypeScript library packages under `package/<category>/core`
+and the command-line tool packages
 whose task comparison matched in wave 2,
 and these Pi plugins under `package/pi-plugin`,
 whose wave 2 comparison matched `task-run` on every task in exit status and files:
