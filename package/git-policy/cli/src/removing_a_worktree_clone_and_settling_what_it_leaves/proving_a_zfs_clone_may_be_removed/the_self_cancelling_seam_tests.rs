@@ -47,8 +47,11 @@ fn a_step_word_that_is_not_the_handlers_rollback_is_no_stop_point() {
 
 #[test]
 fn every_stop_point_prints_a_clause_of_its_own() {
-    let points: [TheStopPoint; 3] = [
+    let points: [TheStopPoint; 6] = [
         TheStopPoint::InStaging,
+        TheStopPoint::AtTheRootScan,
+        TheStopPoint::AtTheUnmount,
+        TheStopPoint::AfterTheUnmount,
         TheStopPoint::ByAScanBeforeADelete,
         TheStopPoint::AtTheHeadDestroy,
     ];

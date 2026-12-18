@@ -36,6 +36,9 @@ const CONTAINER: &str = "tank/worktree-clones";
 /// The GUID the fixture plan records for its clone.
 const CLONE_GUID: u64 = 4_821_193_048_571_903_102;
 
+/// The unmount nonce the fixture plan records.
+const THE_UNMOUNT_NONCE: &str = "0123456789abcdef0123456789abcdef";
+
 /// One plan naming the clone above,
 /// which every control here asks the pool about.
 fn the_plan() -> APlanThatNamesTheClone {
@@ -47,6 +50,7 @@ fn the_plan() -> APlanThatNamesTheClone {
         clone_guid: a_guid(CLONE_GUID),
         head: PlanHeadWord::Present,
         every_tuple_planned: true,
+        unmount_nonce: String::from(THE_UNMOUNT_NONCE),
     };
 }
 
