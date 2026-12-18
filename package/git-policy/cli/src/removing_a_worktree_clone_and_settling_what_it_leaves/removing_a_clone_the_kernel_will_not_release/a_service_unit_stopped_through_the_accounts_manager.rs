@@ -36,7 +36,8 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::said_of;
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus::Bus;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus::Bus as TheAccountsBus;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_wire_format::CallError;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -335,6 +336,70 @@ pub fn the_stops_verdict(
 }
 
 /// What:
+///  The account's own bus as the stop asks it:
+///  one stop that keeps its refusal until the unit is named,
+///  and the reads that follow.
+/// Why:
+///  The stop's refusal carries the unit's name owned,
+///  and the manager's answer goes to a closure that keeps that name after the call returns.
+struct TheStopsBus<'a> {
+    /// The connection to the account's own manager.
+    connection: &'a mut TheAccountsBus,
+}
+
+impl TheStopsBus<'_> {
+    /// Ask the manager to stop the unit and keep its answer.
+    fn stop_unit(
+        &mut self,
+        unit: &str,
+    ) -> TheStopAnswer {
+        return TheStopAnswer {
+            result: self.connection.stop_unit(unit),
+        };
+    }
+
+    /// Read the unit's state from the manager.
+    fn active_state(
+        &mut self,
+        unit: &str,
+    ) -> Result<Option<String>, CallError> {
+        return self.connection.active_state(unit);
+    }
+
+    /// Bound the calls that follow by the wait.
+    fn within(
+        &mut self,
+        wait: Duration,
+    ) {
+        self.connection.within(wait);
+    }
+}
+
+/// The manager's answer to one stop,
+/// before the caller turns a refusal into its verdict.
+struct TheStopAnswer {
+    /// The manager's stop call's result.
+    result: Result<(), CallError>,
+}
+
+impl TheStopAnswer {
+    /// Name a failed stop with the unit the caller handed in,
+    /// keeping the named unit past the call.
+    fn map_err<F>(
+        self,
+        map: F,
+    ) -> Result<(), UnitNotStopped>
+    where
+        F: FnOnce(CallError) -> UnitNotStopped + 'static,
+    {
+        return match self.result {
+            Ok(()) => Ok(()),
+            Err(error) => Err(map(error)),
+        };
+    }
+}
+
+/// What:
 ///  Stop one locked holder's unit through the account's own manager and wait
 ///  for its tasks,
 ///  its control group and its namespace to go.
@@ -382,13 +447,16 @@ pub fn stop_the_unit(
     // ```ts
     // const bus = Bus.connect(busSocket, wait);
     // ```
-    let mut bus: Bus = match Bus::connect(bus_socket, wait) {
-        Ok(bus) => bus,
+    let mut connection: TheAccountsBus = match TheAccountsBus::connect(bus_socket, wait) {
+        Ok(connection) => connection,
         Err(error) => {
             return Err(UnitNotStopped::TheBusRefused {
                 said: said_of(&error),
             });
         }
+    };
+    let mut bus: TheStopsBus<'_> = TheStopsBus {
+        connection: &mut connection,
     };
     // What: the manager's own stop of that unit, answered once the job is queued.
     // Why:  this is the one act the owner's answer allows: the manager ends the unit's jobs its own way.
@@ -397,15 +465,13 @@ pub fn stop_the_unit(
     // ```ts
     // bus.stopUnit(the.unit);
     // ```
-    match bus.stop_unit(the.unit) {
-        Ok(()) => {}
-        Err(error) => {
-            return Err(UnitNotStopped::TheStopRefused {
-                unit: String::from(the.unit),
-                said: said_of(&error),
-            });
-        }
-    }
+    let unit_name: String = String::from(the.unit);
+    bus.stop_unit(the.unit).map_err(|error| {
+        return UnitNotStopped::TheStopRefused {
+            unit: unit_name,
+            said: said_of(&error),
+        };
+    })?;
     // What: the time the reads that follow may take.
     // Why:  the connection spent part of the wait, and the wait is about the unit, not about the connect.
     //
