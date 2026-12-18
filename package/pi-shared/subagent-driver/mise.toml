@@ -152,6 +152,10 @@ run = "node src/start-reviews-of-finished-branches.ts"
 description = "One pass of the unit that starts held batches: ask the pools whether a held batch may start, start that many through `start-batches-in-turn-and-say-which-rounds-did-not-start`, move each started batch's file to the folder of started batches, and say of a batch that failed that it is not started and why, its file left where it is"
 run = "node src/start-held-batches-at-the-writers-pace.ts"
 
+[tasks."start-each-waiting-brief-the-moment-a-place-frees"]
+description = "Start each waiting brief of a folder's queue whenever fewer agents run than its level allows, each start standing for itself, keeping the queue.txt, started.txt and level.txt files and the printed words: --folder, --launcher and --deadline-seconds, and optional --period-seconds and --arcstats-file"
+run = "node src/start-each-waiting-brief-the-moment-a-place-frees.ts"
+
 [tasks."start-batches-in-turn-and-say-which-rounds-did-not-start"]
 description = "Start each batch list it is given, one after another, once no worktree add is in flight and the rounds going leave room for the whole batch, then say which of its rounds did not start"
 run = "node src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts"

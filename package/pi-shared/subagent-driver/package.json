@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pi-shared-subagent-driver",
   "description": "Starts Pi agents in worktrees within the provider pools' room, runs one unattended over RPC, records a feed and a summary, and reads the runs folder afterwards: the runs that should have come back, and where one that has not stands.",
   "type": "module",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -35,6 +35,7 @@
     "start-reviews-of-finished-branches": "dist/final/node/start-reviews-of-finished-branches.mjs",
     "write-a-fix-brief-for-each-review": "dist/final/node/write-a-fix-brief-for-each-review.mjs",
     "start-held-batches-at-the-writers-pace": "dist/final/node/start-held-batches-at-the-writers-pace.mjs",
+    "start-each-waiting-brief-the-moment-a-place-frees": "dist/final/node/start-each-waiting-brief-the-moment-a-place-frees.mjs",
     "start-batches-in-turn-and-say-which-rounds-did-not-start": "dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs",
     "say-whether-a-held-batch-may-start-this-pass": "dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs",
     "how-many-cut-rounds-to-resume-this-pass": "dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs",
