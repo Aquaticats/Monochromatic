@@ -66,6 +66,7 @@ fn attempt() -> (StagingClaim, StagedFolderRecord, CloneMountReceipt) {
         errno: None,
         boot: record.boot.clone(),
         time: String::from("2026-12-13T18:00:00Z"),
+        said: None,
     };
     return (claim, record, receipt);
 }

@@ -747,6 +747,7 @@ impl RemovalUnmount for AnUnmountTheSlotRefuses {
             mount_id: None,
             failed_step: None,
             errno: Some(libc::EBUSY.to_string()),
+            said: None,
         });
     }
 }
@@ -3322,6 +3323,7 @@ impl RemovalUnmount for ACountedUnmount {
             mount_id: None,
             failed_step: None,
             errno: None,
+            said: None,
         });
     }
 }
@@ -3825,6 +3827,7 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
             mount_id: None,
             failed_step: None,
             errno: None,
+            said: None,
         });
     }
 }

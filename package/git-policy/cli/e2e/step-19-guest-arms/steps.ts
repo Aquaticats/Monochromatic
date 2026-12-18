@@ -43,6 +43,8 @@ import {
 import { migrateAndRollBack, } from './migration.ts';
 import { theRefusedRemovalArm, } from './refused-removal.ts';
 import { theStopsPassInARealShutdown, } from './shutdown.ts';
+import { theBuiltRemovalArm, } from './the-built-removal-arm.ts';
+import { theClaimOwnerControl, } from './the-claim-owner-control.ts';
 
 /**
  One step of the ZFS binding's guest recipe, run with the driver's own template words.
@@ -264,6 +266,18 @@ export function theSteps({
       'refused-removal',
       async function refusedRemoval(): Promise<void> {
         await theRefusedRemovalArm({ chosen, },);
+      },
+    ],
+    [
+      'claim-owner',
+      async function claimOwner(): Promise<void> {
+        await theClaimOwnerControl({ chosen, },);
+      },
+    ],
+    [
+      'built-removal',
+      async function builtRemoval(): Promise<void> {
+        await theBuiltRemovalArm({ chosen, },);
       },
     ],
     [

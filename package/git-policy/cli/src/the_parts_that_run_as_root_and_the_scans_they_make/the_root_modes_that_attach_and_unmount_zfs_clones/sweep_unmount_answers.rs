@@ -74,7 +74,7 @@ pub(crate) fn refuse_an_unmount(
         )
         .as_str(),
     );
-    let receipt = super::sweep_one_clone_answers::receipt_of(
+    let mut receipt = super::sweep_one_clone_answers::receipt_of(
         context,
         verified,
         request,
@@ -83,6 +83,7 @@ pub(crate) fn refuse_an_unmount(
         Some(step),
         None,
     );
+    receipt.said = Some(crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::said_that_fits(said.as_str()));
     if let Err(filed) = context.receipts.publish(&receipt) {
         return CloneOutcome::Failed {
             name: verified.dataset_name.clone(),
@@ -174,20 +175,26 @@ pub(crate) fn answer_the_unmount(
         )),
         UnmountOutcome::Retained {
             step,
+            said,
             ..
         }
         | UnmountOutcome::Refused {
             step,
+            said,
             ..
-        } => Some(super::sweep_one_clone_answers::receipt_of(
-            context,
-            verified,
-            request,
-            ReceiptOutcome::Cancelled,
-            None,
-            Some(step.as_str()),
-            None,
-        )),
+        } => Some({
+            let mut filed = super::sweep_one_clone_answers::receipt_of(
+                context,
+                verified,
+                request,
+                ReceiptOutcome::Cancelled,
+                None,
+                Some(step.as_str()),
+                None,
+            );
+            filed.said = Some(crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::said_that_fits(said.as_str()));
+            filed
+        }),
     };
     if let Some(filed_receipt) = receipt
         && let Err(filed) = context.receipts.publish(&filed_receipt)

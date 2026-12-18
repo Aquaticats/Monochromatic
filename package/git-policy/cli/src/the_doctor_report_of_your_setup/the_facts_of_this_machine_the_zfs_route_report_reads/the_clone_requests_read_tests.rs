@@ -127,6 +127,7 @@ fn an_unmount_receipt_cannot_answer_a_mount_under_the_same_nonce() {
         errno: None,
         boot: String::from(LIVE_BOOT),
         time: String::from("2026-12-13T00:08:43.486Z"),
+        said: None,
     };
     receipts.publish(&answer).expect("an unmount receipt");
     let report = |operation: MountOperation| {
