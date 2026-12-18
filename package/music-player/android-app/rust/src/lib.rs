@@ -101,6 +101,9 @@ mod engine;
 /// import "./engine_jni"; // its exports register themselves
 /// ```
 mod engine_jni;
+
+/// The paired-text library uses the caller's live Compose text measurements.
+mod heading_jni;
 /// What:
 ///      `mod engine_worker;` declares the `engine_worker` child module
 ///           (`engine_worker.rs`),
