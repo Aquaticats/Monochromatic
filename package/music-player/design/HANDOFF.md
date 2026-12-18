@@ -16,12 +16,15 @@ The study measures the text baseline rather than inferring it from the center of
 ### Approval and verification (2026-12-18T16:19:32-05:00)
 
 Codex opened the [review](questions/deck-heading-edges.html) at `9d4aa733e3d` in Helium.
-The owner said "Approved. Go implement."
-The owner added "And while implementing, extract the hard text specific parts in their own lib(s)."
+The owner said "Approved.
+Go implement."
+The owner added "And while implementing,
+extract the hard text specific parts in their own lib(s)."
 The native experiments on `prototype/music-player-heading-typography` at `ad0cd305562`
 use invented names and authored break candidates.
 Use them as visual references.
-Production needs general text layout, independent controls and the complete accessible names.
+Production needs general text layout,
+independent controls and the complete accessible names.
 
 Codex checked the rendered result in light and dark browser modes and decoded all 57 lossless images.
 With each color channel above 129 in the dark captures,
@@ -40,9 +43,15 @@ At 150% and 200% on Android,
 four and six pairs respectively still needed middle cuts.
 All Android controls outside the heading matched the previous captures byte for byte.
 Desktop added 24 logical pixels above the controls when wrapping.
-With the bottom aligned, the largest color difference outside the heading was one channel level.
-Codex checked the horizontal scroll, sticky headers, guides, zoom, full deck and local feedback controls.
-These measurements describe the approved study, not the installed product.
+With the bottom aligned,
+the largest color difference outside the heading was one channel level.
+Codex checked the horizontal scroll,
+sticky headers,
+guides,
+zoom,
+full deck and local feedback controls.
+These measurements describe the approved study,
+not the installed product.
 
 ## Word boundaries and the gaps beside the slash (2026-12-18T15:59:53-05:00)
 
