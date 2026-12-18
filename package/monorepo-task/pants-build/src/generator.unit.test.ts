@@ -810,6 +810,53 @@ run = "node plain.ts"
           },
         },),
         it({
+          name: 'gives sequence and array tasks session scope when a step starts a privileged program',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/sequence/package.json', JSON.stringify({
+              name: '@demo/sequence',
+            },),);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/sequence/src/helper.ts',
+              "import { spawn } from 'node:child_process'\nspawn('sudo', ['id'])\n",
+            );
+            await writeFixtureFile(fixture.root, 'package/demo/sequence/mise.toml', `
+[tasks.child]
+run = "podman ps"
+
+[tasks.middle]
+run = ["mise run child"]
+
+[tasks."nested:outer"]
+run = ["mise run middle"]
+
+[tasks."array:script"]
+run = ["mise run child", "node src/integration.ts"]
+
+[tasks."array:argv"]
+run = ["sudo id"]
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/sequence/BUILD',) ?? '';
+            for (const [taskName, targetName,] of [
+              ['middle', 'middle',],
+              ['nested:outer', 'nested.outer',],
+              ['array:script', 'array.script',],
+              ['array:argv', 'array.argv',],
+            ] as const) {
+              const plan = generation.packagePlans.get(`package/demo/sequence\0${taskName}`,);
+              expect(plan?.session,).toBe(true,);
+              expect(plan?.workspaceReason,).toBeDefined();
+              const block = text.split('adhoc_tool(',).find((candidate) => candidate.includes(`name="${targetName}"`,),) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).toContain('cache_scope="session"',);
+            }
+            const middleStep = text.split('adhoc_tool(',).find((candidate) => candidate.includes('name="_middle_step_0"',),) ?? '';
+            expect(middleStep,).toContain('cache_scope="session"',);
+          },
+        },),
+        it({
           name: 'honours a package task placement declaration for workspace and session runs',
           fn: async () => {
             const fixture = await makeFixture();

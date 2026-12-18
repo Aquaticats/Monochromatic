@@ -745,15 +745,28 @@ function spawnCommandsOf(text: string,): string[] {
  */
 function taskRunsPackageScript(task: TaskDefinition,): boolean {
   /**
-   Raw run field text.
+   Raw run field value.
    */
   const run = task.merged
     .run;
-  if ((typeof run) !== 'string') {
-    return false;
+  /**
+   Run bodies of a single command or of an array of commands.
+   */
+  const bodies: string[] = [];
+  if ((typeof run) === 'string') {
+    bodies.push(run,);
   }
-  return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(run,)
-    || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(run,);
+  else if (Array.isArray(run,)) {
+    for (const item of run) {
+      if ((typeof item) === 'string') {
+        bodies.push(item,);
+      }
+    }
+  }
+  return bodies.some(function runsScript(body: string,) {
+    return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(body,)
+      || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(body,);
+  },);
 }
 
 /**
@@ -986,6 +999,80 @@ function hostSignalsOf({
       },)
       .toSorted(),
   };
+}
+
+/**
+ Resolve a Pants target address back to its package path and mise task name.
+
+ @param address - target address such as `:build` or `//package/demo:build`
+
+ @param packagePath - package containing the owning task
+
+ @param repo - repository task index
+
+ @returns package path and mise task name, when the address names a task
+ */
+function taskReferenceOfAddress({
+  address,
+  packagePath,
+  repo,
+}: {
+  readonly address: string;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): {
+  readonly packagePath: string;
+  readonly taskName: string;
+} | undefined {
+  /**
+   Package path the address names.
+   */
+  let targetPackage = packagePath;
+  /**
+   Target name the address names.
+   */
+  let target = address;
+  if (address.startsWith('//',)) {
+    /**
+     Address after the repository marker.
+     */
+    const rest = address.slice(2,);
+    /**
+     Colon separating package path and target name.
+     */
+    const colon = rest.indexOf(':',);
+    if (colon === (-1)) {
+      return undefined;
+    }
+    targetPackage = rest.slice(
+      0,
+      colon,
+    );
+    target = rest.slice(colon + 1,);
+  }
+  else if (address.startsWith(':',)) {
+    target = address.slice(1,);
+  }
+  else {
+    return undefined;
+  }
+  /**
+   Task names of the target package.
+   */
+  const names = repo.namesByPackage
+    .get(targetPackage,);
+  if (names === undefined) {
+    return undefined;
+  }
+  for (const taskName of names) {
+    if (targetName(taskName,) === target) {
+      return {
+        packagePath: targetPackage,
+        taskName,
+      };
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -1254,6 +1341,119 @@ export function planTask({
     reason,
   }; }
   /**
+   Plan the task a step address names, with a cycle guard.
+
+   @param address - Pants target address of the step
+
+   @returns planned target, when the address names a task
+   */
+  function planForAddress(address: string,): TaskPlan | undefined {
+    if (repo.taskFor === undefined) {
+      return undefined;
+    }
+    /**
+     Package and task the address names.
+     */
+    const reference = taskReferenceOfAddress({
+      address,
+      packagePath: task.packagePath,
+      repo,
+    },);
+    if (reference === undefined) {
+      return undefined;
+    }
+    /**
+     Planning key of the referenced task.
+     */
+    const key = `${reference.packagePath}\0${reference.taskName}`;
+    if (stack.has(key,)) {
+      return undefined;
+    }
+    /**
+     Looked-up task and its config environment.
+     */
+    const lookup = repo.taskFor({
+      packagePath: reference.packagePath,
+      taskName: reference.taskName,
+    },);
+    if (!lookup.found) {
+      return undefined;
+    }
+    return planTask({
+      task: lookup.task,
+      repo,
+      configEnv: lookup.configEnv,
+      planningStack: stack,
+    },);
+  }
+  /**
+   Build a sequence plan, giving it session scope when any step starts a
+   privileged host program.
+
+   @param steps - ordered sequence steps
+
+   @returns the sequence plan
+   */
+  function sequencePlan(steps: SequenceStep[],): TaskPlan {
+    let session = base.session === true;
+    let workspaceReason = base.workspaceReason;
+    for (const step of steps) {
+      if (session && (workspaceReason !== undefined)) {
+        break;
+      }
+      if ((step.kind === 'plan') && (step.plan !== undefined)) {
+        if (step.plan.session === true) {
+          session = true;
+          workspaceReason ??= step.plan.workspaceReason;
+        }
+        continue;
+      }
+      /**
+       Executable word of an argv or inline Node step.
+       */
+      const command = step.argv?.[0];
+      if ((command !== undefined) && (command !== '')
+        && (!REPO_TOOLCHAIN_COMMANDS.has(command,))) {
+        session = true;
+        workspaceReason ??= 'runs host programs or toolchains from the workspace';
+        continue;
+      }
+      if ((step.kind === 'task') && (step.address !== undefined)) {
+        /**
+         Plan of the referenced task, when it resolves.
+         */
+        const childPlan = planForAddress(step.address,);
+        if (childPlan?.session === true) {
+          session = true;
+          workspaceReason ??= childPlan.workspaceReason;
+        }
+        continue;
+      }
+      if ((step.kind === 'fanout') && (step.address !== undefined)) {
+        for (const address of step.address.split(' ',)) {
+          if (address === '') {
+            continue;
+          }
+          /**
+           Plan of one fanout child task, when it resolves.
+           */
+          const childPlan = planForAddress(address,);
+          if (childPlan?.session === true) {
+            session = true;
+            workspaceReason ??= childPlan.workspaceReason;
+          }
+        }
+      }
+    }
+    return {
+      ...base,
+      ...(workspaceReason === undefined ? {} : { workspaceReason, }),
+      session,
+      kind: 'sequence',
+      steps,
+    };
+  }
+  /**
    Whether the package manifest names dist as a published folder.
    */
   const packageBuildsDist = packageBuildsDistFor({
@@ -1298,11 +1498,7 @@ export function planTask({
     if (steps.length === 0) {
       return unsupported('task has no run body and no depends entry, so no target work exists',);
     }
-    return {
-      ...base,
-      kind: 'sequence',
-      steps,
-    };
+    return sequencePlan(steps,);
   }
   if ((merged.shell !== undefined)
     && (merged.shell !== 'node --input-type=module-typescript -e')) {
@@ -1395,11 +1591,7 @@ export function planTask({
       }
       return unsupported('run array item is neither a command string nor a tasks object',);
     }
-    return {
-      ...base,
-      kind: 'sequence',
-      steps,
-    };
+    return sequencePlan(steps,);
   }
   if ((typeof run) !== 'string') {
     return unsupported('run is neither a string nor an array',);
@@ -1562,28 +1754,20 @@ export function planTask({
     if (address === null) {
       return unsupported(`mise run names missing task ${target}`,);
     }
-    return {
-      ...base,
-      kind: 'sequence',
-      steps: [{
-        kind: 'task',
-        address,
-      }],
-    };
+    return sequencePlan([{
+      kind: 'task',
+      address,
+    },],);
   }
   /**
    BareTask value computed for this task.
    */
   const bareTask = localNames.includes(trimmed,);
   if (bareTask) {
-    return {
-      ...base,
-      kind: 'sequence',
-      steps: [{
-        kind: 'task',
-        address: `:${targetName(trimmed,)}`,
-      }],
-    };
+    return sequencePlan([{
+      kind: 'task',
+      address: `:${targetName(trimmed,)}`,
+    },],);
   }
   /**
    Argv value computed for this task.
