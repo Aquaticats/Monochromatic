@@ -24,8 +24,10 @@ node package/monorepo-task/pants-build/src/generate.ts --all --check
 
 `write` and `check` are also accepted as the first word.
 `check` compares `sandbox-deps.json` with the manifest built from the lock and
-the installed `node_modules`, and names it as missing or differing when it no longer
-matches; the daily update's dependency group runs `write:sandbox-deps` after the
+the installed `node_modules`,
+and names it as missing or differing when it no longer
+matches;
+the daily update's dependency group runs `write:sandbox-deps` after the
 lock and install are final so the file lands in the same commit as the lock.
 `--package <path>` limits writing or checking to one package and the root `BUILD`;
 `--report` prints the covered,
@@ -169,7 +171,8 @@ The per-arm logs go to `--log-dir` when given.
   which creates the workspace and pnpm store
   `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
   The manifest records the store entries of the installed dependencies and is
-  written by `write:builds` or `write:sandbox-deps`; `check:builds` reports it
+  written by `write:builds` or `write:sandbox-deps`;
+  `check:builds` reports it
   when it differs from the lock and installed store.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
