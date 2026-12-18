@@ -31,6 +31,8 @@ import {
 
  @param value - The parsed probe JSON.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
 function assertProbeDocument(value: unknown): value is ProbeDocument {

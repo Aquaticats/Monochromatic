@@ -21,6 +21,8 @@ import {
 
  @param value - The parsed package JSON.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
 function assertPackageVersion(value: unknown): value is { readonly version: string } {

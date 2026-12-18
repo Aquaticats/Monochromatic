@@ -32,6 +32,8 @@ import { checks } from './inspect-bundle.checks.ts';
 
  @param value - The parsed licenses JSON.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
 function assertCrateLicenses(value: unknown): value is {

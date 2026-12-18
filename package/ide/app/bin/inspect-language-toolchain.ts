@@ -22,18 +22,11 @@ import {
   readdir,
   readlink,
   realpath,
-  rm,
-  stat,
   symlink,
   writeFile
 } from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import {
-  homedir,
-  tmpdir
-} from 'node:os';
-import {
-  dirname,
   join,
   resolve
 } from 'node:path';
@@ -66,8 +59,7 @@ import {
   noticeText,
   unchanged,
   leftovers,
-  summary,
-  report
+  summary
 } from './inspect-language-toolchain.snapshots-and-results.ts';
 
 

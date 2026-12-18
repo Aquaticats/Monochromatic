@@ -35,6 +35,8 @@ import { spawnProcess } from './async-child-process.ts';
 
  @param value - The parsed lookup JSON.
 
+ @returns Whether the value matches the shape.
+
  @internal
  */
 function assertBinAnswer(value: unknown): value is {

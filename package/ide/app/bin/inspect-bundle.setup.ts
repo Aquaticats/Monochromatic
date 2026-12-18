@@ -323,16 +323,20 @@ export async function listedGrammars(): Promise< {
   /**
    The manifest value.
    */
-  const manifest = parseJsonAs((
-    await readFile(
+  /**
+   The runtime manifest text.
+   */
+  const manifestText = (await readFile(
     join(
       runtime,
       'manifest.json'
     ),
     'utf8'
-  ),
-    assertRuntimeManifest
-  );
+  ));
+  /**
+   The manifest value.
+   */
+  const manifest = parseJsonAs(manifestText, assertRuntimeManifest);
   demand({
     condition: Array.isArray(manifest.grammars) && (manifest.grammars
       .length
