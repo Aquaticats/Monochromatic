@@ -199,10 +199,12 @@ The per-arm logs go to `--log-dir` when given.
   so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task has no implicit `:build` dependency;
   dependencies come only from the mise `depends` entries.
-  A leaf task that declares a dependency on `build` or `build:*` stays in the
-  sandbox and receives both the named build target and `:build_outputs`,
+  A leaf task that declares a dependency on its own `build` or `build:*` stays
+  in the sandbox and receives both the named build target and `:build_outputs`,
   so it reads the built files without writing into the checkout.
-  A sequence whose run array starts a build still runs in the workspace,
+  A task that depends on another package's build task,
+  or a sequence whose run array starts a build,
+  still runs in the workspace,
   with session scope when its package declares that placement.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
   A package whose `package.json` lists `dist` in `files` or `exports` also declares

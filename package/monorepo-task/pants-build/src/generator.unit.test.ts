@@ -664,6 +664,50 @@ run = "node test-unit.ts"
           },
         },),
         it({
+          name: 'keeps a task that depends on another package build in the workspace',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/cross/package.json', '{"name":"@demo/cross"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/cross/mise.toml', `
+[tasks.build]
+run = "node build.ts"
+
+[tasks.lint]
+run = "node lint.ts"
+`,);
+            await writeFixtureFile(fixture.root, 'package/demo/client/package.json', '{"name":"@demo/client"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/client/mise.toml', `
+[tasks."test:unit"]
+depends = ["//package/demo/cross:build"]
+run = "node test-unit.ts"
+
+[tasks."test:lint-dependency"]
+depends = ["//package/demo/cross:lint"]
+run = "node test-lint-dependency.ts"
+
+[tasks."test:local-build"]
+depends = ["build"]
+run = "node test-local-build.ts"
+
+[tasks.build]
+run = "node build.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/client/BUILD',) ?? '';
+            expect(text,).toContain('# Workspace: runs after another package build task whose outputs stay in the checkout',);
+            const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).toContain('environment="workspace"',);
+            expect(unitBlock).toContain('//package/demo/cross:build',);
+            expect(unitBlock,).not.toContain('sandbox-setup.ts',);
+            const lintDepBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.lint-dependency"',),) ?? '';
+            expect(lintDepBlock,).not.toContain('environment="workspace"',);
+            expect(lintDepBlock,).toContain('//package/demo/cross:lint',);
+            const localBuildBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.local-build"',),) ?? '';
+            expect(localBuildBlock,).not.toContain('environment="workspace"',);
+            expect(localBuildBlock,).toContain('":build"',);
+          },
+        },),
+        it({
           name: 'names repository inputs a package declares in its external input target and sandbox dependencies',
           fn: async () => {
             const fixture = await makeFixture();

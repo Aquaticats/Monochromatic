@@ -414,6 +414,57 @@ function planDependsOnBuild(plan: TaskPlan,): boolean {
 }
 
 /**
+ Check whether a task declares a dependency on another package's build task,
+ whose built files stay in the checkout rather than a sandbox copy.
+
+ @param task - owning mise task
+
+ @returns true when one depends entry names another package's build task
+ */
+function taskDependsOnAnotherPackageBuild(task: TaskDefinition,): boolean {
+  /**
+   Merged task definition.
+   */
+  const {merged} = task;
+  /**
+   Depends entries of the task.
+   */
+  const depends = Array.isArray(merged.depends,) ? merged.depends : [];
+  for (const dep of depends) {
+    if (((typeof dep) !== 'string') || (!dep.startsWith('//',))) {
+      continue;
+    }
+    /**
+     Reference after the repository marker.
+     */
+    const rest = dep.slice(2,);
+    /**
+     First colon separating package path and task name.
+     */
+    const colon = rest.indexOf(':',);
+    if (colon === (-1)) {
+      continue;
+    }
+    /**
+     Package path the dependency names.
+     */
+    const packagePath = rest.slice(
+      0,
+      colon,
+    );
+    /**
+     Task name the dependency names.
+     */
+    const taskPart = rest.slice(colon + 1,);
+    if ((packagePath !== task.packagePath)
+      && ((taskPart === 'build') || taskPart.startsWith('build:',))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  Explain why a task needs the checkout rather than a sandbox, or return
  undefined when it can run in the sandbox.
 
@@ -477,6 +528,9 @@ function workspaceReasonFor({
   }
   if (planRunsOxlint(plan,)) {
     return 'builds the shared Oxlint config into the checkout';
+  }
+  if (taskDependsOnAnotherPackageBuild(task,)) {
+    return 'runs after another package build task whose outputs stay in the checkout';
   }
   if (planDependsOnBuild(plan,)) {
     return 'runs after a build task whose outputs it reads in the checkout';
