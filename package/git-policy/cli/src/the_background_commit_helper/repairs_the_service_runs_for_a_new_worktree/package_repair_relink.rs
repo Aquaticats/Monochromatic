@@ -89,7 +89,7 @@ pub fn hand_over_to_the_service(
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
-    let answer: Result<Answer, String> =
+    let told: Result<Answer, String> =
         run_on_runtime(hand_over_to_the_service_awaiting_for_a_merge(
             real_git,
             common_dir,
@@ -98,7 +98,7 @@ pub fn hand_over_to_the_service(
             start,
         ))
         .map_err(|refusal| format!("{refusal}"));
-    return match answer {
+    return match told {
         Ok(answer) => answered_for_merge(answer),
         Err(refusal) => Err(NotTaken {
             reason: format!("{refusal}"),
@@ -283,8 +283,8 @@ fn answered_for_merge(answer: Answer) -> Result<WrittenRecord, NotTaken> {
             id,
         }),
         Answer::Stays(reason, queued) => {
-            if let Some(queued) = queued_back(queued)
-                && let Err(refusal) = run_on_runtime(queued.take_back())
+            if let Some(queued_record) = queued_back(queued)
+                && let Err(refusal) = run_on_runtime(queued_record.take_back())
             {
                 debug(
                     TAG,
