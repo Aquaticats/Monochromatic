@@ -162,6 +162,10 @@ The per-arm logs go to `--log-dir` when given.
   become dependency groups,
   wildcards expand against the root or package task names,
   and fanout templates become dependency targets over their direct children.
+  A sequence step naming a fanout whose children are argv or inline Node tasks
+  runs each child after the previous step,
+  with a barrier for parallel children,
+  because Pants has no order between sibling dependencies.
 - Root tasks are generated in the root `BUILD`.
   Repository-wide fanout tasks depend
   on every matching package target;

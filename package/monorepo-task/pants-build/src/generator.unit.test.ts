@@ -124,6 +124,15 @@ run = "ensureOxlintConfig()"
 [tasks."test:unit"]
 run = "node test-unit.ts"
 
+[tasks."check:unit"]
+run = "node check-unit.ts"
+
+[tasks.check]
+run = "{{vars.fanout}}"
+
+[tasks.buildAndCheck]
+run = ["mise run build:js:node", "mise run check"]
+
 [tasks."test:after-build"]
 depends = ["build:js:node"]
 run = "node after-build.ts"
@@ -266,6 +275,23 @@ run = "echo a | cat"
             expect(unitBlock,).not.toContain('environment="workspace"',);
             expect(unitBlock,).toContain('sandbox-setup.ts',);
             expect(unitBlock,).not.toContain('":build"',);
+          },
+        },),
+        it({
+          name: 'inlines a fanout task step after the previous ordered step so it cannot race the build',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const blocks = tsText.split('adhoc_tool(',);
+            const blockOf = new Map(blocks.map(function namedBlock(block: string,) {
+              const name = /name="([^"]*)"/u.exec(block,)?.[1] ?? '';
+              return [name, block,] as const;
+            },),);
+            const checkStep = blockOf.get('_buildAndCheck_step_1',) ?? '';
+            expect(checkStep,).toContain('":_buildAndCheck_step_0"',);
+            expect(checkStep,).toContain('check-unit.ts',);
+            expect(checkStep,).not.toContain('":check"',);
           },
         },),
         it({
