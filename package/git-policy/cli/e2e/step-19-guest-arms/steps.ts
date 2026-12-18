@@ -33,6 +33,7 @@ import {
   harnessInGuest,
 } from './build.ts';
 import { theChangeover, } from './changeover.ts';
+import { theEnclosedUnitArm, } from './enclosed-unit.ts';
 import { releaseBinary, } from './fixture.ts';
 import {
   buildAndInstall,
@@ -266,6 +267,12 @@ export function theSteps({
       'refused-removal',
       async function refusedRemoval(): Promise<void> {
         await theRefusedRemovalArm({ chosen, },);
+      },
+    ],
+    [
+      'enclosed-unit',
+      async function enclosedUnit(): Promise<void> {
+        await theEnclosedUnitArm({ chosen, },);
       },
     ],
     [
