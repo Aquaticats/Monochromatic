@@ -27,6 +27,9 @@ and one reading of its record folder (`lock_holder_record_reads.rs`,
 In this repository's main checkout the record folder held 1,756,015 records on 2026-12-05T01:08-05:00,
 the walk listed `.git/rr-cache` and every directory below `.git/worktrees`,
 and the whole pass cost about 1.2 s of every Git command (issue 6923).
+The walk no longer descends the common Git directory's `worktrees` folder (issue 7028),
+so a command in the main checkout reads no linked worktree's registration
+and a command in a linked worktree reads its own registration and no sibling's.
 
 `wrapper_invocation::locks_an_answer_may_take` is the one question that decides which pass runs.
 It answers `None`,
@@ -49,8 +52,10 @@ through the same proof and bounded record window as the full pass,
 without walking references,
 worktrees or the record folder and without sweeping records,
 because it has not seen every standing lock of the Git directories.
-`Required` keeps the full pass exactly as it was,
-so an abandoned lock is still found by the command it would stop.
+`Required` keeps the full pass over the command's own Git directories,
+so an abandoned lock is still found by the command it would stop,
+and reads no other linked worktree's registration:
+a lock there is found by a command in that worktree.
 
 ## Ordinary status asks only for the optional index lock
 

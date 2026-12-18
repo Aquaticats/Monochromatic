@@ -17930,10 +17930,17 @@ logs,
 the rerere cache and holder records outside `refs`.
 At the root of each Git directory it also skips the private job queue,
 the worktree copy records,
-the discarded file store and the folder that stores copies of displaced Cargo locks.
+the discarded file store and the folder that stores copies of displaced Cargo locks,
+and the common Git directory's whole `worktrees` folder (issue 7028).
 Both spellings of the data folder and worktree copy folder can be present together.
 Each spelling is private.
-The queue under `worktrees/<id>` belongs to that linked worktree even during a scan of the common directory.
+A command in a linked worktree passes its own administrative directory as a root beside the common directory,
+so it meets its own locks there and no sibling's.
+A command in the main checkout opens no linked worktree's registration at all;
+a lock another linked worktree's command would meet is cleared by a command in that worktree.
+A record of a dead holder that only such an unseen lock needed can go in the full pass's sweep,
+and that worktree's command then keeps the lock with the bounded wait and the report it always had,
+as it does for a record outside the bounded window.
 The exclusions match paths from a Git directory,
 so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` still needs proof.
 A branch like `logs/example` can still hold a lock.
@@ -24419,8 +24426,12 @@ so every question a claim asks is asked of the tree that is handed out.
   `git worktree prune` deletes the registration alone,
   and a registration deleted by hand leaves even less,
   so the members of that folder would otherwise keep the shape of a checkout that is gone for ever.
-  The question is asked of the repository's own `worktrees` folder and never of Git,
-  so a command whose repository has no pool pays one `read_dir` that finds nothing.
+  The question is asked of the repository's own `worktrees` folder and never of Git.
+  A command whose pool holds no `worktree-` folder pays one `read_dir` of the pool and opens no registration folder.
+  A pool whose key names its worktree's own registration folder directly is checked at that one path,
+  and the `worktrees` folder is listed only when a candidate is not found there,
+  so a name whose bytes do not decode still finds its live pool by the lossy key comparison
+  (issue 7028).
   A worktree Git is adding keeps its folder,
   because Git makes a registration before it makes the checkout,
   and a folder the wrapper did not name stays,
