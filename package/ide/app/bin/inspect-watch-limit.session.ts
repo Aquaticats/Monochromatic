@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session for inspect-watch-limit.
+import { startTracing } from './inspect-watch-limit.tracing.ts';
 import {
   endSession,
   sweepSessionLeftovers
@@ -188,42 +189,7 @@ import {
      } folders were expanded; inspect ${
      livePath}`);
   await wait(VALUE_2_000);
-  /**
-   The trace path value.
-   */
-  const tracePath = join(
-    artifact,
-    'strace.txt'
-  );
-/**
-   Every thread of the IDE, so the watch thread's calls are seen; only the watch calls are recorded.
-   */
-  const tracer = spawn(
-    'strace',
-    [
-      '--follow-forks',
-      '--trace=inotify_add_watch',
-      `--output=${  tracePath}`,
-      `--attach=${  pid}`
-    ],
-    { stdio: 'ignore' }
-  );
-  /**
-   The traced value.
-   */
-  const traced = once(
-    tracer,
-    'exit'
-  );
-  /**
-   The observed from value.
-   */
-  const observedFrom = Date.now();
-  /**
-   The start lines value.
-   */
-  const startLines = (await own())
-    .length;
+  const { tracePath, tracer, traced, observedFrom, startLines } = await startTracing({ pid });
   // A file created in the last folder, which sorts last and so waits on the limit.
   await wait(VALUE_3_000);
 /**
