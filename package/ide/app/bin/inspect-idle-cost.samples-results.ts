@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // samples results for inspect-idle-cost.
+import { save } from './inspect-idle-cost.save.ts';
 import {
   ATTEMPTS,
   type IdleRow,
@@ -197,29 +198,6 @@ function sample(sweep: number) {
   };
 }
 
-/**
- The save function.
-
- */
-async function save(): Promise<void> {
-  (await writeFile(
-    join(
-      artifact,
-      'results.json'
-    ),
-    JSON.stringify(
-      {
-        profile,
-        seconds,
-        runs,
-        variants: variants.map(function mapItem(item) { return item.sweep; }),
-        results
-      },
-      null,
-      2
-    )
-  ));
-}
 {
   /**
    The  finally cleanup value.

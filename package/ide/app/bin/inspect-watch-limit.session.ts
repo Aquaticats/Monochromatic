@@ -2,6 +2,7 @@
 // session for inspect-watch-limit.
 import {
   startTracing,
+  traceScroll,
   unwatchedFolder
 } from './inspect-watch-limit.tracing.ts';
 import {
@@ -289,48 +290,15 @@ import {
     'strace-scroll.txt'
   );
   /**
-   The scroll tracer value.
+   The scroll trace values.
    */
-  const scrollTracer = spawn(
-    'strace',
-    [
-      '--follow-forks',
-      '--timestamps=format:unix,precision:ms',
-      '--trace=inotify_add_watch',
-      `--output=${  scrollTrace}`,
-      `--attach=${  pid}`
-    ],
-    { stdio: 'ignore' }
-  );
-  /**
-   The scroll traced value.
-   */
-  const scrollTraced = once(
-    scrollTracer,
-    'exit'
-  );
-  await wait(VALUE_1_500);
-  /**
-   The scrolled at value.
-   */
-  const scrolledAt = Date.now();
-  await key({
-    socketPath,
-    name: 'home'
+  const {
+    scrolledAt,
+    scrollCalls
+  } = await traceScroll({
+    pid,
+    socketPath
   });
-  await wait(VALUE_1_500);
-  scrollTracer.kill('SIGINT');
-  await scrollTraced;
-  /**
-   The scroll calls value.
-   */
-  const scrollCalls = (await readFile(
-    scrollTrace,
-    'utf8'
-  ))
-    .split('\n')
-    .filter(function filterLine(line) { return line.includes('inotify_add_watch('); })
-    .map(function mapLine(line) { return straceLineMilliseconds(line); });
   results.scroll_retry_lines = (await own())
     .filter(function filterLine(line) { return line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt); })
     .length;
