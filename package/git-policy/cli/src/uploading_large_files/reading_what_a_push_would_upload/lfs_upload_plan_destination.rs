@@ -185,7 +185,8 @@ pub fn lfs_server_of(
 }
 
 /// What:
-///  The host of one configured LFS endpoint, after the push and then fetch aliases rewrite it.
+///  The host of one configured LFS endpoint,
+///  after the push and then fetch aliases rewrite it.
 /// Why:
 ///  Every key of the setting table reads the endpoint through the same alias tables and host parser.
 ///
