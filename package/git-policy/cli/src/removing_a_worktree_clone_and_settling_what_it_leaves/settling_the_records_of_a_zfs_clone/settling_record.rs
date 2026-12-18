@@ -95,24 +95,29 @@ pub fn read_the_record(
 ) -> Result<TheRecord, SettlingStop> {
     let home: PathBuf = home_folder(common_dir);
     let path: PathBuf = home.join(binding_name(slot));
-    let record: BindingRecord = read_binding(home.as_path(), slot).map_err(|refusal| {
-        return SettlingStop::RecordUnreadable {
-            path: path.clone(),
-            said: refusal.message(path.as_path()),
-        };
-    })?;
+    let record: BindingRecord = match read_binding(home.as_path(), slot) {
+        Ok(record) => record,
+        Err(refusal) => {
+            return Err(SettlingStop::RecordUnreadable {
+                path: path.clone(),
+                said: refusal.message(path.as_path()),
+            });
+        }
+    };
     if record.clone_guid.is_none() {
         return Err(SettlingStop::NoCloneRecorded {
             slot: String::from(slot),
             phase: String::from(record.phase.word()),
         });
     }
-    let recorded: RecordedBinding =
-        read_the_recorded_binding(common_dir, slot).map_err(|stop| {
-            return SettlingStop::TheRecordIsIncomplete {
+    let recorded: RecordedBinding = match read_the_recorded_binding(common_dir, slot) {
+        Ok(recorded) => recorded,
+        Err(stop) => {
+            return Err(SettlingStop::TheRecordIsIncomplete {
                 said: stop.message(),
-            };
-        })?;
+            });
+        }
+    };
     return Ok(TheRecord {
         recorded,
         phase: record.phase,
@@ -141,12 +146,10 @@ pub fn confirm_the_record(
     recorded: &RecordedBinding,
     request: &SettlingRequest,
 ) -> Result<(), SettlingStop> {
-    let recorded_name: String = recorded
-        .slot_path
-        .file_name()
-        .map_or_else(String::new, |name| {
-            return name.to_string_lossy().into_owned();
-        });
+    let recorded_name: String = match recorded.slot_path.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => String::new(),
+    };
     if recorded_name != request.slot {
         return Err(SettlingStop::TheSlotIsNotThisRecord {
             asked: request.slot.clone(),
