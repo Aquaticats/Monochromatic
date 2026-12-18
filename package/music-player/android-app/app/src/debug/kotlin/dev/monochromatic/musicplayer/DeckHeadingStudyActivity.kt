@@ -47,6 +47,9 @@ private val edge = 16.dp
 // Each string is invented. The chosen breaks describe a mock, not a general-purpose text layout algorithm.
 private data class Sample(val album: String, val song: String, val scale: Float, val albumBreak: String, val songBreak: String)
 private val samples = mapOf(
+    "camel" to Sample("summerNightRecordings", "09_midnightRadioSignal_liveMix_v3", 1.5f, "summerNight\nRecordings", "09_midnightRadio\nSignal_liveMix_v3"),
+    "initials" to Sample("FMRadioAnthology", "11_AutumnNightLiveRemix_HDMix_v2", 1.5f, "FMRadio\nAnthology", "11_AutumnNight\nLiveRemix_HDMix_v2"),
+    "hyphens" to Sample("first-light-sessions", "12_after-hours-piano-session_take-02", 1.5f, "first-light-\nsessions", "12_after-hours-\npiano-session_take-02"),
     "pixel" to Sample("超銀河鉄道 (Cosmic Polaris Express)", "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)", 1.5f,
         "超銀河鉄道 (Cosmic\nPolaris Express)", "Air-Chronicle (Star-Canvas)\n(月見ユメ (Yume Tsukimi) ver.)"),
     "wide" to Sample("灯台劇場 (Lantern Theatre)", "12 月夜の旅人「花見列車と星の街」弦楽四重奏（夜の部・第三楽章）", 1.5f,
@@ -71,6 +74,25 @@ private val samples = mapOf(
 
 // Designer-provided word and phrase boundaries for the invented examples, including Japanese.
 private val words = mapOf(
+    "camel" to Pair(
+        listOf(listOf("summerNight", "Recordings"), listOf("summer…Recordings")),
+        listOf(listOf("09_midnightRadio", "Signal_liveMix_v3"),
+            listOf("09_midnightRadio…", "liveMix_v3"), listOf("09_midnightRadio…Mix_v3"),
+            listOf("09_midnight…Mix_v3"), listOf("09_midnight…v3"), listOf("09…v3")),
+    ),
+    "initials" to Pair(
+        listOf(listOf("FMRadio", "Anthology"), listOf("FM…Anthology")),
+        listOf(listOf("11_AutumnNight", "LiveRemix_HDMix_v2"),
+            listOf("11_AutumnNightLive", "Remix_HDMix_v2"),
+            listOf("11_AutumnNight…", "Remix_HDMix_v2"), listOf("11_Autumn…HDMix_v2"), listOf("11…HDMix_v2")),
+    ),
+    "hyphens" to Pair(
+        listOf(listOf("first-light-", "sessions"), listOf("first-…sessions")),
+        listOf(listOf("12_after-hours-", "piano-session_take-02"),
+            listOf("12_after-hours-piano-", "session_take-02"),
+            listOf("12_after-hours…", "session_take-02"), listOf("12_after-hours…take-02"),
+            listOf("12_after…take-02"), listOf("12…take-02")),
+    ),
     "solid" to Pair(
         listOf(
             listOf("RadioTransmission", "Archive"),
