@@ -38,7 +38,7 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
 and copies the workspace and pnpm store `node_modules` links and each package's
-`dist` build output folder from the source checkout,
+`dist` and Cargo `target` build output folders from the source checkout,
 re-pointing pnpm command shims at the fresh copy,
 so both arms start
 from the same built tree without a fresh install;

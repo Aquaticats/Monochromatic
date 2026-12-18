@@ -137,6 +137,9 @@ run = "node wrapped.js"
 
 [tasks.pantsengineerror]
 run = "node engine.js"
+
+[tasks.targetcopied]
+run = "node target.js"
 `,);
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   function runnerSourceOf(arm: string,): string {
@@ -203,6 +206,11 @@ if (task === 'orphan') {
   }
   console.error('Engine error: no such target')
   process.exit(1)
+} else if (task === 'targetcopied') {
+  if (!existsSync(join(cwd, 'package/demo/ts/target/prebuilt.txt'))) {
+    process.exit(7)
+  }
+  writeFileSync(join(cwd, 'target-seen.txt'), 'yes\\n')
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -267,6 +275,7 @@ if (task === 'orphan') {
     'package/demo/ts/mise.toml',
   ],);
   await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
+  await writeFixtureFile(root, 'package/demo/ts/target/prebuilt.txt', 'prebuilt\n',);
   return {
     root,
     taskRunCommand,
@@ -389,6 +398,24 @@ await describe({
               rootDir: fixture.root,
               packagePath: 'package/demo/ts',
               only: ['distcopied',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(result.tasks[0]?.pantsExit,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'copies the source checkout target folders into both arms',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['targetcopied',],
               workDir: fixture.workDir,
               taskRunCommand: fixture.taskRunCommand,
               pantsCommand: fixture.pantsCommand,

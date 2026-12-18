@@ -117,7 +117,6 @@ const UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES = new Set([
   'build',
   'coverage',
   'node_modules',
-  'target',
 ]);
 
 /**
@@ -1295,11 +1294,11 @@ async function copyNodeModules({
 }
 
 /**
- List every package build output `dist` folder in the source checkout.
+ List every package build output `dist` or `target` folder in the source checkout.
 
  @param sourceRoot - source checkout root
 
- @returns repository-relative dist directories that exist
+ @returns repository-relative build output directories that exist
  */
 async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
   /**
@@ -1348,7 +1347,7 @@ async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
         relativeDir,
         entry.name,
       );
-      if (entry.name === 'dist') {
+      if ((entry.name === 'dist') || (entry.name === 'target')) {
         found.push(childRelative,);
         continue;
       }
@@ -1362,8 +1361,10 @@ async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
 }
 
 /**
- Copy every package build output folder from the source checkout into a fresh
- copy, so both arms start from the built tree the project's rule asks for.
+ Copy every package build output folder (`dist` and Cargo's `target`) from the
+ source checkout into a fresh copy, so both arms start from the built tree the
+ project's rule asks for and Cargo does not compile dependencies again for each
+ task of a comparison.
 
  @param sourceRoot - source checkout root
 
