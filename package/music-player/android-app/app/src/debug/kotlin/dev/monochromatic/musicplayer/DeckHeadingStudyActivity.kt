@@ -161,15 +161,16 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         val missing = whole.length - end.length
         if (missing <= 0 || !whole.endsWith(end)) return initial
         val longer = old.text.text.dropLast(end.length) + whole.substring(missing - 1)
-        val tight = probe(letters(longer, -0.018f))
+        val tight = probe(letters(longer, -0.03f))
+        Log.i(STUDY_LOG, "additional glyph for $longer tight=${tight.span} target=$target")
         if (tight.span > target || longer.trim() == old.text.text) return initial
-        val fit = matchWidth(tight, target)
+        val fit = matchWidth(tight, target, -0.03f)
         return if (fit.span in initial.span..target) fit else initial
     }
 
-    private fun matchWidth(old: VisibleLine, target: Int): VisibleLine {
+    private fun matchWidth(old: VisibleLine, target: Int, tightest: Float = -0.018f): VisibleLine {
         val raw = old.text.text
-        var low = -0.018f
+        var low = tightest
         var high = 0.022f
         val widest = probe(letters(raw, high))
         if (widest.span < target) return old
@@ -203,6 +204,7 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         measurer.measure(value, style = style, softWrap = false, maxLines = 1).size.width
     fun width(text: String): Int = width(AnnotatedString(text))
     fun needed(text: String): Int = text.lines().maxOf(::width)
+    fun tightPair(first: String, second: String) = maxOf(tight(first), tight(second))
     private fun tight(text: String) = width(letters(text, -0.018f))
 
     // Preview strings are BMP letters. Authored soft breaks in the sample data separate whole words.
@@ -297,7 +299,14 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                 val fitsOne = maxOf(minimum, naturalAlbum) + maxOf(minimum, naturalSong) <= room
                 val albumWant = maxOf(minimum, if (fitsOne) naturalAlbum else folderType.needed(sample.albumBreak))
                 val songWant = maxOf(minimum, if (fitsOne) naturalSong else songType.needed(sample.songBreak))
-                val even = minOf(albumWant, maxOf(room - songWant, room / 2))
+                // Try a word break before "Home" in this sample, if the full album still fits.
+                val balanced = minOf(albumWant, maxOf(room - songWant, room / 2))
+                val even = if (scene == "both150") {
+                    val album = folderType.tightPair("Winter Garden Ses", "sions in Osaka vol.4")
+                    val song = songType.tightPair("06 The Last Tram", "Home (Acoustic edition)")
+                    Log.i(STUDY_LOG, "word break needs album=$album song=$song room=$room")
+                    if (album + song <= room) room - song else balanced
+                } else balanced
                 val focus = minOf(albumWant, maxOf(folderType.width(sample.album.take(2) + "…" + sample.album.takeLast(3)),
                     minimum, room - songWant))
                 val albumWidth = if (treatment == "song") minOf(focus, room - minimum) else even
@@ -331,7 +340,7 @@ private fun studyName(type: StudyType, text: String, split: String, room: Int, f
     val ink = if (folder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val width = with(LocalDensity.current) { room.toDp() }
     // Blank width for a short tappable name belongs outside the visible pair.
-    val align = if (folder && parts.size == 1 && width <= touch) Alignment.End else Alignment.Start
+    val align = if (folder && parts.size == 1 && room <= with(LocalDensity.current) { touch.roundToPx() }) Alignment.End else Alignment.Start
     Column(Modifier.width(width).height(height), verticalArrangement = Arrangement.Center, horizontalAlignment = align) {
         parts.forEach { measured ->
             val part = measured.text
