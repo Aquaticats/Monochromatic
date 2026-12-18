@@ -85,7 +85,10 @@ export async function runOneCheck({
     /**
      How the command ended.
      */
-    const outcome = await effects.runCheck(check, environment,);
+    const outcome = await effects.runCheck(
+      check,
+      environment,
+    );
     /**
      The build this check ran first, absent when its package's check reads no built file.
      */
@@ -206,7 +209,7 @@ export async function runPool({
             result: await runOneCheck({
               effects,
               check,
-              environment,
+              ...environment === undefined ? {} : { environment, },
               deadlineAt,
               log,
             },),
@@ -269,7 +272,7 @@ export async function runChecks({
       checks: checks.filter(function isKind(check,) {
         return check.kind === kind;
       },),
-      environment,
+      ...environment === undefined ? {} : { environment, },
       workers: CHECK_PARALLEL[kind],
       deadlineAt,
       log,

@@ -1129,11 +1129,11 @@ await describe({
             /**
              The fixture world, read by the stand-in compiler for the lock in force at the pass.
              */
-            let world: FixtureWorld | undefined;
+            const holder: { world?: FixtureWorld; } = {};
             const {
               effects,
               checkEffects,
-              world: fixtureWorld,
+              world,
             } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/git-policy/cli:lint:clippy': { before: PASSES, after: PASSES, }, },
@@ -1145,7 +1145,7 @@ await describe({
                 /**
                  The lock in force at this pass.
                  */
-                const lock = world?.files.get('/repo/chromapm.lock.json',) ?? '';
+                const lock = holder.world?.files.get('/repo/chromapm.lock.json',) ?? '';
                 /**
                  The Rust version the lock names now.
                  */
@@ -1171,7 +1171,7 @@ await describe({
                 };
               },
             },);
-            world = fixtureWorld;
+            holder.world = world;
             const result = await runUpdateWithChecks({
               effects,
               checkEffects,

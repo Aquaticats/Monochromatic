@@ -132,7 +132,10 @@ export type FixtureOptions = {
   /**
    How a check is run, standing in for the package's own task; the fixture's scripted answer when absent.
    */
-  readonly runCheck?: (check: PackageCheck, environment?: Readonly<Record<string, string>>) => Promise<CheckOutcome>;
+  readonly runCheck?: (
+    check: PackageCheck,
+    environment?: Readonly<Record<string, string>>,
+  ) => Promise<CheckOutcome>;
 };
 
 /**

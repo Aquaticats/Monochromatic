@@ -179,6 +179,12 @@ export {
   hasTaskName,
   taskCommandOf,
 } from './daily-update-check-effects.ts';
+export {
+  CHECK_TOOLCHAIN_VARIABLE,
+  checkChildEnvironment,
+  checkToolchainOverlay,
+  INHERITED_BUILD_FOLDER_VARIABLES,
+} from './daily-update-check-toolchain.ts';
 export type {
   CheckComparison,
   CheckEffects,

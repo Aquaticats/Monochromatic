@@ -352,7 +352,10 @@ export type CheckEffects = {
   /**
    Runs one check within its time bound and reports how it ended.
    */
-  readonly runCheck: (check: PackageCheck, environment?: Readonly<Record<string, string>>) => Promise<CheckOutcome>;
+  readonly runCheck: (
+    check: PackageCheck,
+    environment?: Readonly<Record<string, string>>,
+  ) => Promise<CheckOutcome>;
   /**
    Text of a repository file at a commit; the empty string when the file does not exist there.
    */

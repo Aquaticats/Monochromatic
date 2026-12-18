@@ -7,7 +7,10 @@
 
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { compareChecks, } from './daily-update-check-comparison.ts';
-import { readExternal, } from './daily-update-check-before-update.ts';
+import {
+  passToolchainEnvironment,
+  readExternal,
+} from './daily-update-check-before-update.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { runChecks, } from './daily-update-check-run.ts';
 import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
@@ -18,6 +21,7 @@ import {
   linterMoveSourceFor,
 } from './daily-update-linter-move.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
+import { outcomeWords, } from './daily-update-issue-words.ts';
 import {
   cargoLockMoves,
   pnpmImporterMoves,
@@ -165,44 +169,6 @@ export function errorOf(result: CheckResult,): FirstError {
  `package: check fails after the daily update (code): issue opened (address)`.
  */
 export const LISTED_ISSUE_LINES = 5;
-
-/**
- The issue number written as `#N`, or nothing when there is none.
-
- @param issueNumber - the number, absent when unknown
-
- @returns the words
-
- @example
- ```ts
- numberWords(7,); // '#7'
- ```
- */
-export function numberWords(issueNumber?: number,): string {
-  return issueNumber === undefined ? '' : `#${issueNumber}`;
-}
-
-/**
- Words that say what became of one issue, with where to find it.
-
- @param outcome - what came of publishing it
-
- @returns the words
-
- @example
- ```ts
- const words = outcomeWords(outcome,);
- ```
- */
-export function outcomeWords(outcome: PublishOutcome,): string {
-  if (outcome.action === 'failed')
-    return `the issue could not be published and is kept for the next run (${outcome.reason})`;
-  /**
-   Where the issue is: its address when `gh` printed one, otherwise its number.
-   */
-  const where = (outcome.address ?? '') !== '' ? outcome.address : numberWords(outcome.issueNumber,);
-  return `${outcome.action === 'created' ? 'issue opened' : 'comment added'}${where === '' ? '' : ` (${where})`}`;
-}
 
 /**
  Writes what the owner is told about the issues and the checks that could not be compared: one text for all issues and
@@ -354,6 +320,10 @@ export async function checkAfterUpdate({
     return NO_CHECK_REPORT;
   }
   /**
+   The toolchain every check of this pass runs with, from the lock as the update left it.
+   */
+  const checkEnvironment = await passToolchainEnvironment({ effects, },);
+  /**
    Every check compared across the update, the moved-original fuzz suites last.
    */
   const comparisons: readonly CheckComparison[] = [
@@ -362,6 +332,7 @@ export async function checkAfterUpdate({
       after: await runChecks({
         effects: checkEffects,
         checks: before.checks,
+        environment: checkEnvironment,
         prepareRust: function prepareRust() {
           return fetchChangedCargoLocks({
             checks: before.checks,

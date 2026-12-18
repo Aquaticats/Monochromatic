@@ -7,7 +7,9 @@
 
 import { join, } from 'node:path';
 
+import { LOCK_FILE_NAME, } from './chromapm-lock-read.ts';
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
+import { checkToolchainOverlay, } from './daily-update-check-toolchain.ts';
 import {
   CHECK_KINDS,
   runChecks,
@@ -150,6 +152,34 @@ export async function repositoryFileText({
 }
 
 /**
+ The toolchain environment every check of a pass runs with, read from `chromapm.lock.json` as it stands at the pass.
+
+ @param effects - the outside world of the update
+
+ @returns the `RUSTUP_TOOLCHAIN` overlay the lock names, or an empty overlay when it names no usable Rust row
+
+ @example
+ ```ts
+ const environment = await passToolchainEnvironment({ effects, },);
+ ```
+ */
+export async function passToolchainEnvironment({ effects, }: {
+  readonly effects: DailyUpdateEffects;
+},): Promise<Readonly<Record<string, string>>> {
+  /**
+   The lock as the repository has it now.
+   */
+  const lockText = await repositoryFileText({
+    effects,
+    path: LOCK_FILE_NAME,
+  },);
+  return checkToolchainOverlay({
+    lockText,
+    log: effects.log,
+  },);
+}
+
+/**
  How many checks of each kind a pass found, as `46 rust and 219 typescript`, so the journal shows which kind each
  check was given.
 
@@ -205,7 +235,7 @@ export async function checkBeforeUpdate({
   /**
    Files outside the repository, as they are before, and the pnpm lock before the update.
    */
-  const [externalBefore, pnpmLockBefore,] = await Promise.all([
+  const [externalBefore, pnpmLockBefore, checkEnvironment,] = await Promise.all([
     readExternal({
       effects,
       paths: groups.flatMap(function outside(group,) {
@@ -216,6 +246,7 @@ export async function checkBeforeUpdate({
       effects,
       path: PNPM_LOCK_FILE,
     },),
+    passToolchainEnvironment({ effects, }),
   ],);
   /**
    Every task of every package, as the task listing answers it.
@@ -254,6 +285,7 @@ export async function checkBeforeUpdate({
     results: await runChecks({
       effects: checkEffects,
       checks,
+      environment: checkEnvironment,
       deadlineAt: checkEffects.now() + CHECK_PASS_DEADLINE_MS,
       log: effects.log,
     },),

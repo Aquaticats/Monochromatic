@@ -20,6 +20,7 @@ import {
   firstErrorScan,
   NO_ERROR_IN_OUTPUT,
 } from './daily-update-first-error.ts';
+import { checkChildEnvironment, } from './daily-update-check-toolchain.ts';
 import {
   reproduceBuildCommand,
   reproduceCombinedCommand,
@@ -195,10 +196,10 @@ export async function runOneCommandBounded({
     {
       cwd: repository,
       detached: true,
-      env: {
-        ...process.env,
-        ...environment,
-      },
+      env: checkChildEnvironment({
+        inherited: process.env,
+        overlay: environment,
+      },),
       stdio: [
         'ignore',
         'pipe',

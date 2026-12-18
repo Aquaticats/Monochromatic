@@ -413,7 +413,10 @@ export function realCheckEffects(repository: string,): CheckEffects {
         directory,
       },);
     },
-    runCheck: function runCheck(check, environment,): Promise<CheckOutcome> {
+    runCheck: function runCheck(
+      check,
+      environment,
+    ): Promise<CheckOutcome> {
       return runCheckBounded({
         repository,
         check,
@@ -440,6 +443,9 @@ export function realCheckEffects(repository: string,): CheckEffects {
       },);
     },
     readPendingIssues: async function readPendingIssues(): Promise<readonly RenderedIssue[]> {
+      /**
+       The issues the current file holds.
+       */
       const issues = await readPending(pendingPath,);
       if (issues.length > 0)
         return issues;

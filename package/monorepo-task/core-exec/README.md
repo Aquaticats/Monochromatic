@@ -676,6 +676,11 @@ the update tells the owner what the update broke:
   measured on 2026-12-04,
   is in `doc/planning/toolchain-always-latest.md`,
   section "Checking every package after the update".
+- Every check gets `RUSTUP_TOOLCHAIN` from the `chromapm.lock.json` of its own pass (`src/daily-update-check-toolchain.ts`),
+  so the second pass runs on the toolchain the update moved to rather than the one the daily update process inherited,
+  and an inherited `CARGO_BUILD_BUILD_DIR`, `CARGO_TARGET_DIR` or `CARGO_BUILD_TARGET_DIR` is removed from the child
+  environment so cargo-shadow keys a build folder by the new toolchain and Cargo cannot reuse the old toolchain's
+  artifacts. A lock with no usable Rust row leaves the toolchain to the check's own mise environment.
 - After the groups commit,
   every package is checked again,
   when the update moved anything.
