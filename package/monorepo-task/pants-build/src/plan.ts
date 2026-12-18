@@ -588,6 +588,11 @@ const KNOWN_HOST_TOOL_NAMES = [
 ];
 
 /**
+ Default timeout in seconds for watch targets that name none of their own, one day.
+ */
+const DEFAULT_WATCH_TIMEOUT_SECONDS = 24 * 60 * 60;
+
+/**
  Task name segments that make a target manual.
  */
 const MANUAL_TAG_SEGMENTS = new Set([
@@ -1251,6 +1256,10 @@ export function planTask({
     ...(declaredPlacement?.manual === true ? ['manual',] : []),
   ],)];
   /**
+   Whether the task is a watch task.
+   */
+  const watchTask = task.name.startsWith('watch:',);
+  /**
    Settings value computed for this task.
    */
   const settings = settingsOf({
@@ -1269,14 +1278,15 @@ export function planTask({
       kind: 'unsupported',
       reason: settings.error,
       workdir: '.',
-      timeout: 900,
+      timeout: watchTask && (task.merged.timeout === undefined)
+        ? DEFAULT_WATCH_TIMEOUT_SECONDS
+        : 900,
       extraEnv: {},
       writer: isWriterTask(task,),
       usage: task.merged
         .usage
         !== undefined,
-      watch: task.name
-        .startsWith('watch:',),
+      watch: watchTask,
       outputs: [],
       tags: planTags,
     };
@@ -1315,12 +1325,14 @@ export function planTask({
    */
   const base = {
     ...settings,
+    timeout: watchTask && (task.merged.timeout === undefined)
+      ? DEFAULT_WATCH_TIMEOUT_SECONDS
+      : settings.timeout,
     writer: isWriterTask(task,),
     usage: task.merged
       .usage
       !== undefined,
-    watch: task.name
-      .startsWith('watch:',),
+    watch: watchTask,
     outputs: [] as string[],
     extraEnvNames: hostSignals.extraEnvNames,
     session: hostSignals.session || (declaredPlacement?.session === true),

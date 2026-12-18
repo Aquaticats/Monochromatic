@@ -1155,6 +1155,40 @@ run = "node test-empty.ts"
           },
         },),
         it({
+          name: 'gives watch targets a long default timeout unless the task sets its own',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/watch/package.json', JSON.stringify({
+              name: '@demo/watch',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/watch/mise.toml', `
+[tasks."watch:build"]
+run = "node watch.ts"
+
+[tasks."watch:own"]
+timeout = "1h"
+run = "node watch-own.ts"
+
+[tasks.build]
+run = "node build.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            expect(generation.packagePlans.get('package/demo/watch\0watch:build',)?.timeout,).toBe(86_400,);
+            expect(generation.packagePlans.get('package/demo/watch\0watch:own',)?.timeout,).toBe(3_600,);
+            expect(generation.packagePlans.get('package/demo/watch\0build',)?.timeout,).toBe(900,);
+            expect(generation.rootPlans.get('watch:build',)?.timeout,).toBe(86_400,);
+            const text = generation.files.get('package/demo/watch/BUILD',) ?? '';
+            const watchBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="watch.build"',),) ?? '';
+            const ownBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="watch.own"',),) ?? '';
+            const buildBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="build"',),) ?? '';
+            expect(watchBlock,).toContain('timeout=86400,',);
+            expect(ownBlock,).toContain('timeout=3600,',);
+            expect(buildBlock,).toContain('timeout=900,',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('timeout=86400,',);
+          },
+        },),
+        it({
           name: 'puts a 900 second timeout on every target',
           fn: async () => {
             const fixture = await makeFixture();
