@@ -114,6 +114,9 @@ run = "node fresh.js"
 [tasks.targetdiff]
 run = "node target.js"
 
+[tasks.readsdist]
+run = "node readsdist.js"
+
 [tasks.hang]
 timeout = 1
 run = "node hang.js"
@@ -159,6 +162,11 @@ if (task === 'same' || task === 'rootsame') {
 } else if (task === 'targetdiff') {
   mkdirSync(join(cwd, 'target'), { recursive: true })
   writeFileSync(join(cwd, 'target', 'artifact.txt'), ARM === 'task-run' ? 'left\\n' : 'right\\n')
+} else if (task === 'readsdist') {
+  if (!existsSync(join(cwd, 'package/demo/ts/dist/built.txt'))) {
+    console.error('dist output was not copied into the fresh copy')
+    process.exit(10)
+  }
 } else if (task === 'hang') {
   await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
 }
@@ -196,6 +204,7 @@ if (task === 'same' || task === 'rootsame') {
       throw new Error(`git ${args.join(' ',)} failed: ${stderrChunks.join('',)}`,);
     }
   }
+  await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
   await runGit(['init', '--quiet',],);
   await runGit(['add', '--',
     'pants.toml',
@@ -383,6 +392,25 @@ await describe({
               pants: 'unchanged',
               classification: 'real',
             },],);
+          },
+        },),
+        it({
+          name: 'copies package build outputs into both fresh copies before the arm runs',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['readsdist',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(result.tasks[0]?.pantsExit,).toBe(0,);
+            expect(result.tasks[0]?.differences,).toEqual([],);
           },
         },),
         it({

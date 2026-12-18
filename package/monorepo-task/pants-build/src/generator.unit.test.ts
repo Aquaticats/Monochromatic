@@ -108,6 +108,15 @@ run = ["mise run build:js:node", "node test.ts --filter 'a{b}'"]
 [tasks."lint:types"]
 depends = ["build:js:node"]
 run = "node typecheck.ts"
+
+[tasks."lint:oxlint"]
+run = "node oxlint-wrapper.ts"
+
+[tasks."check:cache"]
+run = "tsrs --build"
+
+[tasks."test:readonly"]
+run = "node test.ts"
 `,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
@@ -258,11 +267,26 @@ run = "echo a | cat"
             const fixture = await makeFixture();
             const generation = generateRepository(fixture.root,);
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
-            const lintBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="lint.types"',),) ?? '';
-            expect(lintBlock,).toContain('cache_scope="success"',);
-            expect(lintBlock,).not.toContain('environment="workspace"',);
-            expect(lintBlock,).toContain('sandbox-setup.ts',);
-            expect(lintBlock,).toContain('":build"',);
+            const readonlyBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="test.readonly"',),) ?? '';
+            expect(readonlyBlock,).toContain('cache_scope="success"',);
+            expect(readonlyBlock,).not.toContain('environment="workspace"',);
+            expect(readonlyBlock,).toContain('sandbox-setup.ts',);
+            expect(readonlyBlock,).not.toContain('":build"',);
+          },
+        },),
+        it({
+          name: 'runs build-dependent, type-cache, Oxlint and watch-build tasks in the workspace',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            for (const name of ['lint.types', 'lint.oxlint', 'check.cache', 'watch.build',]) {
+              const block = tsText.split('adhoc_tool(',)
+                .find((part) => part.includes(`name="${name}"`,),) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).toContain('workspace_invalidation_sources=',);
+              expect(block,).not.toContain('sandbox-setup.ts',);
+            }
           },
         },),
         it({

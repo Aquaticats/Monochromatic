@@ -63,6 +63,9 @@ unsupported tasks are listed with the generator's reason and are not run.
 Each arm's copy sits at a different absolute path,
 so build tools may record
 that path or the time of generation in otherwise equal outputs.
+Both fresh copies start from the built tree: every package `dist` folder in the
+source checkout is copied into them before either arm runs,
+because tests and lint read the built copy the repository rule asks for.
 The comparison hashes every file before and after the task in both copies,
 excluding `.git`,
 `node_modules`,
@@ -115,10 +118,16 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
-  Builds and Cargo packages also run in the workspace,
+  Builds, watch builds and Cargo packages also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  Tasks that depend on a build,
+  write the TypeScript build info cache,
+  or run the Oxlint wrapper that builds the shared config also run there,
+  as does every sequence step of a workspace task,
+  so their files stay where task-run writes them.
+  Oxlint config and plugin sources join workspace invalidation sources.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
@@ -133,9 +142,9 @@ The per-arm logs go to `--log-dir` when given.
   run in the local sandbox with `cache_scope="success"`.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
-- A sandboxed task whose package has a `build` target depends on `:build`,
-  so a package is built before its tests and lint,
-  and its `build_outputs` target reads `dist/**`.
+- Dependencies come only from mise `depends`;
+  the generator adds no implicit `:build` edge to sandboxed tasks.
+  A package's `build_outputs` target reads `dist/**`.
   Sandboxed tasks of packages with `package.json` run through
   `src/sandbox-setup.ts`,
   which creates the workspace and pnpm store

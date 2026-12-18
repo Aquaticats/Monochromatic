@@ -237,9 +237,141 @@ function isBuildTask({
     > 0) {
     return true;
   }
-  return (task.name === 'build')
-    || (task.name
-      .startsWith('build:',));
+  return isBuildTaskName(task.name,);
+}
+
+/**
+ Check whether a task name is a build or watch-build task.
+
+ @param name - mise task name
+
+ @returns true for build and watch-build tasks
+ */
+function isBuildTaskName(name: string,): boolean {
+  return (name === 'build')
+    || name.startsWith('build:',)
+    || (name === 'watch:build')
+    || name.startsWith('watch:build:',);
+}
+
+/**
+ Collect the command words of one task plan.
+
+ @param plan - planned target
+
+ @returns command words from argv and args
+ */
+function planWordsOf(plan: TaskPlan,): string[] {
+  return [
+    ...(plan.args ?? []),
+    ...(plan.argv ?? []),
+  ];
+}
+
+/**
+ Check whether one task plan writes the TypeScript build info cache into the
+ package folder.
+
+ @param plan - planned target
+
+ @returns true for a type check that writes `.cache/typescript`
+ */
+function planWritesTypeScriptCache(plan: TaskPlan,): boolean {
+  if (plan.argv?.[0] === 'tsrs') {
+    return true;
+  }
+  return planWordsOf(plan,)
+    .some(function mentionsTsrsFilter(word: string,): boolean {
+      return word.includes('tsrs-filter',);
+    },);
+}
+
+/**
+ Check whether one task plan runs the Oxlint wrapper, which builds the shared
+ Oxlint config into the checkout when it is missing.
+
+ @param plan - planned target
+
+ @returns true for an Oxlint lint task
+ */
+function planRunsOxlint(plan: TaskPlan,): boolean {
+  return planWordsOf(plan,)
+    .some(function mentionsOxlintWrapper(word: string,): boolean {
+      return word.includes('ensureOxlintConfig',)
+        || word.includes('oxlint-wrapper',);
+    },);
+}
+
+/**
+ Check whether one address names a build target.
+
+ @param address - Pants target address
+
+ @returns true for a build target address
+ */
+function addressIsBuild(address: string,): boolean {
+  /**
+   Target name after the package colon.
+   */
+  const target = address.startsWith(':',)
+    ? address.slice(1,)
+    : (address.startsWith('//',)
+      ? address.slice(address.indexOf(':') + 1,)
+      : address);
+  return (target === 'build')
+    || target.startsWith('build.',);
+}
+
+/**
+ Check whether a task's plan depends on a build target whose outputs it reads
+ from the checkout.
+
+ @param plan - planned target
+
+ @returns true when one task step addresses a build target
+ */
+function planDependsOnBuild(plan: TaskPlan,): boolean {
+  return (plan.steps ?? [])
+    .some(function stepIsBuild(step: SequenceStep,): boolean {
+      if (step.kind !== 'task') {
+        return false;
+      }
+      return addressIsBuild(step.address ?? '',);
+    },);
+}
+
+/**
+ Check whether a task declares a dependency on a build task.
+
+ @param task - owning mise task
+
+ @returns true when one depends entry names a build task
+ */
+function taskDependsOnBuild(task: TaskDefinition,): boolean {
+  /**
+   Depends field of the task, when present.
+   */
+  const dependsField = task.merged
+    .depends;
+  /**
+   Depends entries of the task.
+   */
+  const depends = Array.isArray(dependsField,)
+    ? dependsField
+    : [];
+  return depends.some(function dependsIsBuild(dep: unknown,): boolean {
+    if ((typeof dep) !== 'string') {
+      return false;
+    }
+    /**
+     Task name after any package prefix.
+     */
+    const taskPart = dep.startsWith('//',)
+      ? dep.slice(dep.indexOf(':') + 1,)
+      : dep;
+    return (taskPart === 'build')
+      || taskPart.startsWith('build:',);
+  },);
 }
 
 /**
@@ -284,6 +416,15 @@ function workspaceReasonFor({
   if (info?.hasCargo === true) {
     return 'Cargo reads and writes its target folder and records it in the checkout';
   }
+  if (planWritesTypeScriptCache(plan,)) {
+    return 'writes its TypeScript build info into the package cache folder in the checkout';
+  }
+  if (planRunsOxlint(plan,)) {
+    return 'builds the shared Oxlint config into the checkout';
+  }
+  if (taskDependsOnBuild(task,) || planDependsOnBuild(plan,)) {
+    return 'runs after a build task whose outputs it reads in the checkout';
+  }
   if (isBuildTask({
     task,
     plan,
@@ -325,6 +466,22 @@ function invalidationSourcesFor({
       from: packagePath,
       to: extra,
     },),);
+  }
+  if (repo.sandbox
+    ?.hasOxlintHelpers
+    === true) {
+    for (const extra of [
+      'package/config/oxlint/src/**',
+      'package/config/oxlint/package.json',
+      'package/config/oxlint/tsconfig.json',
+      'package/config/oxlint/rolldown.node.config.ts',
+      'package/oxlint-plugin/**',
+    ]) {
+      out.add(relativeDir({
+        from: packagePath,
+        to: extra,
+      },),);
+    }
   }
   for (const dependency of info?.workspaceDeps ?? []) {
     /**
@@ -481,47 +638,6 @@ function sandboxCommand({
   ];
 }
 
-
-/**
- Check whether a sandboxed task depends on its package build target.
-
- @param isSandbox - whether the task runs in a sandbox
-
- @param packagePath - repository-relative package path
-
- @param task - owning mise task
-
- @param buildPlan - package build plan, when present
-
- @returns true when dependencies must include the package build
- */
-function needsBuildDependency({
-  isSandbox,
-  packagePath,
-  task,
-  buildPlan,
-}: {
-  readonly isSandbox: boolean;
-  readonly packagePath: string;
-  readonly task: TaskDefinition;
-  readonly buildPlan: TaskPlan | undefined;
-},): boolean {
-  if (!isSandbox) {
-    return false;
-  }
-  if (packagePath === '') {
-    return false;
-  }
-  if ((task.name === 'build')
-    || (task.name
-      .startsWith('build:',))) {
-    return false;
-  }
-  if (buildPlan === undefined) {
-    return false;
-  }
-  return buildPlan.kind !== 'unsupported';
-}
 
 /**
  Render one target's permission to read the workspace and write the checkout.
@@ -696,34 +812,9 @@ export function renderTarget({
    */
   const extraEnv = envList(plan.extraEnv,);
   /**
-   Package build target that must produce dist before sandboxed lint and tests.
-   */
-  /**
-   Build plan of the owning package, when it has one.
-   */
-  const buildPlan = plansByName.get('build',);
-  /**
-   Whether this sandboxed task must wait for the package build outputs.
-   */
-  const needsBuild = needsBuildDependency({
-    isSandbox,
-    packagePath,
-    task,
-    buildPlan,
-  },);
-  /**
-   Package build target address to add to dependencies, when needed.
-   */
-  const buildDep = needsBuild ? ':build' : undefined;
-  /**
    Base dependencies for sandboxed targets.
    */
-  const sandboxDeps = buildDep === undefined
-    ? baseDeps
-    : [
-      ...baseDeps,
-      buildDep,
-    ];
+  const sandboxDeps = baseDeps;
   /**
    Value of depends.
    */
@@ -891,7 +982,7 @@ export function renderTarget({
           args: stepWrapped,
           dependencies: environment.workspace
             ? [
-              ...sandboxDeps,
+              ...baseDeps,
               ...stepBase,
               ...ordered,
             ]
@@ -956,14 +1047,26 @@ export function renderTarget({
            */
           const argv = inlinePlan.kind === 'argv' ? inlinePlan.argv ?? [] : inlinePlan.args ?? [];
           /**
-           Value of stepEnvironment.
+           Value of inlineEnvironment.
            */
-          const stepEnvironment = environmentFor({
+          const inlineEnvironment = environmentFor({
             plan: inlinePlan,
             packagePath,
             repo,
             task,
           },);
+          /**
+           Value of stepEnvironment: an inline step of a workspace sequence
+           runs in the workspace too.
+           */
+          const stepEnvironment = environment.workspace
+            ? {
+              ...inlineEnvironment,
+              workspace: true,
+              cacheScope: environment.cacheScope,
+              workspaceInvalidation: environment.workspaceInvalidation,
+            }
+            : inlineEnvironment;
           /**
            Value of command.
            */
@@ -996,7 +1099,7 @@ export function renderTarget({
             args: wrapped,
             dependencies: stepEnvironment.workspace
               ? [
-                ...sandboxDeps,
+                ...baseDeps,
                 ...stepBase,
                 ...ordered,
               ]
