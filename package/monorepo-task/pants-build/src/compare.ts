@@ -1017,22 +1017,58 @@ async function createFreshCopy({
   readonly destRoot: string;
 },): Promise<void> {
   /**
-   added value computed for this task.
+   head value computed for this task.
    */
-  const added = await gitCommand({
+  const head = await gitCommand({
     args: [
       '-C',
       sourceRoot,
-      'worktree',
-      'add',
-      '--detach',
-      destRoot,
+      'rev-parse',
       'HEAD',
     ],
     cwd: sourceRoot,
   },);
-  if (added.exit !== 0) {
-    throw new Error(`cannot create fresh worktree copy at ${destRoot}: ${added.output
+  if (head.exit !== 0) {
+    throw new Error(`cannot read source HEAD for ${sourceRoot}: ${head.output
+      .trim()}`,);
+  }
+  /**
+   commit value computed for this task.
+   */
+  const commit = head.output
+    .trim();
+  /**
+   cloned value computed for this task.
+   */
+  const cloned = await gitCommand({
+    args: [
+      'clone',
+      '--shared',
+      '--no-checkout',
+      sourceRoot,
+      destRoot,
+    ],
+    cwd: sourceRoot,
+  },);
+  if (cloned.exit !== 0) {
+    throw new Error(`cannot create fresh copy at ${destRoot}: ${cloned.output
+      .trim()}`,);
+  }
+  /**
+   checkedOut value computed for this task.
+   */
+  const checkedOut = await gitCommand({
+    args: [
+      '-C',
+      destRoot,
+      'checkout',
+      '--detach',
+      commit,
+    ],
+    cwd: destRoot,
+  },);
+  if (checkedOut.exit !== 0) {
+    throw new Error(`cannot check out ${commit} at ${destRoot}: ${checkedOut.output
       .trim()}`,);
   }
   await copyNodeModules({
@@ -1043,44 +1079,22 @@ async function createFreshCopy({
 }
 
 /**
- Remove a fresh worktree copy created for one arm.
-
- @param sourceRoot - source checkout root
+ Remove a fresh copy created for one arm.
 
  @param destRoot - fresh copy root
 
  @returns nothing
  */
-async function removeFreshCopy({
-  sourceRoot,
-  destRoot,
-}: {
-  readonly sourceRoot: string;
+async function removeFreshCopy({ destRoot, }: {
   readonly destRoot: string;
 },): Promise<void> {
-  /**
-   removed value computed for this task.
-   */
-  const removed = await gitCommand({
-    args: [
-      '-C',
-      sourceRoot,
-      'worktree',
-      'remove',
-      '--force',
-      destRoot,
-    ],
-    cwd: sourceRoot,
-  },);
-  if (removed.exit !== 0) {
-    await rm(
-      destRoot,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-  }
+  await rm(
+    destRoot,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
 }
 
 /**
@@ -1109,10 +1123,7 @@ async function useFreshCopy({
   return {
     root: destRoot,
     async [Symbol.asyncDispose](): Promise<void> {
-      await removeFreshCopy({
-        sourceRoot,
-        destRoot,
-      },);
+      await removeFreshCopy({ destRoot, },);
     },
   };
 }

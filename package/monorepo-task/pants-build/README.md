@@ -26,7 +26,7 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 
 The compare command runs every task the generator emits for one package or the
 root through `task-run` and through Pants on the same commit,
-each runner in its own fresh worktree copy of `HEAD`:
+each runner in its own fresh clone copy of `HEAD`:
 
 ```sh
 # compares every emitted task of one package
