@@ -891,10 +891,9 @@ await describe({
         expect(asked.some(function installedDependencies(line,) {
           return line.startsWith('mise ') && line.includes('pnpm install',);
         },),).toBe(false,);
-        // The launcher closes no folder to a run while `theCheckoutStaysOpen` is set: a unit with closed folders finds no login for
-        // `gh` (issue 6998) and holds a copy of every worktree's mount (issue 6992). When the switch goes back, this asks for the
-        // checkout read-only and the worktree writable again, as the unit builder's own tests do.
-        expect({ what: 'the run unit', closesAFolder: unit?.includes('--property=ReadOnlyPaths=',), },).toEqual({ what: 'the run unit', closesAFolder: false, },);
+        // The launcher closes the checkout to a run and opens its worktree: `gh` keeps its login inside such a unit (issue 6998),
+        // and the wrapper removes another worktree while the unit holds its own copy of that mount (issue 7037).
+        expect({ what: 'the run unit', closesAFolder: unit?.includes('--property=ReadOnlyPaths=',), },).toEqual({ what: 'the run unit', closesAFolder: true, },);
       },
     },),
     it({
