@@ -529,10 +529,11 @@ pub fn tracking_refs_confirmed_by(
     if tracked.is_empty() {
         return unconfirmed(true);
     }
-    let heads: Option<HashMap<String, String>> = match known.and_then(|carried| {
-        return carried.heads_for(remote);
-    }) {
-        Some(answered) => Some(answered),
+    let heads: Option<HashMap<String, String>> = match known {
+        Some(carried) => match carried.heads_for(remote) {
+            Some(answered) => Some(answered),
+            None => read_destination_heads(remote, query),
+        },
         None => read_destination_heads(remote, query),
     };
     return evidence_holds(tracked.as_slice(), heads, remote);
@@ -552,10 +553,11 @@ pub async fn tracking_refs_confirmed_by_awaiting(
     if tracked.is_empty() {
         return unconfirmed(true);
     }
-    let heads: Option<HashMap<String, String>> = match known.and_then(|carried| {
-        return carried.heads_for(remote);
-    }) {
-        Some(answered) => Some(answered),
+    let heads: Option<HashMap<String, String>> = match known {
+        Some(carried) => match carried.heads_for(remote) {
+            Some(answered) => Some(answered),
+            None => read_destination_heads_awaiting(remote, query).await,
+        },
         None => read_destination_heads_awaiting(remote, query).await,
     };
     return evidence_holds(tracked.as_slice(), heads, remote);
