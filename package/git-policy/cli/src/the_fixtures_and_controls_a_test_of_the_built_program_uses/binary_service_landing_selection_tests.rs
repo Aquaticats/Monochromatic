@@ -76,6 +76,8 @@ pub(super) fn base_repository(fixture: &Fixture) -> PathBuf {
         &repo,
         &["config", "maintenance.autoDetach", "false"],
     );
+    git(fixture, &repo, &["config", "maintenance.auto", "false"]);
+    git(fixture, &repo, &["config", "gc.auto", "0"]);
     return repo;
 }
 

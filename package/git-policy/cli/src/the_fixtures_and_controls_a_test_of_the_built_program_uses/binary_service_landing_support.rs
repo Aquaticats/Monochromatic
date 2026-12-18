@@ -101,7 +101,7 @@ pub(super) struct Served {
     pub(super) service: Running,
 }
 
-fn pinned(command: &mut Command) {
+pub(super) fn pinned(command: &mut Command) {
     command
         .env("GIT_AUTHOR_DATE", PINNED_DATE)
         .env("GIT_COMMITTER_DATE", PINNED_DATE)
