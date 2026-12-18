@@ -37,6 +37,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     origin_inventory_name,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use std::path::{
     Path,
@@ -150,7 +151,7 @@ pub fn finish_the_plans_binding(
     }
     let binding_clone: String = record
         .clone_guid
-        .map(|guid| return guid.file_name())
+        .map(DatasetGuid::file_name)
         .unwrap_or_default();
     if binding_clone != plan.facts.clone_guid.file_name() {
         return TheBindingEnd::AnotherClones;
@@ -163,9 +164,7 @@ pub fn finish_the_plans_binding(
         ),
         (
             "originDatasetGuid",
-            record
-                .origin_dataset_guid
-                .map(|guid| return guid.file_name()),
+            record.origin_dataset_guid.map(DatasetGuid::file_name),
             plan.facts.origin_dataset_guid.file_name(),
         ),
         (
@@ -175,16 +174,12 @@ pub fn finish_the_plans_binding(
         ),
         (
             "originSnapshotGuid",
-            record
-                .origin_snapshot_guid
-                .map(|guid| return guid.file_name()),
+            record.origin_snapshot_guid.map(DatasetGuid::file_name),
             plan.facts.origin_snapshot_guid.file_name(),
         ),
         (
             "originSnapshotCreatetxg",
-            record
-                .origin_snapshot_createtxg
-                .map(|txg| return txg.to_string()),
+            record.origin_snapshot_createtxg.map(u64::to_string),
             plan.facts.origin_snapshot_createtxg.to_string(),
         ),
     ];
