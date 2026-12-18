@@ -244,3 +244,22 @@ fn empty_names_have_no_slash_and_failed_shaping_is_observable() {
         "shape"
     );
 }
+
+/// Rebalancing could leave the two retained ends touching with only a space between them.
+#[test]
+fn meeting_or_overlapping_ranges_keep_the_whole_name_without_an_ellipsis() {
+    let name = "Winter Garden Sessions in Osaka";
+    let words = Breaks::new(name, &cells(name));
+    assert_eq!(
+        words.reunited("Winter Garden", "Sessions in Osaka"),
+        Some(("Winter Garden", "Sessions in Osaka"))
+    );
+    assert_eq!(
+        words.reunited("Winter Garden Sessions", "Sessions in Osaka"),
+        Some(("Winter Garden", "Sessions in Osaka"))
+    );
+    assert_eq!(words.reunited("Winter Garden", "Osaka"), None);
+    let title = "月夜の旅人「花見列車」";
+    let phrases = Breaks::new(title, &cells(title));
+    assert_eq!(phrases.opener_after("月夜の旅人"), Some('「'));
+}

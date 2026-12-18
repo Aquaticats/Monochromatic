@@ -166,6 +166,37 @@ impl<'a> Breaks<'a> {
         return "";
     }
 
+    /// Return the original split when the two retained ranges meet or overlap.
+    /// A line break in whitespace does not omit a word.
+    pub(super) fn reunited(
+        &self,
+        first: &str,
+        last: &str,
+    ) -> Option<(&'a str, &'a str)> {
+        let end = self.text.len().checked_sub(last.len())?;
+        if !self.text.starts_with(first) || !self.text.ends_with(last) {
+            return None;
+        }
+        if first.len() < end && !self.text[first.len()..end].trim().is_empty() {
+            return None;
+        }
+        let split = first.len().min(end);
+        return Some((
+            self.text[..split].trim_end(),
+            self.text[split..].trim_start(),
+        ));
+    }
+
+    /// Opening punctuation may introduce an ellipsis, even though it would
+    /// be a poor last character before an ordinary line break.
+    pub(super) fn opener_after(
+        &self,
+        prefix: &str,
+    ) -> Option<char> {
+        let ch = self.text.strip_prefix(prefix)?.chars().next()?;
+        return "（「『【《([{«".contains(ch).then_some(ch);
+    }
+
     pub(super) fn first_grapheme(&self) -> &'a str {
         return &self.text[..self
             .points

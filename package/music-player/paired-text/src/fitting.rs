@@ -274,6 +274,34 @@ impl Block {
                 }
             }
         }
+        if let [head, tail] = runs.as_slice()
+            && let Some(prefix) = head.line.text.strip_suffix(MARK)
+        {
+            if let Some((first, last)) = cuts.reunited(prefix, &tail.line.text) {
+                let mut whole = Vec::new();
+                for text in [first, last] {
+                    if !text.is_empty() {
+                        let mut run = Run::new(m, self.face, text)?;
+                        run.tight = m.ink(self.face, text, em * ALIGN_CLOSE)?;
+                        whole.push(run);
+                    }
+                }
+                runs = whole;
+            } else {
+                let mut prefix_text = prefix.trim_end_matches(['-', '_', '‐']).to_owned();
+                if let Some(opener) = cuts.opener_after(prefix) {
+                    prefix_text.push(opener);
+                }
+                if prefix_text != prefix && !prefix_text.is_empty() {
+                    prefix_text.push('…');
+                    let mut kept = Run::new(m, self.face, &prefix_text)?;
+                    kept.tight = m.ink(self.face, &prefix_text, em * ALIGN_CLOSE)?;
+                    if kept.tight.width() <= width {
+                        runs[0] = kept;
+                    }
+                }
+            }
+        }
         return Ok(Self {
             face: self.face,
             runs,
