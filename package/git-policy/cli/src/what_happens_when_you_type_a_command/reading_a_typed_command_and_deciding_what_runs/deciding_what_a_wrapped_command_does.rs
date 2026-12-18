@@ -174,15 +174,18 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     //       whose request was answered holds no folder, and the one `stat` that finds none is all this costs. Everything
     //       the check does with a folder that stands is silent and changes no status, and the nudge inside it stays behind
     //       its compiled switch, so a release without that switch only reads and removes an answered entry.
+    let common_directory = checks.facts.known_common_dir();
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    let git_directory = checks.facts.known_git_dir();
     crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_before_a_command::check_before_a_command(
-        checks.facts.known_common_dir().as_deref(),
+        common_directory.as_deref(),
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-        |attempt,claim| {
+        boxed_nudge_offer(move |attempt, claim| {
             // Only the link winner needs the worktree's own Git directory or the account's socket.
-            if let Some(git_dir) = checks.facts.known_git_dir() {
-                crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(&git_dir,attempt,claim);
+            if let Some(git_dir) = git_directory.as_deref() {
+                crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(git_dir, attempt, claim);
             }
-        },
+        }),
     );
     // A held commit that no reference of the repository can hold stops the command before Git removes the only
     //  references that name it (`worktree_removal_held_commits.rs`).
@@ -274,12 +277,16 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     // `git lfs install` writes hooks the wrapper never runs: inside a repository it runs with `--skip-repo`, and the
     //  notice says where this command asks for the filters and that no hook is needed. An answer of `OutsideWorktree`
     //  is no repository at all (or a directory inside `.git`), and git-lfs writes no hook there.
-    let in_a_repository: bool = checks.facts.asked_location().is_some_and(|answer| {
-        return answer.is_ok_and(|location| {
-            return location.identity
-                != crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity::OutsideWorktree;
-        });
-    });
+    let in_a_repository: bool = match checks.facts.asked_location() {
+        Some(answer) => match answer {
+            Ok(location) => {
+                location.identity
+                    != crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity::OutsideWorktree
+            }
+            Err(_) => false,
+        },
+        None => false,
+    };
     let (arguments, hook_notice): (Vec<OsString>, String) =
         crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::lfs_install_arguments::with_skip_repo(pass.arguments, in_a_repository);
     return WrappedOutcome::Forward {
@@ -291,6 +298,23 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
             render_policy_events(0, events.as_slice())
         ),
     };
+}
+
+/// What:
+///  Give a `'static` nudge offer the boxed shape the receipt check asks for.
+/// Why:
+///  The closure ends here, where its callee requires `'static`, rather than at a borrowed `impl FnMut` argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boxedNudgeOffer(offer: (attempt: string, claim: string) => void): (attempt: string, claim: string) => void { return offer; }
+/// ```
+#[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+fn boxed_nudge_offer<Offer>(offer: Offer) -> Box<dyn FnMut(String, String)>
+where
+    Offer: FnMut(String, String) + 'static,
+{
+    return Box::new(offer);
 }
 
 #[cfg(test)]

@@ -88,8 +88,8 @@ pub(super) fn worktree_subcommand(command: &ResolvedCommand) -> Option<&[u8]> {
             break;
         }
     }
-    let first: &OsString = first?;
-    return Some(first.as_encoded_bytes());
+    let first_word: &OsString = first?;
+    return Some(first_word.as_encoded_bytes());
 }
 
 /// What:

@@ -317,8 +317,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     let answer: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
             common_dir.as_path(),
-            &mut |line: &str| {
-                return writeln!(notes, "{line}").is_ok();
+            &mut LinesIntoNotes {
+                notes: &mut notes,
             },
         );
     // The first command after a failed removal writes the provenance and queues the lookup; its wake lets the
@@ -516,6 +516,25 @@ impl CommitNamer for GitShortName<'_> {
         commit: &str,
     ) -> String {
         return short_name(self.context, self.cwd, self.objects, None, commit);
+    }
+}
+
+/// What:
+///  Write each notice line into the command's notice stream.
+/// Why:
+///  `the_folders_a_failed_removal_left` asks a named type rather than a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LinesIntoNotes { write(line) { return writeln(this.notes, line); } }
+/// ```
+struct LinesIntoNotes<'notes> {
+    notes: &'notes mut StandardErrorOffTheCallingThread<StandardErrorHand>,
+}
+
+impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheLineWriter for LinesIntoNotes<'_> {
+    fn write(&mut self, line: &str) -> bool {
+        return writeln!(self.notes, "{line}").is_ok();
     }
 }
 
