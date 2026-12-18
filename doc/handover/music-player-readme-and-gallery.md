@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T17:47:58-05:00)
+## Current player work (2026-12-18T18:12:05-05:00)
 
 The owner approved the [two-line heading](../../package/music-player/design/questions/deck-heading-edges.html)
 and said "Approved.
@@ -33,8 +33,13 @@ after [accounting for missing glyphs](../troubleshooting/slint-software-renderer
 The Android emulator showed 19 px on each side of the slash.
 The 0.1.19 Pixel 6 capture has a 55 px difference between folder starts at 150% and 356 dpi.
 
-Verify publication,
-downloads and provenance.
+The macOS image passed verification.
+Both Android packages passed the signature and version checks on the first runner.
+The [cache report](../decision/ci-caching.md#rebuilding-both-android-caches-on-0120-2026-12-18t181051-0500)
+records the missed restores and successful saves.
+Watch the remaining desktop jobs,
+checksums and publication.
+Verify downloads and provenance.
 Check the Linux launcher and the connected Pixel 6 with the signed update.
 Preserve the real sessions.
 The isolated emulator has stopped and the merged worktree is gone.
