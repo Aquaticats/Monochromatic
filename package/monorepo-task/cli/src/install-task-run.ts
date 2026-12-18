@@ -64,6 +64,10 @@ const scopeRoot = process.cwd();
 
 /**
  Whether a directory stands at a path, following links.
+
+ @param path - path a link may point at a directory
+
+ @returns whether the path names a directory, following links
  */
 async function isDirectory(path: string,): Promise<boolean> {
   try {
@@ -84,6 +88,9 @@ async function isDirectory(path: string,): Promise<boolean> {
  @returns The absolute path of the exposure folder
  */
 async function exposureFolderOf(): Promise<string> {
+  /**
+   The exposure folder the new chromapm release writes.
+   */
   const next = join(
     scopeRoot,
     '.cache',
@@ -91,6 +98,9 @@ async function exposureFolderOf(): Promise<string> {
   );
   if (await isDirectory(next,))
     return next;
+  /**
+   The exposure folder an older checkout still carries.
+   */
   const legacy = join(
     scopeRoot,
     '.cache',

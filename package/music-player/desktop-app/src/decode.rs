@@ -1,10 +1,13 @@
 //! Decoding:
 //!  turn an audio file on disk into interleaved `f32` PCM samples.
 //!
-//! Symphonia selects the audio track. Opus uses libopus. Other tracks use Symphonia first.
+//! Symphonia selects the audio track.
+//! Opus uses libopus.
+//! Other tracks use Symphonia first.
 //! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
 //! Playback and both peak measurements use this same entry point.
 
+/// Decode HE-AAC tracks through an installed FFmpeg.
 #[path = "decode_he_aac.rs"]
 mod he_aac;
 
@@ -306,7 +309,8 @@ pub struct AudioSpec {
     pub duration_secs: f64,
 }
 
-/// A decoder belongs to one worker thread. Its samples feed playback and the peak meter.
+/// A decoder belongs to one worker thread.
+/// Its samples feed playback and the peak meter.
 pub trait Source: Send {
     /// Use a single sequential pass for peak analysis if each seek would start another decoder.
     /// This does not disable interactive seeks during playback.
