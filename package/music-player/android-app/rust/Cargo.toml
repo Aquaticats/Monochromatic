@@ -25,6 +25,7 @@ name = "musicplayer_native"
 crate-type = ["cdylib"]
 
 [dependencies]
+paired-text = { path = "../../paired-text", version = "=0.1.0" }
 # Pure-Rust JNI bindings (no C).
 jni = { workspace = true }
 
