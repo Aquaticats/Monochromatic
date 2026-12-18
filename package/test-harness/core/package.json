@@ -24,6 +24,10 @@
       "types": "./dist/final/node/process-state.d.mts",
       "default": "./dist/final/node/process-state.mjs"
     },
+    "./node-v8-coverage-child-environment": {
+      "types": "./dist/final/node/node-v8-coverage-child-environment.d.mts",
+      "default": "./dist/final/node/node-v8-coverage-child-environment.mjs"
+    },
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
@@ -76,6 +80,10 @@
       "./process-state": {
         "types": "./dist/final/node/process-state.d.mts",
         "default": "./dist/final/node/process-state.mjs"
+      },
+      "./node-v8-coverage-child-environment": {
+        "types": "./dist/final/node/node-v8-coverage-child-environment.d.mts",
+        "default": "./dist/final/node/node-v8-coverage-child-environment.mjs"
       }
     }
   }

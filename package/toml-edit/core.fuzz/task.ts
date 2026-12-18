@@ -58,7 +58,8 @@ const root = join(process.env.TASK_REPO_ROOT, 'package', 'toml-edit', 'core.fuzz
 const mode = (process.env.usage_write === 'true') ? 'write' : 'check'
 const dir = mkdtempSync(join(scratchBase(), 'toml-edit-cov-'))
 try {
-  execFileSync(process.execPath, [join(root, 'src', 'coverage-driver.ts')], { stdio: 'inherit', env: { ...process.env, MONOCHROMATIC_WARN: 'false', NODE_V8_COVERAGE: dir } })
+  const { nodeV8CoverageChildEnvironment } = await import('@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts')
+  execFileSync(process.execPath, [join(root, 'src', 'coverage-driver.ts')], { stdio: 'inherit', env: nodeV8CoverageChildEnvironment({ coverageDirectory: dir, environment: { ...process.env, MONOCHROMATIC_WARN: 'false' } }) })
   execFileSync(process.execPath, [join(root, 'src', 'coverage-report.ts'), mode, dir, join(root, 'coverage-baseline.json')], { stdio: 'inherit' })
 } finally {
   const { rmSync } = await import('node:fs')
