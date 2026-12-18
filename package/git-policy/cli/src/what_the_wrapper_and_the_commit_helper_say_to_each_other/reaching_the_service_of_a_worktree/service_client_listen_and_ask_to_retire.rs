@@ -336,7 +336,7 @@ fn listen_within(
             }
         }
         let taken: usize = match end {
-            Some(end) => end + 1,
+            Some(end_at) => end_at + 1,
             None => available,
         };
         line.extend_from_slice(&reader.buffer()[..taken]);

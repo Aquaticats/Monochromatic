@@ -121,7 +121,7 @@ pub(crate) fn spawn(detached: &Detached) -> std::io::Result<Option<i32>> {
     let mut arguments: Vec<CString> = Vec::with_capacity(detached.arguments.len());
     for argument in &detached.arguments {
         arguments.push(match CString::new(argument.as_os_str().as_bytes()) {
-            Ok(argument) => argument,
+            Ok(word) => word,
             Err(_nul) => {
                 return Err(std::io::Error::other(
                     "an argument of the service holds a zero byte",
