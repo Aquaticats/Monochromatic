@@ -497,10 +497,10 @@ fn causes_of(
             return causes;
         }
         let mut reason: &str = "no thread of it was tried";
-        if let Some(attempt) = read.attempts.last() {
-            if let Some(named) = attempt.reason() {
-                reason = named;
-            }
+        if let Some(attempt) = read.attempts.last()
+            && let Some(named) = attempt.reason()
+        {
+            reason = named;
         }
         causes.push(IncompleteRead::NoLiveMember {
             namespace: String::from(namespace),

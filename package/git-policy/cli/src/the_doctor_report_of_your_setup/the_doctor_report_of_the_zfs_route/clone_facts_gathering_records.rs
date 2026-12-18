@@ -29,6 +29,8 @@ use super::clone_origin_checks::{
 };
 /// The Git registration one slot's record names.
 use super::registration_checks::RegistrationFacts;
+/// The origin snapshot's deferred-destroy mark.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::OriginMark;
 /// What stands at one path,
 /// and what a read of one object answered.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
@@ -51,11 +53,7 @@ pub(crate) fn registration_facts(
     record: Option<&BindingRecord>,
 ) -> RegistrationFacts {
     let slot_git: PathBuf = request.slot_path.join(".git");
-    let registration: Option<PathBuf> = match record {
-        Some(held) => held.registration_path(),
-        None => None,
-    };
-    let Some(registration) = registration else {
+    let Some(registration) = record.and_then(BindingRecord::registration_path) else {
         return RegistrationFacts {
             slot: String::from(request.slot.as_str()),
             recorded: None,
@@ -98,25 +96,43 @@ pub(crate) fn registration_facts(
 ///  and one that names it is always read:
 ///  a read that failed is the mark's own unreadable answer,
 ///  never an absent mark.
+/// What:
+///  Reads the origin a record names and its snapshot's mark.
+/// Why:
+///  The record names both the dataset and the snapshot of its origin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const origin = record ? recordedOrigin(record) : undefined;
+/// ```
+fn recorded_origin(held: &BindingRecord) -> Option<RecordedOrigin> {
+    let dataset = held.origin_dataset.clone()?;
+    return Some(RecordedOrigin {
+        dataset,
+        snapshot: held.origin_snapshot.clone(),
+    });
+}
+
+/// What:
+///  Reads one recorded origin's mark through the supplied reads.
+/// Why:
+///  The option pair carries the read source beside the origin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ([origin, reads]) => reads.originMark(origin.snapshot);
+/// ```
+fn mark_of_origin((origin, reads): (&RecordedOrigin, &dyn CloneFactsReads)) -> Reading<OriginMark> {
+    return reads.origin_mark(origin.snapshot.as_str());
+}
+
 pub(crate) fn origin_facts(
     reads: &dyn CloneFactsReads,
     clone: &str,
     record: Option<&BindingRecord>,
 ) -> CloneOriginFacts {
-    let recorded: Option<RecordedOrigin> = match record {
-        Some(held) => match held.origin_dataset.clone() {
-            Some(dataset) => Some(RecordedOrigin {
-                dataset,
-                snapshot: held.origin_snapshot.clone(),
-            }),
-            None => None,
-        },
-        None => None,
-    };
-    let live = match recorded.as_ref() {
-        Some(origin) => Some(reads.origin_mark(origin.snapshot.as_str())),
-        None => None,
-    };
+    let recorded: Option<RecordedOrigin> = record.and_then(recorded_origin);
+    let live = recorded.as_ref().zip(Some(reads)).map(mark_of_origin);
     return CloneOriginFacts {
         clone: String::from(clone),
         recorded,

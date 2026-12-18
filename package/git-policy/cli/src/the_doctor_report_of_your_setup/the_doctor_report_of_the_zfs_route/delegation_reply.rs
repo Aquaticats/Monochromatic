@@ -181,11 +181,11 @@ fn who_of(key: &str) -> (Who, Inheritance) {
     }
     let who: Who = match (who_type, rest.as_str()) {
         (Some('u' | 'U'), id) => match id.parse::<u32>() {
-            Ok(id) => Who::User(id),
+            Ok(number) => Who::User(number),
             Err(_error) => Who::Unknown(String::from(key)),
         },
         (Some('g' | 'G'), id) => match id.parse::<u32>() {
-            Ok(id) => Who::Group(id),
+            Ok(number) => Who::Group(number),
             Err(_error) => Who::Unknown(String::from(key)),
         },
         (Some('e' | 'E'), "") => Who::Everyone,

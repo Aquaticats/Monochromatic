@@ -189,7 +189,7 @@ fn discovered<T>(
     path: &Path,
 ) -> Result<T, ConfigurationRefusal> {
     return match found {
-        Ok(found) => Ok(found),
+        Ok(value) => Ok(value),
         Err(refusal) => Err(ConfigurationRefusal::Discovery {
             path: path.to_path_buf(),
             refusal,

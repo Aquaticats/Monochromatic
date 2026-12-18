@@ -178,7 +178,7 @@ pub(crate) fn the_first_attach_refusal(
         guid: verified.dataset.file_name(),
         step: String::from(step),
         errno: match errno {
-            Some(errno) => String::from(errno),
+            Some(errno_text) => String::from(errno_text),
             None => String::from(FIRST_ATTACH_NONE),
         },
     };

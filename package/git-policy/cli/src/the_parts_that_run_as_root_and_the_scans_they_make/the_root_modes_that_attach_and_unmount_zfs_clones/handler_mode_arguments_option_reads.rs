@@ -201,7 +201,7 @@ pub(crate) fn parse_holder_scan(words: &[&str]) -> Result<HolderScanInvocation, 
                 });
             }
             let parsed = match RequestNonce::parse(value) {
-                Ok(nonce) => nonce,
+                Ok(parsed_nonce) => parsed_nonce,
                 Err(refusal) => {
                     return Err(ArgumentRefusal::Nonce {
                         reason: refusal.message(),

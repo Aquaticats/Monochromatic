@@ -83,9 +83,7 @@ pub(crate) fn the_saved_backup_job(
     places: &TheRoutePlaces,
     rows: &[MountFacts],
 ) -> Option<BackupJobFacts> {
-    let Some(home) = places.home.as_deref() else {
-        return None;
-    };
+    let home = places.home.as_deref()?;
     if !home.is_absolute() {
         return None;
     }

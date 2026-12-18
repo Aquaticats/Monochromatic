@@ -85,11 +85,21 @@ pub(crate) fn retention_of(
         dataset,
         snapshots: own,
         inherited,
-        origin_snapshot: match record {
-            Some(held) => Some(held.origin_snapshot.clone()),
-            None => None,
-        },
+        origin_snapshot: record.map(origin_snapshot_of),
     };
+}
+
+/// What:
+///  Clones the origin snapshot name from a record that has one.
+/// Why:
+///  A record with no origin snapshot states none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (record) => record.originSnapshot;
+/// ```
+fn origin_snapshot_of(held: &BindingRecord) -> String {
+    return held.origin_snapshot.clone();
 }
 
 /// One snapshot's accounting,

@@ -291,7 +291,7 @@ fn word_of<Number: std::fmt::Display>(
     absent: &str,
 ) -> String {
     return match number {
-        Some(number) => number.to_string(),
+        Some(value) => value.to_string(),
         None => String::from(absent),
     };
 }

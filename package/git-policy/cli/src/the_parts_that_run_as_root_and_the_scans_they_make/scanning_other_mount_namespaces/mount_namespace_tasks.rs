@@ -44,6 +44,8 @@ use super::reading_a_threads_mount_namespace_link::{
     TaskLink,
     task_link_at,
 };
+#[cfg(test)]
+use super::visit_threads_from_an_open_proc_folder::visit_threads;
 use super::visit_threads_from_an_open_proc_folder::visit_threads_with;
 use rustix::fs::{
     AtFlags,
@@ -545,26 +547,24 @@ fn group_threads<T>(
     let mut namespaces: std::collections::BTreeMap<String, Vec<(u32, T)>> =
         std::collections::BTreeMap::new();
     let mut unreadable: Vec<UnreadableLink> = Vec::new();
-    let directory = {
-        let mut context = GroupingContext {
-            proc_root,
-            describe,
-            namespaces: &mut namespaces,
-            unreadable: &mut unreadable,
-        };
-        match visit_threads_with(
-            proc_root,
-            THREADS_FOLDER,
-            &mut context,
-            visit_one_thread::<T>,
-        ) {
-            Ok(directory) => directory,
-            Err(error) => {
-                return Err(ListingRefusal {
-                    path: proc_root.to_path_buf(),
-                    reason: error.to_string(),
-                });
-            }
+    let mut context = GroupingContext {
+        proc_root,
+        describe,
+        namespaces: &mut namespaces,
+        unreadable: &mut unreadable,
+    };
+    let directory = match visit_threads_with(
+        proc_root,
+        THREADS_FOLDER,
+        &mut context,
+        visit_one_thread::<T>,
+    ) {
+        Ok(directory) => directory,
+        Err(error) => {
+            return Err(ListingRefusal {
+                path: proc_root.to_path_buf(),
+                reason: error.to_string(),
+            });
         }
     };
     for threads in namespaces.values_mut() {

@@ -293,14 +293,14 @@ pub(super) fn recorded_slot_explanation(
     if relative.as_os_str() != walk.component.as_str() {
         return None;
     }
-    let mut stored = None;
+    let mut found_stored = None;
     for entry in &store.slots {
         if entry.name == slot.slot {
-            stored = Some(entry);
+            found_stored = Some(entry);
             break;
         }
     }
-    let stored = stored?;
+    let stored = found_stored?;
     if !matches!(&stored.facts, RecordFacts::Read { recorded } if recorded == &slot.slot) {
         return None;
     }
@@ -321,39 +321,39 @@ pub(super) fn recorded_slot_explanation(
         ));
     }
     let target = mounts.checkout_path.join(relative);
-    let mut row = None;
+    let mut found_row = None;
     let mut matching_rows: usize = 0;
     for candidate in &mounts.rows {
         if candidate.mount_point == target {
             matching_rows += 1;
-            if row.is_none() {
-                row = Some(candidate);
+            if found_row.is_none() {
+                found_row = Some(candidate);
             }
         }
     }
     if matching_rows != 1 {
         return None;
     }
-    let row = row?;
+    let row = found_row?;
     if row.filesystem_type != "zfs" || row.root != Path::new("/") {
         return None;
     }
-    let mut container = None;
+    let mut found_container = None;
     for data in datasets {
         if matches!(data.role, DatasetRole::Container) {
-            container = Some(data);
+            found_container = Some(data);
             break;
         }
     }
-    let container = container?;
-    let mut dataset = None;
+    let container = found_container?;
+    let mut found_dataset = None;
     for data in datasets {
         if matches!(data.role, DatasetRole::Clone) && data.name == row.source {
-            dataset = Some(data);
+            found_dataset = Some(data);
             break;
         }
     }
-    let dataset = dataset?;
+    let dataset = found_dataset?;
     let Reading::Read(object) = &dataset.reading else {
         return None;
     };

@@ -279,10 +279,7 @@ pub fn probe_standing(
     if let Some(step) = named {
         // A step the record names carries its reason only where its own line says it did not run.
         let reason: Option<&'static str> = match step_answer(record, step.as_str()) {
-            Some((answer, reason)) if answer == "not-exercised" => match reason {
-                Some(reason) => known_reason_word(reason),
-                None => None,
-            },
+            Some((answer, Some(word))) if answer == "not-exercised" => known_reason_word(word),
             _ => None,
         };
         return Err(ProbeRefusal::Blocked {

@@ -139,11 +139,11 @@ pub fn refusal_controls(
     if let Err(error) = std::fs::create_dir_all(replaced.as_path()) {
         return Err(walk_call("mkdir", &error));
     }
-    let opened = match open_directory_at(&refusal, OsStr::new(REPLACED_NAME)) {
-        Ok(opened) => opened,
+    let original = match open_directory_at(&refusal, OsStr::new(REPLACED_NAME)) {
+        Ok(directory) => directory,
         Err(error) => return Err(walk_call("open_directory_at", &error)),
     };
-    let recorded: ObjectId = match identity_of(&opened) {
+    let recorded: ObjectId = match identity_of(&original) {
         Ok(recorded) => recorded,
         Err(error) => return Err(walk_call("identity_of", &error)),
     };
@@ -159,12 +159,12 @@ pub fn refusal_controls(
     if let Err(error) = std::fs::create_dir_all(replaced.as_path()) {
         return Err(walk_call("mkdir", &error));
     }
-    let opened = match open_directory_at(&refusal, OsStr::new(REPLACED_NAME)) {
-        Ok(opened) => opened,
+    let replacement = match open_directory_at(&refusal, OsStr::new(REPLACED_NAME)) {
+        Ok(directory) => directory,
         Err(error) => return Err(walk_call("open_directory_at", &error)),
     };
-    let now: ObjectId = match identity_of(&opened) {
-        Ok(now) => now,
+    let now: ObjectId = match identity_of(&replacement) {
+        Ok(value) => value,
         Err(error) => return Err(walk_call("identity_of", &error)),
     };
     return if now == recorded {

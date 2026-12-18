@@ -361,7 +361,7 @@ impl LiveStandingMounts {
         clone: &str,
     ) -> (bool, String) {
         return match self.source.read() {
-            Ok(mounts) => match {
+            Ok(mounts) => {
                 let mut found = None;
                 for facts in mounts {
                     if facts.mount_id == mount_id {
@@ -369,17 +369,17 @@ impl LiveStandingMounts {
                         break;
                     }
                 }
-                found
-            } {
-                Some(facts) => (is_this_clones_own_mount(&facts, clone), facts.source),
-                None => {
-                    debug(
-                        TAG,
-                        format!("the live mount table does not list mount {mount_id}").as_str(),
-                    );
-                    (false, String::new())
+                match found {
+                    Some(facts) => (is_this_clones_own_mount(&facts, clone), facts.source),
+                    None => {
+                        debug(
+                            TAG,
+                            format!("the live mount table does not list mount {mount_id}").as_str(),
+                        );
+                        (false, String::new())
+                    }
                 }
-            },
+            }
             Err(said) => {
                 debug(
                     TAG,

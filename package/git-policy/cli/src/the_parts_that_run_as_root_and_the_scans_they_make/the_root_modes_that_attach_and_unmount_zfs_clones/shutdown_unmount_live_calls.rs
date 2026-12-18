@@ -85,14 +85,14 @@ impl StoreOpenedWhenRead {
     /// ```
     fn the_folder(&self) -> &Result<LiveWorktreesFolder, String> {
         loop {
-            if let Some(opened) = self.opened.get() {
-                return opened;
+            if let Some(existing) = self.opened.get() {
+                return existing;
             }
             let opened = LiveWorktreesFolder::open(self.path.as_path());
             if self.opened.set(opened).is_ok()
-                && let Some(opened) = self.opened.get()
+                && let Some(cached) = self.opened.get()
             {
-                return opened;
+                return cached;
             }
         }
     }

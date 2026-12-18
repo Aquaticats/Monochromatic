@@ -354,10 +354,10 @@ pub fn read_sanoid_conf(text: &str) -> Result<ReadConfig, ConfigRefusal> {
                 break;
             }
         }
-        if let Some(first_line) = first_line {
+        if let Some(previous_line) = first_line {
             section.duplicates.push(DuplicateKey {
                 key: String::from(key),
-                first_line,
+                first_line: previous_line,
                 line,
             });
             continue;

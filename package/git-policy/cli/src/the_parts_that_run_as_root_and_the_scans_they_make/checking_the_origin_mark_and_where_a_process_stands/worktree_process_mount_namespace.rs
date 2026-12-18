@@ -325,10 +325,7 @@ fn the_device_of(
         // ```ts
         // return fields[2];
         // ```
-        return match fields.nth(1) {
-            Some(device) => Some(device.to_vec()),
-            None => None,
-        };
+        return fields.nth(1).map(<[u8]>::to_vec);
     }
     return None;
 }
