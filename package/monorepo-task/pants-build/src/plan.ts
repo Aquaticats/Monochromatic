@@ -18,6 +18,12 @@
 /* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
 
 import {
+  createScanner,
+  LanguageVariant,
+  SyntaxKind,
+} from 'typescript/ast';
+
+import {
   expandTemplate,
 } from './toml.ts';
 import type {
@@ -718,129 +724,27 @@ function tagsForTask(name: string,): string[] {
 }
 
 /**
- One lexical context while stripping comments from an inline TypeScript body.
+ Scanner token kinds after which a slash is division rather than a regular expression start.
  */
-type TypeScriptScanFrame = {
-  readonly kind: 'code';
-  templateBraceDepth: number | null;
-  canStartRegex: boolean;
-} | {
-  readonly kind: 'template';
-};
-
-/**
- JavaScript keywords after which a slash starts a regular expression.
- */
-const REGEX_PREFIX_KEYWORDS = new Set([
-  'await',
-  'case',
-  'delete',
-  'do',
-  'else',
-  'in',
-  'instanceof',
-  'new',
-  'of',
-  'return',
-  'throw',
-  'typeof',
-  'void',
-  'yield',
+const NO_REGEX_AFTER_TOKENS = new Set<SyntaxKind>([
+  SyntaxKind.Identifier,
+  SyntaxKind.PrivateIdentifier,
+  SyntaxKind.NumericLiteral,
+  SyntaxKind.BigIntLiteral,
+  SyntaxKind.StringLiteral,
+  SyntaxKind.RegularExpressionLiteral,
+  SyntaxKind.NoSubstitutionTemplateLiteral,
+  SyntaxKind.TemplateTail,
+  SyntaxKind.CloseParenToken,
+  SyntaxKind.CloseBracketToken,
+  SyntaxKind.TrueKeyword,
+  SyntaxKind.FalseKeyword,
+  SyntaxKind.NullKeyword,
+  SyntaxKind.ThisKeyword,
+  SyntaxKind.SuperKeyword,
+  SyntaxKind.PlusPlusToken,
+  SyntaxKind.MinusMinusToken,
 ],);
-
-/**
- Characters that end an expression in JavaScript source.
- */
-const TYPESCRIPT_CLOSING_CHARACTERS = new Set([
-  ')',
-  ']',
-  '.',
-],);
-
-/**
- Characters that separate words in JavaScript source.
- */
-const TYPESCRIPT_SPACE_CHARACTERS = new Set([
-  ' ',
-  '\t',
-  '\n',
-  '\r',
-  '\f',
-  '\v',
-  '\u2028',
-  '\u2029',
-],);
-
-/**
- Whether a character separates words in JavaScript source.
-
- @param character - one source character
-
- @returns true for whitespace and line separators
- */
-function isTypeScriptSpace(character: string,): boolean {
-  return TYPESCRIPT_SPACE_CHARACTERS.has(character,);
-}
-
-/**
- Whether a character starts an identifier in JavaScript source.
-
- @param character - one source character
-
- @returns true for an identifier start
- */
-function isTypeScriptIdentifierStart(character: string,): boolean {
-  /**
-   Unicode code point of the character.
-   */
-  const code = character.codePointAt(0,) ?? 0;
-  if ((code >= 65) && (code <= 90)) {
-    return true;
-  }
-  if ((code >= 97) && (code <= 122)) {
-    return true;
-  }
-  if (code === 36) {
-    return true;
-  }
-  if (code === 95) {
-    return true;
-  }
-  return code > 127;
-}
-
-/**
- Whether a character continues an identifier or a number in JavaScript source.
-
- @param character - one source character
-
- @returns true for an identifier or number part
- */
-function isTypeScriptIdentifierPart(character: string,): boolean {
-  /**
-   Unicode code point of the character.
-   */
-  const code = character.codePointAt(0,) ?? 0;
-  if (isTypeScriptIdentifierStart(character,)) {
-    return true;
-  }
-  return (code >= 48) && (code <= 57);
-}
-
-/**
- Whether a character starts a number in JavaScript source.
-
- @param character - one source character
-
- @returns true for a decimal digit
- */
-function isTypeScriptDigit(character: string,): boolean {
-  /**
-   Unicode code point of the character.
-   */
-  const code = character.codePointAt(0,) ?? 0;
-  return (code >= 48) && (code <= 57);
-}
 
 /**
  Remove slash and block comments from inline TypeScript source while keeping
@@ -852,278 +756,75 @@ function isTypeScriptDigit(character: string,): boolean {
  */
 function stripTypeScriptComments(source: string,): string {
   /**
+   Scanner that returns comment and whitespace trivia as tokens.
+   */
+  const scanner = createScanner(
+    false,
+    LanguageVariant.Standard,
+    source,
+  );
+  /**
    Output pieces with comments omitted.
    */
   const output: string[] = [];
   /**
-   Lexical contexts, innermost last.
+   Brace depths of the open template expressions.
    */
-  const stack: TypeScriptScanFrame[] = [{
-    kind: 'code',
-    templateBraceDepth: null,
-    canStartRegex: true,
-  },];
+  const templateBraceDepths: number[] = [];
   /**
-   Position in the source text.
+   Whether a slash token starts a regular expression.
    */
-  let index = 0;
-  while (index < source.length) {
-    /**
-     Innermost lexical context.
-     */
-    const frame = stack.at(-1,);
-    if (frame === undefined) {
-      break;
-    }
-    /**
-     Character at the current position.
-     */
-    const character = source[index] ?? '';
-    if (frame.kind === 'template') {
-      if (character === '\\') {
-        output.push(character,);
-        index += 1;
-        /**
-         Escaped character after a backslash.
-         */
-        const escaped = source[index] ?? '';
-        if (escaped !== '') {
-          output.push(escaped,);
-          index += 1;
-        }
-        continue;
-      }
-      if (character === '`') {
-        output.push(character,);
-        index += 1;
-        stack.pop();
-        /**
-         Code context holding the template literal.
-         */
-        const parent = stack.at(-1,);
-        if ((parent !== undefined) && (parent.kind === 'code')) {
-          parent.canStartRegex = false;
-        }
-        continue;
-      }
-      if ((character === '$') && (source[index + 1] === '{')) {
-        output.push('${',);
-        index += 2;
-        stack.push({
-          kind: 'code',
-          templateBraceDepth: 0,
-          canStartRegex: true,
-        },);
-        continue;
-      }
-      output.push(character,);
-      index += 1;
-      continue;
-    }
-    if ((character === "'") || (character === '"')) {
-      /**
-       Quote character ending the string literal.
-       */
-      const quote = character;
-      output.push(character,);
-      index += 1;
-      while (index < source.length) {
-        /**
-         Character inside the string literal.
-         */
-        const inner = source[index] ?? '';
-        output.push(inner,);
-        index += 1;
-        if (inner === '\\') {
-          /**
-           Escaped character inside the string literal.
-           */
-          const escaped = source[index] ?? '';
-          if (escaped !== '') {
-            output.push(escaped,);
-            index += 1;
-          }
-          continue;
-        }
-        if (inner === quote) {
-          break;
-        }
-        if ((inner === '\n') || (inner === '\r')) {
-          break;
-        }
-      }
-      frame.canStartRegex = false;
-      continue;
-    }
-    if (character === '`') {
-      output.push(character,);
-      index += 1;
-      stack.push({ kind: 'template', },);
-      continue;
-    }
-    if ((character === '/') && (source[index + 1] === '/')) {
+  let canStartRegex = true;
+  /**
+   Token returned by the scanner, or after a rescan.
+   */
+  let tokenKind = scanner.scan();
+  while (tokenKind !== SyntaxKind.EndOfFile) {
+    if ((tokenKind === SyntaxKind.SingleLineCommentTrivia)
+      || (tokenKind === SyntaxKind.MultiLineCommentTrivia)) {
       output.push(' ',);
-      index += 2;
-      while (index < source.length) {
-        /**
-         Character inside the line comment.
-         */
-        const inner = source[index] ?? '';
-        if ((inner === '\n') || (inner === '\r')) {
-          break;
-        }
-        index += 1;
-      }
+      tokenKind = scanner.scan();
       continue;
     }
-    if ((character === '/') && (source[index + 1] === '*')) {
-      output.push(' ',);
-      index += 2;
-      while (index < source.length) {
-        if ((source[index] === '*') && (source[index + 1] === '/')) {
-          index += 2;
-          break;
-        }
-        index += 1;
-      }
+    if ((tokenKind === SyntaxKind.WhitespaceTrivia)
+      || (tokenKind === SyntaxKind.NewLineTrivia)) {
+      output.push(scanner.getTokenText(),);
+      tokenKind = scanner.scan();
       continue;
     }
-    if (character === '/') {
-      output.push(character,);
-      index += 1;
-      if (!frame.canStartRegex) {
-        frame.canStartRegex = true;
-        continue;
-      }
+    if ((tokenKind === SyntaxKind.SlashToken) && canStartRegex) {
+      tokenKind = scanner.reScanSlashToken();
+    }
+    else if (tokenKind === SyntaxKind.TemplateHead) {
+      templateBraceDepths.push(0,);
+    }
+    else if ((tokenKind === SyntaxKind.OpenBraceToken)
+      && (templateBraceDepths.length > 0)) {
       /**
-       Whether the scanner is inside a regular expression character class.
+       Depth of the current template expression.
        */
-      let inCharacterClass = false;
-      while (index < source.length) {
-        /**
-         Character inside the regular expression literal.
-         */
-        const inner = source[index] ?? '';
-        output.push(inner,);
-        index += 1;
-        if (inner === '\\') {
-          /**
-           Escaped character inside the regular expression.
-           */
-          const escaped = source[index] ?? '';
-          if (escaped !== '') {
-            output.push(escaped,);
-            index += 1;
-          }
-          continue;
-        }
-        if (inner === '[') {
-          inCharacterClass = true;
-          continue;
-        }
-        if (inner === ']') {
-          inCharacterClass = false;
-          continue;
-        }
-        if ((inner === '/') && (!inCharacterClass)) {
-          break;
-        }
-        if ((inner === '\n') || (inner === '\r')) {
-          break;
-        }
-      }
-      while (index < source.length) {
-        /**
-         Flag character after the regular expression.
-         */
-        const flag = source[index] ?? '';
-        if (!isTypeScriptIdentifierPart(flag,)) {
-          break;
-        }
-        output.push(flag,);
-        index += 1;
-      }
-      frame.canStartRegex = false;
-      continue;
+      const depth = templateBraceDepths.at(-1,) ?? 0;
+      templateBraceDepths[templateBraceDepths.length - 1] = depth + 1;
     }
-    if (isTypeScriptIdentifierStart(character,)) {
+    else if ((tokenKind === SyntaxKind.CloseBraceToken)
+      && (templateBraceDepths.length > 0)) {
       /**
-       Identifier or keyword assembled so far.
+       Depth of the current template expression.
        */
-      let word = '';
-      while (index < source.length) {
-        /**
-         Character of the identifier or keyword.
-         */
-        const part = source[index] ?? '';
-        if (!isTypeScriptIdentifierPart(part,)) {
-          break;
-        }
-        word += part;
-        output.push(part,);
-        index += 1;
-      }
-      frame.canStartRegex = REGEX_PREFIX_KEYWORDS.has(word,);
-      continue;
-    }
-    if (isTypeScriptDigit(character,)) {
-      while (index < source.length) {
-        /**
-         Character of the number literal.
-         */
-        const part = source[index] ?? '';
-        if (!(isTypeScriptIdentifierPart(part,) || (part === '.'))) {
-          break;
-        }
-        output.push(part,);
-        index += 1;
-      }
-      frame.canStartRegex = false;
-      continue;
-    }
-    if (isTypeScriptSpace(character,)) {
-      output.push(character,);
-      index += 1;
-      continue;
-    }
-    if (character === '{') {
-      output.push(character,);
-      index += 1;
-      if (frame.templateBraceDepth !== null) {
-        frame.templateBraceDepth += 1;
-      }
-      frame.canStartRegex = true;
-      continue;
-    }
-    if (character === '}') {
-      output.push(character,);
-      index += 1;
-      if (frame.templateBraceDepth !== null) {
-        if (frame.templateBraceDepth === 0) {
-          stack.pop();
-        }
-        else {
-          frame.templateBraceDepth -= 1;
+      const depth = templateBraceDepths.at(-1,) ?? 0;
+      if (depth === 0) {
+        tokenKind = scanner.reScanTemplateToken(false,);
+        if (tokenKind === SyntaxKind.TemplateTail) {
+          templateBraceDepths.pop();
         }
       }
-      frame.canStartRegex = true;
-      continue;
+      else {
+        templateBraceDepths[templateBraceDepths.length - 1] = depth - 1;
+      }
     }
-    if (TYPESCRIPT_CLOSING_CHARACTERS.has(character,)) {
-      output.push(character,);
-      index += 1;
-      frame.canStartRegex = false;
-      continue;
-    }
-    if (((character === '+') || (character === '-')) && (source[index + 1] === character)) {
-      output.push(character + character,);
-      index += 2;
-      frame.canStartRegex = false;
-      continue;
-    }
-    output.push(character,);
-    index += 1;
-    frame.canStartRegex = true;
+    output.push(scanner.getTokenText(),);
+    canStartRegex = !NO_REGEX_AFTER_TOKENS.has(tokenKind,);
+    tokenKind = scanner.scan();
   }
   return output.join('',);
 }

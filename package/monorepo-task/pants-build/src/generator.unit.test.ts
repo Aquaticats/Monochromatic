@@ -882,6 +882,37 @@ run = "podman ps"
           },
         },),
         it({
+          name: 'keeps comment-like text in strings, templates and regular expressions',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comment-like:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+const ratio = 4 / 2
+const pattern = /[/*]/u
+const opener = '/*'
+const url = 'https://example.test/a//b'
+const template = \`/* opener \${1 /* cargo-mutants */} // end */\`
+// cargo-mutants
+/* ffmpeg */
+execFileSync('podman', ['--version'])
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comment-like:inline',);
+            expect(plan?.kind,).toBe('node-inline',);
+            expect(plan?.extraBinaries,).toEqual(['podman'],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+            expect(rootBuild,).not.toContain('system_binary(name="ffmpeg"',);
+          },
+        },),
+        it({
           name: 'gives sequence and array tasks session scope when a step starts a privileged program',
           fn: async () => {
             const fixture = await makeFixture();
