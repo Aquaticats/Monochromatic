@@ -61,7 +61,8 @@ const ALWAYS_INCLUDED_PREFIXES: &[&[u8]] =
 /// What:
 ///  Root build files a manifest's built output reads.
 /// Why:
-///  Changing the build task, compiler settings or bundler settings changes `dist` or `bundle`
+///  Changing the build task,
+///  compiler settings or bundler settings changes `dist` or `bundle`
 ///  even though the file is not inside `src`.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,7 +122,8 @@ fn is_build_configuration(relative: &[u8]) -> bool {
 /// What:
 ///  Whether one character of a glob pattern matches one path byte.
 /// Why:
-///  `*` matches any run without `/`, `?` matches one non-`/` byte;
+///  `*` matches any run without `/`,
+///  `?` matches one non-`/` byte;
 ///  anything else matches itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -142,7 +144,8 @@ fn glob_byte_matches(
 ///  Whether a path matches a glob pattern where `*` does not cross `/` and `**` does.
 /// Why:
 ///  Manifest `files` patterns are glob patterns;
-///  the repository uses plain names, directories and `locale/*.json`.
+///  the repository uses plain names,
+///  directories and `locale/*.json`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

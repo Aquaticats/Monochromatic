@@ -127,6 +127,14 @@ export type PackageInfo = {
    */
   readonly hasCargo: boolean;
   /**
+   Whether the package has a tracked bundle folder holding plugin build outputs.
+   */
+  readonly hasBundle: boolean;
+  /**
+   Whether package.json lists dist in its published files or exports.
+   */
+  readonly buildsDist: boolean;
+  /**
    Repository-relative workspace packages in this package's dependency closure.
    */
   readonly workspaceDeps: readonly string[];
