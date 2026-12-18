@@ -718,6 +718,50 @@ await describe({
           },
         },),
         it({
+          name: 'leaves the logger log folder and its debris out of the node_modules copy',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/2026-12-17/root.log.jsonl',
+              'log\n',
+            );
+            await chmod(
+              join(fixture.root, 'node_modules/.monochromatic/2026-12-17/root.log.jsonl',),
+              0o000,
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/.logger-retention-sweep',
+              'stamp\n',
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/2026-12-17T00-00-00.000Z.probe.tmp',
+              'probe\n',
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'node_modules/.monochromatic/search-fetch/keep.txt',
+              'kept\n',
+            );
+            const destRoot = join(fixture.workDir, 'logger-copy',);
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+            },);
+            expect(existsSync(join(destRoot, 'node_modules/.monochromatic/2026-12-17',)),).toBe(false,);
+            expect(existsSync(join(destRoot, 'node_modules/.monochromatic/.logger-retention-sweep',)),).toBe(false,);
+            expect(existsSync(join(destRoot, 'node_modules/.monochromatic/2026-12-17T00-00-00.000Z.probe.tmp',)),).toBe(false,);
+            const kept = await readFile(
+              join(destRoot, 'node_modules/.monochromatic/search-fetch/keep.txt',),
+              'utf8',
+            );
+            expect(kept,).toBe('kept\n',);
+            await removeFreshCopy({ destRoot, },);
+          },
+        },),
+        it({
           name: 'copies the source checkout prebuilt oxlint configuration into a fresh copy',
           fn: async () => {
             const fixture = await makeFixture();
@@ -910,7 +954,7 @@ await describe({
             expect(real.mismatched,).toBe(true,);
             expect(real.tasks[0]?.differences.some(function isRealMaskedJson(difference) {
               return difference.path.endsWith('masked.json',)
-                && difference.classification === 'real';
+                && (difference.classification === 'real');
             },),).toBe(true,);
           },
         },),
@@ -946,10 +990,11 @@ await describe({
             },);
             expect(differed.mismatched,).toBe(true,);
             expect(differed.tasks[0]?.status,).toBe('probed',);
-            expect(differed.tasks[0]?.probeDifferences.some(function namesRegion(line) {
+            const probeDifferences = differed.tasks[0]?.probeDifferences ?? [];
+            expect(probeDifferences.some(function namesRegion(line) {
               return line.includes('--region',);
             },),).toBe(true,);
-            expect(differed.tasks[0]?.probeDifferences.some(function namesVariable(line) {
+            expect(probeDifferences.some(function namesVariable(line) {
               return line.includes('PROBE_DIFFERENCE',);
             },),).toBe(true,);
             expect(existsSync(fixture.publishOutput,),).toBe(false,);
