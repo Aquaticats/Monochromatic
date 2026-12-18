@@ -11615,6 +11615,17 @@ A holder with an open file or a working directory in the clone or in a copy that
 host's shared mounts makes the call answer `EBUSY`;
 the clone stays at its slot and the turn answers the checked busy reattach outcome,
 which files a `cancelled` receipt and cancels the removal.
+After a busy unmount the turn files a fresh scan under the request's nonce that names every
+holder of another mount namespace,
+and every process of the handler's own namespace whose working directory,
+root,
+program,
+open file,
+mapping or thread working directory lies under the clone.
+The wrapper's rollback report reads that scan and names every holder with its program,
+process number and start time;
+a program or start time the profile refuses is said unknown,
+rather than leaving the holder unnamed.
 A mount the account stacks on the slot before the call does not match the expected mount ID and
 source and refuses without a call.
 A retried unmount whose slot record the earlier unmount ended answers `done` without another

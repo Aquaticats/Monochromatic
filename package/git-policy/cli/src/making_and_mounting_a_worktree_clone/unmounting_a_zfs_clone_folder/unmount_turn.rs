@@ -66,10 +66,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 /// const refused = thePreflightBeforeTheFirstMountCall(request);
 /// if (refused) return refused;
 /// ```
-fn the_preflight_before_the_first_mount_call(
-    request: &UnmountRequest<'_>
-) -> Option<UnmountOutcome> {
-    let preflight: &dyn ThePreflightBeforeTheBind = request.preflight?;
+fn the_slot_the_bind_is_about<'a>(request: &UnmountRequest<'a>) -> TheSlotTheBindIsAbout<'a> {
     // What: whether the clone's own force property names this request, which is the one fact the read decides an
     //       ending by: a property another request wrote, or none at all, leaves the removal ordinary.
     // Why:  the property and the intent are one request's only when their nonces agree, so a stale property left on a
@@ -80,7 +77,7 @@ fn the_preflight_before_the_first_mount_call(
     // const forced = request.force === request.nonce;
     // ```
     let forced: bool = request.force == Some(request.nonce);
-    let at: TheSlotTheBindIsAbout<'_> = TheSlotTheBindIsAbout {
+    return TheSlotTheBindIsAbout {
         slot_path: request.expected.canonical_slot.as_path(),
         dataset: request.expected.guid,
         dataset_name: request.expected.source.as_str(),
@@ -88,6 +85,13 @@ fn the_preflight_before_the_first_mount_call(
         forced,
         mount_id: request.expected.mount_id,
     };
+}
+
+fn the_preflight_before_the_first_mount_call(
+    request: &UnmountRequest<'_>
+) -> Option<UnmountOutcome> {
+    let preflight: &dyn ThePreflightBeforeTheBind = request.preflight?;
+    let at: TheSlotTheBindIsAbout<'_> = the_slot_the_bind_is_about(request);
     return preflight.before_the_first_mount_call(&at);
 }
 
@@ -203,6 +207,10 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
     match request.calls.unmount_at_slot(&parent, request.slot) {
         Ok(()) => {}
         Err(refusal) if refusal.errno == libc::EBUSY => {
+            if let Some(preflight) = request.preflight {
+                let at: TheSlotTheBindIsAbout<'_> = the_slot_the_bind_is_about(request);
+                preflight.after_a_busy_unmount(&at);
+            }
             return UnmountOutcome::Reattached {
                 mount_id: request.expected.mount_id,
                 slot: request.expected.canonical_slot.clone(),

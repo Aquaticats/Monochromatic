@@ -233,6 +233,10 @@
 //!   root's scan of the clone's dataset,
 //!   the scan file published beside the receipt,
 //!   and the read-only preflight over every holder namespace.
+//! - `the_holders_after_a_busy_unmount.rs`:
+//!   the scan an unmount turn files after its unmount answers `EBUSY`:
+//!   every holder the fresh scan names,
+//!   and every process of the handler's own namespace that holds the clone through a path.
 //! - `the_unit_a_two_force_removal_reads.rs`:
 //!   the two answers of the command's own control-group file a two-force removal reads,
 //!   the unit and the control group it spares,
@@ -553,6 +557,10 @@ pub(crate) mod the_holders_before_the_first_mount_call_holders;
 /// the scan file it publishes,
 /// and the read-only preflight over every holder namespace.
 pub(crate) mod the_holders_before_the_first_mount_call;
+
+/// The scan an unmount turn files after its unmount answers `EBUSY`,
+/// naming the holders of other namespaces and the path holders of its own.
+pub(crate) mod the_holders_after_a_busy_unmount;
 
 /// The live answer to one holder namespace's tasks.
 pub mod the_live_process_table;

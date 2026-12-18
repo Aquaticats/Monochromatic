@@ -31,13 +31,17 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     shown_so_it_cannot_rewrite_the_line,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
+    LINUX_RESOLUTION_MS,
+    LINUX_USER_HZ,
     ProcessStart,
     linux_start,
     now_ms,
+    parse_linux_stat,
 };
 use std::path::{
     Component,
     Path,
+    PathBuf,
 };
 
 /// The tree of process records a report reads when no caller names another.
@@ -118,15 +122,7 @@ pub(crate) fn the_process_words_for_a_process_number(
     process_number: u32,
     proc_root: &Path,
 ) -> String {
-    let program: Option<String> = read_plain_text(
-        proc_root
-            .join(process_number.to_string())
-            .join("comm")
-            .as_path(),
-    )
-    .ok()
-    .map(|text| return text.trim().to_owned())
-    .filter(|name| return !name.is_empty());
+    let program: Option<String> = the_program_of_a_process(process_number, proc_root);
     // What: the program name as a sentence may show it, or the words saying it is unknown.
     // Why:  the name is another program's own text and lands in a line a person reads,
     //  so an escape or a closing parenthesis in it cannot rewrite that line.
@@ -151,7 +147,7 @@ pub(crate) fn the_process_words_for_a_process_number(
     // if (start.kind === 'missing') return `process ${pid} (${shown}), which has ended since the scan, so its start time is unknown`;
     // return `process ${pid} (${shown}), whose start time is unknown (${start.reason})`;
     // ```
-    let process_words: String = match linux_start(i64::from(process_number), proc_root, now_ms()) {
+    let process_words: String = match the_start_of_a_process(process_number, proc_root) {
         ProcessStart::Running {
             started_at_ms,
             ..
@@ -179,6 +175,119 @@ pub(crate) fn the_process_words_for_a_process_number(
         Some(sentence) => format!("{process_words}. {sentence}"),
         None => process_words,
     };
+}
+
+/// What:
+///  The program one process runs,
+///  read from the first record the profile allows.
+/// Why:
+///  The wrapper's `git` profile may read the process's stat record but not its comm file,
+///  and root's `zed` profile may read its thread comm file but not its stat record for another account;
+///  each reader takes the first of the three that answers and says the program unknown only when all fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const program = firstOf([comm, taskComm, statCommand]);
+/// ```
+fn the_program_of_a_process(
+    process_number: u32,
+    proc_root: &Path,
+) -> Option<String> {
+    let process: PathBuf = proc_root.join(process_number.to_string());
+    let candidates: [PathBuf; 2] = [
+        process.join("comm"),
+        process
+            .join("task")
+            .join(process_number.to_string())
+            .join("comm"),
+    ];
+    for path in candidates {
+        let Ok(text) = read_plain_text(path.as_path()) else {
+            continue;
+        };
+        let name: &str = text.trim();
+        if !name.is_empty() {
+            return Some(String::from(name));
+        }
+    }
+    let stat: String = read_plain_text(process.join("stat").as_path()).ok()?;
+    let opened: usize = stat.find('(')?;
+    let closed: usize = stat.rfind(')')?;
+    if closed <= opened {
+        return None;
+    }
+    let name: &str = stat.get(opened + 1..closed)?.trim();
+    if name.is_empty() {
+        return None;
+    }
+    return Some(String::from(name));
+}
+
+/// What:
+///  When one process started,
+///  from uptime when the profile allows it,
+///  and from the boot time otherwise.
+/// Why:
+///  `/proc/uptime` is refused under both the `git` and the `zed` profile on this machine,
+///  while `/proc/stat` and the process's own stat record are allowed;
+///  the boot time's whole seconds give the start to the tick the stat record carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const start = linuxStart(pid) ?? startFromBootTime(pid, btime);
+/// ```
+fn the_start_of_a_process(
+    process_number: u32,
+    proc_root: &Path,
+) -> ProcessStart {
+    let start: ProcessStart = linux_start(i64::from(process_number), proc_root, now_ms());
+    if !matches!(start, ProcessStart::Unknown(_)) {
+        return start;
+    }
+    let process: PathBuf = proc_root.join(process_number.to_string());
+    let stat_path: PathBuf = process.join("stat");
+    let stat: String = match read_plain_text(stat_path.as_path()) {
+        Ok(text) => text,
+        Err(error) if matches!(error.raw_os_error(), Some(libc::ENOENT) | Some(libc::ESRCH)) => {
+            return ProcessStart::Missing;
+        }
+        Err(error) => {
+            return ProcessStart::Unknown(format!(
+                "reading {} failed: {error}",
+                stat_path.display()
+            ));
+        }
+    };
+    let Some((state, ticks)) = parse_linux_stat(stat.as_str()) else {
+        return ProcessStart::Unknown(String::from("Malformed Linux process stat."));
+    };
+    if state == "Z" || state == "X" {
+        return ProcessStart::Missing;
+    }
+    let Some(boot_time) = the_boot_time(proc_root) else {
+        return ProcessStart::Unknown(String::from("Malformed /proc/stat."));
+    };
+    let ticks_ms: f64 = (ticks as f64) * 1000.0 / (LINUX_USER_HZ as f64);
+    return ProcessStart::Running {
+        started_at_ms: boot_time * 1000.0 + ticks_ms,
+        resolution_ms: LINUX_RESOLUTION_MS,
+    };
+}
+
+/// The machine's boot time in seconds since the epoch,
+/// from `/proc/stat`'s `btime` row.
+fn the_boot_time(proc_root: &Path) -> Option<f64> {
+    let text: String = read_plain_text(proc_root.join("stat").as_path()).ok()?;
+    for line in text.lines() {
+        let Some(rest) = line.strip_prefix("btime ") else {
+            continue;
+        };
+        let seconds: f64 = rest.trim().parse().ok()?;
+        if seconds.is_finite() {
+            return Some(seconds);
+        }
+    }
+    return None;
 }
 
 /// What:
