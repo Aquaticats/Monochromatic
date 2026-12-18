@@ -137,6 +137,7 @@
 //! const working = processWorkingInside(worktree, '/proc'); // undefined: nothing works there
 //! ```
 
+use super::worktree_process_inside_deleted_suffix::without_deleted_suffix;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingFolder;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingProcess;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingProcesses;
@@ -732,31 +733,6 @@ fn open_files_in(
     }
     return OpenFiles::Outside;
 }
-
-/// What:
-///  The path a descriptor names,
-///  without the text the kernel appends to a target whose file is already unlinked.
-/// Why:
-///  A program reading a file the worktree no longer holds still holds its descriptor,
-///  and the file's directory is what a removal takes.
-///  A target that is not text is used as it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withoutDeletedSuffix = (target) => target.replace(/ \(deleted\)$/, '');
-/// ```
-fn without_deleted_suffix(target: &Path) -> &Path {
-    let Some(text) = target.to_str() else {
-        return target;
-    };
-    return match text.strip_suffix(DELETED_SUFFIX) {
-        Some(stripped) => Path::new(stripped),
-        None => target,
-    };
-}
-
-/// The text the kernel appends to the target of a descriptor whose file is already unlinked.
-const DELETED_SUFFIX: &str = " (deleted)";
 
 /// What:
 ///  Whether a process that started this long ago is taken to be outside a folder this young.

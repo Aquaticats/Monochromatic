@@ -30,6 +30,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     begin_step,
     end_step,
 };
+use super::worktree_ladder_run_choose_fences::{
+    FirstChangeOfTheCloneFence,
+    FirstWrittenChangeOfFence,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_beside_the_clone::CloneFence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_attributes::AttributeFence;
@@ -62,52 +66,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 
 /// Import the tag every line of this folder's ladder work carries.
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_finish_binding::TAG;
-
-/// What:
-///  Answer the first changed path the beside-the-clone fence cannot serve.
-/// Why:
-///  `skip_reason_for_the_target_tree` asks a named type rather than a capturing closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class FirstWrittenChangeOfFence { first(changed) { return firstWrittenChange(this.fence, changed); } }
-/// ```
-struct FirstWrittenChangeOfFence<'fence> {
-    fence: &'fence Fence,
-}
-
-impl crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_target_tree_skip::TheFirstChangeNotServed for FirstWrittenChangeOfFence<'_> {
-    fn first(&self, changed: &[Vec<u8>]) -> Option<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_change_a_rung_cannot_serve::ChangeNotServed> {
-        return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::first_written_change(self.fence, changed);
-    }
-}
-
-/// What:
-///  Answer the first changed path the chosen clone fence cannot serve.
-/// Why:
-///  `skip_reason_for_the_target_tree` asks a named type rather than a capturing closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class FirstChangeOfTheCloneFence { first(changed) { return firstChange(this.fence, changed); } }
-/// ```
-struct FirstChangeOfTheCloneFence<'fence> {
-    fence: &'fence CloneFence,
-}
-
-impl crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_target_tree_skip::TheFirstChangeNotServed for FirstChangeOfTheCloneFence<'_> {
-    fn first(&self, changed: &[Vec<u8>]) -> Option<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_change_a_rung_cannot_serve::ChangeNotServed> {
-        return match self.fence {
-            CloneFence::Beside(read) => read.first_change_it_cannot_serve(changed),
-            #[cfg(feature = "measurement-routes")]
-            CloneFence::BeforeTheClone(decided) => {
-                crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::first_written_change(
-                    decided, changed,
-                )
-            }
-        };
-    }
-}
 
 /// What:
 ///  Choose the rung for one invocation and prepare it:
