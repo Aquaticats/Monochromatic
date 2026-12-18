@@ -124,6 +124,46 @@ export function simpleArgv(command: string): string[] | null {
   return words.length === 0 ? null : words;
 }
 
+/**
+ Read a `sh -c "exec <command> $usage_args"` wrapper as the no-argument command
+ Pants can run.
+
+ @param command - command string from a mise task
+
+ @returns argv words before `$usage_args`, or null for any other command
+
+ @example
+ ```ts
+ forwardedUsageArgv('sh -c "exec cargo nextest run $usage_args"');
+ ```
+ */
+export function forwardedUsageArgv(command: string): string[] | null {
+  /**
+   Prefix value computed for this task.
+   */
+  const prefix = 'sh -c "exec ';
+  /**
+   Suffix value computed for this task.
+   */
+  const suffix = ' $usage_args"';
+  if (!(command.startsWith(prefix,) && command.endsWith(suffix,))) {
+    return null;
+  }
+  /**
+   Inner value computed for this task.
+   */
+  const inner = command.slice(
+    prefix.length,
+    command.length - suffix.length,
+  );
+  if (inner.includes('"',)
+    || inner.includes("'",)
+    || inner.includes('\\',)) {
+    return null;
+  }
+  return simpleArgv(inner,);
+}
+
 //endregion CLI words
 
 //region References
