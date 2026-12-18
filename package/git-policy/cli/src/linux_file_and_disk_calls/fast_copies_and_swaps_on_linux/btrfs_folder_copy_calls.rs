@@ -493,7 +493,8 @@ fn record_from_answer(
 }
 
 /// What:
-///  The record one answered subvolume-info request describes, or the refusal a failed answer makes.
+///  The record one answered subvolume-info request describes,
+///  or the refusal a failed answer makes.
 /// Why:
 ///  Both the production request and the test's stated answer share this read of the request's result.
 ///
@@ -524,7 +525,8 @@ fn record_from_answered(
 /// What:
 ///  The answered subvolume-info request for one opened directory.
 /// Why:
-///  The descriptor belongs to the one request, so the ioctl is written where the descriptor stands.
+///  The descriptor belongs to the one request,
+///  so the ioctl is written where the descriptor stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
