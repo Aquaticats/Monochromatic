@@ -360,8 +360,10 @@ run = "echo a | cat"
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
             const buildBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="build.js.node"',),) ?? '';
             const unitBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            const rustText = generation.files.get('package/demo/rust/BUILD',) ?? '';
             expect(tsText,).toContain('files(name="bundle", sources=["bundle/**"])',);
             expect(tsText).toContain('"!bundle/**"',);
+            expect(rustText,).not.toContain('"!bundle/**"',);
             expect(buildBlock,).not.toContain('"bundle/**"',);
             expect(buildBlock,).not.toContain('":bundle"',);
             expect(unitBlock,).toContain('":bundle"',);
