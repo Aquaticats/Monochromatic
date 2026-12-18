@@ -110,7 +110,7 @@ so this is the first place the boundary was met.
 ## Verification
 
 The failing side is a real Windows runner,
-quoted above.
+quoted in the section "Symptom".
 What the local host can run stops at the Windows lookup itself,
 because this host is Linux:
 
