@@ -369,6 +369,7 @@ await describe({
           fn: async () => {
             expect(basenameOfFolder({ folder: '/w/a-brief/', },),).toBe('a-brief',);
             expect(basenameOfFolder({ folder: '/w/a-brief', },),).toBe('a-brief',);
+            expect(basenameOfFolder({ folder: '/', },),).toBe('',);
             expect(cacheTargetGibOf({ text: `name type data\nc 1 ${String(ROOM_GIB * BYTES_PER_GIB,)}\n`, },),).toBe(ROOM_GIB,);
             let caught: unknown;
             try {
@@ -379,6 +380,15 @@ await describe({
             }
             expect(caught,).toBeInstanceOf(Error,);
             expect(String(caught,),).toContain('holds no line beginning with "c "',);
+            let badTarget: unknown;
+            try {
+              cacheTargetGibOf({ text: 'c 1 not-a-number\n', },);
+            }
+            catch (error) {
+              badTarget = error;
+            }
+            expect(badTarget,).toBeInstanceOf(Error,);
+            expect(String(badTarget,),).toContain('is no number',);
           },
         },),
         it({
@@ -388,7 +398,8 @@ await describe({
               'pi-a.service loaded active running a',
               'launch-a-batch.service loaded active running c',
               'pi-b.service loaded activating start b',
-            ].join('\n',), },),).toEqual(['a', 'b',],);
+              'pi-c loaded active running c',
+            ].join('\n',), },),).toEqual(['a', 'b', 'c',],);
           },
         },),
       ],
@@ -550,6 +561,26 @@ await describe({
             expect(await readFile(join(folder.state, 'start-of-failed-brief.log',), 'utf8',),).toContain(
               'the brief could not be started',
             );
+          },
+        },),
+        it({
+          name: 'names a start that exited zero with the waiting-brief starter line for an agent that never started',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 1,
+              queue: ['/w/marker-failed-brief',],
+              agentLines: [],
+              launcherBody: `console.log('marker-failed-brief add began 1.0 s, agent started   -1.0 s, ENDED WITHOUT AN AGENT');`,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('NOT STARTED marker-failed-brief | after ',);
+            expect(ran.stdout,).toContain('agent started   -1.0',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/marker-failed-brief\n',);
           },
         },),
         it({
