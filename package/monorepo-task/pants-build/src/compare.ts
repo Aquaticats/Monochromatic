@@ -4092,10 +4092,32 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
    */
   const scope = options.packagePath ?? 'root';
   /**
+   workspace value computed for this task.
+   */
+  await using workspace = await useWorkDir({ parent: options.workDir, },);
+  /**
+   workDir value computed for this task.
+   */
+  const workDir = workspace.path;
+  /**
+   Frozen source snapshot that nothing outside this comparison writes.
+   */
+  await using sourceSnapshot = await useFreshCopy({
+    sourceRoot,
+    destRoot: join(
+      workDir,
+      'source-snapshot',
+    ),
+  },);
+  /**
+   Source root of every task copy, captured once before any task runs.
+   */
+  const taskSourceRoot = sourceSnapshot.root;
+  /**
    selectedTasks value computed for this task.
    */
   const selectedTasks = selectCompareTasks({
-    rootDir: sourceRoot,
+    rootDir: taskSourceRoot,
     packagePath: options.packagePath,
     only: options.only ?? [],
   },);
@@ -4106,14 +4128,6 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
     rootDir: sourceRoot,
     packagePath: options.packagePath,
   },);
-  /**
-   workspace value computed for this task.
-   */
-  await using workspace = await useWorkDir({ parent: options.workDir, },);
-  /**
-   workDir value computed for this task.
-   */
-  const workDir = workspace.path;
   /**
    logDir value computed for this task.
    */
@@ -4261,14 +4275,14 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
      taskRunCopy value computed for this task.
      */
     await using taskRunCopy = await useFreshCopy({
-      sourceRoot,
+      sourceRoot: taskSourceRoot,
       destRoot: taskRunRoot,
     },);
     /**
      pantsCopy value computed for this task.
      */
     await using pantsCopy = await useFreshCopy({
-      sourceRoot,
+      sourceRoot: taskSourceRoot,
       destRoot: pantsRoot,
     },);
     if (options.probe === true) {
