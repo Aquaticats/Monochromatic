@@ -229,7 +229,8 @@ which that test reads and the package's `package.json` does not declare.
 `openai-fast`,
 `qwen-token-plan-individual`
 and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
-for a plugin whose tasks start Pi, a container or another host tool:
+for a plugin whose tasks start Pi,
+a container or another host tool:
 `advisor`'s and `model-retirement`'s `verify:host`,
 `goal`'s and `guardrail`'s `verify:pi-runtime`,
 `ask-user-question`'s `verify:terminal`,
