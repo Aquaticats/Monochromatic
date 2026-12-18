@@ -23,11 +23,6 @@
 //! await wakeTheService(context, gitDir); // the service that reads that queue
 //! ```
 
-use super::worktree_remove_hand_over_queue_and_wake_warning::not_woken_warning;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
-    debug,
-    warn,
-};
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
@@ -35,7 +30,6 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     Route,
     route_from_environment,
 };
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::names_a_subvolume_delete;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
@@ -61,56 +55,15 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     waiting_notice_after,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-
-/// What:
-///  How a handed-over removal tells the service that a record waits.
-/// Why:
-///   A teller with state carries it in a named type rather than a closure this crate cannot keep,
-///  and a plain closure still implements this trait when it carries nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface TheServiceTold { tell(context: GitContext, gitDir: string): string | undefined }
-/// ```
-pub(crate) trait TheServiceTold {
-    /// Tell the service of `context` about the record of `git_dir`.
-    fn tell(
-        &self,
-        context: &GitContext,
-        git_dir: &Path,
-    ) -> Result<(), String>;
-}
-
-impl<Tell> TheServiceTold for Tell
-where
-    Tell: Fn(&GitContext, &Path) -> Result<(), String>,
-{
-    fn tell(
-        &self,
-        context: &GitContext,
-        git_dir: &Path,
-    ) -> Result<(), String> {
-        return self(context, git_dir);
-    }
-}
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
-    deleting_name,
-    removal_item,
-};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::{
     identity_recorded,
-    record_what_the_service_compares,
     removal_key,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// Import the tag every log line of this subject carries.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::TAG;
 
 /// What:
 ///  The reference an item of this kind names when what waits for the service is a whole worktree Git removes file by file,
@@ -169,64 +122,6 @@ pub fn worktree_removal_item(
         // A removal speaks through this service's own transport: no command's settings travel with it, so it carries none.
         tries: 0,
         transport: false,
-    };
-}
-
-/// What:
-///  The item that will delete the renamed subvolume,
-///  built and refused before anything of the removal moves,
-///  and the queueing of it that a later round reads.
-/// Why:
-///   The record is written before the rename,
-/// so the two orders a kill can leave are both safe:
-/// a record whose path does not exist deletes nothing,
-/// and a rename whose record is missing is named by the leaving record written beside it
-///  (`worktree_removal_leaving_that_outlives_its_record.rs`).
-/// Writing it twice is one record:
-/// the queue's id is the subvolume's and the directory that holds it,
-/// so a second write finds the first.
-/// A directory whose path is not valid UTF-8 is refused here,
-/// because a work item names its paths in text:
-///  a record of the replacement character names another directory,
-/// which no delete could ever find.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const item = theRemovalOf(commonDir, parentPath, id); // throws when the parent path is not text
-/// await queueTheRemoval(commonDir, item);
-/// ```
-pub(crate) fn the_removal_of(
-    common_dir: &Path,
-    parent_path: &Path,
-    id: u64,
-) -> Result<WorkItem, String> {
-    if parent_path.to_str().is_none() {
-        return Err(format!(
-            "the directory that holds {} is not named by text, so no work record can name the directory the removal would rename it to ({} is not valid UTF-8)",
-            parent_path.join(deleting_name(id)).display(),
-            parent_path.display()
-        ));
-    }
-    return Ok(removal_item(common_dir, parent_path, id));
-}
-
-/// What:
-///  Put one removal's delete in the queue a round of the commit service reads.
-/// Why:
-///   A record whose id the queue already holds is the same work and is left as it stands,
-/// so a hand-over that ran twice writes one record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// enqueue(join(workDir(commonDir), 'pending'), item)
-/// ```
-pub(crate) fn queue_the_removal(
-    common_dir: &Path,
-    item: &WorkItem,
-) -> Result<(), String> {
-    return match enqueue(work_directory(common_dir).as_path(), item) {
-        Ok(_added) => Ok(()),
-        Err(reason) => Err(reason),
     };
 }
 
@@ -337,137 +232,6 @@ impl ToldOfHandOver for ThroughTheService<'_> {
     ) -> Result<(), String> {
         return wake_the_service(self.context, common_dir);
     }
-}
-
-/// What:
-///  Whether a record for `item` is still queued for a consumer to run.
-/// Why:
-///   A record a service already settled names no directory,
-/// and neither does a claimed one:
-/// the claim is taken before the consumer looks,
-/// so a consumer that looked while the directory still stood at its old name found nothing to delete
-/// and settles the record without a delete.
-/// A record still queued is work a consumer has yet to begin,
-/// so only that one leaves the directory to the service.
-/// A queued record is asked for rather than listed,
-///  which costs one lookup.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// exists(pending/<id>)
-/// ```
-pub(crate) fn a_record_is_queued(
-    common_dir: &Path,
-    item: &WorkItem,
-) -> bool {
-    return pending_record_path(common_dir, item).is_file();
-}
-
-/// What:
-///  Hand one landed worktree whose removal the fast path could not take to the commit service:
-///  record it,
-///  and wake the service of the worktree whose command found it landed.
-/// Why:
-///   The removal runs real `git worktree remove`,
-///  which reads every tracked file of the worktree and can take minutes on a large tree,
-///  and it is a step that may not be run twice:
-///  a merge that waited for it kept the person's command open for as long as the deletion took
-///  (the coordinator's integration passes of 2026-11-11 waited more than twenty seconds on one).
-///  Nothing here touches the worktree:
-///  Git's own judgment of what it would keep is the removal's whole proof,
-///  so a path renamed or emptied here would take away what it judges.
-///  What became of it is the record's state,
-///  which the service settles into `done` or `failed` with Git's own words.
-///
-///  The record names the worktree by its path and by the identity of the registration that stands beside it,
-///  so the service can tell the worktree the proof was made for from one a person added at the same path meanwhile.
-///  The comparison the sweep made of the worktree's ignored files is not repeated at the service by itself:
-///  no command of the merge is there any more,
-///  so the worktree those files were compared with is written beside the registration before the record is queued,
-///  and the service reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await handOverWorktreeRemoval({ context, gitDir, target, registration, comparedWith, told }); // record, then wake; a wake that fails leaves the record
-/// ```
-/// # Errors
-///
-/// The words for a record that cannot be written,
-/// and for a worktree whose path is not absolute or not nameable in text.
-pub(crate) fn hand_over_worktree_removal(
-    context: &GitContext,
-    git_dir: &Path,
-    target: &Path,
-    registration: &Path,
-    compared_with: Option<&Path>,
-    told: &dyn TheServiceTold,
-) -> Result<WorkItem, String> {
-    return hand_over_created_worktree(
-        context,
-        git_dir,
-        target,
-        registration,
-        compared_with,
-        told,
-        &Creation::Ordinary,
-    );
-}
-
-/// What:
-///  Put the merge's own creation evidence into the request before waking the service.
-/// Why:
-///  A clone's registration might disappear and a replacement may have its own valid removal identity.
-///  Reading its marker again to make the request would let the replacement answer for the earlier add.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (creation.kind === 'clone') item.oid = cloneDigest(creation.binding)
-/// ```
-pub(crate) fn hand_over_created_worktree(
-    context: &GitContext,
-    git_dir: &Path,
-    target: &Path,
-    registration: &Path,
-    compared_with: Option<&Path>,
-    told: &dyn TheServiceTold,
-    creation: &Creation,
-) -> Result<WorkItem, String> {
-    if !target.is_absolute() {
-        return Err(format!(
-            "the removal of {} names no absolute path",
-            target.display()
-        ));
-    }
-    // A work item names its paths in text, so a path that is not text would be a record naming another directory.
-    if target.to_str().is_none() {
-        return Err(format!(
-            "the path of {} is not valid UTF-8, so no work record can name the worktree to remove",
-            target.display()
-        ));
-    }
-    record_what_the_service_compares(registration, target, compared_with)?;
-    let mut item: WorkItem = worktree_removal_item(git_dir, target, registration);
-    match creation {
-        Creation::Ordinary => {}
-        #[cfg(target_os = "linux")]
-        Creation::Clone(binding) => {
-            item.oid = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest(binding);
-        }
-    }
-    enqueue(work_directory(git_dir).as_path(), &item)?;
-    debug(
-        TAG,
-        format!(
-            "the removal of {} waits for the commit service's own Git at {}",
-            target.display(),
-            pending_record_path(git_dir, &item).display()
-        )
-        .as_str(),
-    );
-    if let Err(why) = told.tell(context, git_dir) {
-        warn(TAG, not_woken_warning(target, why.as_str()).as_str());
-    }
-    return Ok(item);
 }
 
 /// What:

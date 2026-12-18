@@ -197,6 +197,9 @@
 //! - `worktree_remove_hand_over_queue_and_wake.rs`:
 //!   the record a removal queues for the commit service,
 //!   and the wake that makes the service of the repository read it.
+//! - `worktree_remove_hand_over_queue_and_wake_hand_over.rs`:
+//!   the hand-over that writes and queues one worktree removal's record
+//!   and wakes the service that reads it.
 //! - `worktree_removal_held_worktrees.rs`:
 //!   whether a worktree whose removal found its clone held still has a running holder,
 //!   and the retry a command starts once every recorded holder is gone.
@@ -460,6 +463,10 @@ pub mod worktree_remove_hand_over_kept_worktree_notice;
 pub mod worktree_remove_hand_over_queue_and_wake_warning;
 
 pub mod worktree_remove_hand_over_queue_and_wake;
+
+/// The hand-over that writes and queues one worktree removal's record
+/// and wakes the service that reads it.
+pub(crate) mod worktree_remove_hand_over_queue_and_wake_hand_over;
 
 pub mod worktree_remove_hand_over_records_beside_the_registration;
 
