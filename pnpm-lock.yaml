@@ -1321,6 +1321,8 @@ importers:
         specifier: 'catalog:'
         version: 7.1.0-beta
 
+  package/codex-plugin/bash-limit: {}
+
   package/config/cosign: {}
 
   package/config/dotfiles: {}

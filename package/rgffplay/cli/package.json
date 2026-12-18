@@ -13,6 +13,20 @@
       "rgffplay": "dist/final/node/index.published.mjs"
     }
   },
+  "pants": {
+    "tasks": {
+      "run": {
+        "manual": true
+      },
+      "test:unit": {
+        "binaries": [
+          "rg",
+          "ffplay",
+          "xdg-user-dir"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
