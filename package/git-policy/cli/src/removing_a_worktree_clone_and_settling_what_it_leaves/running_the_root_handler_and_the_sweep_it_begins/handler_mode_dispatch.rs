@@ -189,10 +189,7 @@ fn behind_the_gate(
     gate: &dyn BeforeRequests,
     outcome: impl FnOnce() -> Result<String, String>,
 ) -> Result<String, String> {
-    let line: String = match super::the_modes_the_dispatch_runs::open_gate_lines(gate) {
-        Ok(line) => line,
-        Err(refusal) => return Err(refusal),
-    };
+    let line: String = super::the_modes_the_dispatch_runs::open_gate_lines(gate)?;
     return super::the_modes_the_dispatch_runs::with_the_gate_line(line, outcome());
 }
 
