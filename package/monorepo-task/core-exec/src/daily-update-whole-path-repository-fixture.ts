@@ -206,7 +206,10 @@ export async function layOutRepository({
       content: PNPM_LOCK,
     },),
     ...SANDBOX_DEPS_FIXTURE_ENTRIES.map(function putsEntry(entry,) {
-      return put({ path: join(root, entry.path,), content: entry.content, },);
+      return put({
+        path: join(root, entry.path,),
+        content: entry.content,
+      },);
     },),
     put({
       path: join(
