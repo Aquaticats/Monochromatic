@@ -706,6 +706,9 @@ pub mod lean_run_trees;
 /// the continuous systemd user service and its installer.
 pub mod lean_service_units;
 
+/// The reload-free user manager commands and questions the service install asks.
+pub(crate) mod lean_manager_commands;
+
 /// The command-line glue of `cargo-shadow lean`.
 pub mod lean_command;
 
