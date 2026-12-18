@@ -162,6 +162,16 @@ by those steps only.
 The same evening the owner pre-approved every AppArmor change for that session
 ([decision](chromapm-adoption.md#the-folders-in-cache-carry-its-name)).
 
+Root's copy took alpha.111 at 2026-12-17T20:24:24-05:00
+and went back to alpha.110 at 2026-12-17T20:39:17-05:00,
+the copy kept before the switch,
+by the same steps,
+with alpha.111 kept beside it as `.withdrawn-0.6.1-alpha.111`.
+alpha.111's handler refused every removal at its new request check,
+and alpha.110 passed it with the same account wrapper and the same worktree
+([issue 7036](https://github.com/Aquaticats/Monochromatic/issues/7036)).
+Root's copy takes the release that mends it.
+
 ## One AppArmor line for the unmount at the worktree, recorded 2026-12-17T16:16:01-05:00
 
 After the switch every removal of a ZFS worktree was refused:
