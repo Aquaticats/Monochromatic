@@ -50,6 +50,20 @@ recorded 2026-12-16T22:53:16-05:00:
 and that's why we're migrating to Pants and dropping it asap."
 So no work goes into `task-run` beyond what keeps today's tasks starting.
 
+The migration to Pants is done only when `task-run` is gone entirely.
+The owner wrote on 2026-12-18,
+recorded 2026-12-18T05:09:23-05:00:
+"task-run must be completely removed for Pants migration to be done."
+So the last wave removes the `task-run` program and its package (`package/monorepo-task/cli`),
+every `task.ts` file,
+and every place that starts or names `task-run`:
+scripts,
+workflows,
+rules of `AGENTS.md` such as `CM3` and `CM5`,
+agent briefs and package documents.
+A package left on `task-run` because its tasks start a container or another host tool
+needs a Pants route before the migration counts as done.
+
 ## The cause of slow first runs comes before the move
 
 Recorded 2026-12-17T01:23:44-05:00.
