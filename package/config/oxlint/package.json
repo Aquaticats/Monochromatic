@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/config-oxlint",
-  "version": "0.0.16",
+  "version": "0.0.20",
   "private": false,
   "keywords": [
     "oxlint",

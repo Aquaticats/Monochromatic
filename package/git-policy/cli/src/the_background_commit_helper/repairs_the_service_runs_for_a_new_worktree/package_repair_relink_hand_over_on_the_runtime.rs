@@ -74,6 +74,25 @@ type ClaimedHandOver = (PathBuf, String, Bind, PathBuf);
 /// The state one finish job gets when the add takes the work itself.
 type DeclinedHandOver = (PathBuf, String, PathBuf, String);
 
+/// What:
+///  What the caller does when a service read the wake and did not claim the record within the wait.
+/// Why:
+///  The add runs the tools itself when no service claimed its record,
+///  while a merge leaves the record queued for the service that read the wake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhenTheServiceDoesNotClaim = 'this-command-relinks' | 'the-service-relinks-later';
+/// ```
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum WhenTheServiceDoesNotClaim {
+    /// This command claims the record and runs the relink's tools itself.
+    ThisCommandRelinks,
+    /// The record stays queued for the service,
+    /// which read the wake and is busy.
+    TheServiceRelinksLater,
+}
+
 /// What the record and the wake left for the runtime to act on.
 enum Prepared {
     /// The hand-over has its answer already.
@@ -98,12 +117,14 @@ pub(super) fn hand_over_with(
     entry: &RelinkEntry,
     reach: &Reach<'_>,
     start: &Result<PathBuf, String>,
+    when_the_service_does_not_claim: WhenTheServiceDoesNotClaim,
 ) -> Answer {
     let prepared: Prepared =
         prepare_the_hand_over(real_git, common_dir, destination, entry, reach, start);
     return match prepared {
         Prepared::Finished(answer) => answer,
-        other => match run_on_runtime(finish_after_prepare(other)) {
+        other => match run_on_runtime(finish_after_prepare(other, when_the_service_does_not_claim))
+        {
             Ok(answer) => answer,
             Err(refusal) => Answer::NotWritten(format!("{refusal}")),
         },
@@ -126,6 +147,7 @@ pub(super) async fn hand_over_to_the_service_awaiting(
     destination: &Path,
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
+    when_the_service_does_not_claim: WhenTheServiceDoesNotClaim,
 ) -> Answer {
     let state: TheHandOver = (
         real_git.to_path_buf(),
@@ -138,7 +160,7 @@ pub(super) async fn hand_over_to_the_service_awaiting(
         Ok(prepared) => prepared,
         Err(refusal) => return Answer::NotWritten(format!("{refusal}")),
     };
-    return finish_after_prepare(prepared).await;
+    return finish_after_prepare(prepared, when_the_service_does_not_claim).await;
 }
 
 /// What:
@@ -175,12 +197,13 @@ fn prepare_the_hand_over(
             let answer: Answer = if pending_record(work_dir.as_path(), id.as_str()).exists() {
                 Answer::Held(work_dir, id)
             } else {
-                Answer::Stays(
-                    format!(
+                Answer::AlreadyWithAService {
+                    reason: format!(
                         "the record {id} of this relink was already taken by a service, which holds it"
                     ),
-                    None,
-                )
+                    work_dir,
+                    id,
+                }
             };
             return Prepared::Finished(answer);
         }
@@ -242,7 +265,10 @@ fn prepare_the_hand_over(
 /// ```ts
 /// async function finishAfterPrepare(prepared) { ... }
 /// ```
-async fn finish_after_prepare(prepared: Prepared) -> Answer {
+async fn finish_after_prepare(
+    prepared: Prepared,
+    when_the_service_does_not_claim: WhenTheServiceDoesNotClaim,
+) -> Answer {
     return match prepared {
         Prepared::Finished(answer) => answer,
         Prepared::WaitForClaim((work_dir, id, address, start_wait, destination)) => {
@@ -256,6 +282,14 @@ async fn finish_after_prepare(prepared: Prepared) -> Answer {
             let reason: String = format!(
                 "the commit service read the wake and did not claim the record {id} within {start_wait:?}"
             );
+            if when_the_service_does_not_claim == WhenTheServiceDoesNotClaim::TheServiceRelinksLater
+            {
+                return Answer::QueuedForTheService {
+                    work_dir,
+                    id,
+                    reason,
+                };
+            }
             let state: DeclinedHandOver = (work_dir, id, destination, reason);
             return match run_a_job_or_in_turn(state, own_after_declined_in_a_job).await {
                 Ok(answer) => answer,
