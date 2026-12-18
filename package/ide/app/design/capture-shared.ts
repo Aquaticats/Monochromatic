@@ -29,6 +29,19 @@ import {
 import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 /**
+ Ask one compositor control socket to quit.
+
+ @param control - The compositor control request.
+
+ @returns The control reply.
+
+ @internal
+ */
+function askControl(control: (line: string) => Promise<string>): Promise<string> {
+  return control('quit');
+}
+
+/**
  The nested compositor of this repository's toolchain, for a script given no other.
 
  What: the build the compositor package of this checkout produces.
@@ -461,7 +474,7 @@ export async function captureSession(
     // what a signal-ended compositor leaves behind is swept before the script returns.
         await (child.exitCode === null
           ? endSession({
-            ask: function askValue() { return control('quit'); },
+            ask: askControl.bind(undefined, control),
             exited,
             kill: function killSignal(signal) { child.kill(signal); },
             patienceMs: QUIT_PATIENCE_MS,

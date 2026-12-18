@@ -33,6 +33,22 @@ import {
   control,
   expandAll
 } from './inspect-idle-cost.fixtures-and-probes.ts';
+
+/**
+ Ask the compositor control socket to quit.
+
+ @param socketPath - The compositor control socket path.
+
+ @returns The control reply.
+
+ @internal
+ */
+async function askQuit(socketPath: string): Promise<string> {
+  return (await control({
+    socketPath,
+    line: 'quit'
+  }));
+}
 /**
  Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
  The result also says whether the compositor had to force the IDE closed, which a stalled IDE causes.
@@ -158,10 +174,7 @@ export async function session<Value>({
         };
         await (host.exitCode === null
           ? endSession({
-            ask: async function askValue() { return (await control({
-              socketPath,
-              line: 'quit'
-            })); },
+            ask: askQuit.bind(undefined, socketPath),
             exited,
             kill: function killSignal(signal) { host.kill(signal); },
             leftovers
