@@ -28,10 +28,10 @@
 //! - `service_shadow_draw_one.rs`:
 //!   one draw of a finished shadow,
 //!   with the trees nothing renewed swept beside it.
-//! - `service_shadow_draw.rs`:
-//!   the service's stock of finished shadows drawn ahead of the commits that ask for one.
 //! - `service_shadow_draw_start.rs`:
 //!   starts one draw for the worktree a request names when the stock and flag allow it.
+//! - `service_shadow_draw.rs`:
+//!   the service's stock of finished shadows drawn ahead of the commits that ask for one.
 //! - `service_server_land_group_answer_log.rs`:
 //!   what one batch's answer says about that batch:
 //!   the times it shares,

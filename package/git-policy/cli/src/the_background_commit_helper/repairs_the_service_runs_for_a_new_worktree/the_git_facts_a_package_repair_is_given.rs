@@ -290,6 +290,20 @@ fn path_of_the_answer(bytes: &[u8]) -> PathBuf {
 }
 
 /// What:
+///  One answer to an ask for a repository's common Git directory,
+///  pinned and boxed so the ask is `'static`.
+/// Why:
+///  The boxed ask below returns this shape,
+///  and naming it once keeps `clippy::type_complexity` satisfied without a lint suppression.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CommonDirectoryAnswer = Promise<Result<PathBuf, string>>;
+/// ```
+type CommonDirectoryAnswer =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>;
+
+/// What:
 ///  Box one ask for a repository's common Git directory.
 /// Why:
 ///  `CommonDirectoryAskedAtMostOnce::of` takes a boxed callable,
@@ -302,21 +316,11 @@ fn path_of_the_answer(bytes: &[u8]) -> PathBuf {
 ///   return ask;
 /// }
 /// ```
-#[allow(clippy::type_complexity)]
 pub(crate) fn boxed_common_directory_ask<Ask>(
-    ask: Ask,
-) -> Box<
-    dyn Fn() -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
-        > + Send
-        + Sync,
->
+    ask: Ask
+) -> Box<dyn Fn() -> CommonDirectoryAnswer + Send + Sync>
 where
-    Ask: Fn() -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
-        > + Send
-        + Sync
-        + 'static,
+    Ask: Fn() -> CommonDirectoryAnswer + Send + Sync + 'static,
 {
     return Box::new(ask);
 }

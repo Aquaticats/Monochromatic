@@ -46,6 +46,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// The pace a holding command renews at.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+/// What a commit request names.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+/// Where a Git step stands and how to start it.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -557,6 +561,45 @@ impl super::service_shadow_draw_one::DrawnTreeStock for DrawnShadows {
     fn note_ready(&self, tree: PathBuf) {
         DrawnShadows::note_ready(self, tree);
     }
+}
+
+impl super::service_shadow_draw_start::TheStockAStartReads for DrawnShadows {
+    /// Drops trees the stock kept past their keep time.
+    fn let_go_of_what_it_kept_too_long(&self) -> usize {
+        return DrawnShadows::let_go_of_what_it_kept_too_long(self);
+    }
+
+    /// Drops stocked trees that are not there any more.
+    fn drop_what_is_gone(&self) -> usize {
+        return DrawnShadows::drop_what_is_gone(self);
+    }
+
+    /// How many trees the stock holds now.
+    fn ready(&self) -> usize {
+        return DrawnShadows::ready(self);
+    }
+}
+
+/// What:
+///  Starts one draw for the worktree a request names,
+/// unless the stock already holds what it would draw or a draw is already running.
+/// Why:
+///   Every answer the service gives is a commit the person waits for,
+///  so the draw is started beside the loop and never inside it.
+///  The two checks cost one lock and one atomic exchange,
+///  and no Git start,
+///  which is what a busy repository does on every landing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// start({ context, request, stock }) // void
+/// ```
+pub fn start(
+    context: &GitContext,
+    request: &CommitRequest,
+    stock: &Arc<DrawnShadows>,
+) {
+    super::service_shadow_draw_start::start_draw(context, request, stock);
 }
 
 /// The draw and the stock are controlled in the test module.

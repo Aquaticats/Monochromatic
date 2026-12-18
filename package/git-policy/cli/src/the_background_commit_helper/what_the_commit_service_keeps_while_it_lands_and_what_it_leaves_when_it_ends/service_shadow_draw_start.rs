@@ -27,7 +27,6 @@ use std::sync::atomic::{
 };
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::DRAWN_LIMIT;
-use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -44,6 +43,29 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 static DRAWING: AtomicBool = AtomicBool::new(false);
 
 /// What:
+///  The stock a start reads and hands to the draw it starts.
+/// Why:
+///  Naming only what a start asks of the stock keeps this file from naming the stock's own file,
+///  so the stock's file can call this start without a file loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheStockAStartReads {
+///   letGoOfWhatItKeptTooLong(): number;
+///   dropWhatIsGone(): number;
+///   ready(): number;
+/// }
+/// ```
+pub(super) trait TheStockAStartReads {
+    /// Drops trees the stock kept past their keep time.
+    fn let_go_of_what_it_kept_too_long(&self) -> usize;
+    /// Drops stocked trees that are not there any more.
+    fn drop_what_is_gone(&self) -> usize;
+    /// How many trees the stock holds now.
+    fn ready(&self) -> usize;
+}
+
+/// What:
 ///  Starts one draw for the worktree a request names,
 /// unless the stock already holds what it would draw or a draw is already running.
 /// Why:
@@ -57,11 +79,17 @@ static DRAWING: AtomicBool = AtomicBool::new(false);
 /// ```ts
 /// start({ context, request, stock }) // void
 /// ```
-pub fn start(
+pub(super) fn start_draw<Stock>(
     context: &GitContext,
     request: &CommitRequest,
-    stock: &Arc<DrawnShadows>,
-) {
+    stock: &Arc<Stock>,
+) where
+    Stock: TheStockAStartReads
+        + super::service_shadow_draw_one::DrawnTreeStock
+        + Send
+        + Sync
+        + 'static,
+{
     // What: A tree the stock counted that is not there is no tree to hand a commit, and no reason to skip the draw.
     // Why:  The stock is memory only and the drawn folder is on the volume, where any command of the repository may collect
     //       a tree nothing marked; the landing's own thread asks here, so an answer that comes later reads memory alone.
@@ -78,11 +106,16 @@ pub fn start(
     let common_dir: PathBuf = request.common_dir.clone();
     let git_dir: PathBuf = request.git_dir.clone();
     let repository: PathBuf = request.repository.clone();
-    let held: Arc<DrawnShadows> = Arc::clone(stock);
+    let held: Arc<Stock> = Arc::clone(stock);
     let started = spawn_named("shadow-pool-draw", move || {
         // The flag is cleared however the draw ends, so one refused Git start does not stop every later draw.
-        let outcome: Result<(), GitFailure> =
-            super::service_shadow_draw_one::draw_one(&own, &common_dir, &git_dir, &repository, held.as_ref());
+        let outcome: Result<(), GitFailure> = super::service_shadow_draw_one::draw_one(
+            &own,
+            &common_dir,
+            &git_dir,
+            &repository,
+            held.as_ref(),
+        );
         DRAWING.store(false, Ordering::Release);
         if let Err(error) = outcome {
             warn(
