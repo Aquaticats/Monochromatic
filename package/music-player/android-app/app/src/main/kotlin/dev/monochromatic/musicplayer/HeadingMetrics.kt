@@ -217,13 +217,16 @@ internal class HeadingMetrics(
     }
 }
 
+/** Middle of the normalized color channel range. */
+private const val HALF_CHANNEL = 0.5f
+
 /** The ink guide crosses mid-gray. Fall back to half coverage for palettes that do not cross it. */
 internal fun headingOpacity(ink: Color, paper: Color): Int {
     /** The crossing point of the least contrasting channel matches the visible edge of the text. */
     val cutoff = maxOf(
-        (0.5f - paper.red) / (ink.red - paper.red),
-        (0.5f - paper.green) / (ink.green - paper.green),
-        (0.5f - paper.blue) / (ink.blue - paper.blue),
+        (HALF_CHANNEL - paper.red) / (ink.red - paper.red),
+        (HALF_CHANNEL - paper.green) / (ink.green - paper.green),
+        (HALF_CHANNEL - paper.blue) / (ink.blue - paper.blue),
     )
-    return kotlin.math.ceil((if (cutoff in 0f..1f) cutoff else 0.5f) * UByte.MAX_VALUE.toInt()).toInt()
+    return kotlin.math.ceil((if (cutoff in 0f..1f) cutoff else HALF_CHANNEL) * UByte.MAX_VALUE.toInt()).toInt()
 }
