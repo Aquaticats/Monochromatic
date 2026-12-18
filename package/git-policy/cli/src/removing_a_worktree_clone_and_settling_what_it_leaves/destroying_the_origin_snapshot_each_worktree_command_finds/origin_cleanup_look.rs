@@ -207,26 +207,18 @@ impl PendingOrigins {
         let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
         // Cleanup records require seconds and a numeric offset, like the removal that wrote them.
         let now: String = now_with_offset();
-        return self.attempt_records(&|record| {
-            let reads: &LiveRemovalReads = match live.get_or_init(open) {
-                Ok(opened) => opened,
-                Err(error) => {
-                    return blocked(record, now.as_str(), BlockReason::Unproved, error.clone());
-                }
-            };
-            return attempt_the_cleanup(&CleanupAttempt {
-                record,
-                reads,
-                device: reads.checked_device(),
-                attempted_at: now.as_str(),
-            });
-        });
+        let attempt: AnAttemptWithOneLivePool<'_> = AnAttemptWithOneLivePool {
+            live: &live,
+            open,
+            now: now.as_str(),
+        };
+        return self.attempt_records(&attempt);
     }
 
     /// Check only the names this command saw and keep one unreadable entry from hiding its siblings.
     fn attempt_records(
         &self,
-        attempt: &dyn Fn(&OriginCleanupRecord) -> CleanupOutcome,
+        attempt: &dyn AnAttemptForOneRecord,
     ) -> LookAnswer {
         let mut answer = LookAnswer::default();
         let listing: &CleanupListing = match &self.listing {
@@ -268,6 +260,68 @@ impl PendingOrigins {
     }
 }
 
+/// One way a look attempts a record,
+/// as a value a named function or method can read without a closure.
+trait AnAttemptForOneRecord {
+    /// Attempt the cleanup `record` names.
+    fn outcome(
+        &self,
+        record: &OriginCleanupRecord,
+    ) -> CleanupOutcome;
+}
+
+/// An attempt that opens the pool lazily for the first record and keeps the gate's refusal.
+struct AnAttemptWithOneLivePool<'a> {
+    /// The pool shared by every record of this look.
+    live: &'a OnceCell<Result<LiveRemovalReads, String>>,
+    /// How the pool opens when a record first needs it.
+    open: fn() -> Result<LiveRemovalReads, String>,
+    /// The moment every blocked attempt records.
+    now: &'a str,
+}
+
+impl AnAttemptForOneRecord for AnAttemptWithOneLivePool<'_> {
+    /// Attempt the cleanup of one record with the lazily opened pool.
+    fn outcome(
+        &self,
+        record: &OriginCleanupRecord,
+    ) -> CleanupOutcome {
+        let reads: &LiveRemovalReads = match self.live.get_or_init(self.open) {
+            Ok(opened) => opened,
+            Err(error) => {
+                return blocked(record, self.now, BlockReason::Unproved, error.clone());
+            }
+        };
+        return attempt_the_cleanup(&CleanupAttempt {
+            record,
+            reads,
+            device: reads.checked_device(),
+            attempted_at: self.now,
+        });
+    }
+}
+
+/// An attempt that uses the pool and clock the caller handed to the look.
+struct AnAttemptFromTheLook<'look, 'data> {
+    /// The look whose pool, device and moment every record uses.
+    look: &'look OriginCleanupLook<'data>,
+}
+
+impl AnAttemptForOneRecord for AnAttemptFromTheLook<'_, '_> {
+    /// Attempt the cleanup of one record with the look's own inputs.
+    fn outcome(
+        &self,
+        record: &OriginCleanupRecord,
+    ) -> CleanupOutcome {
+        return attempt_the_cleanup(&CleanupAttempt {
+            record,
+            reads: self.look.reads,
+            device: self.look.device,
+            attempted_at: self.look.now,
+        });
+    }
+}
+
 /// What:
 ///  Apply the same command path to an injected pool and clock.
 /// Why:
@@ -281,21 +335,17 @@ pub fn the_origin_cleanup_look(look: &OriginCleanupLook<'_>) -> LookAnswer {
     let Some(pending) = PendingOrigins::before_command(look.common_dir) else {
         return LookAnswer::default();
     };
-    return pending.attempt_records(&|record| {
-        return attempt_the_cleanup(&CleanupAttempt {
-            record,
-            reads: look.reads,
-            device: look.device,
-            attempted_at: look.now,
-        });
-    });
+    let attempt: AnAttemptFromTheLook<'_, '_> = AnAttemptFromTheLook {
+        look,
+    };
+    return pending.attempt_records(&attempt);
 }
 
 /// One record's attempt and the lines it prints.
 fn attempt_one(
     common_dir: &Path,
     name: &str,
-    attempt: &dyn Fn(&OriginCleanupRecord) -> CleanupOutcome,
+    attempt: &dyn AnAttemptForOneRecord,
     answer: &mut LookAnswer,
 ) {
     let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
@@ -319,7 +369,7 @@ fn attempt_one(
             return;
         }
     };
-    let outcome: CleanupOutcome = attempt(&record);
+    let outcome: CleanupOutcome = attempt.outcome(&record);
     match outcome {
         CleanupOutcome::Finished {
             destroyed,
