@@ -97,10 +97,7 @@ pub fn typed_command(
     // const regionAfterTheSubcommand = command === 'remote-update' ? afterUpdate(region) : region;
     // ```
     let command_region: &[OsString] = if command == TypedNetworkCommand::RemoteUpdate {
-        let Some(after_the_subcommand) = region_after_remote_subcommand(region) else {
-            return None;
-        };
-        after_the_subcommand
+        region_after_remote_subcommand(region)?
     } else {
         region
     };

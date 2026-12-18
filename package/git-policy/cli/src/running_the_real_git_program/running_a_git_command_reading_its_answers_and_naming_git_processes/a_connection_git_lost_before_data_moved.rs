@@ -221,9 +221,7 @@ fn host_of_url(url: &str) -> Option<String> {
     // const parts = url.split('://');
     // if (parts.length < 2) return undefined;
     // ```
-    let Some((_scheme, after_the_scheme)) = url.split_once("://") else {
-        return None;
-    };
+    let (_scheme, after_the_scheme) = url.split_once("://")?;
     // What: `next` takes the first authority segment before any slash.
     // Why:  The host ends where the URL's path begins.
     //
@@ -254,9 +252,7 @@ fn host_of_url(url: &str) -> Option<String> {
     // }
     // ```
     if let Some(inside) = authority.strip_prefix('[') {
-        let Some(close) = inside.find(']') else {
-            return None;
-        };
+        let close = inside.find(']')?;
         let address: &str = inside.get(..close).unwrap_or("");
         if address.is_empty() {
             return None;

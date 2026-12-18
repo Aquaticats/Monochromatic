@@ -150,10 +150,10 @@ fn the_waits_double_to_sixteen_seconds_and_stop_at_the_bound() {
         Duration::from_secs(8),
         Duration::from_secs(16),
     ];
-    for index in 0..expected.len() {
+    for (index, wait) in expected.iter().enumerate() {
         assert_eq!(
             wait_after_failed_connection(u32::try_from(index + 1).expect("a number")),
-            Some(expected[index])
+            Some(*wait)
         );
     }
     assert_eq!(

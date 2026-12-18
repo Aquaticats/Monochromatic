@@ -3930,11 +3930,11 @@ fn a_planned_retry_after_a_lost_connection_comes_after_seconds_not_eighty() {
             _ => None,
         };
     });
-    let due: Instant = due.expect("the plan was kept");
+    let due_at: Instant = due.expect("the plan was kept");
     assert!(
-        due.duration_since(before) <= Duration::from_secs(10),
+        due_at.duration_since(before) <= Duration::from_secs(10),
         "the plan is due within seconds: {:?}",
-        due.duration_since(before)
+        due_at.duration_since(before)
     );
     remove(repo.root.as_path());
 }
