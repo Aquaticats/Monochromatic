@@ -329,6 +329,13 @@ The template holds the pinned toolchain,
 the checkout and its ignored build folders:
 a run boots from the template when it exists,
 then replaces it with the run's root before destroying its machine.
+When the command names Android or Gradle work,
+the preparation installs the locked Android SDK and JDK from `chromapm.lock.json`,
+checking each archive against the lock's SHA-256 digest,
+and exports `ANDROID_HOME`, `ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
+An Android emulator needs KVM,
+which Beam machines do not offer,
+so a Beam run cannot start one.
 A failure to update the template is logged and leaves the command's status and output alone.
 A create that fails,
 is refused,

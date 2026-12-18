@@ -374,6 +374,34 @@ function toolchainLockTextOf(): string {
         },
         version: '1.2.3',
       },
+      'android-sdk': {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'e'.repeat(64,),
+            url: 'https://example.invalid/android-commandlinetools.zip',
+          },
+        },
+        env: {
+          ANDROID_HOME: 'android-sdk/24.0',
+          ANDROID_SDK_ROOT: 'android-sdk/24.0',
+        },
+        options: {
+          androidPackages: ['platforms/android-37.2', 'platform-tools',],
+        },
+        version: '24.0',
+      },
+      java: {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'd'.repeat(64,),
+            url: 'https://example.invalid/java.tar.gz',
+          },
+        },
+        env: {
+          JAVA_HOME: 'java/temurin-21.0.13.1+2.0.LTS',
+        },
+        version: 'temurin-21.0.13.1+2.0.LTS',
+      },
       node: {
         artifacts: {
           'linux-x64': {
@@ -694,6 +722,7 @@ await describe({
             },);
             expect(rustNeeds,).toEqual({
               lockRoot: root,
+              needsAndroidSdk: false,
               needsCCompiler: true,
               needsToolchain: true,
               needsWorkspace: false,
@@ -704,6 +733,7 @@ await describe({
             },);
             expect(jsNeeds,).toEqual({
               lockRoot: root,
+              needsAndroidSdk: false,
               needsCCompiler: false,
               needsToolchain: true,
               needsWorkspace: true,
@@ -714,6 +744,7 @@ await describe({
             },);
             expect(plain,).toEqual({
               lockRoot: root,
+              needsAndroidSdk: false,
               needsCCompiler: false,
               needsToolchain: false,
               needsWorkspace: false,
@@ -723,10 +754,46 @@ await describe({
               words: ['cargo', 'test',],
             },);
             expect(noLock,).toEqual({
+              needsAndroidSdk: false,
               needsCCompiler: false,
               needsToolchain: false,
               needsWorkspace: false,
             },);
+          },
+        },),
+        it({
+          name: 'finds the Android SDK needed by Gradle packages and Android tool commands',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const root = join(sandbox.home, 'lock-root',);
+            await mkdir(join(root, 'package', 'linter', 'kotlin'), { recursive: true, },);
+            await mkdir(join(root, 'package', 'music-player', 'android-app'), { recursive: true, },);
+            await writeFile(join(root, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            await writeFile(join(root, 'package', 'linter', 'kotlin', 'gradlew',), '#!/bin/sh\n',);
+            await writeFile(
+              join(root, 'package', 'music-player', 'android-app', 'task.ts',),
+              'const sdk = process.env.ANDROID_HOME;\n',
+            );
+            const gradleNeeds = await runCommitNeedsOf({
+              root,
+              words: ['task-run', '//package/linter/kotlin:test',],
+            },);
+            expect(gradleNeeds.needsAndroidSdk,).toBe(true,);
+            const androidAppNeeds = await runCommitNeedsOf({
+              root,
+              words: ['task-run', '//package/music-player/android-app:test:unit',],
+            },);
+            expect(androidAppNeeds.needsAndroidSdk,).toBe(true,);
+            const toolNeeds = await runCommitNeedsOf({
+              root,
+              words: ['adb', 'devices',],
+            },);
+            expect(toolNeeds.needsAndroidSdk,).toBe(true,);
+            const plainNeeds = await runCommitNeedsOf({
+              root,
+              words: ['uname', '-a',],
+            },);
+            expect(plainNeeds.needsAndroidSdk,).toBe(false,);
           },
         },),
         it({
@@ -765,6 +832,53 @@ await describe({
             expect(jsText,).not.toContain('apt-get',);
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
+          },
+        },),
+        it({
+          name: 'installs the locked Android SDK and Java with digest checks only when the command needs them',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const root = join(sandbox.home, 'lock-root',);
+            await mkdir(root, { recursive: true, },);
+            await writeFile(join(root, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            const { androidDigest, digest, pins, } = await readToolchainPins({ root, },);
+            expect(pins.java.release,).toBe('temurin-21.0.13.1+2.0.LTS',);
+            expect(pins.java.home,).toBe('java/temurin-21.0.13.1+2.0.LTS',);
+            expect(pins.java.url,).toBe('https://example.invalid/java.tar.gz',);
+            expect(pins.java.sha256,).toBe('d'.repeat(64,),);
+            expect(pins.androidSdk.release,).toBe('24.0',);
+            expect(pins.androidSdk.home,).toBe('android-sdk/24.0',);
+            expect(pins.androidSdk.sdkRoot,).toBe('android-sdk/24.0',);
+            expect(pins.androidSdk.url,).toBe('https://example.invalid/android-commandlinetools.zip',);
+            expect(pins.androidSdk.sha256,).toBe('e'.repeat(64,),);
+            expect(pins.androidSdk.packages,).toEqual(['platforms/android-37.2', 'platform-tools',],);
+            expect(androidDigest,).toHaveLength(32,);
+            const androidText = runCommitPreparationScriptOf({
+              androidDigest,
+              digest,
+              needsAndroidSdk: true,
+              needsCCompiler: false,
+              needsWorkspace: false,
+              pins,
+            },).join('\n',);
+            expect(androidText,).toContain('https://example.invalid/java.tar.gz',);
+            expect(androidText,).toContain('https://example.invalid/android-commandlinetools.zip',);
+            expect(androidText,).toContain(`printf '%s  %s\\n' ${'d'.repeat(64,)} /root/mvm-java.tar.gz`,);
+            expect(androidText,).toContain(`printf '%s  %s\\n' ${'e'.repeat(64,)} /root/mvm-android-commandlinetools.zip`,);
+            expect(androidText,).toContain("sdk install 'platforms/android-37.2' 'platform-tools'",);
+            expect(androidText,).toContain("export ANDROID_HOME='/root/.mvm/toolchain/android-sdk/24.0'",);
+            expect(androidText,).toContain("export ANDROID_SDK_ROOT='/root/.mvm/toolchain/android-sdk/24.0'",);
+            expect(androidText,).toContain('export JAVA_HOME=',);
+            expect(androidText,).toContain(`android_sdk_digest='${androidDigest}'`,);
+            expect(androidText,).toContain('prepared-android-sdk',);
+            const withoutAndroid = runCommitPreparationScriptOf({
+              digest,
+              needsCCompiler: false,
+              needsWorkspace: false,
+              pins,
+            },).join('\n',);
+            expect(withoutAndroid,).not.toContain('https://example.invalid/android-commandlinetools.zip',);
+            expect(withoutAndroid,).not.toContain('https://example.invalid/java.tar.gz',);
           },
         },),
         it({
