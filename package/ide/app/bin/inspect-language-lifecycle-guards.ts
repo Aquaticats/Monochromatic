@@ -8,6 +8,7 @@
 // - the worker's shutdown request, its wait for servers to end, and its reaping of a killed server;
 // - a server's last standard-error lines: kept and reported when it crashes, waited for when they arrive just
 //   after the end, and never reported on a clean shutdown.
+import type { RunResult } from './inspect-language-lifecycle-guards.run-result.ts';
 import { spawnProcess } from './async-child-process.ts';
 import {
   cp,
@@ -212,17 +213,6 @@ function replaceOne({
     + text.slice(start + before.length);
 }
 
-/**
- One test run recorded in `results.json` and echoed as one JSON line.
- */
-type RunResult = {
-  readonly name: string;
-  readonly test: string;
-  readonly expect: 'pass' | readonly string[];
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-  readonly status: number | null;
-  readonly accepted: boolean;
-};
 
 
 /**
