@@ -15,6 +15,7 @@ import {
   isServerStandardErrorEnd,
   isServerStandardErrorLine,
   levelOf,
+  NO_LEVEL,
   withoutColourSequences
 } from './language-log-records.ts';
 
@@ -149,11 +150,11 @@ void test(
 void test(
   'reads no level from a line that states none',
   () => {
-    assert.equal(levelOf('no level here'), undefined);
-    assert.equal(levelOf(''), undefined);
-    assert.equal(levelOf('2026-11-10T12:00:00Z  NOTICE ide_app: started'), undefined);
-    assert.equal(levelOf('2026-11-10T12:00:00Z  info ide_app: started'), undefined);
-    assert.equal(levelOf('2026-11-10T12:00:00Z INFOMORE ide_app: started'), undefined);
+    assert.equal(levelOf('no level here'), NO_LEVEL);
+    assert.equal(levelOf(''), NO_LEVEL);
+    assert.equal(levelOf('2026-11-10T12:00:00Z  NOTICE ide_app: started'), NO_LEVEL);
+    assert.equal(levelOf('2026-11-10T12:00:00Z  info ide_app: started'), NO_LEVEL);
+    assert.equal(levelOf('2026-11-10T12:00:00Z INFOMORE ide_app: started'), NO_LEVEL);
   }
 );
 
@@ -161,10 +162,10 @@ void test(
   'reads no level from a line that states one where the pattern found no field',
   () => {
     // An anchored `\S+` needs a field before the level, and one whitespace character after it.
-    assert.equal(levelOf(' INFO ide_app: started'), undefined);
-    assert.equal(levelOf('INFO ide_app: started'), undefined);
-    assert.equal(levelOf('2026-11-10T12:00:00Z  INFO'), undefined);
-    assert.equal(levelOf('abc'), undefined);
+    assert.equal(levelOf(' INFO ide_app: started'), NO_LEVEL);
+    assert.equal(levelOf('INFO ide_app: started'), NO_LEVEL);
+    assert.equal(levelOf('2026-11-10T12:00:00Z  INFO'), NO_LEVEL);
+    assert.equal(levelOf('abc'), NO_LEVEL);
   }
 );
 
@@ -172,7 +173,7 @@ void test(
   'reads no level across a character the whitespace set never reached',
   () => {
     // A zero-width space is part of the field, so the level no longer follows a run of whitespace.
-    assert.equal(levelOf('2026-11-10T12:00:00Z\u200BINFO ide_app: started'), undefined);
+    assert.equal(levelOf('2026-11-10T12:00:00Z\u200BINFO ide_app: started'), NO_LEVEL);
   }
 );
 

@@ -71,12 +71,12 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
       });
     }
     child.kill('SIGTERM');
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timer: { current?: ReturnType<typeof setTimeout> } = {};
     const { code, signal } = await Promise.race([
       exited,
-      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10_000); }),
+      new Promise<never>((_resolve, reject) => { timer.current = setTimeout(() => reject(new Error('child did not exit')), 10_000); }),
     ]);
-    clearTimeout(timer);
+    if (timer.current !== undefined) clearTimeout(timer.current);
     assert.equal(signal, null, 'the child exited through Node, not by the signal');
     assert.notEqual(code, 0, 'the thrown error fails the process');
     assert.ok(stdout.includes('CLEANED'), 'cleanup ran before the error ended the process');

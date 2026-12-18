@@ -56,7 +56,7 @@ async function disposable({
   value
 }: {
   readonly name: string;
-  readonly value: string | undefined
+  readonly value?: string
 }): Promise< string > {
   if ((value === undefined) || (value === '')) throw new Error(`Provide ${  name}`);
   /**
@@ -77,13 +77,17 @@ export const caches: {
 } = {
   shipped: (await disposable({
     name: 'the shipped-scope target cache',
-    value: process.env
+    ...(process.env
       .usage_cache
+      === undefined ? {} : { value: process.env
+        .usage_cache })
   })),
   viewport: (await disposable({
     name: 'the viewport-scope target cache',
-    value: process.env
+    ...(process.env
       .usage_viewport_cache
+      === undefined ? {} : { value: process.env
+        .usage_viewport_cache })
   }))
 };
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
@@ -96,8 +100,10 @@ export const cargoHome: string = ((process.env
     .usage_cargo
     !== '')) ? (await disposable({
       name: 'the Cargo home copy',
-      value: process.env
+      ...(process.env
         .usage_cargo
+        === undefined ? {} : { value: process.env
+          .usage_cargo })
     })) : 'ide-cargo';
 /**
  The runs value.

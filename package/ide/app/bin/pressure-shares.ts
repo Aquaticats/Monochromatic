@@ -9,6 +9,10 @@ import { isDecimalNumberCharacter } from './scan-characters.ts';
  Field name that opens the ten-second average of a pressure line.
  */
 const averageLabel = 'avg10=';
+/**
+ Sentinel returned when a pressure line states no ten-second average.
+ */
+const NO_AVERAGE: unique symbol = Symbol('pressure line states no avg10 value');
 
 /**
  A /proc/pressure line whose ten-second average cannot be read.
@@ -56,7 +60,7 @@ export function pressureShares({
      The average value.
      */
     const average = tenSecondAverage(line);
-    if (average === undefined) throw new PressureLineError(`The pressure line has no avg10 value: ${  line}`);
+    if (average === NO_AVERAGE) throw new PressureLineError(`The pressure line has no avg10 value: ${  line}`);
     shares[`${resource  }_${
        line.split(' ')[0]}`] = average;
   }
@@ -70,7 +74,7 @@ export function pressureShares({
  
  @returns The average as a number, or undefined when the line states none.
  */
-function tenSecondAverage(line: string): number | undefined {
+function tenSecondAverage(line: string): number | typeof NO_AVERAGE {
   // A label followed by no number is not an average, so the search resumes at the next label.
   for (let start = line.indexOf(averageLabel); start >= 0; start = line.indexOf(
     averageLabel,
@@ -90,5 +94,5 @@ function tenSecondAverage(line: string): number | undefined {
       cursor
     ));
   }
-  return undefined;
+  return NO_AVERAGE;
 }

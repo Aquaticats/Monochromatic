@@ -10,9 +10,15 @@ import {
   readFile,
   readdir
 } from 'node:fs/promises';
-import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
+import {
+  NO_SPAN_COUNT,
+  preparedSyntaxSpanCount
+} from './prepared-syntax-record.ts';
 import { isRuntimeCacheKeyFolderName } from './runtime-cache-key.ts';
-import { loggedElapsedMicroseconds } from './logged-elapsed-time.ts';
+import {
+  loggedElapsedMicroseconds,
+  NO_ELAPSED
+} from './logged-elapsed-time.ts';
 import {
   artifact,
   executable,
@@ -93,7 +99,7 @@ export function spansOf({
    The spans value.
    */
   const spans = preparedSyntaxSpanCount(output);
-  if (spans === undefined) throw new Error(`${what  } printed no record of prepared syntax for fixture.sql`);
+  if (spans === NO_SPAN_COUNT) throw new Error(`${what  } printed no record of prepared syntax for fixture.sql`);
   demand({
     condition: spans > 0,
     message: `${what  } prepared no highlighted span for fixture.sql`
@@ -207,6 +213,6 @@ export function elapsed({
   /**
    The microseconds value.
    */
-  const microseconds = line === undefined ? undefined : loggedElapsedMicroseconds(line);
-  return microseconds ?? Number.NaN;
+  const microseconds = line === undefined ? NO_ELAPSED : loggedElapsedMicroseconds(line);
+  return microseconds === NO_ELAPSED ? Number.NaN : microseconds;
 }

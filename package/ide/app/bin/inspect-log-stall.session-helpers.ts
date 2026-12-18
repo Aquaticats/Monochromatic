@@ -67,9 +67,14 @@ for (const name of [
   name
 )));
 /**
- The runtime value.
+ Sentinel returned when neither known runtime directory exists.
+ A unique symbol; callers narrow with `=== NO_RUNTIME`.
  */
-export const runtime: string | undefined = (await Promise.all([
+export const NO_RUNTIME: unique symbol = Symbol('ide-app.inspect-log-stall.no-runtime');
+/**
+ The runtime candidates.
+ */
+const runtimeCandidates: (string | typeof NO_RUNTIME)[] = await Promise.all([
   join(
     origin,
     'target/debug/runtime'
@@ -79,10 +84,14 @@ export const runtime: string | undefined = (await Promise.all([
     'debug/runtime'
   )
 ].map(async function existingPath(path) {
-  return (await pathExists(path)) ? path : ''; 
-}))).find(function firstNonEmpty(path) {
-  return path !== ''; 
-});
+  return (await pathExists(path)) ? path : NO_RUNTIME;
+}));
+/**
+ The runtime value.
+ */
+export const runtime: string | typeof NO_RUNTIME = runtimeCandidates.find(function firstPresent(path) {
+  return path !== NO_RUNTIME;
+}) ?? NO_RUNTIME;
 /**
  The private font cache is built once before the first session; otherwise the first window waits for it
  (38 s once at a load average of 90) and the two variants would start under different conditions.
@@ -189,20 +198,25 @@ export async function pictureHash({
 }
 
 /**
- The longest distance between two neighbouring edges, or null when there are fewer than two.
+ Sentinel returned when fewer than two edges exist, so there is no gap.
+ A unique symbol; callers narrow with `=== NO_GAP`.
+ */
+export const NO_GAP: unique symbol = Symbol('fewer than two edges, so no gap');
+/**
+ The longest distance between two neighbouring edges, or NO_GAP when there are fewer than two.
  
-@param edges - The edges argument.
+ @param edges - The edges argument.
  
  @returns The longestGap result.
-
+ 
  @internal
  */
-export function longestGap(edges: number[]): number | null {
+export function longestGap(edges: number[]): number | typeof NO_GAP {
   return edges.length > 1 ? Math.max(...edges.slice(1)
     .map(function mapAt(
       at,
       index
-    ) { return at - (edges[index] ?? at); })) : null;
+    ) { return at - (edges[index] ?? at); })) : NO_GAP;
 }
 
 /**
@@ -239,8 +253,8 @@ export function finishSession({
     string
   ])[];
   readonly changes: readonly number[];
-  readonly measuredFrom: number | undefined;
-  readonly measuredTo: number | undefined;
+  readonly measuredFrom?: number;
+  readonly measuredTo?: number;
 }): Variant {
   /**
    The edges of the picture-stillness intervals.
@@ -250,13 +264,17 @@ export function finishSession({
     ...changes,
     measuredTo - measuredFrom
   ];
+  /**
+   The longest still gap.
+   */
+  const stillGap = longestGap(stillEdges);
   Object.assign(
     variant,
     {
       keys,
       photographs: probes.length,
       pictureChanges: changes.length,
-      longestStillMs: longestGap(stillEdges),
+      ...(stillGap === NO_GAP ? {} : { longestStillMs: stillGap }),
     }
   );
   return variant;

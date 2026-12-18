@@ -26,7 +26,7 @@ type Counts = {
   flaky: number;
   fail: number;
   failedAttempts: number;
-  first: string | undefined
+  first?: string
 };
 
 /**
@@ -88,8 +88,7 @@ export function summarize(logs: readonly string[]): Tally {
         pass: 0,
         flaky: 0,
         fail: 0,
-        failedAttempts: 0,
-        first: undefined
+        failedAttempts: 0
       };
       counts.set(
         test,

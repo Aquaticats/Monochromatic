@@ -16,7 +16,7 @@ import {
 import { setTimeout as wait } from 'node:timers/promises';
 import { withoutColourSequences } from './language-log-records.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';
-import { median } from './median.ts';
+import { medianOrZero } from './median.ts';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -171,7 +171,7 @@ function sample(sweep: number) {
       directories_listed: new Set(listed.map(function directoryPath(entry) { return listedDirectoryPath(entry); })).size,
       sweeps_started: sweeps.length,
       ...(gaps.length === 0 ? {} : { sweep_gap_median_s: round({
-        value: (median(gaps) ?? 0) / MILLISECONDS_PER_SECOND,
+        value: medianOrZero(gaps) / MILLISECONDS_PER_SECOND,
         digits: 2
       }) }),
       longest_silence_s: round({

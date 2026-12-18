@@ -168,7 +168,7 @@ export async function session<Value>({
      The leftovers value.
      */
         const leftovers = {
-          compositorProcess: host.pid,
+          ...(host.pid === undefined ? {} : { compositorProcess: host.pid }),
           application: variant.binary,
           project
         };
@@ -200,7 +200,7 @@ export async function session<Value>({
     /**
      The pid value.
      */
-    let pid: string | undefined = undefined;
+    const foundPid: { value?: string } = {};
     for (;;) {
       if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  logPath}`);
       if (performance.now() > deadline) throw new Error(`The IDE did not start watching its root in 120 s; inspect ${  logPath}`);
@@ -236,7 +236,11 @@ export async function session<Value>({
           return false;
         }
       }));
-      pid ??= candidates[matches.indexOf(true)];
+      /**
+       The candidate process value.
+       */
+      const candidate = candidates[matches.indexOf(true)];
+      if ((foundPid.value === undefined) && (candidate !== undefined)) foundPid.value = candidate;
       /**
        The watching value.
        */
@@ -247,9 +251,14 @@ export async function session<Value>({
         .split('\n')
         .filter(function filterLine(line) { return line.includes('watching directory'); })
         .length;
-      if (((pid !== undefined) && (pid !== '')) && (watching >= 1)) break;
+      if (((foundPid.value !== undefined) && (foundPid.value !== '')) && (watching >= 1)) break;
       await wait(VALUE_200);
     }
+    /**
+     The IDE process number.
+     */
+    const pid = foundPid.value;
+    if (pid === undefined) throw new Error('The IDE process did not start');
     await wait(MILLISECONDS_PER_SECOND);
     await expandAll({
       socketPath,

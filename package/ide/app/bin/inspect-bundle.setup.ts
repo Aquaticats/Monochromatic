@@ -160,15 +160,15 @@ export const names: string[] = [
 /**
  The only value.
  */
-export const only: Set<string> | undefined = ((process.env
+export const only: { readonly names?: Set<string> } = ((process.env
   .usage_only
   === undefined) || (process.env
     .usage_only
-    === '')) ? undefined : new Set((process.env
+    === '')) ? {} : { names: new Set((process.env
       .usage_only
       ?? '')
-      .split(','));
-for (const name of only ?? []) if (!names.includes(name)) throw new Error(`Unknown check name ${  name
+      .split(',')) };
+for (const name of only.names ?? []) if (!names.includes(name)) throw new Error(`Unknown check name ${  name
    }; the checks are ${
    names.join(', ')}`);
 /**
@@ -254,7 +254,7 @@ export function demand({
   message
 }: {
   readonly condition: boolean;
-  readonly message: string | undefined
+  readonly message: string
 }): void { if (!condition) throw new Error(message); }
 /**
  The isFile function.

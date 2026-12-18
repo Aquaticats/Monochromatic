@@ -26,6 +26,11 @@ export type ServerEvent = {
 };
 
 /**
+ Sentinel returned when no planned step or event matches the label.
+ A unique symbol; callers narrow with `=== NO_STEP_EVENT`.
+ */
+export const NO_STEP_EVENT: unique symbol = Symbol('ide-app.server-watch.no-step-event');
+/**
  The event a labelled plan step recorded.
  
  
@@ -47,16 +52,17 @@ export function stepEvent({
   readonly events: readonly ServerEvent[];
   readonly steps: readonly PlanStep[];
   readonly label: string
-}): ServerEvent | undefined {
+}): ServerEvent | typeof NO_STEP_EVENT {
   /**
    The position value.
    */
   const position = steps.findIndex(function findIndexStep(step) {
     return step.label === label; 
   });
-  return position === (-1) ? undefined : events.find(function findEvent(event) {
-    return event.step === position; 
-  });
+  if (position === (-1)) return NO_STEP_EVENT;
+  return events.find(function findEvent(event) {
+    return event.step === position;
+  }) ?? NO_STEP_EVENT;
 }
 
 /**
@@ -82,12 +88,15 @@ export function stepOutcome({
   readonly steps: readonly PlanStep[];
   readonly label: string
 }): ServerEvent['result'] {
-  return stepEvent({
+  /**
+   The step event.
+   */
+  const event = stepEvent({
     events,
     steps,
     label
-  })
-    ?.result;
+  });
+  return event === NO_STEP_EVENT ? undefined : event.result;
 }
 
 /**
@@ -109,12 +118,15 @@ export function readyFromEvents({
   readonly events: readonly ServerEvent[];
   readonly steps: readonly PlanStep[]
 }): boolean {
-  return stepEvent({
+  /**
+   The ready event.
+   */
+  const event = stepEvent({
     events,
     steps,
     label: 'ready'
-  })
-    ?.result
+  });
+  return (event !== NO_STEP_EVENT) && (event.result
     ?.ready
-    === true;
+    === true);
 }

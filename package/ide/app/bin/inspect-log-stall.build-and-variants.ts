@@ -191,7 +191,7 @@ export type Variant = {
   readonly binary: string;
   windowShown?: boolean;
   lastStartupError?: string;
-  windowAfterMs?: number | null;
+  windowAfterMs?: number;
   exit?: {
 // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
     readonly code: number | null;
@@ -206,8 +206,8 @@ export type Variant = {
   measured?: {
     readonly from: string;
     readonly to: string
-  } | null;
-  longestInputPauseMs?: number | null;
+  };
+  longestInputPauseMs?: number;
   probes?: [
     number,
     string
@@ -216,7 +216,7 @@ export type Variant = {
   readonly keys?: number;
   readonly photographs?: number;
   readonly pictureChanges?: number;
-  readonly longestStillMs?: number | null;
+  readonly longestStillMs?: number;
 };
 /**
  The variants value.

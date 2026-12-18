@@ -159,21 +159,27 @@ export async function cleanUp(): Promise<void> {
 registerStopHandlers(cleanUp);
 
 /**
- The video memory of the largest card, read from sysfs, or nothing when no card reports it.
+ Sentinel returned when no card reports its video memory.
+ */
+const NO_VIDEO_MEMORY: unique symbol = Symbol('ide-app.stress-native.no-video-memory');
+/**
+ The video memory of the largest card, read from sysfs, or NO_VIDEO_MEMORY when no card reports it.
  
  @returns The videoMemory result.
  */
 async function videoMemory(): Promise< {
   readonly used: number;
   readonly total: number
-} | undefined > {
+} | typeof NO_VIDEO_MEMORY > {
   /**
    The best value.
    */
-  let best: {
-    readonly used: number;
-    readonly total: number
-  } | undefined = undefined;
+  const best: {
+    memory?: {
+      readonly used: number;
+      readonly total: number
+    }
+  } = {};
   for (const card of (await readdir('/sys/class/drm'))
     .filter(function filterEntry(entry) { return /^card[0-9]+$/u.test(entry); })) {
     try {
@@ -191,8 +197,10 @@ async function videoMemory(): Promise< {
         `/sys/class/drm/${card}/device/mem_info_vram_used`,
         'utf8'
       )));
-      if ((best === undefined) || (total > best.total)) {
-        best = {
+      if ((best.memory === undefined) || (total
+        > best.memory
+          .total)) {
+        best.memory = {
           used,
           total
         };
@@ -201,7 +209,7 @@ async function videoMemory(): Promise< {
       // A card without the counters is not the one the tests render on.
     }
   }
-  return best;
+  return best.memory ?? NO_VIDEO_MEMORY;
 }
 
 /**
@@ -228,7 +236,7 @@ export async function sample(): Promise<void> {
    The memory value.
    */
   const memory = (await videoMemory());
-  if (memory !== undefined) {
+  if (memory !== NO_VIDEO_MEMORY) {
     pressure.vramPeak = Math.max(
       pressure.vramPeak,
       memory.used

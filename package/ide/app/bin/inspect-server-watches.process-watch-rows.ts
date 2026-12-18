@@ -63,7 +63,7 @@ type WatchRow = {
 
  @internal
  */
-export async function descendants(root: number | undefined): Promise< WatchRow[] > {
+export async function descendants(root?: number): Promise< WatchRow[] > {
   // A process that did not start has no descendants.
   if (root === undefined) return [];
   /**

@@ -90,10 +90,16 @@ export async function checkRust({
   }: {
     readonly who: string;
     target: string
-  }): (string | undefined)[] { return probeLines.filter(function filterLine(line) {
+  }): string[] { return probeLines.filter(function filterLine(line) {
     return (line[0] === who) && (line[1] === target); 
   })
-    .map(function mapLine(line) { return line[2]; }); }
+    .flatMap(function mapLine(line) {
+      /**
+       The verdict line value.
+       */
+      const value = line.at(2);
+      return value === undefined ? [] : [value];
+    }); }
   /**
    The documents value.
    */

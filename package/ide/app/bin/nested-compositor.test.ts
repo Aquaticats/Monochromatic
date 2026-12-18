@@ -11,7 +11,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { endSession, endedWithin, readVersion, sweepSessionLeftovers } from './nested-compositor.ts';
+import {
+  endSession,
+  endedWithin,
+  NO_VERSION,
+  readVersion,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
 
 /// A promise that never settles, standing for a compositor that ignores its quit request.
 const never = (): Promise<unknown> => new Promise<unknown>(() => {});
@@ -122,27 +128,27 @@ void test(
 );
 
 void test(
-  'returns null when no three fields exist',
+  'returns NO_VERSION when no three fields exist',
   () => {
     assert.equal(
       readVersion(''),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('garbage'),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('1.2'),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('1..2.3'),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('..'),
-      null
+      NO_VERSION
     );
   }
 );
@@ -152,7 +158,7 @@ void test(
   () => {
     assert.equal(
       readVersion('١.٢.٣'),
-      null
+      NO_VERSION
     );
   }
 );
@@ -235,19 +241,19 @@ const leftoverSession = async () => {
 
 // Wait for a child's exit with a deadline, so a failed sweep fails the test instead of hanging.
 const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timer: { current?: ReturnType<typeof setTimeout> } = {};
   {
     using _finallyCleanup = {
       [Symbol.dispose](): void {
 
-        clearTimeout(timer);
+        if (timer.current !== undefined) clearTimeout(timer.current);
   
       }
     };
 
     await Promise.race([
       Promise.all(children.map(child => (child.exitCode === null) && (child.signalCode === null) ? once(child, 'exit') : Promise.resolve())),
-      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
+      new Promise<never>((_resolve, reject) => { timer.current = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
     ]);
   
   }

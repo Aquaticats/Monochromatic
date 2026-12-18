@@ -49,7 +49,21 @@ const listOpeners = [
  
  @internal
  */
-export function cargoLanguageTestExecutable(stderr: string): string | undefined {
+/**
+ Sentinel returned when cargo names no language test executable.
+ A unique symbol; callers narrow with `=== NO_EXECUTABLE`.
+ */
+export const NO_EXECUTABLE: unique symbol = Symbol('cargo names no language test executable');
+/**
+ The cargoLanguageTestExecutable function.
+ 
+ @param stderr - The stderr argument.
+ 
+ @returns The cargoLanguageTestExecutable result.
+ 
+ @internal
+ */
+export function cargoLanguageTestExecutable(stderr: string): string | typeof NO_EXECUTABLE {
   for (let at = stderr.indexOf(executablePrefix); at >= 0; at = stderr.indexOf(
     executablePrefix,
     at + 1
@@ -77,7 +91,7 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
       digitsEnd
     );
   }
-  return undefined;
+  return NO_EXECUTABLE;
 }
 
 /**
@@ -98,7 +112,21 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
  
  @internal
  */
-export function reportedLeftoverChildren(log: string): string | undefined {
+/**
+ Sentinel returned when a log reports no leftover child list.
+ A unique symbol; callers narrow with `=== NO_LEFTOVER_CHILDREN`.
+ */
+export const NO_LEFTOVER_CHILDREN: unique symbol = Symbol('log reports no leftover child list');
+/**
+ The reportedLeftoverChildren function.
+ 
+ @param log - The log argument.
+ 
+ @returns The reportedLeftoverChildren result.
+ 
+ @internal
+ */
+export function reportedLeftoverChildren(log: string): string | typeof NO_LEFTOVER_CHILDREN {
   for (let at = log.indexOf(droppedWithChildren); at >= 0; at = log.indexOf(
     droppedWithChildren,
     at + 1
@@ -133,5 +161,5 @@ export function reportedLeftoverChildren(log: string): string | undefined {
       );
     }
   }
-  return undefined;
+  return NO_LEFTOVER_CHILDREN;
 }

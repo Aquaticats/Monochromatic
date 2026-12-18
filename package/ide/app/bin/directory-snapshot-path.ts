@@ -9,6 +9,11 @@ import { isWhitespace } from './scan-characters.ts';
  Field name that opens the directory a listing line reports.
  */
 const pathLabel = 'path=';
+/**
+ Sentinel returned when a log line names no listed directory.
+ A unique symbol; callers narrow with `=== NO_DIRECTORY_PATH`.
+ */
+export const NO_DIRECTORY_PATH: unique symbol = Symbol('log line names no listed directory');
 
 /**
  Directory a listing line reports.
@@ -22,7 +27,7 @@ const pathLabel = 'path=';
  listedDirectoryPath('read directory snapshot path=/a/b folders=2'); // '/a/b'
  ```
  */
-export function listedDirectoryPath(line: string): string | undefined {
+export function listedDirectoryPath(line: string): string | typeof NO_DIRECTORY_PATH {
   // A field followed by whitespace names no directory, so the search resumes at the next field.
   for (let start = line.indexOf(pathLabel); start >= 0; start = line.indexOf(
     pathLabel,
@@ -44,5 +49,5 @@ export function listedDirectoryPath(line: string): string | undefined {
       cursor
     );
   }
-  return undefined;
+  return NO_DIRECTORY_PATH;
 }

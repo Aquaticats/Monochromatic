@@ -96,11 +96,11 @@ checks['concurrent-first-starts'] = async function valueCallback(): Promise<Reco
   });
   demand({
     condition: left.ending === undefined,
-    message: left.ending
+    message: left.ending ?? 'the session did not end cleanly'
   });
   demand({
     condition: right.ending === undefined,
-    message: right.ending
+    message: right.ending ?? 'the session did not end cleanly'
   });
   /**
    The writers value.
@@ -217,7 +217,7 @@ checks['damaged-embedded-part-reported'] = async function valueCallback(): Promi
   });
   demand({
     condition: ending === undefined,
-    message: ending
+    message: ending ?? 'the session did not end cleanly'
   });
   return {
     report: report.slice(report.indexOf(unavailable))

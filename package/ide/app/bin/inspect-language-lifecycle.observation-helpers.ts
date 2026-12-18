@@ -10,6 +10,7 @@ import {
   isMootErrorAnswer,
   isServerStandardErrorEnd,
   isServerStandardErrorLine,
+  NO_LEVEL,
   withoutColourSequences
 } from './language-log-records.ts';
 import {
@@ -23,7 +24,7 @@ import {
 type ProcessInfo = {
   readonly pid: number;
   readonly parent: number;
-  readonly start: string | undefined;
+  readonly start: string;
   readonly name: string
 };
 /**
@@ -56,10 +57,15 @@ async function processes(): Promise< ProcessInfo[] > {
        */
         const fields = stat.slice(stat.lastIndexOf(')') + 2)
           .split(' ');
+        /**
+         The process start time value.
+         */
+        const start = fields[VALUE_19];
+        if (start === undefined) return [];
         return [{
           pid: Number(pid),
           parent: Number(fields[1]),
-          start: fields[VALUE_19],
+          start,
           name: stat.slice(
             stat.indexOf('(') + 1,
             stat.lastIndexOf(')')
@@ -78,7 +84,8 @@ async function processes(): Promise< ProcessInfo[] > {
 
  @internal
  */
-export async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
+export async function descendants(root?: number): Promise<ProcessInfo[]> {
+  if (root === undefined) return [];
   /**
    The all value.
    */
@@ -90,7 +97,7 @@ export async function descendants(root: number | undefined): Promise<ProcessInfo
   /**
    The frontier value.
    */
-  let frontier: (number | undefined)[] = [root];
+  let frontier: number[] = [root];
   while (frontier.length > 0) {
     /**
      The next value.
@@ -103,7 +110,7 @@ export async function descendants(root: number | undefined): Promise<ProcessInfo
     /**
      The frontier of the next round.
      */
-    const nextFrontier: (number | undefined)[] = [];
+    const nextFrontier: number[] = [];
     for (const item of next) nextFrontier.push(item.pid);
     frontier = nextFrontier;
   }
@@ -197,10 +204,10 @@ export function logRecords(text: string): string[] {
  A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
  the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
  */
-export const bareLevels: Set<string | undefined> = new Set<string | undefined>([
+export const bareLevels: Set<string | typeof NO_LEVEL> = new Set<string | typeof NO_LEVEL>([
   'WARN',
   'ERROR',
-  undefined
+  NO_LEVEL
 ]);
 /**
  The three helix-lsp record shapes for a healthy server, worded as helix-lsp words them.

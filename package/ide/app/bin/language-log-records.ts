@@ -187,6 +187,11 @@ function isPatternWhitespace(codeUnit: number): boolean {
 }
 
 /**
+ Sentinel returned when a log line states no level.
+ A unique symbol; callers narrow with `=== NO_LEVEL`.
+ */
+export const NO_LEVEL: unique symbol = Symbol('log record states no level');
+/**
  The level names a record states, the five `tracing` writes.
  */
 const LEVELS = [
@@ -207,14 +212,14 @@ const LEVELS = [
  whose first field is empty, whose level is spelled in another case, or whose level ends the line states no level.
 
  
- @returns the level name the record states, or `undefined`
+ @returns the level name the record states, or NO_LEVEL when it states none
  
  @param line - one record of the application's log, with its colour sequences already removed
  
  @internal
  */
-export function levelOf(line: string): string | undefined {
-  return (function findLevel(): string | undefined {
+export function levelOf(line: string): string | typeof NO_LEVEL {
+  return (function findLevel(): string | typeof NO_LEVEL {
 
   /**
    The index value.
@@ -226,7 +231,7 @@ export function levelOf(line: string): string | undefined {
     const fieldStart = index;
     while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
   // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
-    if ((index === fieldStart) || (index === line.length)) return undefined;
+    if ((index === fieldStart) || (index === line.length)) return NO_LEVEL;
     while ((index < line.length) && isPatternWhitespace(line.codePointAt(index) ?? Number.NaN)) index += 1;
     for (const level of LEVELS) {
       if (!line.startsWith(
@@ -239,7 +244,7 @@ export function levelOf(line: string): string | undefined {
       const after = index + level.length;
       if ((after < line.length) && isPatternWhitespace(line.codePointAt(after) ?? Number.NaN)) return level;
     }
-    return undefined;
+    return NO_LEVEL;
   })();
 }
 /**

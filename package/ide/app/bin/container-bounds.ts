@@ -205,6 +205,11 @@ const cpuForm = /^(?:[1-9][0-9]{0,3}|0)(?:\.[0-9]{1,2})?$/u;
  The memory form value.
  */
 const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/u;
+/**
+ Sentinel returned when a variable is unset or empty.
+ A unique symbol; callers narrow with `=== UNSET_VARIABLE`.
+ */
+const UNSET_VARIABLE: unique symbol = Symbol('container bound variable is unset');
 
 /**
  Value of a variable, or undefined when it is unset or empty.
@@ -219,17 +224,18 @@ function readVariable({
   form,
   accepted
 }: {
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly name: string;
   readonly form: RegExp;
   readonly accepted: string;
-}): string | undefined {
+}): string | typeof UNSET_VARIABLE {
   /**
    The value value.
    */
   const value = environment[name];
   if ((value === undefined) || (value === '')) {
-    return undefined;
+    return UNSET_VARIABLE;
   }
   if (!form.test(value)) {
     throw new ContainerBoundError(`${name} is "${value}", which is not accepted. Use ${accepted}, or leave it unset.`);
@@ -256,6 +262,7 @@ function readVariable({
  */
 export function containerBounds(
   options: {
+    // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
     readonly environment?: Readonly<Record<string, string | undefined>>;
     readonly host?: Host
   } = {},
@@ -274,24 +281,32 @@ export function containerBounds(
   /**
    The cpus value.
    */
-  const cpus = readVariable({
+  const cpusValue = readVariable({
     environment,
     name: variableNames.cpus,
     form: cpuForm,
     accepted: 'a positive number of CPUs with at most two decimals, such as 4 or 1.5',
-  }) ?? String(share.cpus);
+  });
+  /**
+   The cpus value.
+   */
+  const cpus = cpusValue === UNSET_VARIABLE ? String(share.cpus) : cpusValue;
   if (!(Number(cpus) > 0)) {
     throw new ContainerBoundError(`${variableNames.cpus} is "${cpus}", which is not accepted. Use a number above zero, or leave it unset.`);
   }
   /**
    The memory value.
    */
-  const memory = readVariable({
+  const memoryValue = readVariable({
     environment,
     name: variableNames.memory,
     form: memoryForm,
     accepted: 'a whole number with the unit k, m, or g, such as 512m or 8g',
-  }) ?? `${share.memoryGiB}g`;
+  });
+  /**
+   The memory value.
+   */
+  const memory = memoryValue === UNSET_VARIABLE ? `${share.memoryGiB}g` : memoryValue;
   /**
    The whole cpus value.
    */
@@ -310,12 +325,18 @@ export function containerBounds(
   }: {
     readonly name: string;
     readonly fallback: number
-  }): string { return readVariable({
-    environment,
-    name,
-    form: wholeNumber,
-    accepted: 'a positive whole number',
-  }) ?? String(fallback); }
+  }): string {
+    /**
+     The configured value.
+     */
+    const value = readVariable({
+      environment,
+      name,
+      form: wholeNumber,
+      accepted: 'a positive whole number',
+    });
+    return value === UNSET_VARIABLE ? String(fallback) : value;
+  }
   /**
    The pids value.
    */

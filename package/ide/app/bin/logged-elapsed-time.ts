@@ -27,7 +27,21 @@ const elapsedField = 'elapsed_us=';
  
  @internal
  */
-export function loggedElapsedMicroseconds(line: string): number | undefined {
+/**
+ Sentinel returned when a line states no elapsed microsecond count.
+ A unique symbol; callers narrow with `=== NO_ELAPSED`.
+ */
+export const NO_ELAPSED: unique symbol = Symbol('line states no elapsed microsecond count');
+/**
+ The loggedElapsedMicroseconds function.
+ 
+ @param line - The line argument.
+ 
+ @returns The loggedElapsedMicroseconds result.
+ 
+ @internal
+ */
+export function loggedElapsedMicroseconds(line: string): number | typeof NO_ELAPSED {
   for (let field = line.indexOf(elapsedField); field >= 0; field = line.indexOf(
     elapsedField,
     field + 1
@@ -46,5 +60,5 @@ export function loggedElapsedMicroseconds(line: string): number | undefined {
       digitsEnd
     ));
   }
-  return undefined;
+  return NO_ELAPSED;
 }

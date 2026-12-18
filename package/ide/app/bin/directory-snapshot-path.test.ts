@@ -2,7 +2,10 @@
 // The directory a log line reports having listed, against the lines the IDE's refresh log carries.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listedDirectoryPath } from './directory-snapshot-path.ts';
+import {
+  listedDirectoryPath,
+  NO_DIRECTORY_PATH
+} from './directory-snapshot-path.ts';
 
 // The line the IDE prints for every directory it reads, as the idle-cost measurement collects it.
 const listed = (path: string): string => `2026-10-20T10:00:00.123456Z DEBUG ide_app::refresh: read directory snapshot path=${  path  } folders=12 files=96 entries=108`;
@@ -12,13 +15,13 @@ void test('reads the directory a listing line names', () => {
 });
 
 void test('reads nothing from a line that names no directory', () => {
-  assert.equal(listedDirectoryPath('2026-10-20T10:00:00.123456Z DEBUG ide_app::refresh: started the safety reread'), undefined);
-  assert.equal(listedDirectoryPath(''), undefined);
+  assert.equal(listedDirectoryPath('2026-10-20T10:00:00.123456Z DEBUG ide_app::refresh: started the safety reread'), NO_DIRECTORY_PATH);
+  assert.equal(listedDirectoryPath(''), NO_DIRECTORY_PATH);
 });
 
 void test('reads nothing when the field names no path', () => {
-  assert.equal(listedDirectoryPath('read directory snapshot path= folders=12'), undefined);
-  assert.equal(listedDirectoryPath('read directory snapshot path='), undefined);
+  assert.equal(listedDirectoryPath('read directory snapshot path= folders=12'), NO_DIRECTORY_PATH);
+  assert.equal(listedDirectoryPath('read directory snapshot path='), NO_DIRECTORY_PATH);
 });
 
 void test('reads the path up to the first character whitespace names', () => {

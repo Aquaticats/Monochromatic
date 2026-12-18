@@ -15,6 +15,8 @@ import {
 } from 'node:path';
 import {
   cargoLanguageTestExecutable,
+  NO_EXECUTABLE,
+  NO_LEFTOVER_CHILDREN,
   reportedLeftoverChildren
 } from './language-reap-records.ts';
 import { pathExists } from './async-file-system.ts';
@@ -238,7 +240,7 @@ export async function measure(label: string): Promise< void > {
    Cargo names the executable it just built in its last "Executable" line.
    */
   const binary = cargoLanguageTestExecutable(build.stderr ?? '');
-  if ((binary === undefined) || (binary === '')) throw new Error(`Cargo did not name the language test executable for ${  label}`);
+  if ((binary === NO_EXECUTABLE) || (binary === '')) throw new Error(`Cargo did not name the language test executable for ${  label}`);
   for (const test of tests) {
     /**
      The out value.
@@ -317,7 +319,7 @@ export async function measure(label: string): Promise< void > {
         ),
         'utf8'
       )));
-      kinds[left === undefined ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
+      kinds[left === NO_LEFTOVER_CHILDREN ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
     }
 /**
      Machine-wide I/O pressure when the loop ended: stalls there keep a killed process from ending.

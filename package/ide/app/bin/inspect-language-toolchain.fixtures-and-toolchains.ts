@@ -294,7 +294,7 @@ async function worktree({
 }: {
   readonly root: string;
   readonly tools?: readonly string[];
-  readonly program?: { text: string } | null
+  readonly program?: { text: string }
 }): Promise< void > {
   (await write({
     root,
@@ -335,7 +335,7 @@ async function worktree({
     programGiven,
     link
   ));
-  else if (program !== null) {
+  else {
     // A fixture program replaces the real one: it fails or hangs the way a damaged toolchain would.
     (await writeFile(
       link,
@@ -413,10 +413,7 @@ export const uninstalled: string = join(
   base,
   'uninstalled-project'
 );
-(await worktree({
-  root: uninstalled,
-  program: null
-}));
+(await worktree({ root: uninstalled }));
 (await write({
   root: outside,
   relative: 'a.lua',

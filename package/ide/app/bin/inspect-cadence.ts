@@ -191,7 +191,7 @@ const cadenceRun: { value?: CadenceRun } = {};
         exited,
         kill: killSignal,
         leftovers: {
-          compositorProcess: host.pid,
+          ...(host.pid === undefined ? {} : { compositorProcess: host.pid }),
           application: binary,
           project
         },

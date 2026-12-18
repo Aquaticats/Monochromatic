@@ -8,6 +8,11 @@ import type {
 } from './inspect-language.snapshots-and-events.ts';
 
 /**
+ Sentinel returned when the event stream holds no value for the requested key.
+ A unique symbol; callers narrow with `=== NO_EVENT`.
+ */
+export const NO_EVENT: unique symbol = Symbol('event stream holds no value for the key');
+/**
  The queries over the recorded event stream for one case.
  */
 export type EventQueries = {
@@ -18,7 +23,7 @@ export type EventQueries = {
   }: {
     readonly label: string;
     readonly key: Key
-  }) => LanguageEvent[Key] | undefined;
+  }) => LanguageEvent[Key] | typeof NO_EVENT;
   readonly targets: (label: string) => LanguageTarget[];
   readonly hoverText: (label: string) => string;
 };
@@ -75,7 +80,7 @@ export function eventQueries({
  
  @returns The positionOf result.
  */
-  function positionOf(event: LanguageEvent | undefined): number {
+  function positionOf(event?: LanguageEvent): number {
     return event === undefined ? -1 : events.indexOf(event); 
   }
   /**
@@ -115,17 +120,21 @@ export function eventQueries({
   }: {
     readonly label: string;
     readonly key: Key
-  }): LanguageEvent[Key] | undefined {
+  }): LanguageEvent[Key] | typeof NO_EVENT {
     /**
      The end value.
      */
     const end = positionOf(steps[indexOf(label)]);
-    return events.slice(
+    /**
+     The last value value.
+     */
+    const value = events.slice(
       0,
       end
     )
       .filter(function filterEvent(event) { return event[key] !== undefined; })
       .at(-1)?.[key];
+    return value ?? NO_EVENT;
   }
   /**
    The targets function.

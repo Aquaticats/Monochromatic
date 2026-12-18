@@ -108,7 +108,7 @@ checks['damaged-cache-rebuilt'] = async function valueCallback(): Promise<Record
   });
   demand({
     condition: second.ending === undefined,
-    message: second.ending
+    message: second.ending ?? 'the session did not end cleanly'
   });
   return {
     spans,
@@ -210,11 +210,11 @@ checks['shadowing-query-ignored'] = async function valueCallback(): Promise<Reco
   });
   demand({
     condition: plainRun.ending === undefined,
-    message: plainRun.ending
+    message: plainRun.ending ?? 'the session did not end cleanly'
   });
   demand({
     condition: shadowed.ending === undefined,
-    message: shadowed.ending
+    message: shadowed.ending ?? 'the session did not end cleanly'
   });
   return {
     spansWithout: without,

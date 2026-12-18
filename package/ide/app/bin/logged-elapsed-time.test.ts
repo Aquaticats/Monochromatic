@@ -5,7 +5,10 @@
 // must read as no measurement rather than as zero, and a later field must not replace the first.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loggedElapsedMicroseconds } from './logged-elapsed-time.ts';
+import {
+  loggedElapsedMicroseconds,
+  NO_ELAPSED
+} from './logged-elapsed-time.ts';
 
 void test('reads the microseconds a record states', () => {
   assert.equal(loggedElapsedMicroseconds('language parser unpacked into the private cache elapsed_us=1234'), 1_234);
@@ -32,17 +35,17 @@ void test('reads the digits as far as they run and no further', () => {
 });
 
 void test('reads no count from a line that states none', () => {
-  assert.equal(loggedElapsedMicroseconds(''), undefined);
-  assert.equal(loggedElapsedMicroseconds('language parser unpacked into the private cache'), undefined);
-  assert.equal(loggedElapsedMicroseconds('elapsed=1234'), undefined);
-  assert.equal(loggedElapsedMicroseconds('elapsed_us =1234'), undefined);
-  assert.equal(loggedElapsedMicroseconds('elapsed_us='), undefined);
-  assert.equal(loggedElapsedMicroseconds('elapsed_us= ms'), undefined);
+  assert.equal(loggedElapsedMicroseconds(''), NO_ELAPSED);
+  assert.equal(loggedElapsedMicroseconds('language parser unpacked into the private cache'), NO_ELAPSED);
+  assert.equal(loggedElapsedMicroseconds('elapsed=1234'), NO_ELAPSED);
+  assert.equal(loggedElapsedMicroseconds('elapsed_us =1234'), NO_ELAPSED);
+  assert.equal(loggedElapsedMicroseconds('elapsed_us='), NO_ELAPSED);
+  assert.equal(loggedElapsedMicroseconds('elapsed_us= ms'), NO_ELAPSED);
 });
 
 void test('reads no count from digits of another script', () => {
   // An Arabic-Indic digit and a full-width digit each read as a number elsewhere and state nothing here.
-  assert.equal(loggedElapsedMicroseconds('elapsed_us=\u0661\u0662'), undefined);
-  assert.equal(loggedElapsedMicroseconds('elapsed_us=\uFF11\uFF12'), undefined);
+  assert.equal(loggedElapsedMicroseconds('elapsed_us=\u0661\u0662'), NO_ELAPSED);
+  assert.equal(loggedElapsedMicroseconds('elapsed_us=\uFF11\uFF12'), NO_ELAPSED);
 });
 /* oxlint-enable test-import/require-eventual-artifact */

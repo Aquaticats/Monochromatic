@@ -67,7 +67,12 @@ export const oldestCompositor: readonly [
 ];
 
 /**
- The first `major.minor.patch` run of ASCII digits in `text` as three numbers, or null when there is none.
+ Sentinel returned when the text holds no version triple.
+ A unique symbol; callers narrow with `=== NO_VERSION`.
+ */
+export const NO_VERSION: unique symbol = Symbol('text holds no version triple');
+/**
+ The first `major.minor.patch` run of ASCII digits in `text` as three numbers, or NO_VERSION when there is none.
 
  What: a cursor scan with no regular expression. A candidate starts at the first digit of a digit run, the run must be
  followed by `.`, a second run, `.`, and a third run; a failed candidate resumes at the end of its first run, because a
@@ -87,7 +92,7 @@ export function readVersion(text: string): [
   number,
   number,
   number
-] | null {
+] | typeof NO_VERSION {
   /**
    The isDigit function.
   
@@ -162,7 +167,7 @@ export function readVersion(text: string): [
     }
     start = majorEnd;
   }
-  return null;
+  return NO_VERSION;
 }
 
 /**
@@ -192,29 +197,44 @@ export async function demandCurrentCompositor(): Promise<void> {
    The version value.
    */
   const version = readVersion(result.stdout);
-  if (version === null) throw new Error(`Could not read a version from \`${  compositor
+  if (version === NO_VERSION) throw new Error(`Could not read a version from \`${  compositor
      } --version\` (status ${
      result.status
      }): ${
      result.stdout
      }${result.stderr}`);
-  /**
-   The older value.
-   */
-  const older = oldestCompositor.reduce<boolean | null>(
-    function verdictCallback(
-      verdict,
-      part,
-      index
-    ) { return verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part); },
-    null
-  );
-  if (older === true) {
+  if (versionIsOlder(version)) {
     throw new Error(`The nested compositor on PATH is ${  version.join('.')
        }, older than ${
        oldestCompositor.join('.')
        }. Older builds open a visible window on the host desktop. Run \`mise run chromapm:install\` to provision the locked tool version.`);
   }
+}
+
+/**
+ Whether one version triple sorts before the oldest accepted compositor version.
+ 
+ @param version - the compositor version to check
+ 
+ @returns true when the version is older than oldestCompositor
+ */
+function versionIsOlder(version: readonly [
+  number,
+  number,
+  number
+]): boolean {
+  for (let index = 0; index < oldestCompositor.length; index++) {
+    /**
+     The candidate part value.
+     */
+    const part = version[index] ?? 0;
+    /**
+     The oldest part value.
+     */
+    const oldestPart = oldestCompositor[index] ?? 0;
+    if (part !== oldestPart) return part < oldestPart;
+  }
+  return false;
 }
 
 /**
@@ -300,15 +320,20 @@ async function stillRunningAfter(ms: number): Promise<boolean> {
  
  @internal
  */
-export async function quietReply(ask: () => Promise<string>): Promise<string | undefined> {
+export async function quietReply(ask: () => Promise<string>): Promise<string | typeof NO_REPLY> {
   try {
     return await ask();
   } catch (error) {
     console.error(`the compositor did not reply: ${  caughtValueText(error)}`);
-    return undefined;
+    return NO_REPLY;
   }
 }
 
+/**
+ Sentinel returned when a control request failed without a reply.
+ A unique symbol; callers narrow with `=== NO_REPLY`.
+ */
+export const NO_REPLY: unique symbol = Symbol('control request failed without a reply');
 /**
  The session a sweep may leave behind: its compositor process, its hosted application, its project, and its runtime
  directory.
@@ -322,7 +347,7 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
  - runtimeDirectory - where the compositor keeps its private bus directory; defaults to XDG_RUNTIME_DIR
  */
 export type SessionLeftovers = {
-  readonly compositorProcess: number | undefined;
+  readonly compositorProcess?: number;
   readonly application: string;
   readonly project?: string;
   readonly runtimeDirectory?: string;

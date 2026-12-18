@@ -27,7 +27,7 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
-import { median } from './median.ts';
+import { medianOrZero } from './median.ts';
 import {
   artifact,
   origin,
@@ -345,7 +345,10 @@ for (let run = 1; run <= runs; run++) {
     /**
      The stale median value.
      */
-    const staleMedian = median(stale) ?? 0;
+    /**
+     The stale median value.
+     */
+    const staleMedian = medianOrZero(stale);
     results.push({
       run,
       scope,

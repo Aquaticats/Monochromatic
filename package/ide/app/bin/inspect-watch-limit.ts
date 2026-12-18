@@ -64,9 +64,9 @@ console.log(JSON.stringify(
 const failures: string[] = [];
 if (results.limit_warnings !== 1) failures.push(`expected one limit warning, saw ${  results.limit_warnings}`);
 if (results.directory_failure_warnings !== 0) failures.push(`per-directory failure warnings: ${  results.directory_failure_warnings}`);
-if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > VALUE_2_500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
+if ((results.created_file_listed_after_ms === undefined) || ((results.created_file_listed_after_ms ?? 0) > VALUE_2_500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
 if ((results.failed_watch_calls_in_window ?? 0) > 10) failures.push(`too many failing watch calls: ${  results.failed_watch_calls_in_window}`);
-if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_scroll_ms === null)
+if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_scroll_ms === undefined)
   || ((results.first_watch_call_after_scroll_ms ?? 0) > MILLISECONDS_PER_SECOND)) failures.push('scrolling did not retry the watches within a second');
 if (results.watch_calls_before_scroll !== 0) failures.push(`watch calls in the 1.5 s before the scroll: ${  results.watch_calls_before_scroll}`);
 if (results.available_again_lines !== 1) failures.push(`expected one line when watches became available, saw ${  results.available_again_lines}`);

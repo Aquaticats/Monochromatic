@@ -215,13 +215,13 @@ type WatchLimitResults = {
   sweeps_in_window?: number;
   watch_calls_in_window?: number;
   failed_watch_calls_in_window?: number;
-  created_file_listed_after_ms?: number | null;
+  created_file_listed_after_ms?: number;
   scroll_retry_lines?: number;
   watch_calls_before_scroll?: number;
-  first_watch_call_after_scroll_ms?: number | null;
-  raise_status?: number | null;
+  first_watch_call_after_scroll_ms?: number;
+  raise_status?: number;
   raise_error?: string;
-  available_again_after_ms?: number | null;
+  available_again_after_ms?: number;
   available_again_lines?: number;
 };
 /**

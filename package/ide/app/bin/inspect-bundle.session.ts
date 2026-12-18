@@ -257,7 +257,7 @@ export async function session({
      The left value.
      */
         const left = await sweep({
-          compositorProcess: child.pid,
+          ...(child.pid === undefined ? {} : { compositorProcess: child.pid }),
           application,
           project
         });
@@ -274,14 +274,14 @@ export async function session({
     /**
      The failure value.
      */
-    let failure: string | undefined = undefined;
+    const failure: { text?: string } = {};
     for (;;) {
       try {
         if ((await control('ping')).startsWith('ok')) break;
-        failure = 'the compositor answered its ping without ok';
+        failure.text = 'the compositor answered its ping without ok';
       } catch (error) {
         // A compositor killed while it starts closes its socket instead of answering; the deadline names the wait.
-        failure = caughtValueText(error);
+        failure.text = caughtValueText(error);
       }
       demand({
         condition: (child.exitCode === null) && (child.signalCode === null),
@@ -292,7 +292,7 @@ export async function session({
       demand({
         condition: performance.now() < compositorDeadline,
         message: `the compositor did not answer its control socket within 120 s; see ${  log
-           }${failure === undefined ? '' : `: ${  failure}`}`
+           }${failure.text === undefined ? '' : `: ${  failure.text}`}`
       });
       await wait(100);
     }
@@ -328,7 +328,7 @@ export async function session({
     /**
      The previous value.
      */
-    let previous: Buffer | undefined = Buffer.alloc(0);
+    const previous: { bytes?: Buffer } = {};
     /**
      The colors value.
      */
@@ -343,8 +343,10 @@ export async function session({
        */
       const bytes = (await readFile(frame));
       colors = await sampledColors(bytes);
-      if ((colors >= MINIMUM_DRAWN_SAMPLED_COLORS) && ((previous?.equals(bytes)))) break;
-      previous = bytes;
+      if ((colors >= MINIMUM_DRAWN_SAMPLED_COLORS) && (previous.bytes
+        ?.equals(bytes)
+        === true)) break;
+      previous.bytes = bytes;
       await wait(VALUE_250);
     }
     demand({
@@ -365,35 +367,35 @@ export async function session({
     /**
      The ending value.
      */
-    let ending: string | undefined = undefined;
+    const ending: { text?: string } = {};
     // The compositor reports a client it had to kill as exit status 0, so the forced case is checked first.
     if (output()
-      .includes('forcing shutdown')) ending = `the application did not exit within the compositor's 2 s after the close request and was stopped by force; see ${  log}`;
-    else if ((code !== 0) || (signal !== null)) ending = `the session ended with status ${  code
+      .includes('forcing shutdown')) ending.text = `the application did not exit within the compositor's 2 s after the close request and was stopped by force; see ${  log}`;
+    else if ((code !== 0) || (signal !== null)) ending.text = `the session ended with status ${  code
        } and signal ${
        signal
        }; see ${
        log}`;
     else if (!output()
-      .includes('hosted client exited with code 0')) ending = `the application did not exit with status 0; see ${  log}`;
+      .includes('hosted client exited with code 0')) ending.text = `the application did not exit with status 0; see ${  log}`;
     // The application's process may outlive the compositor's report by a moment; a real leftover outlives this wait.
     await wait(VALUE_300);
     /**
      The left value.
      */
     const left = await sweep({
-      compositorProcess: child.pid,
+      ...(child.pid === undefined ? {} : { compositorProcess: child.pid }),
       application,
       project
     });
-    if ((ending === undefined) && (left.length > 0)) ending = `the session left behind: ${  left.join('; ')
+    if ((ending.text === undefined) && (left.length > 0)) ending.text = `the session left behind: ${  left.join('; ')
        }; see ${
        log}`;
     return {
       output: output(),
       frame,
       settledAfter,
-      ending
+      ...(ending.text === undefined ? {} : { ending: ending.text })
     };
   
   }

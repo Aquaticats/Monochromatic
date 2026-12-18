@@ -9,6 +9,7 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const { statusField } = require('./language-confinement-probe.cjs') as {
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors the untyped CommonJS probe's statusField, which returns null when no line names the field.
   statusField: (status: string, name: string) => string | null;
 };
 

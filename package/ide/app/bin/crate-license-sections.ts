@@ -111,7 +111,27 @@ function lineTerminatorAt({
 }
 
 /**
- The index just after a `.*\n` line that opens at `from`, or undefined when the line does not end with a line feed.
+ Sentinel returned when the text lacks the dotted-star line ending.
+ */
+const NO_DOT_STAR_NEWLINE: unique symbol = Symbol('text lacks the dotted-star line ending');
+/**
+ Sentinel returned when the text lacks a crate section header.
+ */
+const NO_HEADER: unique symbol = Symbol('text lacks a crate section header');
+/**
+ Sentinel returned when the text lacks the used-by block.
+ */
+const NO_USED_BY: unique symbol = Symbol('text lacks a used-by block');
+/**
+ Sentinel returned when the text lacks a text line.
+ */
+const NO_TEXT_LINE: unique symbol = Symbol('ide-app.crate-license.no-text-line');
+/**
+ Sentinel returned when the text lacks a crate license section.
+ */
+const NO_SECTION: unique symbol = Symbol('text lacks a crate license section');
+/**
+ The index just after a `.*\n` line that opens at `from`, or NO_DOT_STAR_NEWLINE when the line does not end with a line feed.
 
  What: every character before the first line terminator is accepted, then the terminator itself must be `\n`.
 
@@ -127,7 +147,7 @@ function endOfDotStarNewline({
 }: {
   readonly text: string;
   readonly from: number
-}): number | undefined {
+}): number | typeof NO_DOT_STAR_NEWLINE {
   /**
    The line terminator value.
    */
@@ -135,7 +155,7 @@ function endOfDotStarNewline({
     text,
     from
   });
-  return text[lineTerminator] === '\n' ? lineTerminator + 1 : undefined;
+  return text[lineTerminator] === '\n' ? lineTerminator + 1 : NO_DOT_STAR_NEWLINE;
 }
 
 /**
@@ -157,7 +177,7 @@ function readHeader({
 }: {
   readonly text: string;
   readonly from: number
-}): HeaderRead | undefined {
+}): HeaderRead | typeof NO_HEADER {
   /**
    The name line end value.
    */
@@ -219,7 +239,7 @@ function readHeader({
       next: after + 1,
     };
   }
-  return undefined;
+  return NO_HEADER;
 }
 
 /**
@@ -243,7 +263,7 @@ function readUsedBy({
 }): {
   readonly block: string;
   readonly next: number
-} | undefined {
+} | typeof NO_USED_BY {
   /**
    The cursor value.
    */
@@ -253,8 +273,8 @@ function readUsedBy({
   ) ? from + USED_BY_PREFIX.length : text.startsWith(
     CONTINUATION_INDENT,
     from
-  ) ? from + CONTINUATION_INDENT.length : undefined;
-  if (cursor === undefined) return undefined;
+  ) ? from + CONTINUATION_INDENT.length : NO_USED_BY;
+  if (cursor === NO_USED_BY) return NO_USED_BY;
   /**
    The first end value.
    */
@@ -262,7 +282,7 @@ function readUsedBy({
     text,
     from: cursor
   });
-  if (firstEnd === undefined) return undefined;
+  if (firstEnd === NO_DOT_STAR_NEWLINE) return NO_USED_BY;
   /**
    The scan value.
    */
@@ -278,7 +298,7 @@ function readUsedBy({
       text,
       from: scan.cursor + CONTINUATION_INDENT.length
     });
-    if (nextEnd === undefined) return undefined;
+    if (nextEnd === NO_DOT_STAR_NEWLINE) return NO_USED_BY;
     scan.cursor = nextEnd;
   }
   return {
@@ -308,7 +328,7 @@ function readTextLine({
 }: {
   readonly text: string;
   readonly from: number
-}): number | undefined {
+}): number | typeof NO_TEXT_LINE {
   if (text.startsWith(
     TEXT_FROM_FILE_PREFIX,
     from
@@ -324,7 +344,7 @@ function readTextLine({
       text,
       from: contentStart
     });
-    if ((lineEnd === contentStart) || (text[lineEnd] !== '\n')) return undefined;
+    if ((lineEnd === contentStart) || (text[lineEnd] !== '\n')) return NO_TEXT_LINE;
     return lineEnd + 1;
   }
   if (text.startsWith(
@@ -335,9 +355,9 @@ function readTextLine({
      The after value.
      */
     const after = from + STANDARD_TEXT_LINE.length;
-    return text[after] === '\n' ? after + 1 : undefined;
+    return text[after] === '\n' ? after + 1 : NO_TEXT_LINE;
   }
-  return undefined;
+  return NO_TEXT_LINE;
 }
 
 /**
@@ -355,11 +375,11 @@ function readSection({
 }: {
   readonly printed: string;
   readonly at: number
-}): (CrateLicenseSection & { readonly end: number }) | undefined {
+}): (CrateLicenseSection & { readonly end: number }) | typeof NO_SECTION {
   if (!printed.startsWith(
     SECTION_PREFIX,
     at
-  )) return undefined;
+  )) return NO_SECTION;
   /**
    The header value.
    */
@@ -367,7 +387,7 @@ function readSection({
     text: printed,
     from: at + SECTION_PREFIX.length
   });
-  if (header === undefined) return undefined;
+  if (header === NO_HEADER) return NO_SECTION;
   /**
    The used by value.
    */
@@ -375,7 +395,7 @@ function readSection({
     text: printed,
     from: header.next
   });
-  if (usedBy === undefined) return undefined;
+  if (usedBy === NO_USED_BY) return NO_SECTION;
   /**
    The after text line value.
    */
@@ -383,11 +403,11 @@ function readSection({
     text: printed,
     from: usedBy.next
   });
-  if (afterTextLine === undefined) return undefined;
+  if (afterTextLine === NO_TEXT_LINE) return NO_SECTION;
   if (!printed.startsWith(
     `${SECTION_RULE  }\n\n`,
     afterTextLine
-  )) return undefined;
+  )) return NO_SECTION;
   /**
    The end value.
    */
@@ -451,7 +471,7 @@ export function crateLicenseSections(printed: string): CrateLicenseSection[] {
       printed,
       at
     });
-    if (section === undefined) {
+    if (section === NO_SECTION) {
       search = at + 1;
       continue;
     }

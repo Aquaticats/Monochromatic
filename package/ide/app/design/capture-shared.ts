@@ -469,7 +469,7 @@ export async function captureSession(
    The leftovers value.
    */
   const leftovers = {
-    compositorProcess: child.pid,
+    ...(child.pid === undefined ? {} : { compositorProcess: child.pid }),
     application,
     project
   };

@@ -20,7 +20,10 @@ import {
 import { demandCurrentCompositor } from './nested-compositor.ts';
 import { pathExists } from './async-file-system.ts';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
-import { safetySweepDeclaration } from './refresh-policy-sweep.ts';
+import {
+  NO_SAFETY_SWEEP,
+  safetySweepDeclaration
+} from './refresh-policy-sweep.ts';
 import { spawnProcess } from './async-child-process.ts';
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
@@ -292,7 +295,7 @@ const policy = (await readFile(
  The shipped value.
  */
 const shipped = safetySweepDeclaration(policy);
-if (!shipped) throw new Error(`Cannot find the SAFETY_SWEEP constant in ${  policyPath}`);
+if (shipped === NO_SAFETY_SWEEP) throw new Error(`Cannot find the SAFETY_SWEEP constant in ${  policyPath}`);
 if (seconds < (VALUE_3
   * Math.max(
     shipped.seconds,

@@ -118,7 +118,7 @@ checks['lone-copy-highlights'] = async function valueCallback(): Promise<Record<
   });
   demand({
     condition: ending === undefined,
-    message: ending
+    message: ending ?? 'the session did not end cleanly'
   });
   return {
     version: version.stdout
@@ -214,11 +214,11 @@ checks['later-start-reuses-cache'] = async function valueCallback(): Promise<Rec
   });
   demand({
     condition: first.ending === undefined,
-    message: first.ending
+    message: first.ending ?? 'the session did not end cleanly'
   });
   demand({
     condition: second.ending === undefined,
-    message: second.ending
+    message: second.ending ?? 'the session did not end cleanly'
   });
   return {
     spans,

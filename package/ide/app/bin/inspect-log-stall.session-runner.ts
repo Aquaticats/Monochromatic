@@ -191,7 +191,8 @@ export async function session(variant: Variant): Promise<Variant> {
       }
       await wait(VALUE_200);
     }
-    variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
+    if (variant.windowShown) variant.windowAfterMs = Math.round(performance.now() - started);
+    else delete variant.windowAfterMs;
 /**
      Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
      */
@@ -270,7 +271,7 @@ export async function session(variant: Variant): Promise<Variant> {
     keys: measurement.keys,
     probes,
     changes,
-    measuredFrom: measurement.measuredFrom,
-    measuredTo: measurement.measuredTo
+    ...(measurement.measuredFrom === undefined ? {} : { measuredFrom: measurement.measuredFrom }),
+    ...(measurement.measuredTo === undefined ? {} : { measuredTo: measurement.measuredTo })
   });
 }

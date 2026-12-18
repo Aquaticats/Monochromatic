@@ -195,10 +195,10 @@ for (const item of cases) {
    The loud value.
    */
   const loud = relabelled.filter(function filterEntry(entry) {
-    return !([
+    return ((typeof entry.level) === 'symbol') || (![
       'INFO',
       'DEBUG'
-    ] as (string | undefined)[]).includes(entry.level);
+    ].includes(entry.level));
   });
   /**
    The shapes value.

@@ -105,7 +105,7 @@ async function listed(): Promise<number> {
    The leftovers value.
    */
       const leftovers = {
-        compositorProcess: host.pid,
+        ...(host.pid === undefined ? {} : { compositorProcess: host.pid }),
         application: binary,
         project
       };
@@ -143,8 +143,8 @@ async function listed(): Promise<number> {
   /**
    The pid value.
    */
-  let pid: string | undefined = undefined;
-  while ((pid === undefined) || (pid === '')) {
+  const foundPid: { value?: string } = {};
+  while ((foundPid.value === undefined) || (foundPid.value === '')) {
     if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  livePath}`);
     if (performance.now() > deadline) throw new Error('The IDE did not start in 120 s');
     /**
@@ -179,9 +179,18 @@ async function listed(): Promise<number> {
         return false;
       }
     }));
-    pid = children[matches.indexOf(true)];
+    /**
+     The candidate process value.
+     */
+    const candidate = children[matches.indexOf(true)];
+    if (candidate !== undefined) foundPid.value = candidate;
     await wait(VALUE_200);
   }
+  /**
+   The IDE process number.
+   */
+  const pid = foundPid.value;
+  if (pid === undefined) throw new Error('The IDE process did not start');
   while (!(await own())
     .some(function someLine(line) { return line.includes('started inotify file-change watching'); })) {
     if (performance.now() > deadline) throw new Error('The IDE did not start watching in 120 s');
@@ -305,7 +314,8 @@ async function listed(): Promise<number> {
     return line.includes('ENOSPC'); 
   })
     .length;
-  results.created_file_listed_after_ms = ((listing !== undefined) && (listing !== '')) ? stampOf(listing) - createdAt : null;
+  if ((listing !== undefined) && (listing !== '')) results.created_file_listed_after_ms = stampOf(listing) - createdAt;
+  else delete results.created_file_listed_after_ms;
   (await save());
 /**
    Scrolling retries the watches at once: by now the backoff waits at least 16 s, so a call within a second
@@ -332,11 +342,15 @@ async function listed(): Promise<number> {
     return at < scrolledAt; 
   })
     .length;
-  results.first_watch_call_after_scroll_ms = scrollCalls.filter(function filterAt(at) {
-    return at >= scrolledAt; 
+  /**
+   The first watch call after scrolling.
+   */
+  const [firstWatchCall] = scrollCalls.filter(function filterAt(at) {
+    return at >= scrolledAt;
   })
-    .map(function mapAt(at) { return at - scrolledAt; })[0]
-    ?? null;
+    .map(function mapAt(at) { return at - scrolledAt; });
+  if (firstWatchCall === undefined) delete results.first_watch_call_after_scroll_ms;
+  else results.first_watch_call_after_scroll_ms = firstWatchCall;
   (await save());
 /**
    Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
@@ -354,7 +368,8 @@ async function listed(): Promise<number> {
     ],
     options: { encoding: 'utf8' }
   }));
-  results.raise_status = raised.status;
+  if (raised.status === null) delete results.raise_status;
+  else results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   /**
    The raised at value.
@@ -372,7 +387,8 @@ async function listed(): Promise<number> {
    */
   const back = (await own())
     .find(function findLine(line) { return line.includes(limitEndedLine); });
-  results.available_again_after_ms = ((back !== undefined) && (back !== '')) ? stampOf(back) - raisedAt : null;
+  if ((back !== undefined) && (back !== '')) results.available_again_after_ms = stampOf(back) - raisedAt;
+  else delete results.available_again_after_ms;
   results.available_again_lines = (await own())
     .filter(function filterLine(line) { return line.includes(limitEndedLine); })
     .length;

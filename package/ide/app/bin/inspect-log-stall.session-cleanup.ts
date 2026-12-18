@@ -27,10 +27,12 @@ import {
 import type { Variant } from './inspect-log-stall.build-and-variants.ts';
 import {
   control,
-  longestGap
+  longestGap,
+  NO_GAP
 } from './inspect-log-stall.session-helpers.ts';
 import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 import type { ChildProcess } from 'node:child_process';
+import type { ChildExit } from './child-process-events.ts';
 
 /**
  Drain the fifo, stop the compositor, collect leftovers and finish the measurements.
@@ -42,10 +44,7 @@ import type { ChildProcess } from 'node:child_process';
 export async function finishCompositor(input: {
   readonly fifo: string;
   readonly host: ChildProcess;
-  readonly exited: Promise<{
-    readonly code: number | null;
-    readonly signal: NodeJS.Signals | null
-  }>;
+  readonly exited: Promise<ChildExit>;
   readonly socketPath: string;
   readonly compositorLogPath: string;
   readonly compositorLog: FileHandle;
@@ -227,7 +226,8 @@ export async function finishCompositor(input: {
     )); })
     .filter(function filterAt(at) { return (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? (-Infinity))); });
   variant.keysHandled = handled.length;
-  variant.measured = (measuredFrom === undefined) || (measuredTo === undefined) ? null : {
+  if ((measuredFrom === undefined) || (measuredTo === undefined)) delete variant.measured;
+  else variant.measured = {
     from: new Date(measuredFrom).toISOString(),
     to: new Date(measuredTo).toISOString()
   };
@@ -239,7 +239,12 @@ export async function finishCompositor(input: {
     ...handled,
     measuredTo
   ];
-  variant.longestInputPauseMs = longestGap(edges);
+  /**
+   The longest input gap.
+   */
+  const inputGap = longestGap(edges);
+  if (inputGap === NO_GAP) delete variant.longestInputPauseMs;
+  else variant.longestInputPauseMs = inputGap;
   variant.probes = probes;
   variant.gapWarnings = text.split('\n')
     .filter(function filterLine(line) { return line.includes('were not written because the log output did not accept them'); })

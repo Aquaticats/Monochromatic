@@ -180,7 +180,7 @@ export async function run({
  
  @returns The positionOf result.
    */
-  function positionOf(event: ConfinementEvent | undefined): number {
+  function positionOf(event?: ConfinementEvent): number {
     return (event === undefined ? -1 : events.indexOf(event)); 
   }
   /**

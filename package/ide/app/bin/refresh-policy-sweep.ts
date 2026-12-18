@@ -32,18 +32,24 @@ export type SafetySweepDeclaration = {
 };
 
 /**
+ Sentinel returned when the policy text declares no safety sweep interval.
+ A unique symbol; callers narrow with `=== NO_SAFETY_SWEEP`.
+ */
+export const NO_SAFETY_SWEEP: unique symbol = Symbol('policy text declares no safety sweep interval');
+/**
  Sweep interval the policy source declares.
  
  @param policyText - Whole text of the policy source.
  
- @returns The declaration and its seconds, or undefined when the source declares no complete one.
+ @returns The declaration and its seconds, or NO_SAFETY_SWEEP when the source declares no complete one.
  
  @example
  ```ts
- safetySweepDeclaration('pub const SAFETY_SWEEP: Duration = Duration::from_secs(1);')?.seconds; // 1
+ const declaration = safetySweepDeclaration('pub const SAFETY_SWEEP: Duration = Duration::from_secs(1);');
+ declaration === NO_SAFETY_SWEEP ? undefined : declaration.seconds; // 1
  ```
  */
-export function safetySweepDeclaration(policyText: string): SafetySweepDeclaration | undefined {
+export function safetySweepDeclaration(policyText: string): SafetySweepDeclaration | typeof NO_SAFETY_SWEEP {
   // A declaration without a number is not one a build can be measured with, so the search resumes at the next.
   for (let start = policyText.indexOf(declarationStart); start >= 0; start = policyText.indexOf(
     declarationStart,
@@ -74,5 +80,5 @@ export function safetySweepDeclaration(policyText: string): SafetySweepDeclarati
       };
     }
   }
-  return undefined;
+  return NO_SAFETY_SWEEP;
 }

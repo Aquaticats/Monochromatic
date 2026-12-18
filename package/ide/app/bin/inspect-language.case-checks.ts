@@ -1,8 +1,47 @@
 // case checks for inspect-language.
 import type { ProcessResult } from './async-child-process.ts';
-import type { EventQueries } from './inspect-language.event-queries.ts';
+import {
+  NO_EVENT,
+  type EventQueries
+} from './inspect-language.event-queries.ts';
 import type { LanguageCase } from './inspect-language.plans-and-cases.ts';
 import type { LanguageEvent } from './inspect-language.snapshots-and-events.ts';
+
+/**
+ Whether the last hints record holds any item.
+ 
+ @param hints - the last hints record or NO_EVENT
+ 
+ @returns true when the record holds at least one hint
+ */
+function hintsPresent(hints: LanguageEvent['hints'] | typeof NO_EVENT): boolean {
+  return (hints !== NO_EVENT) && (hints !== undefined)
+    && (hints.items
+      .length
+      > 0);
+}
+
+/**
+ The diagnostics text of the last diagnostics record.
+ 
+ @param diagnostics - the last diagnostics record or NO_EVENT
+ 
+ @returns the JSON text, or an empty text when no record exists
+ */
+function diagnosticsText(diagnostics: LanguageEvent['diagnostics'] | typeof NO_EVENT): string {
+  return (diagnostics === NO_EVENT) || (diagnostics === undefined) ? '' : JSON.stringify(diagnostics);
+}
+
+/**
+ The revision of the last hints record.
+ 
+ @param hints - the last hints record or NO_EVENT
+ 
+ @returns the revision, or 0 when no record exists
+ */
+function hintsRevision(hints: LanguageEvent['hints'] | typeof NO_EVENT): number {
+  return (hints === NO_EVENT) || (hints === undefined) ? 0 : hints.revision;
+}
 
 /**
  Build the per-case checks for one recorded language session.
@@ -100,20 +139,17 @@ export function caseChecks(input: {
       'inlay hints arrived',
       (result('hints')
         .enough
-        === true) && ((lastOf({
+        === true) && hintsPresent(lastOf({
           label: 'hints',
           key: 'hints'
-        })
-          ?.items
-          .length
-          ?? 0) > 0)
+        }))
     ],
     [
       'diagnostics name the type error',
       (result('diagnostics')
         .within
         === true)
-        && JSON.stringify(lastOf({
+        && diagnosticsText(lastOf({
           label: 'diagnostics',
           key: 'diagnostics'
         }))
@@ -138,11 +174,10 @@ export function caseChecks(input: {
       'inlay hints after the reload describe the new revision',
       (result('hints-reloaded')
         .enough
-        === true) && (lastOf({
+        === true) && (hintsRevision(lastOf({
           label: 'hints-reloaded',
           key: 'hints'
-        })
-          ?.revision
+        }))
           === 1)
     ],
     [
@@ -170,7 +205,7 @@ export function caseChecks(input: {
       (result('diagnostics-restored')
         .within
         === true)
-        && JSON.stringify(lastOf({
+        && diagnosticsText(lastOf({
           label: 'diagnostics-restored',
           key: 'diagnostics'
         }))

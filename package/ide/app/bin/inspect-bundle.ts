@@ -88,7 +88,8 @@ const results: {
   readonly detail: unknown
 }[] = [];
 for (const name of names) {
-  if (only && (!only.has(name))) continue;
+  if ((only.names !== undefined) && (!only.names
+    .has(name))) continue;
   try {
     /**
      The check value.

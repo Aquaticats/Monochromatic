@@ -197,6 +197,19 @@ function releaseEnd({
  
  @returns the crate and the index after the closing `/`, or nothing
  */
+/**
+ Sentinel returned when the text at the hash start names no crate.
+ */
+const NO_CRATE: unique symbol = Symbol('text names no registry crate');
+/**
+ The crateAt function.
+ 
+ @param text - The text argument.
+ 
+ @param hashStart - The hash start argument.
+ 
+ @returns The crateAt result.
+ */
 function crateAt({
   text,
   hashStart
@@ -207,7 +220,7 @@ function crateAt({
   readonly name: string;
   readonly version: string;
   readonly end: number
-} | undefined {
+} | typeof NO_CRATE {
   /**
    The hash end value.
    */
@@ -216,14 +229,14 @@ function crateAt({
     from: hashStart,
     accepts: isLowercaseHexadecimalDigit
   });
-  if ((hashEnd === hashStart) || (text[hashEnd] !== '/')) return undefined;
+  if ((hashEnd === hashStart) || (text[hashEnd] !== '/')) return NO_CRATE;
   /**
    The directory start value.
    */
   const directoryStart = hashEnd + 1;
-  if (!isNameCharacter(text[directoryStart] ?? '')) return undefined;
+  if (!isNameCharacter(text[directoryStart] ?? '')) return NO_CRATE;
   for (let hyphen = directoryStart + 1; hyphen < text.length; hyphen += 1) {
-    if (!isNameCharacter(text[hyphen] ?? '')) return undefined;
+    if (!isNameCharacter(text[hyphen] ?? '')) return NO_CRATE;
     if (text[hyphen] !== NAME_VERSION_SEPARATOR) continue;
     /**
      The version start value.
@@ -249,7 +262,7 @@ function crateAt({
       end: versionEnd + 1
     };
   }
-  return undefined;
+  return NO_CRATE;
 }
 
 /**
@@ -299,7 +312,7 @@ export function registryCratesNamedIn(text: string): {
       text,
       hashStart: prefixStart + REGISTRY_SOURCE_PREFIX.length
     });
-    if (crate === undefined) {
+    if (crate === NO_CRATE) {
       search = prefixStart + 1;
       continue;
     }

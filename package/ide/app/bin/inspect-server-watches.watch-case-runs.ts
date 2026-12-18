@@ -199,7 +199,7 @@ for (const item of cases) {
   /**
    The first watch seconds value.
    */
-  let firstWatchSeconds: number | null = null;
+  const firstWatch: { seconds?: number } = {};
   /**
    The kinds value.
    */
@@ -233,7 +233,7 @@ for (const item of cases) {
           )
         }
       );
-      if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / MILLISECONDS_PER_SECOND);
+      if ((row.watches > 0) && (firstWatch.seconds === undefined)) firstWatch.seconds = Math.round((performance.now() - sampleStart) / MILLISECONDS_PER_SECOND);
       if ((row.watches > 0) && (row.watches >= previous.watches)) {
         /**
          The counted value.
@@ -307,10 +307,10 @@ for (const item of cases) {
   /**
    The updated after value.
    */
-  const updatedAfter = (updated?.result
-    ?.within
-    === true)
-    && (changed !== undefined) ? updated.ms - changed.ms : null;
+  const updatedAfter = ((typeof updated) !== 'symbol') && ((typeof changed) !== 'symbol')
+    && (updated.result
+      ?.within
+      === true) ? updated.ms - changed.ms : undefined;
   /**
    The processes value.
    */
@@ -338,7 +338,7 @@ for (const item of cases) {
     total_watches: totalWatches,
     processes,
     watched_kinds: kinds,
-    first_watch_seconds: firstWatchSeconds,
+    ...(firstWatch.seconds === undefined ? {} : { first_watch_seconds: firstWatch.seconds }),
     folders: outcome({
       label: 'folders',
       events,
@@ -354,7 +354,7 @@ for (const item of cases) {
       events,
       steps
     }),
-    updated_after_ms: updatedAfter
+    ...(updatedAfter === undefined ? {} : { updated_after_ms: updatedAfter })
   };
   summary.cases
     .push(record);
@@ -374,6 +374,6 @@ for (const item of cases) {
     updated_within: record.updated
       ?.within
       ?? null,
-    updated_after_ms: updatedAfter
+    updated_after_ms: updatedAfter ?? null
   }));
 }

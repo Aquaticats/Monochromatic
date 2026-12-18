@@ -6,7 +6,12 @@
 //      step's label rather than a fixed position.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readyFromEvents, stepEvent, stepOutcome } from './server-watch-steps.ts';
+import {
+  NO_STEP_EVENT,
+  readyFromEvents,
+  stepEvent,
+  stepOutcome
+} from './server-watch-steps.ts';
 
 void test('the ready figure is read from the ready step when another step stands before it', () => {
   const steps = [{ label: 'open' }, { label: 'wait' }, { label: 'ready' }];
@@ -39,10 +44,11 @@ void test('a labelled figure reads the event at its step position for both plan 
     { step: 1, ms: 2, result: { within: true } },
     { step: 2, ms: 3, result: { ready: true } },
   ];
-  assert.equal(stepEvent({ events: withEvents, steps: withForward, label: 'folders' })?.ms, 3);
+  const folders = stepEvent({ events: withEvents, steps: withForward, label: 'folders' });
+  assert.equal(folders === NO_STEP_EVENT ? undefined : folders.ms, 3);
   assert.equal(readyFromEvents({ events: withEvents, steps: withForward }), true);
   assert.equal(stepOutcome({ events: withoutEvents, steps: withoutForward, label: 'baseline' })?.within, true);
   assert.equal(readyFromEvents({ events: withoutEvents, steps: withoutForward }), true);
-  assert.equal(stepEvent({ events: withEvents, steps: withForward, label: 'absent' }), undefined);
+  assert.equal(stepEvent({ events: withEvents, steps: withForward, label: 'absent' }), NO_STEP_EVENT);
 });
 /* oxlint-enable test-import/require-eventual-artifact */

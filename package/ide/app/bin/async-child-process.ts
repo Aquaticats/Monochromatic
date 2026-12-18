@@ -155,9 +155,12 @@ export async function spawnProcess({
   /**
    The state value.
    */
-  const state = {
+  const state: {
+    bytes: number;
+    error?: Error;
+    timedOut: boolean
+  } = {
     bytes: 0,
-    error: undefined as Error | undefined,
     timedOut: false,
   };
   /**
@@ -172,9 +175,9 @@ export async function spawnProcess({
     stream
   }: {
     readonly chunks: Buffer[];
-    readonly stream: NodeJS.ReadableStream | null
+    readonly stream?: NodeJS.ReadableStream
   }): void {
-    if (stream === null) return;
+    if (stream === undefined) return;
     stream.on(
       'data',
       function appendChunk(chunk: Buffer | string) {
@@ -194,11 +197,11 @@ export async function spawnProcess({
   }
   collect({
     chunks: stdoutChunks,
-    stream: child.stdout
+    ...(child.stdout === null ? {} : { stream: child.stdout })
   });
   collect({
     chunks: stderrChunks,
-    stream: child.stderr
+    ...(child.stderr === null ? {} : { stream: child.stderr })
   });
   if (child.stdin !== null) {
     if (input === undefined) child.stdin

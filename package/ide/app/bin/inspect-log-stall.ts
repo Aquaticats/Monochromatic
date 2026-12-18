@@ -139,7 +139,7 @@ function stalled(item: Variant): boolean {
  @returns The stillPicture result.
  */
 function stillPicture(item: Variant): boolean {
-  return (item.windowShown !== true) || (item.longestStillMs === null)
+  return (item.windowShown !== true) || (item.longestStillMs === undefined)
     || ((item.longestStillMs ?? 0) >= VALUE_5_000);
 }
 /**

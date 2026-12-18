@@ -24,6 +24,11 @@ const openedFile = 'fixture.sql';
  The words between the file name and the count.
  */
 const countPrefix = ' spans=';
+/**
+ Sentinel returned when the output holds no prepared-syntax record for the opened file.
+ A unique symbol; callers narrow with `=== NO_SPAN_COUNT`.
+ */
+export const NO_SPAN_COUNT: unique symbol = Symbol('output has no prepared syntax record for fixture.sql');
 
 /**
  The spans the output says were prepared for the opened file, or absence when it holds no such record.
@@ -42,7 +47,7 @@ const countPrefix = ' spans=';
  
  @internal
  */
-export function preparedSyntaxSpanCount(output: string): number | undefined {
+export function preparedSyntaxSpanCount(output: string): number | typeof NO_SPAN_COUNT {
   for (let at = output.indexOf(recordPrefix); at >= 0; at = output.indexOf(
     recordPrefix,
     at + 1
@@ -79,5 +84,5 @@ export function preparedSyntaxSpanCount(output: string): number | undefined {
       countEnd
     ));
   }
-  return undefined;
+  return NO_SPAN_COUNT;
 }
