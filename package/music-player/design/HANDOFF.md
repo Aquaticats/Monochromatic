@@ -6,9 +6,18 @@ The owner asked "I believe we can still mess with letter spacing when no spaces?
 Codex measured the right edge of each line of the unbroken folder in the selected layout.
 The first line ended at 370 and the second at 303 at 150% text,
 and at 418 and 345 at 200%.
-Compare the same break with a break chosen by measured width.
-Keep every character, both outside edges, the slash and the controls in the same positions.
-This is a design study.
+Codex opened the native study at `d25954ece06` in Helium.
+To reproduce on the prototype branch at `2149ca2f5de`,
+use `solid150` and `solid200` with the layout extras `spread`, `flow` and `natural`.
+Keeping the original break required about 0.15 em on the second line.
+Rebalancing at the same width required up to 0.088 em, with the title and slash unchanged.
+Both aligned the right edges of the visible lines.
+The owner chose "Rebalance and fit (Recommended)."
+The 200% folder narrowed from 391 to 352 px, giving 39 px to the title.
+No pixels below the heading changed.
+The owner then asked to avoid breaking up obvious words as much as possible.
+The selected width approach stands, but the example divided the word Transmission.
+The next study should preserve that word where possible.
 
 ## Match the controls as well as the other line (2026-12-18T15:09:17-05:00)
 

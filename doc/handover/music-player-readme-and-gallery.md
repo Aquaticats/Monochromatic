@@ -6,15 +6,15 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T15:21:16-05:00)
+## Current player work (2026-12-18T15:36:13-05:00)
 
 The owner said "Do design rounds first, showing me html with images."
 Keep both applications and installations unchanged during review.
 The owner chose "Balance both names + Columns."
 The [scrollable review](../../package/music-player/design/questions/deck-heading-edges.html)
 shows the selected layout against the control edges.
-The owner asked about adjusting letter spacing where words have no spaces between them.
-Show the same names with and without moving the break first.
+The owner chose "Rebalance and fit" and asked to avoid splitting obvious words as much as possible.
+Review recognizable words in the heading on both platforms, including names without spaces.
 See the [design record](../../package/music-player/design/HANDOFF.md) for the measurements.
 The owner has not approved a production change.
 

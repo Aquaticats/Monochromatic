@@ -4834,6 +4834,15 @@ The owner selected bounded changes to letter and word spacing.
 The [review record](HANDOFF.md) covers the visible outer edges and the questions still open.
 The owner requested design rounds with images before implementation.
 
+#### Choose the break before adjusting letter spacing (2026-12-18T15:36:13-05:00)
+
+For a long name without spaces, the owner chose "Rebalance and fit (Recommended)."
+Allow the break, the column widths and the slash to move.
+Use the available room for the other name.
+The owner added "we also need to avoid breaking up obvious words as much as possible."
+Prefer a break between recognizable words even when splitting a word would yield more equal widths.
+This is a design choice for the next visual review.
+
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.
