@@ -230,8 +230,11 @@ The per-arm logs go to `--log-dir` when given.
 - A package manifest may declare repository inputs and per-task placement in a
   `pants` table.
   `pants.inputs` lists repository-relative files or directories its tasks read
-  outside the package; existing files become `:external_inputs_<package>`
-  sources, sandboxed tasks depend on them, and workspace tasks invalidate on
+  outside the package;
+  existing files become `:external_inputs_<package>`
+  sources,
+  sandboxed tasks depend on them,
+  and workspace tasks invalidate on
   them.
   `pants.tasks.<task>` with `workspace: true` places that task in the checkout
   workspace with the reason `package declares this task runs in the workspace`;
@@ -397,7 +400,8 @@ and `package/pi-plugin/cost-dismissal`.
 Their manifests declare the sibling packages whose files their tests read,
 so the Pants sandbox carries those files and the workspace invalidation
 sources that depend on them.
-The packages cut over by the declared inputs, build dependency and task
+The packages cut over by the declared inputs,
+build dependency and task
 placement step are committed too:
 `package/pnpm-override/stub-throwing`
 declares its two repository-root inputs in `pants.inputs`,
