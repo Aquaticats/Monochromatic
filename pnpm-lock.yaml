@@ -1799,6 +1799,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/dependency-catalog-cli-tighten':
+        specifier: workspace:*
+        version: link:../cli-tighten
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -5776,6 +5779,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/test-fixture-toml-edit':
+        specifier: workspace:*
+        version: link:../../test-fixture/toml-edit
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
