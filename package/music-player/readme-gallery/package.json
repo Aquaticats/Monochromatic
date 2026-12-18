@@ -12,6 +12,47 @@
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
+  "pants": {
+    "inputs": [
+      "monochromatic-lint.config.jsonc"
+    ],
+    "tasks": {
+      "library": {
+        "binaries": [
+          "ffmpeg"
+        ]
+      },
+      "capture:android": {
+        "manual": true,
+        "binaries": [
+          "emulator",
+          "adb",
+          "magick",
+          "monochromatic-lint"
+        ]
+      },
+      "capture:desktop": {
+        "manual": true,
+        "binaries": [
+          "magick",
+          "monochromatic-lint"
+        ]
+      },
+      "avif": {
+        "manual": true,
+        "binaries": [
+          "avifenc",
+          "avifdec",
+          "ssimulacra2_rs",
+          "magick",
+          "monochromatic-lint"
+        ]
+      },
+      "gallery": {
+        "manual": true
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

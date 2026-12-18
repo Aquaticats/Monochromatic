@@ -508,6 +508,8 @@ files(name="external_inputs_package_monorepo-task_pants-build", sources=[".githu
 
 files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
 
+files(name="external_inputs_package_music-player_readme-gallery", sources=["monochromatic-lint.config.jsonc"])
+
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/test-fixture/oxlint-test-import/case/standard/package.json"])
@@ -526,6 +528,8 @@ system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
 system_binary(name="age", binary_name="age", fingerprint_args=["--version"])
 system_binary(name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"])
 system_binary(name="agent-browser", binary_name="agent-browser", fingerprint_args=["--version"])
+system_binary(name="avifdec", binary_name="avifdec", fingerprint_args=["--version"])
+system_binary(name="avifenc", binary_name="avifenc", fingerprint_args=["--version"])
 system_binary(name="bfs", binary_name="bfs", fingerprint_args=["--version"])
 system_binary(name="btrfs", binary_name="btrfs", fingerprint_args=["--version"])
 system_binary(name="bun", binary_name="bun", fingerprint_args=["--version"])
@@ -593,6 +597,7 @@ system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])
 system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
 system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])
+system_binary(name="ssimulacra2_rs", binary_name="ssimulacra2_rs", fingerprint_args=["--version"])
 system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
 system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
 system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--version"])

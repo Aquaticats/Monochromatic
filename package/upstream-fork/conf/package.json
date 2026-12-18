@@ -26,6 +26,21 @@
     "json-schema-typed": "catalog:",
     "semver": "catalog:"
   },
+  "pants": {
+    "tasks": {
+      "test:container": {
+        "binaries": [
+          "podman"
+        ]
+      },
+      "test:mutation": {
+        "manual": true,
+        "binaries": [
+          "podman"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",

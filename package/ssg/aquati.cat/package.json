@@ -4,6 +4,21 @@
   "description": "Static site generator for the Aquaticat blog. Converts MDX to flat HTML with Lezer syntax highlighting, RSS feeds, and zstd compression.",
   "private": true,
   "type": "module",
+  "pants": {
+    "tasks": {
+      "dev": {
+        "manual": true
+      },
+      "dev:watch": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "dev:serve": {
+        "manual": true
+      }
+    }
+  },
   "dependencies": {
     "@mdx-js/mdx": "catalog:",
     "@monochromatic-dev/logger-core": "workspace:*",
