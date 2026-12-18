@@ -666,7 +666,7 @@ fn the_child_records_itself_as_the_requester_and_the_command_as_its_parent() {
             let read: Result<String, String> = Ok(String::from("a plan"));
             return read;
         },
-        |held| {
+        |held: &TheChildsRequest<'_, String>| {
             let requester: &CallerIdentity = &held.requester;
             std::fs::write(
                 recorded.as_path(),
@@ -810,7 +810,7 @@ fn the_child_rereads_the_plan_from_the_file_it_was_handed() {
                     return standing.ok_or_else(|| return String::from("no plan stands"));
                 });
         },
-        |held| {
+        |held: &TheChildsRequest<'_, DestructionPlan>| {
             let plan: &DestructionPlan = &held.plan;
             std::fs::write(
                 said.as_path(),
@@ -937,7 +937,7 @@ fn the_child_publishes_the_acts_first_stage_before_it_acts() {
             let read: Result<String, String> = Ok(String::from("a plan"));
             return read;
         },
-        |held| {
+        |held: &TheChildsRequest<'_, String>| {
             // What: the file's own reader, asked inside the act, is what a person sees at that instant.
             // Why:  the stage is published before the act reads anything, so an act that found no file would be a
             //  file written after the act began.

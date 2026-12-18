@@ -242,7 +242,7 @@ impl AStatedStop<'_> {
     /// with a wait that does nothing and a caller that lives.
     fn the_seams(&self) -> TheSeamsOfAStop<'_> {
         return TheSeamsOfAStop {
-            stop: Box::new(|the| return (self.stop)(the)),
+            stop: Box::new(|the: &TheUnitsStop<'_>| return (self.stop)(the)),
             line_of: Box::new(|_file| return (self.line)()),
             tasks_of: Box::new(|_cgroup| return (self.tasks)()),
             wait: Box::new(|_pause| {
