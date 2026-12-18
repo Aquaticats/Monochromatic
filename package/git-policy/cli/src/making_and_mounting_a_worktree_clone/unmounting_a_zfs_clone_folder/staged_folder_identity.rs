@@ -226,8 +226,7 @@ pub(super) fn check_identity(
     expected: &StagedFolderIdentity,
     name: &str,
 ) -> Result<(), String> {
-    let found =
-        StagedFolderIdentity::of(folder).map_err(StagedFolderRefusal::into_message)?;
+    let found = StagedFolderIdentity::of(folder).map_err(StagedFolderRefusal::into_message)?;
     if &found != expected {
         return Err(format!(
             "the folder {name} differs from its staging claim. Keep both and inspect the interrupted removal"
@@ -235,7 +234,6 @@ pub(super) fn check_identity(
     }
     return Ok(());
 }
-
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

@@ -82,8 +82,15 @@ fn folder_refusal(
 }
 
 /// Compare attempt names highest GUID and attempt first.
-fn compare_names_highest_first(left: &EntryName, right: &EntryName) -> std::cmp::Ordering {
-    return right.guid.value().cmp(&left.guid.value()).then(right.attempt.cmp(&left.attempt));
+fn compare_names_highest_first(
+    left: &EntryName,
+    right: &EntryName,
+) -> std::cmp::Ordering {
+    return right
+        .guid
+        .value()
+        .cmp(&left.guid.value())
+        .then(right.attempt.cmp(&left.attempt));
 }
 
 /// Write or claim one entry in the open folder and link it under its name.

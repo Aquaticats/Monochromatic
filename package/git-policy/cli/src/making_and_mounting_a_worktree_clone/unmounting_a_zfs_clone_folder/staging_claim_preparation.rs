@@ -159,8 +159,8 @@ pub(crate) fn prepare_claim(
             let Some(mut claim) = previous else {
                 return Ok(());
             };
-            let stored_text = read_record_text(cache, guid)
-                .map_err(StagedFolderRefusal::into_message)?;
+            let stored_text =
+                read_record_text(cache, guid).map_err(StagedFolderRefusal::into_message)?;
             let Some(text) = stored_text else {
                 return Err(format!(
                     "a mount covers {name} and no staged record describes it"
@@ -228,8 +228,7 @@ pub(crate) fn prepare_claim(
             Err(error) => return Err(error.to_string()),
         }
     };
-    let identity =
-        StagedFolderIdentity::of(&folder).map_err(StagedFolderRefusal::into_message)?;
+    let identity = StagedFolderIdentity::of(&folder).map_err(StagedFolderRefusal::into_message)?;
     if identity.mode != PRIVATE || identity.owner != rustix::process::geteuid().as_raw() {
         return Err(format!(
             "the prepared staging folder {pending} must belong to this account with mode {PRIVATE:04o}"
@@ -311,9 +310,7 @@ pub(crate) fn release_attempt_claim(
     // const claim = readClaim(claims, guid);
     // if (!claim) return;
     // ```
-    let Some(mut claim) = read_claim(&claims, guid)
-        .map_err(ClaimRefusal::into_message)?
-    else {
+    let Some(mut claim) = read_claim(&claims, guid).map_err(ClaimRefusal::into_message)? else {
         return Ok(());
     };
     // What: the claim's owner and attempt are compared with this attempt before rewriting it.

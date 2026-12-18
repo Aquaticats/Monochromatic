@@ -43,7 +43,11 @@ use std::os::fd::{
 };
 use std::path::PathBuf;
 
-use super::staging_call_words::{refused, refused_io, slot_descriptor_path};
+use super::staging_call_words::{
+    refused,
+    refused_io,
+    slot_descriptor_path,
+};
 use super::staging_calls_the_handles::FileHandle;
 
 /// What:

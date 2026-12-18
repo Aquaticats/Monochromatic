@@ -274,7 +274,6 @@ pub(super) fn read_prefix(
 ///  until that count is known.
 pub(super) const CAPTURE_PREFIX_BYTES: u64 = 8 * 1024;
 
-
 /// The `entries=` count of a capture's prefix.
 pub(super) fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
     let text: &str = match std::str::from_utf8(prefix) {
@@ -292,7 +291,6 @@ pub(super) fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
         "the capture's prefix holds no `entries=` line, so its bound cannot be computed",
     ));
 }
-
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
