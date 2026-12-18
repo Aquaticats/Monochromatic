@@ -87,10 +87,10 @@ pub fn text_of_member(
             break;
         }
     }
-    let Some(object_entry) = object_entry else {
+    let Some(held_object) = object_entry else {
         return MemberReading::Absent;
     };
-    let Some(object_entries) = object_entry.value.entries() else {
+    let Some(object_entries) = held_object.value.entries() else {
         return MemberReading::Absent;
     };
     let mut entry = None;
@@ -100,10 +100,10 @@ pub fn text_of_member(
             break;
         }
     }
-    let Some(entry) = entry else {
+    let Some(held_entry) = entry else {
         return MemberReading::Absent;
     };
-    let Some(written) = entry.value.text() else {
+    let Some(written) = held_entry.value.text() else {
         return MemberReading::NotText;
     };
     return match written.decoded().map(String::from) {
