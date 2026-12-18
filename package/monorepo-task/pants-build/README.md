@@ -76,6 +76,9 @@ The per-arm logs go to `--log-dir` when given.
 
 - Every `adhoc_tool` has `timeout=900` unless the task's own `timeout` field names
   a positive number of seconds or duration.
+- Every `system_binary` target probes its candidate with `--version`, because Pants
+  runs a candidate without arguments to test it and a tool that expects a subcommand
+  exits non-zero.
 - Every target has `//:gitignore` in `execution_dependencies`.
   The root `BUILD`
   declares `files(name="gitignore", sources=[".gitignore"])`,

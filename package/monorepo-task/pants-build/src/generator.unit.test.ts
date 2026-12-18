@@ -305,6 +305,15 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'probes system binaries with their version argument',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="node", binary_name="node", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
           name: 'puts a 900 second timeout on every target',
           fn: async () => {
             const fixture = await makeFixture();
