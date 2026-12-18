@@ -69,33 +69,12 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     mount_holding,
     parse_mount_table,
 };
+/// The shared answers for the line-feed and space bytes.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_line_feed_byte,
+    is_space_byte,
+};
 use std::path::Path;
-
-/// What:
-///  Whether one byte is the newline that ends a mount-table line.
-/// Why:
-///  Splitting on the kernel's own separator gives one line per mount.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte) => byte === 0x0a
-/// ```
-fn is_line_end(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
-///  Whether one byte is the space between two mount-table fields.
-/// Why:
-///  Splitting on the kernel's own separator gives one field per value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte) => byte === 0x20
-/// ```
-fn is_field_end(byte: &u8) -> bool {
-    return *byte == b' ';
-}
 
 /// What:
 ///  Whether the process at `entry` stands where the worktree at `worktree` is not this worktree.
@@ -189,7 +168,7 @@ pub(super) fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
     .ok()?;
     let mounts: Vec<MountFacts> = parse_mount_table(bytes.as_slice());
     let mut lines: usize = 0;
-    for line in bytes.split(is_line_end) {
+    for line in bytes.split(is_line_feed_byte) {
         if !line.is_empty() {
             lines += 1;
         }
@@ -309,8 +288,8 @@ fn the_device_of(
     text: &[u8],
     mount_id: u64,
 ) -> Option<Vec<u8>> {
-    for line in text.split(is_line_end) {
-        let mut fields = line.split(is_field_end);
+    for line in text.split(is_line_feed_byte) {
+        let mut fields = line.split(is_space_byte);
         let Some(numbered) = fields.next() else {
             continue;
         };

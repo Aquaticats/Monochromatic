@@ -30,6 +30,8 @@
 //! const facts = statmount({ mntId: unique, mask: MNT_BASIC | POINT | FS_TYPE });
 //! ```
 
+/// The shared answer for the NUL byte.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use std::path::PathBuf;
@@ -478,21 +480,8 @@ fn string_at(
 ) -> Option<&str> {
     let start: usize = STATMOUNT_HEADER_BYTES.checked_add(usize::try_from(offset).ok()?)?;
     let rest: &[u8] = bytes.get(start..)?;
-    let end: usize = rest.iter().position(is_nul)?;
+    let end: usize = rest.iter().position(is_nul_byte)?;
     return std::str::from_utf8(&rest[..end]).ok();
-}
-
-/// What:
-///  Whether one byte ends a string in a statmount answer.
-/// Why:
-///  Every string in the answer is terminated by a zero byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte) => byte === 0
-/// ```
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// Controls stay out of the release executable.

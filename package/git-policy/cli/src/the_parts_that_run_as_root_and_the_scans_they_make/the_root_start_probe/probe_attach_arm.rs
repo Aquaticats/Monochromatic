@@ -106,7 +106,7 @@ fn failed(
 /// ```ts
 /// attachSnapshotWith(slot, source, context, onStep);
 /// ```
-pub fn attach_snapshot_with<Context>(
+pub(crate) fn attach_snapshot_with<Context>(
     slot: &std::os::fd::OwnedFd,
     slot_path: &std::path::Path,
     source: &str,
@@ -169,6 +169,73 @@ pub fn attach_snapshot_with<Context>(
     };
     on_step(context, ProbeStep::VerifyMount);
     return Ok(evidence);
+}
+
+/// What:
+///  The state one control's step function receives.
+/// Why:
+///  A control hands in a callable and keeps the attach path unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StepClosure { constructor(readonly onStep) {} }
+/// ```
+struct StepClosure<'a, OnStep: FnMut(super::probe_arms::ProbeStep)> {
+    /// The callable the control hands in.
+    on_step: &'a mut OnStep,
+}
+
+/// What:
+///  Calls a control's callable with one attach step.
+/// Why:
+///  The attach path hands each step through this named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (context, step) => context.onStep(step)
+/// ```
+fn call_step_closure<OnStep: FnMut(super::probe_arms::ProbeStep)>(
+    context: &mut StepClosure<'_, OnStep>,
+    step: super::probe_arms::ProbeStep,
+) {
+    (context.on_step)(step);
+}
+
+/// What:
+///  Attach the configured source read-only through the held slot descriptor.
+/// Why:
+///  A control supplies one callable that receives each step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// attachSnapshot(slot, source, onStep);
+/// ```
+///
+/// # Errors
+/// A call failed,
+///  the read-back refused,
+///  or the mount could not be read through `fstatfs`.
+///
+/// Each step's line is written by `on_step` as that call returns,
+///  so a timeout inside a call names the call in flight rather than the last one that finished.
+pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
+    slot: &std::os::fd::OwnedFd,
+    slot_path: &std::path::Path,
+    source: &str,
+    keep_descriptor: bool,
+    mut on_step: F,
+) -> Result<AttachEvidence, AttachFailure> {
+    let mut context = StepClosure {
+        on_step: &mut on_step,
+    };
+    return attach_snapshot_with(
+        slot,
+        slot_path,
+        source,
+        keep_descriptor,
+        &mut context,
+        call_step_closure::<F>,
+    );
 }
 
 /// Controls stay out of the release executable.

@@ -23,6 +23,8 @@
 //! const line = encode({ step: 'verify-mount', answer: 'passed' }); // 'probe-step arm=verify step=verify-mount answer=passed errno=none'
 //! ```
 
+/// The shared answer for the line-feed byte.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 use super::probe_arms::ProbeStep;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::{
     ErrnoWord,
@@ -372,7 +374,7 @@ impl LineFeed {
     ) -> Vec<Result<StepLine, LineRefusal>> {
         self.pending.extend_from_slice(bytes);
         let mut lines: Vec<Result<StepLine, LineRefusal>> = Vec::new();
-        while let Some(end) = self.pending.iter().position(is_newline) {
+        while let Some(end) = self.pending.iter().position(is_line_feed_byte) {
             let line: Vec<u8> = self.pending.drain(..=end).collect();
             let Ok(text) = std::str::from_utf8(&line[..line.len() - 1]) else {
                 lines.push(Err(LineRefusal::NotAStatusLine {
@@ -384,19 +386,6 @@ impl LineFeed {
         }
         return lines;
     }
-}
-
-/// What:
-///  Whether one byte ends a status line.
-/// Why:
-///  The reader splits pending bytes on the newline it carries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte) => byte === 0x0a
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// Controls stay out of the release executable.

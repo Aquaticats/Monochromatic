@@ -21,22 +21,10 @@
 //! const pause = isPodmanIdlePauseProcess('/proc/1234');   // readdir(environ).includes('_PODMAN_PAUSE=1')
 //! ```
 
+/// The shared answer for the NUL byte.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use std::path::Path;
-
-/// What:
-///  Whether one byte of the environment is the terminator between entries.
-/// Why:
-///  Each entry ends at a zero byte,
-///  so splitting on it gives one entry per variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte) => byte === 0
-/// ```
-fn is_entry_end(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// The environment entry Podman writes into the process it clears the environment of before it execs its pause child.
 pub(crate) const PODMAN_PAUSE_MARKER: &[u8] = b"_PODMAN_PAUSE=1";
@@ -65,7 +53,7 @@ pub(crate) fn a_podman_idle_pause_process(task: &Path) -> bool {
     ) else {
         return false;
     };
-    for entry in bytes.split(is_entry_end) {
+    for entry in bytes.split(is_nul_byte) {
         if entry == PODMAN_PAUSE_MARKER {
             return true;
         }
