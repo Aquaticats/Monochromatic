@@ -148,6 +148,18 @@ run = "node dist.js"
 
 [tasks.orphan]
 run = "node orphan.js"
+
+[tasks.wrappedstatus]
+run = "node wrapped.js"
+
+[tasks.pantsengineerror]
+run = "node engine.js"
+
+[tasks.targetcopied]
+run = "node target.js"
+
+[tasks.cacheonly]
+run = "node cache.js"
 `,);
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   function runnerSourceOf(arm: string,): string {
@@ -206,6 +218,26 @@ if (task === 'orphan') {
 } else if (task === 'targetdiff') {
   mkdirSync(join(cwd, 'target'), { recursive: true })
   writeFileSync(join(cwd, 'target', 'artifact.txt'), ARM === 'task-run' ? 'left\\n' : 'right\\n')
+} else if (task === 'wrappedstatus') {
+  if (ARM === 'task-run') {
+    process.exit(101)
+  }
+  console.error("ProcessExecutionFailure: Process 'the adhoc_tool at package/demo/ts:wrappedstatus' failed with exit code 101.")
+  process.exit(1)
+} else if (task === 'pantsengineerror') {
+  if (ARM === 'task-run') {
+    process.exit(0)
+  }
+  console.error('Engine error: no such target')
+  process.exit(1)
+} else if (task === 'targetcopied') {
+  if (!existsSync(join(cwd, 'package/demo/ts/target/prebuilt.txt'))) {
+    process.exit(7)
+  }
+  writeFileSync(join(cwd, 'target-seen.txt'), 'yes\\n')
+} else if (task === 'cacheonly') {
+  mkdirSync(join(cwd, '.cache/tool'), { recursive: true })
+  writeFileSync(join(cwd, '.cache/tool/state'), ARM === 'task-run' ? '1\\n' : '2\\n')
 } else if (task === 'readsdist') {
   if (!existsSync(join(cwd, 'package/demo/ts/dist/built.txt'))) {
     console.error('dist output was not copied into the fresh copy')
@@ -287,6 +319,7 @@ if (task === 'orphan') {
     'prebuilt\n',
   );
   await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
+  await writeFixtureFile(root, 'package/demo/ts/target/prebuilt.txt', 'prebuilt\n',);
   return {
     root,
     taskRunCommand,
@@ -442,6 +475,42 @@ await describe({
           },
         },),
         it({
+          name: 'copies the source checkout target folders into both arms',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['targetcopied',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(result.tasks[0]?.pantsExit,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'ignores tool cache files under .cache',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['cacheonly',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(result.tasks[0]?.pantsExit,).toBe(0,);
+          },
+        },),
+        it({
           name: 'marks a real file difference, a status difference and a one-sided file as mismatched',
           fn: async () => {
             const fixture = await makeFixture();
@@ -489,6 +558,36 @@ await describe({
               pants: 'unchanged',
               classification: 'real',
             },],);
+          },
+        },),
+        it({
+          name: 'reads the failed process exit code Pants wraps in exit 1',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const wrapped = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['wrappedstatus',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(wrapped.mismatched,).toBe(false,);
+            expect(wrapped.tasks[0]?.taskRunExit,).toBe(101,);
+            expect(wrapped.tasks[0]?.pantsExit,).toBe(101,);
+            const engine = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['pantsengineerror',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(engine.mismatched,).toBe(true,);
+            expect(engine.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(engine.tasks[0]?.pantsExit,).toBe(1,);
           },
         },),
         it({
