@@ -127,6 +127,10 @@ export type PackageInfo = {
    */
   readonly hasCargo: boolean;
   /**
+   Whether the package holds OpenTofu configuration and therefore a provider cache and state in the checkout.
+   */
+  readonly hasOpenTofu: boolean;
+  /**
    Whether the package has a tracked bundle folder holding plugin build outputs.
    */
   readonly hasBundle: boolean;
