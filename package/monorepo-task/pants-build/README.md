@@ -156,6 +156,9 @@ The per-arm logs go to `--log-dir` when given.
   and a task that declares one runs in the workspace so the build output stays
   in the checkout it reads.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
+  A package whose `package.json` lists `dist` in `files` or `exports` also declares
+  `build_outputs` when its build task is a plain Node script,
+  so its sandboxed tasks receive the built files.
   Sandboxed tasks of packages with `package.json` run through
   `src/sandbox-setup.ts`,
   which creates the workspace and pnpm store
