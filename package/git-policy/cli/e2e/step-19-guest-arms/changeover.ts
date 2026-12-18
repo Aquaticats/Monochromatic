@@ -59,7 +59,9 @@ const oldCopy = '/usr/libexec/monochromatic-git-policy-cli/.provider-before-0.6.
 
 /**
  The release's GitHub download URL for the x86_64 archive.
+ 
  @param release - the release name after `v`
+ 
  @returns the archive URL
  */
 function archiveUrl({ release, }: { readonly release: string; },): string {
@@ -68,7 +70,9 @@ function archiveUrl({ release, }: { readonly release: string; },): string {
 
 /**
  The release's GitHub download URL for its checksum file.
+ 
  @param release - the release name after `v`
+ 
  @returns the checksum URL
  */
 function checksumUrl({ release, }: { readonly release: string; },): string {
@@ -277,7 +281,9 @@ function afterRebootScript(): string {
  Run the changeover rehearsal in the guest: before the reboot, reboot, and after it.
 
  @param chosen - the run's guest and log folder
+ 
  @throws GuestDriverError naming the refused step or marker
+ 
  @example
  ```ts
  await theChangeover({ chosen });
@@ -288,6 +294,9 @@ export async function theChangeover({
 }: {
   readonly chosen: GuestFacts;
 },): Promise<void> {
+  /**
+   The pulled log of the arm's first half, which must prove the old root copy and the four changeover steps.
+   */
   const before: string = await guest({
     chosen,
     script: beforeRebootScript(),
@@ -301,6 +310,9 @@ export async function theChangeover({
     because: 'the guest ran the arm without proving the old root copy and the four changeover steps',
   },);
   await rebootTheGuest({ chosen, },);
+  /**
+   The pulled log after the reboot, which must prove the boot after the changeover and the way back.
+   */
   const after: string = await guest({
     chosen,
     script: afterRebootScript(),
