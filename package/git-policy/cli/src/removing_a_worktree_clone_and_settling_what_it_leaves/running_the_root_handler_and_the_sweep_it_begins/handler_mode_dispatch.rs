@@ -20,14 +20,8 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::adopt_worktree_parent_mode;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::EventIdentity;
-use super::attaching_sweep_mode::{
-    self,
-    SweepPlaces,
-};
-use super::boot_reconcile_mode::{
-    self,
-    ReconcilePlaces,
-};
+use super::attaching_sweep_mode::SweepPlaces;
+use super::boot_reconcile_mode::ReconcilePlaces;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_caller::NotRootRefusal;
