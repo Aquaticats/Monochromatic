@@ -124,6 +124,10 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const ARM = ${JSON.stringify(arm,)}
 const spec = process.argv.at(-1) ?? ''
+if (ARM === 'task-run' && spec.startsWith('//:')) {
+  console.error('root task-run spec must be a bare task name')
+  process.exit(8)
+}
 const task = spec.split(':').at(-1) ?? ''
 const cwd = process.cwd()
 if (existsSync(join(cwd, 'fresh-marker.txt'))) {

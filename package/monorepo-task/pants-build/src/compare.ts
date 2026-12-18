@@ -45,11 +45,13 @@ import {
   realpath,
   rm,
   symlink,
+  writeFile,
 } from 'node:fs/promises';
 import {
   homedir,
 } from 'node:os';
 import {
+  basename,
   dirname,
   isAbsolute,
   join,
@@ -102,6 +104,11 @@ const UNSEARCHED_DIRECTORY_NAMES = new Set([
   'dist',
   'target',
 ]);
+
+/**
+ Trailing comment pnpm writes in its command shims with the target it runs.
+ */
+const CMD_SHIM_TARGET_MARKER = '# cmd-shim-target=';
 
 /**
  Default time allowed to a watch task, in seconds, before the comparison ends it.
@@ -762,6 +769,183 @@ async function copySymlink({
 }
 
 /**
+ Rewrite one pnpm command shim's relative target so it resolves from the fresh
+ copy instead of the source checkout.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @param sourcePath - shim path in the source checkout
+
+ @param destPath - shim path in the fresh copy
+
+ @returns rewritten shim text, or null when the file is not a command shim
+ */
+async function rewrittenCmdShimTextOf({
+  sourceRoot,
+  destRoot,
+  sourcePath,
+  destPath,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+  readonly sourcePath: string;
+  readonly destPath: string;
+},): Promise<string | null> {
+  /**
+   sourceText value computed for this task.
+   */
+  const sourceText = await readFile(
+    sourcePath,
+    'utf8',
+  );
+  /**
+   markerIndex value computed for this task.
+   */
+  const markerIndex = sourceText.lastIndexOf(CMD_SHIM_TARGET_MARKER,);
+  if (markerIndex === (-1)) {
+    return null;
+  }
+  /**
+   lineEnd value computed for this task.
+   */
+  const lineEnd = sourceText.indexOf(
+    '\n',
+    markerIndex,
+  );
+  /**
+   rawTargetSlice value computed for this task.
+   */
+  const rawTargetSlice = sourceText.slice(
+    markerIndex + CMD_SHIM_TARGET_MARKER.length,
+    lineEnd === (-1) ? undefined : lineEnd,
+  );
+  /**
+   rawTarget value computed for this task.
+   */
+  const rawTarget = rawTargetSlice.trim();
+  if (rawTarget === '') {
+    return null;
+  }
+  /**
+   sourceDir value computed for this task.
+   */
+  const sourceDir = dirname(sourcePath,);
+  /**
+   sourceTarget value computed for this task.
+   */
+  const sourceTarget = isAbsolute(rawTarget,)
+    ? rawTarget
+    : resolvePath(
+      sourceDir,
+      rawTarget,
+    );
+  /**
+   relativeSourceTarget value computed for this task.
+   */
+  const relativeSourceTarget = relative(
+    sourceRoot,
+    sourceTarget,
+  );
+  /**
+   insideSource value computed for this task.
+   */
+  const insideSource = (relativeSourceTarget === '')
+    || ((relativeSourceTarget !== '..')
+      && (!relativeSourceTarget.startsWith(`..${sep}`,))
+      && (!isAbsolute(relativeSourceTarget,)));
+  /**
+   destTarget value computed for this task.
+   */
+  const destTarget = insideSource
+    ? join(
+      destRoot,
+      relativeSourceTarget,
+    )
+    : sourceTarget;
+  /**
+   oldRelative value computed for this task.
+   */
+  const oldRelative = relative(
+    sourceDir,
+    sourceTarget,
+  )
+    .split(sep,)
+    .join('/',);
+  /**
+   newRelative value computed for this task.
+   */
+  const newRelative = relative(
+    dirname(destPath,),
+    destTarget,
+  )
+    .split(sep,)
+    .join('/',);
+  if (oldRelative === newRelative) {
+    return sourceText;
+  }
+  return sourceText.replaceAll(
+    `'${oldRelative}'`,
+    `'${newRelative}'`,
+  );
+}
+
+/**
+ Copy one regular file, rewriting pnpm command shim targets for the new location.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @param sourcePath - source file
+
+ @param destPath - destination file
+
+ @returns nothing
+ */
+async function copyRegularFile({
+  sourceRoot,
+  destRoot,
+  sourcePath,
+  destPath,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+  readonly sourcePath: string;
+  readonly destPath: string;
+},): Promise<void> {
+  /**
+   shimText value computed for this task.
+   */
+  const shimText = basename(dirname(sourcePath,),) === '.bin'
+    ? await rewrittenCmdShimTextOf({
+      sourceRoot,
+      destRoot,
+      sourcePath,
+      destPath,
+    },)
+    : null;
+  await (shimText === null
+    ? copyFile(
+      sourcePath,
+      destPath,
+    )
+    : writeFile(
+      destPath,
+      shimText,
+    ));
+  /**
+   metadata value computed for this task.
+   */
+  const metadata = await lstat(sourcePath,);
+  await chmod(
+    destPath,
+    metadata.mode,
+  );
+}
+
+/**
  Copy a directory tree preserving links as described by {@link copySymlink}.
 
  @param sourceRoot - source checkout root
@@ -835,18 +1019,12 @@ async function copyDirectoryTree({
       },);
     }
     else if (entry.isFile()) {
-      await copyFile(
-        from,
-        to,
-      );
-      /**
-       metadata value computed for this task.
-       */
-      const metadata = await lstat(from,);
-      await chmod(
-        to,
-        metadata.mode,
-      );
+      await copyRegularFile({
+        sourceRoot,
+        destRoot,
+        sourcePath: from,
+        destPath: to,
+      },);
     }
   }
 }
@@ -1509,6 +1687,7 @@ function matchesOnly({
 type SelectedTask = {
   readonly taskName: string;
   readonly spec: string;
+  readonly taskRunSpec: string;
   readonly address: string;
   readonly plan: TaskPlan;
 };
@@ -1577,6 +1756,7 @@ export function selectCompareTasks({
     selected.push({
       taskName,
       spec: packagePath === null ? `//:${taskName}` : `//${packagePath}:${taskName}`,
+      taskRunSpec: packagePath === null ? taskName : `//${packagePath}:${taskName}`,
       address: packagePath === null
         ? `//:${targetName(taskName,)}`
         : `//${packagePath}:${targetName(taskName,)}`,
@@ -1718,9 +1898,9 @@ async function runTaskRunArm({
         'src',
         'run.ts',
       ),
-      selected.spec,
+      selected.taskRunSpec,
     ]
-    : [selected.spec,];
+    : [selected.taskRunSpec,];
   return runCommand({
     command,
     args,
