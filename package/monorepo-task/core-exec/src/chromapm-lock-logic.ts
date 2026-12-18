@@ -254,29 +254,25 @@ async function gatherCandidates(
   },
 ): Promise<Candidates> {
   /**
-   The exposure link, when there is one: the new link first, and the older link in a checkout the new release has not
-   changed yet.
+   The exposure link name, when there is one: the new link first, and the older link in a checkout the new release has
+   not changed yet.
    */
-  const link = (await pathExists(
-    join(
+  const linkName = (await pathExists(join(
+    root,
+    TOOLCHAIN_BIN_LINK,
+  ),))
+    ? TOOLCHAIN_BIN_LINK
+    : LEGACY_TOOLCHAIN_BIN_LINK;
+  /**
+   The exposure link's path and label.
+   */
+  const link = {
+    path: join(
       root,
-      TOOLCHAIN_BIN_LINK,
+      linkName,
     ),
-  ))
-    ? {
-      path: join(
-        root,
-        TOOLCHAIN_BIN_LINK,
-      ),
-      label: TOOLCHAIN_BIN_LINK,
-    }
-    : {
-      path: join(
-        root,
-        LEGACY_TOOLCHAIN_BIN_LINK,
-      ),
-      label: LEGACY_TOOLCHAIN_BIN_LINK,
-    };
+    label: linkName,
+  };
   /**
    What the exposure link says, as a candidate or as the reason it was passed over; none when there is no link.
    */

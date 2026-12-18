@@ -11,7 +11,10 @@
  @module
  */
 
-import { FILE_NOT_THERE, type FileText, } from './daily-update-file-absence.ts';
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import {
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
