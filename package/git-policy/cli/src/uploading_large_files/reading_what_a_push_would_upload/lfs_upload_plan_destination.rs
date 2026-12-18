@@ -299,10 +299,11 @@ fn replace_url_alias(
             longest = Some((alias, replacement));
         }
     }
-    return match longest {
-        Some((alias, replacement)) => Some(format!("{replacement}{}", &rawurl[alias.len()..])),
-        None => None,
-    };
+    let mut rewritten: Option<String> = None;
+    if let Some((alias, replacement)) = longest {
+        rewritten = Some(format!("{replacement}{}", &rawurl[alias.len()..]));
+    }
+    return rewritten;
 }
 
 /// The remotes the configuration defines (a `url` or a `pushurl`).
