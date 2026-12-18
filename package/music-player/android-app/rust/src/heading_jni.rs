@@ -1,7 +1,7 @@
 //! One synchronous layout call. The Compose measurer and all strings stay
 //! local to the caller's thread. Neither the player nor a native handle owns them.
 
-use crate::jni_call::{run_with_env, JniBody};
+use crate::jni_call::{run_with_env, ArrayLength, CopyArrayRegion, JniBody, ReadJavaString};
 use jni::{
     Env, EnvUnowned, JValue, jni_sig, jni_str,
     errors::{Error, Result as JniResult},
@@ -51,8 +51,8 @@ impl Metrics for AndroidMetrics<'_,'_> {
             &[JValue::Int(style(face)), JValue::Object(&argument)],
         )?.l()?;
         let array = JFloatArray::cast_local(self.env, result)?;
-        let mut widths = vec![0.0;array.len(self.env)?];
-        array.get_region(self.env,0,&mut widths)?;
+        let mut widths = vec![0.0;ArrayLength { array: &array }.run(self.env)?];
+        CopyArrayRegion::new(&array, &mut widths).run(self.env)?;
         return Ok(widths);
     }
 }
@@ -80,8 +80,8 @@ struct Heading<'local> {
 
 impl<'local> JniBody<'local, ()> for Heading<'local> {
     fn run(self,env:&mut Env<'local>) -> JniResult<()> {
-        let first = self.folder.try_to_string(env)?;
-        let second = self.title.try_to_string(env)?;
+        let first = ReadJavaString { text: &self.folder }.run(env)?;
+        let second = ReadJavaString { text: &self.title }.run(env)?;
         let mut metrics=AndroidMetrics { env, host:self.host };
         let plan = paired_text::layout(&mut metrics,self.space,&first,&second)?;
         for line in &plan.first { metrics.emit(Face::First,line)?; }
