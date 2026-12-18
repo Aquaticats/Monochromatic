@@ -37,8 +37,8 @@ Verify publication,
 downloads and provenance.
 Check the Linux launcher and the connected Pixel 6 with the signed update.
 Preserve the real sessions.
-The isolated emulator uses port 45527.
-Stop it and remove the merged worktree and temporary fixtures when checks finish.
+The isolated emulator has stopped and the merged worktree is gone.
+Remove the temporary fixtures when checks finish.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.

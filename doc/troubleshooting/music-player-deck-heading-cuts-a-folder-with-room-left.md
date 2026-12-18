@@ -110,12 +110,36 @@ A long title after a short folder can use the remaining row.
 A long folder before a short title loses text at the cap.
 A wrapped folder with unequal line lengths shows the difference between the starts.
 
+## Correction (2026-12-18T17:56:29-05:00)
+
+The owner approved [the design study](../../package/music-player/design/questions/deck-heading-edges.html)
+with "Approved.
+Go implement."
+The owner asked to extract the difficult text logic.
+Codex implemented [paired text](../../package/music-player/paired-text/README.md)
+and the desktop and Android adapters in `5a97a25c1ae`.
+The decision is [D136](../../package/music-player/design/decisions.md).
+The library measures both names before sharing the width.
+It tries a second line before cutting either middle.
+The slash is measured from the ink of each column.
+The clickable regions keep their own widths,
+and the two original strings remain available for accessibility.
+
+Codex replayed the report on the installed 0.1.19 executable with a disposable library.
+The 3× desktop render reproduced the 245 and 246 px outer margins.
+The gap was 41 px to the left of the slash and 18 to its right.
+On the reconnected Pixel 6,
+the installed APK matched the public arm64 release byte for byte.
+The same folder starts were 99 and 154 px.
+The slash occupied x = 549 to 566 with 18 and 23 px beside it.
+See [the implementation measurements](../../package/music-player/design/HANDOFF.md)
+for the comparisons against the approved renders.
+
 ## Verified workarounds
 
-No change to the installed apps.
-The owner asked for design rounds first.
-The candidate images show invented names using the reported geometry.
-They establish the appearance of these examples only.
+The owner requested design rounds first.
+Their authored breaks illustrated the desired appearance.
+Those examples alone could not correct the installed copies.
 
 ## What does not work
 
