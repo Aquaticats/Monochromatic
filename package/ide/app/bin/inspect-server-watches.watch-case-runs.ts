@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // watch case runs for inspect-server-watches.
+import { waitForChildExit } from './child-process-events.ts';
 import {
   isJsonObject,
   parseJsonAs
@@ -192,10 +193,7 @@ for (const item of cases) {
   /**
    The done value.
    */
-  const done = once(
-    run,
-    'exit'
-  );
+  const done = waitForChildExit(run);
   /**
    The peaks value.
    */
@@ -268,7 +266,7 @@ for (const item of cases) {
   /**
    The anonymous value.
    */
-  const [status] = await done;
+  const { code: status } = await done;
   (await writeFile(
     join(
       results,

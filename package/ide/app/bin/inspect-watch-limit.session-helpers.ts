@@ -1,4 +1,5 @@
 // session helpers for inspect-watch-limit.
+import { nextSocketData } from './socket-data.ts';
 import { createConnection } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -57,10 +58,7 @@ export async function control({
   /**
    The anonymous value.
    */
-  const [response] = await once(
-    socket,
-    'data'
-  );
+  const response = await nextSocketData(socket);
   socket.end();
   return String(response)
     .trim();

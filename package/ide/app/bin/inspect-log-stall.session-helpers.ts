@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session helpers for inspect-log-stall.
+import { nextSocketData } from './socket-data.ts';
 import { join } from 'node:path';
 import {
   mkdir,
@@ -151,11 +152,7 @@ export async function control({
     /**
      The anonymous value.
      */
-    const [response] = await once(
-      socket,
-      'data',
-      bound
-    );
+    const response = await nextSocketData(socket, bound);
     return String(response)
       .trim();
   

@@ -339,11 +339,12 @@ export async function withExclusiveLock<Result>(
     /**
      The anonymous value.
      */
-    const [error] = await once(
-      holder,
-      'error'
+    const failed = Promise.withResolvers<Error>();
+    holder.once(
+      'error',
+      function holderFailed(error: Error) { failed.resolve(error); }
     );
-    throw error;
+    throw await failed.promise;
   }
   /**
    The reports held value.

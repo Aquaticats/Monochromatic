@@ -8,6 +8,7 @@
 // renamed it away, and the other failed with ENOENT. The concurrent test below fails when the staging name is fixed.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { waitForChildExit } from './child-process-events.ts';
 import { once } from 'node:events';
 import {
   lstatSync,
@@ -66,8 +67,8 @@ const runChild = async ({ program, args }: { program: string; args: string[] }) 
     }
     return text;
   };
-  const [stdout, stderr, [status]] = await Promise.all([collect(child.stdout), collect(child.stderr), once(child, 'close')]);
-  return { status: status as number | null, output: stdout + stderr };
+  const [stdout, stderr, exited] = await Promise.all([collect(child.stdout), collect(child.stderr), waitForChildExit(child)]);
+  return { status: exited.code, output: stdout + stderr };
 };
 
 void test('staging paths of one output differ between calls and match the sweep pattern', () => {

@@ -6,6 +6,7 @@
 // Why: process.exit skips unwinding and hides the failure from the error channel, while the cleanup must still run.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { waitForChildExit } from './child-process-events.ts';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -52,7 +53,7 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
   child.stderr.on('data', chunk => {
     stderr += chunk; 
   });
-  const exited = once(child, 'exit');
+  const exited = waitForChildExit(child);
   {
     using _finallyCleanup = {
       [Symbol.dispose](): void {
@@ -71,7 +72,7 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     }
     child.kill('SIGTERM');
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const [code, signal] = await Promise.race([
+    const { code, signal } = await Promise.race([
       exited,
       new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10_000); }),
     ]);

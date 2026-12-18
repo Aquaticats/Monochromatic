@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session for inspect-bundle.
+import { waitForChildExit } from './child-process-events.ts';
 import { createControl } from './inspect-bundle.control.ts';
 import {
   compositor,
@@ -210,10 +211,7 @@ export async function session({
   /**
    The exited value.
    */
-  const exited = once(
-    child,
-    'exit'
-  );
+  const exited = waitForChildExit(child);
   /**
    The control value.
    */
@@ -360,7 +358,7 @@ export async function session({
     /**
      The anonymous value.
      */
-    const [code, signal] = await exited;
+    const { code, signal } = await exited;
     /**
      The ending value.
      */
