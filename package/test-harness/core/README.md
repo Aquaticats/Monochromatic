@@ -1940,7 +1940,7 @@ not a runtime dependency of the harness.
 Conventions for adding property tests here:
 
 - No wrapper.
-   Call `await assert(asyncProperty(arbitrary, predicate), { numRuns })` directly inside an `it` `fn`.
+   Call `await assert(property(arbitrary, predicate), { numRuns })` directly inside an `it` `fn`.
    A thrown counterexample propagates out of `fn` and the harness records it as a normal FAIL,
    so no integration layer is needed;
    this matches the harness's no-magic design.

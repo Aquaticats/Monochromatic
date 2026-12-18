@@ -15,7 +15,6 @@ import {
   anything,
   assert,
   array,
-  asyncProperty,
   integer,
   property,
 } from 'fast-check';
@@ -69,7 +68,7 @@ await describe({
       name: 'starts calls in FIFO order within the bound and settles each as specified',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             const trace = await runWorkload({
               adapter: createForkAdapter({
                 concurrency: workload.concurrency,
@@ -142,7 +141,7 @@ await describe({
       name: 'map collects mapper results in input order under any bound',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             array(
               integer(),
               {
@@ -183,7 +182,7 @@ await describe({
       name: 'limitFunction forwards args and resolves every call under any bound',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             array(
               integer(),
               {
@@ -219,7 +218,7 @@ await describe({
     it({
       name: 'constructor input totality: any value yields a limiter or one configuration error',
       fn: async () => {
-        assert(
+        await assert(
           property(anything(), (value,) => {
             /**
              Outcome classification for this constructor input.
