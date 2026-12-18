@@ -29,6 +29,8 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   CONTAINER_LABEL_OF_A_RUN,
+  CONTAINER_SERVICE_LABEL,
+  CONTAINER_SERVICE_SECONDS,
   handTheCommandToTheManager,
   PODMAN_GUARD_REFUSAL_EXIT_STATUS,
 } from '../dist/final/node/index.mjs';
@@ -741,14 +743,19 @@ await describe({
             },);
             expect(called.status,).toBe(0,);
             expect(called.refusal,).toBeUndefined();
-            expect(called.podmanCalls,).toEqual([
-              [
-                'run',
-                `--label=${CONTAINER_LABEL_OF_A_RUN}=${OWN_UNIT}`,
-                '--rm',
-                'alpine',
-                '/bin/true',
-              ],
+            expect(called.podmanCalls,).toHaveLength(1,);
+            /**
+             The one podman call's words, split into its leading options and the image's own words.
+             */
+            const [subcommand, runLabel, serviceLabel, timeout, ...containerWords] = called.podmanCalls[0] ?? [];
+            expect(subcommand,).toBe('run',);
+            expect(runLabel,).toBe(`--label=${CONTAINER_LABEL_OF_A_RUN}=${OWN_UNIT}`,);
+            expect(serviceLabel?.startsWith(`--label=${CONTAINER_SERVICE_LABEL}=container-of-${OWN_RUN}-`,),).toBe(true,);
+            expect(timeout,).toBe(`--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,);
+            expect(containerWords,).toEqual([
+              '--rm',
+              'alpine',
+              '/bin/true',
             ],);
             expect(called.systemdRunCalls,).toHaveLength(1,);
           },

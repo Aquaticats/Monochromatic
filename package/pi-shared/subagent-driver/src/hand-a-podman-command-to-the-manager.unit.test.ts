@@ -1,6 +1,7 @@
 /**
  What one hand-over makes of a `podman` command: the transient service's words, the kill mode that lets the processes a finished podman
- command leaves behind finish their cleanup (`KillMode=process`), and the names and waits of the two ways a command starts a container.
+ command leaves behind finish their cleanup (`KillMode=process`), the service properties that end a container with its owning unit,
+ and the names and waits of the two ways a command starts a container.
 
  No test here asks a manager or starts a container: `handOverOf` only builds the words the service is given, and each test reads them.
  The kill mode control fails without the `KillMode=process` property on the service words, which is the mend that lets `podman cp`
@@ -17,9 +18,11 @@ import {
 import {
   AGENT_WORK_SLICE,
   CONTAINER_LABEL_OF_A_RUN,
+  CONTAINER_SERVICE_LABEL,
   CONTAINER_SERVICE_SECONDS,
   type ContainerServiceRequest,
   KILL_MODE_OF_A_CONTAINER_SERVICE,
+  containerCleanupCommandLineOf,
   handOverOf,
 } from '../dist/final/node/index.mjs';
 
@@ -123,6 +126,11 @@ await describe({
             expect(handOver.words,).toContain(`--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,);
             expect(handOver.words,).toContain('--wait',);
             expect(handOver.words,).toContain('--pipe',);
+            expect(handOver.words,).not.toContain(`--property=BindsTo=${OWN_UNIT}`,);
+            expect(handOver.words,).not.toContain(`--property=ExecStop=${containerCleanupCommandLineOf({
+              podman: ACCOUNT_PODMAN,
+              unitName: SERVICE_UNIT,
+            },)}`,);
             expect(podmanWordsOf({ words: handOver.words, },),).toStrictEqual([
               ACCOUNT_PODMAN,
               'cp',
@@ -131,6 +139,36 @@ await describe({
             ],);
             expect(handOver.waits,).toBe(true,);
             expect(handOver.containerName,).toBe('',);
+          },
+        },),
+        it({
+          name: 'binds a container service to the unit that owns the command and removes the container in both stop commands',
+          fn: async () => {
+            expect(CONTAINER_SERVICE_LABEL,).toBe('pi-container-service',);
+            /**
+             What the run command becomes.
+             */
+            const handOver = handOverOf(requestOf({ words: ['run', '--rm', 'alpine', '/bin/true',], },),);
+            /**
+             The cleanup command the service runs when it stops.
+             */
+            const cleanup = containerCleanupCommandLineOf({
+              podman: ACCOUNT_PODMAN,
+              unitName: SERVICE_UNIT,
+            },);
+            expect(cleanup,).toBe([
+              `"${ACCOUNT_PODMAN}"`,
+              '"rm"',
+              '"--force"',
+              '"--time=0"',
+              '"--ignore"',
+              '"--filter"',
+              `"label=${CONTAINER_SERVICE_LABEL}=${SERVICE_UNIT}"`,
+            ].join(' ',),);
+            expect(handOver.words,).toContain(`--property=BindsTo=${OWN_UNIT}`,);
+            expect(handOver.words,).toContain(`--property=After=${OWN_UNIT}`,);
+            expect(handOver.words,).toContain(`--property=ExecStop=${cleanup}`,);
+            expect(handOver.words,).toContain(`--property=ExecStopPost=${cleanup}`,);
           },
         },),
 
@@ -149,6 +187,8 @@ await describe({
               ACCOUNT_PODMAN,
               'run',
               `--label=${CONTAINER_LABEL_OF_A_RUN}=${OWN_UNIT}`,
+              `--label=${CONTAINER_SERVICE_LABEL}=${SERVICE_UNIT}`,
+              `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
               '--rm',
               'alpine',
               '/bin/true',
@@ -175,6 +215,8 @@ await describe({
               ACCOUNT_PODMAN,
               'run',
               `--label=${CONTAINER_LABEL_OF_A_RUN}=${OWN_UNIT}`,
+              `--label=${CONTAINER_SERVICE_LABEL}=${SERVICE_UNIT}`,
+              `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
               'alpine',
               'sleep',
               '30',
@@ -195,9 +237,15 @@ await describe({
               ACCOUNT_PODMAN,
               'create',
               `--label=${CONTAINER_LABEL_OF_A_RUN}=${OWN_UNIT}`,
+              `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
               '--name=mine',
               'alpine',
             ],);
+            expect(handOver.words,).toContain(`--property=BindsTo=${OWN_UNIT}`,);
+            expect(handOver.words,).not.toContain(`--property=ExecStop=${containerCleanupCommandLineOf({
+              podman: ACCOUNT_PODMAN,
+              unitName: SERVICE_UNIT,
+            },)}`,);
           },
         },),
         it({

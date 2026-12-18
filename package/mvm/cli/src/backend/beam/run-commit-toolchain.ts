@@ -13,17 +13,20 @@
  */
 
 import {
+  androidSdkInstallLinesOf,
+  quotedWord,
+  RUN_COMMIT_MARKER_DIRECTORY,
+  RUN_COMMIT_TOOLCHAIN_ROOT,
+} from './run-commit-android-toolchain.ts';
+import {
   RUSTUP_INIT_SHA256,
   RUSTUP_INIT_URL,
   type ToolchainPins,
 } from './toolchain-pins.ts';
 
-//region Constants
+export { RUN_COMMIT_TOOLCHAIN_ROOT, } from './run-commit-android-toolchain.ts';
 
-/**
- Root of the toolchain downloads kept in the worktree's Beam template.
- */
-export const RUN_COMMIT_TOOLCHAIN_ROOT = '/root/.mvm/toolchain';
+//region Constants
 
 /**
  Folder holding the Node release.
@@ -53,7 +56,7 @@ const LINTER_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/linter`;
 /**
  Folder holding the preparation markers in the worktree's Beam template.
  */
-const MARKER_DIRECTORY = '/root/.mvm';
+const MARKER_DIRECTORY = RUN_COMMIT_MARKER_DIRECTORY;
 
 /**
  Marker recording which toolchain pins the template was prepared for.
@@ -78,25 +81,6 @@ const MISE_BIN = `${MISE_PREFIX}/bin`;
 //endregion Constants
 
 //region Helpers
-
-/**
- One shell word quoted so the machine's shell reads it back as itself alone.
-
- @param word - shell word
-
- @returns the single-quoted word
-
- @example
- ```ts
- quotedWord(`it's`); // `'it'\\''s'`
- ```
- */
-function quotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
 
 /**
  The lines that download one release, check its digest and unpack it.
@@ -361,24 +345,32 @@ function workspaceLinesOf(): readonly string[] {
 
  @param digest - digest of the lock and the releases pinned here
 
+ @param needsAndroidSdk - whether the Android SDK and JDK must be installed
+
  @param needsCCompiler - whether the C compiler and headers must be installed
 
  @param needsWorkspace - whether the workspace dependencies must be installed
+
+ @param androidDigest - digest of the Android SDK and JDK pins
 
  @returns the shell lines, in order
 
  @example
  ```ts
- runCommitPreparationScriptOf({ digest, needsCCompiler: true, needsWorkspace: true, pins });
+ runCommitPreparationScriptOf({ androidDigest: 'a'.repeat(32), digest, needsAndroidSdk: true, needsCCompiler: true, needsWorkspace: true, pins });
  ```
  */
 export function runCommitPreparationScriptOf({
+  androidDigest = '',
   digest,
+  needsAndroidSdk = false,
   needsCCompiler,
   needsWorkspace,
   pins,
 }: {
+  readonly androidDigest?: string;
   readonly digest: string;
+  readonly needsAndroidSdk?: boolean;
   readonly needsCCompiler: boolean;
   readonly needsWorkspace: boolean;
   readonly pins: ToolchainPins;
@@ -411,6 +403,12 @@ export function runCommitPreparationScriptOf({
     },),
     ...linkLinesOf(),
     ...taskRunLinesOf(),
+    ...(needsAndroidSdk
+      ? androidSdkInstallLinesOf({
+        androidDigest,
+        pins,
+      },)
+      : []),
     ...(needsWorkspace ? workspaceLinesOf() : []),
   ];
 }

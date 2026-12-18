@@ -19,10 +19,12 @@
  with its own status (`PODMAN_GUARD_REFUSAL_EXIT_STATUS`) and a sentence naming the protected container and its run. Commands that
  reach only the run's own containers, and every command outside the guarded shapes, still go through unchanged.
 
- What ends the container: not this service. A container's `conmon` is a child of the manager's pause process and the container's own
- process runs outside the unit's cgroup, so binding the service to the run's unit kills `conmon` and leaves a container nothing can
- stop. Every container this program starts carries a label naming the run's unit, and the launcher removes what a run left once that
- unit has ended (`containers-of-a-run-that-ended.ts`).
+ What ends the container: the service's own stop commands and its tie to the unit that owns the command, plus podman's own time
+ bound. A container's `conmon` is a child of the manager's pause process and the container's own process runs outside the unit's
+ cgroup, so stopping the service alone leaves it running. Every container this program runs carries a label naming the hand-over
+ service, the service is bound to the unit that owns the command (`BindsTo=` and `After=`), and its `ExecStop=` and
+ `ExecStopPost=` remove the container by that label; podman's `--timeout` gives the container the same time bound as the service
+ (`container-service-lifecycle.ts`).
 
  What keeps the cleanup alive: the service is given `KillMode=process`, because the manager's default `KillMode=control-group` kills
  the processes `podman` leaves to finish a command (`conmon`, `fuse-overlayfs`, the network helper and the cleanup child) the moment
@@ -54,6 +56,15 @@ import {
   unitOfThisProcess,
 } from './a-container-name-of-a-run.ts';
 import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
+import {
+  CONTAINER_SERVICE_LABEL,
+  CONTAINER_SERVICE_SECONDS,
+  containerServicePropertiesOf,
+} from './container-service-lifecycle.ts';
+import {
+  setenvWordsOf,
+  stringsOfEnvironment,
+} from './container-service-environment.ts';
 import { refusalOfAPodmanCommandThatReachesOthers, } from './the-containers-a-podman-command-reaches.ts';
 import { PODMAN_GUARD_REFUSAL_EXIT_STATUS, } from './refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -71,52 +82,11 @@ const NAME_IDENTIFIER_CHARACTERS = 8;
 
 
 /**
- Minutes in an hour, which sizes the service's bound.
- */
-const MINUTES_PER_HOUR = 60;
-
-/**
- Hours in a day, which sizes the service's bound.
- */
-const HOURS_PER_DAY = 24;
-
-/**
- How long a service this program asks for may live, in seconds.
-
- A bound rather than a measurement: the service ends when the command it runs ends, and a run may not last longer than a day; a
- service that outlived its run would be one nothing can find, so it is ended here.
- */
-export const CONTAINER_SERVICE_SECONDS: number = HOURS_PER_DAY * MINUTES_PER_HOUR
-  * MINUTES_PER_HOUR;
-
-/**
  The label every container this program starts carries, whose value is the unit it was started for.
  */
 export const CONTAINER_LABEL_OF_A_RUN: string = 'pi-container-of';
 
-/**
- The kill mode the manager gives a container service, so the processes `podman` leaves to finish a command are not killed as soon as
- the client exits.
-
- Why: the manager's default `KillMode=control-group` killed the cleanup child, `conmon`, `fuse-overlayfs` and the network helper when
- `podman start` or `podman run` exited, leaving a stopped container with no working rootfs, and a later `podman cp` from it failed
- with `could not be found on container`. With `process`, the cleanup finished and the container ended in the `exited` state.
- */
-export const KILL_MODE_OF_A_CONTAINER_SERVICE: string = 'process';
-
-/**
- The names of the run's own variables a service is given.
-
- Why only these: a service inherits the manager's environment, and handing it more of the run's would widen what a container reads
- beyond what a container started for this session reads. These four say where the run's home, its search path, its temporary folder
- and its runtime folder are, which is what `podman` needs to find the same storage and the same sockets.
- */
-export const VARIABLES_A_SERVICE_GETS: readonly string[] = [
-  'HOME',
-  'PATH',
-  'TMPDIR',
-  'XDG_RUNTIME_DIR',
-];
+export { VARIABLES_A_SERVICE_GETS, } from './container-service-environment.ts';
 
 /**
  What the account's manager is asked for one `podman` command.
@@ -180,63 +150,6 @@ export type ContainerHandOver = {
 };
 
 /**
- The `--setenv=` words that give a service the variables the run's own environment holds.
-
- @param environment - the variables, by name
-
- @returns one word per variable that is set, in the order they are named
-
- @example
- ```ts
- const words = setenvWordsOf({ environment: { HOME: '/home/a', }, });
- ```
- */
-function setenvWordsOf({ environment }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): readonly string[] {
-  /**
-   One word per variable that is set.
-   */
-  const words: string[] = [];
-  for (const name of VARIABLES_A_SERVICE_GETS) {
-    /**
-     What that variable holds, when it is set.
-     */
-    const value = environment[name];
-    if (value !== undefined) {
-      words.push(`--setenv=${name}=${value}`,);
-    }
-  }
-  return words;
-}
-
-/**
- Turns the environment this program was given into the string map a child process is started with, leaving out unset variables.
-
- @param environment - the environment this program was given
-
- @returns every variable that holds text, by name
-
- @example
- ```ts
- const environment = stringsOfEnvironment({ environment: process.env });
- ```
- */
-function stringsOfEnvironment({ environment, }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): Record<string, string> {
-  /**
-   Each variable that is set.
-   */
-  const strings: Record<string, string> = {};
-  for (const [
-    name,
-    value,
-  ] of Object.entries(environment,)) {
-    if (value !== undefined) {
-      strings[name] = value;
-    }
-  }
-  return strings;
-}
-
-/**
  Builds what one `podman` command becomes: a service of the account's manager, which runs the account's own `podman`.
 
  @param request - the run's unit, its arguments, the folder, the variables and the service's name
@@ -297,6 +210,10 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
     'run',
     'create',
   ].includes(words[0] ?? '',);
+  /**
+   Whether these words run a container, which is what puts its removal in the service's stop commands.
+   */
+  const runsAContainer = (words[0] ?? '') === 'run';
   return {
     command: 'systemd-run',
     words: [
@@ -305,9 +222,13 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
       '--quiet',
       '--collect',
       `--unit=${request.unitName}`,
-      `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
-      '--property=Type=exec',
-      `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
+      ...containerServicePropertiesOf({
+        ownUnit: request.ownUnit,
+        unitName: request.unitName,
+        podman: request.podman,
+        startsAContainer,
+        runsAContainer,
+      },),
       ...(detached ? [] : [
         '--wait',
         '--pipe',
@@ -319,7 +240,11 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
         0,
         1,
       ),
-      ...(startsAContainer ? [`--label=${CONTAINER_LABEL_OF_A_RUN}=${request.ownUnit}`,] : []),
+      ...(startsAContainer ? [
+        `--label=${CONTAINER_LABEL_OF_A_RUN}=${request.ownUnit}`,
+        ...(runsAContainer ? [`--label=${CONTAINER_SERVICE_LABEL}=${request.unitName}`] : []),
+        `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
+      ] : []),
       ...words.slice(1,),
     ],
     waits: !detached,

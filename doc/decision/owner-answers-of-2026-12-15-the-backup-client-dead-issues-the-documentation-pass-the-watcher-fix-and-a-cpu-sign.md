@@ -821,3 +821,62 @@ The permission covers stopping such orphans;
 it does not cover containers a running agent or the owner started,
 or `podman system migrate`,
 `reset` or `prune`.
+
+## A task is no programme (recorded 2026-12-18T14:21:15-05:00)
+
+The coordinating session's task list held programmes such as the Pants migration and running work at Beam as tasks.
+The owner wrote:
+"Update your tasks list.
+Initiatives are not tasks."
+The session replaced each programme with its next checkable pieces,
+and proposed a rule for `AGENTS.md`,
+which the owner chose as "Add TKI (Recommended)".
+Two changes from the proposal as asked:
+the code is `TKP`,
+because `TKI` reads first as an unrelated medical abbreviation,
+which the code-naming rule (NCD) rejects;
+and the wording was shortened to fit the 200-character limit of rule RLM,
+so the programme's plan or decision record "keeps it" where the proposal said
+"keep the programme in its plan or decision record".
+The rule as first written:
+"A task is one piece of work a check shows done.
+A programme of many pieces (a migration,
+a platform goal) is no task:
+list its next checkable pieces as tasks;
+its plan or decision record keeps it."
+
+Minutes later the owner added:
+"Purely reactive/passive things are not tasks."
+The session had kept tasks such as landing each agent's work when it ends and checks that wait for a reboot.
+It moved the reboot checks to `doc/handover/what-to-check-after-the-owners-next-reboot.md`,
+dropped the waits and reactions from the task list,
+and proposed a second rule beside TKP.
+Asked to add it,
+rewrite TKP for both,
+or leave it,
+the owner chose "Rewrite TKP for both" over the recommended separate rule.
+Within the 200-character limit,
+TKP now reads:
+"A task is work one starts and a check shows done.
+A programme is no task:
+list its next checkable pieces;
+its plan keeps it.
+Waiting for or reacting to an event is no task;
+the handover keeps it."
+
+## pstore reaches the journal through systemd-pstore (recorded 2026-12-18T14:46:04-05:00)
+
+The hardware-error watcher could not read pstore,
+where a crashed kernel leaves its last record,
+because `/sys/fs/pstore` is readable only by root.
+Asked whether to enable `systemd-pstore.service`,
+give the watcher a narrow sudo read,
+or leave it,
+the owner chose "Enable systemd-pstore (Recommended)".
+The coordinating session ran `sudo --non-interactive systemctl --no-ask-password enable systemd-pstore.service` at 14:46:04,
+which linked the unit into `sysinit.target.wants`.
+From the next boot,
+the unit copies each pstore record into the system journal,
+which this account reads through the `wheel` group,
+and clears pstore;
+an agent makes `package/hardware-error/watch` read the records there.

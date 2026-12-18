@@ -40,13 +40,20 @@ export {
 } from './podman-for-a-run.ts';
 export {
   CONTAINER_LABEL_OF_A_RUN,
-  CONTAINER_SERVICE_SECONDS,
   type ContainerHandOver,
   type ContainerServiceRequest,
-  KILL_MODE_OF_A_CONTAINER_SERVICE,
   handOverOf,
   handTheCommandToTheManager,
 } from './hand-a-podman-command-to-the-manager.ts';
+export {
+  CONTAINER_SERVICE_LABEL,
+  CONTAINER_SERVICE_SECONDS,
+  KILL_MODE_OF_A_CONTAINER_SERVICE,
+  type ContainerServicePropertiesRequest,
+  containerCleanupCommandLineOf,
+  containerServicePropertiesOf,
+  systemdCommandWordOf,
+} from './container-service-lifecycle.ts';
 export {
   type ListedContainer,
   containersOfPodmanList,

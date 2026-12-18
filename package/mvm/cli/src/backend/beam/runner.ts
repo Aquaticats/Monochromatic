@@ -11,7 +11,9 @@
  */
 
 import type { Readable, } from 'node:stream';
+import { pipeline, } from 'node:stream/promises';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -491,19 +493,21 @@ export async function runBeam({
   const startedAt = Date.now();
   /**
    The standard input option the command is started with, one source of input only.
+   A stream is piped into the child's own standard input because only a stream
+   with an underlying file descriptor may be handed to `child_process` directly.
    */
   const stdinOption = forwardStdin
     ? { stdin: 'inherit' as const, }
     : stdinStream !== undefined
-      ? { stdin: stdinStream, }
+      ? { stdin: 'pipe' as const, }
       : input !== undefined
         ? { input: input.toString('utf8',), }
         : { stdin: 'ignore' as const, };
   try {
     /**
-     What the successful command printed.
+     Subprocess promise, awaited once its input stream is attached when there is one.
      */
-    const result = await nanoSpawn(
+    const subprocess = nanoSpawn(
       executable,
       [...beamWords({
         args,
@@ -518,6 +522,42 @@ export async function runBeam({
         ...(signal === undefined ? {} : { signal, }),
       },
     );
+    /**
+     Failure of the input stream's pipe, or null when it piped cleanly.
+     */
+    const pipeFailurePromise = stdinStream === undefined
+      ? Promise.resolve(null,)
+      : (async function pipeInput(): Promise<unknown> {
+        try {
+          /**
+           Child process, whose spawn refusal `subprocess` already reported.
+           */
+          const child = await subprocess.nodeChildProcess;
+          if (child.stdin !== null)
+            await pipeline(
+              stdinStream,
+              child.stdin,
+            );
+          return null;
+        }
+        catch (error: unknown) {
+          return error;
+        }
+      })();
+    /**
+     What the successful command printed.
+     */
+    const result = await subprocess;
+    /**
+     Failure of the input stream's pipe, or null when it piped cleanly.
+     */
+    const pipeFailure = await pipeFailurePromise;
+    if (pipeFailure !== null) {
+      throw new Error(
+        `the input stream piped to the beam command failed: ${caughtValueText(pipeFailure,)}`,
+        { cause: pipeFailure, },
+      );
+    }
     return {
       stderr: result.stderr,
       status: 0,

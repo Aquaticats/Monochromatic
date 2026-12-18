@@ -198,9 +198,14 @@ The per-arm logs go to `--log-dir` when given.
   and build targets neither read nor invalidate on it,
   so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task has no implicit `:build` dependency;
-  dependencies come only from the mise `depends` entries,
-  and a task that declares one runs in the workspace so the build output stays
-  in the checkout it reads.
+  dependencies come only from the mise `depends` entries.
+  A leaf task that declares a dependency on its own `build` or `build:*` stays
+  in the sandbox and receives both the named build target and `:build_outputs`,
+  so it reads the built files without writing into the checkout.
+  A task that depends on another package's build task,
+  or a sequence whose run array starts a build,
+  still runs in the workspace,
+  with session scope when its package declares that placement.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
   A package whose `package.json` lists `dist` in `files` or `exports` also declares
   `build_outputs` when its build task is a plain Node script,
@@ -222,6 +227,20 @@ The per-arm logs go to `--log-dir` when given.
   Cargo `path` dependencies;
   a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
+- A package manifest may declare repository inputs and per-task placement in a
+  `pants` table.
+  `pants.inputs` lists repository-relative files or directories its tasks read
+  outside the package;
+  existing files become `:external_inputs_<package>`
+  sources,
+  sandboxed tasks depend on them,
+  and workspace tasks invalidate on
+  them.
+  `pants.tasks.<task>` with `workspace: true` places that task in the checkout
+  workspace with the reason `package declares this task runs in the workspace`;
+  `session: true` gives it `cache_scope="session"`.
+  A package uses these declarations instead of adding to the generator's fixed
+  root configuration list.
 - `extra_env_vars` passes `PATH`,
   `HOME`,
   `CARGO_HOME` and `RUSTUP_HOME` from the
@@ -381,6 +400,16 @@ and `package/pi-plugin/cost-dismissal`.
 Their manifests declare the sibling packages whose files their tests read,
 so the Pants sandbox carries those files and the workspace invalidation
 sources that depend on them.
+The packages cut over by the declared inputs,
+build dependency and task
+placement step are committed too:
+`package/pnpm-override/stub-throwing`
+declares its two repository-root inputs in `pants.inputs`,
+`package/oxlint-plugin/prefer-readonly-parameter-type`
+declares the effect-subject fixture and statusline packages its unit tests read
+and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
+and `package/fs-path/core`
+declares its `test:unit` workspace and session placement.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -458,10 +487,6 @@ on `task-run` are:
   `test:unit` checks a file of the sibling `cli-tighten` package under the
   `/repo` container mount path,
   and `test:matrix` starts podman containers and needs network.
-- `package/pnpm-override/stub-throwing`:
-  `test:unit` reads `.pnpmfile.policies.json` and
-  `doc/dependency-blocklist.md` at the repository root,
-  which the package manifest does not declare.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
@@ -529,26 +554,9 @@ non-deterministic:
   `sign:macos`,
   `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
-- `package/music-player/desktop-e2e`:
-  `run` starts the nested Wayland compositor,
-  PipeWire and the desktop app,
-  and calls host tools such as `magick`,
-  `wl-paste` and `systemctl --user`.
-- `package/music-player/readme-gallery`:
-  `library` calls host `ffmpeg`,
-  `capture:android` starts the Android emulator and adb,
-  `capture:desktop` starts the nested Wayland compositor and PipeWire,
-  `avif` calls host `avifenc` and `ssimulacra2`,
-  and `gallery` runs those capture tasks.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
-- `package/ssg/aquati.cat`:
-  `test:sweep` and `test:sweep:control` start Caddy and `agent-browser`,
-  `test:caddy-block` and `dev:serve` start Caddy,
-  `publish:aws`,
-  `publish:fastly` and `publish:verify` need cloud credentials,
-  and `audit:weight` is unsupported because mise forwards arguments after `--`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
@@ -599,10 +607,6 @@ non-deterministic:
   and `lint` differs in 20 shared Oxlint config files because `lint:types`
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
-- `package/fs-path/core`:
-  `test:unit` walks up from `src` to a Git repository root and the Pants
-  sandbox omits `.git`,
-  so Pants exits 1 with `RootNotFoundError` and task-run exits 0.
 - `package/jsonc-edit/core-ts`:
   `test:mutation` starts a podman container through the mutation-test CLI;
   other compared tasks match.
@@ -675,6 +679,57 @@ These fuzz and conformance sidecars stay on `task-run`:
   the `run` benchmark task finished in the `task-run` arm and exceeded the
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
+
+## Packages of the second browser, emulator and media step still on `task-run`
+
+These packages stay on `task-run` because the generator cannot express the
+route of the plan's step 10 for them yet;
+the generator source is not this step's to change.
+Their `BUILD` files are not committed and their comparisons were not run.
+
+- `package/music-player/android-app`:
+  `./gradlew` and `../../linter/kotlin/gradlew` are relative commands the
+  generator marks unsupported,
+  and the tasks need `ANDROID_HOME`,
+  `JAVA_HOME`,
+  `gradlew`,
+  `adb` and the emulator as declared tools and environment,
+  which the generator cannot emit.
+- `package/music-player/design`:
+  `test:offline-pages:render` starts `agent-browser` and the cover validation
+  calls `magick` from Node bodies;
+  the generator emits no `system_binary` target for either and runs the
+  read-only tasks in the sandbox with `cache_scope="success"`,
+  not in the browser route's workspace environment with session scope.
+- `package/music-player/readme-gallery`:
+  `library` calls `ffmpeg`,
+  `capture:android` starts the emulator and calls `adb`,
+  `capture:desktop` starts the nested compositor and PipeWire,
+  and `avif` calls `avifenc` and `ssimulacra2`;
+  the generator emits these Node tasks in the sandbox with
+  `cache_scope="success"`,
+  where their captures are discarded,
+  and emits no `system_binary` targets for the host tools or the
+  `ANDROID_HOME`,
+  `WAYLAND_DISPLAY`,
+  `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
+- `package/nested-wayland-session/cli`:
+  `run:built` and `inspect:cli` use the relative binaries
+  `./target/release/monochromatic-nested-wayland-session` and
+  `./target/debug/monochromatic-nested-wayland-session`,
+  which the generator marks unsupported,
+  the Slint tools are called from Node bodies without a `system_binary` target,
+  and the release tasks cannot carry `tags=["manual"]`.
+- `package/ssg/aquati.cat`:
+  `audit:weight` forwards arguments through `mise run //:page:weight --` and is
+  unsupported,
+  `test:sweep`,
+  `test:sweep:control`,
+  `test:caddy-block` and `dev:serve` start Caddy and `agent-browser` from Node
+  bodies without declared `system_binary` targets or the browser route's
+  workspace and session cache,
+  and `publish:aws`,
+  `publish:fastly` and `publish:verify` cannot carry `tags=["manual"]`.
 
 ## Why not file-enforcer
 

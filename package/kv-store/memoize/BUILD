@@ -264,7 +264,7 @@ adhoc_tool(
 )
 
 # mise task //package/kv-store/memoize:test:unit
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
     name="test.unit",
     runnable="//:node",
