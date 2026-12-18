@@ -494,9 +494,15 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle, val fo
         return offset
     }
 
-    fun occupy(form: Spelling, room: Int, folder: Boolean): List<VisibleLine> = form.lines.map { raw ->
+    fun sharedRange(form: Spelling): IntRange {
+        val smallest = form.lines.maxOf { probe(letters(it,-0.03f)).span + 1 }
+        val largest = form.lines.minOf { probe(letters(it,0.088f)).span + 1 }
+        return smallest..largest
+    }
+
+    fun occupy(form: Spelling, room: Int, folder: Boolean, close: Float = -0.018f): List<VisibleLine> = form.lines.map { raw ->
         val goal = room - 1
-        var lo = -0.018f
+        var lo = close
         // Borrow the word-fit range for a shorter line after the longer line reaches its guide.
         var hi = if (probe(letters(raw, 0.022f)).span < goal) 0.088f else 0.022f
         var best = probe(AnnotatedString(raw))
@@ -798,6 +804,23 @@ private fun fitPair(sample: Sample, scene: String, album: StudyType, title: Stud
         if (abs(width(a) + width(alt) - room) < abs(width(a) + width(t) - room)) t = alt
         val other = column(album,columns.folder,room-width(t),true)
         if (abs(width(other) + width(t) - room) < abs(width(a) + width(t) - room)) a = other
+    }
+    // A whole word can make the second title line just too short. Change the column split
+    // only if both title lines can then use the same width, within the accepted tracking range.
+    if (columns.fill && t.size == 2 && t.first().span != t.last().span) {
+        val overlap = title.sharedRange(columns.title)
+        for (goal in overlap.sortedBy { abs(it - width(t)) }) {
+            val alternateTitle = title.occupy(columns.title,goal,false,-0.03f)
+            if (alternateTitle.any { it.span + 1 != goal }) continue
+            val otherWidth = room - goal
+            val alternateFolder = album.occupy(columns.folder,otherWidth,true,-0.03f).mapIndexed { i,line ->
+                if (line.span < otherWidth - 2) album.ink(columns.folder.lines[i]) else line
+            }
+            if (width(alternateFolder) != otherWidth) continue
+            a = alternateFolder
+            t = alternateTitle
+            break
+        }
     }
     val start = (room - width(a) - width(t)) / 2
     val slashX = start + width(a) + space
