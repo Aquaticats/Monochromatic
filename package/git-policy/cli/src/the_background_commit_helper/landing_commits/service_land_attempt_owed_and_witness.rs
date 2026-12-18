@@ -42,15 +42,12 @@ pub(crate) fn take_what_the_batch_owes(
     let owed_began: Instant = Instant::now();
     // The programs each request's shell finds its programs through, and whether it chose the transport they reach the
     //  remote through, are held against the push record its commit becomes; nothing of them is written.
-    let programs: Vec<
+    let mut programs: Vec<
         Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>,
-    > = the
-        .batch
-        .iter()
-        .map(|request| {
-            return request.programs.clone();
-        })
-        .collect();
+    > = Vec::new();
+    for request in the.batch.iter() {
+        programs.push(request.programs.clone());
+    }
     crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::what_a_batch_owes(
         &built.intent,
         programs.as_slice(),

@@ -49,6 +49,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RequestOutcome,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
+use std::path::Path;
 
 /// What:
 ///  Make the clone when it is not there,
@@ -137,9 +138,9 @@ pub fn step_clone(
                     record.clone_dataset
                 )));
             }
-            publish_inventory(steps.home, steps.route.slot.as_str(), InventoryKind::Clone, &inventory).map_err(|error| {
-                return StepRefusal::refused(format!("the clone's inventory cannot be published ({error}); the clone stands and its identity is recorded, and running the add again resumes it"));
-            })?;
+            if let Err(error) = publish_inventory(steps.home, steps.route.slot.as_str(), InventoryKind::Clone, &inventory) {
+                return Err(StepRefusal::refused(format!("the clone's inventory cannot be published ({error}); the clone stands and its identity is recorded, and running the add again resumes it")));
+            }
         }
         Err(refusal) => {
             return Err(StepRefusal::refused(refusal.message(
@@ -250,12 +251,11 @@ pub fn step_mount(
             record.clone_dataset
         )));
     }
-    let guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid =
-        record.clone_guid.ok_or_else(|| {
-            return StepRefusal::refused(String::from(
-                "the record names no clone GUID, so the request cannot be filed in the folder of unanswered requests; the claim, the slot and the Git registration stand, and running the add again resumes them",
-            ));
-        })?;
+    let Some(guid) = record.clone_guid else {
+        return Err(StepRefusal::refused(String::from(
+            "the record names no clone GUID, so the request cannot be filed in the folder of unanswered requests; the claim, the slot and the Git registration stand, and running the add again resumes them",
+        )));
+    };
     let entry: RequestEntry = RequestEntry {
         guid,
         nonce: record.nonce.clone(),
@@ -269,7 +269,7 @@ pub fn step_mount(
     // Why:  a wait killed before its deadline must leave the trigger a later command reads, and a `.git` this
     //       command cannot write in costs the trigger rather than the whole add, whose intent still runs the
     //       handler's own event (the design's V15, and L22's cost of the write on every add).
-    let mut wait = match RecordedWait::publish(steps.route.common_dir.as_path(), entry) {
+    let wait = match RecordedWait::publish(steps.route.common_dir.as_path(), entry) {
         Ok(filed) => Some(filed),
         Err(refusal) => {
             steps.out.borrow_mut().push(format!(
@@ -284,16 +284,16 @@ pub fn step_mount(
         .request_the_mount(record.clone_dataset.as_str(), &record.nonce)
         .map_err(StepRefusal::refused)?;
     steps.stops.after("mount-intent");
-    let mounted: MountedHere = wait_for_the_mount(
+    let wait_cell = std::rc::Rc::new(std::cell::RefCell::new(wait));
+    let mounted: MountedHere = match wait_while_mounting(
         steps.route.destination.as_path(),
         record.clone_dataset.as_str(),
-        |elapsed| {
-            if let Some(filed) = wait.as_mut() {
-                filed.still_waiting(elapsed);
-            }
-        },
-    )
-    .map_err(StepRefusal::refused)?;
+        std::rc::Rc::clone(&wait_cell),
+    ) {
+        Ok(mounted) => mounted,
+        Err(refusal) => return Err(StepRefusal::refused(refusal)),
+    };
+    let wait = wait_cell.borrow_mut().take();
     let _mount = mounted;
     // What: the answered request's entry goes before the step reports the mount.
     // Why:  a repository whose request was answered returns to the one-`stat` case, and a command's receipt read
@@ -303,6 +303,51 @@ pub fn step_mount(
     }
     steps.stops.after("mount");
     return record_mounted(steps, record);
+}
+
+/// What:
+///  Wait for a mount while one still-waiting report may be updated on the way.
+/// Why:
+///  `wait_for_the_mount` asks a callable without a `'static` bound, and the report is owned here so its closure can be `'static`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitWhileMounting(slot, dataset, wait): MountedHere {
+///   return waitWhileMountingWith(slot, dataset, (elapsed) => wait?.stillWaiting(elapsed));
+/// }
+/// ```
+fn wait_while_mounting(
+    slot: &Path,
+    clone: &str,
+    wait: std::rc::Rc<std::cell::RefCell<Option<RecordedWait>>>,
+) -> Result<MountedHere, String> {
+    return wait_while_mounting_with(slot, clone, move |elapsed| {
+        if let Some(filed) = wait.borrow_mut().as_mut() {
+            filed.still_waiting(elapsed);
+        }
+    });
+}
+
+/// What:
+///  Forward a `'static` still-waiting callable to `wait_for_the_mount`.
+/// Why:
+///  `wait_for_the_mount` takes its callable without a `'static` bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitWhileMountingWith(slot, dataset, stillWaiting): MountedHere {
+///   return waitForTheMount(slot, dataset, stillWaiting);
+/// }
+/// ```
+fn wait_while_mounting_with<StillWaiting>(
+    slot: &Path,
+    clone: &str,
+    still_waiting: StillWaiting,
+) -> Result<MountedHere, String>
+where
+    StillWaiting: FnMut(std::time::Duration) + 'static,
+{
+    return wait_for_the_mount(slot, clone, still_waiting);
 }
 
 /// Record the verified mount.
@@ -334,14 +379,16 @@ pub fn step_fill(
             )));
         }
     };
-    let capture = end_step_with(begin_step("zfsReadCapture"), crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture(steps.home_path, steps.route.slot.as_str()))
+    let Some(capture) = end_step_with(begin_step("zfsReadCapture"), crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture(steps.home_path, steps.route.slot.as_str()))
         .map_err(StepRefusal::refused)?
-        .ok_or_else(|| return StepRefusal::refused(format!("the frozen capture for {} is not among the records, so the clone cannot be proven; Ways forward: remove the records and run the add again", steps.route.slot)))?;
-    let pointer: Vec<u8> = record.pointer.clone().ok_or_else(|| {
-        return StepRefusal::refused(String::from(
+    else {
+        return Err(StepRefusal::refused(format!("the frozen capture for {} is not among the records, so the clone cannot be proven; Ways forward: remove the records and run the add again", steps.route.slot)));
+    };
+    let Some(pointer) = record.pointer.clone() else {
+        return Err(StepRefusal::refused(String::from(
             "the record holds no pointer, so the fill cannot exchange it",
-        ));
-    })?;
+        )));
+    };
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
         super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
@@ -363,11 +410,9 @@ pub fn step_fill(
                 stops: steps.stops,
             },
         )
-        .map_err(|refusal| {
-            return match refusal.proof {
-                true => StepRefusal::proof(refusal.message),
-                false => StepRefusal::refused(refusal.message),
-            };
+        .map_err(|refusal| match refusal.proof {
+            true => StepRefusal::proof(refusal.message),
+            false => StepRefusal::refused(refusal.message),
         })?;
     record.phase = Phase::Filled;
     write_the_record(steps, record)?;

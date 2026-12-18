@@ -389,9 +389,14 @@ impl DrawnShadows {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let counted: usize = handed.len();
-        handed.retain(|out| {
-            return out.path != tree;
-        });
+        let mut at: usize = 0;
+        while at < handed.len() {
+            if handed[at].path == tree {
+                let _removed = handed.remove(at);
+            } else {
+                at += 1;
+            }
+        }
         return handed.len() != counted;
     }
 
@@ -423,9 +428,14 @@ impl DrawnShadows {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let counted: usize = handed.len();
-            handed.retain(|out| {
-                return out.since.elapsed() < kept_for;
-            });
+            let mut at: usize = 0;
+            while at < handed.len() {
+                if handed[at].since.elapsed() >= kept_for {
+                    let _removed = handed.remove(at);
+                } else {
+                    at += 1;
+                }
+            }
             let_go += counted - handed.len();
         }
         {
@@ -434,9 +444,14 @@ impl DrawnShadows {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let counted: usize = ready.len();
-            ready.retain(|waiting| {
-                return waiting.since.elapsed() < kept_for;
-            });
+            let mut at: usize = 0;
+            while at < ready.len() {
+                if ready[at].since.elapsed() >= kept_for {
+                    let _removed = ready.remove(at);
+                } else {
+                    at += 1;
+                }
+            }
             let_go += counted - ready.len();
         }
         return let_go;
@@ -473,15 +488,13 @@ impl DrawnShadows {
                 .handed
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let mut paths: Vec<PathBuf> = ready
-                .iter()
-                .map(|waiting| {
-                    return waiting.path.clone();
-                })
-                .collect();
-            paths.extend(handed.iter().map(|out| {
-                return out.path.clone();
-            }));
+            let mut paths: Vec<PathBuf> = Vec::new();
+            for waiting in ready.iter() {
+                paths.push(waiting.path.clone());
+            }
+            for out in handed.iter() {
+                paths.push(out.path.clone());
+            }
             paths
         };
         let mut gone: Vec<PathBuf> = Vec::new();
@@ -527,9 +540,14 @@ impl DrawnShadows {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let counted: usize = ready.len();
-            ready.retain(|waiting| {
-                return !gone.contains(&waiting.path);
-            });
+            let mut at: usize = 0;
+            while at < ready.len() {
+                if gone.contains(&ready[at].path) {
+                    let _removed = ready.remove(at);
+                } else {
+                    at += 1;
+                }
+            }
             dropped += counted - ready.len();
         }
         {
@@ -538,9 +556,14 @@ impl DrawnShadows {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let counted: usize = handed.len();
-            handed.retain(|out| {
-                return !gone.contains(&out.path);
-            });
+            let mut at: usize = 0;
+            while at < handed.len() {
+                if gone.contains(&handed[at].path) {
+                    let _removed = handed.remove(at);
+                } else {
+                    at += 1;
+                }
+            }
             dropped += counted - handed.len();
         }
         return dropped;

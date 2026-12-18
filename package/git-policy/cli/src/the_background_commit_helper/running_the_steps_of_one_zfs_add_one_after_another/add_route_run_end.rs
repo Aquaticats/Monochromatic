@@ -36,6 +36,26 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
 use std::io::Write as _;
 use std::path::Path;
 
+/// What:
+///  Repair the new worktree of this add after its trash was recorded.
+/// Why:
+///  `repair_and_hand_over` asks a named type rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RepairTheAddsWorktree { constructor(readonly steps: Steps) {} repair() { repairTheWorktree(this.steps); } }
+/// ```
+struct RepairTheAddsWorktree<'steps, 'route> {
+    steps: &'steps Steps<'route>,
+}
+
+impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::TheRepairAfterHandOver for RepairTheAddsWorktree<'_, '_> {
+    fn repair(self) {
+        #[cfg(target_os = "linux")]
+        repair_the_worktree(self.steps);
+    }
+}
+
 /// Repair the new worktree and hand its trash over;
 /// neither fails the add.
 pub(super) fn finish_the_add(
@@ -48,10 +68,7 @@ pub(super) fn finish_the_add(
         steps.context,
         trash.as_ref(),
         &mut notices,
-        || {
-            #[cfg(target_os = "linux")]
-            repair_the_worktree(steps);
-        },
+        RepairTheAddsWorktree { steps },
     ) {
         let _written: std::io::Result<()> = writeln!(
             std::io::stderr(),
@@ -178,26 +195,24 @@ fn repair_the_worktree(steps: &Steps<'_>) {
     // What: the one ask the repair makes for the repository's common Git directory,
     //       written here because this folder is where the Git call belongs and the repair runs none.
     // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
-    let common_directory_ask = {
-        let the_git = steps.context.clone();
-        let the_destination: std::path::PathBuf = steps.route.destination.clone();
-        Box::new(move || {
-            let git = the_git.clone();
-            let destination: std::path::PathBuf = the_destination.clone();
-            return Box::pin(async move {
-                return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
-                    &git,
-                    destination.as_path(),
-                )
-                .await;
-            })
-                as std::pin::Pin<
-                    Box<
-                        dyn std::future::Future<Output = Result<std::path::PathBuf, String>> + Send,
-                    >,
-                >;
+    let the_git = steps.context.clone();
+    let the_destination: std::path::PathBuf = steps.route.destination.clone();
+    let common_directory_ask = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::boxed_common_directory_ask(move || {
+        let git = the_git.clone();
+        let destination: std::path::PathBuf = the_destination.clone();
+        return Box::pin(async move {
+            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                &git,
+                destination.as_path(),
+            )
+            .await;
         })
-    };
+            as std::pin::Pin<
+                Box<
+                    dyn std::future::Future<Output = Result<std::path::PathBuf, String>> + Send,
+                >,
+            >;
+    });
     let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
     let request = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {

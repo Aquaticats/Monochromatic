@@ -289,6 +289,37 @@ fn path_of_the_answer(bytes: &[u8]) -> PathBuf {
     return PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
 }
 
+/// What:
+///  Box one ask for a repository's common Git directory.
+/// Why:
+///  `CommonDirectoryAskedAtMostOnce::of` takes a boxed callable, and this names a `'static` bound
+///  where callers pass closures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boxedCommonDirectoryAsk(ask: () => Promise<Path>): () => Promise<Path> {
+///   return ask;
+/// }
+/// ```
+#[allow(clippy::type_complexity)]
+pub(crate) fn boxed_common_directory_ask<Ask>(
+    ask: Ask,
+) -> Box<
+    dyn Fn() -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
+        > + Send
+        + Sync,
+>
+where
+    Ask: Fn() -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
+        > + Send
+        + Sync
+        + 'static,
+{
+    return Box::new(ask);
+}
+
 /// The repair of a new worktree's own controls,
 /// every one of whose scenes hands the repair the facts this file answers,
 /// so they stand with the program's read of them and not in the library:

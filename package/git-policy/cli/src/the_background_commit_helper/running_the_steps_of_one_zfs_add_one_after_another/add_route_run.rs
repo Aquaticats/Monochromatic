@@ -97,7 +97,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_line_of_a_handed_on_removal,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-use super::add_route_report::{end_step_with, report_zfs_attempt, served_lines_after_the_claim};
+use super::add_route_report::{TheZfsAttempt, end_step_with, report_zfs_attempt, served_lines_after_the_claim};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::ffi::OsString;
@@ -106,6 +106,29 @@ use std::path::PathBuf;
 /// The line a filled clone prints,
 /// unless the person asked for no lines.
 pub const FILLED_NOTE: &str = "monochromatic-git-policy-cli: made the worktree as a ZFS clone of the main checkout; the copied Git administration was exchanged for the saved pointer and left in the wrapper's trash.\n";
+
+/// The route this add runs with the facts it was gathered from.
+struct RunTheChosenRoute<'lifetime> {
+    route: &'lifetime RouteFacts,
+    plan: &'lifetime crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
+    context: &'lifetime GitContext,
+    real_git: &'lifetime std::path::Path,
+    arguments: &'lifetime [OsString],
+    overlay: &'lifetime [(OsString, OsString)],
+}
+
+impl TheZfsAttempt for RunTheChosenRoute<'_> {
+    fn attempt(self) -> Result<Answered<Vec<String>>, StepRefusal> {
+        return run_the_route(
+            self.route,
+            self.plan,
+            self.context,
+            self.real_git,
+            self.arguments,
+            self.overlay,
+        );
+    }
+}
 
 /// What:
 ///  Run the ZFS route for one add,
@@ -162,9 +185,18 @@ pub fn run_a_zfs_add(
         common_dir: Some(common_dir.clone()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return report_zfs_attempt(common_dir, facts.quiet, || {
-        return run_the_route(&route, plan, &context, real_git, arguments, overlay);
-    });
+    return report_zfs_attempt(
+        common_dir,
+        facts.quiet,
+        RunTheChosenRoute {
+            route: &route,
+            plan,
+            context: &context,
+            real_git,
+            arguments,
+            overlay,
+        },
+    );
 }
 
 /// What:
@@ -236,12 +268,15 @@ fn run_the_route(
             Some(line) => vec![line],
             None => Vec::new(),
         };
-    let home: std::fs::File = open_or_create_home(route.common_dir.as_path()).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the wrapper's record folder under {} cannot be opened ({error})",
-            route.common_dir.display()
-        ));
-    })?;
+    let home: std::fs::File = match open_or_create_home(route.common_dir.as_path()) {
+        Ok(home) => home,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the wrapper's record folder under {} cannot be opened ({error})",
+                route.common_dir.display()
+            )));
+        }
+    };
     let home_path: PathBuf = home_folder(route.common_dir.as_path());
     let mut claim = take_the_claim(home_path.as_path(), route.slot.as_str())?;
     let existing = match read_binding(home_path.as_path(), route.slot.as_str()) {
@@ -261,9 +296,11 @@ fn run_the_route(
         existing.is_some(),
     )? {
         // Return to Git only after the claim is released.
-        claim.release().map_err(|error| return StepRefusal::refused(format!(
-            "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
-        )))?;
+        if let Err(error) = claim.release() {
+            return Err(StepRefusal::refused(format!(
+                "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
+            )));
+        }
         return Ok(Answered::Declined(decline));
     }
 
@@ -402,7 +439,9 @@ fn run_the_route(
     if fresh && let Err(reason) = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_clone(&route.common_dir, &route.destination, &record) {
         steps.out.borrow_mut().push(format!("monochromatic-git-policy-cli: this clone will need manual removal because its creation record could not be saved ({reason})\n"));
     }
-    claim.release().map_err(|error| return StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)))?;
+    if let Err(error) = claim.release() {
+        return Err(StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)));
+    }
     let mut lines: Vec<String> = steps.out.borrow().clone();
     // What: the line about a handed-on removal of this slot,
     // read while the slot still holds no clone of this add's.

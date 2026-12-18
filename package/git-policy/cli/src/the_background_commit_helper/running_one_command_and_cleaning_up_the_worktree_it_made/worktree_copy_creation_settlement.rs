@@ -133,14 +133,16 @@ pub(crate) fn settle_creation(
     // The record names the source and the selection as well as the destination, so a command killed before its copy ran
     // leaves everything the next command needs to make that copy itself. A selection of named paths is not one of the
     // two listings a record can name, so such a command records nothing and its worktree is named instead.
-    let owed: Option<OwedCopy> = observation.source_root.as_ref().and_then(|source| {
-        return owed_selection_of(&observation.selection).map(|selection| {
-            return OwedCopy {
+    let owed: Option<OwedCopy> = match observation.source_root.as_ref() {
+        Some(source) => match owed_selection_of(&observation.selection) {
+            Some(selection) => Some(OwedCopy {
                 source: source.clone(),
                 selection,
-            };
-        });
-    });
+            }),
+            None => None,
+        },
+        None => None,
+    };
     let recorded = claim_stage_for_creation(
         observation.common_dir.as_path(),
         invocation.destination.as_deref(),

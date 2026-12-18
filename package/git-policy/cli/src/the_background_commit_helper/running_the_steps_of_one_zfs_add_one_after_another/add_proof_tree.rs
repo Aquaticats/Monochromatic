@@ -90,8 +90,10 @@ fn add_entry(
     hasher.update(metadata.ctime_nsec().to_le_bytes());
     hasher.update([u8::from(metadata.mode() & 0o100 != 0)]);
     if tag == LINK_TAG {
-        let target: PathBuf = read_link_at(folder, name.as_os_str())
-            .map_err(|error| return format!("the link {name:?} cannot be read ({error})"))?;
+        let target: PathBuf = match read_link_at(folder, name.as_os_str()) {
+            Ok(target) => target,
+            Err(error) => return Err(format!("the link {name:?} cannot be read ({error})")),
+        };
         add_bytes(hasher, target.as_os_str().as_bytes());
     }
     return Ok(());
@@ -113,41 +115,49 @@ fn add_entry(
 /// const digest = digestOfTheTree(slot); // hex SHA-256
 /// ```
 pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
-    let root: std::fs::File = open_root(root_path).map_err(|error| {
-        return format!(
-            "the tree at {} cannot be opened without a link ({error})",
-            root_path.display()
-        );
-    })?;
+    let root: std::fs::File = match open_root(root_path) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(format!(
+                "the tree at {} cannot be opened without a link ({error})",
+                root_path.display()
+            ));
+        }
+    };
     let mut hasher: sha2::Sha256 = sha2::Sha256::new();
     let mut pending: Vec<(PathBuf, std::fs::File)> = vec![(PathBuf::new(), root)];
     while let Some((relative, folder)) = pending.pop() {
-        let mut names: Vec<OsString> = entry_names(&folder).map_err(|error| {
-            return format!(
-                "the folder {} of the tree cannot be listed ({error})",
-                root_path.join(relative.as_path()).display()
-            );
-        })?;
-        names.sort_unstable_by(|left, right| {
-            return left.as_bytes().cmp(right.as_bytes());
-        });
+        let mut names: Vec<OsString> = match entry_names(&folder) {
+            Ok(names) => names,
+            Err(error) => {
+                return Err(format!(
+                    "the folder {} of the tree cannot be listed ({error})",
+                    root_path.join(relative.as_path()).display()
+                ));
+            }
+        };
+        names.sort_unstable_by(os_string_bytes_order);
         for name in names {
-            let metadata: std::fs::Metadata = entry_metadata_at(&folder, name.as_os_str())
-                .map_err(|error| {
-                    return format!(
+            let metadata: std::fs::Metadata = match entry_metadata_at(&folder, name.as_os_str()) {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    return Err(format!(
                         "the entry {} of the tree cannot be read ({error})",
                         root_path.join(relative.join(name.as_os_str())).display()
-                    );
-                })?;
+                    ));
+                }
+            };
             add_entry(&mut hasher, relative.as_path(), &folder, &name, &metadata)?;
             if metadata.is_dir() {
-                let child: std::fs::File =
-                    open_directory_at(&folder, name.as_os_str()).map_err(|error| {
-                        return format!(
+                let child: std::fs::File = match open_directory_at(&folder, name.as_os_str()) {
+                    Ok(child) => child,
+                    Err(error) => {
+                        return Err(format!(
                             "the folder {} of the tree cannot be opened without a link ({error})",
                             root_path.join(relative.join(name.as_os_str())).display()
-                        );
-                    })?;
+                        ));
+                    }
+                };
                 pending.push((relative.join(name.as_os_str()), child));
             }
         }
@@ -188,6 +198,24 @@ pub(crate) fn the_tree_is_kept_line(
         "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. Ways forward: save or move anything you wrote there, then run the add again at `{slot}` to continue this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)",
         slot_path.display()
     );
+}
+
+/// What:
+///  Order two names by their exact bytes.
+/// Why:
+///  The digest sorts entries by raw bytes, and `sort_unstable_by` asks a named function rather than a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function osStringBytesOrder(left: OsString, right: OsString): number {
+///   return Buffer.compare(left, right);
+/// }
+/// ```
+fn os_string_bytes_order(
+    left: &OsString,
+    right: &OsString,
+) -> std::cmp::Ordering {
+    return left.as_bytes().cmp(right.as_bytes());
 }
 
 /// Controls stay out of the release executable.
