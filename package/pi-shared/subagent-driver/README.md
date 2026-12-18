@@ -6236,8 +6236,7 @@ The feed's `environment` line names them among the variables taken out.
 `DBUS_SESSION_BUS_ADDRESS` stays:
 the desktop notification the settled-agent plugin sends
 (`package/pi-plugin/agent-settled-notification`) goes over the session bus.
-`~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless`
-makes its own display,
+`~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless` makes its own display,
 so a GUI check runs there,
 never on the owner's desktop.
 
