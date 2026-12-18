@@ -1,14 +1,58 @@
 # Local music player: full project handoff
 
-## Deck heading review (2026-12-18T14:11:59-05:00)
+## Deck heading review (2026-12-18T14:38:18-05:00)
 
 The owner reopened design for the playback heading alone.
 "Do design rounds first, showing me html with images."
 The [current player handover](../../../doc/handover/music-player-readme-and-gallery.md) tracks the work.
-Codex is comparing measured space for the two names and aligned starts for wrapped lines.
-The owner chose a middle cut in both names and bounded changes to letter and word spacing.
+Codex [measured both symptoms](../../../doc/troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md).
+The owner said "Eliminate that magic number." about the fixed share reserved for the folder.
+The owner chose "Both folder and title" for a middle cut when text still overflows,
+and "Also adjust letter and word spacing within limits to help the lines reach both edges."
 The owner said "The linked quote code is only an inspiration."
 No candidate has been accepted for production.
+
+Codex built and checked the [offline review](questions/deck-heading.html) at `67e5e274adb`.
+Use Guides to compare the clocks and the names,
+and Full deck to compare control positions.
+Change the sample to see what happens with short names and long titles.
+The owner can choose how to share space and how to wrap Android text independently,
+then copy feedback into the chat for the next round.
+The recommended examples keep comparable space for both long names and retain columns.
+Giving the song priority restores more of the title at the cost of folder context.
+Separate rows avoid reading across a break but take more height even for short names.
+
+The nonfunctional studies live on `prototype/music-player-heading-typography`, separate from production.
+All track names were invented. Use the same names within a comparison.
+
+- In `package/music-player/design/deck-heading-preview` on that branch,
+  open `study.slint` with `slint-viewer --backend winit-femtovg --load-data near.json`
+  in the nested Wayland compositor at 640 by 720 and scale 3.
+  Each deck occupies 1920 by 720 physical pixels.
+  The authored Live example uses 0.16 logical pixels less tracking and adjusts the gap around the slash.
+  Short names retain their natural spacing.
+- The debug Compose host is `DeckHeadingStudyActivity` at `0bea4d5700c`.
+  Build with `task-run //package/music-player/android-app:prototype:heading` on that branch.
+  The preview suffix is `.headingstudy`.
+  Use the private Fold cover, three-button navigation and dark mode.
+  The fixture sets 356 dpi for the content and takes `scene` and `layout` string extras.
+  Scene `pixel` uses 150% text and `large` uses 200%.
+  Compare `now`, `even`, `song` and `stack`.
+  These are authored line breaks and sample strings, not a general text-fitting implementation.
+  Each image is a settled deck crop from a 1080 by 2424 panel, excluding system UI.
+  At 150% the first visible characters in the sample folder started at 99 and 181 px before,
+  and 38 and 40 px with balanced columns.
+  The actual phone had a different name and different offsets.
+  The stacked design used 74 more physical pixels at 150% and 48 more at 200%.
+  The subtitle and controls kept their positions relative to the bottom edge.
+
+Codex checked all 30 lossless image conversions against the original pixels,
+reviewed the rendered controls and exercised both color schemes with `agent-browser`.
+The form loaded offline at 320, 390, 1080, 1360 and 1408 CSS pixels.
+Tests covered all examples, zoom, guides, full decks, selections, notes and both clipboard outcomes.
+Clipboard success and refusal were simulated in the test browser.
+KWin reported the review visible in Helium at 1080 by 1872.
+The emulator was shut down. The phone and both installed players were left as found.
 
 ## Presentation policy correction (2026-09-09)
 
