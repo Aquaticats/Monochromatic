@@ -1547,6 +1547,7 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
     deck.set_shuffle_folder_label("Night studio".into());
     deck.show().expect("deck displayed");
     let mut single_height = None;
+    let mut slash_offset = None;
     for (folder, title, wrap) in [
         ("Sun", "05 Tide", false),
         ("夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", false),
@@ -1576,6 +1577,23 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
         let in_slash = |x:usize| return x >= slash.0.floor() as usize && x < (slash.0 + slash.2).ceil() as usize;
         let divider_start = columns.iter().position(|x| return in_slash(*x)).expect("slash ink");
         let divider_end = columns.iter().rposition(|x| return in_slash(*x)).expect("slash ink");
+        let mut slash_rows = Vec::new();
+        for y in top..bottom {
+            for x in columns[divider_start]..=columns[divider_end] {
+                let [r,g,b] = frame.at(x,y);
+                if r.min(g).min(b) > u8::MAX/2 {
+                    slash_rows.push(y);
+                    break;
+                }
+            }
+        }
+        // The slash's own descender is invariant. Its center must follow the
+        // center of the pair as either column gains a line.
+        let painted_top = *slash_rows.first().expect("first slash pixel");
+        let painted_bottom = *slash_rows.last().expect("last slash pixel");
+        let relative = (painted_top + painted_bottom) as f32 / 2.0 - (heading.1 + heading.3 / 2.0);
+        let expected = *slash_offset.get_or_insert(relative);
+        assert!(near(relative,expected),"{folder}: slash center offset {relative}, expected {expected}");
         let before = columns[divider_start]-columns[divider_start-1]-1;
         let after = columns[divider_end+1]-columns[divider_end]-1;
         // At 1x rasterization can round either of the two outside pixels across half coverage.
