@@ -171,7 +171,7 @@ impl PendingOrigins {
     }
 
     /// Use the command's real clock and publication code even when a test supplies the gate refusal.
-    fn after_opening_with(
+    pub(super) fn after_opening_with(
         &self,
         open: fn() -> Result<LiveRemovalReads, String>,
     ) -> LookAnswer {
@@ -349,8 +349,3 @@ fn attempt_one(
         }
     }
 }
-
-/// Controls stay out of the release executable.
-#[cfg(test)]
-#[path = "origin_cleanup_look_tests.rs"]
-mod tests;
