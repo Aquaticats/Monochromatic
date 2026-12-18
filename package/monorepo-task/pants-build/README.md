@@ -200,7 +200,7 @@ The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
 and the TypeScript library packages under `package/<category>/core`
-and command-line tool packages under `package/<category>/cli`
+and the command-line tool packages
 whose task comparison matched in wave 2.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
