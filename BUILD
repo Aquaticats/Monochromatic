@@ -642,7 +642,7 @@ adhoc_tool(
 )
 
 # mise task //:chromapm:lock:check
-# Workspace: root task runs in the checkout
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="chromapm.lock.check",
     runnable="//:node",
@@ -2031,7 +2031,7 @@ adhoc_tool(
 )
 
 # mise task //:changeset:version
-# Workspace: root task runs in the checkout
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_changeset.version_step_0",
     runnable="//:changeset",

@@ -45,8 +45,14 @@ from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
-The Pants arm runs `pants --no-pantsd --local-store-dir=<fresh store> export-codegen <address>`,
+The Pants arm runs `pants --no-pantsd` with a fresh `--local-store-dir`
+and a fresh `--local-execution-root-dir` under the temporary work directory,
+then `export-codegen <address>`,
 so no daemon outlives the comparison and each task starts with an empty local store.
+After each arm ends the comparison kills any process whose working directory lies
+in that arm's copy or Pants sandbox directory,
+so a watch task ended at the deadline cannot keep writing into the copy while it
+is snapshotted or removed.
 `--only <name-or-prefix*>` is repeatable;
 `--work-dir`,
 `--log-dir`,
@@ -136,6 +142,12 @@ The per-arm logs go to `--log-dir` when given.
   and a Cargo build declares no `build_outputs` target because it writes
   `target/`,
   not `dist/`.
+  A task whose body writes the TypeScript build info into `.cache/typescript`,
+  runs the Oxlint wrapper that builds the shared Oxlint config into the checkout,
+  is a watch-build task,
+  or reads outputs after a build dependency also runs in the workspace.
+  The generator records the workspace reason beside each target as
+  `# Workspace: ...`.
   Other targets,
   including read-only tasks of packages with a `package.json`,
   run in the local sandbox with `cache_scope="success"`.
@@ -197,10 +209,51 @@ The per-arm logs go to `--log-dir` when given.
 The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
-and the TypeScript library packages under `package/<category>/core`
-whose task comparison matched in wave 2.
+the TypeScript library packages under `package/<category>/core`
+whose task comparison matched in wave 2,
+and these Pi plugins under `package/pi-plugin`,
+whose wave 2 comparison matched `task-run` on every task in exit status and files:
+`agent-settled-notification`,
+`auto-mode`,
+`bash-poke`,
+`current-time-context`,
+`refresh-before-load`,
+`spawn`,
+`statusline`,
+`terminal-title`
+and `thinking-default`.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
+
+Two groups under `package/pi-plugin` are not committed yet.
+`cost-dismissal` differs in `test:unit`:
+the sandbox lacks
+`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts`
+and `shadow-log-trim.ts`,
+which that test reads and the package's `package.json` does not declare.
+`advisor`,
+`ask-user-question`,
+`goal`,
+`guardrail`,
+`model-retirement`,
+`neuralwatt`,
+`openai-fast`,
+`qwen-token-plan-individual`
+and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
+for a plugin whose tasks start Pi,
+a container or another host tool:
+`advisor`'s and `model-retirement`'s `verify:host`,
+`goal`'s and `guardrail`'s `verify:pi-runtime`,
+`ask-user-question`'s `verify:terminal`,
+`openai-fast`'s `verify:live` and `verify:installed`,
+`qwen-token-plan-individual`'s `verify:host` and `install:global`,
+`neuralwatt`'s `install:global`,
+and `rate-limit-fallback`'s `verify:quota-deadline`
+start a real Pi or the default terminal;
+`neuralwatt` also differs in its `build` tasks,
+where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
+writes transient `.writing` files in a workspace run that Pants rejects
+with `InvalidFieldException`.
 
 ## Why not file-enforcer
 
