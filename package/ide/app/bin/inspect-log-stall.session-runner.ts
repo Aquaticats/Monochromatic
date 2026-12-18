@@ -1,6 +1,7 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // session runner for inspect-log-stall.
+import { waitForChildExit } from './child-process-events.ts';
 import { finishCompositor } from './inspect-log-stall.session-cleanup.ts';
 import { join } from 'node:path';
 import {
@@ -98,21 +99,7 @@ export async function session(variant: Variant): Promise<Variant> {
   /**
    The exited value.
    */
-  const exited = new Promise<{
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-    readonly code: number | null;
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-    readonly signal: NodeJS.Signals | null
-  }>(function doneCallback(_resolve) { host.on(
-    'exit',
-    function codeCallback(
-      code,
-      signal
-    ) {  _resolve({
-      code,
-      signal
-    }); }
-  ); });
+  const exited = waitForChildExit(host);
 /**
    [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
    */

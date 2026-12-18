@@ -78,12 +78,12 @@ export const QUIT_PATIENCE_MS = 2_000;
  @internal
  */
 export function wait(ms: number): Promise<void> {
-  return new Promise<void>(function doneCallback(_resolve) {
-    setTimeout(
-      _resolve,
-      ms
-    );
-  });
+  const deferred = Promise.withResolvers<void>();
+  setTimeout(
+    function resolveWait() { deferred.resolve(); },
+    ms
+  );
+  return deferred.promise;
 }
 
 /**
@@ -114,10 +114,14 @@ export async function flat(png: Buffer): Promise<boolean> {
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
   return function lineCallback(line: string): Promise<string> {
-    return new Promise(function resolveReplyCallback(
-      _resolve,
+    /**
+     The control reply promise.
+     */
+    const {
+      promise,
+      resolve: _resolve,
       reject
-    ) {
+    } = Promise.withResolvers<string>();
     /**
      The connection value.
      */
@@ -145,7 +149,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
         }
       );
       connection.write(`${line  }\n`);
-    });
+      return promise;
   };
 }
 

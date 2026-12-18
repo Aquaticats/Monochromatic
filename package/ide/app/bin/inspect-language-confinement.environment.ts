@@ -99,13 +99,16 @@ export const homeBefore: Record<string, SnapshotEntry> = await snapshot(home);
 export const listener: Server = createServer(function socketCallback(socket) {
   socket.destroy(); 
 });
-await new Promise<void>(function doneCallback(_resolve) {
-  listener.listen(
-    0,
-    '127.0.0.1',
-    _resolve
-  );
-});
+/**
+ The listener ready promise.
+ */
+const listenerReady = Promise.withResolvers<void>();
+listener.listen(
+  0,
+  '127.0.0.1',
+  function listenerListening() { listenerReady.resolve(); }
+);
+await listenerReady.promise;
 /**
  The address value.
  */

@@ -256,7 +256,11 @@ export function execute(
   container: string,
   command: readonly string[],
   logFile: string
-): Promise<number> { return new Promise(function doneCallback(_resolve) {
+): Promise<number> {
+  /**
+   The execute promise.
+   */
+  const deferred = Promise.withResolvers<number>();
   /**
    The child value.
    */
@@ -292,11 +296,12 @@ export function execute(
     'close',
     function statusCallback(status) {
       log.end(function endValue() {
-        _resolve(status ?? 1); 
+        deferred.resolve(status ?? 1); 
       });
     }
   );
-}); }
+  return deferred.promise;
+}
 
 /**
  Start a detached container that sleeps until the deadline; builds and tests run in it through `podman exec`.

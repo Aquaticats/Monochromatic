@@ -11,6 +11,7 @@
 //
 // A debug build of the dependencies draws too slowly to keep the cadence, a release build keeps it: that pair is the
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
+import { waitForChildExit } from './child-process-events.ts';
 import { createControl } from './inspect-cadence.control.ts';
 import type { CadenceRun } from './inspect-cadence.cadence-run.ts';
 import { spawn } from 'node:child_process';
@@ -151,12 +152,7 @@ const host = spawn(
 /**
  The exited value.
  */
-const exited = new Promise(function doneCallback(_resolve) {
-  host.on(
-    'exit',
-    _resolve
-  );
-});
+const exited = waitForChildExit(host);
 /**
  The run value.
  */

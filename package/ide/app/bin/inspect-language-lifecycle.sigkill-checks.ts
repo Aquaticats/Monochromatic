@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // sigkill checks for inspect-language-lifecycle.
+import { waitForChildExit } from './child-process-events.ts';
 import {
   isJsonObject,
   parseJsonAs
@@ -134,21 +135,7 @@ for (const item of cases) {
   /**
    The ended value.
    */
-  const ended = new Promise<{
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-    readonly code: number | null;
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-    readonly signal: NodeJS.Signals | null
-  }>(function doneCallback(_resolve) { child.on(
-    'exit',
-    function codeCallback(
-      code,
-      signal
-    ) {  _resolve({
-      code,
-      signal
-    }); }
-  ); });
+  const ended = waitForChildExit(child);
   /**
    The answered function.
   

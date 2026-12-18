@@ -12,10 +12,14 @@ import { createConnection } from 'node:net';
  */
 export function createControl(socket: string): (line: string) => Promise<string> {
   return function control(line: string): Promise<string> {
-    return new Promise(function resolveReplyCallback(
-      _resolve,
+    /**
+   The control reply promise.
+   */
+const {
+      promise,
+      resolve: _resolve,
       reject
-    ) {
+    } = Promise.withResolvers<string>();
   /**
    The connection value.
    */
@@ -43,6 +47,6 @@ export function createControl(socket: string): (line: string) => Promise<string>
         }
       );
       connection.write(`${line  }\n`);
-    });
+      return promise;
   };
 }
