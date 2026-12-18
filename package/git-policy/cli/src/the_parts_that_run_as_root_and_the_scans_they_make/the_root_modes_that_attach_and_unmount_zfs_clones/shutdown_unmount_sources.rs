@@ -99,11 +99,13 @@ impl SlotLookups for LiveSlotLookups {
         checkout: &Path,
         slot: &str,
     ) -> Result<FreshSlotLookup, String> {
-        return look_again_at_the_slot(&LookAgainAtSlotRequest {
+        return match look_again_at_the_slot(&LookAgainAtSlotRequest {
             checkout,
             slot,
-        })
-        .map_err(|refusal| return refusal.message());
+        }) {
+            Ok(lookup) => Ok(lookup),
+            Err(refusal) => Err(refusal.message()),
+        };
     }
 }
 
@@ -155,22 +157,22 @@ impl LiveWorktreesFolder {
     /// The folder is not root's,
     ///  or cannot be opened.
     pub fn open(path: &Path) -> Result<Self, String> {
-        return SlotIdentityStore::open_under_root_control(path)
-            .map(|store| {
-                return LiveWorktreesFolder {
-                    store,
-                };
-            })
-            .map_err(|refusal| return refusal.message());
+        let store = match SlotIdentityStore::open_under_root_control(path) {
+            Ok(store) => store,
+            Err(refusal) => return Err(refusal.message()),
+        };
+        return Ok(LiveWorktreesFolder {
+            store,
+        });
     }
 }
 
 impl WorktreesFolder for LiveWorktreesFolder {
     fn recorded(&self) -> Result<CloneFolderIdentity, String> {
-        return self
-            .store
-            .parent()
-            .map_err(|refusal| return refusal.message());
+        return match self.store.parent() {
+            Ok(parent) => Ok(parent),
+            Err(refusal) => Err(refusal.message()),
+        };
     }
 }
 
@@ -235,15 +237,22 @@ impl SlotUnmounts for LiveSlotUnmounts {
         slot: &str,
     ) -> Result<(), (i32, String)> {
         let held: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::HeldWorktreesParent =
-            crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::hold_the_worktrees_parent(checkout)
-                .map_err(|refusal| return (0, refusal.message()))?;
+            match crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::hold_the_worktrees_parent(checkout)
+            {
+                Ok(held) => held,
+                Err(refusal) => return Err((0, refusal.message())),
+            };
         let parent: std::fs::File = held.folder;
-        let named: std::ffi::CString = std::ffi::CString::new(format!(
+        let named: std::ffi::CString = match std::ffi::CString::new(format!(
             "/proc/self/fd/{}/{}",
             std::os::fd::AsRawFd::as_raw_fd(&parent),
             slot
-        ))
-        .map_err(|_nul| return (libc::EINVAL, String::from("the slot's name holds a NUL")))?;
+        )) {
+            Ok(named) => named,
+            Err(_nul) => {
+                return Err((libc::EINVAL, String::from("the slot's name holds a NUL")));
+            }
+        };
         // SAFETY: `named` is NUL-terminated and outlives the call, and no flag asks
         //  for force or lazy detach.
         let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
@@ -280,12 +289,14 @@ impl DatasetGuids for LiveDatasetGuids<'_> {
         &self,
         dataset: &str,
     ) -> Result<DatasetGuid, String> {
-        let identity = self
-            .reader
-            .identity(dataset)
-            .map_err(|refusal| return refusal.message())?;
-        return DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str())
-            .map_err(|refusal| return refusal.message());
+        let identity = match self.reader.identity(dataset) {
+            Ok(identity) => identity,
+            Err(refusal) => return Err(refusal.message()),
+        };
+        return match DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()) {
+            Ok(guid) => Ok(guid),
+            Err(refusal) => Err(refusal.message()),
+        };
     }
 }
 
@@ -348,8 +359,10 @@ impl HolderScanning for LiveHolderScans {
         // A scan of one dataset answers under a nonce of its own, and a random
         // source that failed leaves no nonce to answer under: the scan is
         // refused rather than reported as a clear machine.
-        let nonce: RequestNonce =
-            RequestNonce::fresh().map_err(|refusal| return refusal.message())?;
+        let nonce: RequestNonce = match RequestNonce::fresh() {
+            Ok(nonce) => nonce,
+            Err(refusal) => return Err(refusal.message()),
+        };
         let namespace: Option<String> =
             namespace_target(self.self_task.join("ns").join("mnt").as_path());
         let root: Option<RootIdentity> = RootIdentity::of(self.self_task.join("root").as_path());

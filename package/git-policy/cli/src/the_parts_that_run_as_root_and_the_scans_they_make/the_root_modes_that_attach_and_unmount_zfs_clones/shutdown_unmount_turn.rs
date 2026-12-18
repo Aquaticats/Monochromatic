@@ -93,12 +93,18 @@ pub fn run_the_pass(request: &ShutdownUnmountRequest<'_>) -> Result<PassOutcome,
     };
     let reached: Vec<ReachedMount> = match &recorded_parent {
         None => Vec::new(),
-        Some(parent) => candidates
-            .iter()
-            .map(|candidate| {
-                return unmount_one(request, configuration.checkout.as_path(), parent, candidate);
-            })
-            .collect(),
+        Some(parent) => {
+            let mut reached: Vec<ReachedMount> = Vec::new();
+            for candidate in candidates {
+                reached.push(unmount_one(
+                    request,
+                    configuration.checkout.as_path(),
+                    parent,
+                    &candidate,
+                ));
+            }
+            reached
+        }
     };
     return Ok(PassOutcome {
         boot: readiness.boot,
@@ -125,13 +131,14 @@ fn the_standing_mounts(
     request: &ShutdownUnmountRequest<'_>,
     configuration: &SweepConfiguration,
 ) -> Result<Vec<CandidateMount>, String> {
-    let rows: Vec<MountedDatasetInstance> = request.mounts.mounted_datasets().map_err(
-        |reason| {
-            return format!(
+    let rows: Vec<MountedDatasetInstance> = match request.mounts.mounted_datasets() {
+        Ok(rows) => rows,
+        Err(reason) => {
+            return Err(format!(
                 "this process's mount table could not be read ({reason}), so no mount standing now can be proved and nothing was unmounted. Ways forward: run the mode in the mount namespace the boot unit runs in, as its `ExecStart` does"
-            );
-        },
-    )?;
+            ));
+        }
+    };
     return Ok(mounts_at_slots(
         rows.as_slice(),
         configuration.parent_dataset.as_str(),
@@ -155,12 +162,13 @@ fn the_standing_mounts(
 /// ```
 fn read_the_names(request: &ShutdownUnmountRequest<'_>) -> Result<SweepConfiguration, String> {
     let path: &std::path::Path = request.places.configuration.as_path();
-    return read_configuration(path, request.mounts).map_err(|refusal| {
-        return format!(
+    return match read_configuration(path, request.mounts) {
+        Ok(configuration) => Ok(configuration),
+        Err(refusal) => Err(format!(
             "{}so no mount was unmounted and no durable intent was changed. Ways forward: write the container and the checkout the boot unit reads, then run the boot unit's `boot-reconcile`",
             refusal.message()
-        );
-    });
+        )),
+    };
 }
 
 /// Controls stay out of the release executable.

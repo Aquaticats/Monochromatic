@@ -180,12 +180,13 @@ pub fn read_line_blocking(
             return Err(failed("read"));
         }
         if byte[0] == b'\n' {
-            return String::from_utf8(line).map_err(|_| {
-                return CallError {
+            return match String::from_utf8(line) {
+                Ok(text) => Ok(text),
+                Err(_) => Err(CallError {
                     call: "read",
                     errno: libc::EINVAL,
-                };
-            });
+                }),
+            };
         }
         line.push(byte[0]);
         if line.len() > limit {

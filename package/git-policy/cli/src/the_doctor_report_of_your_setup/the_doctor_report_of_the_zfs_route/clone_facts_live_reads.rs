@@ -316,12 +316,16 @@ impl CloneFactsReads for LiveCloneFactsReads {
                 };
             }
         };
-        return reading_of(whole_inventory(pool, clone, clone_guid).map_err(|said| {
-            return ReadFailure {
-                said,
-                errno: None,
-            };
-        }));
+        let inventory = match whole_inventory(pool, clone, clone_guid) {
+            Ok(inventory) => inventory,
+            Err(said) => {
+                return reading_of(Err(ReadFailure {
+                    said,
+                    errno: None,
+                }));
+            }
+        };
+        return reading_of(Ok(inventory));
     }
 
     fn origin_mark(

@@ -137,6 +137,25 @@ pub(super) fn errno_of_call(error: &std::io::Error) -> Option<i32> {
 }
 
 /// What:
+///  Builds one walk call failure from its call name and error.
+/// Why:
+///  Each open and identity call names itself in the refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function walkCall(call, error) { return { kind: 'call', call, errno: error.rawErrno }; }
+/// ```
+pub(super) fn walk_call(
+    call: &'static str,
+    error: &std::io::Error,
+) -> WalkFailure {
+    return WalkFailure::Call {
+        call,
+        errno: errno_of_call(error),
+    };
+}
+
+/// What:
 ///  Create the slot,
 ///  the move target and the refusal tree inside the scratch tmpfs.
 /// Why:
@@ -184,28 +203,22 @@ pub fn walk_to_slot(
     scratch: &Path,
     slot: &Path,
 ) -> Result<ObjectId, WalkFailure> {
-    let root: std::fs::File = open_root(scratch).map_err(|error| {
-        return WalkFailure::Call {
-            call: "open_root",
-            errno: errno_of_call(&error),
-        };
-    })?;
+    let root: std::fs::File = match open_root(scratch) {
+        Ok(root) => root,
+        Err(error) => return Err(walk_call("open_root", &error)),
+    };
     let slot_name: &OsStr = slot.file_name().ok_or(WalkFailure::Call {
         call: "slot name",
         errno: None,
     })?;
-    let opened: std::fs::File = open_directory_at(&root, slot_name).map_err(|error| {
-        return WalkFailure::Call {
-            call: "open_directory_at",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    return identity_of(&opened).map_err(|error| {
-        return WalkFailure::Call {
-            call: "identity_of",
-            errno: errno_of_call(&error),
-        };
-    });
+    let opened: std::fs::File = match open_directory_at(&root, slot_name) {
+        Ok(opened) => opened,
+        Err(error) => return Err(walk_call("open_directory_at", &error)),
+    };
+    return match identity_of(&opened) {
+        Ok(identity) => Ok(identity),
+        Err(error) => Err(walk_call("identity_of", &error)),
+    };
 }
 
 /// What:
@@ -217,18 +230,14 @@ pub fn walk_to_slot(
 /// # Errors
 /// The root could not be opened or its identity read.
 pub fn open_checkout(checkout: &Path) -> Result<ObjectId, WalkFailure> {
-    let root: std::fs::File = open_root(checkout).map_err(|error| {
-        return WalkFailure::Call {
-            call: "open_root checkout",
-            errno: errno_of_call(&error),
-        };
-    })?;
-    return identity_of(&root).map_err(|error| {
-        return WalkFailure::Call {
-            call: "identity_of checkout",
-            errno: errno_of_call(&error),
-        };
-    });
+    let root: std::fs::File = match open_root(checkout) {
+        Ok(root) => root,
+        Err(error) => return Err(walk_call("open_root checkout", &error)),
+    };
+    return match identity_of(&root) {
+        Ok(identity) => Ok(identity),
+        Err(error) => Err(walk_call("identity_of checkout", &error)),
+    };
 }
 
 /// Controls stay out of the release executable.

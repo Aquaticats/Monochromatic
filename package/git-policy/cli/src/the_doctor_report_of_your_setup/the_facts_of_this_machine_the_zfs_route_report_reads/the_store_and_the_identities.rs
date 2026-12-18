@@ -297,18 +297,24 @@ fn the_parent_identity(input: &TheStoreReadInput<'_>) -> ParentIdentityFacts {
 /// ```
 fn the_listing(places: &TheRoutePlaces) -> Result<Vec<ListedEntry>, String> {
     let path: &std::path::Path = places.store.as_path();
-    let folder: std::fs::File = open_folder(path).map_err(|error| {
-        return format!(
-            "the identity store in {} could not be opened for its listing ({error}), so no record and no staging form was proved",
-            path.display()
-        );
-    })?;
-    let names: Vec<std::ffi::OsString> = entry_names(&folder).map_err(|error| {
-        return format!(
-            "the identity store in {} could not be listed ({error}), so no record and no staging form was proved",
-            path.display()
-        );
-    })?;
+    let folder: std::fs::File = match open_folder(path) {
+        Ok(folder) => folder,
+        Err(error) => {
+            return Err(format!(
+                "the identity store in {} could not be opened for its listing ({error}), so no record and no staging form was proved",
+                path.display()
+            ));
+        }
+    };
+    let names: Vec<std::ffi::OsString> = match entry_names(&folder) {
+        Ok(names) => names,
+        Err(error) => {
+            return Err(format!(
+                "the identity store in {} could not be listed ({error}), so no record and no staging form was proved",
+                path.display()
+            ));
+        }
+    };
     let now: u64 = the_seconds_since_the_epoch();
     let mut entries: Vec<ListedEntry> = Vec::new();
     for name in names {
