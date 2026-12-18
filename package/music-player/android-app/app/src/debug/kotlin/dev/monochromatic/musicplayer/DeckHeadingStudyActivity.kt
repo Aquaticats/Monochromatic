@@ -199,6 +199,53 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         return if (widest.span == target) widest else best
     }
 
+    // Two alternatives for the unbroken sample. Keep its outside positions and every glyph.
+    // Search widths with this font. No inter-word spacing applies to this ASCII example.
+    fun compareTracking(
+        lines: List<AnnotatedString>,
+        whole: String,
+        room: Int,
+        fill: Boolean,
+        treatment: String,
+    ): List<VisibleLine> {
+        require(whole.all { it in 'A'..'Z' || it in 'a'..'z' })
+        val reference = align(lines, whole, room, fill, true)
+        val start = reference.first().let { it.first + it.shift }
+        val target = reference.maxOf { it.span }
+        // Keep the wider sample measure to isolate the cost of each break.
+        val cut = if (treatment == "spread") lines.first().length else {
+            (1 until whole.length).minBy { position ->
+                abs(width(whole.take(position)) - width(whole.drop(position)))
+            }
+        }
+        val results = listOf(whole.take(cut), whole.drop(cut)).map { raw ->
+            val natural = probe(AnnotatedString(raw))
+            var best = natural
+            var spacing = 0f
+            val adjustable = (raw.length - 1).coerceAtLeast(1)
+            val em = width("M").coerceAtLeast(1)
+            // Derive an initial search interval from the missing pixels, then check the actual raster.
+            var low = 0f
+            var high = (target - natural.span + 1f) / (adjustable * em)
+            if (best.span < target && probe(letters(raw, high)).span < target) high *= 2
+            repeat(14) {
+                if (best.span != target) {
+                    val trial = (low + high) / 2
+                    val candidate = probe(letters(raw, trial))
+                    if (abs(target - candidate.span) < abs(target - best.span)) {
+                        best = candidate
+                        spacing = trial
+                    }
+                    if (candidate.span < target) low = trial else high = trial
+                }
+            }
+            Log.i(STUDY_LOG, "tracking=$treatment text=$raw first=$start end=${start + best.span} needed=$target spacing=$spacing")
+            best.copy(shift = start - best.first)
+        }
+        check(results.joinToString("") { it.text.text } == whole)
+        return results
+    }
+
     private fun letters(text: String, step: Float): AnnotatedString = buildAnnotatedString {
         append(text)
         if (step != 0f) {
@@ -332,10 +379,10 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
                     }
                 } else {
                     Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
-                        studyName(folderType, sample.album, sample.albumBreak, albumWidth, true, full, height, treatment == "ink")
+                        studyName(folderType, sample.album, sample.albumBreak, albumWidth, true, full, height, treatment in listOf("ink", "spread", "flow"), treatment)
                         Text("/", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(with(density) { separator.toDp() }), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        studyName(songType, sample.song, sample.songBreak, songWidth, false, full, height, treatment == "ink")
+                        studyName(songType, sample.song, sample.songBreak, songWidth, false, full, height, treatment in listOf("ink", "spread", "flow"))
                     }
                 }
             }
@@ -345,10 +392,14 @@ private fun studyDeck(sample: Sample, treatment: String, scene: String) {
 
 @Composable
 private fun studyName(type: StudyType, text: String, split: String, room: Int, folder: Boolean, fill: Boolean,
-    height: androidx.compose.ui.unit.Dp, alignInk: Boolean = false) {
+    height: androidx.compose.ui.unit.Dp, alignInk: Boolean = false, spacingStudy: String = "ink") {
     val lines = remember(type, text, room, fill, split) { type.fit(text, split, room, fill) }
-    val parts = remember(type, lines, alignInk, text, room, fill) {
-        if (alignInk) type.align(lines, text, room, fill, folder) else lines.map { VisibleLine(it, 0, 0) }
+    val parts = remember(type, lines, alignInk, text, room, fill, spacingStudy) {
+        when {
+            !alignInk -> lines.map { VisibleLine(it, 0, 0) }
+            spacingStudy == "spread" || spacingStudy == "flow" -> type.compareTracking(lines, text, room, fill, spacingStudy)
+            else -> type.align(lines, text, room, fill, folder)
+        }
     }
     val ink = if (folder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val width = with(LocalDensity.current) { room.toDp() }
