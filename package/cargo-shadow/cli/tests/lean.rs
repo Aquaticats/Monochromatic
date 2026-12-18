@@ -349,7 +349,7 @@ fn outside_a_checkout_the_run_says_so_and_fails() {
 
 /// Writes the installed binary of the fixture and returns where the units go.
 fn installed_binary(world: &World) -> PathBuf {
-    let toolchain_bin: PathBuf = world.repository.join(".cache").join("toolchain-bin");
+    let toolchain_bin: PathBuf = world.repository.join(".cache").join("chromapm-bin");
     std::fs::create_dir_all(&toolchain_bin).expect("toolchain bin");
     std::fs::write(toolchain_bin.join("cargo-shadow"), b"").expect("binary");
     return world.fakes.join("units");
@@ -379,7 +379,7 @@ fn service_install_without_enabling_writes_the_continuous_service_and_runs_no_sy
     let service: String =
         std::fs::read_to_string(units.join("cargo-shadow-lean.service")).expect("service unit");
     assert!(service.contains(&format!(
-        "ExecStart={}/.cache/toolchain-bin/cargo-shadow lean run",
+        "ExecStart={}/.cache/chromapm-bin/cargo-shadow lean run",
         world.repository.display()
     )));
     assert!(service.contains("Restart=always") && service.contains("WantedBy=default.target"));

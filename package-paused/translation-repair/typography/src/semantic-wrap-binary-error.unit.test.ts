@@ -68,7 +68,7 @@ await describe({
             expect(error.message,).toContain('"mise run chromapm:install"',);
             expect(error.message,).toContain(`"cargo:${LINT_BINARY_NAME}" in chromapm.lock.json`,);
             expect(error.message,).toContain(`"cargo binstall ${LINT_BINARY_NAME}@${PINNED_LINT_BINARY_VERSION}"`,);
-            expect(error.message,).toContain('under "mise run" or with the tree\'s ".cache/toolchain-bin" directory',);
+            expect(error.message,).toContain('under "mise run" or with the tree\'s ".cache/chromapm-bin" directory',);
             // THE WORDS OF BEFORE THE TOOL MIGRATION stay out: mise installs no tool now.
             expect(error.message,).not.toContain('mise install',);
             expect(error.message,).not.toContain('mise.toml',);

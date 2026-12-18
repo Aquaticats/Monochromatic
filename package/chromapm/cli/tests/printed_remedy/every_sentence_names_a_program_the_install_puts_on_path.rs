@@ -106,7 +106,7 @@ fn every_printed_remedy_names_a_program_its_own_install_puts_on_path() {
     let missing_repo: PathBuf = machine
         .repo()
         .join(".cache")
-        .join("toolchain-bin")
+        .join("chromapm-bin")
         .join("nothing-here");
     let repo_sentences: [String; 2] = [
         older_lock_message_for(ScopeKind::Repo, TOOL_ID, LOCKED, INSTALLED, &repo_lock),

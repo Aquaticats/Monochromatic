@@ -344,7 +344,7 @@ fn a_report_a_file_took_arrives_on_standard_output_and_the_command_ends_zero() {
     );
     let delivered: String = fs::read_to_string(&taken).expect("read the report the file took");
     assert!(
-        delivered.ends_with('\n') && delivered.contains("toolchain-bin"),
+        delivered.ends_with('\n') && delivered.contains("chromapm-bin"),
         "the exposure directory arrives on standard output with its line end: {delivered:?}"
     );
     assert!(

@@ -419,7 +419,7 @@ export async function renderedUnitsOf({
 
  @example
  ```ts
- pathNamedOnPath({ found: '/repo/.cache/toolchain-bin/node\n', },); // '/repo/.cache/toolchain-bin/node'
+ pathNamedOnPath({ found: '/repo/.cache/chromapm-bin/node\n', },); // '/repo/.cache/chromapm-bin/node'
  ```
  */
 export function pathNamedOnPath({ found, }: { readonly found: string },): string {

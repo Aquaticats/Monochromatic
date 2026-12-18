@@ -132,7 +132,7 @@ export type FileSystemOfARun = {
  exist before the unit is asked for.
 
  The checkout's `.cache` is where this repository's tools install their launchers, their exposure directories and their guard
- (`toolchain-bin`, `toolchain-launchers`, `<tool> -bin` folders and `toolchain.guard` all live inside it), and a tool makes the
+ (`chromapm-bin`, `chromapm-launchers`, `<tool> -bin` folders and `toolchain.guard` all live inside it), and a tool makes the
  folder itself when a checkout has none. Measured on this machine: `pnpm install --offline --frozen-lockfile` in a worktree, the
  toolchain's own `list`, a package's type check and a guarded `git status` wrote nothing under the checkout, so this folder is
  the one a run's tools may still make there.

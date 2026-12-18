@@ -130,7 +130,7 @@ const TRACKED: Readonly<Record<string, string>> = {
 /**
  The file a run keeps what it held back in, as the update names it.
  */
-const HOLD_RECORD = `${REPOSITORY}/.cache/toolchain-daily-update-holds.json`;
+const HOLD_RECORD = `${REPOSITORY}/.cache/chromapm-daily-update-holds.json`;
 
 /**
  The label of the group's first tail command, which runs after the steps that update the locks and so starts on the files
@@ -656,7 +656,7 @@ await describe({
       fn: async () => {
         const { effects, world, } = scriptedNight({
           extraFiles: {
-            '.cache/toolchain-daily-update-holds.json': JSON.stringify({
+            '.cache/chromapm-daily-update-holds.json': JSON.stringify({
               holds: [{
                 packages: ['@luma.gl/engine',],
                 kept: { '@luma.gl/engine': '9.4.2', },
@@ -676,7 +676,7 @@ await describe({
          A second night: the same repository, with the record the first night wrote, and a family that moves.
          */
         const second = scriptedNight({
-          extraFiles: { '.cache/toolchain-daily-update-holds.json': world.files.get(HOLD_RECORD,) ?? '', },
+          extraFiles: { '.cache/chromapm-daily-update-holds.json': world.files.get(HOLD_RECORD,) ?? '', },
           familyCanMove: true,
         },);
         await runDailyUpdate({

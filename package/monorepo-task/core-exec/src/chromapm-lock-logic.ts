@@ -7,7 +7,8 @@
  ("At least the lock's version"):
 
  - Run the newest installed copy of this repository's `chromapm` whose version is at or above the lock's. Copies are looked
-   for in `.cache/toolchain-bin/chromapm`, the link `chromapm install` maintains, and in the finished version folders of
+   for in `.cache/chromapm-bin/chromapm`, the link `chromapm install` maintains (or in the older exposure link in a
+   checkout the new release has not changed yet), and in the finished version folders of
    `<toolchain root>/chromapm/`. When the copy that runs is newer than the lock, a note says so, names the lock file it
    compared (a repository of worktrees holds one lock each) and the upgrade command that moves that lock.
  - Only when no such copy exists, fetch the lock's archive for this platform, check it against the SHA-256 beside it, and
@@ -47,13 +48,14 @@ import {
   olderLockNote,
   readLockedChromapm,
   TOOL_DIRECTORY_NAME,
+  LEGACY_TOOLCHAIN_BIN_LINK,
   TOOLCHAIN_BIN_LINK,
 } from './chromapm-lock-read.ts';
 
 /**
  Where the copy to run came from.
 
- `toolchain-bin` is the link `chromapm install` maintains in the worktree, `toolchain-root` a finished version folder of the
+ `chromapm-bin` is the link `chromapm install` maintains in the worktree, `toolchain-root` a finished version folder of the
  toolchain root, `downloaded` the lock's archive fetched, checked and installed now, and `path` the `chromapm` from `PATH`
  because the lock has no archive row for this platform.
 
@@ -62,14 +64,14 @@ import {
  const source: ChromapmSource = 'downloaded';
  ```
  */
-export type ChromapmSource = 'toolchain-bin' | 'toolchain-root' | 'downloaded' | 'path';
+export type ChromapmSource = 'chromapm-bin' | 'toolchain-root' | 'downloaded' | 'path';
 
 /**
  The copy to run and where it came from.
 
  @example
  ```ts
- const copy: ResolvedChromapm = { binary: '/repo/.cache/toolchain-bin/chromapm', source: 'toolchain-bin', version: '0.2.1', };
+ const copy: ResolvedChromapm = { binary: '/repo/.cache/chromapm-bin/chromapm', source: 'chromapm-bin', version: '0.2.1', };
  ```
  */
 export type ResolvedChromapm = {
@@ -133,7 +135,7 @@ export type ResolveOptions = {
 type Candidate = {
   readonly binary: string;
   readonly version: string;
-  readonly source: 'toolchain-bin' | 'toolchain-root';
+  readonly source: 'chromapm-bin' | 'toolchain-root';
 };
 
 /**
@@ -197,7 +199,7 @@ async function readLockText(root: string,): Promise<string> {
 
  @example
  ```ts
- const asked = await askVersion({ binary, label: '.cache/toolchain-bin/chromapm', source: 'toolchain-bin', },);
+ const asked = await askVersion({ binary, label: '.cache/chromapm-bin/chromapm', source: 'chromapm-bin', },);
  ```
  */
 async function askVersion(
@@ -208,7 +210,7 @@ async function askVersion(
   }: {
     readonly binary: string;
     readonly label: string;
-    readonly source: 'toolchain-bin' | 'toolchain-root';
+    readonly source: 'chromapm-bin' | 'toolchain-root';
   },
 ): Promise<{ readonly candidate: Candidate; } | { readonly note: string; }> {
   /**
@@ -252,20 +254,26 @@ async function gatherCandidates(
   },
 ): Promise<Candidates> {
   /**
-   The exposure link, when there is one.
+   The exposure link, when there is one: the new link first, and the older link in a checkout the new release has not
+   changed yet.
    */
-  const link = join(
-    root,
-    TOOLCHAIN_BIN_LINK,
-  );
+  const link = (await pathExists(join(root, TOOLCHAIN_BIN_LINK,),))
+    ? {
+      path: join(root, TOOLCHAIN_BIN_LINK,),
+      label: TOOLCHAIN_BIN_LINK,
+    }
+    : {
+      path: join(root, LEGACY_TOOLCHAIN_BIN_LINK,),
+      label: LEGACY_TOOLCHAIN_BIN_LINK,
+    };
   /**
    What the exposure link says, as a candidate or as the reason it was passed over; none when there is no link.
    */
-  const linkAsked = (await pathExists(link,))
+  const linkAsked = (await pathExists(link.path,))
     ? [await askVersion({
-      binary: link,
-      label: TOOLCHAIN_BIN_LINK,
-      source: 'toolchain-bin',
+      binary: link.path,
+      label: link.label,
+      source: 'chromapm-bin',
     },),]
     : [];
   /**

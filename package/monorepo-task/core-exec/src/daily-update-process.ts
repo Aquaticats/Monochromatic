@@ -13,6 +13,7 @@ import { realCheckEffects, } from './daily-update-check-effects.ts';
 import { runUpdateWithChecks, } from './daily-update-check-phase.ts';
 import { realEffects, } from './daily-update-effects.ts';
 import { takeRunLock, } from './daily-update-lock.ts';
+import { DAILY_UPDATE_LOCK_FILE, } from './cache-folder-paths.ts';
 import { dailyUpdateGroups, } from './daily-update-plan.ts';
 
 /**
@@ -63,8 +64,7 @@ export async function main(argv: readonly string[],): Promise<number> {
    */
   await using lock = await takeRunLock(join(
     repository,
-    '.cache',
-    'toolchain-daily-update.lock',
+    DAILY_UPDATE_LOCK_FILE,
   ),);
   if (!lock.acquired) {
     process.stderr

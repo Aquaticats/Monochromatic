@@ -36,7 +36,7 @@ The only download is the GitHub release asset that `chromapm install` fetches an
 `chromapm` installs the asset at `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain/pants/2.33.2/pants`.
 The version directory carries `.chromapm-installed` and `.chromapm-programs`;
 the verified download stays at `<toolchain root>/downloads/pants/2.33.2/`.
-Each checkout's exposure directory `.cache/toolchain-bin` holds a link named `pants` to that installed program.
+Each checkout's exposure directory `.cache/chromapm-bin` holds a link named `pants` to that installed program.
 The Pants interpreter and PEX caches are in `~/.cache/nce` and `~/.cache/pex`;
 the local results store is `~/.cache/pants/lmdb_store`,
 shared by every checkout on the account.
@@ -85,7 +85,7 @@ mise run chromapm:install -- --frozen-lockfile
 ```
 
 `mise run chromapm:install -- --frozen-lockfile` verifies the downloaded asset against `chromapm.lock.json`,
-replaces a missing or damaged version directory and rebuilds the `.cache/toolchain-bin/pants` link.
+replaces a missing or damaged version directory and rebuilds the `.cache/chromapm-bin/pants` link.
 `mise run chromapm:lock:check` verifies the plan and lock offline.
 
 ## When Pants does not start

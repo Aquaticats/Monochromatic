@@ -114,7 +114,7 @@ pub(super) const LAUNCHER: &str = "own";
 /// which is the one the program's own report builds
 /// (`package/chromapm/cli/src/toolchain/sync_report_text.rs`,
 /// the format string `chromapm install: {} installed, {} unchanged, {} failed`).
-const CHROMAPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\" \"$MONOCHROMATIC_WORKTREE_ROOT\" >> /root/step21-chromapm-start.log\necho 'chromapm install: 1 installed, 2 unchanged, 0 failed'\nprintf '{\"toolId\":\"step21:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}\\n' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\nexit 0\n";
+const CHROMAPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\" \"$MONOCHROMATIC_WORKTREE_ROOT\" >> /root/step21-chromapm-start.log\necho 'chromapm install: 1 installed, 2 unchanged, 0 failed'\nprintf '{\"toolId\":\"step21:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}\\n' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\nexit 0\n";
 
 /// What:
 ///  The one store both arms of a round install from,
@@ -401,7 +401,7 @@ pub(super) fn without_the_sibling(text: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeLock(); writeRecord(ELSEWHERE); writeStandIn('.cache/toolchain-bin/chromapm');
+/// writeLock(); writeRecord(ELSEWHERE); writeStandIn('.cache/chromapm-bin/chromapm');
 /// ```
 pub(super) fn the_launcher_state(fixture: &Fixture) {
     fixture.commit(
@@ -417,7 +417,7 @@ pub(super) fn the_launcher_state(fixture: &Fixture) {
         TOOLCHAIN_LOCK.as_bytes(),
     )
     .expect("the other checkout's lock");
-    let launchers: PathBuf = fixture.root().join(".cache").join("toolchain-launchers");
+    let launchers: PathBuf = fixture.root().join(".cache").join("chromapm-launchers");
     std::fs::create_dir_all(launchers.as_path()).expect("the launcher folder");
     std::fs::write(
         launchers.join(format!("{LAUNCHER}.launch")),
@@ -427,7 +427,7 @@ pub(super) fn the_launcher_state(fixture: &Fixture) {
         .as_bytes(),
     )
     .expect("the record naming another lock");
-    let bin: PathBuf = fixture.root().join(".cache").join("toolchain-bin");
+    let bin: PathBuf = fixture.root().join(".cache").join("chromapm-bin");
     std::fs::create_dir_all(bin.as_path()).expect("the toolchain bin folder");
     let stand_in: PathBuf = bin.join("chromapm");
     std::fs::write(stand_in.as_path(), CHROMAPM_STAND_IN.as_bytes()).expect("the stand-in");

@@ -54,6 +54,8 @@ use std::time::Duration;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
+    LEGACY_LAUNCHERS,
+    LEGACY_TOOLCHAIN_BIN,
     LONGEST_RECORD,
 };
 /// Import the one bounded read both readers of the launcher directory take,
@@ -98,7 +100,9 @@ const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// The launcher directory of a worktree,
 /// relative to its root.
-const LAUNCHERS: &str = ".cache/toolchain-launchers";
+const LAUNCHERS: &str = ".cache/chromapm-launchers";
+
+
 
 /// Write a launcher record that names `lock`.
 fn record(
@@ -245,6 +249,59 @@ fn launcher(
         b"#!/bin/sh\nexit 0\n",
     )
     .expect("launcher");
+}
+
+/// What:
+///  A worktree made from an older commit carries only the older `.cache/toolchain-*` folders,
+///  and its stale launcher record is still read and repaired there.
+/// Why:
+///  Older chromapm keeps working beside the new release,
+///  and the repair reads both layouts without needing the new folders to exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordIn(LEGACY_LAUNCHERS, 'foreign', source); writeStandIn(LEGACY_TOOLCHAIN_BIN + '/chromapm');
+/// const finding = repairToolchain(destination, environment); expect(finding.outcome.kind).toBe('repaired');
+/// ```
+#[test]
+fn a_worktree_of_an_older_commit_with_only_the_older_folders_is_repaired() {
+    let (root, destination, _bin, environment) = scene("toolchain-older-layout");
+    lock(&destination, &["foreign"]);
+    let launchers: PathBuf = destination.join(LEGACY_LAUNCHERS);
+    std::fs::create_dir_all(launchers.as_path()).expect("older launchers");
+    std::fs::write(
+        launchers.join("foreign.launch"),
+        format!(
+            "{{\"toolId\":\"foreign\",\"lockFile\":\"{}\",\"real\":\"/tools/real\",\"scope\":\"repo\"}}",
+            root.join("source/chromapm.lock.json").display()
+        ),
+    )
+    .expect("stale record");
+    let old_bin: PathBuf = destination.join(LEGACY_TOOLCHAIN_BIN);
+    std::fs::create_dir_all(old_bin.as_path()).expect("older exposure folder");
+    let script: String = format!(
+        "#!/bin/sh\necho '{SUMMARY}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{}' > '{}'\nexit 0\n",
+        destination.join(CHROMAPM_LOCK_FILE).display(),
+        launchers.join("foreign.launch").display(),
+    );
+    executable(old_bin.join(CHROMAPM_PROGRAM).as_path(), script.as_bytes());
+    let finding: Finding =
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
+    assert!(
+        matches!(finding.outcome, Outcome::Repaired { .. }),
+        "the older layout's stale record was repaired: {finding:?}"
+    );
+    let rewritten: String =
+        std::fs::read_to_string(launchers.join("foreign.launch")).expect("record");
+    assert!(
+        rewritten.contains(destination.join(CHROMAPM_LOCK_FILE).to_str().expect("utf8")),
+        "the record names this worktree's lock: {rewritten}"
+    );
+    assert!(
+        !destination.join(LAUNCHERS).exists(),
+        "the repair did not make the new folder in a worktree that carries only the older one"
+    );
+    remove(&root);
 }
 
 /// The install runs once,
@@ -702,7 +759,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
 ///  no install rewrites it,
 ///  so the relink removes it and reports the install's own success.
 /// Why:
-///  An add copies `.cache/toolchain-launchers` from the checkout the worktree was copied from,
+///  An add copies `.cache/chromapm-launchers` from the checkout the worktree was copied from,
 ///  and `chromapm install` writes a launcher only for the bins the worktree's own lock declares.
 ///  A record left by a renamed bin was therefore counted as still stale after every install,
 ///  so every new worktree was reported as not relinked although the install had done everything its lock asked,
@@ -1539,11 +1596,11 @@ fn a_lock_that_cannot_be_read_never_retires_a_launcher() {
 }
 
 /// What:
-///  A worktree with no `.cache/toolchain-bin/chromapm` is still repaired by the program its own launcher record names,
+///  A worktree with no `.cache/chromapm-bin/chromapm` is still repaired by the program its own launcher record names,
 ///  which is the machine-wide install under `chromapm/current/chromapm`.
 /// Why:
 ///   A worktree carries the launcher an install wrote and the record beside it,
-///   while the link this checkout exposes under `.cache/toolchain-bin` is the one a copy can leave out;
+///   while the link this checkout exposes under `.cache/chromapm-bin` is the one a copy can leave out;
 ///   a search path that holds no program then left the repair reporting no installer
 ///   although the program the record names was installed.
 ///

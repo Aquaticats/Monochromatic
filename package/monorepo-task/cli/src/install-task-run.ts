@@ -1,5 +1,6 @@
 /**
- Installs the `task-run` launcher into this checkout's `.cache/toolchain-bin`.
+ Installs the `task-run` launcher into this checkout's `.cache/chromapm-bin`, or into `.cache/toolchain-bin` while the
+ checkout still carries only that folder.
 
  `chromapm.plan.jsonc` runs this script from the scope root after every install, as the `postinstall` step of the `node`
  row. The launcher is placed as a regular executable file rather than a symbolic link because the exposure farm's
@@ -19,6 +20,7 @@ import {
   readFile,
   rename,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { stripTypeScriptTypes, } from 'node:module';
@@ -45,17 +47,65 @@ const EXECUTABLE_MODE = 0o755;
 const STAGING_PREFIX = '.task-run.';
 
 /**
+ The folder the new chromapm release writes, relative to the checkout root.
+ */
+const EXPOSURE_FOLDER_NAME = 'chromapm-bin';
+
+/**
+ The older exposure folder, relative to the checkout root, which the new chromapm keeps as a link and an older
+ checkout still carries as a real folder.
+ */
+const LEGACY_EXPOSURE_FOLDER_NAME = 'toolchain-bin';
+
+/**
  The checkout root, which `chromapm`'s postinstall step gives as its working folder.
  */
 const scopeRoot = process.cwd();
+
+/**
+ Whether a directory stands at a path, following links.
+ */
+async function isDirectory(path: string,): Promise<boolean> {
+  try {
+    return (await stat(path,)).isDirectory();
+  }
+  catch (error) {
+    if ((Error.isError(error,)) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ The folder on `PATH` whose links every checkout's shell reaches: the new folder when it is there, and the older folder
+ while the checkout has only that one, which is the state before the new chromapm release is installed.
+
+ @returns The absolute path of the exposure folder
+ */
+async function exposureFolderOf(): Promise<string> {
+  const next = join(
+    scopeRoot,
+    '.cache',
+    EXPOSURE_FOLDER_NAME,
+  );
+  if (await isDirectory(next,))
+    return next;
+  const legacy = join(
+    scopeRoot,
+    '.cache',
+    LEGACY_EXPOSURE_FOLDER_NAME,
+  );
+  if (await isDirectory(legacy,))
+    return legacy;
+  return next;
+}
+
 /**
  The folder on `PATH` whose links every checkout's shell reaches.
  */
-const exposureFolder = join(
-  scopeRoot,
-  '.cache',
-  'toolchain-bin',
-);
+const exposureFolder = await exposureFolderOf();
+
 /**
  The command's path on that folder.
  */
@@ -63,6 +113,7 @@ const destination = join(
   exposureFolder,
   LAUNCHER_NAME,
 );
+
 /**
  A sibling name the new file is written under before the rename that gives it its name.
  */
@@ -70,6 +121,7 @@ const staging = join(
   exposureFolder,
   `${STAGING_PREFIX}${String(process.pid,)}.tmp`,
 );
+
 try {
   await mkdir(
     exposureFolder,

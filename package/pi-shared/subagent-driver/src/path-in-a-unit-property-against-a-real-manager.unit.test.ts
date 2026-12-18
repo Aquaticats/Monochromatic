@@ -376,7 +376,7 @@ await describe({
             const insideTheCache = join(
               checkout,
               '.cache',
-              'toolchain-bin',
+              'chromapm-bin',
             );
             /**
              What the manager answered for this checkout.

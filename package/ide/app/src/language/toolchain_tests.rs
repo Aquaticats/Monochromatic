@@ -102,7 +102,7 @@ fn answer(
         .map(|(name, path)| format!("{name:?}: {path:?}"))
         .collect();
     return format!(
-        r#"{{"exposureDir": ".cache/toolchain-bin", "pathDirs": [{}], "bins": {{{}}}}}"#,
+        r#"{{"exposureDir": ".cache/chromapm-bin", "pathDirs": [{}], "bins": {{{}}}}}"#,
         listed.join(", "),
         links.join(", ")
     );

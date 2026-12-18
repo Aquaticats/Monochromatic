@@ -98,7 +98,7 @@ export const RUST_DEPENDENCY_FILES: PathSelector = {
 /**
  The file this machine's dependency holds are written down in, beside the update's other state.
  */
-export const DEPENDENCY_HOLDS_FILE = '.cache/toolchain-daily-update-holds.json';
+export { DEPENDENCY_HOLDS_FILE, } from './cache-folder-paths.ts';
 
 /**
  Everything the dependency group may change.

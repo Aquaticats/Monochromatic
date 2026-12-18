@@ -1136,7 +1136,7 @@ and `src/language/config/tools.rs` the registry's use of the answer.
 
 #### What is asked, once per registry build
 
-The lookup runs `chromapm bin --json` by the explicit path `.cache/toolchain-bin/chromapm` of the worktree,
+The lookup runs `chromapm bin --json` by the explicit path `.cache/chromapm-bin/chromapm` of the worktree,
 named by absolute path and run in the opened folder
 (never with the folder as an argument,
 so a name that starts with a dash cannot become an option).

@@ -1557,7 +1557,7 @@ checks its `sha256` against the lock,
 and unpacks it into a folder named for the version,
 with a `current` link beside it;
 `.config/mise/conf.d/20-env.toml` puts `.cache/search-shadow-bin` first on PATH,
-ahead of `.cache/toolchain-bin`,
+ahead of `.cache/chromapm-bin`,
 which holds the locked ripgrep.
 
 ## Exit codes

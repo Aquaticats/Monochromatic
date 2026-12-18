@@ -7,6 +7,7 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -50,6 +51,16 @@ const LINTER_TIMEOUT_MILLISECONDS = LINTER_TIMEOUT_SECONDS * MILLISECONDS_PER_SE
  Where the checkout installs the linter's executable, which is the path every brief of this repository names for it.
  */
 const LINTER_PATH_PARTS: readonly string[] = [
+  '.cache',
+  'chromapm-bin',
+  'monochromatic-lint',
+];
+
+/**
+ The older exposure folder of the checkout, from which an installed linter still runs while the checkout has not yet
+ been changed by the new chromapm release.
+ */
+const LEGACY_LINTER_PATH_PARTS: readonly string[] = [
   '.cache',
   'toolchain-bin',
   'monochromatic-lint',
@@ -152,12 +163,19 @@ export async function fixAndCommitOf({
   readonly notes: readonly string[];
 },): Promise<MarkdownLineBreaksAnswer> {
   /**
-   The line the fixer was asked to run.
+   The line the fixer was asked to run: the new exposure folder, or the older one while the checkout has not yet been
+   changed by the new chromapm release.
    */
-  const linter = join(
+  const newLinter = join(
     request.checkoutFolder,
     ...LINTER_PATH_PARTS,
   );
+  const linter = existsSync(newLinter,)
+    ? newLinter
+    : join(
+      request.checkoutFolder,
+      ...LEGACY_LINTER_PATH_PARTS,
+    );
   try {
     /**
      What the fixer answered.

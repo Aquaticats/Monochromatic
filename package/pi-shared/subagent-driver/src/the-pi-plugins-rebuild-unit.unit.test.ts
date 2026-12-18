@@ -51,7 +51,7 @@ const HOME = '/home/someone';
 /**
  The interpreter the fixtures name.
  */
-const NODE = '/home/someone/Monochromatic/.cache/toolchain-bin/node';
+const NODE = '/home/someone/Monochromatic/.cache/chromapm-bin/node';
 
 /**
  The reflog the fixtures watch.
@@ -164,8 +164,8 @@ await describe({
           name: 'takes the first line of the answer that holds anything',
           fn: async () => {
             expect(
-              pathNamedOnPath({ found: '\n/repo/.cache/toolchain-bin/node\n/repo/other/node\n', },),
-            ).toBe('/repo/.cache/toolchain-bin/node',);
+              pathNamedOnPath({ found: '\n/repo/.cache/chromapm-bin/node\n/repo/other/node\n', },),
+            ).toBe('/repo/.cache/chromapm-bin/node',);
           },
         },),
         it({

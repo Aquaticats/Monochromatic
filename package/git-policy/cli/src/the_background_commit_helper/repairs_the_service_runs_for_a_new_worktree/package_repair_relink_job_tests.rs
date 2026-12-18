@@ -87,7 +87,7 @@ fn scene(name: &str) -> Scene {
     let bin: PathBuf = root.join("bin");
     for directory in [
         &worktree.join("node_modules"),
-        &worktree.join(".cache/toolchain-launchers"),
+        &worktree.join(".cache/chromapm-launchers"),
         &common,
         &bin,
     ] {
@@ -96,7 +96,7 @@ fn scene(name: &str) -> Scene {
     std::fs::write(worktree.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n").expect("lockfile");
     std::fs::write(worktree.join("chromapm.lock.json"), b"{}\n").expect("the worktree's own lock");
     std::fs::write(
-        worktree.join(".cache/toolchain-launchers/own.launch"),
+        worktree.join(".cache/chromapm-launchers/own.launch"),
         format!("{{\"lockFile\":\"{ELSEWHERE}\"}}\n").as_bytes(),
     )
     .expect("launcher");
@@ -181,7 +181,7 @@ fn installing_toolchain(
     scene: &Scene,
     status: u8,
 ) -> String {
-    let launcher: PathBuf = scene.worktree.join(".cache/toolchain-launchers/own.launch");
+    let launcher: PathBuf = scene.worktree.join(".cache/chromapm-launchers/own.launch");
     let own: PathBuf = scene.worktree.join("chromapm.lock.json");
     return format!(
         "#!/bin/sh\necho \"chromapm $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{launcher}'\nexit {status}\n",
@@ -251,7 +251,7 @@ fn make_a_named_pipe(path: &std::path::Path) {
 fn replacing_tool(scene: &Scene) -> String {
     let admin: PathBuf = scene.common.join("worktrees/topic");
     return format!(
-        "#!/bin/sh\necho \"pnpm $* in $(pwd -P)\" >> '{started}'\ncd /\n/bin/rm -rf '{worktree}' 2>>'{started}'\n/bin/mkdir -p '{worktree}/node_modules' '{worktree}/.cache/toolchain-launchers' 2>>'{started}'\nprintf \"lockfileVersion: '9.0'\\n\" > '{worktree}/pnpm-lock.yaml'\nprintf '{{\"lockFile\":\"{elsewhere}\"}}\\n' > '{worktree}/.cache/toolchain-launchers/own.launch'\nprintf 'gitdir: %s\\n' '{admin}' > '{worktree}/.git'\nexit 0\n",
+        "#!/bin/sh\necho \"pnpm $* in $(pwd -P)\" >> '{started}'\ncd /\n/bin/rm -rf '{worktree}' 2>>'{started}'\n/bin/mkdir -p '{worktree}/node_modules' '{worktree}/.cache/chromapm-launchers' 2>>'{started}'\nprintf \"lockfileVersion: '9.0'\\n\" > '{worktree}/pnpm-lock.yaml'\nprintf '{{\"lockFile\":\"{elsewhere}\"}}\\n' > '{worktree}/.cache/chromapm-launchers/own.launch'\nprintf 'gitdir: %s\\n' '{admin}' > '{worktree}/.git'\nexit 0\n",
         started = scene.record.display(),
         worktree = scene.worktree.display(),
         admin = admin.display(),
@@ -298,7 +298,7 @@ fn both_tools_run_in_the_worktree_in_the_records_order() {
         );
     }
     let launcher: String =
-        std::fs::read_to_string(scene.worktree.join(".cache/toolchain-launchers/own.launch"))
+        std::fs::read_to_string(scene.worktree.join(".cache/chromapm-launchers/own.launch"))
             .expect("the launcher record");
     assert!(
         !launcher.contains(ELSEWHERE),
@@ -390,7 +390,7 @@ fn a_worktree_that_needs_nothing_starts_no_tool() {
     );
     std::fs::remove_dir(scene.worktree.join("node_modules")).expect("remove node_modules");
     std::fs::remove_file(scene.worktree.join("pnpm-lock.yaml")).expect("remove the lockfile");
-    std::fs::remove_file(scene.worktree.join(".cache/toolchain-launchers/own.launch"))
+    std::fs::remove_file(scene.worktree.join(".cache/chromapm-launchers/own.launch"))
         .expect("remove the launcher record");
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
     assert_eq!(relink(&scene, &item), Verdict::Done);
@@ -654,7 +654,7 @@ fn toolchain_tool(
     scene: &Scene,
     label: &str,
 ) -> String {
-    let launcher: PathBuf = scene.worktree.join(".cache/toolchain-launchers/own.launch");
+    let launcher: PathBuf = scene.worktree.join(".cache/chromapm-launchers/own.launch");
     let own: PathBuf = scene.worktree.join("chromapm.lock.json");
     return format!(
         "#!/bin/sh\necho \"{label} $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{launcher}'\nexit 0\n",
@@ -667,14 +667,14 @@ fn toolchain_tool(
 /// What:
 ///  An add whose environment held no search path does not let the service's own search path choose the tool.
 /// Why:
-///   With no `PATH` the add selects the worktree's own `.cache/toolchain-bin/chromapm`,
+///   With no `PATH` the add selects the worktree's own `.cache/chromapm-bin/chromapm`,
 /// and the service is a resident process of another session whose own path may hold a different one.
 /// A record that cannot say "the add had no search path" makes the service start its own chromapm instead
 /// of the program the add resolved.
 #[test]
 fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     let scene: Scene = scene("relink-job-no-add-search-path");
-    let own_link: PathBuf = scene.worktree.join(".cache/toolchain-bin/chromapm");
+    let own_link: PathBuf = scene.worktree.join(".cache/chromapm-bin/chromapm");
     std::fs::create_dir_all(own_link.parent().expect("the link's directory"))
         .expect("the worktree's toolchain link directory");
     executable(

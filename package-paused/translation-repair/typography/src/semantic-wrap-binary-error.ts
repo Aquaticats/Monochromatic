@@ -14,7 +14,7 @@ import {
 const INSTALL_ADVICE = `Install version ${PINNED_LINT_BINARY_VERSION} with "mise run chromapm:install" (the tool is `
   + `"cargo:${LINT_BINARY_NAME}" in chromapm.lock.json) or with "cargo binstall `
   + `${LINT_BINARY_NAME}@${PINNED_LINT_BINARY_VERSION}", and start this program under "mise run" or with `
-  + `the tree's ".cache/toolchain-bin" directory first on the PATH, so that the pinned tool is the one found.`;
+  + `the tree's ".cache/chromapm-bin" directory first on the PATH, so that the pinned tool is the one found.`;
 
 /**
  Stands for a program's answer to `--version` that is not its name and one

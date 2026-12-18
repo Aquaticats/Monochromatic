@@ -99,11 +99,6 @@ use std::path::{
 /// as the repair does.
 const PROGRAM: &str = "cargo";
 
-/// Where a worktree keeps its own link to the toolchain's Cargo,
-/// relative to the worktree root,
-/// as the toolchain repair resolves the worktree's own link to its toolchain program.
-const OWN_CARGO_LINK: &str = ".cache/toolchain-bin/cargo";
-
 /// What:
 ///  The program that cleans a staging copy:
 /// the search path's `cargo`,
@@ -116,7 +111,7 @@ const OWN_CARGO_LINK: &str = ".cache/toolchain-bin/cargo";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const cargoFor = (worktreeRoot, environment) => findProgram('cargo', environment.path()) ?? (exists(join(worktreeRoot, OWN_CARGO_LINK)) ? join(worktreeRoot, OWN_CARGO_LINK) : undefined);
+/// const cargoFor = (worktreeRoot, environment) => findProgram('cargo', environment.path()) ?? toolchainLinkFor(worktreeRoot, 'cargo');
 /// ```
 pub(crate) fn cargo_for(
     root: &Path,
@@ -125,8 +120,10 @@ pub(crate) fn cargo_for(
     if let Some(found) = find_program(PROGRAM, environment.path(), &environment.start_directory) {
         return Some(found);
     }
-    let own: PathBuf = root.join(OWN_CARGO_LINK);
-    return if own.is_file() { Some(own) } else { None };
+    // What: the worktree's own link to Cargo under either folder name, through the repair library that owns the names.
+    // Why:  a worktree from an older commit has only the older folder, and the new checkout has the new name.
+    // In TS: `return toolchainLinkFor(root, 'cargo')`
+    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::toolchain_link_for(root, PROGRAM);
 }
 
 /// What:

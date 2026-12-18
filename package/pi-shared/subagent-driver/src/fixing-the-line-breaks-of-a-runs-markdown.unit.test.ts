@@ -3,7 +3,7 @@
  left out, what is put back, what is committed with a message that says the driver wrote it, and the one line the run's summary
  carries when the step cannot finish.
 
- The fixture's linter is a stand-in: a Node script written into the fixture checkout's `.cache/toolchain-bin/monochromatic-lint` that
+ The fixture's linter is a stand-in: a Node script written into the fixture checkout's `.cache/chromapm-bin/monochromatic-lint` that
  replaces `one two` with `one\ntwo` (the same words) and `BROKEN` with `BROKEN_MORE` (a changed word). A real invocation of
  `monochromatic-lint 0.5.2-alpha.32 --fix` against a fixture repository on 2026-12-16 is recorded in the round's report; no claim
  about the real linter's behaviour rests on this stand-in alone.
@@ -214,7 +214,7 @@ async function writeStandInLinter({
   const folder = join(
     checkout,
     '.cache',
-    'toolchain-bin',
+    'chromapm-bin',
   );
   await mkdir(folder, { recursive: true, },);
   /**

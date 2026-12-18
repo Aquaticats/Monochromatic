@@ -27,8 +27,8 @@ use super::launcher_records::{
 /// the launcher directory and the log tag.
 use super::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
-    LAUNCHERS,
     TAG,
+    launchers_directory,
 };
 /// Import the two slots a control stands a concurrent writer and a kill in,
 /// which only a control build has:
@@ -372,7 +372,7 @@ fn restore_what_a_kill_left_aside(
     destination: &Path,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) {
-    let launchers: PathBuf = destination.join(LAUNCHERS);
+    let Some(launchers) = launchers_directory(destination) else { return; };
     let Ok(listing) = std::fs::read_dir(launchers.as_path()) else {
         return;
     };

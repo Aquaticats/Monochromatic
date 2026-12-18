@@ -750,7 +750,7 @@ impl Fixture {
     ) -> String {
         let file: PathBuf = scope
             .join(".cache")
-            .join("toolchain-launchers")
+            .join("chromapm-launchers")
             .join(".manager-installs.json");
         return fs::read_to_string(&file).unwrap_or_default();
     }

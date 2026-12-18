@@ -209,7 +209,7 @@ fn the_question_is_put_to_the_nearest_directory_that_exists() {
 fn a_name_at_the_limit_is_written_and_one_byte_more_fails_with_the_systems_own_error() {
     let directory = scratch();
     let longest: u64 = the_longest_name_there(directory.path());
-    let exposure: PathBuf = directory.path().join("toolchain-bin");
+    let exposure: PathBuf = directory.path().join("chromapm-bin");
     fs::create_dir_all(&exposure).expect("make the folder the links go in");
     // What: how many bytes the temporary name adds to the bin name for the process writing this control.
     // Why: the concrete suffix is what decides which bin name is the longest one that still fits,
@@ -284,10 +284,10 @@ fn a_bin_of_the_longest_fitting_length_is_accepted_and_one_byte_more_is_refused(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const exposure = join(scratch, 'toolchain-bin');
+    // const exposure = join(scratch, 'chromapm-bin');
     // const suffix = theTemporaryLinkOf(join(exposure, 'a-bin'), Owner.here()).basename.length - 'a-bin'.length;
     // ```
-    let exposure: PathBuf = directory.path().join("toolchain-bin");
+    let exposure: PathBuf = directory.path().join("chromapm-bin");
     fs::create_dir_all(&exposure).expect("make the folder the links go in");
     let probe: PathBuf = exposure.join("a-bin");
     let suffix_here: usize = the_temporary_link_of(&probe, Owner::here())

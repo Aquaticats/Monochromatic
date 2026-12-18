@@ -34,7 +34,7 @@ use crate::test_scratch::scratch;
 fn service_text() -> String {
     return render_service(
         Path::new("/repo"),
-        Path::new("/repo/.cache/toolchain-bin/cargo-shadow"),
+        Path::new("/repo/.cache/chromapm-bin/cargo-shadow"),
     );
 }
 
@@ -111,7 +111,7 @@ fn the_service_starts_when_the_user_manager_does_and_shows_nothing_on_the_deskto
     assert!(
         !service.contains("DBUS") && !service.contains("DISPLAY") && !service.contains("notify")
     );
-    assert!(service.contains("ExecStart=/repo/.cache/toolchain-bin/cargo-shadow lean run"));
+    assert!(service.contains("ExecStart=/repo/.cache/chromapm-bin/cargo-shadow lean run"));
     assert!(service.contains("WorkingDirectory=/repo"));
     assert!(service.contains("Nice=15") && service.contains("IOSchedulingClass=idle"));
     let weight: u32 = service

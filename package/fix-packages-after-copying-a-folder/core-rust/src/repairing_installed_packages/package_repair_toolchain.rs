@@ -1,6 +1,6 @@
 //! What:
 //!  The toolchain repair:
-//! when the launchers copied into a new worktree's `.cache/toolchain-launchers` still name another
+//! when the launchers copied into a new worktree's `.cache/chromapm-launchers` still name another
 //!  checkout's toolchain lock,
 //! rebuild the worktree's own links and launchers with an install
 //!  (`chromapm install --frozen-lockfile`).
