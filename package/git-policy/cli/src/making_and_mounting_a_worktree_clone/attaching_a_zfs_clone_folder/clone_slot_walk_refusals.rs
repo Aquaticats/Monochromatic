@@ -334,7 +334,7 @@ pub fn fields_refusal(
 }
 
 /// A result holding the refusal of one folder's unreadable facts.
-pub fn fields_refusal_from<T>(
+pub(super) fn fields_refusal_from<T>(
     component: &str,
     result: Result<T, std::io::Error>,
 ) -> Result<T, CloneSlotRefusal> {

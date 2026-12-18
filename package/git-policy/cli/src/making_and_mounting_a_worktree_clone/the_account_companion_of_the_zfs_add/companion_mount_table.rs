@@ -24,6 +24,8 @@ use super::companion_calls::{
     Failure,
     failed,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 use std::ffi::CStr;
 use std::os::fd::RawFd;
 
@@ -93,7 +95,7 @@ pub fn names_mount(
     mount_id: u64,
     mount_point: &[u8],
 ) -> bool {
-    for line in table.split(is_newline) {
+    for line in table.split(is_line_feed_byte) {
         if !starts_with_number(line, mount_id) {
             continue;
         }
@@ -111,39 +113,12 @@ pub fn names_mount_id(
     table: &[u8],
     mount_id: u64,
 ) -> bool {
-    for line in table.split(is_newline) {
+    for line in table.split(is_line_feed_byte) {
         if starts_with_number(line, mount_id) {
             return true;
         }
     }
     return false;
-}
-
-/// What:
-///  Whether one byte of a mount table is a newline.
-/// Why:
-///  Three table walks split on the same byte.
-///  A named predicate keeps each split free of a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isNewline(byte: number): boolean { return byte === 10; }
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
-///  Whether one byte of a mount-table line is a space.
-/// Why:
-///  The field split names its separator once as a function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isSpace(byte: number): boolean { return byte === 32; }
-/// ```
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// Whether one mount-table line begins with this number and the space after it.
@@ -162,14 +137,14 @@ fn field_of(
     line: &[u8],
     index: usize,
 ) -> Option<&[u8]> {
-    return line.split(is_space).nth(index);
+    return line.split(is_space_byte).nth(index);
 }
 
 /// What:
 ///  The mount ID one `fdinfo` table names,
 ///  or the refusal that says its line is missing.
 fn found_mount_id(table: &[u8]) -> Result<u64, Failure> {
-    for line in table.split(is_newline) {
+    for line in table.split(is_line_feed_byte) {
         let Some(rest) = line.strip_prefix(b"mnt_id:".as_ref()) else {
             continue;
         };

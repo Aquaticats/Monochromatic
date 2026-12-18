@@ -69,7 +69,7 @@ pub enum StagedFolderRefusal {
 impl StagedFolderRefusal {
     /// The refusal's sentence,
     /// consuming the refusal.
-    pub fn into_message(self) -> String {
+    pub(super) fn into_message(self) -> String {
         return self.message();
     }
 
