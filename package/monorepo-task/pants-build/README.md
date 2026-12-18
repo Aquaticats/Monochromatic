@@ -38,46 +38,66 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
 and copies the workspace and pnpm store `node_modules` links from the source
-checkout, re-pointing pnpm command shims at the fresh copy, so both arms start
+checkout,
+re-pointing pnpm command shims at the fresh copy,
+so both arms start
 from the same prepared tree without a fresh install.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
 The Pants arm runs `pants --no-pantsd --local-store-dir=<fresh store> export-codegen <address>`,
 so no daemon outlives the comparison and each task starts with an empty local store.
 `--only <name-or-prefix*>` is repeatable;
-`--work-dir`, `--log-dir`, `--timeout`, `--watch-timeout` and the two runner
+`--work-dir`,
+`--log-dir`,
+`--timeout`,
+`--watch-timeout` and the two runner
 override flags are described by `pants-build compare --help`.
 Watch tasks end at the comparison deadline (15 seconds by default) and both
 statuses are reported.
 The command exits 1 when any compared task has a different exit status or
-timeout state, or any real file difference;
+timeout state,
+or any real file difference;
 unsupported tasks are listed with the generator's reason and are not run.
 
 ### Telling path and timestamp differences from real ones
 
-Each arm's copy sits at a different absolute path, so build tools may record
+Each arm's copy sits at a different absolute path,
+so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
-excluding `.git`, `node_modules`, `.pants.d` and Pants' `dist/codegen` export
-materialization, then compares the after states.
-For a differing text file under the classification size bound, the task-run
-copy's absolute root and the Pants copy's absolute root are each replaced by
-`<COPY_ROOT>`. If the texts then match the difference is `absolute-path-only`.
-Otherwise ISO 8601 and RFC 2822 timestamps, date-only tokens and keyed numeric
-`mtime`, `timestamp`, `builtAt`, `generatedAt`, `createdAt` and `updatedAt`
-values are replaced by `<TIMESTAMP>` and compared again: equality classifies the
+excluding `.git`,
+`node_modules`,
+`.pants.d` and Pants' `dist/codegen` export
+materialization,
+then compares the after states.
+For a differing text file under the classification size bound,
+the task-run copy's absolute root and the Pants copy's absolute root are each replaced by
+`<COPY_ROOT>`.
+If the texts then match the difference is `absolute-path-only`.
+Otherwise ISO 8601 and RFC 2822 timestamps,
+date-only tokens and keyed numeric
+`mtime`,
+`timestamp`,
+`builtAt`,
+`generatedAt`,
+`createdAt` and `updatedAt`
+values are replaced by `<TIMESTAMP>` and compared again:
+equality classifies the
 difference as `timestamp-only` or `absolute-path-and-timestamp-only`.
-Anything still differing, a binary or oversized file, and a file present in
+Anything still differing,
+a binary or oversized file,
+and a file present in
 only one copy is `real`.
 `path-only` and timestamp-only differences are reported but do not fail the
-comparison; real differences and status differences do.
+comparison;
+real differences and status differences do.
 The per-arm logs go to `--log-dir` when given.
 
 ## What a target carries
 
 - Every `adhoc_tool` has `timeout=900` unless the task's own `timeout` field names
   a positive number of seconds or duration.
-- Every `system_binary` target probes its candidate with `--version`, because Pants
-  runs a candidate without arguments to test it and a tool that expects a subcommand
+- Every `system_binary` target probes its candidate with `--version`,
+  because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
 - Every target has `//:gitignore` in `execution_dependencies`.
   The root `BUILD`
