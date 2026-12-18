@@ -13,14 +13,25 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import {
+  execFile,
+  spawn,
+} from 'node:child_process';
+import {
+  mkdtemp,
+  rm,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { promisify, } from 'node:util';
-import { dirname, } from 'node:path';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 /**
  Every task of this package that runs one of its commands, named as `mise run` names it.
@@ -47,6 +58,7 @@ const TASKS_RUNNING_A_COMMAND: readonly string[] = [
   'resume-every-round-a-provider-error-ended',
   'resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes',
   'start-each-waiting-brief-the-moment-a-place-frees',
+  'land-a-finished-branch-onto-main-one-at-a-time',
 ];
 
 /**
@@ -61,6 +73,50 @@ const PACKAGE_FOLDER = dirname(new URL(import.meta.url,).pathname,);
 const TASK_SECONDS = 120;
 
 /**
+ A temporary folder a task test may write in, removed when the test ends.
+ */
+type TemporaryFolder = {
+  /**
+   The folder's path.
+   */
+  readonly path: string;
+
+  /**
+   Removes the folder and everything under it.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Makes one temporary folder for a task test.
+
+ @returns the folder and its disposer
+
+ @example
+ ```ts
+ await using folder = await makeTemporaryFolder();
+ ```
+ */
+async function makeTemporaryFolder(): Promise<TemporaryFolder> {
+  /**
+   The folder's path.
+   */
+  const path = await mkdtemp(join(scratchRoot(), 'pi-task-stdin-',),);
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        path,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
+}
+
+/**
  `execFile` with a promise result, typed through Node's own adapter contract.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
@@ -69,6 +125,95 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
  Runs a program without a shell and waits for it to end.
  */
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Runs one `mise` task with text on standard input and answers what it printed.
+
+ @param task - the task's name
+
+ @param words - the task's arguments after `--`
+
+ @param input - the text written to standard input
+
+ @returns its status and both streams
+
+ @throws Error when the task ended without a status or missed its bound
+
+ @example
+ ```ts
+ const ended = await taskWithInput({ task: 'a-task', words: ['--check'], input: '{}', });
+ ```
+ */
+async function taskWithInput({
+  task,
+  words,
+  input,
+}: {
+  readonly task: string;
+  readonly words: readonly string[];
+  readonly input: string;
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  return await new Promise(function run(resolve, reject,) {
+    /**
+     The `mise` child.
+     */
+    const child = spawn(
+      'mise',
+      [
+        'run',
+        task,
+        '--',
+        ...words,
+      ],
+      {
+        cwd: PACKAGE_FOLDER,
+        stdio: [
+          'pipe',
+          'pipe',
+          'pipe',
+        ],
+      },
+    );
+    /**
+     What standard output printed.
+     */
+    const stdout: string[] = [];
+    /**
+     What standard error printed.
+     */
+    const stderr: string[] = [];
+    /**
+     The bound that ends a task that never answers.
+     */
+    const timer = setTimeout(function stop() {
+      child.kill('SIGKILL',);
+      reject(new Error(`the mise task ${task} did not end within ${String(TASK_SECONDS,)} seconds`,),);
+    }, TASK_SECONDS * 1_000,);
+    child.stdout.on('data', function take(chunk: Buffer) {
+      stdout.push(String(chunk,),);
+    },);
+    child.stderr.on('data', function take(chunk: Buffer) {
+      stderr.push(String(chunk,),);
+    },);
+    child.on('error', function failed(error: Error) {
+      clearTimeout(timer,);
+      reject(error,);
+    },);
+    child.on('close', function ended(code,) {
+      clearTimeout(timer,);
+      resolve({
+        status: ((typeof code) === 'number') ? code : 1,
+        stdout: stdout.join('',),
+        stderr: stderr.join('',),
+      },);
+    },);
+    child.stdin.end(input,);
+  },);
+}
 
 /**
  What asking a task for help answered.
@@ -139,20 +284,49 @@ async function helpOfTask(task: string,): Promise<{
 
 await describe({
   name: 'a task of this package',
-  children: TASKS_RUNNING_A_COMMAND.map(function testOf(task,) {
-    return it({
-      name: `${task} hands --help to its command, which prints its usage line and exits zero`,
+  children: [
+    ...TASKS_RUNNING_A_COMMAND.map(function testOf(task,) {
+      return it({
+        name: `${task} hands --help to its command, which prints its usage line and exits zero`,
+        fn: async () => {
+          /**
+           What the task answered.
+           */
+          const ended = await helpOfTask(task,);
+          expect(ended.status,).toBe(0,);
+          expect(ended.stdout,).toContain('Usage: ',);
+          // A word that never reached the command would end as a syntax error in the task's own text, which is what this test
+          // exists to catch; the message names the failure rather than leaving a bare status.
+          expect(ended.stderr,).not.toContain('ERR_INVALID_TYPESCRIPT_SYNTAX',);
+        },
+      },);
+    },),
+    it({
+      name: 'the landing task connects standard input to its command',
       fn: async () => {
+        await using folder = await makeTemporaryFolder();
         /**
-         What the task answered.
+         What the task answered for settings that reach the command and then fail to find a branch.
          */
-        const ended = await helpOfTask(task,);
-        expect(ended.status,).toBe(0,);
-        expect(ended.stdout,).toContain('Usage: ',);
-        // A word that never reached the command would end as a syntax error in the task's own text, which is what this test
-        // exists to catch; the message names the failure rather than leaving a bare status.
-        expect(ended.stderr,).not.toContain('ERR_INVALID_TYPESCRIPT_SYNTAX',);
+        const ended = await taskWithInput({
+          task: 'land-a-finished-branch-onto-main-one-at-a-time',
+          words: [
+            `--checkout-folder=${folder.path}`,
+            `--runs-folder=${folder.path}`,
+            `--state-folder=${folder.path}`,
+            `--lock-file=${join(folder.path, 'land.lock',)}`,
+          ],
+          input: JSON.stringify({
+            find: 'no-branch-here',
+            subject: 'a subject',
+            body: 'a body',
+          },),
+        },);
+        expect(ended.status,).toBe(1,);
+        expect(ended.stderr,).not.toContain('settings file is not JSON',);
+        expect(ended.stderr,).not.toContain('Unexpected end of JSON input',);
+        expect(ended.stderr,).toContain('git for-each-ref did not answer',);
       },
-    },);
-  },),
+    },),
+  ],
 },);
