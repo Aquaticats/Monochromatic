@@ -143,21 +143,33 @@ The per-arm logs go to `--log-dir` when given.
   does not make a read-only default run a writer.
   Builds,
   watch builds,
-  Cargo packages and `check:bundle` tasks also run in the workspace,
+  Cargo packages,
+  OpenTofu packages,
+  git-invoking tasks and `check:bundle` tasks also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  OpenTofu packages run there because provider cache,
+  lock file and state land in the checkout,
+  git-invoking tasks run there because a sandbox has no Git metadata,
   `check:bundle` runs there because it reads Git metadata from the checkout,
   a sequence step resolves its workspace environment and declared dependencies
   from the task it names,
   and `check:bundle` also invalidates on `bundle/**` changes.
+  Workspace invalidation sources list each Oxlint plugin's `src/**`,
+  `package.json`,
+  `tsconfig.json` and `rolldown.node.config.ts`
+  rather than the whole plugin folder,
+  so a plugin build that rewrites its own `dist/` does not retrigger itself.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
   A task whose body writes the TypeScript build info into `.cache/typescript`,
   runs the Oxlint wrapper that builds the shared Oxlint config into the checkout,
   is a watch-build task,
-  or reads outputs after a build dependency also runs in the workspace.
+  or reads outputs after a build dependency also runs in the workspace,
+  and top-level `run` tasks run there with session scope so they read the
+  checkout's Git and workspace and are never replayed from a cache.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
   Workspace targets take no sandbox setup,
@@ -211,6 +223,13 @@ The per-arm logs go to `--log-dir` when given.
   `CARGO_HOME` and `RUSTUP_HOME` from the
   invoking process,
   alongside the `MISE_*` variables and the task's `env` table.
+  A `usage` spec's argument and flag defaults also become
+  `usage_<name>` entries there,
+  the variables mise supplies for them.
+- `{{config_root}}` in a run body expands to a path relative to the task's
+  Pants workdir,
+  prefixed with `./` when needed so Node reads it as a relative module
+  specifier instead of a package name.
 - `dir` resolves `{{config_root}}`,
   sibling directories and repository-root paths to
   a Pants `workdir`;
@@ -247,6 +266,7 @@ The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
 the TypeScript library packages under `package/<category>/core`
+and the command-line tool packages
 whose task comparison matched in wave 2,
 and these Pi plugins under `package/pi-plugin`,
 whose wave 2 comparison matched `task-run` on every task in exit status and files:
@@ -275,6 +295,34 @@ also matched `task-run` on every task in exit status and files in wave 2:
 `package/scratch/parent`,
 `package/syllable-break-demo/app`
 and `package/wc/app`.
+The lint,
+config,
+dependency-catalog,
+Oxlint plugin and pnpm override packages
+whose wave 2 comparison matched `task-run` on every task in exit status and files
+are committed too:
+`package/config/dprint`,
+`package/config/lfs-r2-worker`,
+`package/config/rolldown`,
+`package/config/typescript`,
+`package/css/core-edit`,
+`package/dependency-catalog/cli-tighten`,
+`package/dependency-catalog/core-pnpm`,
+`package/dependency-catalog/core-rust`,
+under `package/oxlint-plugin`:
+`no-restricted-syntax`,
+`shared`,
+`stylistic`,
+`test-import`,
+`test-support`
+and `tsdoc`,
+and under `package/pnpm-override`:
+`shim-katex`,
+`shim-node-domexception`,
+`shim-proper-lockfile`,
+`shim-readable-stream`,
+`shim-ungap-structured-clone`
+and `stub-silent`.
 The test fixture packages whose wave 2 comparison matched `task-run` on every
 task in exit status and files are committed too:
 `package/mutation-test/cli.fixture`,
@@ -354,6 +402,35 @@ start a real Pi or the default terminal;
 where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
 writes transient `.writing` files in a workspace run that Pants rejects
 with `InvalidFieldException`.
+
+The wave 2 lint,
+config,
+catalog,
+Oxlint plugin and pnpm override packages left
+on `task-run` are:
+
+- `package/config/oxlint`:
+  `test:unit` reads `package/kwin/key-helper/README.md`,
+  which the package manifest does not declare and the sandbox does not hold.
+- `package/config/pnpr`:
+  `check:config` and `publish:dry-run` read every workspace package manifest,
+  and `build:image` and `start:image` start podman containers.
+- `package/config/tofu`:
+  `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
+  a gitignored cache of live DNS answers whose contents differ between the two
+  compared copies.
+- `package/dependency-catalog/cli-tighten.matrix`:
+  `test:unit` checks a file of the sibling `cli-tighten` package under the
+  `/repo` container mount path,
+  and `test:matrix` starts podman containers and needs network.
+- `package/oxlint-plugin/prefer-readonly-parameter-type`:
+  `test:semantic-bridge-host` reads files of the sibling
+  `package/test-fixture/oxlint-no-restricted-syntax` package,
+  which the package manifest does not declare.
+- `package/pnpm-override/stub-throwing`:
+  `test:unit` reads `.pnpmfile.policies.json` and
+  `doc/dependency-blocklist.md` at the repository root,
+  which the package manifest does not declare.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on

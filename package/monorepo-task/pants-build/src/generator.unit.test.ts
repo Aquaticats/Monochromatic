@@ -103,6 +103,10 @@ run = "dprint check"
   await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
   await writeFixtureFile(root, 'package/config/oxlint/src/index.ts', 'export {};\n',);
   await writeFixtureFile(root, 'package/oxlint-plugin/shared/package.json', '{"name":"@demo/oxlint-plugin"}\n',);
+  await writeFixtureFile(root, 'package/oxlint-plugin/shared/mise.toml', `
+[tasks.build]
+run = "rolldown --configLoader native --config rolldown.node.config.ts"
+`,);
   await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
 [tasks.build]
 depends = ["build:js:node"]
@@ -143,6 +147,9 @@ run = ["mise run build:js:node", "mise run check"]
 depends = ["build:js:node"]
 run = "node after-build.ts"
 
+[tasks.run]
+run = "node run.ts"
+
 [tasks."dependencies:lock"]
 run = "pnpm install --filter @demo/ts --lockfile-only --ignore-scripts --offline"
 
@@ -155,6 +162,20 @@ description = "Coverage gate; --write refreezes the baseline"
 usage = 'flag "--write" help="Refreeze the baseline"'
 shell = "node --input-type=module-typescript -e"
 run = "console.log('check')"
+
+[tasks."git:log"]
+shell = "node --input-type=module-typescript -e"
+run = """
+import { execFileSync } from 'node:child_process'
+execFileSync('git', ['log', '-1'])
+"""
+
+[tasks."git:argv"]
+run = "git status"
+
+[tasks."config-root:import"]
+shell = "node --input-type=module-typescript -e"
+run = "import { probe } from '{{config_root}}/src/probe.ts'"
 `,);
   await writeFixtureFile(root, 'package/demo/extends/mise.toml', `
 [tasks."lint:types"]
@@ -162,6 +183,18 @@ run = ["mise run lint:types:check"]
 
 [tasks."lint:types:check"]
 extends = "lint:types"
+`,);
+  await writeFixtureFile(root, 'package/demo/tofu/main.tf', 'terraform {}\n',);
+  await writeFixtureFile(root, 'package/demo/tofu/mise.toml', `
+[tasks.plan]
+run = "tofu plan"
+
+[tasks."probe:usage"]
+usage = '''
+arg "host" default="nginx.org" help="Hostname to resolve"
+flag "--count <n>" default="20" help="Count"
+'''
+run = "node probe.ts"
 `,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
@@ -188,6 +221,11 @@ depends = ["build"]
 run = "cargo clippy"
 depends = ["//package/demo/ts:build:js:node"]
 env = { CARGO_BUILD_JOBS = "2" }
+
+[tasks."config-root:nested"]
+dir = "{{config_root}}/rust"
+shell = "node --input-type=module-typescript -e"
+run = "import { probe } from '{{config_root}}/src/probe.ts'"
 
 [tasks."test:unit"]
 run = "mise run //package/demo/ts:lint:types"
@@ -269,6 +307,17 @@ await describe({
             expect(plan?.kind,).toBe('argv',);
             expect(plan?.workdir,).toBe('/package/demo/rust/rust',);
             expect(plan?.argv,).toEqual(['cargo', 'build', '--release',],);
+          },
+        },),
+        it({
+          name: 'makes config_root a relative path from the task working directory',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const rustText = generation.files.get('package/demo/rust/BUILD',) ?? '';
+            expect(tsText,).toContain("import { probe } from './src/probe.ts'",);
+            expect(rustText,).toContain("import { probe } from '../src/probe.ts'",);
           },
         },),
         it({
@@ -477,6 +526,74 @@ run = "node test-unit.ts"
               .find((candidate) => candidate.includes('name="fuzz.coverage"',),) ?? '';
             expect(block,).not.toContain('environment="workspace"',);
             expect(block,).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'runs OpenTofu packages in the workspace so provider cache and state stay in the checkout',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/tofu\0plan',);
+            expect(plan?.kind,).toBe('argv',);
+            const text = generation.files.get('package/demo/tofu/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',).find((part) => part.includes('name="plan"',),) ?? '';
+            expect(block,).toContain('environment="workspace"',);
+            expect(block,).not.toContain('sandbox-setup.ts',);
+          },
+        },),
+        it({
+          name: 'passes usage spec defaults to targets as mise usage_ variables',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/tofu\0probe:usage',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.extraEnv,).toMatchObject({
+              usage_host: 'nginx.org',
+              usage_count: '20',
+            },);
+            const text = generation.files.get('package/demo/tofu/BUILD',) ?? '';
+            expect(text,).toContain('"usage_host=nginx.org"',);
+            expect(text,).toContain('"usage_count=20"',);
+          },
+        },),
+        it({
+          name: 'runs tasks that invoke git in the workspace because a sandbox has no git metadata',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            for (const name of ['git.log', 'git.argv',]) {
+              const block = text.split('adhoc_tool(',).find((part) => part.includes(`name="${name}"`,),) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).not.toContain('sandbox-setup.ts',);
+            }
+          },
+        },),
+        it({
+          name: 'keeps an Oxlint plugin package own build outputs out of its workspace invalidation sources',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/oxlint-plugin/shared/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',).find((part) => part.includes('name="build"',),) ?? '';
+            expect(block,).toContain('environment="workspace"',);
+            expect(block,).toContain('workspace_invalidation_sources=',);
+            expect(block,).not.toContain('"../**"',);
+            expect(block,).toContain('"../*/src/**"',);
+          },
+        },),
+        it({
+          name: 'runs a run task in the workspace with session scope and no invalidation list',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const runBlock = tsText.split('adhoc_tool(',)
+              .find((part) => part.includes('name="run"',),) ?? '';
+            expect(runBlock,).toContain('environment="workspace"',);
+            expect(runBlock,).toContain('cache_scope="session"',);
+            expect(runBlock,).not.toContain('sandbox-setup.ts',);
           },
         },),
         it({
