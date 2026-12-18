@@ -168,10 +168,10 @@ pub(crate) fn worktree_place_question(
                                     break;
                                 }
                             }
-                            let index: Option<usize> = match found_at {
-                                Some(found) => Some(found + verb_index + 1),
-                                None => None,
-                            };
+                            let mut index: Option<usize> = None;
+                            if let Some(found) = found_at {
+                                index = Some(found + verb_index + 1);
+                            }
                             (index, Some((*first).clone()))
                         }
                         None => (None, None),
@@ -230,10 +230,10 @@ pub(crate) fn worktree_place_question(
                             break;
                         }
                     }
-                    let index: Option<usize> = match found_at {
-                        Some(found) => Some(found + verb_index + 1),
-                        None => None,
-                    };
+                    let mut index: Option<usize> = None;
+                    if let Some(found) = found_at {
+                        index = Some(found + verb_index + 1);
+                    }
                     (index, Some((*first).clone()))
                 }
                 None => {

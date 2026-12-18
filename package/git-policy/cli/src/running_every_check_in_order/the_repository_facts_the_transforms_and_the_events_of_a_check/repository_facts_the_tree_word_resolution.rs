@@ -299,10 +299,11 @@ fn merge_base_of_a_symmetric_range(
     }
     // A single excluded id that is neither end is the merge base Git already printed.
     if merged.len() == 1 && merged.first() != plain.first() && merged.first() != plain.get(1) {
-        return Ok(match merged.first() {
-            Some(found) => Some(argument_from(found.as_slice())),
-            None => None,
-        });
+        let mut argument: Option<OsString> = None;
+        if let Some(found) = merged.first() {
+            argument = Some(argument_from(found.as_slice()));
+        }
+        return Ok(argument);
     }
     if !merged.is_empty() {
         return Ok(None);

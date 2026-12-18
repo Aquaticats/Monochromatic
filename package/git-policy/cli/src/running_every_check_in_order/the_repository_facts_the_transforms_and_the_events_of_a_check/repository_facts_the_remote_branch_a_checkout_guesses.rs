@@ -135,10 +135,11 @@ pub(super) fn remote_branch_a_checkout_would_create_from(
         return Ok(None);
     }
     if candidates.len() == 1 {
-        return Ok(match candidates.first() {
-            Some((_remote, full)) => Some(argument_from(full.as_slice())),
-            None => None,
-        });
+        let mut argument: Option<OsString> = None;
+        if let Some((_remote, full)) = candidates.first() {
+            argument = Some(argument_from(full.as_slice()));
+        }
+        return Ok(argument);
     }
     // More than one remote holds the name: only checkout.defaultRemote picks one.
     let Some(default_remote) = configured_remote_to_guess_from(facts)? else {
@@ -151,10 +152,11 @@ pub(super) fn remote_branch_a_checkout_would_create_from(
             break;
         }
     }
-    return Ok(match found {
-        Some((_remote, full)) => Some(argument_from(full.as_slice())),
-        None => None,
-    });
+    let mut argument: Option<OsString> = None;
+    if let Some((_remote, full)) = found {
+        argument = Some(argument_from(full.as_slice()));
+    }
+    return Ok(argument);
 }
 
 /// What:
