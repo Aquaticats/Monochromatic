@@ -229,7 +229,7 @@ pub(crate) fn land_group(
     //       after the landing rather than before it so that the fill this landing started has made its member by then,
     //       and it makes one itself when the pool is still empty (`draw_one`).
     if let Some(first) = requests.first() {
-        crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw_start::start(&context.git, first, drawn);
+        crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::start(&context.git, first, drawn);
     }
     // What: The claim the service kept on a drawn tree a commit was handed goes once that commit's request names it.
     // Why:  The request is sent only after the commit has built in the tree and taken its own claim, so the tree stays held
