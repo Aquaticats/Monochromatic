@@ -375,17 +375,6 @@ and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
 300 second comparison deadline in both arms after the first property file
 ran for 270 seconds and the second property file had started;
 their exit status and files agreed.
-The scanner and linter container batch packages whose deterministic task
-comparison matched `task-run` are committed too:
-`package/forbidden-strings/cli`,
-`package/forbidden-strings/cli.fuzz`,
-`package/forbidden-strings/core`,
-`package/linter/monochromatic-lint.fuzz`
-and `package/jsonc-edit/core-ts`.
-The generator emits no `tags` field yet, so the release tasks of
-`package/forbidden-strings/cli` and `package/forbidden-strings/core`
-are not tagged `manual` in this tree;
-their commands and environments were probed without running them.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -620,6 +609,9 @@ non-deterministic:
   `test:unit` walks up from `src` to a Git repository root and the Pants
   sandbox omits `.git`,
   so Pants exits 1 with `RootNotFoundError` and task-run exits 0.
+- `package/jsonc-edit/core-ts`:
+  `test:mutation` starts a podman container through the mutation-test CLI;
+  other compared tasks match.
 - `package/runtime-error/bun`:
   the eight `run:*` tasks start the Bun runtime and several crash or hang;
   their four lint tasks match.
@@ -673,6 +665,11 @@ These fuzz and conformance sidecars stay on `task-run`:
   `corpus/` into the checkout,
   so it stays with the other two Rust fuzz
   sidecars.
+- `package/forbidden-strings/cli.fuzz`:
+  `lint:clippy:container` and `smoke:embedding:container` start podman
+  containers.
+- `package/linter/monochromatic-lint.fuzz`:
+  `build` and `smoke` start podman containers.
 - `package/zfs/request-to-openzfs-kernel-device.fuzz`:
   `build` and `smoke` start podman containers.
 - `package/upstream-fork/deepmerge-ts.fuzz`:
@@ -684,12 +681,6 @@ These fuzz and conformance sidecars stay on `task-run`:
   the `run` benchmark task finished in the `task-run` arm and exceeded the
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
-
-The scanner and linter container batch package left on `task-run` is:
-
-- `package/linter/monochromatic-lint`:
-  its `lint` task runs `mise run //:lint:monochromatic-lint -- package/linter/monochromatic-lint`,
-  which the generator marks unsupported as `mise run` with forwarded arguments.
 
 ## Why not file-enforcer
 
@@ -756,7 +747,6 @@ The decision of 2026-12-17 records that a generated `BUILD` file is committed
 when its package is cut over.
 Status:
 unapproved and non-final,
-written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
-and the scanner and linter container batch round of 2026-12-18;
+written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
