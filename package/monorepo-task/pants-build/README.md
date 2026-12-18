@@ -48,7 +48,7 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
 and copies the workspace and pnpm store `node_modules` links and each package's
-`dist` build output folder from the source checkout,
+`dist` and Cargo `target` build output folders from the source checkout,
 re-pointing pnpm command shims at the fresh copy,
 so both arms start
 from the same built tree without a fresh install;
@@ -75,6 +75,10 @@ The command exits 1 when any compared task has a different exit status or
 timeout state,
 or any real file difference;
 unsupported tasks are listed with the generator's reason and are not run.
+Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
+status on its `ProcessExecutionFailure` line;
+the comparison reports that tool status as the Pants arm's exit status,
+so a task that fails the same way in both arms matches.
 
 ### Telling path and timestamp differences from real ones
 
@@ -82,7 +86,7 @@ Each arm's copy sits at a different absolute path,
 so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
-excluding `.cache`,
+excluding `.cache` tool caches,
 `.git`,
 `node_modules`,
 `.pants.d`,

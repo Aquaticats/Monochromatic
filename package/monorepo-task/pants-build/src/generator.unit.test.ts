@@ -325,6 +325,23 @@ await describe({
           },
         },),
         it({
+          name: 'turns sh -c with exec and forwarded usage arguments into its no-argument argv',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/rust/mise.toml', `
+[tasks."test:filter"]
+usage = 'arg "[args]" var=#true help="Arguments"'
+run = 'sh -c "exec cargo nextest run --release --features test-seams $usage_args"'
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust\0test:filter',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.argv,).toEqual(['cargo', 'nextest', 'run', '--release', '--features', 'test-seams',],);
+            expect(plan?.usage,).toBe(true,);
+            expect(generation.notices.some((line) => line.includes('//package/demo/rust:test:filter',),),).toBe(true,);
+          },
+        },),
+        it({
           name: 'names an unsupported task instead of omitting it',
           fn: async () => {
             const fixture = await makeFixture();

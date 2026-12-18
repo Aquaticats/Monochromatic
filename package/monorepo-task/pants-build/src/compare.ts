@@ -78,7 +78,7 @@ import {
 
 /**
  Directory names never walked or compared because they hold checkout metadata,
- dependency links, Cargo build outputs or the Pants work directory.
+ tool caches, dependency links, Cargo build outputs or the Pants work directory.
  */
 const IGNORED_DIRECTORIES = new Set([
   '.cache',
@@ -118,7 +118,6 @@ const UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES = new Set([
   'build',
   'coverage',
   'node_modules',
-  'target',
 ]);
 
 /**
@@ -146,6 +145,11 @@ const MAX_CLASSIFIABLE_FILE_BYTES = 4 * 1_024
  Status reported by the shell for a command ended by a timeout.
  */
 const TIMED_OUT_STATUS = 124;
+
+/**
+ Exit status Pants' command-line process returns when an adhoc tool fails.
+ */
+const PANTS_ENGINE_FAILURE_EXIT = 1;
 
 //endregion Constants
 
@@ -1291,11 +1295,11 @@ async function copyNodeModules({
 }
 
 /**
- List every package build output `dist` folder in the source checkout.
+ List every package build output `dist` or `target` folder in the source checkout.
 
  @param sourceRoot - source checkout root
 
- @returns repository-relative dist directories that exist
+ @returns repository-relative build output directories that exist
  */
 async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
   /**
@@ -1344,7 +1348,7 @@ async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
         relativeDir,
         entry.name,
       );
-      if (entry.name === 'dist') {
+      if ((entry.name === 'dist') || (entry.name === 'target')) {
         found.push(childRelative,);
         continue;
       }
@@ -1358,8 +1362,10 @@ async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
 }
 
 /**
- Copy every package build output folder from the source checkout into a fresh
- copy, so both arms start from the built tree the project's rule asks for.
+ Copy every package build output folder (`dist` and Cargo's `target`) from the
+ source checkout into a fresh copy, so both arms start from the built tree the
+ project's rule asks for and Cargo does not compile dependencies again for each
+ task of a comparison.
 
  @param sourceRoot - source checkout root
 
@@ -2321,6 +2327,72 @@ async function runTaskRunArm({
 }
 
 /**
+ Read a failed Pants process's own exit status from its log.
+
+ Pants returns exit status 1 whenever an adhoc tool fails and prints the tool's
+ own exit status in its `ProcessExecutionFailure` line, so comparing task
+ statuses uses that status when the log names one.
+
+ @param exit - Pants command exit status
+
+ @param logPath - log file of the Pants arm
+
+ @returns the failed tool's exit status, or the Pants status when none is named
+ */
+async function pantsTaskExitStatus({
+  exit,
+  logPath,
+}: {
+  readonly exit: number | null;
+  readonly logPath: string;
+},): Promise<number | null> {
+  if (exit !== PANTS_ENGINE_FAILURE_EXIT) {
+    return exit;
+  }
+  /**
+   Log text written by the Pants command.
+   */
+  const text = await readFile(
+    logPath,
+    'utf8',
+  );
+  /**
+   Matches of Pants' process-failure line, with the tool's own status.
+   */
+  const matches = [...text.matchAll(
+    /^ProcessExecutionFailure: Process '.*' failed with exit code (?<exitCode>-?\d+)\.\r?$/gmu,
+  ),];
+  /**
+   Last failure line, when there is one.
+   */
+  const lastMatch = matches.at(
+    -1,
+  );
+  if (lastMatch === undefined) {
+    return exit;
+  }
+  /**
+   Named groups captured on that failure line.
+   */
+  const { groups } = lastMatch;
+  if (groups === undefined) {
+    return exit;
+  }
+  /**
+   Tool exit status captured by the last failure line.
+   */
+  const { exitCode: captured } = groups;
+  if (captured === undefined) {
+    return exit;
+  }
+  /**
+   Parsed tool exit status.
+   */
+  const parsed = Number(captured,);
+  return Number.isInteger(parsed,) ? parsed : exit;
+}
+
+/**
  Run one task through the Pants arm in its fresh copy.
 
  @param sourceRoot - source checkout root
@@ -2388,7 +2460,10 @@ async function runPantsArm({
     'export-codegen',
     selected.address,
   ];
-  return runCommand({
+  /**
+   Raw runner result of the Pants command.
+   */
+  const run = await runCommand({
     command,
     args,
     cwd: copyRoot,
@@ -2396,6 +2471,13 @@ async function runPantsArm({
     logPath,
     timeoutSeconds,
   },);
+  return {
+    ...run,
+    exit: await pantsTaskExitStatus({
+      exit: run.exit,
+      logPath,
+    },),
+  };
 }
 
 //endregion Environment and arms

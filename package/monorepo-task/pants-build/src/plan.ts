@@ -33,6 +33,7 @@ import {
 import {
   binaryTargetName,
   expandWildcard,
+  forwardedUsageArgv,
   resolveAddress,
   simpleArgv,
   targetName,
@@ -552,7 +553,7 @@ export function planTask({
   /**
    Argv value computed for this task.
    */
-  const argv = simpleArgv(trimmed,);
+  const argv = simpleArgv(trimmed,) ?? forwardedUsageArgv(trimmed,);
   if (argv === null) {
     return unsupported('run body uses shell syntax that cannot become an argv list',);
   }
