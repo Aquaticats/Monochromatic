@@ -21,7 +21,12 @@ import {
   type CheckReport,
 } from './ci-push-checks-status-logic.ts';
 import { inputOf, } from './ci-push-checks-status-input.ts';
-import { runStep, say, sayOnStandardError, StepExitError, } from './github-actions-step-support.ts';
+import {
+  runStep,
+  say,
+  sayOnStandardError,
+  StepExitError,
+} from './github-actions-step-support.ts';
 
 /**
  The number of parts that is no failure at all.
@@ -38,7 +43,7 @@ const NO_FAILURES = 0;
  await runStatusStep();
  ```
  */
-async function runStatusStep(): Promise<void> {
+function runStatusStep(): Promise<void> {
   /**
    The run's answer.
    */
@@ -73,6 +78,8 @@ async function runStatusStep(): Promise<void> {
     throw new StepExitError(1,);
   }
   say('Every planned check passed; this commit\'s status is green.',);
+  // The step reads and reports without waiting on anything; runStep awaits a promise, so the green end hands it a settled one.
+  return Promise.resolve();
 }
 
 await runStep(runStatusStep,);
