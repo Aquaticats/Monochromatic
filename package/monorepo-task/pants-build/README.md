@@ -376,8 +376,7 @@ and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
 ran for 270 seconds and the second property file had started;
 their exit status and files agreed.
 The packages cut over by the missing-inputs step are committed too:
-`package/config/oxlint`,
-`package/oxlint-plugin/prefer-readonly-parameter-type`
+`package/config/oxlint`
 and `package/pi-plugin/cost-dismissal`.
 Their manifests declare the sibling packages whose files their tests read,
 so the Pants sandbox carries those files and the workspace invalidation
