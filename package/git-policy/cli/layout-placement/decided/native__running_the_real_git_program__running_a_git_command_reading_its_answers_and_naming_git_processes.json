@@ -1,0 +1,8 @@
+{
+  "native/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/a_connection_git_lost_before_data_moved.rs": {
+    "crate": "cli",
+    "folder": "running_a_git_command_reading_its_answers_and_naming_git_processes",
+    "file": "a_connection_git_lost_before_data_moved",
+    "why": "It is one of the files the folder holds: the words of a connection Git lost before any data moved, the host it named, and the retries' bounded waits and line."
+  }
+}

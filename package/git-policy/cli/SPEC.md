@@ -13298,9 +13298,11 @@ A push whose words name a connection refused or reset before any data moved
 `Connection reset by peer`,
 `Connection refused`,
 `Unexpected TLS EOF`)
-takes the connection's shorter schedule of 1, 2, 4, 8 and 16 seconds instead of the 80 seconds the doubling schedule reached on 2026-12-18,
+takes the connection's shorter schedule of 1, 2, 4, 8 and 16 seconds instead of the 80 seconds the doubling schedule
+reached on 2026-12-18,
 while every other cause keeps the configured pauses
-(`wait_after_a_lost_connection` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_pauses.rs`).
+(`wait_after_a_lost_connection` in
+`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_pauses.rs`).
 A push cut off by a retiring service is tried again after the pause its plan holds,
 which the person learns from the line the push prints.
 A host key this machine does not know is tried on that same schedule,
@@ -13480,7 +13482,8 @@ A typed `clone`,
 `fetch`,
 `pull`,
 `push`,
-`ls-remote` or `remote update` whose remote ssh or HTTP(S) carries is run as the wrapper's child with its error stream relayed,
+`ls-remote` or `remote update` whose remote ssh or HTTP(S) carries is run as the wrapper's child with its error
+stream relayed,
 and when that transcript reads as a refused host key it prints one sentence after Git's own words,
 naming the plain `ssh` command to run
 (`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/`,
@@ -13524,7 +13527,8 @@ and `Permission denied (publickey).` at a key whose passphrase nobody can give,
 each ending 128 with Git's own lines.
 A typed network command whose remote ssh carries then prints the one sentence above after those lines;
 an HTTP(S) command whose connection is refused or reset before any data moved prints the retry line and tries again;
-a command the wrapper runs or forwards over a transport neither ssh nor HTTP(S) carries shows no line of the wrapper's among them.
+a command the wrapper runs or forwards over a transport neither ssh nor HTTP(S) carries shows no line of the
+wrapper's among them.
 A key the agent holds asks for no passphrase,
 so it still opens the connection.
 A key without a passphrase needs no agent at all:

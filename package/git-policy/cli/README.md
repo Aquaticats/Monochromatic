@@ -8749,7 +8749,8 @@ fractional or non-numeric value is ignored.
   and that program still names no next step.
   A typed `clone`,
   `fetch`,
-  `pull` or `push` whose remote ssh or HTTP(S) carries gets its next step or its retry from the wrapper's own process instead,
+  `pull` or `push` whose remote ssh or HTTP(S) carries gets its next step or its retry from the wrapper's
+  own process instead,
   which keeps Git as its child and prints one sentence after a refusal (see "What a typed network command says").
   A command neither ssh nor HTTP(S) carries names no next step and is still handed to Git as it always was.
   An SSH key whose passphrase no agent holds therefore fails at once,
@@ -11345,7 +11346,8 @@ A `clone`,
 `fetch`,
 `pull`,
 `push`,
-`ls-remote` or `remote update` whose remote ssh or HTTP(S) carries is the one place the wrapper still has a process after Git:
+`ls-remote` or `remote update` whose remote ssh or HTTP(S) carries is the one place the wrapper still has a
+process after Git:
 it reads the remote first (`git remote get-url`,
 with `--push` for a push,
 or `git ls-remote --get-url` for a URL in a clone's or ls-remote's own words),
