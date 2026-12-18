@@ -240,18 +240,18 @@ fn found_checkout(
     mounts: &dyn MountedDatasets,
     container_in_use: Option<&str>,
 ) -> Result<ProbeCheckout, CheckoutRefusal> {
-    return the_one_mounted_checkout(mounts, container_in_use)
-        .map(|one| {
-            return ProbeCheckout {
-                path: one.mount_point,
-                dataset: Some(one.dataset),
-            };
-        })
-        .map_err(|refusal| {
-            return CheckoutRefusal::NotFound {
+    let one = match the_one_mounted_checkout(mounts, container_in_use) {
+        Ok(one) => one,
+        Err(refusal) => {
+            return Err(CheckoutRefusal::NotFound {
                 refusal,
-            };
-        });
+            });
+        }
+    };
+    return Ok(ProbeCheckout {
+        path: one.mount_point,
+        dataset: Some(one.dataset),
+    });
 }
 
 /// What:
@@ -325,17 +325,23 @@ fn found_source(
     // so only a path the file named has a table answer still owed.
     let dataset: String = match told.dataset.as_deref() {
         Some(named) => String::from(named),
-        None => the_checkout_dataset_at(told.path.as_path(), mounts).map_err(|refusal| {
-            return SourceRefusal::Checkout {
-                refusal,
-            };
-        })?,
+        None => match the_checkout_dataset_at(told.path.as_path(), mounts) {
+            Ok(dataset) => dataset,
+            Err(refusal) => {
+                return Err(SourceRefusal::Checkout {
+                    refusal,
+                });
+            }
+        },
     };
-    let probe: String = the_designs_probe_dataset_under(dataset.as_str()).map_err(|refusal| {
-        return SourceRefusal::Checkout {
-            refusal,
-        };
-    })?;
+    let probe: String = match the_designs_probe_dataset_under(dataset.as_str()) {
+        Ok(probe) => probe,
+        Err(refusal) => {
+            return Err(SourceRefusal::Checkout {
+                refusal,
+            });
+        }
+    };
     return Ok(ProbeSource {
         dataset: probe,
     });

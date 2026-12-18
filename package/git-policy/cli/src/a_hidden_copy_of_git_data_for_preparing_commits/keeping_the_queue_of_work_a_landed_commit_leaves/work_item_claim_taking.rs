@@ -170,9 +170,10 @@ pub(crate) fn claim_of(
     now: &ClaimTime,
 ) -> Result<Option<Claimed>, String> {
     let queued: SystemTime = match std::fs::metadata(state_directory(work_dir, PENDING).join(id)) {
-        Ok(held) => held.modified().unwrap_or_else(|_unstampable| {
-            return SystemTime::now();
-        }),
+        Ok(held) => match held.modified() {
+            Ok(modified) => modified,
+            Err(_unstampable) => SystemTime::now(),
+        },
         Err(_gone) => return Ok(None),
     };
     return take_entry(work_dir, id, queued, &[kind], now, &stamp_modification_time);

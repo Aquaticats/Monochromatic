@@ -265,11 +265,13 @@ impl TheRecordsPresent<'_> {
                     .selected_roots
                     .iter()
                     .chain(found.journal.intended_entries.iter())
-                    .chain(found.journal.created_entries.iter().map(
-                        |entry: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath| {
-                            return &entry.relative_path;
-                        },
-                    )),
+                    .chain(
+                        found
+                            .journal
+                            .created_entries
+                            .iter()
+                            .map(relative_path_of_installed),
+                    ),
             );
             return Some(AWriterOfOurs {
                 record: found.path,
@@ -407,9 +409,14 @@ fn the_first_names_of<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<OsStr
         // const first = Buffer.from(path).subarray(0, end);
         // ```
         let first: OsString = OsStr::from_bytes(&path[..end]).to_os_string();
-        if !names.iter().any(|known: &OsString| {
-            return known == &first;
-        }) {
+        let mut seen: bool = false;
+        for known in names.iter() {
+            if known == &first {
+                seen = true;
+                break;
+            }
+        }
+        if !seen {
             names.push(first);
         }
     }
@@ -462,9 +469,14 @@ fn a_record_shows_our_writer_left_this(
     let mut standing: usize = 0;
     for entry in listing.flatten() {
         standing = standing.saturating_add(1);
-        if !writes.iter().any(|known: &OsString| {
-            return known == &entry.file_name();
-        }) {
+        let mut named: bool = false;
+        for known in writes.iter() {
+            if known == &entry.file_name() {
+                named = true;
+                break;
+            }
+        }
+        if !named {
             return false;
         }
     }
@@ -694,6 +706,21 @@ pub(crate) fn the_ending_of_a_finished_removal(
         true => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome::DestroyedInPlace,
         false => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome::Removed,
     };
+}
+
+/// What:
+///  The relative path an installed entry wrote.
+/// Why:
+///  `the_first_names_of` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function relativePathOfInstalled(entry: InstalledPath): string { return entry.relativePath; }
+/// ```
+fn relative_path_of_installed(
+    entry: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath
+) -> &Vec<u8> {
+    return &entry.relative_path;
 }
 
 /// Controls of the folder a removal left stay out of the release executable.

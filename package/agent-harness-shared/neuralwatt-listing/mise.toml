@@ -10,29 +10,34 @@ depends = ["generate:listing-recording"]
 
 [tasks."watch:build"]
 extends = "watch:build"
+timeout = "24h"
 
 [tasks."watch:build:js"]
 extends = "watch:build:js"
+timeout = "24h"
 
 [tasks."watch:build:js:node"]
 extends = "watch:build:js:node"
 depends = ["generate:listing-recording"]
+timeout = "24h"
 
 [tasks.lint]
 extends = "lint"
 
 [tasks."lint:types"]
 extends = "lint:types"
-depends = ["check:listing-recording"]
+depends = ["generate:listing-recording"]
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+depends = ["generate:listing-recording"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+depends = ["generate:listing-recording"]
 
 [tasks."test:unit"]
 extends = "test:unit"

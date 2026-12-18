@@ -93,7 +93,9 @@ fn the_worktree_uses_this_git_directory(
     };
     let resolved_named: std::path::PathBuf =
         std::fs::canonicalize(named.as_path()).unwrap_or(named);
-    let resolved_git_directory: std::path::PathBuf = std::fs::canonicalize(git_directory)
-        .unwrap_or_else(|_error| return git_directory.to_path_buf());
+    let resolved_git_directory: std::path::PathBuf = match std::fs::canonicalize(git_directory) {
+        Ok(resolved) => resolved,
+        Err(_error) => git_directory.to_path_buf(),
+    };
     return resolved_named == resolved_git_directory;
 }

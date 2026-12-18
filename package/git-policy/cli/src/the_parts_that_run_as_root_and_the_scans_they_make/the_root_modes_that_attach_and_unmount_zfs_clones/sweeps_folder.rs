@@ -129,8 +129,11 @@ impl SweepsFolder {
     /// or it is owned by another account,
     /// each in the words a pass reports instead of refusing.
     pub fn prepare(&self) -> Result<(), String> {
-        make_and_prove(self.directory.as_path(), self.owner, SWEEPS_FOLDER_MODE)
-            .map_err(|refusal| return refusal_words(self.directory.as_path(), &refusal))?;
+        if let Err(refusal) =
+            make_and_prove(self.directory.as_path(), self.owner, SWEEPS_FOLDER_MODE)
+        {
+            return Err(refusal_words(self.directory.as_path(), &refusal));
+        }
         return Ok(());
     }
 }

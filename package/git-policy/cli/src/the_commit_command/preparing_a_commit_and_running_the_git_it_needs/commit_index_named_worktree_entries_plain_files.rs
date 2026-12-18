@@ -145,11 +145,7 @@ pub(crate) fn entry_for(
     object: &[u8],
     stat: StatData,
 ) -> Option<FullEntry> {
-    let at: usize = held
-        .binary_search_by_key(&path, |entry| {
-            return entry.path.as_slice();
-        })
-        .ok()?;
+    let at: usize = held.binary_search_by_key(&path, entry_path).ok()?;
     let found: &FullEntry = held.get(at)?;
     if found.mode != PLAIN_FILE_MODE
         || found.flags != 0
@@ -167,4 +163,19 @@ pub(crate) fn entry_for(
         path: found.path.clone(),
         monitor_valid: false,
     });
+}
+
+/// What:
+///  The path bytes of one full index entry.
+/// Why:
+///  `binary_search_by_key` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryPath(entry: FullEntry): Uint8Array {
+///   return entry.path;
+/// }
+/// ```
+fn entry_path(entry: &FullEntry) -> &[u8] {
+    return entry.path.as_slice();
 }

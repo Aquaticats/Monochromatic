@@ -53,7 +53,7 @@ await describe({
     it({
       name: 'holds every state relation after each generated operation',
       fn: async () => {
-        assert(
+        await assert(
           property(
             workloadArb,
             function checkInvariants(workload,): void {
@@ -101,7 +101,7 @@ await describe({
     it({
       name: 'lands every constructor input on a cache or exactly one configuration failure',
       fn: async () => {
-        assert(
+        await assert(
           property(
             junkInputArb,
             function checkTotality(input,): void {

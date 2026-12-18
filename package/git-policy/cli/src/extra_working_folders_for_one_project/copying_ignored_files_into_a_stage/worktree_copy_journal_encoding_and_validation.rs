@@ -289,8 +289,10 @@ pub fn parse_journal(
     path: &Path,
     journal_root: &Path,
 ) -> Result<Journal, WorktreeCopyError> {
-    return parse_journal_reading(text, path, journal_root)
-        .map_err(|refusal| return refusal.into_error(path));
+    return match parse_journal_reading(text, path, journal_root) {
+        Ok(journal) => Ok(journal),
+        Err(refusal) => Err(refusal.into_error(path)),
+    };
 }
 
 /// What:
@@ -407,12 +409,12 @@ fn parse_journal_relations(
     path: &Path,
     journal_root: &Path,
 ) -> Result<Journal, JournalRefusal> {
-    let refused = |message: String| {
+    fn refused(message: String) -> Result<Journal, JournalRefusal> {
         return Err(JournalRefusal::Unsafe(failure_with_cause(
             message.as_str(),
             None,
         )));
-    };
+    }
     if path.parent() != Some(journal_root) {
         return refused(format!(
             "monochromatic-git-policy-cli: worktree-copy journal escaped private root: {}.",

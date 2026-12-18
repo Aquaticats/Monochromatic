@@ -96,62 +96,73 @@ fn verify_the_slot(
             metadata.uid()
         )));
     }
-    let mut entries = std::fs::read_dir(slot).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the slot {} cannot be listed ({error})",
-            slot.display()
-        ));
-    })?;
+    let mut entries = match std::fs::read_dir(slot) {
+        Ok(entries) => entries,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the slot {} cannot be listed ({error})",
+                slot.display()
+            )));
+        }
+    };
     if entries.next().is_some() {
         return Err(StepRefusal::refused(format!(
             "the slot {} holds entries, and the clone route registers a worktree only in an empty slot; Ways forward: remove the entries or name another worktree",
             slot.display()
         )));
     }
-    return FolderIdentity::of_folder(slot).map_err(|error| {
-        return StepRefusal::refused(format!(
+    return match FolderIdentity::of_folder(slot) {
+        Ok(identity) => Ok(identity),
+        Err(error) => Err(StepRefusal::refused(format!(
             "the slot {} cannot be identified ({error})",
             slot.display()
-        ));
-    });
+        ))),
+    };
 }
 
 /// Make the empty slot with this account's ownership.
 fn make_the_slot(slot: &Path) -> Result<FolderIdentity, StepRefusal> {
-    let parent: &Path = slot.parent().ok_or_else(|| {
-        return StepRefusal::refused(format!("the slot {} names no parent", slot.display()));
-    })?;
-    create_private_directory_all(parent).map_err(|error| {
-        return StepRefusal::refused(format!(
+    let Some(parent) = slot.parent() else {
+        return Err(StepRefusal::refused(format!(
+            "the slot {} names no parent",
+            slot.display()
+        )));
+    };
+    if let Err(error) = create_private_directory_all(parent) {
+        return Err(StepRefusal::refused(format!(
             "the slot's folder {} cannot be made ({error})",
             parent.display()
-        ));
-    })?;
+        )));
+    }
     let mut builder: std::fs::DirBuilder = std::fs::DirBuilder::new();
     builder.mode(0o755);
-    builder.create(slot).map_err(|error| {
-        return StepRefusal::refused(format!(
+    if let Err(error) = builder.create(slot) {
+        return Err(StepRefusal::refused(format!(
             "the slot {} cannot be made ({error})",
             slot.display()
-        ));
-    })?;
+        )));
+    }
     steps_note_after_making(slot)?;
-    return FolderIdentity::of_folder(slot).map_err(|error| {
-        return StepRefusal::refused(format!(
+    return match FolderIdentity::of_folder(slot) {
+        Ok(identity) => Ok(identity),
+        Err(error) => Err(StepRefusal::refused(format!(
             "the slot {} cannot be identified ({error})",
             slot.display()
-        ));
-    });
+        ))),
+    };
 }
 
 /// Make sure the slot Git receives is a plain empty folder on the checkout.
 fn steps_note_after_making(slot: &Path) -> Result<(), StepRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(slot).map_err(|error| {
-        return StepRefusal::refused(format!(
-            "the slot {} cannot be examined ({error})",
-            slot.display()
-        ));
-    })?;
+    let metadata: std::fs::Metadata = match std::fs::metadata(slot) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the slot {} cannot be examined ({error})",
+                slot.display()
+            )));
+        }
+    };
     if !metadata.is_dir() {
         return Err(StepRefusal::refused(format!(
             "the slot {} is no folder after it was made",
@@ -231,12 +242,15 @@ fn adopt(
     // every later reader needs the identity of the folder it names.
     if record.slot_identity.is_none() {
         record.slot_identity = Some(
-            FolderIdentity::of_folder(steps.route.destination.as_path()).map_err(|error| {
-                return StepRefusal::refused(format!(
-                    "the slot {} cannot be identified ({error})",
-                    steps.route.destination.display()
-                ));
-            })?,
+            match FolderIdentity::of_folder(steps.route.destination.as_path()) {
+                Ok(identity) => identity,
+                Err(error) => {
+                    return Err(StepRefusal::refused(format!(
+                        "the slot {} cannot be identified ({error})",
+                        steps.route.destination.display()
+                    )));
+                }
+            },
         );
     }
     record.registration = Some(registration.path.as_os_str().as_encoded_bytes().to_vec());
@@ -256,19 +270,21 @@ fn run_the_git_add(
 ) -> Result<(), StepRefusal> {
     let words: Vec<OsString> = the_locked_add_words(steps.arguments, steps.plan.insert_at, nonce)
         .map_err(StepRefusal::refused)?;
-    let ran = run_real_git(
+    let ran = match run_real_git(
         steps.real_git,
         words.as_slice(),
         steps.overlay,
         StartOwner::Person,
-    )
-    .map_err(|error| {
-        return StepRefusal::refused(format!(
-            "Git's own worktree add did not report success. {} The claim, slot and records remain. \
-             Check `git worktree list` and the target folder before resuming the add.",
-            error.explanation(steps.real_git)
-        ));
-    })?;
+    ) {
+        Ok(ran) => ran,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "Git's own worktree add did not report success. {} The claim, slot and records remain. \
+                 Check `git worktree list` and the target folder before resuming the add.",
+                error.explanation(steps.real_git)
+            )));
+        }
+    };
     // What: `exit_code` turns how Git ended into the number this program's own exit uses: the code, or 128 plus the
     // signal that ended it.
     // Why:  Zero is the one ending that is no refusal, and every other ending is a refusal that carries that number.

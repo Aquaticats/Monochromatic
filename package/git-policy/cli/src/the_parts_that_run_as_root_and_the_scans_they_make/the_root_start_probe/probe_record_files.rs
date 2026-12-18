@@ -129,6 +129,50 @@ pub struct RecordPlace {
     directory: PathBuf,
 }
 
+/// What:
+///  Turns one file error into the text a refusal reports.
+/// Why:
+///  Every write failure carries the system's own words to the record's reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => String(error)
+/// ```
+fn error_text(error: std::io::Error) -> String {
+    return error.to_string();
+}
+
+/// What:
+///  Writes the staged record and renames it over the result file.
+/// Why:
+///  A reader sees the old record or the whole new one rather than a mixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function publishRecord(staging, text, destination, directory) { ... }
+/// ```
+fn publish_record(
+    staging: &Path,
+    text: &str,
+    destination: &Path,
+    directory: &Path,
+) -> Result<(), String> {
+    let mut file: File = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(RECORD_MODE)
+        .open(staging)
+        .map_err(error_text)?;
+    file.set_permissions(std::fs::Permissions::from_mode(RECORD_MODE))
+        .map_err(error_text)?;
+    file.write_all(text.as_bytes()).map_err(error_text)?;
+    file.sync_all().map_err(error_text)?;
+    std::fs::rename(staging, destination).map_err(error_text)?;
+    let folder: File = File::open(directory).map_err(error_text)?;
+    return folder.sync_all().map_err(error_text);
+}
+
 impl RecordPlace {
     /// The place a probe at boot writes.
     pub fn live() -> Self {
@@ -223,27 +267,13 @@ impl RecordPlace {
         text: &str,
     ) -> Result<(), RecordFileRefusal> {
         let staging: PathBuf = self.staging();
-        let staged: Result<(), String> = (|| {
-            let mut file: File = OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .mode(RECORD_MODE)
-                .open(staging.as_path())
-                .map_err(|error| return error.to_string())?;
-            file.set_permissions(std::fs::Permissions::from_mode(RECORD_MODE))
-                .map_err(|error| return error.to_string())?;
-            file.write_all(text.as_bytes())
-                .map_err(|error| return error.to_string())?;
-            file.sync_all().map_err(|error| return error.to_string())?;
-            std::fs::rename(staging.as_path(), self.result().as_path())
-                .map_err(|error| return error.to_string())?;
-            let directory: File =
-                File::open(self.directory.as_path()).map_err(|error| return error.to_string())?;
-            return directory
-                .sync_all()
-                .map_err(|error| return error.to_string());
-        })();
+        let result: PathBuf = self.result();
+        let staged: Result<(), String> = publish_record(
+            staging.as_path(),
+            text,
+            result.as_path(),
+            self.directory.as_path(),
+        );
         return match staged {
             Ok(()) => Ok(()),
             Err(reason) => Err(RecordFileRefusal::Publish {

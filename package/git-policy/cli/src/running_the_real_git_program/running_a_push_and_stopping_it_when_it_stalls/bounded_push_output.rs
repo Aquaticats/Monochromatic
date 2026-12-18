@@ -65,14 +65,13 @@ pub(crate) fn read_output(file: &mut File) -> Result<(String, bool), SingleFligh
     if bytes.len() <= limit {
         return Ok((String::from_utf8_lossy(&bytes).into_owned(), false));
     }
-    let kept: usize = bytes
-        .get(..limit)
-        .and_then(|head| {
-            return head.iter().rposition(is_line_feed_byte);
-        })
-        .map_or(0, |at| {
-            return at + 1;
-        });
+    let kept: usize = match bytes.get(..limit) {
+        Some(head) => match head.iter().rposition(is_line_feed_byte) {
+            Some(at) => at + 1,
+            None => 0,
+        },
+        None => 0,
+    };
     return Ok((
         String::from_utf8_lossy(bytes.get(..kept).unwrap_or_default()).into_owned(),
         true,

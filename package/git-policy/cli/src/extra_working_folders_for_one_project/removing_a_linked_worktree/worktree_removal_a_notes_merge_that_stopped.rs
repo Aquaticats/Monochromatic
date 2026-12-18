@@ -335,12 +335,15 @@ fn the_partial_record_git_names(
     // let output: { code: number | undefined; stdout: Uint8Array; stderr: Uint8Array };
     // try { output = await runGit(context, request); } catch (error) { throw new Error(`... (${error})`); }
     // ```
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!(
-            "the record `{A_PARTIAL_RECORD}` cannot be asked of Git in {} ({error}), so nothing proves which commit it holds",
-            root.display()
-        );
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "the record `{A_PARTIAL_RECORD}` cannot be asked of Git in {} ({error}), so nothing proves which commit it holds",
+                root.display()
+            ));
+        }
+    };
     if output.code == Some(1) && output.stdout.is_empty() && output.stderr.is_empty() {
         // What:     no such name in this worktree, which is a worktree with no notes merge standing in it.
         // Why:      `--quiet` answers status 1 alone for a name Git does not hold, and nothing then dies with the worktree.

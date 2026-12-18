@@ -171,11 +171,10 @@ pub(crate) fn check_staging_claims(
     let mut boots: Vec<String> = Vec::new();
     let mut other_boots: Vec<String> = Vec::new();
     // Compare the two listings without walking every folder for every claim.
-    let folders: HashSet<&str> = staging
-        .folders
-        .iter()
-        .map(|listed| return listed.name.as_str())
-        .collect();
+    let mut folders: HashSet<&str> = HashSet::new();
+    for listed in &staging.folders {
+        folders.insert(listed.name.as_str());
+    }
     for entry in &facts.claims {
         let claim_path: String = format!("{folder}/{}", entry.name);
         let claim: &StagingClaim = match &entry.reading {
@@ -300,11 +299,10 @@ pub(crate) fn check_staging_claims(
     if let Some(why) = unproved.first() {
         return unknown(why.clone());
     }
-    let claimed: HashSet<String> = facts
-        .claims
-        .iter()
-        .map(|entry| return staging_folder_name(entry.guid))
-        .collect();
+    let mut claimed: HashSet<String> = HashSet::new();
+    for entry in &facts.claims {
+        claimed.insert(staging_folder_name(entry.guid));
+    }
     let mut orphan_folders: Vec<String> = Vec::new();
     for listed in &staging.folders {
         if listed.derived && !claimed.contains(&listed.name) {
@@ -322,11 +320,10 @@ pub(crate) fn check_staging_claims(
     if facts.claims.is_empty() {
         parts.push(format!("no staging claim stands under {folder}"));
     } else {
-        let names: Vec<String> = facts
-            .claims
-            .iter()
-            .map(|entry| return entry.name.clone())
-            .collect();
+        let mut names: Vec<String> = Vec::new();
+        for entry in &facts.claims {
+            names.push(entry.name.clone());
+        }
         parts.push(format!(
             "{matched} staging claim(s) under {folder} ({}) each name a staged folder under {cache} with a staged-folder record this route reads, and nothing here settles one",
             names.join(", ")

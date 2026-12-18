@@ -123,7 +123,7 @@ pub(crate) fn the_git_dir_the_alias_shell_reads(
     let mut answers = output
         .stdout
         .split(is_record_break)
-        .filter(|line: &&[u8]| return !line.is_empty());
+        .filter(record_line_is_not_empty);
     // A place outside every repository answers no Git directory at all, and Git gives the shell nothing.
     let bare: &[u8] = answers.next()?;
     let printed: &[u8] = answers.next()?;
@@ -209,9 +209,12 @@ fn the_repository_names_a_work_tree(
         }
     };
     // A value the repository's own configuration does not set exits non-zero and prints nothing, which is no export.
-    return output.stdout.split(is_record_break).any(|line: &[u8]| {
-        return line.starts_with(LOCAL_SCOPE) || line.starts_with(WORKTREE_SCOPE);
-    });
+    for line in output.stdout.split(is_record_break) {
+        if line.starts_with(LOCAL_SCOPE) || line.starts_with(WORKTREE_SCOPE) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The scope `git config --show-scope` prints for a value the repository's own `config` sets,
@@ -241,9 +244,28 @@ fn the_same_directory(
     left: &Path,
     right: &Path,
 ) -> bool {
-    let resolved_left: PathBuf =
-        std::fs::canonicalize(left).unwrap_or_else(|_| return left.to_path_buf());
-    let resolved_right: PathBuf =
-        std::fs::canonicalize(right).unwrap_or_else(|_| return right.to_path_buf());
+    let resolved_left: PathBuf = match std::fs::canonicalize(left) {
+        Ok(resolved) => resolved,
+        Err(_) => left.to_path_buf(),
+    };
+    let resolved_right: PathBuf = match std::fs::canonicalize(right) {
+        Ok(resolved) => resolved,
+        Err(_) => right.to_path_buf(),
+    };
     return resolved_left == resolved_right;
+}
+
+/// What:
+///  Whether one record Git printed holds bytes.
+/// Why:
+///  `Iterator::filter` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordLineIsNotEmpty(line: Uint8Array): boolean {
+///   return line.length > 0;
+/// }
+/// ```
+fn record_line_is_not_empty(line: &&[u8]) -> bool {
+    return !line.is_empty();
 }

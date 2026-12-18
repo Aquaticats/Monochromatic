@@ -114,16 +114,17 @@ pub fn mount_id_of(handle: &std::fs::File) -> std::io::Result<u64> {
         let Some(rest) = line.strip_prefix("mnt_id:") else {
             continue;
         };
-        return rest.trim().parse::<u64>().map_err(|_error| {
-            return std::io::Error::new(
+        return match rest.trim().parse::<u64>() {
+            Ok(mount_id) => Ok(mount_id),
+            Err(_error) => Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!(
                     "the mount ID of {} is not a number: {}",
                     handle_path(handle).display(),
                     rest.trim()
                 ),
-            );
-        });
+            )),
+        };
     }
     return Err(std::io::Error::new(
         std::io::ErrorKind::InvalidData,

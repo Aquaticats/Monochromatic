@@ -451,10 +451,15 @@ pub(crate) fn names_the_place_the_command_acts(token: &[u8]) -> bool {
     const SEPARATED: &[&[u8]] = &[b"-C", b"--git-dir", b"--work-tree"];
     /// The same globals spelled with their value in the same token.
     const ATTACHED: &[&[u8]] = &[b"--git-dir=", b"--work-tree="];
-    return SEPARATED.contains(&token)
-        || ATTACHED
-            .iter()
-            .any(|prefix| return token.starts_with(prefix));
+    if SEPARATED.contains(&token) {
+        return true;
+    }
+    for prefix in ATTACHED {
+        if token.starts_with(prefix) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

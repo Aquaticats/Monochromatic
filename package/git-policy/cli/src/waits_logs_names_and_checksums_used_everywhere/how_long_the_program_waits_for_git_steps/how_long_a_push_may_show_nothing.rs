@@ -175,11 +175,10 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
     // const named = valueIn(environment, V)?.secondsIfPositive(); return named ?? CONNECTED_PUSH_QUIET_WINDOW;
     // ```
     // The seconds a control named, from the environment the command was started with; a release build reads neither.
-    let named: Option<Duration> =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(environment, CONNECTED_WINDOW_VARIABLE)
-            .and_then(|value| {
-                return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str());
-            });
+    let named: Option<Duration> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(environment, CONNECTED_WINDOW_VARIABLE) {
+        Some(value) => positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str()),
+        None => None,
+    };
     return named.unwrap_or(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW);
 }
 

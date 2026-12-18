@@ -43,7 +43,10 @@ pub(super) fn the_checkout_is_the_mounts_root(
 /// as text,
 /// and the path as written when it cannot be read.
 fn canonical(path: &Path) -> PathBuf {
-    return std::fs::canonicalize(path).unwrap_or_else(|_error| return lexical(path));
+    return match std::fs::canonicalize(path) {
+        Ok(canonical) => canonical,
+        Err(_error) => lexical(path),
+    };
 }
 
 /// What:

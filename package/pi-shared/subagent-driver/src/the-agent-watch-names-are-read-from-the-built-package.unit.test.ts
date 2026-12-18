@@ -120,7 +120,7 @@ await describe({
       },
     },),
     it({
-      name: 'sizes the turn cap a quarter above the longest finished run of the last seven days, and from the fallback when the window holds none',
+      name: 'sizes the turn cap a quarter above the longest finished run of the last seven days, leaving out a plain file beside the run folders, and from the fallback when the window holds none',
       fn: async () => {
         /**
          A runs folder of the test's own.
@@ -143,6 +143,12 @@ await describe({
         await writeFile(
           join(runFolder, 'summary.json',),
           JSON.stringify({ endReason: 'idle', turns: 466, },),
+        );
+        // A plain file beside the run folders, as another command's record stood in the real runs folder on 2026-12-18:
+        // reading a summary beneath it fails with ENOTDIR, and that once ended every send-back.
+        await writeFile(
+          join(folder.path, 'pi-start-check.json',),
+          '{}',
         );
         expect(await turnCapOfASendBack({ runsFolder: folder.path, now: Date.now(), },),).toBe(Math.ceil(466 * TURN_CAP_MARGIN,),);
         expect(await turnCapOfASendBack({ runsFolder: join(folder.path, 'empty',), now: Date.now(), },),).toBe(Math.ceil(SEND_BACK_TURN_CAP_FALLBACK * TURN_CAP_MARGIN,),);

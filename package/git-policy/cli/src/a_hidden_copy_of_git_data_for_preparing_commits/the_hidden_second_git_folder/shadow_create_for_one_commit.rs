@@ -104,11 +104,7 @@ pub(crate) fn the_shadow_holds_what_a_build_needs(
     if template.ref_format == RefFormat::Reftable {
         return true;
     }
-    if template.ref_format == RefFormat::Files
-        && !std::fs::symlink_metadata(tree.join("packed-refs")).is_ok_and(|metadata| {
-            return metadata.is_file();
-        })
-    {
+    if template.ref_format == RefFormat::Files && !entry_is_a_file(&tree.join("packed-refs")) {
         return false;
     }
     if matches!(
@@ -128,9 +124,7 @@ pub(crate) fn the_shadow_holds_what_a_build_needs(
     let Some(name) = text.strip_prefix("ref: ") else {
         return true;
     };
-    return std::fs::symlink_metadata(tree.join(name.trim())).is_ok_and(|metadata| {
-        return metadata.is_file();
-    });
+    return entry_is_a_file(&tree.join(name.trim()));
 }
 
 /// What:
@@ -155,27 +149,20 @@ pub(crate) fn the_shadow_holds_what_a_creation_makes(
     tree: &Path,
     template: &ShadowTemplate,
 ) -> bool {
-    let is_a_file: &dyn Fn(&Path) -> bool = &|path: &Path| {
-        return std::fs::symlink_metadata(path).is_ok_and(|metadata| {
-            return metadata.is_file();
-        });
-    };
-    let is_a_directory: &dyn Fn(&Path) -> bool = &|path: &Path| {
-        return std::fs::symlink_metadata(path).is_ok_and(|metadata| {
-            return metadata.is_dir();
-        });
-    };
-    if !is_a_directory(tree) || !is_a_file(&tree.join("HEAD")) || !is_a_file(&tree.join("config")) {
-        return false;
-    }
-    let objects: std::path::PathBuf = tree.join("objects");
-    if !is_a_directory(&objects)
-        || !is_a_directory(&objects.join("info"))
-        || !is_a_file(&objects.join("info").join("alternates"))
+    if !entry_is_a_directory(tree)
+        || !entry_is_a_file(&tree.join("HEAD"))
+        || !entry_is_a_file(&tree.join("config"))
     {
         return false;
     }
-    if !is_a_directory(&tree.join("refs")) {
+    let objects: std::path::PathBuf = tree.join("objects");
+    if !entry_is_a_directory(&objects)
+        || !entry_is_a_directory(&objects.join("info"))
+        || !entry_is_a_file(&objects.join("info").join("alternates"))
+    {
+        return false;
+    }
+    if !entry_is_a_directory(&tree.join("refs")) {
         return false;
     }
     // What: A reftable shadow's ref store is its list of tables and every table the list names.
@@ -220,9 +207,7 @@ fn the_reftable_store_is_whole(tree: &Path) -> bool {
         if name.is_empty() {
             continue;
         }
-        if !std::fs::symlink_metadata(tree.join("reftable").join(name)).is_ok_and(|metadata| {
-            return metadata.is_file();
-        }) {
+        if !entry_is_a_file(&tree.join("reftable").join(name)) {
             return false;
         }
     }
@@ -313,4 +298,44 @@ pub(crate) fn carry_the_commit_parts(
         &capture.base,
     )?;
     return Ok(());
+}
+
+/// What:
+///  Whether the named path itself is a regular file,
+///  without following a link.
+/// Why:
+///  Every shadow tree check asks the same question of one entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsAFile(path: Path): boolean {
+///   const metadata = symlinkMetadata(path);
+///   return metadata !== undefined && metadata.isFile();
+/// }
+/// ```
+fn entry_is_a_file(path: &Path) -> bool {
+    return match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata.is_file(),
+        Err(_) => false,
+    };
+}
+
+/// What:
+///  Whether the named path itself is a directory,
+///  without following a link.
+/// Why:
+///  Every shadow tree check asks the same question of one entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsADirectory(path: Path): boolean {
+///   const metadata = symlinkMetadata(path);
+///   return metadata !== undefined && metadata.isDir();
+/// }
+/// ```
+fn entry_is_a_directory(path: &Path) -> bool {
+    return match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata.is_dir(),
+        Err(_) => false,
+    };
 }

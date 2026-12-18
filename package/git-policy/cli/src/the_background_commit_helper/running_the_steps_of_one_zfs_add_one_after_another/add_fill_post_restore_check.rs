@@ -82,19 +82,25 @@ pub(super) fn check_the_written_paths(
     hash_length: usize,
 ) -> Result<usize, String> {
     let seed_path: PathBuf = clone_root.join(".git").join(INDEX_NAME);
-    let seed: Vec<u8> = read_worktree_index(seed_path.as_path()).map_err(|error| {
-        return format!(
-            "the clone's copied index {} cannot be read for the post-restore check ({error})",
-            seed_path.display()
-        );
-    })?;
+    let seed: Vec<u8> = match read_worktree_index(seed_path.as_path()) {
+        Ok(seed) => seed,
+        Err(error) => {
+            return Err(format!(
+                "the clone's copied index {} cannot be read for the post-restore check ({error})",
+                seed_path.display()
+            ));
+        }
+    };
     let written_path: PathBuf = admin_path.join(PENDING_INDEX_NAME);
-    let private: Vec<u8> = read_worktree_index(written_path.as_path()).map_err(|error| {
-        return format!(
-            "the fill's private index {} cannot be read for the post-restore check ({error})",
-            written_path.display()
-        );
-    })?;
+    let private: Vec<u8> = match read_worktree_index(written_path.as_path()) {
+        Ok(private) => private,
+        Err(error) => {
+            return Err(format!(
+                "the fill's private index {} cannot be read for the post-restore check ({error})",
+                written_path.display()
+            ));
+        }
+    };
     let written: Vec<Recorded> = written_entries(seed.as_slice(), private.as_slice(), hash_length)?;
     for entry in &written {
         compare_with_the_tree(clone_root, entry)?;
@@ -150,15 +156,16 @@ fn written_entries(
 ) -> Result<Vec<Recorded>, String> {
     let before: Vec<Recorded> = recorded_entries(seed, hash_length, "the clone's copied index")?;
     let after: Vec<Recorded> = recorded_entries(private, hash_length, "the fill's private index")?;
-    let captured: HashMap<&[u8], &Recorded> = before
-        .iter()
-        .map(|entry| return (entry.path.as_slice(), entry))
-        .collect();
+    let mut captured: HashMap<&[u8], &Recorded> = HashMap::new();
+    for entry in before.iter() {
+        captured.insert(entry.path.as_slice(), entry);
+    }
     let mut written: Vec<Recorded> = Vec::new();
     for entry in after {
-        let unchanged: bool = captured.get(entry.path.as_slice()).is_some_and(|was| {
-            return was.mode == entry.mode && was.id == entry.id && was.stored == entry.stored;
-        });
+        let unchanged: bool = match captured.get(entry.path.as_slice()) {
+            Some(was) => was.mode == entry.mode && was.id == entry.id && was.stored == entry.stored,
+            None => false,
+        };
         if !unchanged {
             written.push(entry);
         }

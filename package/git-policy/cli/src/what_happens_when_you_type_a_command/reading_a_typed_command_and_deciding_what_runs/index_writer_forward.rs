@@ -373,7 +373,7 @@ pub(crate) fn run_coordinated_forward(
 /// writeOutsideWatchNotice(forward.outsideWatch);
 /// ```
 fn write_outside_watch_notice(
-    standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>,
+    standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>
 ) {
     if let Some(files) = standing
         && let Some(notice) = outside_watch_notice(files)
@@ -384,11 +384,13 @@ fn write_outside_watch_notice(
 
 /// What:
 ///  Sweep the worktrees whose branches the merge landed,
+///  and bring this worktree's packages up to a lock the merge moved,
 ///  when this command was one.
 /// Why:
 ///  A merge that landed a branch is the event that ends those worktrees' use,
-///  and the sweep must never turn a made merge into a failed command,
-///  so every answer of it is only printed.
+///  and a merge that moved `pnpm-lock.yaml` makes this worktree's installed packages stale;
+///  neither must turn a made merge into a failed command,
+///  so every answer of the two is only printed or queued.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,6 +407,10 @@ pub(super) fn swept_after_a_merge(
     let Some((context, window)) = merge_window else {
         return;
     };
+    #[cfg(target_os = "linux")]
+    crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::worktree_packages_follow_the_lock_a_merge_brought::packages_follow_the_lock_a_merge_brought(
+        context, identity, window, code,
+    );
     let _swept = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge(
         context, identity, window, code,
     );

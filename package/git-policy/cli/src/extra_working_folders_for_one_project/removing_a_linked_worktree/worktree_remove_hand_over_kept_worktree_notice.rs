@@ -70,9 +70,10 @@ pub(crate) fn keep_the_worktree(
     // const branch = registration === undefined ? NO_BRANCH : branchOfRegistration(registration) ?? NO_BRANCH;
     // ```
     let branch: String = match registration {
-        Some(admin) => {
-            branch_of_registration(admin).unwrap_or_else(|| return String::from(NO_BRANCH))
-        }
+        Some(admin) => match branch_of_registration(admin) {
+            Some(branch) => branch,
+            None => String::from(NO_BRANCH),
+        },
         None => String::from(NO_BRANCH),
     };
     // A commit a reference lock held reached a reference of this repository before anything was read here, and a person

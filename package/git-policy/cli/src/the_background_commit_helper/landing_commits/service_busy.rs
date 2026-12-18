@@ -513,26 +513,33 @@ impl LandingBoard {
                 // ```ts
                 // unavailable.push({ id, why: `the record of the landing thread cannot be written at ${path(id)}: ${error}, whose kind is ${error.kind}` });
                 // ```
-                Err(error) => admission.unavailable.push(RefusedAdmission {
-                    id: id.clone(),
-                    why: format!(
-                        "the record of the landing thread cannot be written at {}: {error}, whose kind is {:?}",
-                        self.decision_path(id.as_str()).display(),
-                        error.kind()
-                    ),
-                    // What: the sentence this request's client prints, and nothing when the write met no answer of the
-                    //       operating system's own.
-                    // Why:  only the operating system's own answer can name the folder's repair, and a refusal that met
-                    //       another kind of failure keeps the words its code always had (issue 6289).
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // cause: error.raw_os_error() === undefined ? undefined : theRecordThatCouldNotBeWritten(self.directory, error),
-                    // ```
-                    cause: error.raw_os_error().map(|_answered_by_the_system| {
-                        return the_record_that_could_not_be_written(self.directory.as_path(), &error);
-                    }),
-                }),
+                Err(error) => {
+                    let mut cause: Option<String> = None;
+                    if error.raw_os_error().is_some() {
+                        cause = Some(the_record_that_could_not_be_written(
+                            self.directory.as_path(),
+                            &error,
+                        ));
+                    }
+                    admission.unavailable.push(RefusedAdmission {
+                        id: id.clone(),
+                        why: format!(
+                            "the record of the landing thread cannot be written at {}: {error}, whose kind is {:?}",
+                            self.decision_path(id.as_str()).display(),
+                            error.kind()
+                        ),
+                        // What: the sentence this request's client prints, and nothing when the write met no answer of the
+                        //       operating system's own.
+                        // Why:  only the operating system's own answer can name the folder's repair, and a refusal that met
+                        //       another kind of failure keeps the words its code always had (issue 6289).
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // cause: error.raw_os_error() === undefined ? undefined : theRecordThatCouldNotBeWritten(self.directory, error),
+                        // ```
+                        cause,
+                    });
+                }
             }
         }
         return admission;

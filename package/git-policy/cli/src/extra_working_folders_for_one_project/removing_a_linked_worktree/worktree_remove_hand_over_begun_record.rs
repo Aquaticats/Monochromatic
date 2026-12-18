@@ -126,5 +126,8 @@ pub(crate) fn begun_identity(
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&common_dir.join(BEGUN_FOLDER).join(id))
             .ok()?;
     let identity: &str = text.trim_end();
-    return (!identity.is_empty()).then(|| return identity.to_owned());
+    if identity.is_empty() {
+        return None;
+    }
+    return Some(identity.to_owned());
 }

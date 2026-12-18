@@ -189,12 +189,23 @@ fn the_available_loader(
     let available = match source {
         KeyUnitFiles::System => {
             let socket = Path::new("/run/dbus/system_bus_socket");
-            let manager = Bus::connect(socket, EXCHANGE_WAIT).map_err(|error| {
-                return format!("the key-loading service `{name}` could not be checked on {} ({error:?}). Check the system bus and run doctor again", socket.display());
-            })?;
-            manager.unit_file_is_available(&name).map_err(|error| {
-                return format!("systemd could not establish whether the key-loading service `{name}` is installed ({error:?}). Check the unit file and run doctor again");
-            })?
+            let manager = match Bus::connect(socket, EXCHANGE_WAIT) {
+                Ok(manager) => manager,
+                Err(error) => {
+                    return Err(format!(
+                        "the key-loading service `{name}` could not be checked on {} ({error:?}). Check the system bus and run doctor again",
+                        socket.display()
+                    ));
+                }
+            };
+            match manager.unit_file_is_available(&name) {
+                Ok(available) => available,
+                Err(error) => {
+                    return Err(format!(
+                        "systemd could not establish whether the key-loading service `{name}` is installed ({error:?}). Check the unit file and run doctor again"
+                    ));
+                }
+            }
         }
         #[cfg(test)]
         KeyUnitFiles::Fixture(answer) => answer.clone()?.as_ref() == Some(&name),
@@ -221,8 +232,10 @@ fn the_unit_or_unknown(
     datasets: &[DatasetFacts],
     unread: &mut Vec<CheckReport>,
 ) -> Option<String> {
-    let available = the_key_loading_unit(datasets)
-        .and_then(|candidate| return the_available_loader(source, candidate));
+    let available = match the_key_loading_unit(datasets) {
+        Ok(candidate) => the_available_loader(source, candidate),
+        Err(why) => Err(why),
+    };
     return match available {
         Ok(named) => named,
         Err(why) => {
@@ -323,8 +336,10 @@ fn the_planned_files(
     // What:     also recognize the complete gate with both lines for this exact loader.
     // Why:      The installer leaves those lines out. A service can appear after setup.
     //           Only a byte-for-byte match to the generated variant may change the comparison.
-    let mut gate =
-        gate_file.unwrap_or_else(|| return the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE));
+    let mut gate = match gate_file {
+        Some(gate) => gate,
+        None => the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE),
+    };
     if let Some(unit) = key_unit
         && let FileAtInstallPath::Content(text) = &gate.at_the_path
         && *text != gate.planned_text

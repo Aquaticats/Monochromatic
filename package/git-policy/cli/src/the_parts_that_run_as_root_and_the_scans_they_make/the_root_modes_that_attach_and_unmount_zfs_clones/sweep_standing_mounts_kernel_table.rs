@@ -115,13 +115,18 @@ impl MountTableSource for LiveMountTableSource {
 
     fn read(&self) -> Result<Vec<MountFacts>, String> {
         let path: &Path = Path::new(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH);
-        let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        let result = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
             path,
             crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
-        )
-        .map_err(|error| {
-            return format!("the mount table {path:?} could not be read: {error}");
-        })?;
+        );
+        let bytes: Vec<u8> = match result {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                return Err(format!(
+                    "the mount table {path:?} could not be read: {error}"
+                ));
+            }
+        };
         return Ok(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table(
             bytes.as_slice(),
         ));

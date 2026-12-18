@@ -77,10 +77,14 @@ pub(crate) fn boot_time() -> Result<Duration, String> {
             std::io::Error::last_os_error()
         ));
     }
-    let seconds = u64::try_from(now.tv_sec)
-        .map_err(|error| return format!("invalid boot clock seconds ({error})"))?;
-    let nanos = u32::try_from(now.tv_nsec)
-        .map_err(|error| return format!("invalid boot clock nanoseconds ({error})"))?;
+    let seconds = match u64::try_from(now.tv_sec) {
+        Ok(seconds) => seconds,
+        Err(error) => return Err(format!("invalid boot clock seconds ({error})")),
+    };
+    let nanos = match u32::try_from(now.tv_nsec) {
+        Ok(nanos) => nanos,
+        Err(error) => return Err(format!("invalid boot clock nanoseconds ({error})")),
+    };
     return Ok(Duration::new(seconds, nanos));
 }
 
@@ -158,12 +162,15 @@ impl PassBudget<'_> {
         }
         write_the_mark(folder)?;
         let mark = folder.pass_mark_path();
-        let metadata = std::fs::symlink_metadata(&mark).map_err(|error| {
-            return format!(
-                "the mark {} could not be inspected ({error})",
-                mark.display()
-            );
-        })?;
+        let metadata = match std::fs::symlink_metadata(&mark) {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                return Err(format!(
+                    "the mark {} could not be inspected ({error})",
+                    mark.display()
+                ));
+            }
+        };
         if !metadata.is_file() {
             return Err(format!("the mark {} is not a regular file", mark.display()));
         }
@@ -201,12 +208,20 @@ impl PassBudget<'_> {
         started: Duration,
     ) -> Result<(), String> {
         let ended = (self.now)()?;
-        let elapsed = ended
-            .checked_sub(started)
-            .ok_or_else(|| return String::from("the boot clock moved backwards during the pass"))?;
+        let elapsed = match ended.checked_sub(started) {
+            Some(elapsed) => elapsed,
+            None => {
+                return Err(String::from(
+                    "the boot clock moved backwards during the pass",
+                ));
+            }
+        };
         let previous: Option<Window> = read_window(folder, ended)?;
         let next = charge(previous, ended, elapsed, self.limit.period);
-        return save_window(folder, &next).map_err(|error| return error.to_string());
+        return match save_window(folder, &next) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(error.to_string()),
+        };
     }
 }
 
