@@ -32,23 +32,32 @@ export default {
   },
   'build:js': {
     description: 'Bundle the package once the generated facts file is there',
-    depends: ['check:generated',],
+    depends: ['build:generate', 'check:generated',],
     extends: 'build:js',
   },
-  'build:js:node': { extends: 'build:js:node', },
+  'build:js:node': {
+    extends: 'build:js:node',
+    depends: ['build:generate',],
+  },
   'watch:build': { extends: 'watch:build', },
   'watch:build:js': {
     description: 'Watch the bundle once the generated facts file is there',
-    depends: ['check:generated',],
+    depends: ['build:generate', 'check:generated',],
     extends: 'watch:build:js',
   },
-  'watch:build:js:node': { extends: 'watch:build:js:node', },
+  'watch:build:js:node': {
+    extends: 'watch:build:js:node',
+    depends: ['build:generate',],
+  },
   'lint': { extends: 'lint', },
   'lint:types': {
     description: 'Type check the package, which reads the generated Pi facts its build writes',
     depends: ['lint:types:check',],
   },
-  'lint:types:check': { extends: 'lint:types', },
+  'lint:types:check': {
+    extends: 'lint:types',
+    depends: ['build:generate',],
+  },
   'lint:oxlint': { extends: 'lint:oxlint', },
   'format:oxlint': { extends: 'format:oxlint', },
   'test:unit': { extends: 'test:unit', },

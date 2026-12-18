@@ -12,19 +12,24 @@ run = "node src/generate-pi-owned-facts.ts --check"
 
 [tasks."build:js"]
 description = "Bundle the package once the generated facts file is there"
-run = ["mise run check:generated", "mise run build:js:node"]
+run = ["mise run build:generate", "mise run check:generated", "mise run build:js:node"]
 
 [tasks."build:js:node"]
 extends = "build:js:node"
+depends = ["build:generate"]
 
 [tasks."watch:build"]
 extends = "watch:build"
+timeout = "24h"
 
 [tasks."watch:build:js"]
-run = ["mise run check:generated", "mise run watch:build:js:node"]
+timeout = "24h"
+run = ["mise run build:generate", "mise run check:generated", "mise run watch:build:js:node"]
 
 [tasks."watch:build:js:node"]
 extends = "watch:build:js:node"
+depends = ["build:generate"]
+timeout = "24h"
 
 [tasks.lint]
 extends = "lint"
@@ -40,6 +45,7 @@ run = ["mise run build:generate", "mise run lint:types"]
 
 [tasks."lint:types:check"]
 extends = "lint:types"
+depends = ["build:generate"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
