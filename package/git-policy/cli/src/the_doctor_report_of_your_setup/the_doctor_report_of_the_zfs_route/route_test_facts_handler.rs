@@ -131,6 +131,7 @@ pub(crate) fn healthy_request() -> RequestFacts {
             errno: None,
             boot: String::from(LIVE_BOOT),
             time: String::from("2026-12-13T00:08:43.486Z"),
+            said: None,
         }),
     };
 }

@@ -1037,6 +1037,7 @@ impl Fixture {
                 errno: None,
                 boot: this_boot(),
                 time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+                said: None,
             };
             ReceiptsFolder::live()
                 .publish(&receipt)

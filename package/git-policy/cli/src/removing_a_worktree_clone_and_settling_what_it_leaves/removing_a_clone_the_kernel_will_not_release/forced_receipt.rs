@@ -173,6 +173,7 @@ pub fn receipt_of(
         mount: None,
         failed_step,
         errno,
+        said: None,
         boot: String::from(boot),
         time: String::from(time),
     });

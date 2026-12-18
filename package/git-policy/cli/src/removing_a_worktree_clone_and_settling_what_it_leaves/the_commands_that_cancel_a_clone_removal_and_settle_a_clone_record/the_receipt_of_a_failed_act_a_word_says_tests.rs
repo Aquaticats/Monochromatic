@@ -150,6 +150,7 @@ fn a_receipt(
         errno: None,
         boot: String::from("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"),
         time: String::from("2026-11-29T19:07:09-05:00"),
+        said: None,
     };
 }
 

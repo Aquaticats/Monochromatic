@@ -296,6 +296,7 @@ fn answer_and_measure(
             .trim()
             .to_string(),
         time: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        said: None,
     };
     let folder: ReceiptsFolder = ReceiptsFolder::live();
     // The product makes its own results directory, so the arm makes none: a product that could not publish on a fresh
@@ -465,6 +466,7 @@ fn mount_protocol_arm_intent_receipt_and_nudge() {
         errno: None,
         boot: boot.clone(),
         time: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        said: None,
     };
     let folder: ReceiptsFolder = ReceiptsFolder::live();
     folder

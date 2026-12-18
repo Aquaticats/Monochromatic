@@ -216,6 +216,7 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
         mount_id: None,
         failed_step: Some(String::from(RefusalWord::HolderHeld.word())),
         errno: None,
+        said: None,
     };
     let refusal = |reply: &UnmountAnswer, source: &str| {
         return verify_the_clone_unmount(reply, &expected, source, &files)
@@ -387,6 +388,7 @@ fn a_receipt_report_names_a_process_of_the_own_namespace_with_a_file_open() {
         mount_id: None,
         failed_step: Some(String::from(RefusalWord::HolderHeld.word())),
         errno: None,
+        said: None,
     };
     let report = verify_the_clone_unmount(&answer, &expected, scan.source.as_str(), &files)
         .expect_err("the holder keeps the unmount refused")

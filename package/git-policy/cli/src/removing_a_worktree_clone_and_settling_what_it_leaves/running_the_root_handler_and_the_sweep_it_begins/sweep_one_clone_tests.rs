@@ -3179,6 +3179,24 @@ fn an_unmount_request_whose_command_ended_without_a_plan_is_refused() {
         "the refusal names the command that puts the clone back: {}",
         outcome.line()
     );
+    assert!(
+        outcome.line().contains("the staging claim is gone"),
+        "the refusal prints the handler's sentence: {}",
+        outcome.line()
+    );
+    let filed: CloneMountReceipt = receipts
+        .read(DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical"))
+        .expect("the receipts folder reads")
+        .expect("the refused request files its receipt");
+    assert_eq!(filed.failed_step.as_deref(), Some("removal-request"));
+    assert!(
+        filed
+            .said
+            .as_deref()
+            .is_some_and(|said| said.contains("the staging claim is gone")),
+        "the receipt carries the handler's sentence: {:?}",
+        filed.said
+    );
     assert_eq!(attach.asked.get(), 0, "no mount action is taken");
 }
 
@@ -3302,21 +3320,53 @@ const CLAIM_OWNER_CHILD: &str = "CLI_GIT_ZFS_CLAIM_OWNER_CHILD";
 /// ```ts
 /// if (!inAnOwnerMismatchNamespace(test)) return; // the child ran and passed
 /// ```
-fn in_an_owner_mismatch_namespace(
-    test: &str,
-) -> bool {
+fn in_an_owner_mismatch_namespace(test: &str) -> bool {
     if std::env::var_os(CLAIM_OWNER_CHILD).is_some() {
         return true;
     }
-    // What: root in the gate or guest needs no namespace, and chowns the fixture to another numeric user itself.
-    // Why:  an unprivileged runner uses a user namespace whose first map is root and whose second uid is a subuid.
+    // What: root in the gate or guest mounts a private namespace only, and chowns the fixture to another numeric user.
+    // Why:  root needs no user namespace for the fixture's tmpfs, and chown to an arbitrary uid works there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (process.geteuid() === 0) return true;
+    // if (process.geteuid() === 0) { switches = ['--mount', '--propagation', 'private']; }
     // ```
     if unsafe { libc::geteuid() } == 0 {
-        return true;
+        let switches: [&str; 3] = ["--mount", "--propagation", "private"];
+        let value: std::ffi::OsString = std::ffi::OsString::from("1");
+        let environment: [(&str, &std::ffi::OsStr); 1] = [(CLAIM_OWNER_CHILD, value.as_os_str())];
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test: test,
+                environment: environment.as_slice(),
+                running_program: Some(
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
+                        program: "unshare",
+                        arguments_before_the_test_binary: switches.as_slice(),
+                    },
+                ),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        );
+        return false;
+    }
+    // What: a runner without the setuid newuidmap program cannot map a second uid, so it states that the control did not run.
+    // Why:  an unprivileged process can map only its own user id, and this control needs a fixture folder owned by another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!which('newuidmap')) { console.log('CONTROL NOT RUN'); return false; }
+    // ```
+    let has_newuidmap: bool = std::env::var_os("PATH").is_some_and(|paths| {
+        return std::env::split_paths(&paths).any(|folder| {
+            return folder.join("newuidmap").is_file();
+        });
+    });
+    if !has_newuidmap {
+        println!(
+            "CONTROL NOT RUN: {test} needs newuidmap to map a second uid for the claim folder's owner"
+        );
+        return false;
     }
     // What: the switches map this account to root and one subuid to uid 1 in a private mount namespace.
     // Why:  the fixture's tmpfs can then be owned by uid 1 while the handler runs as uid 0 with its own namespace's
@@ -3335,8 +3385,7 @@ fn in_an_owner_mismatch_namespace(
         "private",
     ];
     let value: std::ffi::OsString = std::ffi::OsString::from("1");
-    let environment: [(&str, &std::ffi::OsStr); 1] =
-        [(CLAIM_OWNER_CHILD, value.as_os_str())];
+    let environment: [(&str, &std::ffi::OsStr); 1] = [(CLAIM_OWNER_CHILD, value.as_os_str())];
     // What: `passed` starts this test binary inside the namespace and fails this control if the child did not pass.
     // Why:  the child's own assertion is the answer, so a name that matched no test fails rather than passes.
     //
@@ -3370,13 +3419,12 @@ fn in_an_owner_mismatch_namespace(
 /// ```ts
 /// mount('tmpfs', path, 'tmpfs', 0, '');
 /// ```
-fn mount_a_tmpfs_at(
-    path: &Path,
-) {
+fn mount_a_tmpfs_at(path: &Path) {
     let source: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("a fixed word");
     let kind: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("a fixed word");
-    let target: std::ffi::CString = std::ffi::CString::new(path.to_str().expect("fixture path is UTF-8"))
-        .expect("the fixture path has no NUL");
+    let target: std::ffi::CString =
+        std::ffi::CString::new(path.to_str().expect("fixture path is UTF-8"))
+            .expect("the fixture path has no NUL");
     let options: std::ffi::CString = std::ffi::CString::new("size=64m").expect("a fixed option");
     let mounted: libc::c_int = unsafe {
         libc::mount(
@@ -3485,5 +3533,23 @@ fn an_account_owned_claim_is_answered_by_a_handler_of_another_user() {
     assert!(
         outcome.is_none(),
         "a handler of another user answers a live removal's account-owned claim: {outcome:?}"
+    );
+    std::os::unix::fs::chown(
+        common
+            .join("monochromatic-git-policy-cli-worktree-copy/staging")
+            .as_path(),
+        Some(account_owner.wrapping_add(1)),
+        None,
+    )
+    .expect("the claim folder takes a third owner");
+    let refused: Option<CloneOutcome> =
+        super::super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered(
+            &context(&fixture, &reader, &attach, &receipts, &claims),
+            &verified,
+            &intent.mount_intent(),
+        );
+    assert!(
+        matches!(&refused, Some(CloneOutcome::Refused { step, said, .. }) if step == "removal-request" && said.contains("staging claim folder could not be opened")),
+        "a claim folder another user owns is still refused: {refused:?}"
     );
 }

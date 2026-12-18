@@ -28,6 +28,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     CloneMountReceipt,
     MAXIMUM_DATASET_NAME_BYTES,
     MAXIMUM_PATH_BYTES,
+    MAXIMUM_SAID_BYTES,
     MAXIMUM_WORD_BYTES,
     RECEIPT_KEYS,
     RECEIPT_KIND,
@@ -101,15 +102,16 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
     let mount: Option<ReceiptMountIdentity> = read_mount(&lines, outcome, operation)?;
     let failed_step: Option<String> = read_word(&lines, 11, RECEIPT_KEYS[11])?;
     let errno: Option<String> = read_word(&lines, 12, RECEIPT_KEYS[12])?;
-    check_outcome_words(outcome, &failed_step, &errno)?;
-    let boot: &str = value_of(&lines, 13, RECEIPT_KEYS[13])?;
+    let said: Option<String> = read_said(&lines, 13, RECEIPT_KEYS[13])?;
+    check_outcome_words(outcome, &failed_step, &errno, &said)?;
+    let boot: &str = value_of(&lines, 14, RECEIPT_KEYS[14])?;
     if !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid(boot) {
         return Err(ReceiptRefusal::Value {
-            key: RECEIPT_KEYS[13],
+            key: RECEIPT_KEYS[14],
             shown: String::from(boot),
         });
     }
-    let time: &str = value_of(&lines, 14, RECEIPT_KEYS[14])?;
+    let time: &str = value_of(&lines, 15, RECEIPT_KEYS[15])?;
     if instant_of_iso(time).is_none() {
         return Err(ReceiptRefusal::Time {
             value: String::from(time),
@@ -123,9 +125,40 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
         mount,
         failed_step,
         errno,
+        said,
         boot: String::from(boot),
         time: String::from(time),
     });
+}
+
+/// What:
+///  One optional handler sentence from its receipt line.
+/// Why:
+///  The sentence is free text on one line, bounded by `MAXIMUM_SAID_BYTES`,
+///  and `none` is the word an absent sentence carries;
+///  a control character would break the file's one-line-per-field shape
+///  and is refused rather than read as part of the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = readSaid(lines, 13, 'said'); // string | null
+/// ```
+fn read_said(
+    lines: &[&str],
+    index: usize,
+    key: &'static str,
+) -> Result<Option<String>, ReceiptRefusal> {
+    let value: &str = value_of(lines, index, key)?;
+    if value == ABSENT_WORD {
+        return Ok(None);
+    }
+    if value.len() > MAXIMUM_SAID_BYTES || value.chars().any(char::is_control) {
+        return Err(ReceiptRefusal::Value {
+            key,
+            shown: String::from(value),
+        });
+    }
+    return Ok(Some(String::from(value)));
 }
 
 /// What:
@@ -380,6 +413,7 @@ fn check_outcome_words(
     outcome: ReceiptOutcome,
     failed_step: &Option<String>,
     errno: &Option<String>,
+    said: &Option<String>,
 ) -> Result<(), ReceiptRefusal> {
     return match outcome {
         ReceiptOutcome::Done => {
@@ -393,6 +427,12 @@ fn check_outcome_words(
                 return Err(ReceiptRefusal::Value {
                     key: RECEIPT_KEYS[12],
                     shown: String::from("an errno on a done result"),
+                });
+            }
+            if said.is_some() {
+                return Err(ReceiptRefusal::Value {
+                    key: RECEIPT_KEYS[13],
+                    shown: String::from("a sentence on a done result"),
                 });
             }
             Ok(())

@@ -72,6 +72,7 @@ fn done() -> CloneMountReceipt {
         }),
         failed_step: None,
         errno: None,
+        said: None,
         boot: String::from(BOOT),
         time: String::from(TIME),
     };
@@ -85,6 +86,9 @@ fn each_outcome_round_trips() {
     refused.outcome = ReceiptOutcome::Refused;
     refused.mount = None;
     refused.failed_step = Some(String::from("read-intent"));
+    refused.said = Some(String::from(
+        "the staging claim is gone and no destruction plan stands for this request",
+    ));
     let mut failed: CloneMountReceipt = done();
     failed.outcome = ReceiptOutcome::Failed;
     failed.mount = None;
@@ -110,6 +114,51 @@ fn the_file_carries_the_guid_and_the_nonce_as_data() {
     assert_eq!(text.lines().count(), RECEIPT_KEYS.len());
     assert_eq!(RECEIPT_KEYS[1], "kind");
     assert!(text.contains(RECEIPT_KIND));
+}
+
+/// What:
+///  A refused request's receipt carries its handler sentence, and a sentence on a done receipt is refused.
+/// Why:
+///  Issue 7036: a refusal's reason must reach the person who ran the removal,
+///  and a done answer that carried a sentence would disagree with its own outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseReceipt(cancelledText).said).toBe(sentence);
+/// expect(parseReceipt(doneTextWithSentence).kind).toBe('value');
+/// ```
+#[test]
+fn the_handler_sentence_belongs_only_to_an_outcome_that_names_one() {
+    let mut cancelled: CloneMountReceipt = done();
+    cancelled.outcome = ReceiptOutcome::Cancelled;
+    cancelled.mount = None;
+    cancelled.failed_step = Some(String::from("removal-request"));
+    let sentence: &str =
+        "the staging claim is gone and no destruction plan stands for this request";
+    cancelled.said = Some(String::from(sentence));
+    let text: String = cancelled.text();
+    assert!(
+        text.contains(format!("said {sentence}").as_str()),
+        "the receipt text carries the handler's sentence: {text}"
+    );
+    let parsed: CloneMountReceipt =
+        parse_receipt(text.as_str()).expect("the route's own sentence text parses");
+    assert_eq!(parsed.said.as_deref(), Some(sentence));
+    let done_with_said: String = done()
+        .text()
+        .replace("said none", format!("said {sentence}").as_str());
+    let refusal: ReceiptRefusal =
+        parse_receipt(done_with_said.as_str()).expect_err("a done receipt names no sentence");
+    assert!(
+        matches!(
+            refusal,
+            ReceiptRefusal::Value {
+                key: "said",
+                ..
+            }
+        ),
+        "{refusal:?}"
+    );
 }
 
 /// A file over the byte bound is refused before any line is read.

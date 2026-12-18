@@ -783,6 +783,7 @@ impl RemovalUnmount for AnAnswerThatCountsItsCalls {
             mount_id: None,
             failed_step: None,
             errno: None,
+            said: None,
         });
     }
 }
