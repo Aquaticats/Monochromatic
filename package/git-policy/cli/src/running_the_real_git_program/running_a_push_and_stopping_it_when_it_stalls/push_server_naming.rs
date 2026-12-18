@@ -157,10 +157,10 @@ impl<'a> ServerNaming<'a> {
         let Some(host) = hosts_in(output).into_iter().next() else {
             return;
         };
-        if let Some(known) = self.known.as_ref() {
-            if known != &host {
-                return;
-            }
+        if let Some(known) = self.known.as_ref()
+            && known != &host
+        {
+            return;
         }
         self.known = Some(host);
     }
@@ -212,10 +212,10 @@ impl<'a> ServerNaming<'a> {
         }
         // An upload's program has no `remote get-url` command (`git-lfs` answers `unknown command "remote"`), so an upload's
         //  server comes from its plan or from its own words and never from a query here.
-        if let Some(name) = self.program.file_name() {
-            if name == OsStr::new("git-lfs") {
-                return None;
-            }
+        if let Some(name) = self.program.file_name()
+            && name == OsStr::new("git-lfs")
+        {
+            return None;
         }
         let mut query: Command = Command::new(&self.program);
         query.args(["remote", "get-url", "--push", destination]);
