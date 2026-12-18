@@ -81,9 +81,15 @@ pub fn parse_the_record(bytes: &[u8]) -> Result<OriginCleanupRecord, CleanupRefu
             ),
         ));
     }
-    let text: &str = std::str::from_utf8(bytes).map_err(|error| {
-        return CleanupRefusal::of(CleanupRefusalCause::NotCanonical, error.to_string());
-    })?;
+    let text: &str = match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(CleanupRefusal::of(
+                CleanupRefusalCause::NotCanonical,
+                error.to_string(),
+            ));
+        }
+    };
     let mut region: &str = text;
     let first: &str = take_line(&mut region)?;
     if first != ORIGIN_CLEANUP_HEADER {
@@ -147,17 +153,30 @@ fn take_line<'a>(region: &mut &'a str) -> Result<&'a str, CleanupRefusal> {
 fn ordered(held: &[(&str, &str)]) -> Result<(), CleanupRefusal> {
     let mut place: usize = 0;
     for (index, (key, _)) in held.iter().enumerate() {
-        if held[..index].iter().any(|pair| return pair.0 == *key) {
+        let mut repeated: bool = false;
+        for pair in &held[..index] {
+            if pair.0 == *key {
+                repeated = true;
+                break;
+            }
+        }
+        if repeated {
             return Err(CleanupRefusal::at(
                 CleanupRefusalCause::RepeatedKey,
                 key,
                 String::from("written twice"),
             ));
         }
-        let Some(found) = ORIGIN_CLEANUP_KEYS_IN_ORDER
-            .get(place..)
-            .and_then(|rest| return rest.iter().position(|named| return named == key))
-        else {
+        let mut found: Option<usize> = None;
+        if let Some(rest) = ORIGIN_CLEANUP_KEYS_IN_ORDER.get(place..) {
+            for (offset, named) in rest.iter().enumerate() {
+                if named == key {
+                    found = Some(offset);
+                    break;
+                }
+            }
+        }
+        let Some(found) = found else {
             if ORIGIN_CLEANUP_KEYS_IN_ORDER.contains(key) {
                 return Err(CleanupRefusal::at(
                     CleanupRefusalCause::OutOfOrder,
@@ -199,9 +218,11 @@ fn value_of<'a>(
 ///  and an owed one with them would say an attempt ran that did not.
 fn the_record(held: &[(&str, &str)]) -> Result<OriginCleanupRecord, CleanupRefusal> {
     ordered(held)?;
-    let state: CleanupState = required(held, "state").and_then(|word| {
-        return CleanupState::parse(word).ok_or_else(|| return not_canonical("state", word));
-    })?;
+    let state_word: &str = required(held, "state")?;
+    let state: CleanupState = match CleanupState::parse(state_word) {
+        Some(state) => state,
+        None => return Err(not_canonical("state", state_word)),
+    };
     let started_at: String = String::from(required(held, "startedAt")?);
     if !is_seconds_with_offset(started_at.as_str()) {
         return Err(not_canonical("startedAt", started_at.as_str()));
@@ -231,10 +252,11 @@ fn the_record(held: &[(&str, &str)]) -> Result<OriginCleanupRecord, CleanupRefus
         return Err(not_canonical("attemptedAt", when.as_str()));
     }
     let block: Option<CleanupBlock> = if blocked {
-        let reason: BlockReason = required(held, "blockedReason").and_then(|word| {
-            return BlockReason::parse(word)
-                .ok_or_else(|| return not_canonical("blockedReason", word));
-        })?;
+        let reason_word: &str = required(held, "blockedReason")?;
+        let reason: BlockReason = match BlockReason::parse(reason_word) {
+            Some(reason) => reason,
+            None => return Err(not_canonical("blockedReason", reason_word)),
+        };
         Some(CleanupBlock {
             reason,
             errno: small_number(held, "blockedErrno")?,
@@ -284,13 +306,14 @@ fn required<'a>(
     held: &'a [(&str, &'a str)],
     key: &str,
 ) -> Result<&'a str, CleanupRefusal> {
-    return value_of(held, key).ok_or_else(|| {
-        return CleanupRefusal::at(
+    return match value_of(held, key) {
+        Some(value) => Ok(value),
+        None => Err(CleanupRefusal::at(
             CleanupRefusalCause::MissingKey,
             key,
             String::from("the record does not carry it"),
-        );
-    });
+        )),
+    };
 }
 
 /// One key the record may carry.
@@ -313,9 +336,10 @@ fn number(
     ) {
         return Err(not_canonical(key, text));
     }
-    return text
-        .parse::<u64>()
-        .map_err(|_| return not_canonical(key, text));
+    return match text.parse::<u64>() {
+        Ok(value) => Ok(value),
+        Err(_) => Err(not_canonical(key, text)),
+    };
 }
 
 /// One canonical number that fits an errno.
@@ -324,8 +348,10 @@ fn small_number(
     key: &str,
 ) -> Result<u32, CleanupRefusal> {
     let held_number: u64 = number(held, key)?;
-    return u32::try_from(held_number)
-        .map_err(|_| return not_canonical(key, required(held, key).unwrap_or_default()));
+    return match u32::try_from(held_number) {
+        Ok(number) => Ok(number),
+        Err(_) => Err(not_canonical(key, required(held, key).unwrap_or_default())),
+    };
 }
 
 /// One canonical GUID value.
@@ -334,7 +360,10 @@ fn guid(
     key: &str,
 ) -> Result<DatasetGuid, CleanupRefusal> {
     let text: &str = required(held, key)?;
-    return DatasetGuid::parse(text).map_err(|_| return not_canonical(key, text));
+    return match DatasetGuid::parse(text) {
+        Ok(guid) => Ok(guid),
+        Err(_) => Err(not_canonical(key, text)),
+    };
 }
 
 /// One path's hexadecimal bytes decoded,
