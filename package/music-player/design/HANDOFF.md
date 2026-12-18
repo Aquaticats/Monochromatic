@@ -1,5 +1,26 @@
 # Local music player: full project handoff
 
+## Word boundaries and the gaps beside the slash (2026-12-18T15:59:53-05:00)
+
+Codex built the [comparison](questions/deck-heading-edges.html) at `513ca72edae`
+using synthetic examples from `prototype/music-player-heading-typography` at `4900bf3c459`.
+The study uses authored word and phrase boundaries, including the Japanese text.
+At 150% the folder wraps after `RadioTransmission`. At 200% the study shows `Radio…Archive`.
+Codex checked all 58 lossless images and the controls in light and dark mode,
+then opened the review in Helium.
+The owner marked camelCase with "We can have perfect alignment here.",
+marked the gap after Sun with "Too much space here" and said "Everything else looks good."
+
+The check of 26 full headings reproduced the 21 px control gap on the old sample.
+It missed the 150% camelCase case because the study treated every pair with room left as intrinsically short.
+The outside ink was at 44 and 1035, inset 8 px on both sides from the mode control at 36 and 1043.
+The 100% short folder reached the outside edges,
+but Sun stopped at 93, the slash occupied 161 to 173 and the title began at 209.
+The gaps measured 67 and 35 px. The preview reserved the whole 48 dp target inside the name column.
+Check both sides of the slash, including the gaps within a full heading.
+Check a nearly full pair against the spacing range before classifying it as short.
+This review does not approve changes to either application.
+
 ## Letter spacing without spaces (2026-12-18T15:21:16-05:00)
 
 The owner asked "I believe we can still mess with letter spacing when no spaces?"
