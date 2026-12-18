@@ -222,15 +222,23 @@ function usageDefaultEnvOf(usage: unknown,): Record<string, string> {
      Variable suffix mise derives from the argument or flag name.
      */
     const nameSource = longFlag?.[1] ?? shortFlag?.[1]
-      ?? rawName.replaceAll(/[[\]<>]/gu, '');
+      ?? rawName.replaceAll(
+        /[[\]<>]/gu,
+        '',
+      );
     /**
      Environment variable name mise sets for this argument or flag.
      */
-    const name = nameSource.replaceAll('-', '_',);
+    const name = nameSource.replaceAll(
+      '-',
+      '_',
+    );
     if (name === '') {
       continue;
     }
-    env[`usage_${name}`] = defaultMatch[1] ?? defaultMatch[2] ?? '';
+    env[`usage_${name}`] = defaultMatch[1]
+      ?? defaultMatch[2]
+      ?? '';
   }
   return env;
 }

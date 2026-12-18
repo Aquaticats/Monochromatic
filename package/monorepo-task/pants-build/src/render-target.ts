@@ -301,6 +301,34 @@ function planRunsOxlint(plan: TaskPlan,): boolean {
 }
 
 /**
+ Calls that start a git child process, how the generator's tasks spell them.
+ */
+const GIT_INVOCATION_MARKERS = [
+  'execFileSync',
+  'execFile',
+  'spawn',
+  'spawnSync',
+].flatMap(function markersForCommand(command: string,): string[] {
+  return [
+    `${command}('git'`,
+    `${command}("git"`,
+  ];
+},);
+
+/**
+ Whether one command word starts a git child process.
+
+ @param word - one executable or inline body word
+
+ @returns true when the word carries a git call
+ */
+function wordInvokesGit(word: string,): boolean {
+  return GIT_INVOCATION_MARKERS.some(function mentionsGitInvocation(marker: string,): boolean {
+    return word.includes(marker,);
+  },);
+}
+
+/**
  Check whether one task plan invokes git, which needs repository metadata a
  sandbox does not carry.
 
@@ -319,18 +347,14 @@ function planInvokesGit(plan: TaskPlan,): boolean {
   if (plan.argv?.[0] === 'git') {
     return true;
   }
-  if (words.some(function mentionsGitInvocation(word: string,): boolean {
-    return /(?:execFileSync|execFile|spawn|spawnSync)\(\s*['"]git['"]/u.test(word,);
-  },)) {
+  if (words.some(wordInvokesGit,)) {
     return true;
   }
   for (const step of plan.steps ?? []) {
     if (step.argv?.[0] === 'git') {
       return true;
     }
-    if ((step.argv ?? []).some(function mentionsGitInvocation(word: string,): boolean {
-      return /(?:execFileSync|execFile|spawn|spawnSync)\(\s*['"]git['"]/u.test(word,);
-    },)) {
+    if ((step.argv ?? []).some(wordInvokesGit,)) {
       return true;
     }
   }
