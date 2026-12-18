@@ -1,8 +1,7 @@
 //! What:
 //!  The scan the handler files after its unmount answers `EBUSY`:
 //!  every holder the fresh all-namespace scan names,
-//!  and every process of the handler's own mount namespace whose
-//!  working directory,
+//!  and every process of the handler's own mount namespace whose working directory,
 //!  root,
 //!  program,
 //!  open file,
@@ -44,6 +43,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
     HolderScan,
     MAXIMUM_DETAIL_LINES,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::path::{
@@ -147,7 +147,8 @@ fn scan_with_the_handlers_own_holders(
 ///  its program link,
 ///  its descriptors,
 ///  its mappings and its threads' working directories.
-///  It reads no account, process record or socket table,
+///  It reads no account,
+///  process record or socket table,
 ///  because those paths are refused for another account's process under that profile.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,11 +187,7 @@ fn the_handlers_own_path_holders(
         else {
             continue;
         };
-        let Some(mount) = scan
-            .own_mounts
-            .iter()
-            .find(|one| return one.mount_point == mount_point)
-        else {
+        let Some(mount) = the_mount_at(scan.own_mounts.as_slice(), &mount_point) else {
             continue;
         };
         holders.push(NamespaceHolder {
@@ -200,4 +197,17 @@ fn the_handlers_own_path_holders(
         });
     }
     return holders;
+}
+
+/// One mount of the clone in the handler's own namespace at the path a holder stands under.
+fn the_mount_at(
+    mounts: &[HeldMount],
+    point: &Path,
+) -> Option<HeldMount> {
+    for mount in mounts {
+        if mount.mount_point == point {
+            return Some(mount.clone());
+        }
+    }
+    return None;
 }

@@ -342,7 +342,8 @@ impl TheRemovalCancelling for EchoingAnswer {
 ///  A child planted with its working folder inside the clone is named by the rollback refusal,
 ///  with its program and the moment it started.
 /// Why:
-///  This is the failure issue 7006 reports: a confined program standing in the clone kept the unmount busy,
+///  This is the failure issue 7006 reports:
+///  a confined program standing in the clone kept the unmount busy,
 ///  and the removal cancelled itself naming nobody;
 ///  the rollback report the handler filed and the cancellation's own words must name it.
 #[test]

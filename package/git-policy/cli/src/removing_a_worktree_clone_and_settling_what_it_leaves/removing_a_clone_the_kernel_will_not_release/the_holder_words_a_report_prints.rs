@@ -178,7 +178,8 @@ pub(crate) fn the_process_words_for_a_process_number(
 }
 
 /// What:
-///  The program one process runs, read from the first record the profile allows.
+///  The program one process runs,
+///  read from the first record the profile allows.
 /// Why:
 ///  The wrapper's `git` profile may read the process's stat record but not its comm file,
 ///  and root's `zed` profile may read its thread comm file but not its stat record for another account;
@@ -223,7 +224,9 @@ fn the_program_of_a_process(
 }
 
 /// What:
-///  When one process started, from uptime when the profile allows it and from the boot time otherwise.
+///  When one process started,
+///  from uptime when the profile allows it,
+///  and from the boot time otherwise.
 /// Why:
 ///  `/proc/uptime` is refused under both the `git` and the `zed` profile on this machine,
 ///  while `/proc/stat` and the process's own stat record are allowed;
@@ -271,7 +274,8 @@ fn the_start_of_a_process(
     };
 }
 
-/// The machine's boot time in seconds since the epoch, from `/proc/stat`'s `btime` row.
+/// The machine's boot time in seconds since the epoch,
+/// from `/proc/stat`'s `btime` row.
 fn the_boot_time(proc_root: &Path) -> Option<f64> {
     let text: String = read_plain_text(proc_root.join("stat").as_path()).ok()?;
     for line in text.lines() {
