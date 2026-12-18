@@ -1,5 +1,15 @@
 # Local music player: full project handoff
 
+## Two lines and even slash spacing (2026-12-18T16:07:13-05:00)
+
+The owner said "Allow max 2 lines everywhere. Prefer 2 lines when one line would lose info."
+The owner added "Either side of slash (ink to ink) spacing must always be the same."
+For each column use its nearest visible ink to measure the gap to the slash.
+The owner marked the Long folder example and said "3 and 0 seem unaligned."
+At 100% on Android, Codex measured the 3 at y = 79 to 104 and the 0 at 76 to 101.
+On desktop the same digits both span 59 to 94.
+Check the baseline and side bearings independently in the new native studies.
+
 ## Word boundaries and the gaps beside the slash (2026-12-18T15:59:53-05:00)
 
 Codex built the [comparison](questions/deck-heading-edges.html) at `513ca72edae`
@@ -20,6 +30,16 @@ The gaps measured 67 and 35 px. The preview reserved the whole 48 dp target insi
 Check both sides of the slash, including the gaps within a full heading.
 Check a nearly full pair against the spacing range before classifying it as short.
 This review does not approve changes to either application.
+
+At `6e2d2a3ea63` the active preview used `15f201b9358` on the study branch.
+Codex remeasured the embedded captures against the mode outline after changing the spacing.
+Both camelCase title lines ran from 643 to 1043 and the folder started at 36.
+Sun kept its position. The slash moved to 113 through 125 and the title began at 145.
+The spaces on either side of the slash were 19 px in both cases.
+Only those headings changed among the 52 grid images.
+The 100% and 200% camelCase control renders matched pixel for pixel.
+The extra width of an intended 48 dp target can occupy the outer inset and padding by the slash.
+This is a visual study. It does not establish touch behavior.
 
 ## Letter spacing without spaces (2026-12-18T15:21:16-05:00)
 

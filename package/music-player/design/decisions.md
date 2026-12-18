@@ -4847,6 +4847,16 @@ Keep the spelling and case intact.
 See the [precedents](evidence/deck-heading-prior-art.md) for initials, phrase breaks and middle cuts.
 This is a design choice for the visual review.
 
+#### Keep information on a second line and center the visible slash (2026-12-18T16:07:13-05:00)
+
+The owner said "Allow max 2 lines everywhere. Prefer 2 lines when one line would lose info."
+Keep a complete pair on one line when it fits.
+Try two lines at every text size on desktop and Android before omitting text.
+Keep the two columns and their separator when wrapping.
+The owner specified "Either side of slash (ink to ink) spacing must always be the same."
+Measure from the rightmost mark in the folder to the slash and from the slash to the leftmost mark in the title.
+Give digits on the same line a common baseline even when one name includes Japanese text.
+
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.

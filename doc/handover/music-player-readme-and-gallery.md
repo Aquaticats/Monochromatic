@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T15:59:53-05:00)
+## Current player work (2026-12-18T16:07:13-05:00)
 
 The owner said "Do design rounds first, showing me html with images."
 Keep both applications and installations unchanged during review.
@@ -17,9 +17,9 @@ The owner chose "Rebalance and fit" and asked to avoid splitting obvious words a
 Breaks between the words in PascalCase and camelCase names are welcome.
 The [precedents](../../package/music-player/design/evidence/deck-heading-prior-art.md)
 include VLC, Compose and examples of preserving initials.
-The owner reviewed the word breaks and said "Everything else looks good."
-Codex is adjusting the 150% Android camelCase edges and the 100% gap between Sun and the slash.
-Keep the other examples unchanged.
+The owner wants up to two lines at all sizes on both platforms before a middle cut.
+Codex is checking the gap from the visible text to each side of the slash for every sample,
+and the baseline of the digits in `vol.3 / 05 Tide`.
 See the [design record](../../package/music-player/design/HANDOFF.md) for the measurements.
 The owner has not approved a production change.
 
