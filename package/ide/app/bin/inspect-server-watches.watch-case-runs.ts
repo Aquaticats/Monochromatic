@@ -47,7 +47,7 @@ import {
 
  @internal
  */
-function outcome({ label, events, steps }: { readonly label: string; readonly events: readonly ServerEvent[]; readonly steps: readonly ServerEvent[] }): ServerEvent['result'] {
+function outcome({ label, events, steps }: { readonly label: string; readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStepWithAction[] }): ServerEvent['result'] {
   return stepOutcome({
     events,
     steps,

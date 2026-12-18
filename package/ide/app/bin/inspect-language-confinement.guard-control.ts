@@ -39,6 +39,7 @@ function entry({
   who,
   label
 }: {
+  readonly documents: readonly ProbeDocument[];
   readonly who: string;
   readonly label: string
 }): boolean {
