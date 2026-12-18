@@ -90,6 +90,20 @@ const IGNORED_DIRECTORIES = new Set([
 const PANTS_EXPORT_PREFIX = 'dist/codegen/';
 
 /**
+ Directory names not searched for nested dependency link trees.
+ */
+const UNSEARCHED_DIRECTORY_NAMES = new Set([
+  '.cache',
+  '.git',
+  '.pants.d',
+  '.turbo',
+  'build',
+  'coverage',
+  'dist',
+  'target',
+]);
+
+/**
  Default time allowed to a watch task, in seconds, before the comparison ends it.
  */
 export const DEFAULT_WATCH_TIMEOUT_SECONDS = 15;
@@ -866,80 +880,66 @@ async function nodeModulesDirectories(sourceRoot: string,): Promise<string[]> {
     }
   }
   /**
-   packageRoot value computed for this task.
+   stack value computed for this task.
    */
-  const packageRoot = join(
-    sourceRoot,
-    'package',
-  );
-  /**
-   categories value computed for this task.
-   */
-  let categories: Dirent[] = [];
-  try {
-    categories = await readdir(
-      packageRoot,
-      { withFileTypes: true, },
-    );
-  }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return found;
-    }
-    throw error;
-  }
-  for (const category of categories) {
-    if (!category.isDirectory()) {
+  const stack: string[] = ['package',];
+  while (stack.length > 0) {
+    /**
+     relativeDir value computed for this task.
+     */
+    const relativeDir = stack.pop();
+    if (relativeDir === undefined) {
       continue;
     }
     /**
-     categoryPath value computed for this task.
+     entries value computed for this task.
      */
-    const categoryPath = join(
-      packageRoot,
-      category.name,
-    );
-    /**
-     packages value computed for this task.
-     */
-    let packages: Dirent[] = [];
+    let entries: Dirent[] = [];
     try {
-      packages = await readdir(
-        categoryPath,
+      entries = await readdir(
+        join(
+          sourceRoot,
+          relativeDir,
+        ),
         { withFileTypes: true, },
       );
     }
     catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        throw error;
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
       }
-      continue;
+      throw error;
     }
-    for (const packageEntry of packages) {
-      if (!packageEntry.isDirectory()) {
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
         continue;
       }
       /**
-       modulesRelative value computed for this task.
+       childRelative value computed for this task.
        */
-      const modulesRelative = join(
-        'package',
-        category.name,
-        packageEntry.name,
-        'node_modules',
+      const childRelative = join(
+        relativeDir,
+        entry.name,
       );
-      try {
-        await lstat(join(
-          sourceRoot,
-          modulesRelative,
-        ),);
-        found.push(modulesRelative,);
-      }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-          throw error;
+      if (entry.name === 'node_modules') {
+        try {
+          await lstat(join(
+            sourceRoot,
+            childRelative,
+          ),);
+          found.push(childRelative,);
         }
+        catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+            throw error;
+          }
+        }
+        continue;
       }
+      if (UNSEARCHED_DIRECTORY_NAMES.has(entry.name,)) {
+        continue;
+      }
+      stack.push(childRelative,);
     }
   }
   return found;
