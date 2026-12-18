@@ -518,6 +518,18 @@ declares the effect-subject fixture and statusline packages its unit tests read
 and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
 and `package/fs-path/core`
 declares its `test:unit` workspace and session placement.
+The packages cut over by the per-task placement and masked comparison
+step are committed too:
+`package/crate-release/cli`
+declares its repository-wide `test:unit` workspace and session placement
+and keeps its five release tasks manual for probe checks;
+`package/pi-plugin/neuralwatt`
+declares `check:pi-default-limits` workspace and session placement,
+depends on the listing package's `check:listing-recording` in the same
+placement,
+keeps `install:global` manual,
+and masks the live listing's timestamp and order-changed generated and built
+files in its `pants-compare.json`.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -559,7 +571,6 @@ The other packages under `package/pi-plugin` are not committed yet.
 `goal`,
 `guardrail`,
 `model-retirement`,
-`neuralwatt`,
 `openai-fast`,
 `qwen-token-plan-individual`
 and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
@@ -570,13 +581,8 @@ a container or another host tool:
 `ask-user-question`'s `verify:terminal`,
 `openai-fast`'s `verify:live` and `verify:installed`,
 `qwen-token-plan-individual`'s `verify:host` and `install:global`,
-`neuralwatt`'s `install:global`,
 and `rate-limit-fallback`'s `verify:quota-deadline`
-start a real Pi or the default terminal;
-`neuralwatt` also differs in its `build` tasks,
-where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
-writes transient `.writing` files in a workspace run that Pants rejects
-with `InvalidFieldException`.
+start a real Pi or the default terminal.
 
 The wave 2 lint,
 config,
@@ -822,12 +828,12 @@ Their `BUILD` files are not committed and their comparisons were not run.
   `WAYLAND_DISPLAY`,
   `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
 - `package/nested-wayland-session/cli`:
-  `run:built` and `inspect:cli` use the relative binaries
-  `./target/release/monochromatic-nested-wayland-session` and
-  `./target/debug/monochromatic-nested-wayland-session`,
-  which the generator marks unsupported,
-  the Slint tools are called from Node bodies without a `system_binary` target,
-  and the release tasks cannot carry `tags=["manual"]`.
+  the generator now expresses its relative commands and Slint host programs
+  and tags its release tasks manual,
+  but the word `cargo-mutants` in a comment of its `cargo_dispatch` variable
+  still makes the generator require a `//:cargo-mutants` system binary,
+  which no locked tool provides,
+  so its Cargo tasks fail before running under Pants.
 - `package/ssg/aquati.cat`:
   `audit:weight` forwards arguments through `mise run //:page:weight --` and is
   unsupported,
