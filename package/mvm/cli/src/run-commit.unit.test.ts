@@ -21,6 +21,7 @@ import {
 import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { LOWEST_DISK_WEIGHT, } from '@monochromatic-dev/container-limit-core/ts';
 import {
   describe,
   expect,
@@ -36,7 +37,9 @@ import {
   isFullCommitHashOf,
   readToolchainPins,
   resultTargetsOf,
+  RUN_COMMIT_IO_WEIGHT,
   RUN_COMMIT_REPOSITORY_DIR,
+  runCommitGuestCommandOf,
   runCommitNeedsOf,
   runCommitPreparationScriptOf,
   runCommitScriptOf,
@@ -676,6 +679,30 @@ await describe({
       ],
     },),
     describe({
+      name: runCommitGuestCommandOf.name,
+      children: [
+        it({
+          name: 'runs the guest command in a quiet systemd scope carrying the repository lowest disk weight',
+          fn: async () => {
+            /**
+             The command words the scope must carry unchanged.
+             */
+            const words = ['sh', '-c', 'echo $HOME',];
+            expect(RUN_COMMIT_IO_WEIGHT,).toBe(LOWEST_DISK_WEIGHT,);
+            expect(runCommitGuestCommandOf({ words, },),).toEqual([
+              'systemd-run',
+              '--scope',
+              '--quiet',
+              '--expand-environment=no',
+              `--property=IOWeight=${String(LOWEST_DISK_WEIGHT,)}`,
+              '--',
+              ...words,
+            ],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'run-commit toolchain pins and needs',
       children: [
         it({
@@ -1125,6 +1152,20 @@ await describe({
               return subcommandOf(call,)[0] === 'exec';
             },);
             expect(execCall,).toBeDefined();
+            /**
+             The guest command words after `beam vm exec`'s own words.
+             */
+            const execWords = ((execCall === undefined) || (execCall.indexOf('--',) === (-1)))
+              ? [] : execCall.slice(execCall.indexOf('--',) + 1,);
+            expect(execWords.slice(0, 6,),).toEqual([
+              'systemd-run',
+              '--scope',
+              '--quiet',
+              '--expand-environment=no',
+              `--property=IOWeight=${String(LOWEST_DISK_WEIGHT,)}`,
+              '--',
+            ],);
+            expect(execWords.slice(6, 8,),).toEqual(['sh', '-c',],);
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
             /**
