@@ -43,5 +43,56 @@
     "directory": "package/wg/cli-quicker"
   },
   "sideEffects": true,
+  "pants": {
+    "tasks": {
+      "run": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:bypass": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:block": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:route": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:lifecycle": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:watcher-readiness": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:shell-quote": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["bash"]
+      },
+      "test:integration:teardown-manual": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["bash"]
+      },
+      "test:integration:link-delete": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip"]
+      }
+    }
+  },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/wg/cli-quicker"
 }
