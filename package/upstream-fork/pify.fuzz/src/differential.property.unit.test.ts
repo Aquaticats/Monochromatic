@@ -12,7 +12,7 @@
 
 import {
   assert,
-  asyncProperty,
+  property,
 } from 'fast-check';
 
 import {
@@ -392,7 +392,7 @@ await describe({
       name: 'wrapped-function settlements match upstream pify',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             wrappedFunctionSpecArb,
             optionsSpecArb,
             callbackArgumentArb,
@@ -422,7 +422,7 @@ await describe({
       name: 'module member selection and settlements match upstream pify',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             moduleSpecArb,
             optionsSpecArb,
             async function sameMembers(moduleSpec, optionsSpec,) {
@@ -454,7 +454,7 @@ await describe({
       name: 'sequential wraps over one target match upstream pify first-touch caching',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             moduleSpecArb,
             optionsSpecArb,
             optionsSpecArb,
@@ -481,7 +481,7 @@ await describe({
       name: 'wrap failures match upstream pify messages',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             optionsSpecArb,
             async function sameWrapFailures(optionsSpec,) {
               /**

@@ -207,7 +207,7 @@ await describe({
     it({
       name: 'store replacement round-trips through the config file',
       fn: async () => {
-        assert(
+        await assert(
           property(roundTripRecordArb, (value: JsonRecord,) => {
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);
@@ -229,7 +229,7 @@ await describe({
     it({
       name: 'rereading the config file yields the user-visible store',
       fn: async () => {
-        assert(
+        await assert(
           property(sequenceArb, (sequence: StoreOperationSequence,) => {
             const observation = runOnFork(sequence,);
             expect(withoutReservedKeys(observation.fileContents as JsonRecord,),).toEqual(observation.finalStore,);
@@ -244,7 +244,7 @@ await describe({
     it({
       name: 'size equals the store key count after any operation sequence',
       fn: async () => {
-        assert(
+        await assert(
           property(sequenceArb, (sequence: StoreOperationSequence,) => {
             const observation = runOnFork(sequence,);
             expect(observation.size,).toBe(Object.keys(observation.finalStore,)
@@ -260,7 +260,7 @@ await describe({
     it({
       name: 'reserved `__internal__` key never surfaces',
       fn: async () => {
-        assert(
+        await assert(
           property(jsonValueArb, (payload: JsonValue,) => {
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);
@@ -351,7 +351,7 @@ await describe({
     it({
       name: 'defaults survive clear and reset',
       fn: async () => {
-        assert(
+        await assert(
           property(jsonValueArb, (fresh: JsonValue,) => {
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);
@@ -402,7 +402,7 @@ await describe({
     it({
       name: 'dot-notation writes read back',
       fn: async () => {
-        assert(
+        await assert(
           property(jsonValueArb, (value: JsonValue,) => {
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);
@@ -430,7 +430,7 @@ await describe({
     it({
       name: 'appendToArray preserves order',
       fn: async () => {
-        assert(
+        await assert(
           property(
             array(
               jsonValueArb,
@@ -471,7 +471,7 @@ await describe({
     it({
       name: 'set-with-bad-value writes nothing and leaves the store file unchanged',
       fn: async () => {
-        assert(
+        await assert(
           property(keyArb, (key: string,) => {
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);

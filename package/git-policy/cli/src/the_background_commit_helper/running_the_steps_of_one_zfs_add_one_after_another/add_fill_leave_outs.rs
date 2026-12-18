@@ -72,8 +72,8 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
 ///  Mark a clone's leave-out trash as kept until its worktree is removed.
 /// Why:
 ///  A ZFS clone's trash shares its blocks with the source snapshot,
-///  so removing its set-aside directories frees nothing;
-///  the copied Git administration is still taken away by the service while the rest stays until the worktree goes.
+///  so removing its set-aside directories or its copied Git administration frees nothing;
+///  the whole trash stays until the worktree goes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

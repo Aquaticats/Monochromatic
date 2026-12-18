@@ -46,5 +46,11 @@
     "folder": "the_built_in_policies",
     "file": "worktree_place_destination_operands",
     "why": "It reads the destination operand of a git worktree move region, which the worktree-place destination reader in this folder uses."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/worktree_place_destination_first_operand.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "worktree_place_destination_first_operand",
+    "why": "It reads the first plain token of a git worktree add region and its index, which the worktree-place destination reader in this folder uses."
   }
 }
