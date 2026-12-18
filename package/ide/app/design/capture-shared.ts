@@ -238,7 +238,7 @@ export async function settleScreenshot({
   /**
    The previous value.
    */
-  let previous: Buffer | undefined = undefined;
+  let previous: Buffer | undefined = Buffer.alloc(0);
   for (let attempt = 0; attempt < attempts; attempt++) {
     await control(`screenshot ${  path}`);
     /**

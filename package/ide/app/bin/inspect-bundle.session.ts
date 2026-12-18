@@ -328,7 +328,7 @@ export async function session({
     /**
      The previous value.
      */
-    let previous: Buffer | undefined = undefined;
+    let previous: Buffer | undefined = Buffer.alloc(0);
     /**
      The colors value.
      */
