@@ -925,6 +925,64 @@ The confirmation did not specify which of the two published versions was used.
 
 [heading-confirmation]: https://github.com/Aquaticats/Monochromatic/issues/7020#issuecomment-7821243804
 
+### Published Music Player 0.1.20 (2026-12-18T18:27:53-05:00)
+
+The owner approved the [heading design](../../package/music-player/design/questions/deck-heading-edges.html)
+with "Approved.
+Go implement."
+The owner also asked for the text layout to live in a library
+and authorized releases and interruptions for this session.
+Codex merged [the shared layout](../../package/music-player/paired-text/README.md)
+and the apps in `5a97a25c1ae`.
+The Git wrapper raised the patch version in 102 workspace manifests when the task package changed.
+Codex compared the merge with the proposed tree.
+Only those manifest versions differed.
+The [production workflow](https://github.com/Aquaticats/Monochromatic/actions/runs/50404431969)
+published [the immutable pre-release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.20)
+on its first attempt.
+The nine required jobs passed.
+Android signed both packages on the original runner,
+[rebuilt the caches](../decision/ci-caching.md#rebuilding-both-android-caches-on-0120-2026-12-18t181051-0500)
+and skipped recovery.
+
+Before publication Codex checked the library,
+both native adapters and the release selection and cache tests.
+The library passed nine tests.
+The desktop suite passed 1,760 tests and skipped the opt-in library benchmark.
+The Android host suite passed 1,564 tests.
+After the version-word correction,
+the focused suites passed 24 desktop tests and 18 Android tests.
+Clippy,
+Android lint,
+detekt,
+Slint checking and task type checks passed.
+The three Windows test runs each passed 1,705 enabled tests.
+Each Alpine runner passed 1,761 enabled tests and the smoke check.
+The macOS disk image passed `hdiutil` verification.
+
+Codex checked the public tag against the merge and opened the downloads signed out.
+The 13 signed assets from `gh release verify` matched both the anonymous and authenticated listings.
+The 12 file digests matched `SHA256SUMS`.
+For the checksum file,
+both notices,
+both APKs and the Linux x64 archive,
+Codex downloaded the files and verified their contents and build attestations against the workflow,
+run,
+attempt and source commit.
+The other files were checked against the signed release metadata.
+Both APKs passed certificate,
+version code 120,
+ABI and embedded notice checks.
+The Linux executable printed `0.1.20` and its embedded and packaged notices matched.
+
+Codex updated the Linux installation and the connected Pixel 6 from the public downloads.
+The running desktop executable and the installed APK matched those files byte for byte.
+The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md)
+cover the visible gap,
+wrapping,
+tap targets and the one-pixel difference between the first strokes on the phone.
+No owner assessment of the installed 0.1.20 change is recorded.
+
 ## Platforms that are not tested
 
 The checks for these releases included desktop playback on Linux x86_64 and Android rendering on an emulator.
@@ -941,3 +999,4 @@ On the owner's Pixel 6,
 A debug build at targetSdk 37 was installed alongside it on 2026-12-03.
 The [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
 also records use of 0.1.16 on that phone.
+The installed 0.1.20 comparison covers playback headings on that phone and on Linux x64.
