@@ -296,6 +296,29 @@ depth of the mise task list.
 Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
 deliberate lint errors;
 the comparison matched their exit status and files.
+The shared TypeScript library packages whose wave 2 comparison matched
+`task-run` on every task in exit status and files are committed too:
+`package/agent-harness-shared/advisor`,
+`package/agent-harness-shared/current-time-context`,
+`package/agent-harness-shared/model-selection`,
+`package/agent-harness-shared/session-discovery`,
+`package/agent-harness-shared/shell-command-analyzer`,
+`package/agent-harness-shared/terminal-title`,
+`package/agent-harness-shared/text-scan`,
+`package/agent-harness-shared/truncate`,
+`package/agent-harness-shared/usage-projection`,
+`package/dsh-plugin/advisor`,
+`package/dsh-plugin/cost-dismissal`,
+`package/kv-store/memoize`,
+`package/llm/llm-type`,
+`package/mcp/stdio`,
+`package/pi-shared/extension-verification`,
+`package/pi-shared/model-review`,
+`package/search-fetch/pi-plugin`,
+`package/test-harness/core-diagnostic`,
+`package/test-harness/core-sandbox`,
+`package/wg/core-allowedips`
+and `package/zip-writer/core`.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 
@@ -391,6 +414,62 @@ non-deterministic:
   so two builds produce different OTF and WOFF2 bytes,
   and `buildAndLint:types` runs the font build too;
   its sandboxed `test:unit` passes on both runners with the `build_outputs` fix.
+- `package/agent-harness-shared/neuralwatt-listing`:
+  `generate:listing-recording` reads the live Neuralwatt listing into
+  Git-ignored `src/generated`,
+  so the two comparison arms fetch at different instants and their recording
+  modules and bundles differ.
+- `package/agent-harness-shared/qwen-token-plan-individual-listing`:
+  `build:generate` writes Git-ignored `src/generated/pi-owned-model-facts.ts`;
+  fresh comparison copies lack the facts for later lint and test tasks,
+  `build`, `buildAndLint:types`, `buildAndTest` and `refresh-snapshot` hit the
+  Pants timeout,
+  and `lint` differs in the shared Oxlint config output.
+- `package/caught-value/core`:
+  `test:unit` forwards test file paths to
+  `package/test-harness/core:test:unit` after `--`,
+  which the generator cannot express and marks unsupported,
+  and `buildAndTest` exits 1 under Pants and 0 under task-run.
+- `package/container-limit/core`:
+  `test:unit` fails in both runners because
+  `src/container-start-sites.unit.test.ts` expects 179 ledger entries with one
+  duplicate and misses 11 tracked files naming podman or docker;
+  the earlier wave's reason is not gone.
+- `package/dsh-plugin/neuralwatt`:
+  `build:js:node` and `watch:build:js:node` depend on
+  `neuralwatt-listing:generate:listing-recording`,
+  whose live read differs between the two comparison arms and writes into the
+  dependency package.
+- `package/dsh-plugin/qwen-token-plan-individual`:
+  `build:js:node` fails in a fresh copy without the Git-ignored generated
+  listing facts,
+  and `lint` differs in 20 shared Oxlint config files because `lint:types`
+  fails before the fanout's `lint:oxlint` sibling writes the config under
+  Pants while task-run finishes it.
+- `package/fs-path/core`:
+  `test:unit` walks up from `src` to a Git repository root and the Pants
+  sandbox omits `.git`,
+  so Pants exits 1 with `RootNotFoundError` and task-run exits 0.
+- `package/jsonc-edit/core-ts`:
+  `test:mutation` starts a podman container through the mutation-test CLI;
+  other compared tasks match.
+- `package/runtime-error/bun`:
+  the eight `run:*` tasks start the Bun runtime and several crash or hang;
+  their four lint tasks match.
+- `package/search-fetch/core`:
+  `test:unit` fails in both runners because the guest lacks `sops` and `age`;
+  the earlier wave's reason is not gone.
+- `package/test-harness/core`:
+  `test:browser` starts `podman run` with the Playwright image;
+  other compared tasks match.
+- `package/test-harness/core-expect`:
+  `test:unit` fails in both runners on the two-size timing harness's
+  `base thread CPU time timing 0 ms` floor,
+  and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
+- `package/toml-edit/core`:
+  `test:mutation` starts a podman container through the mutation-test CLI,
+  and `test:unit` cannot read sibling `package/test-fixture/toml-edit/src`
+  fixtures inside the Pants sandbox (task-run exits 0, Pants exits 1).
 
 ## Why not file-enforcer
 
