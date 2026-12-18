@@ -13,7 +13,8 @@ The installed wrapper is 0.6.1-alpha.110
 Every probe ran under `systemd-run --user --scope --slice=agent-work.slice`
 in a throwaway repository under the run's scratch folder,
 with its own `HOME` and `XDG_RUNTIME_DIR` and without `DBUS_SESSION_BUS_ADDRESS`.
-No probe ran in this checkout, and none changed code or ZFS.
+No probe ran in this checkout,
+and none changed code or ZFS.
 
 ## Issue 6993: two merges at once in one checkout
 
@@ -32,15 +33,20 @@ branch `clean` added `clean.txt`,
 and branch `conflict` changed `shared.txt`.
 Both `git merge --no-edit ...` commands were spawned in the same event-loop tick,
 one for `clean` and one for `conflict`.
-Two rounds ran; the second spawned `conflict` first.
+Two rounds ran;
+the second spawned `conflict` first.
 
 Round 1 came back:
 
-- `clean`: exit 0, stdout `Merge made by the 'ort' strategy.` and the `clean.txt` diffstat.
-- `conflict`: exit 1, stderr starting
-  `monochromatic-git-policy-cli: git merge conflict: merging it into main conflicts in shared.txt,
+- `clean`:
+  exit 0,
+  stdout `Merge made by the 'ort' strategy.` and the `clean.txt` diffstat.
+- `conflict`:
+  exit 1,
+  stderr starting `monochromatic-git-policy-cli: git merge conflict: merging it into main conflicts in shared.txt,
   so this merge is parked on refs/cli-git/kept/... and this command exits 1. main has not moved and nothing of this merge is in the checkout.`
-- After both: `main` moved to the merge commit,
+- After both:
+  `main` moved to the merge commit,
   `git write-tree` equalled `git rev-parse HEAD^{tree}`,
   `git status --porcelain=v2 --branch --untracked-files=all` listed no changed or untracked path,
   `git ls-files --unmerged` was empty,
@@ -55,7 +61,9 @@ Round 1 came back:
 - The merge record directory held only the parked merge's own records;
   no index lock remained.
 
-Round 2, with the conflicting merge spawned first, came back with the same endings,
+Round 2,
+with the conflicting merge spawned first,
+came back with the same endings,
 the same clean index equal to `HEAD^{tree}`,
 one parked merge,
 and no conflict markers.
@@ -63,7 +71,8 @@ Nothing was wrong in either round.
 
 ## Issue 6995: a commit when a thread start is refused
 
-The throwaway repository had four tracked files, `a.txt` to `d.txt`.
+The throwaway repository had four tracked files,
+`a.txt` to `d.txt`.
 A warmup explicit-path commit through the wrapper started the commit service
 outside the small scope.
 Then `git commit --message=small-limit-plain -- a.txt b.txt c.txt d.txt`
@@ -77,7 +86,8 @@ A scan at `TasksMax=4` refused required child program starts
 The start was refused 15 times over 4632 ms after the first refusal`)
 and did not land a commit.
 A scan at 5 was the smallest cap at which the commit landed while pack worker thread starts were refused;
-the traced scan at 7, 6 and 5 each landed and each recorded a refused thread start.
+the traced scan at 7,
+6 and 5 each landed and each recorded a refused thread start.
 
 The plain run at `TasksMax=5` exited 0,
 printed only `[main <short>] small-limit-plain` on stdout,
@@ -97,7 +107,8 @@ Nothing was wrong.
 
 ## Issue 6996: a held worktree is not tried again by ordinary commands
 
-A throwaway repository was made on the ordinary route, not the ZFS clone route.
+A throwaway repository was made on the ordinary route,
+not the ZFS clone route.
 `git worktree add -b topic ...` through the wrapper succeeded
 and wrote its wrapper creation record.
 A `tail -f` process kept `tracked.txt` open in the worktree
@@ -108,7 +119,8 @@ First the removal itself was made held.
 `monochromatic-git-policy-cli: refusing to remove the worktree ...:
 process <pid> has a file open in it, though its working folder is elsewhere, ...
 Nothing was removed.`
-The worktree stayed, and the commit service log did not change.
+The worktree stayed,
+and the commit service log did not change.
 
 The ZFS clone route is the only writer of a `held-worktrees/<slot>.held` record,
 and a ZFS change on this host is forbidden to the run.
@@ -125,9 +137,12 @@ With that record while `tail` lived:
 - `git log --oneline -3` exited 0,
   printed the two commits,
   and printed one line on stderr:
-  "monochromatic-git-policy-cli: 1 held worktree(s) are left in place while the programs holding them run; list them with `git monochromatic-git-policy-cli doctor`".
+  "monochromatic-git-policy-cli:
+  1 held worktree(s) are left in place while the programs holding them run;
+  list them with `git monochromatic-git-policy-cli doctor`".
 - The worktree and the held record still stood,
-  the work queue's pending, claimed and failed folders held no removal item,
+  the work queue's pending,
+  claimed and failed folders held no removal item,
   and the commit service's log file was byte for byte the same before and after the two commands.
 
 So neither ordinary command tried the removal again,
@@ -146,7 +161,8 @@ removed or changed by this run,
 so no guard could be shown red and restored.
 No package build,
 lint or test suite was run,
-because no source, test or package manifest changed;
+because no source,
+test or package manifest changed;
 every check above is a real invocation of the installed release.
 
 ## Left out and disagreements
@@ -160,7 +176,9 @@ every check above is a real invocation of the installed release.
   and its output showed it opened `/dev/zfs`,
   which the run rules forbid a host probe to open.
   I did not run it again and no conclusion rests on it.
-- No package build, lint or test was run, because no code or test changed.
+- No package build,
+  lint or test was run,
+  because no code or test changed.
 - No processes of the probes remain running:
   each probe stopped its commit service,
   stopped its holder process,
