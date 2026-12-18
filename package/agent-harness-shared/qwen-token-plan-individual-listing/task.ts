@@ -64,8 +64,14 @@ export default {
     extends: 'lint:types',
     depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
   },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
   'test:unit': { extends: 'test:unit', },
   'buildAndTest': {
     description: 'Build the Node bundle, then run unit tests against the built artifact',

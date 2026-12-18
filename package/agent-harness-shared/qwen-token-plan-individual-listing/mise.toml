@@ -49,9 +49,11 @@ depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:bu
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."test:unit"]
 extends = "test:unit"
