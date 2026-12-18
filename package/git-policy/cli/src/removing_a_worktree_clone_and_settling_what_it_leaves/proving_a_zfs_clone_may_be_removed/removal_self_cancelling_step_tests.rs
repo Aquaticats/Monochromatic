@@ -120,7 +120,7 @@ impl TheRemovalCancelling for ScriptedAnswer {
         ));
         self.asked_holders
             .borrow_mut()
-            .push(request.holders.iter().cloned().collect());
+            .push(request.holders.to_vec());
         return match self.refuses {
             None => Ok(TheCancelledRemoval {
                 lines: THE_ANSWERS_LINES
