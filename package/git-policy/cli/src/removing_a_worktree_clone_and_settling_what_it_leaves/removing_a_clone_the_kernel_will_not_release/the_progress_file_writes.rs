@@ -539,7 +539,7 @@ impl ProgressFile {
     fn write_the_staged_progress(
         &self,
         folder: &std::fs::File,
-        stage: Stage,
+        _stage: Stage,
         staging: &str,
         name: &str,
         text: &str,
@@ -575,7 +575,7 @@ impl ProgressFile {
         // meetTheHoldAControlPlanted(stage);   // a test build only; nothing in a release build
         // ```
         #[cfg(test)]
-        self.meet_the_hold_a_control_planted(stage);
+        self.meet_the_hold_a_control_planted(_stage);
         Self::a_checked_stage(
             rename_at(folder, staging, name),
             format!("the rename of {staging} over {name}"),
