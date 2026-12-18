@@ -212,10 +212,12 @@ fn write_plan(
 ) -> Result<String, WriteBootUnitsFailure> {
     let needs: Vec<WhatOneFileNeeds> = what_each_file_needs(root, plan, replace)?;
     let lines: Vec<String> = write_each(plan, &needs)?;
-    let wrote: usize = lines
-        .iter()
-        .filter(|line| return line.starts_with("wrote: "))
-        .count();
+    let mut wrote: usize = 0;
+    for line in &lines {
+        if line.starts_with("wrote: ") {
+            wrote += 1;
+        }
+    }
     let stood: usize = lines.len() - wrote;
     return Ok(format!(
         "the plan's {} file(s) under {SYSTEM_UNIT_DIRECTORY}: {} written and {} already as this build writes them\n{}\nnothing was loaded or enabled: the manager's own re-read of the unit files it holds and the enabling of the gate are the person's acts, and this mode starts no unit, runs no other program and installs none of the root-owned files",

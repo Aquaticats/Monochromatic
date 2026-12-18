@@ -2101,9 +2101,19 @@ await describe({
               },),
             },),).toEqual([],);
             expect(askedOfAManager,).toEqual([],);
-            // The test ends its own `sleep` by the number its shell got, and nothing else.
+            // The test ends its own `sleep` by the number its shell got, and nothing else. What `stop` waits for is the process's
+            // own state letter, `Z` or `X`, or an entry the folder no longer holds: a killed process the user manager has not reaped
+            // yet still answers its control group record, and whoever reaps it is no party to the test. So the check here reads
+            // the state of that one process and accepts an entry that has gone, rather than requiring the manager to have reaped it.
             await left.stop();
-            expect(await cgroupShownByMachine({ pid: left.pid, },),).toBe('',);
+            /**
+             What the kernel's record says of the process this test started, or that its entry has gone.
+             */
+            const stateAfterStop = await statShownByMachine({ pid: left.pid, },);
+            expect(
+              ((typeof stateAfterStop) === 'symbol')
+                || STATE_LETTERS_OF_A_PROCESS_THAT_ENDED.has(stateAfterStop,),
+            ).toBe(true,);
           },
         },),
         it({

@@ -262,12 +262,10 @@ pub(crate) fn leftover_removed_notices(common_dir: &Path) -> Vec<Notice> {
         // ```ts
         // const name = basename(path);
         // ```
-        let Some(name) = path
-            .file_name()
-            .map(|found| return found.to_string_lossy().into_owned())
-        else {
+        let Some(file_name) = path.file_name() else {
             continue;
         };
+        let name: String = file_name.to_string_lossy().into_owned();
         // What: whether this entry is another command's claim.
         // Why: a live command's claim is left alone, and a dead one's is taken over.
         // In TS you'd write (pseudocode):

@@ -64,9 +64,10 @@ fn send_to(
         claim,
     });
     line.push('\n');
-    return stream
-        .write(line.as_bytes())
-        .is_ok_and(|count| return count == line.len());
+    return match stream.write(line.as_bytes()) {
+        Ok(count) => count == line.len(),
+        Err(_) => false,
+    };
 }
 
 /// What:

@@ -145,12 +145,12 @@ pub fn check_staging_folder(facts: &StagingFolderFacts) -> CheckOutcome {
                 why,
             } => {
                 // A visible fault in a different folder still needs reporting.
-                unproved.get_or_insert_with(|| {
-                    return format!(
+                if unproved.is_none() {
+                    unproved = Some(format!(
                         "{cache}/{} could not be checked ({why}), so its owner, mode and contents are unknown",
                         folder.name
-                    );
-                });
+                    ));
+                }
             }
             PathState::Directory {
                 owner,
@@ -273,11 +273,10 @@ pub fn staging_binds(
         if row.mount_point.parent() != Some(cache) {
             continue;
         }
-        let Some(name) = row
-            .mount_point
-            .file_name()
-            .and_then(|name| return name.to_str())
-        else {
+        let Some(raw_name) = row.mount_point.file_name() else {
+            continue;
+        };
+        let Some(name) = raw_name.to_str() else {
             continue;
         };
         if !name.starts_with(STAGING_FOLDER_PREFIX) {

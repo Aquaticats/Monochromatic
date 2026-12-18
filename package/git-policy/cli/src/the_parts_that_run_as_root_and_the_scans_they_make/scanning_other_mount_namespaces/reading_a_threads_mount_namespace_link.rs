@@ -109,7 +109,8 @@ pub(super) fn task_link_at(
 /// const mine = namespace_target('/proc/self/ns/mnt');
 /// ```
 pub fn namespace_target(link: &Path) -> Option<String> {
-    return std::fs::read_link(link)
-        .ok()
-        .map(|target| return target.to_string_lossy().into_owned());
+    return match std::fs::read_link(link) {
+        Ok(target) => Some(target.to_string_lossy().into_owned()),
+        Err(_) => None,
+    };
 }

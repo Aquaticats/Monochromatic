@@ -69,8 +69,10 @@ pub(crate) fn ensure_the_slot_record(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
 ) -> Result<(), String> {
-    let store: SlotIdentityStore = SlotIdentityStore::open_under_root_control(context.store)
-        .map_err(|refusal| return refusal.message())?;
+    let store: SlotIdentityStore = match SlotIdentityStore::open_under_root_control(context.store) {
+        Ok(store) => store,
+        Err(refusal) => return Err(refusal.message()),
+    };
     return match store.slot(verified.slot.as_str()) {
         Ok(_recorded) => Ok(()),
         Err(StoreRefusal::NoSlotRecord {
@@ -95,11 +97,15 @@ pub(super) fn publish_the_first_observation(
         slot: verified.slot.as_str(),
         store: context.store,
     };
-    let observed = observe_the_clone_slot_under_root_control(&request)
-        .map_err(|refusal| return refusal.message())?;
+    let observed = match observe_the_clone_slot_under_root_control(&request) {
+        Ok(observed) => observed,
+        Err(refusal) => return Err(refusal.message()),
+    };
     let registration: PathBuf =
-        read_the_slot_git_pointer(&observed.slot, context.checkout, verified.slot.as_str())
-            .map_err(|refusal| return refusal.message())?;
+        match read_the_slot_git_pointer(&observed.slot, context.checkout, verified.slot.as_str()) {
+            Ok(registration) => registration,
+            Err(refusal) => return Err(refusal.message()),
+        };
     debug(
         TAG,
         format!(

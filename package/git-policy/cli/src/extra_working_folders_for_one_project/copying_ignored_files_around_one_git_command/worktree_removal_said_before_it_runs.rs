@@ -171,7 +171,31 @@ pub(crate) struct TheRemovalSaidBeforeItRuns<'a> {
     /// which is the crate's own stream of this process's standard error in the release.
     pub said_to: &'a mut dyn Write,
     /// The removal the line announces.
-    pub the_removal: &'a dyn Fn() -> TheRemovalAnswer,
+    pub the_removal: &'a dyn TheRemovalToRun,
+}
+
+/// What:
+///  The removal one opening line announces.
+/// Why:
+///   A removal with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheRemovalToRun { run(): TheRemovalAnswer }
+/// ```
+pub(crate) trait TheRemovalToRun {
+    /// Run the removal and answer what it came to.
+    fn run(&self) -> TheRemovalAnswer;
+}
+
+impl<Run> TheRemovalToRun for Run
+where
+    Run: Fn() -> TheRemovalAnswer,
+{
+    fn run(&self) -> TheRemovalAnswer {
+        return self();
+    }
 }
 
 /// What:
@@ -208,7 +232,7 @@ pub(crate) fn say_then_run_the_removal(said: TheRemovalSaidBeforeItRuns<'_>) -> 
             format!("the line before the removal was not flushed: {error}").as_str(),
         );
     }
-    return (said.the_removal)();
+    return said.the_removal.run();
 }
 
 /// Controls stay out of the release executable.

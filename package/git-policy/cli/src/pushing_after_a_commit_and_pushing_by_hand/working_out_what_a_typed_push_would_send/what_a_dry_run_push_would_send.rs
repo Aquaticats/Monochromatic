@@ -161,9 +161,10 @@ pub fn probe_manual_push_updates(
     global_prefix: &[OsString],
     post_subcommand: &[OsString],
 ) -> Result<Vec<PushUpdate>, ManualPushProbeError> {
-    return probe_manual_push_and_destination(git, global_prefix, post_subcommand).map(|probed| {
-        return probed.updates;
-    });
+    return match probe_manual_push_and_destination(git, global_prefix, post_subcommand) {
+        Ok(probed) => Ok(probed.updates),
+        Err(error) => Err(error),
+    };
 }
 
 /// `probe_manual_push_updates` with the host's resources chosen by the caller,
@@ -174,11 +175,10 @@ pub fn probe_manual_push_updates_on(
     global_prefix: &[OsString],
     post_subcommand: &[OsString],
 ) -> Result<Vec<PushUpdate>, ManualPushProbeError> {
-    return probe_manual_push_and_destination_on(host, git, global_prefix, post_subcommand).map(
-        |probed| {
-            return probed.updates;
-        },
-    );
+    return match probe_manual_push_and_destination_on(host, git, global_prefix, post_subcommand) {
+        Ok(probed) => Ok(probed.updates),
+        Err(error) => Err(error),
+    };
 }
 
 /// `probe_manual_push_and_destination` with the host's resources chosen by the caller,

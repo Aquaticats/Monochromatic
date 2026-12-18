@@ -162,12 +162,7 @@ fn destination_of_the_copy(
             journals.push(path);
         }
     }
-    journals.sort_by(|left, right| {
-        return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(
-            &left.to_string_lossy(),
-            &right.to_string_lossy(),
-        );
-    });
+    journals.sort_by(path_js_order::<PathBuf>);
     for journal in journals {
         let Ok(bytes) = std::fs::read(journal.as_path()) else {
             continue;
@@ -197,6 +192,25 @@ fn destination_of_the_copy(
 /// ```ts
 /// const notices = await settleRecordsWithoutAClaim(root);
 /// ```
+/// What:
+///  Order two paths by their display text as JavaScript's own order does.
+/// Why:
+///  `sort_by` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathJsOrder(left: string, right: string): number { return jsOrder(left, right); }
+/// ```
+fn path_js_order<PathLike: AsRef<Path>>(
+    left: &PathLike,
+    right: &PathLike,
+) -> std::cmp::Ordering {
+    return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(
+        &left.as_ref().to_string_lossy(),
+        &right.as_ref().to_string_lossy(),
+    );
+}
+
 pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, WorktreeCopyError> {
     let listing = match std::fs::read_dir(root) {
         Ok(listing) => listing,
@@ -207,9 +221,7 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
     let mut markers: Vec<PathBuf> = Vec::new();
     for listed in listing {
         let path: PathBuf = listed
-            .map_err(|error| {
-                return raw_failure(&error);
-            })?
+            .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
             .path();
         let name: String = path
             .file_name()
@@ -237,18 +249,8 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
             records.push(path);
         }
     }
-    markers.sort_by(|left, right| {
-        return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(
-            &left.to_string_lossy(),
-            &right.to_string_lossy(),
-        );
-    });
-    records.sort_by(|left, right| {
-        return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(
-            &left.to_string_lossy(),
-            &right.to_string_lossy(),
-        );
-    });
+    markers.sort_by(path_js_order::<PathBuf>);
+    records.sort_by(path_js_order::<PathBuf>);
     let mut notices: Vec<String> = Vec::new();
     for record in records {
         let settled = settle_interrupted_add(record.as_path());

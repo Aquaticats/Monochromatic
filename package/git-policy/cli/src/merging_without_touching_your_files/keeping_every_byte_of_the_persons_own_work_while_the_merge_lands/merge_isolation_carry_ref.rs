@@ -343,9 +343,14 @@ async fn the_ref_names_nothing(
         OsString::from(name),
     ];
     return match run_bytes_awaiting(context, root, arguments.as_slice(), None).await {
-        Ok(output) if output.succeeded() => output.stdout.iter().all(|byte| {
-            return byte.is_ascii_whitespace();
-        }),
+        Ok(output) if output.succeeded() => {
+            for byte in &output.stdout {
+                if !byte.is_ascii_whitespace() {
+                    return false;
+                }
+            }
+            true
+        }
         Ok(_) | Err(_) => false,
     };
 }

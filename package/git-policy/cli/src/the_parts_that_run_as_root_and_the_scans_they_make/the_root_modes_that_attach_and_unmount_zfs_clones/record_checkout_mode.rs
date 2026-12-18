@@ -72,12 +72,15 @@ use std::path::PathBuf;
 /// or everything `run_with` refuses.
 pub fn run(request: &RecordCheckoutRequest) -> Result<String, RecordCheckoutFailure> {
     let effective_user = geteuid();
-    let datasets: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
-        return RecordCheckoutFailure::DatasetRead {
-            dataset: String::from("<the device>"),
-            failure: ReadFailure::at(error.to_string()),
-        };
-    })?;
+    let datasets: ZfsDatasetReader = match ZfsDatasetReader::open() {
+        Ok(datasets) => datasets,
+        Err(error) => {
+            return Err(RecordCheckoutFailure::DatasetRead {
+                dataset: String::from("<the device>"),
+                failure: ReadFailure::at(error.to_string()),
+            });
+        }
+    };
     let places: RecordCheckoutPlaces<'_> = RecordCheckoutPlaces {
         configuration: PathBuf::from(
             crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH,
@@ -147,15 +150,15 @@ pub fn run_with(
             ),
         });
     }
-    let identity = places
-        .datasets
-        .identity(dataset.as_str())
-        .map_err(|failure| {
-            return RecordCheckoutFailure::DatasetRead {
+    let identity = match places.datasets.identity(dataset.as_str()) {
+        Ok(identity) => identity,
+        Err(failure) => {
+            return Err(RecordCheckoutFailure::DatasetRead {
                 dataset: dataset.clone(),
                 failure,
-            };
-        })?;
+            });
+        }
+    };
     let facts = facts_of(dataset.as_str(), &identity);
     let mountpoint: String = match value_of(&identity.properties, MOUNTPOINT_PROPERTY) {
         value if value.text() == Some(checkout.to_string_lossy().as_ref()) => {

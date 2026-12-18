@@ -30,11 +30,11 @@ import {
   anything,
   array,
   assert,
-  asyncProperty,
   constantFrom,
   integer,
   letrec,
   oneof,
+  property,
   record,
   string,
   type Arbitrary,
@@ -299,7 +299,7 @@ await describe({
       timeout: PROPERTY_TIMEOUT_MS,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             oneof(errorLikeArbitrary, anything(), throwingGetterArbitrary,),
             async function returnsStringLines(value,) {
               const lines = await formatErrorDeep(value,);
@@ -324,7 +324,7 @@ await describe({
       timeout: PROPERTY_TIMEOUT_MS,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             integer({
               min: 1,
               max: MAX_CHAIN_DEPTH,
@@ -353,7 +353,7 @@ await describe({
       timeout: PROPERTY_TIMEOUT_MS,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             array(safeWordArbitrary, {
               minLength: 1,
               maxLength: MAX_AGGREGATE_MEMBERS,
@@ -386,7 +386,7 @@ await describe({
       timeout: PROPERTY_TIMEOUT_MS,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             record({
               message: safeWordArbitrary,
               userTokens: array(safeWordArbitrary, {
@@ -432,7 +432,7 @@ await describe({
       timeout: PROPERTY_TIMEOUT_MS,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             record({
               summary: string(),
               value: oneof(errorLikeArbitrary, anything(),),

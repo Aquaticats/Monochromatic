@@ -48,14 +48,31 @@ pub(super) fn end_step_with<T>(
 /// ```ts
 /// const result = reportZfsAttempt(common, quiet, () => runTheRoute());
 /// ```
-pub(super) fn report_zfs_attempt(
+pub(super) trait TheZfsAttempt {
+    /// Run the route's attempt and answer what it came to.
+    fn attempt(self) -> Result<Answered<Vec<String>>, StepRefusal>;
+}
+
+impl<Attempt> TheZfsAttempt for Attempt
+where
+    Attempt: FnOnce() -> Result<Answered<Vec<String>>, StepRefusal>,
+{
+    fn attempt(self) -> Result<Answered<Vec<String>>, StepRefusal> {
+        return self();
+    }
+}
+
+pub(super) fn report_zfs_attempt<Attempt>(
     common: &std::path::Path,
     quiet: bool,
-    attempt: impl FnOnce() -> Result<Answered<Vec<String>>, StepRefusal>,
-) -> Option<ForwardedRun> {
+    attempt: Attempt,
+) -> Option<ForwardedRun>
+where
+    Attempt: TheZfsAttempt,
+{
     begin(common.to_path_buf(), quiet);
     note("route", "zfs");
-    return match attempt() {
+    return match attempt.attempt() {
         Ok(Answered::Served(lines)) => {
             finish_attempt(Some(0));
             for line in lines {
@@ -105,11 +122,11 @@ pub(super) fn served_lines_after_the_claim(
             out.push(line);
         }
     }
-    claim.release().map_err(|error| {
-        return StepRefusal::refused(format!(
+    if let Err(error) = claim.release() {
+        return Err(StepRefusal::refused(format!(
             "the claim on {slot} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on"
-        ));
-    })?;
+        )));
+    }
     let said: Vec<String> = steps.out.borrow().clone();
     return Ok(Answered::Served(said));
 }

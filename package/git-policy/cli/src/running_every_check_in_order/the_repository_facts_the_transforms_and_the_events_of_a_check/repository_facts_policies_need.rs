@@ -320,7 +320,10 @@ impl RepositoryFacts for GitFacts {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::index_vs_head(self);
     }
 
-    fn worktree_dirty(&mut self, scope: DirtyScope) -> Result<bool, String> {
+    fn worktree_dirty(
+        &mut self,
+        scope: DirtyScope,
+    ) -> Result<bool, String> {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::worktree_dirty(self, scope);
     }
 
@@ -328,15 +331,24 @@ impl RepositoryFacts for GitFacts {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::repository_holds_a_stash(self);
     }
 
-    fn clean_deleted_paths(&mut self, arguments: Vec<OsString>) -> Result<Vec<Vec<u8>>, String> {
+    fn clean_deleted_paths(
+        &mut self,
+        arguments: Vec<OsString>,
+    ) -> Result<Vec<Vec<u8>>, String> {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::clean_deleted_paths(self, arguments);
     }
 
-    fn remote_guess_creates_branch(&mut self, target: &OsStr) -> Result<bool, String> {
+    fn remote_guess_creates_branch(
+        &mut self,
+        target: &OsStr,
+    ) -> Result<bool, String> {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::remote_guess_creates_branch_at(self, target);
     }
 
-    fn no_branch_or_tag_reaches_commit(&mut self, revision: &OsStr) -> Result<bool, String> {
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        revision: &OsStr,
+    ) -> Result<bool, String> {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_policies_need_remote_and_tool_facts::no_branch_or_tag_reaches_commit_at(self, revision);
     }
 

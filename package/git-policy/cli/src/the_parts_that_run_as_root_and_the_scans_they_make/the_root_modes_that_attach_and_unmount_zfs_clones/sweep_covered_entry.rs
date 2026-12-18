@@ -90,12 +90,15 @@ const TAG: &str = "sweepCoveredEntry";
 /// The checkout path has no folder holding it,
 /// or that folder cannot be read.
 pub(crate) fn the_required_owner(checkout: &Path) -> Result<u32, ProbeRefusal> {
-    let holder: &Path = checkout.parent().ok_or_else(|| {
-        return ProbeRefusal::TheAccountHoldingTheCheckout {
-            checkout: checkout.to_path_buf(),
-            reason: String::from("the path has no folder holding it"),
-        };
-    })?;
+    let holder: &Path = match checkout.parent() {
+        Some(holder) => holder,
+        None => {
+            return Err(ProbeRefusal::TheAccountHoldingTheCheckout {
+                checkout: checkout.to_path_buf(),
+                reason: String::from("the path has no folder holding it"),
+            });
+        }
+    };
     return match std::fs::metadata(holder) {
         Ok(facts) => Ok(facts.uid()),
         Err(error) => Err(ProbeRefusal::TheAccountHoldingTheCheckout {

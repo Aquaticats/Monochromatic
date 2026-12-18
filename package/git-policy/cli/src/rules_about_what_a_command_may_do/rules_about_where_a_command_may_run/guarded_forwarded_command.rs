@@ -213,10 +213,14 @@ pub fn decide_guarded_forwarded(
         //  reading asks about it; a command whose own words name no place keeps the caller's options, which reach the
         //  same worktree.
         let place_named_by_the_callers_words: bool = the_place_was_named(callers_globals);
-        let inherited_git_dir: Option<OsString> = if shell_directory.is_some()
-            && own
-                .iter()
-                .any(|token| return names_the_place_the_command_acts(token.as_encoded_bytes()))
+        let mut own_names_a_place: bool = false;
+        for token in own {
+            if names_the_place_the_command_acts(token.as_encoded_bytes()) {
+                own_names_a_place = true;
+                break;
+            }
+        }
+        let inherited_git_dir: Option<OsString> = if shell_directory.is_some() && own_names_a_place
         {
             the_git_dir_the_alias_shell_reads(
                 context,
@@ -300,10 +304,14 @@ pub(crate) fn globals_that_place_the_command(
     callers_globals: &[OsString],
     inherited_git_dir: Option<&OsStr>,
 ) -> Option<Vec<OsString>> {
-    if !own
-        .iter()
-        .any(|token| return names_the_place_the_command_acts(token.as_encoded_bytes()))
-    {
+    let mut own_names_a_place: bool = false;
+    for token in own {
+        if names_the_place_the_command_acts(token.as_encoded_bytes()) {
+            own_names_a_place = true;
+            break;
+        }
+    }
+    if !own_names_a_place {
         return None;
     }
     let directory: &Path = shell_directory?;
@@ -352,12 +360,15 @@ fn the_place_was_named(callers_globals: &[OsString]) -> bool {
     /// The globals that store a Git directory or a work tree,
     ///  in both spellings Git accepts.
     const NAMED: &[&[u8]] = &[b"--git-dir", b"--git-dir=", b"--work-tree", b"--work-tree="];
-    return option_tokens(callers_globals).iter().any(|token| {
+    for token in option_tokens(callers_globals) {
         let bytes: &[u8] = token.as_encoded_bytes();
-        return NAMED
-            .iter()
-            .any(|spelling| return bytes == *spelling || bytes.starts_with(spelling));
-    });
+        for spelling in NAMED {
+            if bytes == *spelling || bytes.starts_with(spelling) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /// Alias resolution,

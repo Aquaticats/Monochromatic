@@ -83,10 +83,10 @@ pub(crate) fn the_saved_backup_job(
     places: &TheRoutePlaces,
     rows: &[MountFacts],
 ) -> Option<BackupJobFacts> {
-    let home = places
-        .home
-        .as_deref()
-        .filter(|home| return home.is_absolute())?;
+    let home = places.home.as_deref()?;
+    if !home.is_absolute() {
+        return None;
+    }
     let program = home.join(KOPIA);
     let snapshot: SavedLine = match program.to_str() {
         Some(path) => saved_line(
@@ -104,10 +104,14 @@ pub(crate) fn the_saved_backup_job(
     let mount_seen: Option<bool> = if rows.is_empty() {
         None
     } else {
-        Some(
-            rows.iter()
-                .any(|row| return row.mount_point == Path::new(MOUNT_PATH)),
-        )
+        let mut seen: bool = false;
+        for row in rows {
+            if row.mount_point == Path::new(MOUNT_PATH) {
+                seen = true;
+                break;
+            }
+        }
+        Some(seen)
     };
     return Some(BackupJobFacts {
         snapshot,

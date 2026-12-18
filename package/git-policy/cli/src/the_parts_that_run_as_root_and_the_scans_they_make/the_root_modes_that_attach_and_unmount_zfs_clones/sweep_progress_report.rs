@@ -77,6 +77,19 @@ pub(crate) fn sweep_progress(
 /// No retained generation means this boot has no recorded owner.
 const NO_CLAIM: &str = "    No run claim is recorded.";
 
+/// What:
+///  Turns an error value into the text a report carries.
+/// Why:
+///  This file reports every failure as one string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => String(error)
+/// ```
+fn error_text<Error: std::fmt::Display>(error: Error) -> String {
+    return error.to_string();
+}
+
 /// The generation is visible even when only the owner of the directory can read the record.
 fn claim_line(folder: &SweepsFolder) -> String {
     let prefix = OsStr::new(RUN_CLAIM_PREFIX);
@@ -88,9 +101,12 @@ fn claim_line(folder: &SweepsFolder) -> String {
         return String::from(NO_CLAIM);
     };
     let file = folder.run_claim_file(generation);
-    let status = claim_status(&file, folder.owner).unwrap_or_else(|reason| {
-        return format!("The owner is unknown ({reason}). Leave the claim in place. Have an administrator check the record and the ZFS mount handler before retrying.");
-    });
+    let status = match claim_status(&file, folder.owner) {
+        Ok(status) => status,
+        Err(reason) => format!(
+            "The owner is unknown ({reason}). Leave the claim in place. Have an administrator check the record and the ZFS mount handler before retrying."
+        ),
+    };
     return format!(
         "    Newest run claim {}.{generation}. {status}",
         RUN_CLAIM_PREFIX
@@ -103,7 +119,7 @@ fn claim_status(
     file: &Path,
     owner: u32,
 ) -> Result<String, String> {
-    let info = std::fs::symlink_metadata(file).map_err(|error| return error.to_string())?;
+    let info = std::fs::symlink_metadata(file).map_err(error_text)?;
     if !info.is_file() || info.uid() != owner || info.mode() & 0o7777 != CLAIM_FILE_MODE {
         return Err(format!(
             "{} must be a regular file owned by user {owner} with mode {CLAIM_FILE_MODE:04o}",
@@ -115,14 +131,17 @@ fn claim_status(
             "Only root can check the owner of this {CLAIM_FILE_MODE:04o} record. The generation remains after release."
         ));
     }
-    let record = read_record(file)
-        .map_err(|error| match error {
-            MigrateError::Journal(_) => {
-                return format!("{} has an unrecognized claim format", file.display());
-            }
-            other => return other.to_string(),
-        })?
-        .ok_or_else(|| return String::from("the record disappeared during the read"))?;
+    let record = match read_record(file) {
+        Err(MigrateError::Journal(_)) => {
+            return Err(format!(
+                "{} has an unrecognized claim format",
+                file.display()
+            ));
+        }
+        Err(other) => return Err(other.to_string()),
+        Ok(None) => return Err(String::from("the record disappeared during the read")),
+        Ok(Some(record)) => record,
+    };
     return match owner_evidence(&record, file) {
         OwnerEvidence::Observed(pid) => Ok(format!("Process {pid} holds this claim.")),
         OwnerEvidence::Free => Ok(String::from("No live owner holds this claim.")),
@@ -175,11 +194,9 @@ fn mark_line(folder: &SweepsFolder) -> String {
 /// The modification timestamp belongs to the mark,
 /// independently of the budget clock.
 fn mark_time(info: &Metadata) -> Result<String, String> {
-    let time = info.modified().map_err(|error| return error.to_string())?;
-    let age = time
-        .duration_since(UNIX_EPOCH)
-        .map_err(|error| return error.to_string())?;
-    let millis = i64::try_from(age.as_millis()).map_err(|error| return error.to_string())?;
+    let time = info.modified().map_err(error_text)?;
+    let age = time.duration_since(UNIX_EPOCH).map_err(error_text)?;
+    let millis = i64::try_from(age.as_millis()).map_err(error_text)?;
     return Ok(format_iso_milliseconds(millis));
 }
 

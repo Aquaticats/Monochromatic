@@ -249,6 +249,33 @@ pub fn the_removal_of_a_bound_clone(
 }
 
 /// What:
+///  Complete this bound clone's removal with the slot and options this command read.
+/// Why:
+///  `TheRemovalSaidBeforeItRuns` takes a named type or a plain closure,
+///  not a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CompleteTheBoundClonesRemoval { run() { return completeTheBoundClonesRemoval(this.request, this.slot); } }
+/// ```
+struct CompleteTheBoundClonesRemoval<'request, 'slot> {
+    request: &'request TheSlotRemoval<'slot>,
+    slot: String,
+}
+
+impl crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_said_before_it_runs::TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_> {
+    fn run(&self) -> TheRemovalAnswer {
+        return complete_the_bound_clones_removal(
+            self.request.common_dir,
+            self.slot.as_str(),
+            crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::the_removals_cancelling(),
+            self.request.force,
+            self.request.forced_arm,
+        );
+    }
+}
+
+/// What:
 ///  The same step over the pool reads and the slot sources a control answers.
 /// Why:
 ///  A host control may not open the machine's ZFS device,
@@ -418,14 +445,9 @@ pub fn the_removal_with(
             let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
                 said: stderr.as_str(),
                 said_to: &mut notices,
-                the_removal: &|| {
-                    return complete_the_bound_clones_removal(
-                        request.common_dir,
-                        slot.as_str(),
-                        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::the_removals_cancelling(),
-                        request.force,
-                        request.forced_arm,
-                    );
+                the_removal: &CompleteTheBoundClonesRemoval {
+                    request,
+                    slot: slot.clone(),
                 },
             });
             Some(BoundSlotRemovalAnswer {
@@ -470,13 +492,17 @@ fn the_removals_reading(
         common_dir,
         slot,
     };
-    let reading = match reads {
-        RemovalReads::Scripted(pool) => {
-            read_the_removal(&entry, *pool).map_err(|stop| return stop.message())
-        }
+    let reading: Result<_, String> = match reads {
+        RemovalReads::Scripted(pool) => match read_the_removal(&entry, *pool) {
+            Ok(reading) => Ok(reading),
+            Err(stop) => Err(stop.message()),
+        },
         RemovalReads::Unreadable(reason) => return unreadable_pool(reason),
         RemovalReads::Live => match LiveRemovalReads::open() {
-            Ok(live) => read_the_removal(&entry, &live).map_err(|stop| return stop.message()),
+            Ok(live) => match read_the_removal(&entry, &live) {
+                Ok(reading) => Ok(reading),
+                Err(stop) => Err(stop.message()),
+            },
             Err(reason) => return unreadable_pool(reason.as_str()),
         },
     };
