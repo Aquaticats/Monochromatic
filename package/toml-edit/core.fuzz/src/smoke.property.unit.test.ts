@@ -17,9 +17,9 @@
 
 import {
   assert,
-  asyncProperty,
   constantFrom,
   nat,
+  property,
   record,
   string,
 } from 'fast-check';
@@ -72,7 +72,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             record({
               key: bareKeyArbitrary,
               value: nat(),

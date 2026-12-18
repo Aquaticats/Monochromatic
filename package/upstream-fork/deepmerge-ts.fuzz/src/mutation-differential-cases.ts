@@ -68,23 +68,26 @@ function defineCase<const TCase,>(
   },
 ): DifferentialCase {
   return {
-    calls: function drawCalls({
+    calls: async function drawCalls({
       library,
       runs,
-    },): readonly Call[] {
-      return sample(
+    },): Promise<readonly Call[]> {
+      /**
+       Sampled values for the requested run count.
+       */
+      const values = await sample(
         arbitrary,
         {
           numRuns: runs,
           seed: SEED,
         },
-      )
-        .map(function toCall(value,) {
-          return call({
-            library,
-            value,
-          },);
+      );
+      return values.map(function toCall(value,) {
+        return call({
+          library,
+          value,
         },);
+      },);
     },
     name,
   };

@@ -31,7 +31,6 @@ import {
 import {
   createReadStream,
   type Dirent,
-  type Stats,
 } from 'node:fs';
 import {
   chmod,
@@ -702,6 +701,103 @@ async function gitCommand({
 }
 
 //endregion Process execution
+
+//region Leftover processes
+
+/**
+ Kill every process whose working directory is inside one of the given roots.
+
+ A task ended by the comparison deadline can leave descendants that escaped
+ the killed process group, such as Pants sandbox processes or a watch build;
+ killing them keeps them from writing into a copy while it is snapshotted or
+ removed.
+
+ @param roots - absolute directory roots whose processes to kill
+
+ @returns nothing
+ */
+async function killProcessesUnderRoots({ roots }: {
+  readonly roots: readonly string[];
+},): Promise<void> {
+  if (process.platform !== 'linux') {
+    return;
+  }
+  /**
+   Numeric entries of the process table.
+   */
+  let entries: string[] = [];
+  try {
+    entries = await readdir('/proc',);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+    return;
+  }
+  /**
+   Paths normalized without a trailing separator, one per root.
+   */
+  const normalizedRoots = roots.map(function withoutTrailingSep(root: string,) {
+    return root.endsWith(sep,) ? root.slice(
+      0,
+      -1,
+    ) : root;
+  },);
+  for (const entry of entries) {
+    if (!/^\d+$/u.test(entry,)) {
+      continue;
+    }
+    /**
+     Process identifier parsed from the directory name.
+     */
+    const pid = Number(entry,);
+    if (pid === process.pid) {
+      continue;
+    }
+    /**
+     Absolute working directory of the process, or null when unreadable.
+     */
+    let cwd: string | null = null;
+    try {
+      cwd = await readlink(`/proc/${entry}/cwd`,);
+    }
+    catch (error) {
+      if (((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        && ((error as NodeJS.ErrnoException).code !== 'ESRCH')
+        && ((error as NodeJS.ErrnoException).code !== 'EACCES')
+        && ((error as NodeJS.ErrnoException).code !== 'EPERM')) {
+        throw error;
+      }
+      cwd = null;
+    }
+    if (cwd === null) {
+      continue;
+    }
+    /**
+     Whether the working directory lies inside one of the roots.
+     */
+    const inside = normalizedRoots.some(function containsRoot(root: string,) {
+      return (cwd === root) || cwd.startsWith(`${root}${sep}`,);
+    },);
+    if (!inside) {
+      continue;
+    }
+    try {
+      process.kill(
+        pid,
+        'SIGKILL',
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+        throw error;
+      }
+    }
+  }
+}
+
+//endregion Leftover processes
 
 //region Fresh copies
 
@@ -1400,80 +1496,6 @@ async function createFreshCopy({
 }
 
 /**
- Stop every process whose working directory is inside a fresh copy.
-
- A timed-out watch task can leave a child process in its own process group
- writing into the copy after the arm's process group ended; stopping it keeps
- the snapshot and the copy's removal from racing its writes.
-
- @param root - fresh copy root
-
- @returns nothing
- */
-async function stopProcessesUnder({ root, }: {
-  readonly root: string;
-},): Promise<void> {
-  if (process.platform !== 'linux') {
-    return;
-  }
-  /**
-   Entries of the process filesystem, when it exists.
-   */
-  let entries: string[] = [];
-  try {
-    entries = await readdir('/proc',);
-  }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return;
-    }
-    throw error;
-  }
-  for (const entry of entries) {
-    if (!/^\d+$/u.test(entry,)) {
-      continue;
-    }
-    /**
-     Process number named by the entry.
-     */
-    const pid = Number(entry,);
-    if (pid === process.pid) {
-      continue;
-    }
-    /**
-     Working directory of the process, when it can be read.
-     */
-    let cwd = '';
-    try {
-      cwd = await readlink(`/proc/${entry}/cwd`,);
-    }
-    catch (error) {
-      if (![
-        'ENOENT',
-        'ESRCH',
-        'EACCES',
-      ].includes((error as NodeJS.ErrnoException).code ?? '',)) {
-        throw error;
-      }
-      continue;
-    }
-    if ((cwd === root) || cwd.startsWith(`${root}${sep}`,)) {
-      try {
-        process.kill(
-          pid,
-          'SIGKILL',
-        );
-      }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
-          throw error;
-        }
-      }
-    }
-  }
-}
-
-/**
  Remove a fresh copy created for one arm.
 
  @param destRoot - fresh copy root
@@ -1483,7 +1505,9 @@ async function stopProcessesUnder({ root, }: {
 async function removeFreshCopy({ destRoot, }: {
   readonly destRoot: string;
 },): Promise<void> {
-  await stopProcessesUnder({ root: destRoot, },);
+  await killProcessesUnderRoots({
+    roots: [destRoot],
+  },);
   await rm(
     destRoot,
     {
@@ -2144,6 +2168,8 @@ async function runTaskRunArm({
 
  @param timeoutSeconds - deadline in seconds
 
+ @param sandboxRoot - directory Pants puts this arm's sandboxes under
+
  @returns command run result
  */
 async function runPantsArm({
@@ -2153,6 +2179,7 @@ async function runPantsArm({
   options,
   logPath,
   timeoutSeconds,
+  sandboxRoot,
 }: {
   readonly sourceRoot: string;
   readonly copyRoot: string;
@@ -2160,6 +2187,7 @@ async function runPantsArm({
   readonly options: CompareOptions;
   readonly logPath: string;
   readonly timeoutSeconds: number;
+  readonly sandboxRoot: string;
 },): Promise<CommandRun> {
   /**
    env value computed for this task.
@@ -2189,6 +2217,7 @@ async function runPantsArm({
   const args = [
     '--no-pantsd',
     `--local-store-dir=${storeDir}`,
+    `--local-execution-root-dir=${sandboxRoot}`,
     'export-codegen',
     selected.address,
   ];
@@ -2300,6 +2329,13 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       `${safeName}-pants`,
     );
     /**
+     pantsSandboxRoot value computed for this task.
+     */
+    const pantsSandboxRoot = join(
+      workDir,
+      `${safeName}-pants-sandboxes`,
+    );
+    /**
      taskRunLog value computed for this task.
      */
     const taskRunLog = join(
@@ -2351,6 +2387,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       logPath: taskRunLog,
       timeoutSeconds,
     },);
+    await killProcessesUnderRoots({ roots: [taskRunCopy.root,], },);
     /**
      pantsRun value computed for this task.
      */
@@ -2361,13 +2398,14 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       options,
       logPath: pantsLog,
       timeoutSeconds,
+      sandboxRoot: pantsSandboxRoot,
     },);
-    if (taskRunRun.timedOut) {
-      await stopProcessesUnder({ root: taskRunCopy.root, },);
-    }
-    if (pantsRun.timedOut) {
-      await stopProcessesUnder({ root: pantsCopy.root, },);
-    }
+    await killProcessesUnderRoots({
+      roots: [
+        pantsCopy.root,
+        pantsSandboxRoot,
+      ],
+    },);
     /**
      taskRunSnapshot value computed for this task.
      */

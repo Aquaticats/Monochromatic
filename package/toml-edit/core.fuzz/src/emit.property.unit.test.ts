@@ -22,11 +22,11 @@
 
 import {
   assert,
-  asyncProperty,
   constantFrom,
   type JsonValue,
   jsonValue,
   oneof,
+  property,
   string,
 } from 'fast-check';
 
@@ -247,7 +247,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(keyNameArbitrary, async function roundTrip(name,) {
+          property(keyNameArbitrary, async function roundTrip(name,) {
             /**
              Encoded key spelling, bare or quoted.
              */
@@ -305,7 +305,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(protoSafeJsonValue, async function roundTrip(input,) {
+          property(protoSafeJsonValue, async function roundTrip(input,) {
             /**
              Encoded text, or a skip marker when a null member is rejected.
              */
@@ -328,7 +328,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(scalarSampleArbitrary, async function preserve(sample,) {
+          property(scalarSampleArbitrary, async function preserve(sample,) {
             /**
              Parse-time value node for the generated scalar.
              */
@@ -405,7 +405,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(stringContentArbitrary, async function reemit(content,) {
+          property(stringContentArbitrary, async function reemit(content,) {
             /**
              Parse-time string node for a basic-string literal of `content`.
              */
@@ -426,7 +426,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(documentArbitrary, async function identity(source,) {
+          property(documentArbitrary, async function identity(source,) {
             expect(_emitDocument({ edit: parseTomlEdit({ source, },), },),).toBe(source,);
           },),
           RUN.params,

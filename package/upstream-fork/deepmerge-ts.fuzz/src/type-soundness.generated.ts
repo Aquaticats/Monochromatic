@@ -1159,8 +1159,8 @@ export const TYPE_CASES: readonly TypeCase[] = [
     return { merged, value: check, };
   },
   () => {
-    const merged = deepmerge(new Date(3), { "constructor": null, "c": undefined, "a": {  } });
-    const value = { "constructor": null, "c": undefined, "a": {  } };
+    const merged = deepmerge(new Date(3), { "constructor": null, "c": undefined, "b": "" });
+    const value = { "constructor": null, "c": undefined, "b": "" };
     const check: typeof merged = value;
     return { merged, value: check, };
   },
@@ -3079,8 +3079,8 @@ export const TYPE_CASES: readonly TypeCase[] = [
     return { merged, value: check, };
   },
   () => {
-    const merged = deepmerge(null, { "constructor": {  }, "b": 7, ["__proto__"]: {  } });
-    const value = { "constructor": {  }, "b": 7, ["__proto__"]: {  } };
+    const merged = deepmerge(null, { "constructor": { "constructor": undefined, "b": undefined, ["__proto__"]: undefined }, "b": false, "c": -2 });
+    const value = { "constructor": { "constructor": undefined, "b": undefined, ["__proto__"]: undefined }, "b": false, "c": -2 };
     const check: typeof merged = value;
     return { merged, value: check, };
   },
@@ -3355,7 +3355,7 @@ export const TYPE_CASES: readonly TypeCase[] = [
     return { merged, value: check, };
   },
   () => {
-    const merged = deepmerge({ "c": undefined, "a": { "constructor": undefined, "b": undefined }, "b": undefined }, new Date(2), null);
+    const merged = deepmerge({ "c": undefined, "a": { "b": undefined }, "b": undefined }, new Date(2), null);
     const value = null;
     const check: typeof merged = value;
     return { merged, value: check, };
@@ -4316,7 +4316,7 @@ export const CONST_TYPE_CASES: readonly TypeCase[] = [
     return { merged, value: check, };
   },
   () => {
-    const merged = deepmerge([[undefined, undefined], { "constructor": undefined, "b": undefined }, undefined] as const, undefined, 5 as const);
+    const merged = deepmerge([[undefined], "zz", undefined] as const, undefined, 5 as const);
     const check: typeof merged = 5;
     return { merged, value: check, };
   },

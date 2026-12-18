@@ -157,7 +157,7 @@ if (import.meta.main) {
     await writeFile(
       corpusFile,
       emitModule({
-        cases: drawCases({
+        cases: await drawCases({
           seed: corpusArguments.seed,
           size: corpusArguments.size,
           unions: true,

@@ -76,7 +76,8 @@ const mode = (process.env.usage_write === 'true') ? 'write' : 'check'
 const dir = mkdtempSync(join(tmpdir(), 'toml-edit-cov-'))
 try {
   // MONOCHROMATIC_WARN=false keeps the CRLF-normalization warning off the coverage run's stderr.
-  execFileSync('node', [`${root}/src/coverage-driver.ts`], { stdio: 'inherit', env: { ...process.env, MONOCHROMATIC_WARN: 'false', NODE_V8_COVERAGE: dir } })
+  const { nodeV8CoverageChildEnvironment } = await import('@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts')
+  execFileSync('node', [`${root}/src/coverage-driver.ts`], { stdio: 'inherit', env: nodeV8CoverageChildEnvironment({ coverageDirectory: dir, environment: { ...process.env, MONOCHROMATIC_WARN: 'false' } }) })
   execFileSync('node', [`${root}/src/coverage-report.ts`, mode, dir, `${root}/coverage-baseline.json`], { stdio: 'inherit' })
 } finally {
   rmSync(dir, { recursive: true, force: true })

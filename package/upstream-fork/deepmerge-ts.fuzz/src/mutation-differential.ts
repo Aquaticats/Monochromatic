@@ -93,10 +93,10 @@ type Comparison = {
 
  @example
  ```ts
- firstDifference({ left: baseline, right: mutant, runs: 1000, });
+ await firstDifference({ left: baseline, right: mutant, runs: 1000, });
  ```
  */
-function firstDifference(
+async function firstDifference(
   {
     left,
     right,
@@ -106,22 +106,38 @@ function firstDifference(
     readonly right: Library;
     readonly runs: number;
   },
-): Comparison {
-  for (const differentialCase of CASES) {
-    /**
-     Reference calls.
-     */
-    const expectedCalls = differentialCase.calls({
-      library: left,
-      runs,
-    },);
-    /**
-     Calls under test, drawn fresh from the same seed.
-     */
-    const actualCalls = differentialCase.calls({
-      library: right,
-      runs,
-    },);
+): Promise<Comparison> {
+  /**
+   Calls drawn for every category; Promise.all keeps the CASES order so the
+   first difference is deterministic.
+   */
+  const categories = await Promise.all(
+    CASES.map(async function drawCategory(differentialCase,) {
+      /**
+       Reference and under-test calls, drawn fresh from the same seed.
+       */
+      const [expectedCalls, actualCalls,] = await Promise.all([
+        differentialCase.calls({
+          library: left,
+          runs,
+        },),
+        differentialCase.calls({
+          library: right,
+          runs,
+        },),
+      ],);
+      return {
+        actualCalls,
+        differentialCase,
+        expectedCalls,
+      };
+    },),
+  );
+  for (const {
+    actualCalls,
+    differentialCase,
+    expectedCalls,
+  } of categories) {
     for (const [index, expectedCall,] of expectedCalls.entries()) {
       /**
        Matching call under test.
@@ -158,6 +174,41 @@ function firstDifference(
 }
 
 /**
+ Load one requested mutant with its id.
+
+ @param id - Mutant id to load.
+
+ @returns Its id and bundle exports.
+ */
+async function loadMutant(id: string,): Promise<{
+  readonly id: string;
+  readonly mutant: Library
+}> {
+  return {
+    id,
+    mutant: await loadBundle(id,),
+  };
+}
+
+/**
+ Load requested mutants one at a time through an async iterator so their bundles
+ do not accumulate in memory.
+
+ @param ids - Mutant ids in request order.
+
+ @returns Async generator of loaded mutants in the same order.
+ */
+async function* loadMutants(
+  { ids, }: { readonly ids: readonly string[]; },
+): AsyncGenerator<{
+  readonly id: string;
+  readonly mutant: Library
+}> {
+  for (const id of ids)
+    yield loadMutant(id,);
+}
+
+/**
  Run both controls, then compare every requested mutant with the baseline.
 
  @param runs - Cases per category.
@@ -188,38 +239,36 @@ export async function runDifferential(
    Unmutated bundle.
    */
   const baseline = await loadBundle('baseline',);
-  if (firstDifference({
+  if ((await firstDifference({
     left: baseline,
     right: baseline,
     runs,
-  },)
+  },))
     .kind
     !== 'same')
     throw new MutationStepError('control failed: the baseline differs from itself, so outcomes are not deterministic',);
-  if (firstDifference({
+  if ((await firstDifference({
     left: baseline,
     right: await loadBundle(controlId,),
     runs,
-  },)
+  },))
     .kind
     === 'same')
     throw new MutationStepError(`control failed: mutant ${controlId} shows no difference, so the check cannot separate mutants`,);
   console.log(`controls passed (baseline stable, mutant ${controlId} separated) at ${String(runs,)} cases per category`,);
-  for (const id of ids) {
-    /**
-     Bundle for this mutant.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- bundles load one at a time to keep memory flat.
-    const mutant = await loadBundle(id,);
+  // One mutant at a time keeps memory flat and log order matches ids.
+  for await (const {
+    id,
+    mutant,
+  } of loadMutants({ ids, },)) {
     /**
      Comparison with the baseline.
      */
-    const comparison = firstDifference({
+    const comparison = await firstDifference({
       left: baseline,
       right: mutant,
       runs,
     },);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one log line per mutant, in request order.
     await appendFile(
       join(
         OUT,

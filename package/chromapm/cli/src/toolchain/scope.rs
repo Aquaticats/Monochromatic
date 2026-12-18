@@ -557,7 +557,9 @@ pub fn repo_scope(
         lock_file: root.join(LOCK_FILE_NAME),
         // All writers for this scope serialize updates to its links on this inode.
         guard_file: root.join(".cache").join("chromapm.guard"),
-        exposure_dir: root.join(CACHE_DIRECTORY_NAME).join(EXPOSURE_DIRECTORY_NAME),
+        exposure_dir: root
+            .join(CACHE_DIRECTORY_NAME)
+            .join(EXPOSURE_DIRECTORY_NAME),
         exposure_dir_relative: EXPOSURE_DIR_RELATIVE.to_string(),
         mise_env_file: Some(root.join(REPO_MISE_ENV_FILE_RELATIVE)),
         link_dir: root.join(".cache").join("monochromatic-git-policy-cli-bin"),

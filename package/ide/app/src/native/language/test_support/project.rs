@@ -107,9 +107,9 @@ pub(in crate::native::language) fn definitions(
     let program = test_binary
         .ancestors()
         .skip(1)
-        .map(|folder| folder.join("ide-scripted-lsp"))
-        .find(|candidate| candidate.is_file())
-        .unwrap_or_else(|| PathBuf::from("ide-scripted-lsp"));
+        .map(|folder| return folder.join("ide-scripted-lsp"))
+        .find(|candidate| return candidate.is_file())
+        .unwrap_or_else(|| return PathBuf::from("ide-scripted-lsp"));
     assert!(
         command.is_some() || program.is_file(),
         "build ide-scripted-lsp before the native tests: no folder above {} holds it",
