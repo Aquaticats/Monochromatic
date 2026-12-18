@@ -11460,7 +11460,15 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
 
 - the lint of `.github/actions/music-player-*/action.yml`
   (task `the-music-players-workflow-steps-hold-one-command-each`);
-  a Codex session works on the music player in the main checkout;
+  the Codex session that worked on the music player in the main checkout is gone
+  (the owner,
+  2026-12-18 05:00:
+  "The codex session is now dead."),
+  so no session holds the music player now;
+  asked the same night whether this session lands its lint fixes for the music player,
+  the owner chose "Land the fixes (Recommended)";
+  its open branches on `origin` stay as they are,
+  and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);
 - the fuzzing of the logger,
