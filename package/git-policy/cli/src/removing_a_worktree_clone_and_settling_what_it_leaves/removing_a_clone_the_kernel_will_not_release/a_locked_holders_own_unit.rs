@@ -133,7 +133,7 @@ pub fn the_unit_of_the_accounts_manager(
             break;
         }
     }
-    let Some(unified) = unified else {
+    let Some(unified_line) = unified else {
         return Err(NotTheAccountsUnit::NotTheAccountsManager);
     };
     // What: the control-group path itself, with the prefix taken off.
@@ -143,9 +143,9 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // const path = unified.slice(UNIFIED_HIERARCHY_PREFIX.length);
     // ```
-    let path: &str = unified
+    let path: &str = unified_line
         .strip_prefix(UNIFIED_HIERARCHY_PREFIX)
-        .unwrap_or(unified);
+        .unwrap_or(unified_line);
     // What: the segment this account's own user manager is named by, built from the number the caller read.
     // Why:  a holder of another account runs under another number's manager and is not this removal's to stop.
     //
@@ -185,7 +185,7 @@ pub fn the_unit_of_the_accounts_manager(
             break;
         }
     }
-    let Some(last) = last else {
+    let Some(last_text) = last else {
         return Err(NotTheAccountsUnit::NotTheAccountsManager);
     };
     // What: a scope, a mount unit or a slice answers this, so it is never stopped.
@@ -195,7 +195,7 @@ pub fn the_unit_of_the_accounts_manager(
     // ```ts
     // if (!last.endsWith(SERVICE_UNIT_SUFFIX)) throw 'not-a-service-unit';
     // ```
-    if !last.ends_with(SERVICE_UNIT_SUFFIX) {
+    if !last_text.ends_with(SERVICE_UNIT_SUFFIX) {
         return Err(NotTheAccountsUnit::NotAServiceUnit);
     }
     // What: the unit's own name, as the manager spells it.

@@ -271,8 +271,8 @@ impl ProgressFile {
                         held.publish(&thread_folder, stage, next);
                 }
             });
-        let heartbeat = match heartbeat {
-            Ok(heartbeat) => heartbeat,
+        let heartbeat_thread = match heartbeat {
+            Ok(started) => started,
             Err(error) => {
                 return Err(ProgressRefusal {
                     calling: "thread",
@@ -288,7 +288,7 @@ impl ProgressFile {
             file: self.clone(),
             counter,
             stop,
-            heartbeat,
+            heartbeat: heartbeat_thread,
             stage_word: self.stage_word.clone(),
         });
     }
@@ -574,7 +574,7 @@ impl ProgressFile {
         // meetTheHoldAControlPlanted(stage);   // a test build only; nothing in a release build
         // ```
         #[cfg(test)]
-        self.meet_the_hold_a_control_planted(stage);
+        self.meet_the_hold_a_control_planted(staging);
         Self::a_checked_stage(
             rename_at(folder, staging, name),
             format!("the rename of {staging} over {name}"),

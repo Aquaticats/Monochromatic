@@ -59,6 +59,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::SparedBy;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::{
     TheNeverEndSet,
+    the_half_of_a_spared_holder,
     the_holder_the_set_spares,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusal_sentences::{
@@ -251,11 +252,8 @@ where
             session: task.holder.session,
             how: task.holder.how,
             protected: the_command_may_not_end(chain, &task.record),
-            spared: match the_holder_the_set_spares(set, &task.record, task.where_it_runs.as_str())
-            {
-                Some((_pid, half)) => Some(half),
-                None => None,
-            },
+            spared: the_holder_the_set_spares(set, &task.record, task.where_it_runs.as_str())
+                .and_then(the_half_of_a_spared_holder),
             spared_by_group: String::from(set.the_group_a_sentence_names()),
         });
     }

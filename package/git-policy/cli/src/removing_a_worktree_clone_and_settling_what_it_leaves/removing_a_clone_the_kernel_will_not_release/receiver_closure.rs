@@ -214,12 +214,11 @@ pub fn plan_the_receivers(
                         break;
                     }
                 }
-                if !joined {
-                    if let Some(master) = row.master {
-                        if groups.contains(&master) {
-                            joined = true;
-                        }
-                    }
+                if !joined
+                    && let Some(master) = row.master
+                    && groups.contains(&master)
+                {
+                    joined = true;
                 }
                 if !joined {
                     continue;

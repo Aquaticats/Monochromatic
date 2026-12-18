@@ -70,7 +70,10 @@ pub(super) trait StopsTheUnit {
     ) -> Result<StoppedUnit, UnitNotStopped>;
 }
 
-impl<F: Fn(&TheUnitsStop<'_>) -> Result<StoppedUnit, UnitNotStopped>> StopsTheUnit for F {
+impl<F> StopsTheUnit for F
+where
+    F: for<'a, 'b> Fn(&'a TheUnitsStop<'b>) -> Result<StoppedUnit, UnitNotStopped>,
+{
     fn stop(
         &self,
         the: &TheUnitsStop<'_>,
@@ -105,8 +108,9 @@ pub(super) trait ReadsTheUnitsStateAfterTheLastSignal {
     ) -> TheUnitsStateAfterTheLastSignal;
 }
 
-impl<F: Fn(&TheUnitsStop<'_>, &SignalStage) -> TheUnitsStateAfterTheLastSignal>
-    ReadsTheUnitsStateAfterTheLastSignal for F
+impl<F> ReadsTheUnitsStateAfterTheLastSignal for F
+where
+    F: for<'a, 'b, 'c> Fn(&'a TheUnitsStop<'b>, &'c SignalStage) -> TheUnitsStateAfterTheLastSignal,
 {
     fn state_after(
         &self,

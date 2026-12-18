@@ -450,7 +450,7 @@ pub fn stop_the_unit(
         // ```
         if Instant::now() >= deadline {
             let answer: UnitNotStopped = match found {
-                Some(found) => found,
+                Some(found_unit) => found_unit,
                 None => UnitNotStopped::TheUnitStayed {
                     unit: String::from(the.unit),
                     said: String::from("the wait ended before the manager was read once"),

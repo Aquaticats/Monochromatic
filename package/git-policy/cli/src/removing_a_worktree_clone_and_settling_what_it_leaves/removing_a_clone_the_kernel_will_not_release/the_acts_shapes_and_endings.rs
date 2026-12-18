@@ -23,6 +23,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
+    AHeldMount,
     AHolderItCannotEnd,
     WhereTheActWasMade,
 };
@@ -76,6 +77,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_refusal_of_a_holder_the_command_may_not_end,
     the_request_it_could_not_serve,
 };
+
+/// The kernel mount number of the first mount a held holder names.
+pub(super) fn the_mount_id_of_a_held_mount(mount: &AHeldMount) -> u64 {
+    return mount.mount_id;
+}
 
 /// What:
 ///  End the holders this command may end,
@@ -338,10 +344,7 @@ pub(super) fn end_here_with_stops(
                 // ```
                 let one: ABlockersEnd<'_> = ABlockersEnd {
                     namespace: holder.namespace.as_str(),
-                    mount_id: match holder.mounts.first() {
-                        Some(mount) => Some(mount.mount_id),
-                        None => None,
-                    },
+                    mount_id: holder.mounts.first().map(the_mount_id_of_a_held_mount),
                     pid: holder.proved.pid,
                     started: holder.proved.started,
                     session: holder.session,

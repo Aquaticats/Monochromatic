@@ -344,10 +344,10 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.ownCgroup && runsInTheUnitsCgroup(whereItRuns, self.ownCgroup)) return SparedBy.RequesterUnit;
         // ```
-        if let Some(own) = self.own_cgroup.as_deref() {
-            if runs_in_the_units_cgroup(where_it_runs, own) {
-                return Some(SparedBy::RequesterUnit);
-            }
+        if let Some(own) = self.own_cgroup.as_deref()
+            && runs_in_the_units_cgroup(where_it_runs, own)
+        {
+            return Some(SparedBy::RequesterUnit);
         }
         // What: a process in the requester's unit's own control group or in one below it.
         // Why:  a holder that stands in the unit is one of its tasks, whether or not the kernel listed its number
@@ -357,10 +357,10 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.unit && runsInTheUnitsCgroup(whereItRuns, self.unit.cgroup)) return SparedBy.RequesterUnit;
         // ```
-        if let Some(unit) = self.unit.as_ref() {
-            if runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str()) {
-                return Some(SparedBy::RequesterUnit);
-            }
+        if let Some(unit) = self.unit.as_ref()
+            && runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str())
+        {
+            return Some(SparedBy::RequesterUnit);
         }
         // What: the path a comparison with a control group above the requester reads, which is the unit's own where one
         //       is named and the command's own group otherwise.
@@ -382,10 +382,10 @@ impl TheNeverEndSet {
         // ```ts
         // if (reference && runsAboveTheUnit(whereItRuns, reference)) return SparedBy.AboveTheRequesterUnit;
         // ```
-        if let Some(above) = reference {
-            if runs_above_the_unit(where_it_runs, above) {
-                return Some(SparedBy::AboveTheRequesterUnit);
-            }
+        if let Some(above) = reference
+            && runs_above_the_unit(where_it_runs, above)
+        {
+            return Some(SparedBy::AboveTheRequesterUnit);
         }
         // What: nothing, which is the answer a holder outside the set gets.
         // Why:  a holder outside the set is one the act may end, by decisions 1 to 4.
@@ -739,12 +739,8 @@ fn account_slice_number(component: &str) -> Option<String> {
     // ```ts
     // const middle = component.startsWith('user-') && component.endsWith('.slice') ? component.slice(4, -6) : undefined;
     // ```
-    let Some(rest) = component.strip_prefix(ACCOUNT_SLICE_START) else {
-        return None;
-    };
-    let Some(middle) = rest.strip_suffix(SLICE_SUFFIX) else {
-        return None;
-    };
+    let rest = component.strip_prefix(ACCOUNT_SLICE_START)?;
+    let middle = rest.strip_suffix(SLICE_SUFFIX)?;
     // What: whether what sits between them is a number, which every account's slice holds.
     // Why:  a slice named `user-mail.slice` names no account, so it names no manager either.
     //

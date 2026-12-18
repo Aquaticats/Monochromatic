@@ -137,6 +137,10 @@ impl std::fmt::Display for FilingRefusal {
     }
 }
 
+fn an_errno_text(number: i32) -> String {
+    return number.to_string();
+}
+
 /// What:
 ///  The receipt one answer becomes.
 /// Why:
@@ -163,10 +167,7 @@ pub fn receipt_of(
         }
         None => None,
     };
-    let errno: Option<String> = match answer.errno {
-        Some(number) => Some(number.to_string()),
-        None => None,
-    };
+    let errno: Option<String> = answer.errno.map(an_errno_text);
     return Ok(CloneMountReceipt {
         dataset: answer.dataset,
         // The forced act runs under the standing unmount intent, which is the request whose nonce it answers.

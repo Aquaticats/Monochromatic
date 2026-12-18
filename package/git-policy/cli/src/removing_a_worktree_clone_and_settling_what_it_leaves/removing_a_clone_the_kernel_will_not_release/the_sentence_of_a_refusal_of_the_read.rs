@@ -192,6 +192,10 @@ pub(crate) fn refused(
     };
 }
 
+fn the_first_mount_copy(one: &NamespaceHolder) -> Option<HeldMount> {
+    return one.mounts.first().cloned();
+}
+
 /// What:
 ///  The design's fourth sentence for a locked holder this read will not stop,
 ///  with the copy the scan named there.
@@ -219,13 +223,7 @@ pub(super) fn refused_by_a_locked_holder(
             break;
         }
     }
-    let copy: Option<HeldMount> = match found_holder {
-        Some(one) => match one.mounts.first() {
-            Some(mount) => Some(mount.clone()),
-            None => None,
-        },
-        None => None,
-    };
+    let copy: Option<HeldMount> = found_holder.and_then(the_first_mount_copy);
     let mount_point: String = match &copy {
         Some(mount) => mount.mount_point.display().to_string(),
         None => String::from("the slot"),

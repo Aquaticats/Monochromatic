@@ -209,15 +209,15 @@ impl ActReport {
                     break;
                 }
             }
-            let Some(end) = end else {
+            let Some(header_end) = end else {
                 return Err(String::from(
                     "the report's header ended before its four lines did",
                 ));
             };
-            let Ok(line) = std::str::from_utf8(&rest[..end]) else {
+            let Ok(line) = std::str::from_utf8(&rest[..header_end]) else {
                 return Err(String::from("a header line is not text"));
             };
-            at += end + 1;
+            at += header_end + 1;
             if let Some(word) = line.strip_prefix("outcome ") {
                 outcome = ActOutcome::parse(word);
                 if outcome.is_none() {

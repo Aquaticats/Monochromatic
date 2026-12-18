@@ -91,9 +91,9 @@ pub(crate) fn the_process_number_of_a_scan_task(task: &Path) -> Option<u32> {
             break;
         }
     }
-    if let Some(at) = at {
-        if at > 0 {
-            return names[at - 1].parse::<u32>().ok();
+    if let Some(task_at) = at {
+        if task_at > 0 {
+            return names[task_at - 1].parse::<u32>().ok();
         }
         return None;
     }

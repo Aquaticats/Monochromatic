@@ -370,12 +370,8 @@ pub(crate) fn is_under(
 /// const pid = Number(process.split('/').at(-1));
 /// ```
 pub(crate) fn the_number_of_a_process_folder(process: &Path) -> Option<i32> {
-    let Some(name) = process.file_name() else {
-        return None;
-    };
-    let Some(text) = name.to_str() else {
-        return None;
-    };
+    let name = process.file_name()?;
+    let text = name.to_str()?;
     return match text.parse::<i32>() {
         Ok(number) => Some(number),
         Err(_) => None,

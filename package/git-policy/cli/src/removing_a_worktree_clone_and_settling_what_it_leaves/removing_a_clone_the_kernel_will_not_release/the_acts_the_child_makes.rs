@@ -228,7 +228,7 @@ pub(crate) trait RereadsThePlan<Plan> {
 
 impl<F, Plan> RereadsThePlan<Plan> for F
 where
-    F: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
+    F: for<'a, 'b> FnOnce(&'a ThePlanToReread<'b>) -> Result<Plan, String>,
 {
     fn reread(
         self,
@@ -258,7 +258,7 @@ pub(crate) trait ActsOnTheChildsRequest<Plan> {
 
 impl<F, Plan> ActsOnTheChildsRequest<Plan> for F
 where
-    F: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
+    F: for<'a, 'b> FnOnce(&'a TheChildsRequest<'b, Plan>) -> (TheActsAnswer, Vec<String>),
 {
     fn act(
         self,
