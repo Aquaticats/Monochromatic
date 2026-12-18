@@ -462,7 +462,7 @@ fn land_feature(landed: &Landed) -> LandedSweep {
 /// ```
 fn land_feature_hearing(
     landed: &Landed,
-    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold,
+    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold,
 ) -> LandedSweep {
     let before: String = head_of(landed.main.as_path());
     // Taken before the merge starts, as the command that runs a merge takes it: a worktree added while the merge runs is

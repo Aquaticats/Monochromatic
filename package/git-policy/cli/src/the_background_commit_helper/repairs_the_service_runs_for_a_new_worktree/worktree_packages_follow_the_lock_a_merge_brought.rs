@@ -18,7 +18,8 @@
 ///     `LandedWindow` is the branch as a merge found it,
 ///     and `head_of`/`current_root`/`common_directory` read the branch now and the two roots of a worktree.
 /// Why:
-///     The merge alone sees the commit before and after, so only it can ask whether the lock moved in this merge.
+///     The merge alone sees the commit before and after,
+/// so only it can ask whether the lock moved in this merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,7 +58,9 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process;
 /// Import the hand-over that writes and wakes one relink record.
 /// What:
-///     `hand_over_to_the_service` writes the record, wakes the service, and waits for its claim.
+///     `hand_over_to_the_service` writes the record,
+/// wakes the service,
+/// and waits for its claim.
 /// Why:
 ///     The merge does not run pnpm itself,
 ///     so the same frozen offline install the add hands over is what brings the worktree's links up to the merged lock.
@@ -69,10 +72,12 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::hand_over_to_the_service;
 /// Import the relink record and the search path it carries.
 /// What:
-///     `RelinkEntry` is the worktree, search path and tools a service record asks for,
+///     `RelinkEntry` is the worktree,
+/// search path and tools a service record asks for,
 ///     and `SearchPathOfTheAdd` keeps the three answers a search path can have.
 /// Why:
-///     The service reads only the record, so the merge must spell the worktree and pnpm's tool name there.
+///     The service reads only the record,
+/// so the merge must spell the worktree and pnpm's tool name there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +98,8 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 /// import { debug } from './debug_and_warning_lines_on_standard_error';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-/// Import the Git context, request and captured output types.
+/// Import the Git context,
+/// request and captured output types.
 /// What:
 ///     `GitContext` is the real Git and its overlay,
 ///     `GitRequest` is one argument list run in one directory,
@@ -114,7 +120,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// What:
 ///     `run_git` runs one request with the wrapper's hooks off and returns its exit code and streams.
 /// Why:
-///     The lock comparison asks Git, which knows whether the merge changed the path,
+///     The lock comparison asks Git,
+/// which knows whether the merge changed the path,
 ///     rather than reading two blobs in this process.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,7 +144,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// What:
 ///     `RelinkTool::Pnpm` is the one tool this merge's lock change needs relinked.
 /// Why:
-///     The toolchain lock is another file, and this check moves only the packages `pnpm-lock.yaml` installs.
+///     The toolchain lock is another file,
+/// and this check moves only the packages `pnpm-lock.yaml` installs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,7 +156,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// What:
 ///     `RepairEnvironment` holds the search path and the start directory the service's pnpm inherits.
 /// Why:
-///     The merge builds the same value the add builds, so the record carries the person's path rather than the service's.
+///     The merge builds the same value the add builds,
+/// so the record carries the person's path rather than the service's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +191,8 @@ use std::ffi::OsString;
 /// What:
 ///     `Write` is the trait that gives a stream `write_all`.
 /// Why:
-///     The merge's own report owns standard output, so the relink notice goes to standard error.
+///     The merge's own report owns standard output,
+/// so the relink notice goes to standard error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,7 +203,8 @@ use std::io::Write;
 /// What:
 ///     `Path` is a borrowed path and `PathBuf` owns one.
 /// Why:
-///     The symlink, worktree root and search entries are paths this check joins and reads.
+///     The symlink,
+/// worktree root and search entries are paths this check joins and reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,7 +344,8 @@ fn tell(text: &str) {
 ///   Issue 7043:
 ///  a worktree made before a lock change kept its old `node_modules` after merging `main`.
 ///  A linked worktree takes the same relink record ending as a new one;
-///  a merge that reached no service, or ran in the main checkout whose `.git` directory is no linked registration,
+///  a merge that reached no service,
+///  or ran in the main checkout whose `.git` directory is no linked registration,
 ///  prints the command instead of starting a tool inside the merge.
 ///
 /// In TS you'd write (pseudocode):

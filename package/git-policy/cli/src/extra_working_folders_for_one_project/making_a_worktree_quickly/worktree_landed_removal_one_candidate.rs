@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     SecondLook,
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
@@ -103,7 +103,7 @@ enum Attempt {
 /// ```
 fn remove_here_or_hand_over(
     place: &LandedPlace<'_>,
-    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold,
+    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold,
     operations: &dyn RemoveOperations,
     one: &RegisteredWorktree,
 ) -> Attempt {
@@ -230,7 +230,7 @@ pub(crate) enum Examined {
 /// ```
 pub(crate) fn examine_and_remove(
     place: &LandedPlace<'_>,
-    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold,
+    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold,
     one: &RegisteredWorktree,
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
@@ -279,7 +279,7 @@ pub(crate) fn examine_and_remove(
         ) {
             return Examined::Held;
         }
-        return match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::hand_over_created_worktree(
+        return match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_created_worktree(
             place.context,
             place.git_dir,
             &one.worktree,

@@ -1097,7 +1097,8 @@ fn pnpm_runs_in_the_new_worktree_only() {
 /// What:
 ///  A linked worktree whose merge brings a new `pnpm-lock.yaml` has its packages relinked by the commit service.
 /// Why:
-///  Issue 7043: a worktree made before the daily update merged `main` and kept its old `node_modules`,
+///  Issue 7043:
+///  a worktree made before the daily update merged `main` and kept its old `node_modules`,
 ///  so checks there ran against packages older than the lock.
 ///  The merge hands a relink record to the commit service the way an add does.
 ///
