@@ -512,6 +512,8 @@ files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type
 
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/test-fixture/oxlint-test-import/case/standard/package.json"])
 
+files(name="external_inputs_package_pnpm-override_stub-throwing", sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"])
+
 files(name="external_inputs_package_search-shadow_cli", sources=[".github/workflows/cargo-publish.yml"])
 
 files(name="external_inputs_package_ssg_aquati.cat", sources=[".github/actions/repo-tools-setup/**", ".github/actions/task-cli-setup/**", ".github/workflows/site-publish.yml"])

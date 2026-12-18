@@ -414,39 +414,6 @@ function planDependsOnBuild(plan: TaskPlan,): boolean {
 }
 
 /**
- Check whether a task declares a dependency on a build task.
-
- @param task - owning mise task
-
- @returns true when one depends entry names a build task
- */
-function taskDependsOnBuild(task: TaskDefinition,): boolean {
-  /**
-   Merged task definition.
-   */
-  const {merged} = task;
-  /**
-   Depends field of the task, when present.
-   */
-  const dependsField = merged.depends;
-  /**
-   Depends entries of the task.
-   */
-  const depends = Array.isArray(dependsField,) ? dependsField : [];
-  return depends.some(function dependsIsBuild(dep: unknown,) {
-    if ((typeof dep) !== 'string') {
-      return false;
-    }
-    /**
-     Task name after any package prefix.
-     */
-    const taskPart = dep.startsWith('//',) ? dep.slice(dep.indexOf(':') + 1,) : dep;
-    return (taskPart === 'build')
-      || taskPart.startsWith('build:',);
-  },);
-}
-
-/**
  Explain why a task needs the checkout rather than a sandbox, or return
  undefined when it can run in the sandbox.
 
@@ -511,7 +478,7 @@ function workspaceReasonFor({
   if (planRunsOxlint(plan,)) {
     return 'builds the shared Oxlint config into the checkout';
   }
-  if (taskDependsOnBuild(task,) || planDependsOnBuild(plan,)) {
+  if (planDependsOnBuild(plan,)) {
     return 'runs after a build task whose outputs it reads in the checkout';
   }
   if (isBuildTask({
@@ -846,7 +813,7 @@ function environmentFor({
   }
   return {
     workspace: false,
-    cacheScope: 'success',
+    cacheScope: plan.session === true ? 'session' : 'success',
     workspaceInvalidation: [],
   };
 }

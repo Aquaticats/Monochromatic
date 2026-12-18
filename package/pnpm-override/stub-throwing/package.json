@@ -17,6 +17,12 @@
     "index.d.cts",
     "LICENSES"
   ],
+  "pants": {
+    "inputs": [
+      ".pnpmfile.policies.json",
+      "doc/dependency-blocklist.md"
+    ]
+  },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

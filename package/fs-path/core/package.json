@@ -46,6 +46,14 @@
     "LICENSES",
     "CHANGELOG.md"
   ],
+  "pants": {
+    "tasks": {
+      "test:unit": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

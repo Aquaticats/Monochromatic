@@ -1195,6 +1195,19 @@ export function planTask({
    */
   const planTags = tagsForTask(task.name,);
   /**
+   Placement the package manifest declares for this task, when it declares one.
+   */
+  const declaredPlacement = repo.packageInfo
+    ?.get(task.packagePath,)
+    ?.taskPlacements[task.name];
+  /**
+   Workspace reason from host signals, then from a declared workspace placement.
+   */
+  const workspaceReason = hostSignals.workspaceReason
+    ?? (declaredPlacement?.workspace === true
+      ? 'package declares this task runs in the workspace'
+      : undefined);
+  /**
    Base value computed for this task.
    */
   const base = {
@@ -1207,8 +1220,8 @@ export function planTask({
       .startsWith('watch:',),
     outputs: [] as string[],
     extraEnvNames: hostSignals.extraEnvNames,
-    session: hostSignals.session,
-    ...(hostSignals.workspaceReason === undefined ? {} : { workspaceReason: hostSignals.workspaceReason, }),
+    session: hostSignals.session || (declaredPlacement?.session === true),
+    ...(workspaceReason === undefined ? {} : { workspaceReason, }),
     extraBinaries: hostSignals.extraBinaries,
     tags: planTags,
   };
