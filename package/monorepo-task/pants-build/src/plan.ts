@@ -111,7 +111,7 @@ export function isWriterTask(task: TaskDefinition,): boolean {
     description: undefined,
     usage: undefined,
   },);
-  return /\bfile-enforcer write\b|--fix\b|--write\b|--lockfile-only\b|writeFile(?:Sync)?\(['"]\.?\/?src\/|cargo fmt\b|dprint fmt\b/u.test(text,);
+  return /\bfile-enforcer write\b|--fix\b|--write\b|--lockfile-only\b|writeFile(?:Sync)?\(\s*(?:new URL\(\s*)?['"]\.?\/?src\/|cargo fmt\b|dprint fmt\b/u.test(text,);
 }
 
 /**

@@ -163,6 +163,10 @@ usage = 'flag "--write" help="Refreeze the baseline"'
 shell = "node --input-type=module-typescript -e"
 run = "console.log('check')"
 
+[tasks."fixture:url-written"]
+shell = "node --input-type=module-typescript -e"
+run = "writeFileSync(new URL('./src/generated.ts', import.meta.url), '{}')"
+
 [tasks."git:log"]
 shell = "node --input-type=module-typescript -e"
 run = """
@@ -380,6 +384,26 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'excludes generated sources from package sources',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/ts/.gitignore', '/src/generated/\n',);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])',);
+          },
+        },),
+        it({
+          name: 'excludes generated sources named by the root gitignore',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, '.gitignore', '/package/demo/ts/src/generated/\n',);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])',);
+          },
+        },),
+        it({
           name: 'runs watch build tasks in the workspace so their writes reach the checkout',
           fn: async () => {
             const fixture = await makeFixture();
@@ -522,7 +546,7 @@ run = "node test-unit.ts"
               expect(block,).toContain('environment="workspace"',);
               expect(block,).not.toContain('sandbox-setup.ts',);
             }
-            for (const name of ['dependencies.lock', 'fixture.builtin-catalog',]) {
+            for (const name of ['dependencies.lock', 'fixture.builtin-catalog', 'fixture.url-written',]) {
               const block = blockOf.get(name,) ?? '';
               expect(block,).toContain('environment="workspace"',);
               expect(block,).toContain('cache_scope="session"',);
