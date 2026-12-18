@@ -21,6 +21,11 @@
  @module
  */
 
+import {
+  interruptAfterTimeLimit,
+  type UniversalPlugin,
+} from 'fast-check';
+
 /**
  Environment variable naming the per-property campaign time budget in
  milliseconds. Unset (or non-positive) selects bounded mode; a positive
@@ -50,12 +55,13 @@ const CAMPAIGN_TIMEOUT_MARGIN_MS = 30_000;
 
 /**
  fast-check `Parameters` subset shared by both layers, structurally
- assignable to `assert`'s options argument.
+ assignable to `assert`'s options argument. The campaign time limit is the
+ `interruptAfterTimeLimit` plugin: fast-check 5 ignores the old runner
+ parameters with those names.
  */
 type FuzzRunParams = {
-  readonly interruptAfterTimeLimit?: number;
-  readonly markInterruptAsFailure?: boolean;
   readonly numRuns: number;
+  readonly plugins?: readonly UniversalPlugin[];
 };
 
 /**
@@ -143,8 +149,13 @@ export function fuzzRunPlan(): FuzzRunPlan {
   return {
     params: {
       numRuns: Number.MAX_SAFE_INTEGER,
-      interruptAfterTimeLimit: budget,
-      markInterruptAsFailure: false,
+      // fast-check 5 reads the time limit only as a plugin, never as a runner parameter.
+      plugins: [
+        interruptAfterTimeLimit(
+          budget,
+          { failOnInterrupt: false, },
+        ),
+      ],
     },
     timeout: budget + CAMPAIGN_TIMEOUT_MARGIN_MS,
   };
