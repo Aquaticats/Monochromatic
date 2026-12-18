@@ -151,14 +151,18 @@ fn namespace_device(held: &std::os::fd::OwnedFd) -> std::io::Result<u64> {
 
 /// Accept exactly one nonzero inode from the kernel's descriptor report.
 fn descriptor_inode(details: &str) -> std::io::Result<u64> {
-    let mut fields = details
-        .lines()
-        .filter_map(|line| return line.strip_prefix("ino:"));
-    let inode = fields
-        .next()
-        .and_then(|field| return field.trim().parse::<std::num::NonZeroU64>().ok());
+    let mut fields: Vec<&str> = Vec::new();
+    for line in details.lines() {
+        if let Some(field) = line.strip_prefix("ino:") {
+            fields.push(field);
+        }
+    }
+    let inode = match fields.first() {
+        Some(field) => field.trim().parse::<std::num::NonZeroU64>().ok(),
+        None => None,
+    };
     if let Some(number) = inode
-        && fields.next().is_none()
+        && fields.len() == 1
     {
         return Ok(number.get());
     }

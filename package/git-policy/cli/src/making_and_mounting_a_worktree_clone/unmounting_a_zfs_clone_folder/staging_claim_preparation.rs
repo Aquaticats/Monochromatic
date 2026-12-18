@@ -98,18 +98,24 @@ pub(crate) fn prepare_claim(
             "the removal attempt names another repository or clone than the staging claim it would make",
         ));
     }
-    let claims = open_claims(common, true).map_err(|error| {
-        return format!(
-            "could not open {} for the staging claim: {error}",
-            common.join(CLAIM_FOLDER).display()
-        );
-    })?;
+    let claims = match open_claims(common, true) {
+        Ok(claims) => claims,
+        Err(error) => {
+            return Err(format!(
+                "could not open {} for the staging claim: {error}",
+                common.join(CLAIM_FOLDER).display()
+            ));
+        }
+    };
     let name = staging_folder_name(guid);
     let pending = format!(".{name}.preparing");
     let owner = attempt.owner.as_str();
     let attempt_id = attempt.attempt.as_str();
     let held = hold_claim(&claims, guid)?;
-    let previous = read_claim(&claims, guid).map_err(|refusal| return refusal.message())?;
+    let previous = match read_claim(&claims, guid) {
+        Ok(previous) => previous,
+        Err(refusal) => return Err(refusal.message()),
+    };
     if held.is_some() != previous.is_some() {
         return Err(format!(
             "the claim for {name} changed before the unmount request"
@@ -122,9 +128,10 @@ pub(crate) fn prepare_claim(
     // ```ts
     // const sameAttempt = previous?.owner === owner && previous?.attempt === attemptId;
     // ```
-    let same_attempt = previous.as_ref().is_some_and(|claim| {
-        return claim.owner == owner && claim.attempt.as_deref() == Some(attempt_id);
-    });
+    let same_attempt = match previous.as_ref() {
+        Some(claim) => claim.owner == owner && claim.attempt.as_deref() == Some(attempt_id),
+        None => false,
+    };
     if let Some(claim) = &previous
         && !same_attempt
         && !owner_has_ended(claim, &staging_claim_path(common, guid))?
@@ -145,7 +152,10 @@ pub(crate) fn prepare_claim(
             claim.owner = String::from(owner);
             claim.attempt = Some(String::from(attempt_id));
             claim.attempt_ended = false;
-            return write_claim(&claims, &claim).map_err(|refusal| return refusal.message());
+            return match write_claim(&claims, &claim) {
+                Ok(()) => Ok(()),
+                Err(refusal) => Err(refusal.message()),
+            };
         }
         Err(error) if error.raw_os_error() == Some(libc::EXDEV) => {
             // Only the root handler can recover the original from its file handle.
@@ -153,13 +163,19 @@ pub(crate) fn prepare_claim(
             let Some(mut claim) = previous else {
                 return Ok(());
             };
-            let text = read_record_text(cache, guid)
-                .map_err(|refusal| return refusal.message())?
-                .ok_or_else(|| {
-                    return format!("a mount covers {name} and no staged record describes it");
-                })?;
-            let record =
-                record_from_text(&text, guid).map_err(|refusal| return refusal.message())?;
+            let text = match read_record_text(cache, guid) {
+                Ok(text) => text,
+                Err(refusal) => return Err(refusal.message()),
+            };
+            let Some(text) = text else {
+                return Err(format!(
+                    "a mount covers {name} and no staged record describes it"
+                ));
+            };
+            let record = match record_from_text(&text, guid) {
+                Ok(record) => record,
+                Err(refusal) => return Err(refusal.message()),
+            };
             if record.identity != claim.identity {
                 return Err(format!(
                     "the staged record and claim for {name} identify different folders"
@@ -169,7 +185,10 @@ pub(crate) fn prepare_claim(
             claim.owner = String::from(owner);
             claim.attempt = Some(String::from(attempt_id));
             claim.attempt_ended = false;
-            return write_claim(&claims, &claim).map_err(|refusal| return refusal.message());
+            return match write_claim(&claims, &claim) {
+                Ok(()) => Ok(()),
+                Err(refusal) => Err(refusal.message()),
+            };
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => {
@@ -180,8 +199,14 @@ pub(crate) fn prepare_claim(
     }
     let folder = if let Some(claim) = &previous {
         // A killed writer may have saved the claim before publishing the name.
-        let folder = open_directory_at(cache, OsStr::new(&pending))
-            .map_err(|error| return format!("the staging folder {name} is absent and its preparation cannot be verified: {error}"))?;
+        let folder = match open_directory_at(cache, OsStr::new(&pending)) {
+            Ok(folder) => folder,
+            Err(error) => {
+                return Err(format!(
+                    "the staging folder {name} is absent and its preparation cannot be verified: {error}"
+                ));
+            }
+        };
         check_identity(&folder, &claim.identity, &pending)?;
         folder
     } else {
@@ -195,19 +220,29 @@ pub(crate) fn prepare_claim(
                 ));
             }
         }
-        let made = make_directory_at(cache, OsStr::new(&pending), PRIVATE)
-            .map_err(|error| return format!("could not prepare {name}: {error}"))?;
+        let made = match make_directory_at(cache, OsStr::new(&pending), PRIVATE) {
+            Ok(made) => made,
+            Err(error) => return Err(format!("could not prepare {name}: {error}")),
+        };
         if !made {
             return Err(format!(
                 "an unclaimed entry {pending} already exists. Leave it in place and inspect the interrupted removal"
             ));
         }
-        clear_inherited_group_bit(cache, OsStr::new(&pending), PRIVATE).map_err(|error| {
-            return format!("could not prepare {pending} for the handler: {error}");
-        })?;
-        open_directory_at(cache, OsStr::new(&pending)).map_err(|error| return error.to_string())?
+        if let Err(error) = clear_inherited_group_bit(cache, OsStr::new(&pending), PRIVATE) {
+            return Err(format!(
+                "could not prepare {pending} for the handler: {error}"
+            ));
+        }
+        match open_directory_at(cache, OsStr::new(&pending)) {
+            Ok(folder) => folder,
+            Err(error) => return Err(error.to_string()),
+        }
     };
-    let identity = StagedFolderIdentity::of(&folder).map_err(|refusal| return refusal.message())?;
+    let identity = match StagedFolderIdentity::of(&folder) {
+        Ok(identity) => identity,
+        Err(refusal) => return Err(refusal.message()),
+    };
     if identity.mode != PRIVATE || identity.owner != rustix::process::geteuid().as_raw() {
         return Err(format!(
             "the prepared staging folder {pending} must belong to this account with mode {PRIVATE:04o}"
@@ -221,15 +256,23 @@ pub(crate) fn prepare_claim(
         attempt_ended: false,
         identity,
     };
-    write_claim(&claims, &claim).map_err(|refusal| return refusal.message())?;
-    rename_at(cache, OsStr::new(&pending), cache, OsStr::new(&name), false).map_err(|error| {
-        return format!("could not publish {name} without replacing another entry: {error}");
-    })?;
-    cache.sync_all().map_err(|error| {
-        return format!("could not sync the staging folder name {name}: {error}");
-    })?;
-    let published =
-        open_directory_at(cache, OsStr::new(&name)).map_err(|error| return error.to_string())?;
+    if let Err(refusal) = write_claim(&claims, &claim) {
+        return Err(refusal.message());
+    }
+    if let Err(error) = rename_at(cache, OsStr::new(&pending), cache, OsStr::new(&name), false) {
+        return Err(format!(
+            "could not publish {name} without replacing another entry: {error}"
+        ));
+    }
+    if let Err(error) = cache.sync_all() {
+        return Err(format!(
+            "could not sync the staging folder name {name}: {error}"
+        ));
+    }
+    let published = match open_directory_at(cache, OsStr::new(&name)) {
+        Ok(published) => published,
+        Err(error) => return Err(error.to_string()),
+    };
     return check_identity(&published, &claim.identity, &name);
 }
 
@@ -283,8 +326,10 @@ pub(crate) fn release_attempt_claim(
     // const claim = readClaim(claims, guid);
     // if (!claim) return;
     // ```
-    let Some(mut claim) = read_claim(&claims, guid).map_err(|refusal| return refusal.message())?
-    else {
+    let Some(mut claim) = (match read_claim(&claims, guid) {
+        Ok(claim) => claim,
+        Err(refusal) => return Err(refusal.message()),
+    }) else {
         return Ok(());
     };
     // What: the claim's owner and attempt are compared with this attempt before rewriting it.
@@ -300,7 +345,10 @@ pub(crate) fn release_attempt_claim(
         return Ok(());
     }
     claim.attempt_ended = true;
-    return write_claim(&claims, &claim).map_err(|refusal| return refusal.message());
+    return match write_claim(&claims, &claim) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(refusal.message()),
+    };
 }
 
 /// What:
@@ -349,9 +397,10 @@ impl StagingClaimAttempt {
         // ```ts
         // const owner = currentCopyOwner().token();
         // ```
-        let owner = current_copy_owner()
-            .map_err(|error| return error.0)?
-            .token();
+        let owner = match current_copy_owner() {
+            Ok(current) => current.token(),
+            Err(error) => return Err(error.0),
+        };
         // What: `RequestNonce::fresh` draws 32 random lowercase hex digits for the attempt token.
         // Why:  two attempts in one process need tokens no reader can confuse.
         //
@@ -359,10 +408,10 @@ impl StagingClaimAttempt {
         // ```ts
         // const attempt = RequestNonce.fresh().asStr();
         // ```
-        let attempt = RequestNonce::fresh()
-            .map_err(|refusal| return refusal.message())?
-            .as_str()
-            .to_owned();
+        let attempt = match RequestNonce::fresh() {
+            Ok(nonce) => nonce.as_str().to_owned(),
+            Err(refusal) => return Err(refusal.message()),
+        };
         return Ok(StagingClaimAttempt {
             common_dir: common_dir.to_path_buf(),
             guid,
@@ -403,7 +452,10 @@ fn check_identity(
     expected: &StagedFolderIdentity,
     name: &str,
 ) -> Result<(), String> {
-    let found = StagedFolderIdentity::of(folder).map_err(|refusal| return refusal.message())?;
+    let found = match StagedFolderIdentity::of(folder) {
+        Ok(found) => found,
+        Err(refusal) => return Err(refusal.message()),
+    };
     if &found != expected {
         return Err(format!(
             "the folder {name} differs from its staging claim. Keep both and inspect the interrupted removal"

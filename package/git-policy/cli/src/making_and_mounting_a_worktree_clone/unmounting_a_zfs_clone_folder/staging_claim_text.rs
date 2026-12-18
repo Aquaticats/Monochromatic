@@ -37,11 +37,12 @@ fn field(
     map: &Map<String, serde_json::Value>,
     key: &'static str,
 ) -> Result<String, ClaimRefusal> {
-    return string_field(map, key).map(String::from).ok_or_else(|| {
-        return ClaimRefusal::Malformed {
+    return match string_field(map, key) {
+        Some(text) => Ok(String::from(text)),
+        None => Err(ClaimRefusal::Malformed {
             said: format!("`{key}` is absent or is not text"),
-        };
-    });
+        }),
+    };
 }
 
 /// One decimal field.
@@ -50,11 +51,12 @@ fn number(
     key: &'static str,
 ) -> Result<u64, ClaimRefusal> {
     let text: String = field(map, key)?;
-    return text.parse::<u64>().map_err(|_error| {
-        return ClaimRefusal::Malformed {
+    return match text.parse::<u64>() {
+        Ok(number) => Ok(number),
+        Err(_error) => Err(ClaimRefusal::Malformed {
             said: format!("`{key}` is not a decimal number"),
-        };
-    });
+        }),
+    };
 }
 
 /// Read one claim text as the claim of `wanted`.
@@ -62,11 +64,11 @@ pub fn claim_from_text(
     text: &str,
     wanted: DatasetGuid,
 ) -> Result<StagingClaim, ClaimRefusal> {
-    let map: Map<String, serde_json::Value> = parse_object(text).ok_or_else(|| {
-        return ClaimRefusal::Malformed {
+    let Some(map) = parse_object(text) else {
+        return Err(ClaimRefusal::Malformed {
             said: String::from("the text is not one JSON object"),
-        };
-    })?;
+        });
+    };
     let version: String = field(&map, "version")?;
     let kind: String = field(&map, "kind")?;
     if version != CLAIM_VERSION || kind != CLAIM_KIND {
@@ -75,11 +77,14 @@ pub fn claim_from_text(
         });
     }
     let guid_text: String = field(&map, "guid")?;
-    let guid: DatasetGuid = DatasetGuid::parse(guid_text.as_str()).map_err(|refusal| {
-        return ClaimRefusal::Malformed {
-            said: refusal.message(),
-        };
-    })?;
+    let guid: DatasetGuid = match DatasetGuid::parse(guid_text.as_str()) {
+        Ok(guid) => guid,
+        Err(refusal) => {
+            return Err(ClaimRefusal::Malformed {
+                said: refusal.message(),
+            });
+        }
+    };
     if guid != wanted {
         return Err(ClaimRefusal::WrongGuid {
             wanted,
@@ -90,16 +95,22 @@ pub fn claim_from_text(
         "none" => None,
         birth_text => match birth_text.split_once(':') {
             Some((seconds, nanos)) => Some((
-                seconds.parse().map_err(|_error| {
-                    return ClaimRefusal::Malformed {
-                        said: String::from("`birth` seconds are not a number"),
-                    };
-                })?,
-                nanos.parse().map_err(|_error| {
-                    return ClaimRefusal::Malformed {
-                        said: String::from("`birth` nanoseconds are not a number"),
-                    };
-                })?,
+                match seconds.parse() {
+                    Ok(seconds) => seconds,
+                    Err(_error) => {
+                        return Err(ClaimRefusal::Malformed {
+                            said: String::from("`birth` seconds are not a number"),
+                        });
+                    }
+                },
+                match nanos.parse() {
+                    Ok(nanos) => nanos,
+                    Err(_error) => {
+                        return Err(ClaimRefusal::Malformed {
+                            said: String::from("`birth` nanoseconds are not a number"),
+                        });
+                    }
+                },
             )),
             None => {
                 return Err(ClaimRefusal::Malformed {
@@ -108,11 +119,14 @@ pub fn claim_from_text(
             }
         },
     };
-    let mode: u32 = u32::from_str_radix(field(&map, "mode")?.as_str(), 8).map_err(|_error| {
-        return ClaimRefusal::Malformed {
-            said: String::from("`mode` is not octal"),
-        };
-    })?;
+    let mode: u32 = match u32::from_str_radix(field(&map, "mode")?.as_str(), 8) {
+        Ok(mode) => mode,
+        Err(_error) => {
+            return Err(ClaimRefusal::Malformed {
+                said: String::from("`mode` is not octal"),
+            });
+        }
+    };
     // What: `string_field` reads the optional attempt token and state an earlier release's claim lacks.
     // Why:  a claim written before attempts carried tokens still reads, with no attempt and an active owner.
     //
@@ -161,11 +175,14 @@ pub fn claim_from_text(
             device: number(&map, "device")?,
             inode: number(&map, "inode")?,
             birth,
-            owner: u32::try_from(number(&map, "owner-uid")?).map_err(|_error| {
-                return ClaimRefusal::Malformed {
-                    said: String::from("`owner-uid` is larger than 32 bits"),
-                };
-            })?,
+            owner: match u32::try_from(number(&map, "owner-uid")?) {
+                Ok(owner) => owner,
+                Err(_error) => {
+                    return Err(ClaimRefusal::Malformed {
+                        said: String::from("`owner-uid` is larger than 32 bits"),
+                    });
+                }
+            },
             mode,
         },
     });

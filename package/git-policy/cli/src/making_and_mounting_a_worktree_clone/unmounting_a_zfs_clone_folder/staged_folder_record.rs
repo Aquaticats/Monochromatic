@@ -37,6 +37,17 @@ use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
 /// See "The staged-folder record" in `doc/planning/cli-git-zfs-staging-under-cache-design.md`.
 const STAGED_RECORD_MODE: u32 = 0o644;
 
+/// A staged-record file refusal naming its path and reason.
+fn unreadable(
+    path: &std::ffi::OsStr,
+    reason: String,
+) -> StagedFolderRefusal {
+    return StagedFolderRefusal::Unreadable {
+        path: path.to_string_lossy().to_string(),
+        reason,
+    };
+}
+
 /// A reboot can leave the handler's temporary name beside an already settled record.
 /// Only unlink a complete copy proved to be from the same older boot.
 /// An unfinished write,
@@ -51,26 +62,35 @@ pub(super) fn matching_temporary(
     use super::staging_calls_the_handles::{BOOT_ID_PATH,is_boot_id};
     use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
     let (pending, final_name) = names(guid);
-    let Some(text) =
-        read_named_record(cache, pending, Some(writer)).map_err(|error| return error.message())?
-    else {
+    let Some(text) = (match read_named_record(cache, pending, Some(writer)) {
+        Ok(text) => text,
+        Err(error) => return Err(error.message()),
+    }) else {
         return Ok(false);
     };
-    let published = read_named_record(cache, final_name, Some(writer))
-        .map_err(|error| return error.message())?;
+    let published = match read_named_record(cache, final_name, Some(writer)) {
+        Ok(published) => published,
+        Err(error) => return Err(error.message()),
+    };
     if published.as_deref() != Some(text.as_str()) {
         return Err(format!(
             "{} differs from the published record. Keep both until the unfinished write can be checked",
             staging_temporary_name(guid)
         ));
     }
-    let record = record_from_text(&text, guid).map_err(|error| return error.message())?;
-    let boot = read_plain_text(std::path::Path::new(BOOT_ID_PATH)).map_err(|error| {
-        return format!(
-            "could not read the boot ID for {} ({error})",
-            staging_temporary_name(guid)
-        );
-    })?;
+    let record = match record_from_text(&text, guid) {
+        Ok(record) => record,
+        Err(error) => return Err(error.message()),
+    };
+    let boot = match read_plain_text(std::path::Path::new(BOOT_ID_PATH)) {
+        Ok(boot) => boot,
+        Err(error) => {
+            return Err(format!(
+                "could not read the boot ID for {} ({error})",
+                staging_temporary_name(guid)
+            ));
+        }
+    };
     if !is_boot_id(boot.trim()) || !is_boot_id(&record.boot) || boot.trim() == record.boot {
         return Err(format!(
             "{} may belong to a writer on this boot. Leave the staging files in place and check the handler",
@@ -116,56 +136,40 @@ pub fn write_record(
     let _stale =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(cache, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), STAGED_RECORD_MODE)
-            .map_err(|error| {
-            return StagedFolderRefusal::Unreadable {
-                path: temporary.to_string_lossy().to_string(),
-                reason: error.to_string(),
-            };
-        })?;
-    // Set the mode on the new descriptor before writing. A service umask can narrow the creation request.
-    file.set_permissions(std::fs::Permissions::from_mode(STAGED_RECORD_MODE))
-        .map_err(|error| {
-            return StagedFolderRefusal::Unreadable {
-                path: temporary.to_string_lossy().to_string(),
-                reason: format!(
-                    "could not set the staged record mode to {STAGED_RECORD_MODE:04o}: {error}"
-                ),
-            };
-        })?;
-    file.write_all(record.encode().as_bytes())
-        .map_err(|error| {
-            return StagedFolderRefusal::Unreadable {
-                path: temporary.to_string_lossy().to_string(),
-                reason: error.to_string(),
-            };
-        })?;
-    file.sync_all().map_err(|error| {
-        return StagedFolderRefusal::Unreadable {
-            path: temporary.to_string_lossy().to_string(),
-            reason: error.to_string(),
+        match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), STAGED_RECORD_MODE) {
+            Ok(file) => file,
+            Err(error) => return Err(unreadable(temporary.as_os_str(), error.to_string())),
         };
-    })?;
+    // Set the mode on the new descriptor before writing. A service umask can narrow the creation request.
+    if let Err(error) = file.set_permissions(std::fs::Permissions::from_mode(STAGED_RECORD_MODE)) {
+        return Err(unreadable(
+            temporary.as_os_str(),
+            format!("could not set the staged record mode to {STAGED_RECORD_MODE:04o}: {error}"),
+        ));
+    }
+    if let Err(error) = file.write_all(record.encode().as_bytes()) {
+        return Err(unreadable(temporary.as_os_str(), error.to_string()));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(unreadable(temporary.as_os_str(), error.to_string()));
+    }
     drop(file);
-    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
+    if let Err(error) = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         cache,
         temporary.as_os_str(),
         cache,
         final_name.as_os_str(),
         true,
-    )
-    .map_err(|error| {
-        return StagedFolderRefusal::Unreadable {
-            path: final_name.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
-    return cache.sync_all().map_err(|error| {
-        return StagedFolderRefusal::Unreadable {
-            path: String::from("~/.cache"),
-            reason: error.to_string(),
-        };
-    });
+    ) {
+        return Err(unreadable(final_name.as_os_str(), error.to_string()));
+    }
+    return match cache.sync_all() {
+        Ok(()) => Ok(()),
+        Err(error) => Err(unreadable(
+            std::ffi::OsStr::new("~/.cache"),
+            error.to_string(),
+        )),
+    };
 }
 
 /// What:
@@ -218,12 +222,10 @@ fn read_named_record(
                 });
             }
         };
-    let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-        return StagedFolderRefusal::Unreadable {
-            path: name.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match file.metadata() {
+        Ok(facts) => facts,
+        Err(error) => return Err(unreadable(name.as_os_str(), error.to_string())),
+    };
     if let Some(uid) = writer
         && (!facts.is_file()
             || facts.uid() != uid
@@ -248,14 +250,10 @@ fn read_named_record(
     }
     let mut bytes: Vec<u8> = Vec::with_capacity(usize::try_from(facts.len()).unwrap_or(0));
     use std::io::Read;
-    std::io::Read::take(&file, MAXIMUM_RECORD_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return StagedFolderRefusal::Unreadable {
-                path: name.to_string_lossy().to_string(),
-                reason: error.to_string(),
-            };
-        })?;
+    if let Err(error) = std::io::Read::take(&file, MAXIMUM_RECORD_BYTES + 1).read_to_end(&mut bytes)
+    {
+        return Err(unreadable(name.as_os_str(), error.to_string()));
+    }
     if bytes.len() as u64 > MAXIMUM_RECORD_BYTES {
         return Err(StagedFolderRefusal::TooLarge {
             bytes: bytes.len() as u64,

@@ -26,7 +26,7 @@ use super::staging_folder_name::{guid_of_claim_name, staging_folder_name};
 use super::user_cache_pin::check_live_pin;
 use super::user_cache_pin_home_and_cache::{open_cache,passwd_home_of};
 use super::user_cache_pin_record::{USER_CACHE_PIN_PATH,read_pin};
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MOUNTINFO_PATH,read_staging_mounts};
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MOUNTINFO_PATH,MountFacts,read_staging_mounts};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use std::ffi::OsString;
@@ -38,11 +38,21 @@ use std::path::{Path,PathBuf};
 /// then hold and check the same cache descriptor throughout the pass.
 /// A command's HOME can point elsewhere.
 fn pinned_cache() -> Result<(PathBuf, File), String> {
-    let home = passwd_home_of(rustix::process::geteuid().as_raw())
-        .map_err(|error| return error.message())?;
-    let cache = open_cache(&home).map_err(|error| return error.message())?;
-    let pin = read_pin(Path::new(USER_CACHE_PIN_PATH)).map_err(|error| return error.message())?;
-    check_live_pin(&cache, &pin).map_err(|error| return error.message())?;
+    let home = match passwd_home_of(rustix::process::geteuid().as_raw()) {
+        Ok(home) => home,
+        Err(error) => return Err(error.message()),
+    };
+    let cache = match open_cache(&home) {
+        Ok(cache) => cache,
+        Err(error) => return Err(error.message()),
+    };
+    let pin = match read_pin(Path::new(USER_CACHE_PIN_PATH)) {
+        Ok(pin) => pin,
+        Err(error) => return Err(error.message()),
+    };
+    if let Err(error) = check_live_pin(&cache, &pin) {
+        return Err(error.message());
+    }
     return Ok((home.join(".cache"), cache));
 }
 
@@ -64,10 +74,72 @@ fn pinned_cache() -> Result<(PathBuf, File), String> {
 /// ```
 /// Only a canonical claim filename selects a dataset.
 /// Never use bytes from the record itself as a path.
+trait ClaimSettler {
+    /// Settle one claim and answer its outcome.
+    fn settle(
+        &mut self,
+        guid: DatasetGuid,
+    ) -> CleanupOutcome;
+}
+
+#[cfg(test)]
+struct ClosureSettler<F>(F);
+
+#[cfg(test)]
+impl<F: FnMut(DatasetGuid) -> CleanupOutcome> ClaimSettler for ClosureSettler<F> {
+    fn settle(
+        &mut self,
+        guid: DatasetGuid,
+    ) -> CleanupOutcome {
+        return (self.0)(guid);
+    }
+}
+
+#[cfg(test)]
 fn report_claims(
+    names: Vec<OsString>,
+    requested: DatasetGuid,
+    settle: impl FnMut(DatasetGuid) -> CleanupOutcome,
+) -> Vec<String> {
+    let mut settler = ClosureSettler(settle);
+    return report_claims_with(names, requested, &mut settler);
+}
+
+struct RepositorySettler<'a> {
+    common: &'a Path,
+    claims: &'a File,
+    cache_path: &'a Path,
+    cache: &'a File,
+    requested: DatasetGuid,
+}
+
+fn this_process_mounts() -> std::io::Result<Vec<MountFacts>> {
+    return read_staging_mounts(Path::new(MOUNTINFO_PATH));
+}
+
+impl ClaimSettler for RepositorySettler<'_> {
+    fn settle(
+        &mut self,
+        guid: DatasetGuid,
+    ) -> CleanupOutcome {
+        let mounts: fn() -> std::io::Result<Vec<MountFacts>> = this_process_mounts;
+        let request = CleanupRequest {
+            cache: self.cache,
+            cache_path: self.cache_path,
+            claim_directory: self.claims,
+            guid,
+            finish_own_request: guid == self.requested,
+            mounts: &mounts,
+            claim_path: &staging_claim_path(self.common, guid),
+        };
+        return clean_up_staging_folder(&request);
+    }
+}
+
+fn report_claims_with<S: ClaimSettler>(
     mut names: Vec<OsString>,
     requested: DatasetGuid,
-    mut settle: impl FnMut(DatasetGuid) -> CleanupOutcome,
+    settle: &mut S,
 ) -> Vec<String> {
     names.sort_unstable();
     let mut notices: Vec<String> = Vec::new();
@@ -87,10 +159,11 @@ fn report_claims(
         // ```ts
         // const guid = guidOfClaimName(name); // undefined for an unrecognized entry
         // ```
-        let Some(guid) = name
-            .to_str()
-            .and_then(|text| return guid_of_claim_name(text).ok())
-        else {
+        let Some(name_text) = name.to_str() else {
+            others += 1;
+            continue;
+        };
+        let Some(guid) = guid_of_claim_name(name_text).ok() else {
             others += 1;
             continue;
         };
@@ -101,7 +174,7 @@ fn report_claims(
         // ```ts
         // const outcome = settle(guid);
         // ```
-        let outcome: CleanupOutcome = settle(guid);
+        let outcome: CleanupOutcome = settle.settle(guid);
         // What: whether this claim belongs to the clone whose removal produced these notices.
         // Why:  only that clone's notice names its folder; every other entry joins the one counted line.
         //
@@ -154,25 +227,22 @@ fn for_this_repository(
             ));
         }
     };
-    let names = entry_names(&claims)
-        .map_err(|error| return format!("could not list staging claims ({error})"))?;
+    let names = match entry_names(&claims) {
+        Ok(names) => names,
+        Err(error) => return Err(format!("could not list staging claims ({error})")),
+    };
     if names.is_empty() {
         return Ok(Vec::new());
     }
     let (cache_path, cache) = pinned_cache()?;
-    let mounts = || return read_staging_mounts(Path::new(MOUNTINFO_PATH));
-    return Ok(report_claims(names, requested, |guid| {
-        let request = CleanupRequest {
-            cache: &cache,
-            cache_path: &cache_path,
-            claim_directory: &claims,
-            guid,
-            finish_own_request: guid == requested,
-            mounts: &mounts,
-            claim_path: &staging_claim_path(common, guid),
-        };
-        return clean_up_staging_folder(&request);
-    }));
+    let mut settler = RepositorySettler {
+        common,
+        claims: &claims,
+        cache_path: cache_path.as_path(),
+        cache: &cache,
+        requested,
+    };
+    return Ok(report_claims_with(names, requested, &mut settler));
 }
 
 /// What:
