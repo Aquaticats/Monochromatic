@@ -12,6 +12,7 @@
 //!  the coordinated run,
 //!  the settled copy and the wrapper's own steps:
 //!  a command neither ssh nor HTTP(S) carries,
+//!  an `ls-remote` or `remote update` over ssh,
 //!  a remote Git cannot name,
 //!  or a URL this wrapper cannot word all keep the process replacement they have.
 //!
@@ -106,7 +107,7 @@ use super::git_error_stream_relayed_as_it_arrives::{
 // ```
 use super::the_ending_of_a_typed_network_command::TypedNetworkCommandEnding;
 // What: `TypedNetworkCommand` is one of the six commands ssh or HTTP(S) may carry a remote for.
-// Why:  Only those six are relayed, and the relay reads its words from this value.
+// Why:  HTTP(S) relays all six, ssh relays only the four the decision names, and the relay reads its words from this value.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -145,6 +146,7 @@ use super::the_sentence_after_the_refusal::print_after_a_refusal;
 ///  the coordinated run,
 ///  the settled copy and the wrapper's own steps:
 ///  a command neither ssh nor HTTP(S) carries,
+///  an `ls-remote` or `remote update` over ssh,
 ///  a remote Git cannot name,
 ///  or a URL this wrapper cannot word all keep today's behaviour.
 ///  An `Err` distinguishes failure to start Git from losing its result after it started.
@@ -224,10 +226,29 @@ pub fn relay_when_a_transport_carries(
     );
     let ssh: bool = ssh_carries(url.as_str());
     let http: bool = super::the_remote_a_typed_command_names::http_carries(url.as_str());
-    if !ssh && !http {
+    // What: `ssh_relays` is true only for the four commands the ssh sentence belongs to.
+    // Why:  An ls-remote or remote update over ssh keeps the process replacement it had before HTTP(S) retry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sshRelays = ssh && ['clone', 'fetch', 'pull', 'push'].includes(command);
+    // ```
+    let ssh_relays: bool = ssh
+        && matches!(
+            command,
+            TypedNetworkCommand::Clone
+                | TypedNetworkCommand::Fetch
+                | TypedNetworkCommand::Pull
+                | TypedNetworkCommand::Push
+        );
+    if !ssh_relays && !http {
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "typedNetworkCommandRelay",
-            "neither ssh nor HTTP(S) carries this remote, so the process replacement it has stays",
+            if ssh {
+                "an ls-remote or remote update over ssh keeps the process replacement it had"
+            } else {
+                "neither ssh nor HTTP(S) carries this remote, so the process replacement it has stays"
+            },
         );
         return None;
     }
@@ -328,7 +349,7 @@ pub fn relay_when_a_transport_carries(
             TypedNetworkCommandEnding::Signalled(signal),
         ),
     };
-        if ssh {
+        if ssh_relays {
             print_after_a_refusal(relayed.kept.as_slice(), ended_with, &target);
             return Some(Ok(ending));
         }
