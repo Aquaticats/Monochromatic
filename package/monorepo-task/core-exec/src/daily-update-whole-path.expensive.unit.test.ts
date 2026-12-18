@@ -29,6 +29,7 @@ import {
   PNPM_LOCK,
   PNPM_WORKSPACE,
   RUST_CATALOG,
+  SANDBOX_DEPS,
 } from './daily-update-whole-path-scripts-fixture.ts';
 
 /**
@@ -105,6 +106,7 @@ await describe({
         expect(result.journal,).toContain('mise run chromapm:rust-toolchain-file',);
         expect(result.journal,).toContain('mise run chromapm:playwright-dockerfile-bun-pin',);
         expect(result.journal,).toContain('mise run chromapm:playwright-dockerfile-image-pin',);
+        expect(result.journal,).toContain('mise run //package/monorepo-task/pants-build:write:sandbox-deps',);
         expect(result.journal,).toContain('mise run fetch:rust-dependencies',);
         expect(result.commitSubjects.slice(0, 2,),).toEqual([
           'chore(*): daily update of the pnpm and Cargo dependency locks',
@@ -141,6 +143,7 @@ await describe({
           'pnpm-lock.yaml',
           'pnpm-workspace.yaml',
           'rust-catalog.toml',
+          'sandbox-deps.json',
         ],);
         for (const call of result.ghCalls) {
           expect(call.environment.GIT_ASKPASS,).toBe('',);
@@ -239,6 +242,7 @@ await describe({
           'pnpm-lock.yaml': PNPM_LOCK,
           'pnpm-workspace.yaml': PNPM_WORKSPACE,
           'rust-catalog.toml': RUST_CATALOG,
+          'sandbox-deps.json': SANDBOX_DEPS,
         },);
         expect(result.notifications.length,).toBe(1,);
         expect(result.notifications[0]?.body,).toContain('dependency locks',);

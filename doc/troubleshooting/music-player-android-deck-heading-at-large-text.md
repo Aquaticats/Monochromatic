@@ -75,12 +75,14 @@ The screen capture stays private.
 
 ## Reproduction and change on the emulator (2026-12-17T10:40:47-05:00)
 
-The owner said "Do it, release."
+The owner said "Do it,
+release."
 Codex repeated the interaction in the public 0.1.17 app on a 1080 by 2424 cover display at 356 dpi.
 Use a short folder called Music and alternate a short title with a long mixed Japanese and Latin title.
 Also try a folder long enough to wrap.
 Compare each pair at the same system text scale.
-The visible folder, slash and title have separate centers.
+The visible folder,
+slash and title have separate centers.
 
 In `2980760c8a3` and `71a27d5e544`,
 `TransportDeck.kt:878` to `897` switches to `titleSmall` at 150%,
@@ -90,7 +92,8 @@ Reserving the nominal line height alone moved the subtitle by 25 px in the Compo
 The two independent 48 dp reveal targets remain.
 
 In the dark emulator captures Codex measured the midpoint of the first and last rows
-with green above 146 in each of the visible folder, slash and title regions.
+with green above 146 in each of the visible folder,
+slash and title regions.
 At 150% the folder and slash centers were 40 px apart in 0.1.17 and 1 px apart after the change.
 At 200% they went from 49.5 px to 2 px.
 The 130% comparison remained 2 px apart.
@@ -104,7 +107,8 @@ Codex repeated the checks on the [published 0.1.18 APK][published].
 The 150% and 200% measurements matched the corrected build.
 The UI code and resources in both public 0.1.19 APKs matched the tested APK byte for byte.
 The owner said "I can confirm #7020 works."
-Codex [closed issue 7020][closed] as completed. The confirmation did not specify a build number.
+Codex [closed issue 7020][closed] as completed.
+The confirmation did not specify a build number.
 
 [published]: ../runbook/release-the-music-player.md#published-music-player-0118-2026-12-17t121341-0500
 [closed]: https://github.com/Aquaticats/Monochromatic/issues/7020#issuecomment-7821243804

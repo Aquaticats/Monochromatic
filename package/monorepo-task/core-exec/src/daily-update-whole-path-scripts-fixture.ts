@@ -117,6 +117,32 @@ export const PNPM_LOCK: string =
   'lockfileVersion: \'9.0\'\n\ncatalogs:\n  default:\n    oxlint:\n      specifier: \'>=1.93\'\n      version: 1.93.4\n';
 
 /**
+ The fixture's initial `sandbox-deps.json` text; the stand-in writer replaces it from the lock like the real generator.
+ */
+export const SANDBOX_DEPS: string = '{"storeRoot":"stand-in","lock":"before"}\n';
+
+/**
+ The stand-in for `//package/monorepo-task/pants-build:write:sandbox-deps`: it derives `sandbox-deps.json` from the
+ lock, so a moved lock changes the file.
+ */
+export const WRITE_SANDBOX_DEPS_SCRIPT: string = `import { readFileSync, writeFileSync } from 'node:fs';
+const lock = readFileSync('../../../pnpm-lock.yaml', 'utf8');
+writeFileSync('../../../sandbox-deps.json', JSON.stringify({ storeRoot: 'stand-in', lock }, null, 2) + '\\n');
+`;
+
+/**
+ Files of the fixture repository that stand in for the Pants sandbox manifest generator task.
+ */
+export const SANDBOX_DEPS_FIXTURE_ENTRIES: readonly { readonly path: string; readonly content: string; }[] = [
+  { path: 'sandbox-deps.json', content: SANDBOX_DEPS, },
+  { path: 'steps/write-sandbox-deps.ts', content: WRITE_SANDBOX_DEPS_SCRIPT, },
+  {
+    path: 'package/monorepo-task/pants-build/mise.toml',
+    content: '[tasks."write:sandbox-deps"]\nrun = "node ../../../steps/write-sandbox-deps.ts"\n',
+  },
+];
+
+/**
  The fake `pnpm`: it records the catalog the way pnpm 12 does, and refuses the pair that does not match the way its
  `--frozen-lockfile` does.
 

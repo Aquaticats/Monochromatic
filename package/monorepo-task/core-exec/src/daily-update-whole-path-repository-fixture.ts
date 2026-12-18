@@ -30,6 +30,7 @@ import {
   PNPM_WORKSPACE,
   ROOT_MISE,
   RUST_CATALOG,
+  SANDBOX_DEPS_FIXTURE_ENTRIES,
   SYNC_SCRIPT,
   TIGHTEN_CARGO_SCRIPT,
 } from './daily-update-whole-path-scripts-fixture.ts';
@@ -204,6 +205,9 @@ export async function layOutRepository({
       ),
       content: PNPM_LOCK,
     },),
+    ...SANDBOX_DEPS_FIXTURE_ENTRIES.map(function putsEntry(entry,) {
+      return put({ path: join(root, entry.path,), content: entry.content, },);
+    },),
     put({
       path: join(
         root,
@@ -333,6 +337,7 @@ export async function layOutRepository({
     'chromapm.lock.json',
     'pnpm-workspace.yaml',
     'pnpm-lock.yaml',
+    'sandbox-deps.json',
     'rust-catalog.toml',
     'steps',
     'package',

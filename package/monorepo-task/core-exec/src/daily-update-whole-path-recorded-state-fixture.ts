@@ -29,6 +29,7 @@ export const DEPENDENCY_FILES: readonly string[] = [
   'package/c/red-crate/Cargo.lock',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
+  'sandbox-deps.json',
 ];
 
 /**

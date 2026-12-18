@@ -9,8 +9,10 @@ use crate::lean_manager_commands::{
     when_the_manager_next_reads_its_unit_files,
 };
 
-/// A hand-written held-unit line in the manager's list-units shape, named by this package's unit.
-/// No capture of this unit exists in the repository; the shape is the one
+/// A hand-written held-unit line in the manager's list-units shape,
+/// named by this package's unit.
+/// No capture of this unit exists in the repository;
+/// the shape is the one
 /// `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` captures for the plugin unit.
 const HELD_LINE: &str = "cargo-shadow-lean.service loaded active running Remove build folders continuously (cargo-shadow lean run)";
 
