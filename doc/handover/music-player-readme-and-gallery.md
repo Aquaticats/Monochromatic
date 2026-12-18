@@ -6,36 +6,32 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T16:52:36-05:00)
+## Current player work (2026-12-18T17:25:32-05:00)
 
 The owner approved the [heading design](../../package/music-player/design/questions/deck-heading-edges.html)
 and said "Approved.
 Go implement."
 The owner added "And while implementing,
 extract the hard text specific parts in their own lib(s)."
-Codex is implementing both renderers on `feat/music-player-wrap-deck-headings` in
-`.claude/worktrees/music-player-wrap-deck-headings-20261218`.
-The shared Rust crate `package/music-player/paired-text` owns breaks and placement.
-At `715e2e850c6` its seven tests passed and the desktop control-edge test passed
-after preserving short words and trying the next whole word with tighter spacing.
-The desktop task now forwards nextest filters.
-Android compiled both native ABIs.
-The host wiring tests need a desktop build of the JNI bridge,
-which is under test.
-Verify rendered ink,
-gestures,
-semantics,
-both app builds and the release checks before publishing.
-Keep the folder and title intact on one line if possible.
-Otherwise try two lines at every size before cutting the middle.
-Keep the gaps beside the visible slash equal and align the digits by baseline.
-Prefer whole words with breaks allowed inside PascalCase and camelCase names.
-The [precedents](../../package/music-player/design/evidence/deck-heading-prior-art.md)
-include VLC,
-Compose and examples of preserving initials.
-See the [design record](../../package/music-player/design/HANDOFF.md) for the measurements.
-Production verification and release are pending.
+Codex is implementing the [decision](../../package/music-player/design/decisions.md)
+on `feat/music-player-wrap-deck-headings` in `.claude/worktrees/music-player-wrap-deck-headings-20261218`.
+The shared Rust crate `package/music-player/paired-text` owns wrapping,
+word boundaries,
+middle cuts and ink placement.
+Both renderers keep the unabridged names for actions and accessibility.
 The owner preauthorized interruptions and releases for this session.
+
+Codex checked the branch through `076e4e0b799`.
+The library passed eight tests.
+Desktop passed 1,760 tests with the library benchmark skipped.
+The desktop ink check also passed in its new module.
+Android passed all 1,564 host tests with the native layout library loaded.
+Both native targets passed Clippy.
+The Pixel 6 reconnected at 356 dpi and 150% text with 0.1.19 installed.
+Finish Android lint and confirm the final long-name cases on the emulator.
+Check the release inputs,
+publish 0.1.20 once and compare public builds with the installed versions and
+[the approved measurements](../../package/music-player/design/HANDOFF.md).
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.
