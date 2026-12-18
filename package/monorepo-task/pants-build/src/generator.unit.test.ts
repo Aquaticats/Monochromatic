@@ -91,6 +91,10 @@ run = "{{vars.fanout_packages}}\\n"
 shell = "node --input-type=module-typescript -e"
 run = "{{vars.fanout_packages}}\\n"
 
+[task_templates."lint:types"]
+shell = "node --input-type=module-typescript -e"
+run = "console.log('typecheck')"
+
 [tasks."lint:root"]
 run = "dprint check"
 `,);
@@ -136,6 +140,20 @@ run = ["mise run build:js:node", "mise run check"]
 [tasks."test:after-build"]
 depends = ["build:js:node"]
 run = "node after-build.ts"
+
+[tasks."dependencies:lock"]
+run = "pnpm install --filter @demo/ts --lockfile-only --ignore-scripts --offline"
+
+[tasks."fixture:builtin-catalog"]
+shell = "node --input-type=module-typescript -e"
+run = "writeFileSync('./src/builtin-catalog.fixture.json', '{}')"
+`,);
+  await writeFixtureFile(root, 'package/demo/extends/mise.toml', `
+[tasks."lint:types"]
+run = ["mise run lint:types:check"]
+
+[tasks."lint:types:check"]
+extends = "lint:types"
 `,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
@@ -326,8 +344,23 @@ run = "echo a | cat"
               expect(block,).toContain('environment="workspace"',);
               expect(block,).not.toContain('sandbox-setup.ts',);
             }
+            for (const name of ['dependencies.lock', 'fixture.builtin-catalog',]) {
+              const block = blockOf.get(name,) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).toContain('cache_scope="session"',);
+            }
             expect(blockOf.get('lint.oxlint',),).toContain('../../config/oxlint/src/**',);
             expect(blockOf.get('lint.types',),).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'resolves extends against task templates before sibling tasks',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/extends\0lint:types:check',);
+            expect(plan?.kind,).toBe('node-inline',);
+            expect(plan?.args,).toEqual(['--input-type=module-typescript', '-e', "console.log('typecheck')",],);
           },
         },),
         it({
