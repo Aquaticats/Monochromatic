@@ -15,6 +15,24 @@ import { pathToFileURL } from 'node:url';
 import { cases } from './inspect-find-reference.cases.data.ts';
 
 /**
+ Find one named browser result.
+
+ @param name - The result name.
+
+ @param result - The browser find output.
+
+ @returns The matching find row.
+
+ @internal
+ */
+function rowNamed({ name, result }: { readonly name: string; readonly result: FindOutput }): FindRow {
+  const row = result.results
+    .find(function findItem(item) { return item.name === name; });
+  if (row === undefined) throw new Error(`The browser reported no result for ${  name}`);
+  return row;
+}
+
+/**
  The VALUE_4 value used by this script.
  */
 const VALUE_4 = 4;
@@ -255,29 +273,14 @@ async function call(args: readonly string[]): Promise<unknown> {
    The result value.
    */
   const result = findOutputFrom(output);
-  /**
-   The rowNamed function.
   
-   @param name - The name argument.
-  
-   @returns The rowNamed result.
-   */
-  function rowNamed(name: string): FindRow {
-    /**
-     The row value.
-     */
-    const row = result.results
-      .find(function findItem(item) { return item.name === name; });
-    if (row === undefined) throw new Error(`The browser reported no result for ${  name}`);
-    return row;
-  }
   assert.equal(
-    rowNamed('positive-literal')
+    rowNamed({ name: 'positive-literal', result })
       .found,
     true
   );
   assert.equal(
-    rowNamed('negative-literal')
+    rowNamed({ name: 'negative-literal', result })
       .found,
     false
   );

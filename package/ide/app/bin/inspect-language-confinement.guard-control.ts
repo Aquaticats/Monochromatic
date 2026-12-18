@@ -19,12 +19,39 @@ import {
 import {
   snapshot,
   treeDiff,
-  probeDocuments
+  probeDocuments,
+  type ProbeDocument
 } from './inspect-language-confinement.observation-helpers.ts';
 import { home } from './inspect-language-confinement.environment.ts';
 import { record } from './inspect-language-confinement.summary-and-verdicts.ts';
 import { rustCase } from './inspect-language-confinement.rust-case.ts';
 import { tsCase } from './inspect-language-confinement.ts-case.ts';
+
+/**
+ The entry function.
+
+ @param documents - The probe documents.
+
+ @returns The entry result.
+ */
+function entry({
+  documents,
+  who,
+  label
+}: {
+  readonly who: string;
+  readonly label: string
+}): boolean {
+  /**
+   The matching entry or undefined.
+   */
+  const result = documents.find(function findDocument(document) {
+    return document.who === who;
+  })
+    ?.results
+    .find(function findLabel(labelEntry) { return labelEntry.label === label; });
+  return result?.ok === true;
+}
 // region guard control: the same fixtures without the wrapper must change the project tree.
 {
   /**
@@ -77,28 +104,7 @@ import { tsCase } from './inspect-language-confinement.ts-case.ts';
    The documents value.
    */
   const documents = (await probeDocuments(controlCache));
-  /**
-   The entry function.
   
-   @returns The entry result.
-   */
-  function entry({
-    who,
-    label
-  }: {
-    readonly who: string;
-    readonly label: string
-  }): boolean {
-    /**
-     The matching entry or undefined.
-     */
-    const result = documents.find(function findDocument(document) {
-      return document.who === who;
-    })
-      ?.results
-      .find(function findLabel(labelEntry) { return labelEntry.label === label; });
-    return result?.ok === true;
-  }
   /**
    The cargo config value.
    */
@@ -174,9 +180,11 @@ import { tsCase } from './inspect-language-confinement.ts-case.ts';
       [
         'the Node probe can see a project write when one is possible',
         entry({
+          documents,
           who: 'build-script-child',
           label: 'project.create'
         }) && entry({
+          documents,
           who: 'ts7-launcher',
           label: 'project.create'
         })
@@ -184,6 +192,7 @@ import { tsCase } from './inspect-language-confinement.ts-case.ts';
       [
         'the reachability probe can see the loopback listener when the network is shared',
         entry({
+          documents,
           who: 'ts7-launcher',
           label: 'reach.tcp.loopback-listener'
         })

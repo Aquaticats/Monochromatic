@@ -35,6 +35,27 @@ import {
 } from './inspect-server-watches.cases-and-watched-inodes.ts';
 
 /**
+ What one labelled step returned.
+
+ @param label - The step label.
+
+ @param events - The event stream.
+
+ @param steps - The recorded steps.
+
+ @returns The step result.
+
+ @internal
+ */
+function outcome({ label, events, steps }: { readonly label: string; readonly events: readonly ServerEvent[]; readonly steps: readonly ServerEvent[] }): ServerEvent['result'] {
+  return stepOutcome({
+    events,
+    steps,
+    label
+  });
+}
+
+/**
  Assert a parsed event is ServerEvent.
 
  @param value - The parsed JSON value.
@@ -297,20 +318,7 @@ for (const item of cases) {
     events,
     steps
   });
-/**
-   What each labelled step returned: `within` for waits, `folders` for the folder count.
- 
-@param label - The label argument.
- 
- @returns The outcome result.
- */
-  function outcome(label: string): ServerEvent['result'] {
-    return stepOutcome({
-      events,
-      steps,
-      label
-    });
-  }
+
 /**
    The change step records when the file was written; the updated step records when the wait ended.
    */
@@ -362,9 +370,9 @@ for (const item of cases) {
     processes,
     watched_kinds: kinds,
     first_watch_seconds: firstWatchSeconds,
-    folders: outcome('folders'),
-    baseline: outcome('baseline'),
-    updated: outcome('updated'),
+    folders: outcome({ label: 'folders', events, steps }),
+    baseline: outcome({ label: 'baseline', events, steps }),
+    updated: outcome({ label: 'updated', events, steps }),
     updated_after_ms: updatedAfter
   };
   summary.cases

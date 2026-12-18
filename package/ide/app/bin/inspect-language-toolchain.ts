@@ -62,6 +62,30 @@ import {
   summary
 } from './inspect-language-toolchain.snapshots-and-results.ts';
 
+/**
+ The result function.
+
+ @param label - The label argument.
+
+ @param steps - The step events.
+
+ @param item - The current inspection case.
+
+ @returns The result result.
+
+ @internal
+ */
+function result({ label, steps, item }: { readonly label: string; readonly steps: readonly LookupEvent[]; readonly item: (typeof cases)[number] }): {
+  readonly ready?: boolean;
+  readonly matched?: boolean
+} {
+  return steps[item.plan
+    .steps
+    .findIndex(function findIndexStep(step) { return step.label === label; })]
+    ?.result
+    ?? {};
+}
+
 
 
 
@@ -145,27 +169,7 @@ for (const item of cases) {
   const steps = events.filter(function filterEvent(event) {
     return event.step !== undefined; 
   });
-  /**
-   The result function.
-  
-   @param label - The label argument.
-  
-   @returns The result result.
-   */
-  function result(label: string): {
-    readonly ready?: boolean;
-    readonly matched?: boolean
-  } { return steps[item.plan
-    .steps
-    .findIndex(function findIndexStep(step) { return step.label === label; })]
-    ?.result
-    ?? {}; }
-  /**
-   The replies value.
-   */
-  const replies = events.flatMap(function flatMapEvent(event) {
-    return (event.reply ? [event.reply] : []); 
-  });
+  );
   /**
    The hover value.
    */
@@ -222,13 +226,13 @@ for (const item of cases) {
       ],
       [
         'the Node server became ready through the toolchain',
-        result('ready')
+        result({ label: 'ready', steps, item })
           .ready
           === true
       ],
       [
         'hover names the function',
-        (result('hover')
+        (result({ label: 'hover', steps, item })
           .matched
           === true) && hover.includes('greet')
       ],
@@ -242,13 +246,13 @@ for (const item of cases) {
     checks.push(
       [
         'the Markdown server became ready through the toolchain',
-        result('ready')
+        result({ label: 'ready', steps, item })
           .ready
           === true
       ],
       [
         'hover on a wiki link shows the linked note',
-        (result('hover')
+        (result({ label: 'hover', steps, item })
           .matched
           === true) && hover.includes('Other note')
       ]
@@ -258,7 +262,7 @@ for (const item of cases) {
     checks.push(
       [
         'the binary server became ready through the toolchain',
-        result('ready')
+        result({ label: 'ready', steps, item })
           .ready
           === true
       ],

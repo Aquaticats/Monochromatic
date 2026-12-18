@@ -29,6 +29,35 @@ import {
 } from './inspect-language-lifecycle.cases-and-records.ts';
 
 /**
+ The answered function.
+
+ @param output - The captured process output.
+
+ @returns The answered result.
+ */
+function answered(output: string): boolean {
+  return output.split('\n')
+    .filter(Boolean)
+    .some(function someLine(line) {
+      try {
+      /**
+       The parsed event record of this line.
+       */
+        const event = parseJsonAs(
+          line,
+          assertSigkillEvent
+        );
+        return (event.step === 2) && (event.result
+          .matched
+          === true);
+      }
+      catch (error) {
+        return false;
+      }
+    });
+}
+
+/**
  Assert a parsed SIGKILL event object.
 
  @param value - The parsed JSON value.
@@ -136,44 +165,19 @@ for (const item of cases) {
    The ended value.
    */
   const ended = waitForChildExit(child);
-  /**
-   The answered function.
   
-   @returns The answered result.
-   */
-  function answered(): boolean {
-    return output.split('\n')
-      .filter(Boolean)
-      .some(function someLine(line) {
-        try {
-        /**
-         The parsed event record of this line.
-         */
-          const event = parseJsonAs(
-            line,
-            assertSigkillEvent
-          );
-          return (event.step === 2) && (event.result
-            .matched
-            === true);
-        }
-        catch (error) {
-          return false;
-        }
-      });
-  }
   /**
    The deadline value.
    */
   const deadline = Date.now() + (((item.warm * 2)
     + VALUE_30)
     * MILLISECONDS_PER_SECOND);
-  while ((!answered()) && (child.exitCode === null)
+  while ((!answered(output)) && (child.exitCode === null)
     && (Date.now() < deadline)) await wait(100);
   /**
    The hover answered value.
    */
-  const hoverAnswered = answered();
+  const hoverAnswered = answered(output);
   // Let background work that follows the first answer (cargo check, project loading) get under way.
   await wait(VALUE_2_000);
   /**
