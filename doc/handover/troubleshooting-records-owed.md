@@ -377,6 +377,11 @@ window.
   issue #7027.
   Page:
   `doc/troubleshooting/caniuse-lite-packed-agents-format.md`.
+- Chrome's `SingletonSocket` path exceeding the Unix socket path limit inside a run's temporary folder.
+  Source:
+  issue #6696.
+  Page:
+  `doc/troubleshooting/chrome-singleton-socket-path-exceeds-the-unix-socket-path-limit-in-a-runs-temporary-folder.md`.
 
 ## Partly covered
 
@@ -465,7 +470,7 @@ window.
   covered by `podman-build-from-a-bare-image-id.md`.
 - #6696 closed:
   Chrome socket path longer than the Unix socket limit;
-  partly covered by the AppArmor tuning and browserslist records.
+  covered by `chrome-singleton-socket-path-exceeds-the-unix-socket-path-limit-in-a-runs-temporary-folder.md`.
 - #6739 closed:
   `dylint-link` build failure;
   covered by `dylint-link-fails-linking-build-scripts-when-cargo-is-not-a-rustup-proxy.md`.
