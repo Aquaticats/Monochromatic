@@ -54,6 +54,18 @@ so both arms start
 from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
+The `node_modules` copy leaves the logger's log folder and its debris out:
+under any `node_modules/.monochromatic` it skips day directories matching
+`YYYY-MM-DD`, the `.logger-retention-sweep` stamp, `*.log.jsonl` files and
+`*.probe.tmp` files,
+and an unreadable `.monochromatic` folder is treated as empty.
+Other `.monochromatic` subfolders are still copied.
+Those logger files are no input of any task,
+and a root-owned mode 0600 log from a privileged run would otherwise make
+`copyFile` fail with `EACCES`.
+After each arm ends the comparison also widens a read-only directory tree only
+when removal is refused, so a Pants sandbox's read-only immutable-input folders
+do not leave the temporary work directory undeletable.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
 The Pants arm runs `pants --no-pantsd` with a fresh `--local-store-dir`
 and a fresh `--local-execution-root-dir` under the temporary work directory,
@@ -75,10 +87,80 @@ The command exits 1 when any compared task has a different exit status or
 timeout state,
 or any real file difference;
 unsupported tasks are listed with the generator's reason and are not run.
+Targets tagged `manual` are skipped by default and the report names each one on
+a `skipped <spec>: manual tag` line;
+they are never started unless probe mode is requested.
+The summary line counts compared, probed, skipped and unsupported tasks.
 Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
 status on its `ProcessExecutionFailure` line;
 the comparison reports that tool status as the Pants arm's exit status,
 so a task that fails the same way in both arms matches.
+
+### Probing tasks that must not run
+
+`--probe` replaces execution for every selected task,
+including the `manual` targets that are otherwise skipped,
+with a probe that compares the command and environment each runner would start
+and stops before any of it runs.
+The comparison installs executable shims for the planned commands and every
+`system_binary` named by the root `BUILD` into each copy's `node_modules/.bin`
+folders.
+Each shim records its command, arguments, working directory and environment as
+JSON and exits 0 without running the real program;
+a `--version` fingerprint probe is answered without recording.
+Commands that are only Pants' no-op wrapper (`node -e ''`) or its
+`sandbox-setup.ts` setup are ignored,
+and copy roots are replaced with `<COPY_ROOT>` before comparing.
+The report prints a `probed <spec>` line and one `probe difference:` line for
+each difference in the command arguments or differing environment variable names,
+never printing environment values;
+a probe difference fails the comparison.
+A task body that runs entirely inside the runner without starting a command
+has nothing to intercept and is reported as differing in command count.
+
+### Naming changing fields to mask
+
+A package, or the repository root for root tasks, may carry a
+`pants-compare.json` file naming fields whose values change between two runs.
+Path globs are repository-relative and support `**`, `*` and `?`:
+
+```jsonc
+// package/<category>/<name>/pants-compare.json
+{
+  "maskFields": [
+    {
+      "paths": ["package/<category>/<name>/dist/report.json"],
+      "fields": ["generatedAt"],
+      "kind": "timestamp"
+    },
+    {
+      "paths": ["package/<category>/<name>/dist/report.json"],
+      "fields": ["id", "requestId"],
+      "kind": "generated-id"
+    },
+    {
+      "paths": ["package/<category>/<name>/dist/listing.txt"],
+      "fields": ["*"],
+      "kind": "listing-order"
+    }
+  ],
+  "maskPaths": ["package/<category>/<name>/dist/pagefind/**"]
+}
+```
+
+`maskFields` rules match files by `paths` and apply to one of three `kind`s:
+`timestamp` and `generated-id` replace the scalar value after each named key or
+const assignment with `<MASKED:kind>`;
+`listing-order` sorts the top-level elements of a named bracketed array or
+object value, and with `fields` set to `*` sorts the file's lines.
+`maskPaths` classifies differences at matching repository-relative paths as
+`masked` without reading them,
+which covers generated binary index files and generated file names.
+A difference becomes `masked` only when the fields or paths named by the package
+cover it;
+an unmasked difference in the same file stays `real` and fails the comparison.
+Masked differences are reported but do not fail,
+and the timestamp classification runs first as before.
 
 ### Telling path and timestamp differences from real ones
 
@@ -114,6 +196,8 @@ date-only tokens and keyed numeric
 values are replaced by `<TIMESTAMP>` and compared again:
 equality classifies the
 difference as `timestamp-only` or `absolute-path-and-timestamp-only`.
+Package masks are applied next and equality classifies the difference as
+`masked`.
 Anything still differing,
 a binary or oversized file,
 and a file present in
@@ -775,6 +859,7 @@ The decision of 2026-12-17 records that a generated `BUILD` file is committed
 when its package is cut over.
 Status:
 unapproved and non-final,
-written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18;
+written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
+and the comparison probe, mask and manual-skip round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
