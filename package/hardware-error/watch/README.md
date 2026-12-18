@@ -64,7 +64,11 @@ and counted in the since-boot answer:
 - a compiler's internal error;
 - a previous boot whose journal tail holds no line of systemd's shutdown writer,
   which is a symptom and never hard evidence because journald can return a short tail of a boot that ended in
-  order (see "Reset and freeze detection").
+  order (see "Reset and freeze detection");
+- a pstore record systemd-pstore copied into the system journal at boot,
+  which the kernel kept across a reset after a crash or fatal hardware error,
+  reported with the message and with the file contents its `FILE=` field carries
+  (see "pstore records in the journal").
 
 A process's fatal signal is the one symptom that does not always take the screen:
 what the watcher shows and what it only counts is what "What is shown and what is only counted" says.
@@ -105,6 +109,30 @@ and the follower,
 the counter poll and the heartbeat go on.
 A later delivery of that same line tries the append again,
 so a log that becomes writable is not left missing a finding the run already saw.
+
+### pstore records in the journal
+
+The owner enabled `systemd-pstore.service` on 2026-12-18 so a crashed kernel's pstore record reaches the
+system journal instead of staying in root-only `/sys/fs/pstore`.
+At each boot the service reads `/etc/systemd/pstore.conf` and its drop-ins.
+With the default `Storage=external` it archives each pstore file under `/var/lib/systemd/pstore/` and writes
+a journal record;
+with `Storage=journal` it writes only the journal;
+with the default `Unlink=yes` it removes the pstore file after archiving.
+For each file systemd-pstore writes a journal record whose message begins `PStore <filename>`,
+followed by ` moved to <path>` when it archived externally or by `.` when it only logged the journal,
+and a `FILE=<contents>` field whenever the file has any content.
+`move_file` in `src/pstore/pstore.c` at systemd v262 builds the message and `FILE` field (lines 113 to 129),
+`sd_journal_sendv` adds `SYSLOG_IDENTIFIER=systemd-pstore` (lines 276 to 283 of
+`src/libsystemd/sd-journal/journal-send.c` at v262),
+and journald attaches `_SYSTEMD_UNIT=systemd-pstore.service` and `_TRANSPORT=journal`.
+
+The watcher reads those journal records at every start and in the live follower.
+A record whose unit is `systemd-pstore.service` or whose identifier is `systemd-pstore`,
+and whose message begins `PStore `,
+is recorded as an observed finding named `pstore-record`,
+showing the message and the `FILE` contents for a person to read.
+The source inventory names `pstore` as read by this account from the journal.
 
 ### One kernel line is one record
 
@@ -555,11 +583,6 @@ and it prints the three commands above and the `show` line to confirm the runnin
 Each entry is measured on this machine;
 the source document names the kernel page or command behind it.
 
-- A crashed kernel's last words in pstore:
-  `/sys/fs/pstore` is `drwxr-x--- root`,
-  so an account gets Permission denied,
-  and this kernel keeps pstore in RAM only (`PSTORE_RAM=m`,
-  and EFI pstore is disabled by default).
 - The kernel ring buffer without the optional command:
   `dmesg_restrict` is 1,
   so an account's `dmesg` answers `read kernel buffer failed: Operation not permitted`.
@@ -778,6 +801,18 @@ while a journal still holding a short tail keeps counting it.
 The records are either captured from this machine's journal on 2026-11-29 or written the way the kernel source named in `src/classify.ts` and the systemd source named in `src/fixtures/journal-lines.ts` writes them,
 and each stand-in says so where it is defined.
 
+`src/pstore-record.unit.test.ts` feeds a stand-in systemd-pstore journal line,
+shaped from systemd v262's `src/pstore/pstore.c` and `src/libsystemd/sd-journal/journal-send.c` and defined in
+`src/fixtures/systemd-pstore-journal-entry.ts`,
+through the journal parser,
+the classifier,
+the finding recorder and the source survey.
+It was red before the reader existed:
+`parseJournalLine` lost `SYSLOG_IDENTIFIER` and `FILE`,
+`classifyRecord` answered the entry as nothing,
+`handleJournalRecord` recorded no finding,
+and `surveySources` named `pstore` as root-only.
+
 ## Status
 
 Not approved and not final:
@@ -864,4 +899,21 @@ read neither the installed unit's state folder nor its journal,
 put no notification on this machine's screen,
 and ran no `sudo`,
 so the real buffer command's cost and the installed restart remain for the coordinating session.
+Unapproved and non-final.
+
+The round that reads pstore records from the system journal made the watcher read the journal records
+`systemd-pstore.service` writes for every pstore file at boot,
+including the `FILE` contents,
+and report each as an observed `pstore-record` finding;
+it also removed pstore from the sources it cannot read and the probe of root-only `/sys/fs/pstore`.
+It ran the package's unit tests and both linters and rendered this file and
+`doc/sources-of-cpu-and-memory-error-signs.md`;
+the pstore fixture is a stand-in in the shape systemd v262's source builds,
+because this machine has had no pstore record since the service was enabled.
+It installed nothing,
+started no unit,
+changed no journal setting,
+ran no `sudo`,
+and put no notification on this machine's screen:
+the notifier its controls pass is a collector.
 Unapproved and non-final.
