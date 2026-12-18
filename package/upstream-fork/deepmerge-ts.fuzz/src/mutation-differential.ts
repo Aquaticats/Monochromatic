@@ -93,10 +93,10 @@ type Comparison = {
 
  @example
  ```ts
- firstDifference({ left: baseline, right: mutant, runs: 1000, });
+ await firstDifference({ left: baseline, right: mutant, runs: 1000, });
  ```
  */
-function firstDifference(
+async function firstDifference(
   {
     left,
     right,
@@ -106,19 +106,22 @@ function firstDifference(
     readonly right: Library;
     readonly runs: number;
   },
-): Comparison {
+): Promise<Comparison> {
   for (const differentialCase of CASES) {
     /**
      Reference calls.
      */
-    const expectedCalls = differentialCase.calls({
+    // Categories compare in fixed order so the first difference is deterministic.
+    // oxlint-disable-next-line eslint/no-await-in-loop -- see the comment above.
+    const expectedCalls = await differentialCase.calls({
       library: left,
       runs,
     },);
     /**
      Calls under test, drawn fresh from the same seed.
      */
-    const actualCalls = differentialCase.calls({
+    // oxlint-disable-next-line eslint/no-await-in-loop -- same fixed category order.
+    const actualCalls = await differentialCase.calls({
       library: right,
       runs,
     },);
@@ -188,19 +191,19 @@ export async function runDifferential(
    Unmutated bundle.
    */
   const baseline = await loadBundle('baseline',);
-  if (firstDifference({
+  if ((await firstDifference({
     left: baseline,
     right: baseline,
     runs,
-  },)
+  },))
     .kind
     !== 'same')
     throw new MutationStepError('control failed: the baseline differs from itself, so outcomes are not deterministic',);
-  if (firstDifference({
+  if ((await firstDifference({
     left: baseline,
     right: await loadBundle(controlId,),
     runs,
-  },)
+  },))
     .kind
     === 'same')
     throw new MutationStepError(`control failed: mutant ${controlId} shows no difference, so the check cannot separate mutants`,);
@@ -214,7 +217,8 @@ export async function runDifferential(
     /**
      Comparison with the baseline.
      */
-    const comparison = firstDifference({
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one mutant at a time keeps memory flat and log order matches ids.
+    const comparison = await firstDifference({
       left: baseline,
       right: mutant,
       runs,

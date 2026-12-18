@@ -131,7 +131,7 @@ function toSinkScript(parts: GeneratedParts,): SinkScript {
 
  @example
  ```ts
- const script = sample(verifyScript(), 1)[0];
+ const script = (await sample(verifyScript(), 1))[0];
  ```
  */
 export function verifyScript(): Arbitrary<HookScript<VerifyOutcome>> {
@@ -146,7 +146,7 @@ export function verifyScript(): Arbitrary<HookScript<VerifyOutcome>> {
 
  @example
  ```ts
- const script = sample(writeScript(), 1)[0];
+ const script = (await sample(writeScript(), 1))[0];
  ```
  */
 export function writeScript(): Arbitrary<HookScript<WriteOutcome>> {
@@ -164,7 +164,7 @@ export function writeScript(): Arbitrary<HookScript<WriteOutcome>> {
 
  @example
  ```ts
- const script = sample(anyWriteScript(), 1)[0];
+ const script = (await sample(anyWriteScript(), 1))[0];
  ```
  */
 export function anyWriteScript(): Arbitrary<HookScript<WriteOutcome>> {
@@ -178,7 +178,7 @@ export function anyWriteScript(): Arbitrary<HookScript<WriteOutcome>> {
 
  @example
  ```ts
- const script = sample(flushScript(), 1)[0];
+ const script = (await sample(flushScript(), 1))[0];
  ```
  */
 export function flushScript(): Arbitrary<HookScript<WriteOutcome>> {
