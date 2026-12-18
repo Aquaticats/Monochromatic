@@ -71,7 +71,7 @@ adhoc_tool(
 )
 
 # mise task //package/xml-edit/core-rust.fuzz:smoke
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="smoke",
     runnable="//:node",
@@ -79,16 +79,16 @@ adhoc_tool(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "README.md", "artifacts/**", "dictionary/**", "fuzz_targets/**", "mise.toml", "seed/**", "src/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../.browserslistrc.resolved.local.json", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../core-rust/Cargo.lock", "../core-rust/Cargo.toml", "../core-rust/LICENSES/**", "../core-rust/README.md", "../core-rust/mise.toml", "../core-rust/src/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/xml-edit/core-rust.fuzz:smoke"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/xml-edit/core-rust.fuzz:smoke", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
     log_output=True,
 )
 
 # mise task //package/xml-edit/core-rust.fuzz:run
-# Workspace: run tasks execute in the checkout and are never cached
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="run",
     runnable="//:node",
@@ -98,7 +98,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/xml-edit/core-rust.fuzz:run"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/xml-edit/core-rust.fuzz:run", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
     log_output=True,
 )
