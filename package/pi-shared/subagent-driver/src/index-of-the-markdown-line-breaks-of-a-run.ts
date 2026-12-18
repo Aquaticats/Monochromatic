@@ -40,3 +40,7 @@ export {
   uncommittedPathsIn,
 } from './the-markdown-files-a-run-changed.ts';
 export { holdsSameWords, } from './the-words-of-a-markdown-file.ts';
+export {
+  holdsSameRustCodeOutsideComments,
+  holdsSameRustWords,
+} from './the-comments-and-words-of-a-rust-source-file.ts';
