@@ -290,6 +290,16 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'excludes generated sources from package sources',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/ts/.gitignore', '/src/generated/\n',);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])',);
+          },
+        },),
+        it({
           name: 'gives workspace Cargo targets no sandbox inputs or build_outputs manifest',
           fn: async () => {
             const fixture = await makeFixture();
