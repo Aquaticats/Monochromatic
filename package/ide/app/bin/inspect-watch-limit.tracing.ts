@@ -104,7 +104,8 @@ export async function unwatchedFolder({ project, folders }: { readonly project: 
 /**
  Scroll with Home and record the watch calls around the key.
 
- @param input - The attached application process and control socket.
+ @param pid - The attached application process.
+ @param socketPath - The compositor control socket.
 
  @returns The scroll timestamp and millisecond timestamps of the watch calls.
 
