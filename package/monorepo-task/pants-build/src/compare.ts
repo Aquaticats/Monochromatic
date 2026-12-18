@@ -1,0 +1,2427 @@
+/**
+ Compares every Pants target the generator emits for one package or the root
+ against `task-run` on the same commit, each runner in a fresh copy of the
+ checkout.
+
+ The comparison snapshots both copies after the run and reports files whose
+ contents differ. Differences that are only an absolute copy path or a
+ generated timestamp are named separately from real differences, using the
+ same text with each copy root replaced by a placeholder and timestamp tokens
+ replaced by another placeholder.
+
+ @module
+ */
+
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-regex -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-function-root-let -- scoped suppression justified in README.md */
+/* oxlint-disable tsdoc/require-returns-check -- scoped suppression justified in README.md */
+/* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
+/* oxlint-disable eslint/no-magic-numbers -- scoped suppression justified in README.md */
+/* oxlint-disable eslint/no-await-in-loop -- scoped suppression justified in README.md */
+/* oxlint-disable typescript/no-unsafe-type-assertion -- scoped suppression justified in README.md */
+/* oxlint-disable eslint/max-lines -- scoped suppression justified in README.md */
+
+import {
+  spawn,
+} from 'node:child_process';
+import {
+  createHash,
+} from 'node:crypto';
+import {
+  createReadStream,
+  type Dirent,
+} from 'node:fs';
+import {
+  chmod,
+  copyFile,
+  lstat,
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  rm,
+  symlink,
+} from 'node:fs/promises';
+import {
+  homedir,
+} from 'node:os';
+import {
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve as resolvePath,
+  sep,
+} from 'node:path';
+
+import {
+  writeBuilds,
+} from './commands.ts';
+import {
+  findRepositoryRoot,
+  generateRepository,
+} from './repository.ts';
+import type {
+  TaskPlan,
+} from './types.ts';
+import {
+  targetName,
+} from './words.ts';
+
+//region Constants
+
+/**
+ Directory names never walked or compared because they hold checkout metadata,
+ dependency links or the Pants work directory.
+ */
+const IGNORED_DIRECTORIES = new Set([
+  '.git',
+  '.pants.d',
+  'node_modules',
+]);
+
+/**
+ Path prefix of Pants' export materialization, which is not a task's own file.
+ */
+const PANTS_EXPORT_PREFIX = 'dist/codegen/';
+
+/**
+ Default time allowed to a watch task, in seconds, before the comparison ends it.
+ */
+export const DEFAULT_WATCH_TIMEOUT_SECONDS = 15;
+
+/**
+ Grace period after a timeout signal before the process group is killed, in milliseconds.
+ */
+const KILL_GRACE_MILLISECONDS = 2_000;
+
+/**
+ Largest file read for path and timestamp classification, in bytes.
+ */
+const MAX_CLASSIFIABLE_FILE_BYTES = 4 * 1_024
+  * 1_024;
+
+/**
+ Status reported by the shell for a command ended by a timeout.
+ */
+const TIMED_OUT_STATUS = 124;
+
+//endregion Constants
+
+//region Types
+
+/**
+ How one file changed from the copy's baseline.
+ */
+export type FileChangeState = 'unchanged' | 'changed' | 'added' | 'removed';
+
+/**
+ Whether a difference is only a copy path, a timestamp, both, or a real difference.
+ */
+export type FileDifferenceClassification =
+  | 'real'
+    | 'absolute-path-only'
+    | 'timestamp-only'
+    | 'absolute-path-and-timestamp-only';
+
+/**
+ One file whose content differs between the two runner copies.
+ */
+export type CompareFileDifference = {
+  /**
+   Repository-relative path of the file.
+   */
+  readonly path: string;
+  /**
+   Change state in the task-run copy.
+   */
+  readonly taskRun: FileChangeState;
+  /**
+   Change state in the Pants copy.
+   */
+  readonly pants: FileChangeState;
+  /**
+   How the two contents differ.
+   */
+  readonly classification: FileDifferenceClassification;
+};
+
+/**
+ Outcome of comparing one generated task.
+ */
+export type CompareTaskResult = {
+  /**
+   Mise task name of the compared task.
+   */
+  readonly taskName: string;
+  /**
+   Mise task spec, with `//package/<path>:` or `//:` before the task name.
+   */
+  readonly spec: string;
+  /**
+   Pants target address of the compared task.
+   */
+  readonly address: string;
+  /**
+   Whether the task was compared or is marked unsupported.
+   */
+  readonly status: 'compared' | 'unsupported';
+  /**
+   Exit status of the task-run arm, or null when it did not exit.
+   */
+  readonly taskRunExit: number | null;
+  /**
+   Exit status of the Pants arm, or null when it did not exit.
+   */
+  readonly pantsExit: number | null;
+  /**
+   Whether the task-run arm was ended by the comparison timeout.
+   */
+  readonly taskRunTimedOut: boolean;
+  /**
+   Whether the Pants arm was ended by the comparison timeout.
+   */
+  readonly pantsTimedOut: boolean;
+  /**
+   Files that differ after the two arms ran.
+   */
+  readonly differences: readonly CompareFileDifference[];
+  /**
+   Reason the generator marks the task unsupported.
+   */
+  readonly unsupportedReason?: string;
+  /**
+   Log path for the task-run arm.
+   */
+  readonly taskRunLog?: string;
+  /**
+   Log path for the Pants arm.
+   */
+  readonly pantsLog?: string;
+};
+
+/**
+ Complete comparison report.
+ */
+export type CompareResult = {
+  /**
+   Scope compared, a package path or `root`.
+   */
+  readonly scope: string;
+  /**
+   Per-task comparison results in generator order.
+   */
+  readonly tasks: readonly CompareTaskResult[];
+  /**
+   Whether any compared task had a status mismatch or a real file difference.
+   */
+  readonly mismatched: boolean;
+};
+
+/**
+ Options for running the comparison.
+ */
+export type CompareOptions = {
+  /**
+   Source checkout whose HEAD commit is copied for both arms.
+   */
+  readonly rootDir: string;
+  /**
+   Repository-relative package path to compare, or null for the root tasks.
+   */
+  readonly packagePath: string | null;
+  /**
+   Task-name filters, each an exact name or a prefix ending in `*`.
+   */
+  readonly only?: readonly string[];
+  /**
+   Directory under which the temporary fresh copies are created.
+   */
+  readonly workDir: string;
+  /**
+   Directory for per-arm logs, or omitted to put them under the temporary work directory.
+   */
+  readonly logDir?: string;
+  /**
+   Maximum seconds one non-watch arm may run, or omitted to use the plan timeout.
+   */
+  readonly timeoutSeconds?: number;
+  /**
+   Maximum seconds one watch arm may run.
+   */
+  readonly watchTimeoutSeconds?: number;
+  /**
+   Executable invoked for the task-run arm, or omitted to run the copy's task CLI source with node.
+   */
+  readonly taskRunCommand?: string;
+  /**
+   Executable invoked for the Pants arm.
+   */
+  readonly pantsCommand?: string;
+};
+
+/**
+ Snapshot entry for one path after a run.
+ */
+type SnapshotEntry =
+  | {
+    readonly kind: 'file';
+    readonly hash: string;
+    readonly size: number;
+  }
+    | {
+      readonly kind: 'symlink';
+      readonly target: string;
+    };
+
+/**
+ Result of running one child command.
+ */
+type CommandRun = {
+  readonly exit: number | null;
+  readonly timedOut: boolean;
+  readonly signal: string | null;
+  readonly startError?: string;
+};
+
+//endregion Types
+
+//region Text classification
+
+/**
+ Replace occurrences of each copy root with one placeholder.
+
+ @param text - file text
+
+ @param root - absolute copy root
+
+ @returns text with the root replaced
+ */
+function replaceRoot({
+  text,
+  root,
+}: {
+  readonly text: string;
+  readonly root: string;
+},): string {
+  /**
+   normalized value computed for this task.
+   */
+  const normalized = root.endsWith(sep,) ? root.slice(
+    0,
+    -1,
+  ) : root;
+  return text.split(normalized,)
+    .join('<COPY_ROOT>',);
+}
+
+/**
+ Replace timestamp tokens with one placeholder, keeping their key labels.
+
+ @param text - file text
+
+ @returns text with timestamp values replaced
+ */
+export function normalizeTimestamps(text: string,): string {
+  return text
+    .replaceAll(
+    /\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b/gu,
+    '<TIMESTAMP>',
+    )
+    .replaceAll(
+    /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT\b/gu,
+    '<TIMESTAMP>',
+    )
+    .replaceAll(
+    /\b\d{4}-\d{2}-\d{2}\b/gu,
+    '<TIMESTAMP>',
+    )
+    .replaceAll(
+    /(?<prefix>["']?(?:mtime|timestamp|builtAt|generatedAt|createdAt|updatedAt)["']?\s*[:=]\s*)["']?\d+(?:\.\d+)?["']?/giu,
+    '$<prefix><TIMESTAMP>',
+    );
+}
+
+/**
+ Classify two differing texts by whether only copy paths or timestamps differ.
+
+ @param leftText - text from the first copy
+
+ @param rightText - text from the second copy
+
+ @param leftRoot - absolute root of the first copy
+
+ @param rightRoot - absolute root of the second copy
+
+ @returns classification of the difference
+ */
+export function classifyTextDifference({
+  leftText,
+  rightText,
+  leftRoot,
+  rightRoot,
+}: {
+  readonly leftText: string;
+  readonly rightText: string;
+  readonly leftRoot: string;
+  readonly rightRoot: string;
+},): FileDifferenceClassification {
+  /**
+   leftPath value computed for this task.
+   */
+  const leftPath = replaceRoot({
+    text: leftText,
+    root: leftRoot,
+  },);
+  /**
+   rightPath value computed for this task.
+   */
+  const rightPath = replaceRoot({
+    text: rightText,
+    root: rightRoot,
+  },);
+  if (leftPath === rightPath) {
+    return 'absolute-path-only';
+  }
+  /**
+   leftNormalized value computed for this task.
+   */
+  const leftNormalized = normalizeTimestamps(leftPath,);
+  /**
+   rightNormalized value computed for this task.
+   */
+  const rightNormalized = normalizeTimestamps(rightPath,);
+  if (leftNormalized === rightNormalized) {
+    /**
+     pathChanged value computed for this task.
+     */
+    const pathChanged = (leftPath !== leftText) || (rightPath !== rightText);
+    return pathChanged ? 'absolute-path-and-timestamp-only' : 'timestamp-only';
+  }
+  return 'real';
+}
+
+//endregion Text classification
+
+//region Process execution
+
+/**
+ Kill a child and its process group.
+
+ @param child - started child process
+
+ @param signal - signal to send
+
+ @returns nothing
+ */
+function killChildGroup({
+  child,
+  signal,
+}: {
+  readonly child: ReturnType<typeof spawn>;
+  readonly signal: NodeJS.Signals;
+},): void {
+  if ((child.pid === undefined) || child.killed) {
+    return;
+  }
+  if (process.platform === 'win32') {
+    child.kill(signal,);
+    return;
+  }
+  try {
+    process.kill(
+      -child.pid,
+      signal,
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+      child.kill(signal,);
+    }
+  }
+}
+
+/**
+ Run one child command with its output written to a log file and an optional deadline.
+
+ @param command - executable to start
+
+ @param args - argument words
+
+ @param cwd - working directory
+
+ @param env - process environment
+
+ @param logPath - file receiving combined standard output and error
+
+ @param timeoutSeconds - deadline in seconds, or null for no comparison deadline
+
+ @returns exit status, timeout and start error
+ */
+async function runCommand({
+  command,
+  args,
+  cwd,
+  env,
+  logPath,
+  timeoutSeconds,
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly env: NodeJS.ProcessEnv;
+  readonly logPath: string;
+  readonly timeoutSeconds: number | null;
+},): Promise<CommandRun> {
+  await mkdir(
+    dirname(logPath,),
+    { recursive: true, },
+  );
+  /**
+   log value computed for this task.
+   */
+  const log = await open(
+    logPath,
+    'w',
+  );
+  /**
+   child value computed for this task.
+   */
+  const child = spawn(
+    command,
+    [...args,],
+    {
+      cwd,
+      env,
+      detached: process.platform !== 'win32',
+      stdio: [
+        'ignore',
+        log.fd,
+        log.fd,
+      ],
+    },
+  );
+  /**
+   timedOut value computed for this task.
+   */
+  let timedOut = false;
+  /**
+   killTimer value computed for this task.
+   */
+  let killTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  /**
+   timeoutTimer value computed for this task.
+   */
+  const timeoutTimer = timeoutSeconds === null
+    ? undefined
+    : setTimeout(
+      function timeOut(): void {
+        timedOut = true;
+        killChildGroup({
+          child,
+          signal: 'SIGTERM',
+        },);
+        killTimer = setTimeout(
+          function forceKill(): void {
+            killChildGroup({
+              child,
+              signal: 'SIGKILL',
+            },);
+          },
+          KILL_GRACE_MILLISECONDS,
+        );
+      },
+      Math.max(
+        0,
+        timeoutSeconds,
+      ) * 1_000,
+    );
+  /**
+   state value computed for this task.
+   */
+  const state: {
+    startError?: string;
+  } = {};
+  /**
+   exit value computed for this task.
+   */
+  // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
+  const exit = await new Promise<number | null>(function waitForChild(resolve,) {
+    child.once(
+      'error',
+      function onError(error: unknown,): void {
+        state.startError = String(error,);
+        resolve(null,);
+      },
+    );
+    child.once(
+      'close',
+      function onClose(code: number | null,): void {
+        resolve(code,);
+      },
+    );
+  },);
+  if (timeoutTimer !== undefined) {
+    clearTimeout(timeoutTimer,);
+  }
+  if (killTimer !== undefined) {
+    clearTimeout(killTimer,);
+  }
+  await log.close();
+  return {
+    exit: timedOut ? TIMED_OUT_STATUS : exit,
+    timedOut,
+    signal: child.signalCode,
+    ...(state.startError === undefined ? {} : { startError: state.startError, }),
+  };
+}
+
+/**
+ Run git and return its exit status and output.
+
+ @param args - git argument words
+
+ @param cwd - working directory
+
+ @returns exit status and combined output
+ */
+async function gitCommand({
+  args,
+  cwd,
+}: {
+  readonly args: readonly string[];
+  readonly cwd: string;
+},): Promise<{
+  readonly exit: number | null;
+  readonly output: string;
+}> {
+  /**
+   child value computed for this task.
+   */
+  const child = spawn(
+    'git',
+    [...args,],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_NOSYSTEM: '1',
+        GIT_TERMINAL_PROMPT: '0',
+      },
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   chunks value computed for this task.
+   */
+  const chunks: Buffer[] = [];
+  child.stdout
+    ?.on(
+    'data',
+    function collect(chunk: Buffer,): void {
+      chunks.push(chunk,);
+    },
+    );
+  child.stderr
+    ?.on(
+    'data',
+    function collect(chunk: Buffer,): void {
+      chunks.push(chunk,);
+    },
+    );
+  /**
+   exit value computed for this task.
+   */
+  // oxlint-disable-next-line promise/avoid-new -- git is a child process reporting its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
+  const exit = await new Promise<number | null>(function waitForGit(resolve,) {
+    child.once(
+      'error',
+      function onError(): void {
+        resolve(null,);
+      },
+    );
+    child.once(
+      'close',
+      function onClose(code: number | null,): void {
+        resolve(code,);
+      },
+    );
+  },);
+  return {
+    exit,
+    output: Buffer.concat(chunks,)
+      .toString('utf8',),
+  };
+}
+
+//endregion Process execution
+
+//region Fresh copies
+
+/**
+ Resolve one symbolic link copied from the source checkout as a link inside the
+ fresh copy for targets within the source, and as an absolute link otherwise.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @param sourcePath - link path in the source checkout
+
+ @param destPath - link path in the fresh copy
+
+ @returns nothing
+ */
+async function copySymlink({
+  sourceRoot,
+  destRoot,
+  sourcePath,
+  destPath,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+  readonly sourcePath: string;
+  readonly destPath: string;
+},): Promise<void> {
+  /**
+   rawTarget value computed for this task.
+   */
+  const rawTarget = await readlink(sourcePath,);
+  /**
+   resolvedTarget value computed for this task.
+   */
+  const resolvedTarget = resolvePath(
+    dirname(sourcePath,),
+    rawTarget,
+  );
+  /**
+   relativeTarget value computed for this task.
+   */
+  const relativeTarget = relative(
+    sourceRoot,
+    resolvedTarget,
+  );
+  /**
+   insideSource value computed for this task.
+   */
+  const insideSource = (relativeTarget === '')
+    || ((relativeTarget !== '..')
+      && (!relativeTarget.startsWith(`..${sep}`,))
+      && (!isAbsolute(relativeTarget,)));
+  /**
+   target value computed for this task.
+   */
+  let target = '';
+  if (insideSource) {
+    target = relative(
+      dirname(destPath,),
+      join(
+        destRoot,
+        relativeTarget,
+      ),
+    );
+  }
+  else {
+    try {
+      target = await realpath(resolvedTarget,);
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+      target = resolvedTarget;
+    }
+  }
+  await symlink(
+    target,
+    destPath,
+  );
+}
+
+/**
+ Copy a directory tree preserving links as described by {@link copySymlink}.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @param sourcePath - source directory
+
+ @param destPath - destination directory
+
+ @returns nothing
+ */
+async function copyDirectoryTree({
+  sourceRoot,
+  destRoot,
+  sourcePath,
+  destPath,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+  readonly sourcePath: string;
+  readonly destPath: string;
+},): Promise<void> {
+  await mkdir(
+    destPath,
+    { recursive: true, },
+  );
+  /**
+   entries value computed for this task.
+   */
+  const entries = (await readdir(
+    sourcePath,
+    { withFileTypes: true, },
+  ))
+    .toSorted(function byName(
+      left,
+      right,
+    ) {
+      return left.name
+        .localeCompare(right.name,);
+    },);
+  for (const entry of entries) {
+    /**
+     from value computed for this task.
+     */
+    const from = join(
+      sourcePath,
+      entry.name,
+    );
+    /**
+     to value computed for this task.
+     */
+    const to = join(
+      destPath,
+      entry.name,
+    );
+    if (entry.isSymbolicLink()) {
+      await copySymlink({
+        sourceRoot,
+        destRoot,
+        sourcePath: from,
+        destPath: to,
+      },);
+    }
+    else if (entry.isDirectory()) {
+      await copyDirectoryTree({
+        sourceRoot,
+        destRoot,
+        sourcePath: from,
+        destPath: to,
+      },);
+    }
+    else if (entry.isFile()) {
+      await copyFile(
+        from,
+        to,
+      );
+      /**
+       metadata value computed for this task.
+       */
+      const metadata = await lstat(from,);
+      await chmod(
+        to,
+        metadata.mode,
+      );
+    }
+  }
+}
+
+/**
+ List every package folder's node_modules directory plus the root one.
+
+ @param sourceRoot - source checkout root
+
+ @returns repository-relative node_modules directories that exist
+ */
+async function nodeModulesDirectories(sourceRoot: string,): Promise<string[]> {
+  /**
+   found value computed for this task.
+   */
+  const found: string[] = [];
+  /**
+   rootModules value computed for this task.
+   */
+  const rootModules = join(
+    sourceRoot,
+    'node_modules',
+  );
+  try {
+    await lstat(rootModules,);
+    found.push('node_modules',);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  /**
+   packageRoot value computed for this task.
+   */
+  const packageRoot = join(
+    sourceRoot,
+    'package',
+  );
+  /**
+   categories value computed for this task.
+   */
+  let categories: Dirent[] = [];
+  try {
+    categories = await readdir(
+      packageRoot,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return found;
+    }
+    throw error;
+  }
+  for (const category of categories) {
+    if (!category.isDirectory()) {
+      continue;
+    }
+    /**
+     categoryPath value computed for this task.
+     */
+    const categoryPath = join(
+      packageRoot,
+      category.name,
+    );
+    /**
+     packages value computed for this task.
+     */
+    let packages: Dirent[] = [];
+    try {
+      packages = await readdir(
+        categoryPath,
+        { withFileTypes: true, },
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+      continue;
+    }
+    for (const packageEntry of packages) {
+      if (!packageEntry.isDirectory()) {
+        continue;
+      }
+      /**
+       modulesRelative value computed for this task.
+       */
+      const modulesRelative = join(
+        'package',
+        category.name,
+        packageEntry.name,
+        'node_modules',
+      );
+      try {
+        await lstat(join(
+          sourceRoot,
+          modulesRelative,
+        ),);
+        found.push(modulesRelative,);
+      }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          throw error;
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ Copy every dependency link tree from the source checkout into a fresh copy.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @returns nothing
+ */
+async function copyNodeModules({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<void> {
+  for (const relativePath of await nodeModulesDirectories(sourceRoot,)) {
+    /**
+     sourcePath value computed for this task.
+     */
+    const sourcePath = join(
+      sourceRoot,
+      relativePath,
+    );
+    /**
+     destPath value computed for this task.
+     */
+    const destPath = join(
+      destRoot,
+      relativePath,
+    );
+    /**
+     metadata value computed for this task.
+     */
+    const metadata = await lstat(sourcePath,);
+    if (metadata.isDirectory()) {
+      await copyDirectoryTree({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+    else if (metadata.isSymbolicLink()) {
+      await copySymlink({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+  }
+}
+
+/**
+ Create a fresh copy of the source HEAD commit and prepare its generated files and
+ dependency links.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - directory to create for the copy
+
+ @returns nothing
+ */
+async function createFreshCopy({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<void> {
+  /**
+   added value computed for this task.
+   */
+  const added = await gitCommand({
+    args: [
+      '-C',
+      sourceRoot,
+      'worktree',
+      'add',
+      '--detach',
+      destRoot,
+      'HEAD',
+    ],
+    cwd: sourceRoot,
+  },);
+  if (added.exit !== 0) {
+    throw new Error(`cannot create fresh worktree copy at ${destRoot}: ${added.output
+      .trim()}`,);
+  }
+  await copyNodeModules({
+    sourceRoot,
+    destRoot,
+  },);
+  writeBuilds({ rootDir: destRoot, },);
+}
+
+/**
+ Remove a fresh worktree copy created for one arm.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @returns nothing
+ */
+async function removeFreshCopy({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<void> {
+  /**
+   removed value computed for this task.
+   */
+  const removed = await gitCommand({
+    args: [
+      '-C',
+      sourceRoot,
+      'worktree',
+      'remove',
+      '--force',
+      destRoot,
+    ],
+    cwd: sourceRoot,
+  },);
+  if (removed.exit !== 0) {
+    await rm(
+      destRoot,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+  }
+}
+
+/**
+ Create a fresh copy for one arm and dispose of it when the scope ends.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - directory to create for the copy
+
+ @returns the copy root and an async disposer removing the worktree
+ */
+async function useFreshCopy({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<{
+  readonly root: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+}> {
+  await createFreshCopy({
+    sourceRoot,
+    destRoot,
+  },);
+  return {
+    root: destRoot,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await removeFreshCopy({
+        sourceRoot,
+        destRoot,
+      },);
+    },
+  };
+}
+
+/**
+ Create a temporary directory under the scratch parent and remove it when the scope ends.
+
+ @param parent - directory holding the temporary directory
+
+ @returns temporary path and an async disposer removing it
+ */
+async function useWorkDir({ parent, }: {
+  readonly parent: string;
+},): Promise<{
+  readonly path: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+}> {
+  await mkdir(
+    parent,
+    {
+      recursive: true,
+      mode: 0o700,
+    },
+  );
+  /**
+   path value computed for this task.
+   */
+  const path = await mkdtemp(join(
+    parent,
+    'pants-compare-',
+  ),);
+  await chmod(
+    path,
+    0o700,
+  );
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        path,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
+}
+
+//endregion Fresh copies
+
+//region Snapshots
+
+/**
+ Hash one regular file with SHA-256.
+
+ @param path - file to hash
+
+ @returns hex digest
+ */
+async function hashFile(path: string,): Promise<string> {
+  /**
+   hash value computed for this task.
+   */
+  const hash = createHash('sha256',);
+  for await (const chunk of createReadStream(path,)) {
+    hash.update(chunk as Buffer,);
+  }
+  return hash.digest('hex',);
+}
+
+/**
+ Walk one copy and record its files and symbolic links, skipping ignored tool
+ metadata directories.
+
+ @param root - fresh copy root
+
+ @returns snapshot entries keyed by repository-relative POSIX path
+ */
+async function snapshotTree(root: string,): Promise<Map<string, SnapshotEntry>> {
+  /**
+   entriesOut value computed for this task.
+   */
+  const entriesOut = new Map<string, SnapshotEntry>();
+  /**
+   Visit one directory in the snapshot walk.
+
+   @param relativeDir - directory path relative to the copy root
+
+   @returns nothing
+   */
+  async function visit(relativeDir: string,): Promise<void> {
+    /**
+     absoluteDir value computed for this task.
+     */
+    const absoluteDir = relativeDir === '' ? root : join(
+      root,
+      relativeDir,
+    );
+    /**
+     entries value computed for this task.
+     */
+    const entries = await readdir(
+      absoluteDir,
+      { withFileTypes: true, },
+    );
+    for (const entry of entries) {
+      /**
+       relativePath value computed for this task.
+       */
+      const relativePath = relativeDir === ''
+        ? entry.name
+        : `${relativeDir}/${entry.name}`;
+      if (IGNORED_DIRECTORIES.has(entry.name,)
+        || (relativePath === 'dist/codegen')
+        || relativePath.startsWith(PANTS_EXPORT_PREFIX,)) {
+        continue;
+      }
+      /**
+       absolutePath value computed for this task.
+       */
+      const absolutePath = join(
+        root,
+        relativePath,
+      );
+      /**
+       metadata value computed for this task.
+       */
+      const metadata = await lstat(absolutePath,);
+      if (metadata.isSymbolicLink()) {
+        entriesOut.set(
+          relativePath,
+          {
+            kind: 'symlink',
+            target: await readlink(absolutePath,),
+          },
+        );
+      }
+      else if (metadata.isDirectory()) {
+        await visit(relativePath,);
+      }
+      else if (metadata.isFile()) {
+        entriesOut.set(
+          relativePath,
+          {
+            kind: 'file',
+            hash: await hashFile(absolutePath,),
+            size: metadata.size,
+          },
+        );
+      }
+    }
+  }
+  await visit('',);
+  return entriesOut;
+}
+
+/**
+ Compare one path's snapshot entry against the baseline.
+
+ @param entry - current entry, when the path exists
+
+ @param baseline - baseline entry, when the path existed before the task
+
+ @returns change state
+ */
+function changeState({
+  entry,
+  baseline,
+}: {
+  readonly entry: SnapshotEntry | undefined;
+  readonly baseline: SnapshotEntry | undefined;
+},): FileChangeState {
+  if (entry === undefined) {
+    return baseline === undefined ? 'unchanged' : 'removed';
+  }
+  if (baseline === undefined) {
+    return 'added';
+  }
+  if (entry.kind !== baseline.kind) {
+    return 'changed';
+  }
+  if ((entry.kind === 'file') && (baseline.kind === 'file')) {
+    return entry.hash === baseline.hash ? 'unchanged' : 'changed';
+  }
+  if ((entry.kind === 'symlink') && (baseline.kind === 'symlink')) {
+    return entry.target === baseline.target ? 'unchanged' : 'changed';
+  }
+  return 'changed';
+}
+
+/**
+ Whether two snapshot entries have identical content and kind.
+
+ @param left - one entry
+
+ @param right - the other entry
+
+ @returns true when the entries match
+ */
+function sameEntry({
+  left,
+  right,
+}: {
+  readonly left: SnapshotEntry | undefined;
+  readonly right: SnapshotEntry | undefined;
+},): boolean {
+  if ((left === undefined) || (right === undefined)) {
+    return left === right;
+  }
+  if (left.kind !== right.kind) {
+    return false;
+  }
+  if ((left.kind === 'file') && (right.kind === 'file')) {
+    return left.hash === right.hash;
+  }
+  if ((left.kind === 'symlink') && (right.kind === 'symlink')) {
+    return left.target === right.target;
+  }
+  return false;
+}
+
+/**
+ Compare two snapshots and classify each differing file.
+
+ @param taskRunRoot - task-run copy root
+
+ @param pantsRoot - Pants copy root
+
+ @param baseline - snapshot before the task ran
+
+ @param taskRunSnapshot - snapshot after the task-run arm
+
+ @param pantsSnapshot - snapshot after the Pants arm
+
+ @returns differing files in sorted path order
+ */
+async function compareSnapshots({
+  taskRunRoot,
+  pantsRoot,
+  baseline,
+  taskRunSnapshot,
+  pantsSnapshot,
+}: {
+  readonly taskRunRoot: string;
+  readonly pantsRoot: string;
+  readonly baseline: ReadonlyMap<string, SnapshotEntry>;
+  readonly taskRunSnapshot: ReadonlyMap<string, SnapshotEntry>;
+  readonly pantsSnapshot: ReadonlyMap<string, SnapshotEntry>;
+},): Promise<CompareFileDifference[]> {
+  /**
+   paths value computed for this task.
+   */
+  const paths = [...new Set([
+    ...taskRunSnapshot.keys(),
+    ...pantsSnapshot.keys(),
+  ],),].toSorted();
+  /**
+   differences value computed for this task.
+   */
+  const differences: CompareFileDifference[] = [];
+  for (const path of paths) {
+    /**
+     left value computed for this task.
+     */
+    const left = taskRunSnapshot.get(path,);
+    /**
+     right value computed for this task.
+     */
+    const right = pantsSnapshot.get(path,);
+    if (sameEntry({
+      left,
+      right,
+    },)) {
+      continue;
+    }
+    /**
+     classification value computed for this task.
+     */
+    let classification: FileDifferenceClassification = 'real';
+    if ((left !== undefined) && (right !== undefined)
+      && (left.kind === 'file')
+      && (right.kind === 'file')
+      && (left.size <= MAX_CLASSIFIABLE_FILE_BYTES)
+      && (right.size <= MAX_CLASSIFIABLE_FILE_BYTES)) {
+      /**
+       leftBytes value computed for this task.
+       */
+      const leftBytes = await readFile(join(
+        taskRunRoot,
+        path,
+      ),);
+      /**
+       rightBytes value computed for this task.
+       */
+      const rightBytes = await readFile(join(
+        pantsRoot,
+        path,
+      ),);
+      if ((!leftBytes.includes(0,)) && (!rightBytes.includes(0,))) {
+        classification = classifyTextDifference({
+          leftText: leftBytes.toString('utf8',),
+          rightText: rightBytes.toString('utf8',),
+          leftRoot: taskRunRoot,
+          rightRoot: pantsRoot,
+        },);
+      }
+    }
+    else if ((left !== undefined) && (right !== undefined)
+      && (left.kind === 'symlink')
+      && (right.kind === 'symlink')) {
+      /**
+       leftTarget value computed for this task.
+       */
+      const leftTarget = replaceRoot({
+        text: left.target,
+        root: taskRunRoot,
+      },);
+      /**
+       rightTarget value computed for this task.
+       */
+      const rightTarget = replaceRoot({
+        text: right.target,
+        root: pantsRoot,
+      },);
+      if (leftTarget === rightTarget) {
+        classification = 'absolute-path-only';
+      }
+    }
+    differences.push({
+      path,
+      taskRun: changeState({
+        entry: left,
+        baseline: baseline.get(path,),
+      },),
+      pants: changeState({
+        entry: right,
+        baseline: baseline.get(path,),
+      },),
+      classification,
+    },);
+  }
+  return differences;
+}
+
+//endregion Snapshots
+
+//region Task selection
+
+/**
+ Whether one task name passes the requested filters.
+
+ @param taskName - mise task name
+
+ @param only - exact names or prefix patterns ending in `*`
+
+ @returns true when no filter is given or one matches
+ */
+function matchesOnly({
+  taskName,
+  only,
+}: {
+  readonly taskName: string;
+  readonly only: readonly string[];
+},): boolean {
+  if (only.length === 0) {
+    return true;
+  }
+  return only.some(function matches(pattern: string,): boolean {
+    if (pattern.endsWith('*',)) {
+      return taskName.startsWith(pattern.slice(
+        0,
+        -1,
+      ),);
+    }
+    return taskName === pattern;
+  },);
+}
+
+/**
+ One task selected for comparison.
+ */
+type SelectedTask = {
+  readonly taskName: string;
+  readonly spec: string;
+  readonly address: string;
+  readonly plan: TaskPlan;
+};
+
+/**
+ Select the tasks the generator emits for one scope.
+
+ @param rootDir - repository root
+
+ @param packagePath - package path, or null for root tasks
+
+ @param only - task-name filters
+
+ @returns selected tasks in generator order
+ */
+export function selectCompareTasks({
+  rootDir,
+  packagePath,
+  only = [],
+}: {
+  readonly rootDir: string;
+  readonly packagePath: string | null;
+  readonly only?: readonly string[];
+},): SelectedTask[] {
+  /**
+   generation value computed for this task.
+   */
+  const generation = generateRepository(rootDir,);
+  /**
+   plans value computed for this task.
+   */
+  const plans = packagePath === null
+    ? generation.rootPlans
+    : new Map(
+      [...generation.packagePlans
+        .entries(),]
+        .filter(function inPackage(entry: readonly [
+          string,
+          TaskPlan,
+        ],) {
+          return entry[0]
+            .startsWith(`${packagePath}\0`,);
+        },)
+        .map(function withoutPackage(entry: readonly [
+          string,
+          TaskPlan,
+        ],) {
+          return [
+            entry[0]
+              .slice(packagePath.length + 1,),
+            entry[1],
+          ] as const;
+        },),
+    );
+  /**
+   selected value computed for this task.
+   */
+  const selected: SelectedTask[] = [];
+  for (const [taskName, plan] of plans) {
+    if (!matchesOnly({
+      taskName,
+      only,
+    },)) {
+      continue;
+    }
+    selected.push({
+      taskName,
+      spec: packagePath === null ? `//:${taskName}` : `//${packagePath}:${taskName}`,
+      address: packagePath === null
+        ? `//:${targetName(taskName,)}`
+        : `//${packagePath}:${targetName(taskName,)}`,
+      plan,
+    },);
+  }
+  return selected;
+}
+
+//endregion Task selection
+
+//region Environment and arms
+
+/**
+ Build the process environment for one fresh copy, adding the copy's node_modules
+ bins and the source checkout's chromapm exposure links before inherited PATH.
+
+ @param sourceRoot - source checkout root
+
+ @param copyRoot - fresh copy root
+
+ @returns environment for the arm
+ */
+async function environmentFor({
+  sourceRoot,
+  copyRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly copyRoot: string;
+},): Promise<NodeJS.ProcessEnv> {
+  /**
+   pathKey value computed for this task.
+   */
+  const pathKey = Object.keys(process.env,)
+    .find(function pathKey(key: string,): boolean {
+      return key.toLowerCase() === 'path';
+    },)
+    ?? 'PATH';
+  /**
+   inheritedPath value computed for this task.
+   */
+  const inheritedPath = process.env[pathKey] ?? '';
+  /**
+   directories value computed for this task.
+   */
+  const directories: string[] = [
+    join(
+      copyRoot,
+      'node_modules',
+      '.bin',
+    ),
+    join(
+      sourceRoot,
+      '.cache',
+      'chromapm-bin',
+    ),
+  ];
+  for (const relativeModules of await nodeModulesDirectories(copyRoot,)) {
+    /**
+     bin value computed for this task.
+     */
+    const bin = join(
+      copyRoot,
+      relativeModules,
+      '.bin',
+    );
+    if (!directories.includes(bin,)) {
+      directories.push(bin,);
+    }
+  }
+  directories.push(inheritedPath,);
+  /**
+   trusted value computed for this task.
+   */
+  const trusted = process.env
+    .MISE_TRUSTED_CONFIG_PATHS;
+  return {
+    ...process.env,
+    [pathKey]: directories.join(sep === '\\' ? ';' : ':',),
+    MISE_TRUSTED_CONFIG_PATHS: (trusted === undefined) || (trusted === '')
+      ? copyRoot
+      : `${copyRoot}:${trusted}`,
+  };
+}
+
+/**
+ Run one task through the task-run arm in its fresh copy.
+
+ @param sourceRoot - source checkout root
+
+ @param copyRoot - fresh copy root
+
+ @param selected - task being compared
+
+ @param options - comparison options
+
+ @param logPath - log file for this arm
+
+ @param timeoutSeconds - deadline in seconds
+
+ @returns command run result
+ */
+async function runTaskRunArm({
+  sourceRoot,
+  copyRoot,
+  selected,
+  options,
+  logPath,
+  timeoutSeconds,
+}: {
+  readonly sourceRoot: string;
+  readonly copyRoot: string;
+  readonly selected: SelectedTask;
+  readonly options: CompareOptions;
+  readonly logPath: string;
+  readonly timeoutSeconds: number;
+},): Promise<CommandRun> {
+  /**
+   env value computed for this task.
+   */
+  const env = await environmentFor({
+    sourceRoot,
+    copyRoot,
+  },);
+  /**
+   command value computed for this task.
+   */
+  const command = options.taskRunCommand ?? process.execPath;
+  /**
+   args value computed for this task.
+   */
+  const args = options.taskRunCommand === undefined
+    ? [
+      join(
+        copyRoot,
+        'package',
+        'monorepo-task',
+        'cli',
+        'src',
+        'run.ts',
+      ),
+      selected.spec,
+    ]
+    : [selected.spec,];
+  return runCommand({
+    command,
+    args,
+    cwd: copyRoot,
+    env,
+    logPath,
+    timeoutSeconds,
+  },);
+}
+
+/**
+ Run one task through the Pants arm in its fresh copy.
+
+ @param sourceRoot - source checkout root
+
+ @param copyRoot - fresh copy root
+
+ @param selected - task being compared
+
+ @param options - comparison options
+
+ @param logPath - log file for this arm
+
+ @param timeoutSeconds - deadline in seconds
+
+ @returns command run result
+ */
+async function runPantsArm({
+  sourceRoot,
+  copyRoot,
+  selected,
+  options,
+  logPath,
+  timeoutSeconds,
+}: {
+  readonly sourceRoot: string;
+  readonly copyRoot: string;
+  readonly selected: SelectedTask;
+  readonly options: CompareOptions;
+  readonly logPath: string;
+  readonly timeoutSeconds: number;
+},): Promise<CommandRun> {
+  /**
+   env value computed for this task.
+   */
+  const env = await environmentFor({
+    sourceRoot,
+    copyRoot,
+  },);
+  /**
+   storeDir value computed for this task.
+   */
+  const storeDir = join(
+    dirname(copyRoot,),
+    `${selected.address
+      .replaceAll(
+        /[^A-Za-z0-9_.-]/gu,
+        '_',
+      )}-pants-store`,
+  );
+  /**
+   command value computed for this task.
+   */
+  const command = options.pantsCommand ?? 'pants';
+  /**
+   args value computed for this task.
+   */
+  const args = [
+    '--no-pantsd',
+    '--local-store-dir',
+    storeDir,
+    'export-codegen',
+    selected.address,
+  ];
+  return runCommand({
+    command,
+    args,
+    cwd: copyRoot,
+    env,
+    logPath,
+    timeoutSeconds,
+  },);
+}
+
+//endregion Environment and arms
+
+//region Comparison run
+
+/**
+ Run the comparison for one package or the root tasks.
+
+ @param options - comparison options
+
+ @returns per-task results and overall mismatch status
+ */
+export async function compareRunners(options: CompareOptions,): Promise<CompareResult> {
+  /**
+   sourceRoot value computed for this task.
+   */
+  const sourceRoot = resolvePath(options.rootDir,);
+  /**
+   scope value computed for this task.
+   */
+  const scope = options.packagePath ?? 'root';
+  /**
+   selectedTasks value computed for this task.
+   */
+  const selectedTasks = selectCompareTasks({
+    rootDir: sourceRoot,
+    packagePath: options.packagePath,
+    only: options.only ?? [],
+  },);
+  /**
+   workspace value computed for this task.
+   */
+  await using workspace = await useWorkDir({ parent: options.workDir, },);
+  /**
+   workDir value computed for this task.
+   */
+  const workDir = workspace.path;
+  /**
+   logDir value computed for this task.
+   */
+  const logDir = options.logDir ?? join(
+    workDir,
+    'logs',
+  );
+  await mkdir(
+    logDir,
+    {
+      recursive: true,
+      mode: 0o700,
+    },
+  );
+  /**
+   results value computed for this task.
+   */
+  const results: CompareTaskResult[] = [];
+  for (const selected of selectedTasks) {
+    if (selected.plan
+      .kind
+      === 'unsupported') {
+      results.push({
+        taskName: selected.taskName,
+        spec: selected.spec,
+        address: selected.address,
+        status: 'unsupported',
+        taskRunExit: null,
+        pantsExit: null,
+        taskRunTimedOut: false,
+        pantsTimedOut: false,
+        differences: [],
+        ...(selected.plan
+          .reason
+          === undefined ? {} : { unsupportedReason: selected.plan
+            .reason, }),
+      },);
+      continue;
+    }
+    /**
+     safeName value computed for this task.
+     */
+    const safeName = selected.address
+      .replaceAll(
+      /[^A-Za-z0-9_.-]/gu,
+      '_',
+      );
+    /**
+     taskRunRoot value computed for this task.
+     */
+    const taskRunRoot = join(
+      workDir,
+      `${safeName}-task-run`,
+    );
+    /**
+     pantsRoot value computed for this task.
+     */
+    const pantsRoot = join(
+      workDir,
+      `${safeName}-pants`,
+    );
+    /**
+     taskRunLog value computed for this task.
+     */
+    const taskRunLog = join(
+      logDir,
+      `${safeName}-task-run.log`,
+    );
+    /**
+     pantsLog value computed for this task.
+     */
+    const pantsLog = join(
+      logDir,
+      `${safeName}-pants.log`,
+    );
+    /**
+     timeoutSeconds value computed for this task.
+     */
+    const timeoutSeconds = selected.plan
+      .watch
+      ? (options.watchTimeoutSeconds ?? DEFAULT_WATCH_TIMEOUT_SECONDS)
+      : (options.timeoutSeconds
+        ?? selected.plan
+          .timeout);
+    /**
+     taskRunCopy value computed for this task.
+     */
+    await using taskRunCopy = await useFreshCopy({
+      sourceRoot,
+      destRoot: taskRunRoot,
+    },);
+    /**
+     pantsCopy value computed for this task.
+     */
+    await using pantsCopy = await useFreshCopy({
+      sourceRoot,
+      destRoot: pantsRoot,
+    },);
+    /**
+     baseline value computed for this task.
+     */
+    const baseline = await snapshotTree(taskRunCopy.root,);
+    /**
+     taskRunRun value computed for this task.
+     */
+    const taskRunRun = await runTaskRunArm({
+      sourceRoot,
+      copyRoot: taskRunCopy.root,
+      selected,
+      options,
+      logPath: taskRunLog,
+      timeoutSeconds,
+    },);
+    /**
+     pantsRun value computed for this task.
+     */
+    const pantsRun = await runPantsArm({
+      sourceRoot,
+      copyRoot: pantsCopy.root,
+      selected,
+      options,
+      logPath: pantsLog,
+      timeoutSeconds,
+    },);
+    /**
+     taskRunSnapshot value computed for this task.
+     */
+    const taskRunSnapshot = await snapshotTree(taskRunCopy.root,);
+    /**
+     pantsSnapshot value computed for this task.
+     */
+    const pantsSnapshot = await snapshotTree(pantsCopy.root,);
+    /**
+     differences value computed for this task.
+     */
+    const differences = await compareSnapshots({
+      taskRunRoot: taskRunCopy.root,
+      pantsRoot: pantsCopy.root,
+      baseline,
+      taskRunSnapshot,
+      pantsSnapshot,
+    },);
+    results.push({
+      taskName: selected.taskName,
+      spec: selected.spec,
+      address: selected.address,
+      status: 'compared',
+      taskRunExit: taskRunRun.exit,
+      pantsExit: pantsRun.exit,
+      taskRunTimedOut: taskRunRun.timedOut,
+      pantsTimedOut: pantsRun.timedOut,
+      differences,
+      taskRunLog,
+      pantsLog,
+    },);
+  }
+  /**
+   mismatched value computed for this task.
+   */
+  const mismatched = results.some(function differs(result: CompareTaskResult,): boolean {
+    if (result.status === 'unsupported') {
+      return false;
+    }
+    if ((result.taskRunExit !== result.pantsExit)
+      || (result.taskRunTimedOut !== result.pantsTimedOut)) {
+      return true;
+    }
+    return result.differences
+      .some(function realDifference(difference: CompareFileDifference,): boolean {
+        return difference.classification === 'real';
+      },);
+  },);
+  return {
+    scope,
+    tasks: results,
+    mismatched,
+  };
+}
+
+//endregion Comparison run
+
+//region Report and CLI
+
+/**
+ Format the comparison result as plain report lines.
+
+ @param result - comparison result
+
+ @returns report text ending in a newline
+ */
+export function formatCompareReport(result: CompareResult,): string {
+  /**
+   compared value computed for this task.
+   */
+  const compared = result.tasks
+    .filter(function isCompared(task) {
+      return task.status === 'compared';
+    },);
+  /**
+   unsupported value computed for this task.
+   */
+  const unsupported = result.tasks
+    .filter(function isUnsupported(task) {
+      return task.status === 'unsupported';
+    },);
+  /**
+   lines value computed for this task.
+   */
+  const lines: string[] = [
+    `compare ${result.scope}: ${String(compared.length,)} compared, ${String(unsupported.length,)} unsupported, ${String(compared.filter(function differs(task) {
+      return ((task.taskRunExit !== task.pantsExit) || (task.taskRunTimedOut !== task.pantsTimedOut))
+        || task.differences
+          .some(function real(difference) {
+          return difference.classification === 'real';
+        },);
+    },)
+      .length,)} mismatched`,
+  ];
+  for (const task of result.tasks) {
+    if (task.status === 'unsupported') {
+      lines.push(`unsupported ${task.spec}: ${task.unsupportedReason ?? 'no reason recorded'}`,);
+      continue;
+    }
+    /**
+     taskRunStatus value computed for this task.
+     */
+    const taskRunStatus = task.taskRunTimedOut
+      ? `timed out (${String(task.taskRunExit,)})`
+      : String(task.taskRunExit,);
+    /**
+     pantsStatus value computed for this task.
+     */
+    const pantsStatus = task.pantsTimedOut
+      ? `timed out (${String(task.pantsExit,)})`
+      : String(task.pantsExit,);
+    lines.push(`task ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(task.differences
+      .length,)} differing files`,);
+    for (const difference of task.differences) {
+      lines.push(`  ${difference.path}: task-run ${difference.taskRun}, pants ${difference.pants}, ${difference.classification}`,);
+    }
+  }
+  return `${lines.join('\n',)}\n`;
+}
+
+/**
+ Usage text for the compare command.
+
+ @returns usage lines
+ */
+export function compareUsage(): string {
+  return [
+    'usage: pants-build compare (--package <path> | --root-tasks) [options]',
+    '  --repository <dir>        source checkout (defaults to this package repository)',
+    '  --root <dir>              same as --repository when followed by a directory',
+    '  --root-tasks              compare the root tasks instead of one package',
+    '  --only <name-or-prefix*>  compare only matching task names; repeatable',
+    '  --work-dir <dir>          parent for fresh copies (default ~/temp/agent)',
+    '  --log-dir <dir>           keep per-arm logs in this directory',
+    '  --timeout <seconds>       deadline for a non-watch arm',
+    '  --watch-timeout <seconds> deadline for a watch arm',
+    '  --task-run-command <exe>  override the task-run arm executable',
+    '  --pants-command <exe>     override the Pants arm executable',
+  ].join('\n',);
+}
+
+/**
+ Parsed compare command line.
+ */
+export type ParsedCompareCli = {
+  readonly options: CompareOptions;
+  readonly keepWorkDir: boolean;
+  readonly help: boolean;
+} | {
+  readonly error: string;
+};
+
+/**
+ Read the argument after one compare option.
+
+ @param args - arguments after `compare`
+
+ @param index - index of the option word
+
+ @returns the following word, or null when absent
+ */
+function nextArgument({
+  args,
+  index,
+}: {
+  readonly args: readonly string[];
+  readonly index: number;
+},): string | null {
+  /**
+   Argument word after the option, or null when absent.
+   */
+  const value = args[index + 1] ?? null;
+  return value;
+}
+
+/**
+ Parse compare subcommand arguments.
+
+ @param args - arguments after `compare`
+
+ @returns parsed options or an error
+ */
+export function parseCompareCli(args: readonly string[],): ParsedCompareCli {
+  /**
+   packagePath value computed for this task.
+   */
+  let packagePath: string | null = null;
+  /**
+   rootTasks value computed for this task.
+   */
+  let rootTasks = false;
+  /**
+   rootDir value computed for this task.
+   */
+  let rootDir = findRepositoryRoot(import.meta.dirname,);
+  /**
+   workDir value computed for this task.
+   */
+  let workDir: string | null = null;
+  /**
+   logDir value computed for this task.
+   */
+  let logDir: string | null = null;
+  /**
+   timeoutSeconds value computed for this task.
+   */
+  let timeoutSeconds: number | null = null;
+  /**
+   watchTimeoutSeconds value computed for this task.
+   */
+  let watchTimeoutSeconds: number | null = null;
+  /**
+   taskRunCommand value computed for this task.
+   */
+  let taskRunCommand: string | null = null;
+  /**
+   pantsCommand value computed for this task.
+   */
+  let pantsCommand: string | null = null;
+  /**
+   only value computed for this task.
+   */
+  const only: string[] = [];
+  /**
+   keepWorkDir value computed for this task.
+   */
+  let keepWorkDir = false;
+  /**
+   help value computed for this task.
+   */
+  let help = false;
+  for (let index = 0; index < args.length; index += 1) {
+    /**
+     word value computed for this task.
+     */
+    const word = args[index] ?? '';
+    if ((word === '--help') || (word === '-h')) {
+      help = true;
+      continue;
+    }
+    if (word === '--package') {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      if (value === null) {
+        return { error: '--package needs a package path', };
+      }
+      index += 1;
+      if ((value === '.') || (value === '')) {
+        rootTasks = true;
+      }
+      else {
+        packagePath = value.replace(
+          /\/+$/u,
+          '',
+        );
+      }
+      continue;
+    }
+    if (word === '--root-tasks') {
+      rootTasks = true;
+      continue;
+    }
+    if (word === '--root') {
+      /**
+       value value computed for this task.
+       */
+      const value = args[index + 1];
+      if ((value === undefined) || value.startsWith('-',)) {
+        rootTasks = true;
+      }
+      else {
+        rootDir = resolvePath(value,);
+        index += 1;
+      }
+      continue;
+    }
+    if (word === '--repository') {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      if (value === null) {
+        return { error: '--repository needs a directory', };
+      }
+      index += 1;
+      rootDir = resolvePath(value,);
+      continue;
+    }
+    if (word === '--only') {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      if (value === null) {
+        return { error: '--only needs a task name or prefix', };
+      }
+      index += 1;
+      only.push(value,);
+      continue;
+    }
+    if (word === '--work-dir') {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      if (value === null) {
+        return { error: '--work-dir needs a directory', };
+      }
+      index += 1;
+      workDir = resolvePath(value,);
+      continue;
+    }
+    if (word === '--log-dir') {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      if (value === null) {
+        return { error: '--log-dir needs a directory', };
+      }
+      index += 1;
+      logDir = resolvePath(value,);
+      continue;
+    }
+    if ((word === '--timeout') || (word === '--watch-timeout')) {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      /**
+       number value computed for this task.
+       */
+      const number = value === null ? Number.NaN : Number(value,);
+      if ((!Number.isFinite(number,)) || (number <= 0)) {
+        return { error: `${word} needs a positive number of seconds`, };
+      }
+      index += 1;
+      if (word === '--timeout') {
+        timeoutSeconds = number;
+      }
+      else {
+        watchTimeoutSeconds = number;
+      }
+      continue;
+    }
+    if ((word === '--task-run-command') || (word === '--pants-command')) {
+      /**
+       value value computed for this task.
+       */
+      const value = nextArgument({
+        args,
+        index,
+      },);
+      if (value === null) {
+        return { error: `${word} needs an executable`, };
+      }
+      index += 1;
+      if (word === '--task-run-command') {
+        taskRunCommand = value;
+      }
+      else {
+        pantsCommand = value;
+      }
+      continue;
+    }
+    if (word === '--keep-work-dir') {
+      keepWorkDir = true;
+      continue;
+    }
+    return { error: `unknown compare option: ${word}`, };
+  }
+  if (help) {
+    return {
+      options: {
+        rootDir,
+        packagePath: rootTasks ? null : packagePath,
+        workDir: workDir ?? join(
+          homedir(),
+          'temp',
+          'agent',
+        ),
+      },
+      keepWorkDir,
+      help,
+    };
+  }
+  if (rootTasks && (packagePath !== null)) {
+    return { error: 'choose either --package or --root-tasks, not both', };
+  }
+  if ((!rootTasks) && (packagePath === null)) {
+    return { error: 'choose --package <path> or --root-tasks', };
+  }
+  return {
+    options: {
+      rootDir,
+      packagePath: rootTasks ? null : packagePath,
+      only,
+      workDir: workDir ?? join(
+        homedir(),
+        'temp',
+        'agent',
+      ),
+      ...(logDir === null ? {} : { logDir, }),
+      ...(timeoutSeconds === null ? {} : { timeoutSeconds, }),
+      ...(watchTimeoutSeconds === null ? {} : { watchTimeoutSeconds, }),
+      ...(taskRunCommand === null ? {} : { taskRunCommand, }),
+      ...(pantsCommand === null ? {} : { pantsCommand, }),
+    },
+    keepWorkDir,
+    help,
+  };
+}
+
+/**
+ Run the compare command line.
+
+ @param args - arguments after `compare`
+
+ @returns process exit status
+ */
+export async function runCompareCli(args: readonly string[],): Promise<number> {
+  /**
+   parsed value computed for this task.
+   */
+  const parsed = parseCompareCli(args,);
+  if ('error' in parsed) {
+    console.error(parsed.error,);
+    console.error(compareUsage(),);
+    return 2;
+  }
+  if (parsed.help) {
+    console.log(compareUsage(),);
+    return 0;
+  }
+  /**
+   result value computed for this task.
+   */
+  const result = await compareRunners(parsed.options,);
+  process.stdout
+    .write(formatCompareReport(result,),);
+  return result.mismatched ? 1 : 0;
+}
+
+export {
+  compareSnapshots,
+  createFreshCopy,
+  removeFreshCopy,
+  snapshotTree,
+};
+
+//endregion Report and CLI

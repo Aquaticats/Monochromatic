@@ -19,6 +19,28 @@ export {
 } from './cli.ts';
 
 export {
+  classifyTextDifference,
+  compareRunners,
+  compareUsage,
+  DEFAULT_WATCH_TIMEOUT_SECONDS,
+  formatCompareReport,
+  normalizeTimestamps,
+  parseCompareCli,
+  runCompareCli,
+  selectCompareTasks,
+} from './compare.ts';
+
+export type {
+  CompareFileDifference,
+  CompareOptions,
+  CompareResult,
+  CompareTaskResult,
+  FileChangeState,
+  FileDifferenceClassification,
+  ParsedCompareCli,
+} from './compare.ts';
+
+export {
   findRepositoryRoot,
   generateRepository,
 } from './repository.ts';

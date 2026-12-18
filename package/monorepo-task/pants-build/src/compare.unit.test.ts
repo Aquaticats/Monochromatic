@@ -1,0 +1,491 @@
+/**
+ Comparison of each generated task through task-run and Pants in fresh copies,
+ including path-only, timestamp-only and real file differences, unsupported
+ tasks, root tasks, status mismatches and deadlines.
+ */
+
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
+
+import {
+  chmod,
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  classifyTextDifference,
+  compareRunners,
+  formatCompareReport,
+  parseCompareCli,
+  runCompareCli,
+  selectCompareTasks,
+} from '../dist/final/node/index.mjs';
+
+//region Fixtures
+
+/**
+ Write a file under a fixture root, creating parent folders.
+
+ @param root - fixture root
+
+ @param relativePath - file path relative to the root
+
+ @param text - file contents
+ */
+async function writeFixtureFile(root: string, relativePath: string, text: string,): Promise<void> {
+  const absolute = join(root, relativePath,);
+  await mkdir(join(absolute, '..',), { recursive: true, },);
+  await writeFile(absolute, text,);
+}
+
+/**
+ Fixture repository with fake runners in a separate folder.
+
+ @returns fixture and runner paths
+ */
+async function makeFixture(): Promise<{
+  readonly root: string;
+  readonly taskRunCommand: string;
+  readonly pantsCommand: string;
+  readonly workDir: string;
+}> {
+  const fixture = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-fixture-',),);
+  const runner = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-runner-',),);
+  const work = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-work-',),);
+  const root = fixture.path;
+  await writeFixtureFile(root, 'pants.toml', '[GLOBAL]\npants_version = "2.33.2"\n',);
+  await mkdir(join(root, 'node_modules',), { recursive: true, },);
+  await writeFixtureFile(root, 'pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters:\n  .:\n",);
+  await writeFixtureFile(root, 'package/monorepo-task/pants-build/src/sandbox-setup.ts', '// fixture setup\n',);
+  await writeFixtureFile(root, 'mise.toml', `
+[tasks.same]
+run = "node same.js"
+
+[tasks.rootsame]
+run = "node same.js"
+
+[tasks.rootpath]
+run = "node path.js"
+
+[tasks.rootstamp]
+run = "node stamp.js"
+
+[tasks.rootreal]
+run = "node real.js"
+
+[tasks.rootunsupported]
+run = "echo a | cat"
+`,);
+  await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
+  await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
+[tasks.same]
+run = "node same.js"
+
+[tasks.pathonly]
+run = "node path.js"
+
+[tasks.stamponly]
+run = "node stamp.js"
+
+[tasks.both]
+run = "node both.js"
+
+[tasks.realdiff]
+run = "node real.js"
+
+[tasks.statusdiff]
+run = "node status.js"
+
+[tasks.onlyone]
+run = "node only.js"
+
+[tasks.fresh]
+run = "node fresh.js"
+
+[tasks.hang]
+timeout = 1
+run = "node hang.js"
+
+[tasks.unsupported]
+run = "echo a | cat"
+`,);
+  function runnerSourceOf(arm: string,): string {
+    return `#!/usr/bin/env node
+import { existsSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+const ARM = ${JSON.stringify(arm,)}
+const spec = process.argv.at(-1) ?? ''
+const task = spec.split(':').at(-1) ?? ''
+const cwd = process.cwd()
+if (existsSync(join(cwd, 'fresh-marker.txt'))) {
+  console.error('copy was not fresh')
+  process.exit(9)
+}
+writeFileSync(join(cwd, 'fresh-marker.txt'), 'seen\\n')
+if (task === 'same' || task === 'rootsame') {
+  writeFileSync(join(cwd, 'shared.txt'), 'same\\n')
+} else if (task === 'pathonly' || task === 'rootpath') {
+  writeFileSync(join(cwd, 'path.txt'), 'root=' + cwd + '\\n')
+} else if (task === 'stamponly' || task === 'rootstamp') {
+  writeFileSync(join(cwd, 'stamp.txt'), 'generatedAt=' + (ARM === 'task-run' ? '2026-12-17T10:00:00Z' : '2026-12-17T11:22:33Z') + '\\n')
+} else if (task === 'both') {
+  writeFileSync(join(cwd, 'both.txt'), 'root=' + cwd + '\\ngeneratedAt=' + (ARM === 'task-run' ? '2026-12-17T10:00:00Z' : '2026-12-17T11:22:33Z') + '\\n')
+} else if (task === 'realdiff' || task === 'rootreal') {
+  writeFileSync(join(cwd, 'real.txt'), ARM === 'task-run' ? 'left\\n' : 'right\\n')
+} else if (task === 'statusdiff') {
+  process.exit(ARM === 'task-run' ? 0 : 3)
+} else if (task === 'onlyone') {
+  if (ARM === 'task-run') {
+    writeFileSync(join(cwd, 'only.txt'), 'only\\n')
+  }
+} else if (task === 'fresh') {
+  writeFileSync(join(cwd, 'fresh.txt'), 'fresh\\n')
+} else if (task === 'hang') {
+  await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
+}
+`;
+  }
+  const taskRunCommand = join(runner.path, 'fake-task-run.mjs',);
+  const pantsCommand = join(runner.path, 'fake-pants.mjs',);
+  await writeFile(taskRunCommand, runnerSourceOf('task-run',),);
+  await writeFile(pantsCommand, runnerSourceOf('pants',),);
+  await chmod(taskRunCommand, 0o755,);
+  await chmod(pantsCommand, 0o755,);
+  async function runGit(args: readonly string[],): Promise<void> {
+    const { spawn } = await import('node:child_process');
+    const child = spawn('git', [...args,], {
+      cwd: root,
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },);
+    const stderrChunks: string[] = [];
+    child.stderr?.on('data', function collect(chunk: Buffer,): void {
+      stderrChunks.push(chunk.toString('utf8',),);
+    },);
+    const status = await new Promise<number | null>(function wait(resolve,) {
+      child.once('error', function onError(): void {
+        resolve(null,);
+      },);
+      child.once('close', function onClose(code: number | null,): void {
+        resolve(code,);
+      },);
+    },);
+    if (status !== 0) {
+      throw new Error(`git ${args.join(' ',)} failed: ${stderrChunks.join('',)}`,);
+    }
+  }
+  await runGit(['init', '--quiet',],);
+  await runGit(['add', '--',
+    'pants.toml',
+    'pnpm-lock.yaml',
+    'mise.toml',
+    'package/monorepo-task/pants-build/src/sandbox-setup.ts',
+    'package/demo/ts/package.json',
+    'package/demo/ts/mise.toml',
+  ],);
+  await runGit([
+    '-c',
+    'user.name=Fixture',
+    '-c',
+    'user.email=fixture@example.invalid',
+    'commit',
+    '--quiet',
+    '-m',
+    'fixture',
+    '--',
+    'pants.toml',
+    'pnpm-lock.yaml',
+    'mise.toml',
+    'package/monorepo-task/pants-build/src/sandbox-setup.ts',
+    'package/demo/ts/package.json',
+    'package/demo/ts/mise.toml',
+  ],);
+  return {
+    root,
+    taskRunCommand,
+    pantsCommand,
+    workDir: work.path,
+  };
+}
+
+//endregion Fixtures
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: classifyTextDifference.name,
+      children: [
+        it({
+          name: 'separates an absolute path difference from a real one',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(
+              classifyTextDifference({
+                leftText: `root=${fixture.root}/left/file\n`,
+                rightText: `root=${fixture.root}/right/file\n`,
+                leftRoot: `${fixture.root}/left`,
+                rightRoot: `${fixture.root}/right`,
+              },),
+            ).toBe('absolute-path-only',);
+            expect(
+              classifyTextDifference({
+                leftText: 'data=left\n',
+                rightText: 'data=right\n',
+                leftRoot: '/left',
+                rightRoot: '/right',
+              },),
+            ).toBe('real',);
+          },
+        },),
+        it({
+          name: 'separates timestamp and combined differences',
+          fn: async () => {
+            expect(
+              classifyTextDifference({
+                leftText: 'generatedAt=2026-12-17T10:00:00Z\n',
+                rightText: 'generatedAt=2026-12-17T11:22:33Z\n',
+                leftRoot: '/left',
+                rightRoot: '/right',
+              },),
+            ).toBe('timestamp-only',);
+            expect(
+              classifyTextDifference({
+                leftText: 'root=/left/file\n{"mtime": 1765965600}\n',
+                rightText: 'root=/right/file\n{"mtime": 1765970000}\n',
+                leftRoot: '/left',
+                rightRoot: '/right',
+              },),
+            ).toBe('absolute-path-and-timestamp-only',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: compareRunners.name,
+      children: [
+        it({
+          name: 'reports matching exits, benign path and timestamp differences and unsupported reasons',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['same', 'pathonly', 'stamponly', 'both', 'fresh', 'unsupported',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            const byName = new Map(result.tasks.map((task) => [task.taskName, task,],),);
+            for (const name of ['same', 'pathonly', 'stamponly', 'both', 'fresh',]) {
+              const task = byName.get(name,);
+              expect(task?.status,).toBe('compared',);
+              expect(task?.taskRunExit,).toBe(0,);
+              expect(task?.pantsExit,).toBe(0,);
+            }
+            expect(byName.get('same',)?.differences,).toEqual([],);
+            expect(byName.get('fresh',)?.differences,).toEqual([],);
+            expect(byName.get('pathonly',)?.differences,).toEqual([{
+              path: 'path.txt',
+              taskRun: 'added',
+              pants: 'added',
+              classification: 'absolute-path-only',
+            },],);
+            expect(byName.get('stamponly',)?.differences,).toEqual([{
+              path: 'stamp.txt',
+              taskRun: 'added',
+              pants: 'added',
+              classification: 'timestamp-only',
+            },],);
+            expect(byName.get('both',)?.differences,).toEqual([{
+              path: 'both.txt',
+              taskRun: 'added',
+              pants: 'added',
+              classification: 'absolute-path-and-timestamp-only',
+            },],);
+            const unsupported = byName.get('unsupported',);
+            expect(unsupported?.status,).toBe('unsupported',);
+            expect(unsupported?.unsupportedReason,).toContain('shell syntax',);
+            const report = formatCompareReport(result,);
+            expect(report,).toContain('unsupported //package/demo/ts:unsupported:',);
+            expect(report,).toContain('path.txt: task-run added, pants added, absolute-path-only',);
+          },
+        },),
+        it({
+          name: 'marks a real file difference, a status difference and a one-sided file as mismatched',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const real = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['realdiff',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(real.mismatched,).toBe(true,);
+            expect(real.tasks[0]?.differences,).toEqual([{
+              path: 'real.txt',
+              taskRun: 'added',
+              pants: 'added',
+              classification: 'real',
+            },],);
+            const status = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['statusdiff',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(status.mismatched,).toBe(true,);
+            expect(status.tasks[0]?.taskRunExit,).toBe(0,);
+            expect(status.tasks[0]?.pantsExit,).toBe(3,);
+            const only = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['onlyone',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(only.mismatched,).toBe(true,);
+            expect(only.tasks[0]?.differences,).toEqual([{
+              path: 'only.txt',
+              taskRun: 'added',
+              pants: 'unchanged',
+              classification: 'real',
+            },],);
+          },
+        },),
+        it({
+          name: 'compares root tasks and ends an over-deadline task with both statuses reported',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const rootResult = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: null,
+              only: ['rootsame', 'rootpath', 'rootstamp', 'rootreal', 'rootunsupported',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(rootResult.scope,).toBe('root',);
+            expect(rootResult.mismatched,).toBe(true,);
+            const names = rootResult.tasks.map((task) => task.taskName,);
+            expect(names,).toEqual(['rootsame', 'rootpath', 'rootstamp', 'rootreal', 'rootunsupported',],);
+            expect(rootResult.tasks[0]?.spec,).toBe('//:rootsame',);
+            expect(rootResult.tasks[1]?.differences[0]?.classification,).toBe('absolute-path-only',);
+            expect(rootResult.tasks[2]?.differences[0]?.classification,).toBe('timestamp-only',);
+            expect(rootResult.tasks[4]?.status,).toBe('unsupported',);
+            const hang = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['hang',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 0.2,
+            },);
+            expect(hang.tasks[0]?.taskRunTimedOut,).toBe(true,);
+            expect(hang.tasks[0]?.pantsTimedOut,).toBe(true,);
+            expect(hang.tasks[0]?.taskRunExit,).toBe(124,);
+            expect(hang.tasks[0]?.pantsExit,).toBe(124,);
+            expect(hang.mismatched,).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: parseCompareCli.name,
+      children: [
+        it({
+          name: 'parses package, root, filters and overrides, and refuses a missing or conflicting scope',
+          fn: async () => {
+            const parsed = parseCompareCli([
+              '--package',
+              'package/demo/ts/',
+              '--only',
+              'build',
+              '--only',
+              'watch:*',
+              '--root',
+              '/work/repo',
+              '--timeout',
+              '30',
+              '--watch-timeout',
+              '5',
+              '--work-dir',
+              '/work/scratch',
+              '--log-dir',
+              '/work/logs',
+              '--task-run-command',
+              '/bin/true',
+              '--pants-command',
+              '/bin/false',
+            ],);
+            expect('error' in parsed,).toBe(false,);
+            if ('error' in parsed) {
+              return;
+            }
+            expect(parsed.options.packagePath,).toBe('package/demo/ts',);
+            expect(parsed.options.rootDir,).toBe('/work/repo',);
+            expect(parsed.options.only,).toEqual(['build', 'watch:*',],);
+            expect(parsed.options.timeoutSeconds,).toBe(30,);
+            expect(parsed.options.watchTimeoutSeconds,).toBe(5,);
+            expect(parsed.options.taskRunCommand,).toBe('/bin/true',);
+            expect(parsed.options.pantsCommand,).toBe('/bin/false',);
+            expect('error' in parseCompareCli(['--root-tasks','--package','package/demo/ts',],),).toBe(true,);
+            expect('error' in parseCompareCli([],),).toBe(true,);
+            expect('error' in parseCompareCli(['--package','x','--timeout','0',],),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'runs the compare command line with fake runners and reports exit status',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const tasks = selectCompareTasks({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['same',],
+            },);
+            expect(tasks.map((task) => task.address,),).toEqual(['//package/demo/ts:same',],);
+            const status = await runCompareCli([
+              '--package',
+              'package/demo/ts',
+              '--only',
+              'same',
+              '--root',
+              fixture.root,
+              '--work-dir',
+              fixture.workDir,
+              '--task-run-command',
+              fixture.taskRunCommand,
+              '--pants-command',
+              fixture.pantsCommand,
+            ],);
+            expect(status,).toBe(0,);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
