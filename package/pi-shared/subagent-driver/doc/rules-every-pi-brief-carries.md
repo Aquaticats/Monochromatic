@@ -612,8 +612,15 @@ Work that is faster locally stays local.
 
 ## Nothing shows on the desktop
 
+The driver removes `DISPLAY`,
+`WAYLAND_DISPLAY` and `XAUTHORITY` from the environment it starts Pi with
+(`package/pi-shared/subagent-driver/src/environment-without-credentials.ts`),
+so neither Pi nor anything it starts can reach the owner's desktop.
+`DBUS_SESSION_BUS_ADDRESS` stays,
+because the settled-agent notification goes over the session bus.
 Start a program that opens a window only in its own headless mode,
-or inside `~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless`.
+or inside `~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless`,
+which makes its own display.
 Probe a CLI that can launch a terminal or browser only with a disposable `HOME` and a `PATH` without `terminal-exec`.
 Desktop notifications are the exception and are wanted:
 never disable,
