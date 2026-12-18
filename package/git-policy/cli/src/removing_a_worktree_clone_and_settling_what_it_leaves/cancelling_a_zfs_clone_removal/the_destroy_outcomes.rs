@@ -25,9 +25,16 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
+    DestructionPlan,
+    PlanAttempt,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+
+fn the_state_outcome(held: &PlanAttempt) -> SnapshotOutcome {
+    return held.outcome;
+}
 
 /// What:
 ///  Settle every tuple of one plan against the clone's live snapshots.
@@ -52,10 +59,8 @@ pub fn settle_the_destroy_outcomes(
     let mut destroyed: Vec<String> = Vec::new();
     for snapshot in plan.named_snapshots() {
         let name: String = snapshot.name.clone();
-        let state: Option<SnapshotOutcome> = match plan.current_state(name.as_str()) {
-            Some(held) => Some(held.outcome),
-            None => None,
-        };
+        let state: Option<SnapshotOutcome> =
+            plan.current_state(name.as_str()).map(the_state_outcome);
         if state == Some(SnapshotOutcome::Unknown) {
             return Err(CancelRefusal::AnUnknownOutcome {
                 snapshot: name,

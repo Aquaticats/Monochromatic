@@ -364,7 +364,7 @@ pub(super) fn dataset_guid_of(guid: u64) -> Result<DatasetGuid, String> {
         ));
     }
     return match DatasetGuid::parse(guid.to_string().as_str()) {
-        Ok(guid) => Ok(guid),
+        Ok(parsed) => Ok(parsed),
         Err(_) => Err(String::from("the pool's GUID is not canonical")),
     };
 }
