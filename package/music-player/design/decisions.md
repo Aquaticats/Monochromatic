@@ -4841,7 +4841,11 @@ Allow the break, the column widths and the slash to move.
 Use the available room for the other name.
 The owner added "we also need to avoid breaking up obvious words as much as possible."
 Prefer a break between recognizable words even when splitting a word would yield more equal widths.
-This is a design choice for the next visual review.
+The owner clarified "We don't need to put PascalCase together." and "camelCase and the like neither."
+Treat transitions between the words in these names as possible breaks.
+Keep the spelling and case intact.
+See the [precedents](evidence/deck-heading-prior-art.md) for initials, phrase breaks and middle cuts.
+This is a design choice for the visual review.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 

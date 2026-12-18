@@ -17,7 +17,9 @@ The 200% folder narrowed from 391 to 352 px, giving 39 px to the title.
 No pixels below the heading changed.
 The owner then asked to avoid breaking up obvious words as much as possible.
 The selected width approach stands, but the example divided the word Transmission.
-The next study should preserve that word where possible.
+The owner clarified "We don't need to put PascalCase together." and "camelCase and the like neither."
+The [prior art](evidence/deck-heading-prior-art.md) covers music players, phrase and case boundaries,
+and the multiline limit of middle ellipsis on Android.
 
 ## Match the controls as well as the other line (2026-12-18T15:09:17-05:00)
 

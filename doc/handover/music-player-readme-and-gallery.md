@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T15:36:13-05:00)
+## Current player work (2026-12-18T15:51:48-05:00)
 
 The owner said "Do design rounds first, showing me html with images."
 Keep both applications and installations unchanged during review.
@@ -14,7 +14,10 @@ The owner chose "Balance both names + Columns."
 The [scrollable review](../../package/music-player/design/questions/deck-heading-edges.html)
 shows the selected layout against the control edges.
 The owner chose "Rebalance and fit" and asked to avoid splitting obvious words as much as possible.
-Review recognizable words in the heading on both platforms, including names without spaces.
+Breaks between the words in PascalCase and camelCase names are welcome.
+The [precedents](../../package/music-player/design/evidence/deck-heading-prior-art.md)
+include VLC, Compose and examples of preserving initials.
+Codex has captured the new examples on both platforms and is preparing the offline comparison.
 See the [design record](../../package/music-player/design/HANDOFF.md) for the measurements.
 The owner has not approved a production change.
 
