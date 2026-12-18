@@ -10,7 +10,39 @@ The owner marked the Long folder example and said "3 and 0 seem unaligned."
 At 100% on Android,
 Codex measured the 3 at y = 79 to 104 and the 0 at 76 to 101.
 On desktop the same digits both span 59 to 94.
-Check the baseline and side bearings independently in the new native studies.
+The mixed-script line boxes centered independently.
+The study measures the text baseline rather than inferring it from the center of each line box.
+
+### Approval and verification (2026-12-18T16:19:32-05:00)
+
+Codex opened the [review](questions/deck-heading-edges.html) at `9d4aa733e3d` in Helium.
+The owner said "Approved. Go implement."
+The owner added "And while implementing, extract the hard text specific parts in their own lib(s)."
+The native experiments on `prototype/music-player-heading-typography` at `ad0cd305562`
+use invented names and authored break candidates.
+Use them as visual references.
+Production needs general text layout, independent controls and the complete accessible names.
+
+Codex checked the rendered result in light and dark browser modes and decoded all 57 lossless images.
+With each color channel above 129 in the dark captures,
+measure the leftmost and rightmost marks of each column and the slash separately.
+Count empty pixel columns between the marks.
+All 39 Compose headings had 19 px on either side at 356 dpi.
+All 15 Slint headings had 18 px on either side at 3×.
+The 3 and 0 both spanned rows 76 to 101 on Android at 100% and 59 to 94 on desktop.
+The title lines in the 150% camelCase example both ran from 643 to 1043.
+Check both lines against the outside of the mode control for full headings.
+Shorter lines can end early if the spacing change would exceed the chosen range.
+
+At 100% on Android and on desktop,
+six of the 13 grid examples wrapped with no text lost.
+At 150% and 200% on Android,
+four and six pairs respectively still needed middle cuts.
+All Android controls outside the heading matched the previous captures byte for byte.
+Desktop added 24 logical pixels above the controls when wrapping.
+With the bottom aligned, the largest color difference outside the heading was one channel level.
+Codex checked the horizontal scroll, sticky headers, guides, zoom, full deck and local feedback controls.
+These measurements describe the approved study, not the installed product.
 
 ## Word boundaries and the gaps beside the slash (2026-12-18T15:59:53-05:00)
 
