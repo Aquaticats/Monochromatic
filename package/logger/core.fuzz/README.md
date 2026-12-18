@@ -26,7 +26,14 @@ Plan and grill record:
 
 - `src/fuzz-budget.ts`:
    the two run layers (bounded in `test:unit`,
-   time-budgeted in `fuzz`) keyed on `LOGGER_FUZZ_BUDGET_MS`.
+   time-budgeted in `fuzz`) keyed on `LOGGER_FUZZ_BUDGET_MS`;
+   campaign mode passes fast-check's `interruptAfterTimeLimit` plugin through
+   `params.plugins`,
+   because fast-check 5 ignores the retired runner parameters
+   (`doc/troubleshooting/fast-check-5-ignores-retired-interrupt-runner-parameters.md`).
+- `src/fuzz-budget.unit.test.ts`:
+   the probe that the campaign budget interrupts a property settling in
+   microtasks alone.
 - `src/fake-sink.ts`:
    a `Sink` driven by a per-hook script of outcomes,
    each hook a per-call sequence with a repeating tail,
