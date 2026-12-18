@@ -12,6 +12,29 @@
 export type TomlTable = Readonly<Record<string, unknown>>;
 
 /**
+ Result of looking up one task for a fixed forwarded invocation.
+ */
+export type TaskLookup = {
+  /**
+   Whether a task with the requested name exists in the package.
+   */
+  readonly found: false;
+} | {
+  /**
+   Whether a task with the requested name exists in the package.
+   */
+  readonly found: true;
+  /**
+   Resolved task.
+   */
+  readonly task: TaskDefinition;
+  /**
+   Package config environment.
+   */
+  readonly configEnv: TomlTable;
+};
+
+/**
  One resolved mise task, with package-local variables merged over the root ones.
  */
 export type TaskDefinition = {
@@ -42,9 +65,9 @@ export type TaskDefinition = {
  */
 export type SequenceStep = {
   /**
-   Step shape: a task dependency, a plain argv command, or an inline Node body.
+   Step shape: a task dependency, a plain argv command, an inline Node body, or a planned invocation.
    */
-  readonly kind: 'task' | 'argv' | 'node-inline' | 'fanout';
+  readonly kind: 'task' | 'argv' | 'node-inline' | 'fanout' | 'plan';
   /**
    Pants address for a task step.
    */
@@ -53,6 +76,10 @@ export type SequenceStep = {
    Executable words for an argv or inline Node step.
    */
   readonly argv?: readonly string[];
+  /**
+   Complete planned invocation for a step whose target runs with fixed forwarded arguments or shell text.
+   */
+  readonly plan?: TaskPlan;
 };
 
 /**
@@ -95,6 +122,30 @@ export type TaskPlan = {
    Environment entries added to the process.
    */
   readonly extraEnv: Readonly<Record<string, string>>;
+  /**
+   Environment variable names copied from Pants's own environment when set.
+   */
+  readonly extraEnvNames?: readonly string[];
+  /**
+   Whether the target runs with session cache scope because it touches host state or host tools.
+   */
+  readonly session?: boolean;
+  /**
+   Tags attached to the generated target.
+   */
+  readonly tags?: readonly string[];
+  /**
+   Executable names called through inline scripts that Pants should declare as system binaries.
+   */
+  readonly extraBinaries?: readonly string[];
+  /**
+   Reason that forces the target into the workspace environment.
+   */
+  readonly workspaceReason?: string;
+  /**
+   Other packages whose files invalidate this workspace task.
+   */
+  readonly extraInvalidationPackages?: readonly string[];
   /**
    Whether the task writes into the checkout or has side effects outside the sandbox.
    */
@@ -147,6 +198,18 @@ export type PackageInfo = {
    build output folders and node_modules.
    */
   readonly entries: readonly string[];
+  /**
+   Repository-relative files or globs outside the package that its sources read.
+   */
+  readonly externalInputs: readonly string[];
+  /**
+   Host programs package source files invoke through child_process.
+   */
+  readonly scriptCommands: readonly string[];
+  /**
+   Upper-case environment variable names package source files read.
+   */
+  readonly envNames: readonly string[];
 };
 
 /**
@@ -187,6 +250,13 @@ export type SandboxConfig = {
  Everything a package generation needs to resolve references across packages.
  */
 export type RepositoryTasks = {
+  /**
+   Resolve one task and its package config environment for a fixed forwarded invocation.
+   */
+  readonly taskFor?: (lookup: {
+    readonly packagePath: string;
+    readonly taskName: string;
+  }) => TaskLookup;
   /**
    Package metadata keyed by repository-relative package path.
    */

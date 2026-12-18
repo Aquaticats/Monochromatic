@@ -1,0 +1,635 @@
+/**
+ The command that starts each waiting brief as a place frees: the files it keeps, the lines it prints, a free place, a full level,
+ a slow start beside a fast one, a failed start and a short file cache. Each test writes its own folder, a home of its own and
+ stand-ins for systemd and the launcher, and touches no unit, no queue and no agent of this account.
+
+ @module
+ */
+
+import { execFile, } from 'node:child_process';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { delimiter, dirname, join, } from 'node:path';
+import { promisify, } from 'node:util';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  agentsAtWorkLineOf,
+  basenameOfFolder,
+  cacheTargetGibOf,
+  clockTextOf,
+  emptyQueueLineOf,
+  levelOf,
+  memoryShortLineOf,
+  queueLinesOf,
+  queueTextWithoutLine,
+  roundsNamedInUnitListingOf,
+  startedWaitingBriefLineOf,
+  startsGoingLineOf,
+  startingWaitingBriefLineOf,
+  waitingBriefNotStartedLineOf,
+} from '../dist/final/node/index.mjs';
+
+/**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ The command's source file, which the tests start as the task does.
+ */
+const COMMAND_SOURCE = new URL('start-each-waiting-brief-the-moment-a-place-frees.ts', import.meta.url,).pathname;
+
+/**
+ How many bytes one gibibyte holds, as the fixture's ZFS target writes it.
+ */
+const BYTES_PER_GIB = 1_073_741_824;
+
+/**
+ The cache target the fixture writes, in GiB: enough room for the starts of these tests.
+ */
+const ROOM_GIB = 20;
+
+/**
+ A folder a test throws away, holding the state files, a home of its own, the stand-in `systemctl` and the start event log.
+ */
+type TestFolder = {
+  readonly path: string;
+  readonly state: string;
+  readonly bins: string;
+  readonly home: string;
+  readonly arcstats: string;
+  readonly startLog: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Writes one stand-in program the test's own account can run.
+
+ @param file - the program's path
+
+ @param body - its bash body
+
+ @returns nothing
+
+ @example
+ ```ts
+ await writeProgram({ file: '/t/bin/systemctl', body: 'exit 0' },);
+ ```
+ */
+async function writeProgram({
+  file,
+  body,
+}: {
+  readonly file: string;
+  readonly body: string;
+}): Promise<void> {
+  await writeFile(file, `#!/usr/bin/env bash\n${body}\n`,);
+  await chmod(file, 0o700,);
+}
+
+/**
+ Makes one folder for a test of the filler.
+
+ @param request - the level, the queue's folders, the agents systemd lists, the launcher's body and the cache target's GiB
+
+ @returns the folder and how to remove it
+
+ @example
+ ```ts
+ await using folder = await makeFolder({ level: 1, queue: ['/w/a'], agentLines: [], launcherBody: 'console.log(1)', },);
+ ```
+ */
+async function makeFolder({
+  level,
+  queue,
+  agentLines,
+  launcherBody,
+  roomGib = ROOM_GIB,
+}: {
+  readonly level: number;
+  readonly queue: readonly string[];
+  readonly agentLines: readonly string[];
+  readonly launcherBody: string;
+  readonly roomGib?: number;
+},): Promise<TestFolder> {
+  /**
+   The folder.
+   */
+  const path = await mkdtemp(join(scratchRoot(), 'pi-fill-each-place-',),);
+  /**
+   The state folder.
+   */
+  const state = join(path, 'state',);
+  /**
+   The stand-in programs.
+   */
+  const bins = join(path, 'bin',);
+  /**
+   The home of the test's own.
+   */
+  const home = join(path, 'home',);
+  await Promise.all([state, bins, home,].map(async function make(folder,) {
+    await mkdir(folder, { recursive: true, },);
+  },));
+  await writeFile(join(state, 'level.txt',), `${String(level,)}\n`,);
+  await writeFile(join(state, 'queue.txt',), queue.map(function line(folder,) {
+    return `${folder}\n`;
+  },)
+    .join(''),);
+  await writeFile(join(state, 'started.txt',), '',);
+  /**
+   The ZFS target file.
+   */
+  const arcstats = join(path, 'arcstats',);
+  await writeFile(arcstats, `name type data\nc 1 ${String(roomGib * BYTES_PER_GIB,)}\n`,);
+  /**
+   The event log the slow and fast launchers append to.
+   */
+  const startLog = join(path, 'start-events.log',);
+  await writeFile(startLog, '',);
+  /**
+   The stand-in `systemctl`, which prints the lines the test says are running.
+   */
+  const agentListing = agentLines.length === 0
+    ? 'exit 0'
+    : `printf '%s\\n' ${JSON.stringify(agentLines.join('\n',),)}`;
+  await writeProgram({
+    file: join(bins, 'systemctl',),
+    body: agentListing,
+  },);
+  /**
+   The stand-in launcher.
+   */
+  const launcher = join(path, 'launcher.ts',);
+  await writeFile(launcher, `${launcherBody}\n`,);
+  return {
+    path,
+    state,
+    bins,
+    home,
+    arcstats,
+    startLog,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(path, { recursive: true, force: true, },);
+    },
+  };
+}
+
+/**
+ Reads the launcher's event log as events, one line each: `start <name> <milliseconds>` or `end <name> <milliseconds>`.
+
+ @param folder - the test folder
+
+ @returns the events in the order they were written
+
+ @example
+ ```ts
+ const events = await eventsOf({ folder },);
+ ```
+ */
+async function eventsOf({ folder, }: { readonly folder: TestFolder },): Promise<readonly {
+  readonly kind: string;
+  readonly name: string;
+  readonly at: number
+}[]> {
+  return (await readFile(folder.startLog, 'utf8',))
+    .trim()
+    .split('\n',)
+    .filter(function saysSomething(line,) {
+      return line !== '';
+    },)
+    .map(function eventOf(line,) {
+      /**
+       The three words of the event line.
+       */
+      const [kind = '', name = '', at = '0',] = line.split(' ',);
+      return {
+        kind,
+        name,
+        at: Number(at,),
+      };
+    },);
+}
+
+/**
+ Runs the filler as the task does, against the test folder's stand-ins.
+
+ @param request - the test folder, the deadline, whether to keep the folder, and whether a copy of the command started it
+
+ @returns the status, both streams, and whether the test's own bound killed it
+
+ @example
+ ```ts
+ const ran = await runFiller({ folder, deadlineSeconds: 0.35 },);
+ ```
+ */
+async function runFiller({
+  folder,
+  deadlineSeconds,
+  startedBy,
+}: {
+  readonly folder: TestFolder;
+  readonly deadlineSeconds: number;
+  readonly startedBy?: string;
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly killedByTheBound: boolean;
+}> {
+  try {
+    /**
+     What the command printed.
+     */
+    const ended = await execFileAsync(process.execPath, [
+      COMMAND_SOURCE,
+      `--folder=${folder.state}`,
+      `--launcher=${join(folder.path, 'launcher.ts',)}`,
+      `--deadline-seconds=${String(deadlineSeconds,)}`,
+      '--period-seconds=0.01',
+      `--arcstats-file=${folder.arcstats}`,
+    ], {
+      cwd: folder.path,
+      env: {
+        PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,),
+        HOME: folder.home,
+        DBUS_SESSION_BUS_ADDRESS: '',
+        START_LOG: folder.startLog,
+        ...((startedBy === undefined) ? {} : { MONOCHROMATIC_ROUND_TOOL_STARTED_BY: startedBy }),
+      },
+      encoding: 'utf8',
+      timeout: 20_000,
+    },);
+    return {
+      status: 0,
+      stdout: ended.stdout,
+      stderr: ended.stderr,
+      killedByTheBound: false,
+    };
+  }
+  catch (caught) {
+    /**
+     What a command that failed reported.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly killed?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : (-1),
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+      killedByTheBound: failure.killed === true,
+    };
+  }
+}
+
+/**
+ The stand-in launcher that succeeds and says which folder it was given.
+ */
+const A_LAUNCHER_THAT_SUCCEEDS = [
+  `const [folder] = process.argv.slice(2);`,
+  `console.log('the stand-in launcher started ' + folder);`,
+].join('\n',);
+
+/**
+ The stand-in launcher that fails.
+ */
+const A_LAUNCHER_THAT_FAILS = [
+  `console.error('Error: the brief could not be started');`,
+  `process.exitCode = 7;`,
+].join('\n',);
+
+/**
+ The stand-in launcher that goes slow for a brief named `slow` and fast for every other.
+ */
+const A_LAUNCHER_SLOW_FOR_SLOW = [
+  `import { appendFileSync } from 'node:fs';`,
+  `const [folder] = process.argv.slice(2);`,
+  `const name = folder.split('/').pop();`,
+  `const log = process.env.START_LOG;`,
+  `appendFileSync(log, 'start ' + name + ' ' + Date.now() + '\\n');`,
+  `if (name.includes('slow')) {`,
+  `  await new Promise((resolve) => setTimeout(resolve, 400));`,
+  `}`,
+  `appendFileSync(log, 'end ' + name + ' ' + Date.now() + '\\n');`,
+  `console.log('the stand-in launcher ended for ' + name);`,
+].join('\n',);
+
+await describe({
+  name: '',
+  children: [
+    //region The files and the printed words
+
+    describe({
+      name: 'the waiting brief queue files',
+      children: [
+        it({
+          name: 'reads the queue lines trimmed and without the blank ones, and removes the started line whole',
+          fn: async () => {
+            /**
+             The queue with blank lines and spaces around its entries.
+             */
+            const text = ' /w/a \n\n/w/b\n';
+            expect(queueLinesOf({ text, },),).toEqual(['/w/a', '/w/b',],);
+            expect(queueTextWithoutLine({ text, line: '/w/a', },),).toBe('/w/b\n',);
+          },
+        },),
+        it({
+          name: 'reads the level as a whole number and refuses anything else',
+          fn: async () => {
+            expect(levelOf({ text: ' 24\n', },),).toBe(24,);
+            let caught: unknown;
+            try {
+              levelOf({ text: 'many\n', },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect(String(caught,),).toContain('is no whole number of agents',);
+          },
+        },),
+        it({
+          name: 'reads the brief name from a folder and the cache target from the kstat text',
+          fn: async () => {
+            expect(basenameOfFolder({ folder: '/w/a-brief/', },),).toBe('a-brief',);
+            expect(basenameOfFolder({ folder: '/w/a-brief', },),).toBe('a-brief',);
+            expect(basenameOfFolder({ folder: '/', },),).toBe('',);
+            expect(cacheTargetGibOf({ text: `name type data\nc 1 ${String(ROOM_GIB * BYTES_PER_GIB,)}\n`, },),).toBe(ROOM_GIB,);
+            let caught: unknown;
+            try {
+              cacheTargetGibOf({ text: 'name type data\n', },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect(String(caught,),).toContain('holds no line beginning with "c "',);
+            let badTarget: unknown;
+            try {
+              cacheTargetGibOf({ text: 'c 1 not-a-number\n', },);
+            }
+            catch (error) {
+              badTarget = error;
+            }
+            expect(badTarget,).toBeInstanceOf(Error,);
+            expect(String(badTarget,),).toContain('is no number',);
+          },
+        },),
+        it({
+          name: 'reads the names of the pi- units active or activating and leaves the others out',
+          fn: async () => {
+            expect(roundsNamedInUnitListingOf({ listing: [
+              'pi-a.service loaded active running a',
+              'launch-a-batch.service loaded active running c',
+              'pi-b.service loaded activating start b',
+              'pi-c loaded active running c',
+            ].join('\n',), },),).toEqual(['a', 'b', 'c',],);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'the printed words',
+      children: [
+        it({
+          name: 'names the clock, the starting, started and not started lines, and the holding lines as the scratch script did',
+          fn: async () => {
+            /**
+             The clock of a fixed moment.
+             */
+            const clock = clockTextOf({ date: new Date('2026-12-18T07:05:09',), },);
+            expect(clock,).toBe('07:05:09',);
+            expect(startingWaitingBriefLineOf({ name: 'a', count: 1, level: 4, room: 20, },),).toBe(
+              'starting a | 1 of 4, cache target 20 GiB',
+            );
+            expect(startedWaitingBriefLineOf({ name: 'a', seconds: 30, otherStartsGoing: 1, },),).toBe(
+              'started a | after 30 s, 1 other starts going',
+            );
+            expect(waitingBriefNotStartedLineOf({ name: 'a', seconds: 30, otherStartsGoing: 0, reason: 'Error: x', },),).toBe(
+              'NOT STARTED a | after 30 s, 0 other starts going Error: x',
+            );
+            expect(agentsAtWorkLineOf({ level: 4, waiting: 2, },),).toBe('4 agents at work or starting, 2 briefs wait',);
+            expect(startsGoingLineOf({ atOnce: 4, waiting: 2, },),).toBe('4 starts going, 2 briefs wait',);
+            expect(memoryShortLineOf({ waiting: 2, },),).toBe('memory is short: ZFS gives its file cache away, 2 briefs wait',);
+            expect(emptyQueueLineOf(),).toBe('the queue is empty',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The files and the printed words
+
+    //region The command with a stand-in launcher
+
+    describe({
+      name: 'start-each-waiting-brief-the-moment-a-place-frees',
+      children: [
+        it({
+          name: 'starts the next waiting brief in a free place, moves its line to started.txt and logs its launcher',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 1,
+              queue: ['/w/free-brief',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
+            expect(ran.killedByTheBound,).toBe(false,);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('starting free-brief | 1 of 1, cache target 20 GiB',);
+            expect(ran.stdout,).toContain('started free-brief | after ',);
+            expect(ran.stdout,).toContain('other starts going',);
+            expect(ran.stdout,).toContain('the queue is empty',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/free-brief\n',);
+            expect(await readFile(join(folder.state, 'start-of-free-brief.log',), 'utf8',),).toContain(
+              'the stand-in launcher started /w/free-brief',
+            );
+          },
+        },),
+        it({
+          name: 'starts nothing while the agents running fill the level, and says how many briefs wait',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 1,
+              queue: ['/w/held-brief',],
+              agentLines: ['pi-a-busy.service loaded active running a brief',],
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.25, },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('1 agents at work or starting, 1 briefs wait',);
+            expect(ran.stdout,).not.toContain('starting held-brief',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('/w/held-brief\n',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('',);
+          },
+        },),
+        it({
+          name: 'starts a fast brief beside a slow one while the slow start is still going',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 2,
+              queue: ['/w/slow-brief', '/w/fast-brief',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_SLOW_FOR_SLOW,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.9, },);
+            expect(ran.status,).toBe(0,);
+            /**
+             When each launcher began and ended.
+             */
+            const events = await eventsOf({ folder, },);
+            /**
+             The first moment a named event happened.
+             */
+            function atOf(kind: string, name: string,): number {
+              return events.find(function isThatEvent(event,) {
+                return (event.kind === kind) && (event.name === name);
+              },)?.at ?? 0;
+            }
+            expect(atOf('start', 'slow-brief',),).toBeGreaterThan(0,);
+            expect(atOf('start', 'fast-brief',),).toBeGreaterThan(0,);
+            expect(atOf('end', 'fast-brief',),).toBeGreaterThan(0,);
+            expect(atOf('end', 'slow-brief',),).toBeGreaterThan(0,);
+            expect(atOf('start', 'fast-brief',),).toBeLessThan(atOf('end', 'slow-brief',),);
+            expect(atOf('end', 'fast-brief',),).toBeLessThan(atOf('end', 'slow-brief',),);
+            expect(ran.stdout,).toContain('starting slow-brief | 1 of 2',);
+            expect(ran.stdout,).toContain('starting fast-brief | 2 of 2',);
+            expect(ran.stdout.indexOf('started fast-brief | after ',),).toBeGreaterThan((-1),);
+            expect(ran.stdout.indexOf('started slow-brief | after ',),).toBeGreaterThan((-1),);
+            expect(ran.stdout.indexOf('started fast-brief | after ',),).toBeLessThan(
+              ran.stdout.indexOf('started slow-brief | after ',),
+            );
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe(
+              '/w/slow-brief\n/w/fast-brief\n',
+            );
+          },
+        },),
+        it({
+          name: 'names a start that failed with its reason and keeps its line in started.txt',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 1,
+              queue: ['/w/failed-brief',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_THAT_FAILS,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('NOT STARTED failed-brief | after ',);
+            expect(ran.stdout,).toContain('Error: the brief could not be started',);
+            expect(ran.stdout.split('\n',)
+              .filter(function namesAStartedFailedBrief(line,) {
+                return line.includes('started failed-brief |') && (!line.includes('NOT STARTED',));
+              },),).toHaveLength(0,);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/failed-brief\n',);
+            expect(await readFile(join(folder.state, 'start-of-failed-brief.log',), 'utf8',),).toContain(
+              'the brief could not be started',
+            );
+          },
+        },),
+        it({
+          name: 'names a start that exited zero with the waiting-brief starter line for an agent that never started',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 1,
+              queue: ['/w/marker-failed-brief',],
+              agentLines: [],
+              launcherBody: `console.log('marker-failed-brief add began 1.0 s, agent started   -1.0 s, ENDED WITHOUT AN AGENT');`,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.35, },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('NOT STARTED marker-failed-brief | after ',);
+            expect(ran.stdout,).toContain('agent started   -1.0',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/marker-failed-brief\n',);
+          },
+        },),
+        it({
+          name: 'holds the queue while ZFS wants more room for its file cache than the readings leave',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 5,
+              queue: ['/w/brief-in-short-memory',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+              roomGib: 1,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, deadlineSeconds: 0.25, },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('memory is short: ZFS gives its file cache away, 1 briefs wait',);
+            expect(ran.stdout,).not.toContain('starting brief-in-short-memory',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('/w/brief-in-short-memory\n',);
+          },
+        },),
+        it({
+          name: 'refuses to be started by a copy of itself, and starts nothing',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 1,
+              queue: ['/w/brief-behind-a-refusal',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+            },);
+            /**
+             What the command answered when the environment said a copy of it started it.
+             */
+            const ran = await runFiller({
+              folder,
+              deadlineSeconds: 0.25,
+              startedBy: 'start-each-waiting-brief-the-moment-a-place-frees',
+            },);
+            expect(ran.status,).not.toBe(0,);
+            expect(ran.stderr,).toContain('was started by a copy of itself, which the project forbids',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('/w/brief-behind-a-refusal\n',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The command with a stand-in launcher
+  ],
+},);

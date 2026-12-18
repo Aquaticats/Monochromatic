@@ -6,7 +6,6 @@
 
 /* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
 /* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
-/* oxlint-disable unicorn/no-array-sort -- scoped suppression justified in README.md */
 
 import type {
   TaskDefinition,
@@ -68,6 +67,7 @@ export function adhocBlock(fields: {
   readonly runnable: string;
   readonly args: readonly string[];
   readonly dependencies: readonly string[];
+  readonly runnableDependencies?: readonly string[];
   readonly workdir: string;
   readonly environment?: string | undefined;
   readonly cacheScope: string;
@@ -76,6 +76,7 @@ export function adhocBlock(fields: {
   readonly outputs: readonly string[];
   readonly outputDependencies?: readonly string[];
   readonly workspaceInvalidation?: readonly string[];
+  readonly tags?: readonly string[];
 },): string {
   /**
    Lines value computed for this task.
@@ -88,6 +89,11 @@ export function adhocBlock(fields: {
     `    execution_dependencies=${stringList([...new Set(fields.dependencies,)],)},`,
     `    workdir=${JSON.stringify(fields.workdir,)},`,
   ];
+  if ((fields.runnableDependencies !== undefined) && (fields.runnableDependencies
+    .length
+    > 0)) {
+    lines.push(`    runnable_dependencies=${stringList([...new Set(fields.runnableDependencies,)],)},`,);
+  }
   if (fields.environment !== undefined) {
     lines.push(`    environment=${JSON.stringify(fields.environment,)},`,);
   }
@@ -113,6 +119,13 @@ export function adhocBlock(fields: {
   lines.push(
     `    extra_env_vars=${stringList(fields.extraEnv,)},`,
     `    timeout=${String(fields.timeout)},`,
+  );
+  if ((fields.tags !== undefined) && (fields.tags
+    .length
+    > 0)) {
+    lines.push(`    tags=${stringList([...new Set(fields.tags,)].toSorted(),)},`,);
+  }
+  lines.push(
     '    log_output=True,',
     ')',
     ''
@@ -125,16 +138,27 @@ export function adhocBlock(fields: {
 
  @param env - plan environment overrides
 
+ @param names - environment variable names copied from the invoking environment
+
  @returns entries, starting with bare PATH, HOME, CARGO_HOME and RUSTUP_HOME
  */
-export function envList(env: Readonly<Record<string, string>>,): string[] {
-  return [
+export function envList({
+  env,
+  names = [],
+}: {
+  readonly env: Readonly<Record<string, string>>;
+  readonly names?: readonly string[];
+},): string[] {
+  /**
+   Entries rendered for the target.
+   */
+  const entries = [
     'PATH',
     'HOME',
     'CARGO_HOME',
     'RUSTUP_HOME',
     ...Object.entries(env,)
-      .sort(function compareEntries(
+      .toSorted(function compareEntries(
         left: readonly [
           string,
           string
@@ -154,6 +178,23 @@ export function envList(env: Readonly<Record<string, string>>,): string[] {
         return `${entry[0]}=${entry[1]}`;
       },),
   ];
+  /**
+   Names already rendered explicitly or through the standard environment list.
+   */
+  const present = new Set([
+    'PATH',
+    'HOME',
+    'CARGO_HOME',
+    'RUSTUP_HOME',
+    ...Object.keys(env,),
+  ],);
+  for (const name of [...new Set(names,)].toSorted()) {
+    if (!present.has(name,)) {
+      present.add(name,);
+      entries.push(name,);
+    }
+  }
+  return entries;
 }
 
 /**
