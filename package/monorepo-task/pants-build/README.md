@@ -427,7 +427,8 @@ These fuzz and conformance sidecars stay on `task-run`:
   the Pants sandbox fails with `ENOENT` while `task-run` passes.
 - `package/toml-edit/core.conformance`:
   `test:conformance` builds the runtime package through
-  `package/monorepo-task/cli/src/run.ts`, which the package's `package.json`
+  `package/monorepo-task/cli/src/run.ts`,
+  which the package's `package.json`
   does not declare;
   the Pants sandbox stops with `MODULE_NOT_FOUND` before `toml-test` starts,
   while the `task-run` arm reaches `toml-test` and exits 1 on its test
@@ -440,14 +441,16 @@ These fuzz and conformance sidecars stay on `task-run`:
 - `package/jsonc-edit/core-rust.fuzz` and
   `package/xml-edit/core-rust.fuzz`:
   `smoke` runs in the Pants workspace environment because the package is
-  Cargo, and libFuzzer writes new `corpus/` files into the checkout,
+  Cargo,
+  and libFuzzer writes new `corpus/` files into the checkout,
   so Pants retries `Filesystem changed during run` until the deadline
   while `task-run` writes the corpus files and passes;
   their `run` task is unsupported because `{{ target }}` is not a Pants
   build-time variable.
 - `package/forbidden-strings/core.fuzz`:
   its `smoke` task is the same workspace Cargo fuzz script that writes
-  `corpus/` into the checkout, so it stays with the other two Rust fuzz
+  `corpus/` into the checkout,
+  so it stays with the other two Rust fuzz
   sidecars.
 - `package/forbidden-strings/cli.fuzz`:
   `lint:clippy:container` and `smoke:embedding:container` start podman
@@ -457,7 +460,9 @@ These fuzz and conformance sidecars stay on `task-run`:
 - `package/zfs/request-to-openzfs-kernel-device.fuzz`:
   `build` and `smoke` start podman containers.
 - `package/upstream-fork/deepmerge-ts.fuzz`:
-  its fuzz, mutation, recall and surface tasks start podman containers.
+  its fuzz,
+  mutation,
+  recall and surface tasks start podman containers.
 - `package/forbidden-strings/core.bench`:
   its comparison did not complete in the sized container;
   the `run` benchmark task finished in the `task-run` arm and exceeded the
