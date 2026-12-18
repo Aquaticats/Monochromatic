@@ -104,7 +104,8 @@ etc.) that you used to create the VM.
   never reads Beam's configuration file or handles its credential
 - No OpenSSH client is needed:
   the backend makes every machine with `--no-ssh` and moves
-  files through `beam vm exec` as base64 over standard input and output
+  files through `beam vm exec`,
+  compressing large pushes and pulled chunks
 
 `mvm shell` is refused on this backend because an interactive shell would need SSH,
 and the machines carry no SSH service;
@@ -220,7 +221,10 @@ alone and names the commands to check and end it.
 Hetzner:
 Beam machines are ended by name here.
 Files move through `mvm push` and
-`mvm pull` as base64 over `beam vm exec`;
+`mvm pull` over `beam vm exec`:
+a large push sends compressed gzip ranges in parallel calls and joins them in the guest,
+and a pull reads gzip-compressed base64 chunks
+(see [the Beam file transfer measurements][beam-file-transfer-measurements]);
 `mvm exec` returns the guest command's
 own exit code and both streams,
 and `mvm --backend beam shell` is refused because
@@ -1539,6 +1543,26 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
 - After a transfer,
   the size the guest reports must equal the number of bytes moved.
 - `mvm pull` holds the whole file in memory.
+
+### Beam backend
+
+`mvm --backend beam push` and `mvm --backend beam pull` move files over `beam vm exec`,
+because every machine is made with `--no-ssh` and carries no SSH key.
+A push below one mebibyte streams raw bytes into one `cat` call in the guest.
+A larger push splits the host file into at most eight gzip-compressed ranges,
+sends those ranges in parallel `beam vm exec` calls,
+decompresses each into a temporary guest file,
+and joins them into the destination.
+A failed range or join removes the temporary range files.
+A pull reads gzip-compressed base64 chunks of at most ten mebibytes of guest file each,
+which keeps the worst-case JSON answer below the CLI's sixteen-mebibyte message limit,
+and decompresses them on the host in file order.
+The measurements,
+the decomposition of the old push's time,
+and the host and guest tools are in
+[the Beam file transfer measurements][beam-file-transfer-measurements].
+
+[beam-file-transfer-measurements]: doc/what-makes-moving-files-to-and-from-a-beam-machine-faster.md
 
 ## Folders a machine left behind
 
