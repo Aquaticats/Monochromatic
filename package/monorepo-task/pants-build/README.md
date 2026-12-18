@@ -682,6 +682,75 @@ These fuzz and conformance sidecars stay on `task-run`:
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
 
+### Host-state and desktop-service packages waiting for generator support
+
+These eight packages from step 5 of
+[`doc/planning/the-end-of-task-run.md`](../../../doc/planning/the-end-of-task-run.md)
+stay on `task-run` with no committed `BUILD` file,
+because their host-tool route needs task shapes this generator cannot emit yet:
+no target carries `tags=["manual"]`,
+a task cannot request `environment="workspace"` with `cache_scope="session"`
+when its name and body do not match the generator's workspace rules,
+and `system_binary` targets are emitted only for executables named directly
+in an `argv` command,
+not for host programs a Node body or script spawns.
+
+- `package/claude-cpu-cap/daemon`:
+  `install` writes into `~/.local/share/claude-cpu-cap/daemon` and needs
+  `tags=["manual"]` and session scope,
+  and `check:installed-unit` reads `~/.config/systemd/user/claude-cpu-watch.service`;
+  the generator emits `install` as a success-cached workspace target with no tags
+  and `check:installed-unit` as a success-cached sandbox target with no tags.
+- `package/hardware-error/watch`:
+  `since-boot` reads the host's live tree and `check:installed-unit` reads
+  `~/.config/systemd/user/hardware-error-watch.service`;
+  both need workspace targets with session scope and host programs
+  (`journalctl`,
+  `zpool`,
+  `systemctl`) as `system_binary` targets,
+  while the generator emits both as success-cached sandbox targets running only
+  `//:node`.
+- `package/garage-file-sync/linux-client`:
+  `install` writes into `~/.config` and needs `tags=["manual"]` and session scope,
+  and `check:installed` reads `~/.config`;
+  the generator emits both as success-cached sandbox targets with no tags.
+- `package/plasma/systemtray-two-rows`:
+  `install` and `uninstall` call `qdbus6` against plasmashell and write or delete
+  `~/.local/share/plasma/plasmoids`,
+  so each needs `tags=["manual"]`,
+  session scope and a `qdbus6` `system_binary` target;
+  the generator emits both as success-cached sandbox targets with no tags and only
+  `//:node`.
+- `package/kwin/key-helper`:
+  `install` calls `kwriteconfig6` and writes the KWin script link and autostart entry,
+  and `run:dev` starts the daemon from source;
+  both need session scope and their host programs as `system_binary` targets,
+  and `install` needs `tags=["manual"]`;
+  the generator emits both as success-cached sandbox targets with no tags,
+  and emits the watch targets with the 900 second timeout instead of the runnable
+  shape the owner chose for watch tasks.
+- `package/terminal-exec/cli`:
+  `install` writes the launcher links and module bundle into `~/.local/bin`
+  and needs `tags=["manual"]` and session scope;
+  the generator emits it as a success-cached workspace target with no tags.
+- `package/repository-link/check`:
+  `install:outside-repository` copies the built bins into
+  `~/.local/share/monochromatic-dev/repository-link/` and needs
+  `tags=["manual"]` and session scope;
+  the generator emits it as a success-cached sandbox target with no tags,
+  and emits the watch targets with the 900 second timeout instead of the runnable
+  shape the owner chose for watch tasks.
+- `package/mutation-test/cli-cargo-mutants`:
+  `campaign:parallel` starts capped `systemd-run --user` units and takes options
+  after `--`,
+  and `campaign:gate-slot` runs under the host-wide slot limiter;
+  both need `tags=["manual"]`,
+  workspace session scope,
+  their host programs as `system_binary` targets and a runnable shape that
+  forwards arguments;
+  the generator emits both as static no-argument success-cached sandbox targets
+  with no tags.
+
 ## Why not file-enforcer
 
 `file-enforcer` is a generic rule engine (`concat`,
