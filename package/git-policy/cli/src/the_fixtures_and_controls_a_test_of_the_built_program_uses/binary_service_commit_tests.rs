@@ -91,8 +91,11 @@ pub(super) fn query(
 /// A socket path must fit in a few dozen characters,
 /// which the fixture tree's depth does not allow,
 /// so it lives in the short agent scratch directory.
-/// The token in the directory name is random per process, not its process number: a process number comes round on a
-/// busy host (a whole run here started hundreds of thousands of processes), and a stale service or socket folder
+/// The token in the directory name is random per process,
+/// not its process number:
+/// a process number comes round on a
+/// busy host (a whole run here started hundreds of thousands of processes),
+/// and a stale service or socket folder
 /// from an earlier process of the same number would then serve a later run's worktree.
 pub(super) fn runtime_for(name: &str) -> PathBuf {
     let scratch: PathBuf =
@@ -125,7 +128,8 @@ pub(super) fn runtime_for(name: &str) -> PathBuf {
     }
 }
 
-/// The names and runtime directories `runtime_for` has given so far in this process, and the random token their
+/// The names and runtime directories `runtime_for` has given so far in this process,
+/// and the random token their
 /// folder names carry.
 ///  A mutex guards them because tests of one process may name runtimes from several threads;
 /// a test-only state,
@@ -139,7 +143,8 @@ static RUNTIME_NAMES: std::sync::Mutex<Runtimes> = std::sync::Mutex::new(Runtime
     names: Vec::new(),
 });
 
-/// Six hexadecimal digits, the room a runtime folder's name has in a socket address (107 bytes).
+/// Six hexadecimal digits,
+/// the room a runtime folder's name has in a socket address (107 bytes).
 const RUNTIME_TOKEN_DIGITS: usize = 6;
 
 /// A fresh six-digit token from the operating system's random source.
