@@ -137,7 +137,7 @@ adhoc_tool(
 )
 
 # mise task //package/cargo-shadow/cli:publish:dry-run
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="publish.dry-run",
     runnable="//:cargo",
@@ -145,50 +145,55 @@ adhoc_tool(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "mise.toml", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../.browserslistrc.resolved.local.json", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../dependency-catalog/core-native/Cargo.lock", "../../dependency-catalog/core-native/Cargo.toml", "../../dependency-catalog/core-native/LICENSES/**", "../../dependency-catalog/core-native/README.md", "../../dependency-catalog/core-native/mise.toml", "../../dependency-catalog/core-native/src/**", "../../dependency-catalog/core-native/tests/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:publish:dry-run"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:publish:dry-run", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
 # mise task //package/cargo-shadow/cli:release
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: invokes git, whose repository metadata a Pants sandbox lacks
 adhoc_tool(
     name="release",
     runnable="//:node",
     args=["../../crate-release/cli/bin/dispatch-release.ts", "--crate", "monochromatic-cargo-shadow"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
+    runnable_dependencies=["//:mkfifo", "//:setpriv", "//:unshare"],
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "mise.toml", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../.browserslistrc.resolved.local.json", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../dependency-catalog/core-native/Cargo.lock", "../../dependency-catalog/core-native/Cargo.toml", "../../dependency-catalog/core-native/LICENSES/**", "../../dependency-catalog/core-native/README.md", "../../dependency-catalog/core-native/mise.toml", "../../dependency-catalog/core-native/src/**", "../../dependency-catalog/core-native/tests/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:release"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:release", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
 # mise task //package/cargo-shadow/cli:release:wait
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: invokes git, whose repository metadata a Pants sandbox lacks
 adhoc_tool(
     name="release.wait",
     runnable="//:node",
     args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-cargo-shadow", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-sha256sums.txt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
+    runnable_dependencies=["//:mkfifo", "//:setpriv", "//:unshare"],
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "mise.toml", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../.browserslistrc.resolved.local.json", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../dependency-catalog/core-native/Cargo.lock", "../../dependency-catalog/core-native/Cargo.toml", "../../dependency-catalog/core-native/LICENSES/**", "../../dependency-catalog/core-native/README.md", "../../dependency-catalog/core-native/mise.toml", "../../dependency-catalog/core-native/src/**", "../../dependency-catalog/core-native/tests/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:release:wait"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:release:wait", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 
 # mise task //package/cargo-shadow/cli:publish
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="publish",
     runnable="//:cargo",
@@ -196,11 +201,12 @@ adhoc_tool(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "mise.toml", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../.browserslistrc.resolved.local.json", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../dependency-catalog/core-native/Cargo.lock", "../../dependency-catalog/core-native/Cargo.toml", "../../dependency-catalog/core-native/LICENSES/**", "../../dependency-catalog/core-native/README.md", "../../dependency-catalog/core-native/mise.toml", "../../dependency-catalog/core-native/src/**", "../../dependency-catalog/core-native/tests/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:publish"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/cargo-shadow/cli:publish", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
     timeout=900,
+    tags=["manual"],
     log_output=True,
 )
 

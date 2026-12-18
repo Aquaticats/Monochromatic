@@ -126,10 +126,14 @@ export async function main({
   argv,
   root = WORKTREE_ROOT,
   commitSource,
+  logDir = DEFAULT_LOG_DIR,
+  callToken: givenCallToken,
 }: {
   readonly argv: readonly string[];
   readonly root?: string;
   readonly commitSource?: RentedCommitSource;
+  readonly logDir?: string;
+  readonly callToken?: string;
 },): Promise<number> {
   /**
    What this call was asked for.
@@ -150,7 +154,7 @@ export async function main({
    */
   const chosen: GuestFacts = {
     name: options.name,
-    logDir: DEFAULT_LOG_DIR,
+    logDir,
   };
   await mkdir(
     chosen.logDir,
@@ -189,7 +193,7 @@ export async function main({
   /**
    The word every log of this call on the machine carries, so two calls of one machine write two sets of logs.
    */
-  const callToken = callTokenOf();
+  const callToken = givenCallToken ?? callTokenOf();
   console.error(`git-policy rented machine: preparing '${chosen.name}', whose log of this call is ${backend.guestSharedFolder}/${prepareLogOf({ callToken, },)}`,);
   await prepareTheMachine({
     chosen,
