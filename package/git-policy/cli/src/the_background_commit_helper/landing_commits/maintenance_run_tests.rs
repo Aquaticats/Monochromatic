@@ -509,13 +509,13 @@ fn the_awaited_face_answers_what_the_synchronous_face_answers() {
     let context: GitContext = slow_maintenance_context(root.as_path());
     let answered: AutoMaintenanceOutcome =
         run_auto_maintenance(&context, root.as_path()).expect("maintenance ran");
-    let (awaited, ticks): (Result<AutoMaintenanceOutcome, MaintenanceError>, u32) =
+    let (awaited_result, ticks): (Result<AutoMaintenanceOutcome, MaintenanceError>, u32) =
         with_a_ticker_beside(run_auto_maintenance_with_awaiting(
             &context,
             root.as_path(),
             None,
         ));
-    let awaited: AutoMaintenanceOutcome = awaited.expect("maintenance ran");
+    let awaited: AutoMaintenanceOutcome = awaited_result.expect("maintenance ran");
     assert_eq!(awaited, answered);
     assert_eq!(
         answered,
