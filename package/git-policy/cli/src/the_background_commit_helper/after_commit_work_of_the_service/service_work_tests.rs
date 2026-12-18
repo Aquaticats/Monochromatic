@@ -3884,6 +3884,62 @@ fn the_line_a_planned_retry_writes_names_its_repository() {
     remove(repo.root.as_path());
 }
 
+/// What:
+///  A planned retry of a push whose connection was refused before data moved is due in seconds,
+///  and its words say those seconds,
+///  not the 80 the usual doubling schedule reached.
+/// Why:
+///  On 2026-12-18 the commit service's pushes met refused or reset connections for minutes,
+///  and the next retry waited 80 seconds once the schedule had doubled past the outage's start.
+///  A failure that is not a lost connection keeps its old pause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = plannedRetry(..., 4, connectionRefused);
+/// expect(said.words).toContain('in 8 seconds');
+/// expect(plan.due - now).toBeLessThan(10 seconds);
+/// ```
+#[test]
+fn a_planned_retry_after_a_lost_connection_comes_after_seconds_not_eighty() {
+    let repo: Repo = repo("work-retry-lost-connection");
+    let newest: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
+    let mut replanning: Replanning = Replanning {
+        first: Some(FIRST_PAUSE),
+        changes: Vec::new(),
+        plans: None,
+    };
+    let before: Instant = Instant::now();
+    let said: PlannedRetry = await_it(planned_retry(
+        repo.common.as_path(),
+        &mut replanning,
+        FIRST_PAUSE,
+        &newest,
+        4,
+        "fatal: unable to access 'https://github.com/Aquaticats/Monochromatic.git/': Failed to connect to github.com:443 after 30000 ms: Could not connect to server\n",
+    ));
+    assert!(
+        said.words.contains("in 8 seconds (try 5)"),
+        "the record names the shorter wait: {}",
+        said.words
+    );
+    let due: Option<Instant> = replanning.changes.iter().find_map(|change| {
+        return match change {
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Plan {
+                due,
+                ..
+            } => Some(*due),
+            _ => None,
+        };
+    });
+    let due_at: Instant = due.expect("the plan was kept");
+    assert!(
+        due_at.duration_since(before) <= Duration::from_secs(10),
+        "the plan is due within seconds: {:?}",
+        due_at.duration_since(before)
+    );
+    remove(repo.root.as_path());
+}
+
 /// The names of the records of the work directory `work` in `state`,
 /// sorted,
 /// so a handler can say what the person's other records looked like while its own work ran.

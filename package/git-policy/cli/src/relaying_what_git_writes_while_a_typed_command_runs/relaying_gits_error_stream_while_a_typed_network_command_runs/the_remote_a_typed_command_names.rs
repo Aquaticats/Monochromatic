@@ -1,10 +1,12 @@
 //! What:
-//!  Which typed command the person wrote,
+//!  Which typed network command the person wrote,
 //!  the remote URL Git would use for it,
-//!  and whether ssh carries that URL.
+//!  and whether ssh or HTTP(S) carries that URL.
 //! Why:
-//!  The decision reads the remote first and relays only a command ssh carries;
-//!  every other command keeps the process replacement it has today
+//!  The decision reads the remote first and relays a command ssh or HTTP(S) carries;
+//!  an ssh command gets the sentence after a refused key,
+//!  an HTTP(S) command gets the bounded retry of a lost connection,
+//!  and every other command keeps the process replacement it has today
 //!  (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`).
 //!  The URL is read from Git itself,
 //!  so `url.<base>.insteadOf` rewrites are applied exactly as the command will apply them.
@@ -83,9 +85,84 @@ pub fn typed_command(
         b"fetch" => TypedNetworkCommand::Fetch,
         b"pull" => TypedNetworkCommand::Pull,
         b"push" => TypedNetworkCommand::Push,
+        b"ls-remote" => TypedNetworkCommand::LsRemote,
+        b"remote" => remote_update(region)?,
         _other => return None,
     };
-    return Some((command, region, prefix));
+    // What: A remote update's own arguments start after its subcommand word.
+    // Why:   The subcommand is not an operand of the update's option table.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const regionAfterTheSubcommand = command === 'remote-update' ? afterUpdate(region) : region;
+    // ```
+    let command_region: &[OsString] = if command == TypedNetworkCommand::RemoteUpdate {
+        region_after_remote_subcommand(region)?
+    } else {
+        region
+    };
+    return Some((command, command_region, prefix));
+}
+
+/// What:
+///  Whether the command word is `remote` with Git's `update` subcommand,
+///  read after `remote`'s own options.
+/// Why:
+///  `git remote update` fetches every selected remote,
+///  and only that subcommand is a typed network command;
+///  another `git remote` subcommand keeps the process replacement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function remoteUpdate(region: string[]): TypedNetworkCommand | undefined {
+///   const subcommand = parseRemoteRegion(region).subcommand;
+///   return subcommand === 'update' ? 'remote-update' : undefined;
+/// }
+/// ```
+fn remote_update(region: &[OsString]) -> Option<TypedNetworkCommand> {
+    // What: `parse_remote_region` validates the options Git reads before `remote`'s subcommand.
+    // Why:   A region Git refuses names no network command and keeps the process replacement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = parseRemoteRegion(region);
+    // ```
+    let parsed: crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_remote::RemoteRegion =
+        crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_remote::parse_remote_region(region).ok()?;
+    let subcommand: Option<&std::ffi::OsStr> = parsed.subcommand.as_deref();
+    if subcommand.is_some_and(|word| return word.as_encoded_bytes() == b"update") {
+        return Some(TypedNetworkCommand::RemoteUpdate);
+    }
+    return None;
+}
+
+/// What:
+///  The words after `git remote`'s own options and its subcommand word.
+/// Why:
+///  `remote update`'s operands and options are read by its own table,
+///  from the words after `update`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function regionAfterRemoteSubcommand(region: string[]): string[] | undefined {
+///   let at = 0;
+///   while (at < region.length && region[at].startsWith('-') && region[at] !== '-') {
+///     if (region[at] === '--') return undefined;
+///     at += 1;
+///   }
+///   return region.slice(at + 1);
+/// }
+/// ```
+fn region_after_remote_subcommand(region: &[OsString]) -> Option<&[OsString]> {
+    let mut at: usize = 0;
+    while at < region.len() {
+        let bytes: &[u8] = region[at].as_encoded_bytes();
+        if bytes.len() < 2 || bytes.first() != Some(&b'-') || bytes == b"--" {
+            break;
+        }
+        at = at.saturating_add(1);
+    }
+    return region.get(at.saturating_add(1)..);
 }
 
 /// What:
@@ -138,8 +215,22 @@ pub fn remote_read_for<'a>(
         let url: &'a OsString = operand?;
         return Some(RemoteRead::Operand(url.as_os_str()));
     }
+    if command == TypedNetworkCommand::LsRemote {
+        // What: An ls-remote's first word is its repository, a URL or a remote name, and none asks Git for its default.
+        // Why:   Reading it as an operand lets Git resolve both a URL and a configured remote's URL.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return operand ? { operand } : { named: undefined };
+        // ```
+        return Some(match operand {
+            Some(url) => RemoteRead::Operand(url.as_os_str()),
+            None => RemoteRead::NamedRemote(None),
+        });
+    }
     // What: `map` wraps the name when there is one and answers nothing when the command names no remote.
-    // Why:   A command without an operand asks Git for the branch's own remote.
+    // Why:   A command without an operand asks Git for the branch's own remote,
+    //        and `remote update` with no operand updates every configured remote.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -202,7 +293,7 @@ pub fn remote_url(
         RemoteRead::NamedRemote(name) => *name,
     };
     let mut questions: Vec<Vec<OsString>> = Vec::new();
-    if command == TypedNetworkCommand::Clone {
+    if command == TypedNetworkCommand::Clone || command == TypedNetworkCommand::LsRemote {
         questions.push(vec![
             OsString::from("ls-remote"),
             OsString::from("--get-url"),
@@ -302,6 +393,28 @@ fn ask_for_a_url(
 }
 
 /// What:
+/// What:
+///  Whether HTTP(S) carries a URL:
+/// the `http` and `https` schemes.
+/// Why:
+///  A connection failure on these two transports is the one OpenSnitch and the 2026-12-18 capture measured,
+///  and the wrapper retries it;
+/// every other scheme keeps its own transport's behaviour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function httpCarries(url: string): boolean {
+///   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(url)?.[1];
+///   return scheme !== undefined && ['http', 'https'].includes(scheme.toLowerCase());
+/// }
+/// ```
+pub(crate) fn http_carries(url: &str) -> bool {
+    let Some((scheme, _rest)) = url.split_once("://") else {
+        return false;
+    };
+    return matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https");
+}
+
 ///  Whether ssh carries a URL:
 ///  the schemes ssh speaks,
 ///  or Git's scp-like `[user@]host:path` form,

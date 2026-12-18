@@ -43,6 +43,7 @@ use std::path::{
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicBool,
+    AtomicUsize,
     Ordering,
 };
 use std::thread::JoinHandle;
@@ -71,23 +72,57 @@ pub(crate) struct SmartHttp {
     stopping: Arc<AtomicBool>,
     /// The thread that accepts connections and joins the threads that serve them.
     acceptor: Option<JoinHandle<()>>,
+    /// How many connections the listener accepted so far,
+    /// including the ones it reset before serving.
+    connections: Arc<AtomicUsize>,
 }
 
 impl SmartHttp {
     /// Start serving the repositories under `project_root`.
     pub(crate) fn start(project_root: &Path) -> Self {
+        return Self::start_after_resets(project_root, 0);
+    }
+
+    /// Start serving after resetting the first `resets` connections.
+    ///
+    /// What:
+    ///  The first `resets` accepted connections are closed with a reset (zero linger),
+    ///  and every later connection serves the repositories under `project_root`.
+    /// Why:
+    ///  A control of the wrapper's retry needs a remote that fails like the 2026-12-18 connection
+    ///  and then answers,
+    ///  all on one loopback port.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const server = SmartHttp.startAfterResets(projects, 1);
+    /// ```
+    pub(crate) fn start_after_resets(
+        project_root: &Path,
+        resets: u32,
+    ) -> Self {
         let listener: TcpListener = TcpListener::bind("127.0.0.1:0").expect("a loopback listener");
         let port: u16 = listener.local_addr().expect("its address").port();
         let stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
         let flag: Arc<AtomicBool> = Arc::clone(&stopping);
+        let connections: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+        let counted: Arc<AtomicUsize> = Arc::clone(&connections);
         let root: PathBuf = project_root.to_path_buf();
         let acceptor: JoinHandle<()> = std::thread::spawn(move || {
             let mut serving: Vec<JoinHandle<()>> = Vec::new();
+            let mut reset: u32 = 0;
             for incoming in listener.incoming() {
                 if flag.load(Ordering::SeqCst) {
                     break;
                 }
                 let Ok(stream) = incoming else { continue };
+                let _counted: usize = counted.fetch_add(1, Ordering::SeqCst);
+                if reset < resets {
+                    reset = reset.saturating_add(1);
+                    reset_connection(&stream);
+                    drop(stream);
+                    continue;
+                }
                 let served_root: PathBuf = root.clone();
                 serving.push(std::thread::spawn(move || {
                     serve(stream, served_root.as_path());
@@ -101,6 +136,7 @@ impl SmartHttp {
             port,
             stopping,
             acceptor: Some(acceptor),
+            connections,
         };
     }
 
@@ -108,6 +144,31 @@ impl SmartHttp {
     pub(crate) fn port(&self) -> u16 {
         return self.port;
     }
+
+    /// How many connections the listener accepted.
+    pub(crate) fn connections(&self) -> usize {
+        return self.connections.load(Ordering::SeqCst);
+    }
+}
+
+/// Close one accepted connection with a reset instead of an ordinary close.
+fn reset_connection(stream: &TcpStream) {
+    use std::os::fd::AsRawFd as _;
+    let linger: libc::linger = libc::linger {
+        l_onoff: 1,
+        l_linger: 0,
+    };
+    // SAFETY: the descriptor belongs to `stream` for this call, and `linger` is a fully initialized value of the
+    //         type the option asks for.
+    let _set: i32 = unsafe {
+        libc::setsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_LINGER,
+            std::ptr::from_ref(&linger).cast::<libc::c_void>(),
+            std::mem::size_of::<libc::linger>() as libc::socklen_t,
+        )
+    };
 }
 
 impl Drop for SmartHttp {

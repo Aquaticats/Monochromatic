@@ -543,4 +543,18 @@ pub(super) const ALLOWED: &[Allowed] = &[
               calling command thread, not a worker of the runtime, `CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP` arms it, the control's release file ends \
               it and `HOLD_BOUND` bounds it. The entry goes when the add path is a task, where an awaited `tokio::time::sleep` ends the pause",
     },
+    Allowed {
+        file: "relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/the_retry_of_a_lost_connection.rs",
+        rule: "blocking-sleep",
+        why: "the wait between two tries of a person's HTTP(S) command, on the command's own thread before the process replacement \
+              or settled run finishes; no task awaits it, the shared six-try bound with waits of 1 to 16 seconds ends it, and the \
+              entry goes when the forward path is a task, where `tokio::time::sleep` ends the pause",
+    },
+    Allowed {
+        file: "pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/query_retried_after_a_lost_connection.rs",
+        rule: "blocking-sleep",
+        why: "the wait between two tries of the manual-push probe's remote query, on the synchronous planning thread before the \
+              person's push runs; no task awaits it, the same six-try bound ends it, and the entry goes when the probe is a task, \
+              where `tokio::time::sleep` ends the pause",
+    },
 ];

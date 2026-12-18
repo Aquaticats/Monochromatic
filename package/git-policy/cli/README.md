@@ -449,6 +449,8 @@ run the real Git unchanged.
    and open to the owner's veto.
   The commit service's push retry plan (`CLI_GIT_PUSH_RETRY_SECONDS`,
   doubling to 600 seconds) tries the auto-push again by itself,
+  and a push whose words name a connection refused or reset before any data moved waits at most 16 seconds
+  on the connection's own short schedule instead of the 80 seconds the doubling schedule reached on 2026-12-18,
   and a typed `git push` ends at the first server error,
   with `git-lfs`'s own words,
   so that you push again.
@@ -8747,9 +8749,10 @@ fractional or non-numeric value is ignored.
   and that program still names no next step.
   A typed `clone`,
   `fetch`,
-  `pull` or `push` whose remote ssh carries gets its next step from the wrapper's own process instead,
+  `pull` or `push` whose remote ssh or HTTP(S) carries gets its next step or its retry from the wrapper's
+  own process instead,
   which keeps Git as its child and prints one sentence after a refusal (see "What a typed network command says").
-  A command ssh does not carry names no next step and is still handed to Git as it always was.
+  A command neither ssh nor HTTP(S) carries names no next step and is still handed to Git as it always was.
   An SSH key whose passphrase no agent holds therefore fails at once,
   at a terminal or without one,
    while a key without a passphrase needs no agent at all,
@@ -11324,7 +11327,7 @@ and the SPEC's rule for `no_prompt_overlay` names the control that holds the end
 That program names no next step,
 and a typed `clone`,
 `fetch`,
-`pull` or `push` whose remote ssh carries gets one from the wrapper's own process,
+`pull` or `push` whose remote ssh or HTTP(S) carries gets one from the wrapper's own process,
 which is the process that owns the child (see "What a typed network command says").
 A control that compares a forwarded command's environment builds the rule from those two functions
 (`forward` in `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does_tests.rs`),
@@ -11341,15 +11344,38 @@ and the `what_happens_when_you_type_a_command::reading_a_typed_command_and_decid
 
 A `clone`,
 `fetch`,
-`pull` or `push` whose remote ssh carries is the one place the wrapper still has a process after Git:
+`pull`,
+`push`,
+`ls-remote` or `remote update` whose remote ssh or HTTP(S) carries is the one place the wrapper still has a
+process after Git:
 it reads the remote first (`git remote get-url`,
 with `--push` for a push,
-or `git ls-remote --get-url` for a URL in a clone's own words),
+or `git ls-remote --get-url` for a URL in a clone's or ls-remote's own words),
 runs Git as its child with the error stream on a pseudo-terminal when the wrapper's own standard error is a terminal
 and on a pipe otherwise,
 relays those bytes as they arrive,
 and prints one sentence when the transcript reads as a refused host key or a key no agent can unlock
 (`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/`).
+On an HTTP(S) remote,
+a failure whose words name a connection refused or reset before any data moved
+(`Could not connect to server`,
+`Failed to connect to`,
+`Connection reset by peer`,
+`Connection refused`,
+`Unexpected TLS EOF`)
+is tried again up to six tries in all,
+after pauses of 1,
+2,
+4,
+8 and 16 seconds,
+printing one line per failed try with the host,
+the try and the wait;
+0.4 was the measured refusal rate at 15:05 on 2026-12-18 (4 of 10 tries),
+so all six tries fall to about 0.4 percent,
+and the wrapper's own manual-push probe query is tried on that same schedule.
+A failure the server answered (authentication,
+a rejected push,
+a missing repository) is never tried again.
 At a terminal the person keeps the progress display,
 Git's colour and a security key's touch notice;
 in a capture the bytes are plain Git's,
@@ -11363,8 +11389,8 @@ a port is written only after a host in a URL that has a scheme,
 a bracketed address is unwrapped because ssh reads the bare address,
 and a password a URL carries is never printed.
 
-A transport ssh does not carry,
-an `https` or `file` remote for example,
+A transport neither ssh nor HTTP(S) carries,
+a `git://` or `file://` remote for example,
 keeps the process replacement it always had,
 with its bytes and its signals.
 
