@@ -91,39 +91,65 @@ pub(super) fn query(
 /// A socket path must fit in a few dozen characters,
 /// which the fixture tree's depth does not allow,
 /// so it lives in the short agent scratch directory.
+/// The token in the directory name is random per process, not its process number: a process number comes round on a
+/// busy host (a whole run here started hundreds of thousands of processes), and a stale service or socket folder
+/// from an earlier process of the same number would then serve a later run's worktree.
 pub(super) fn runtime_for(name: &str) -> PathBuf {
     let scratch: PathBuf =
         PathBuf::from(std::env::var_os("HOME").expect("a home directory")).join("temp/agent");
-    return scratch.join(format!(
-        "rn-{}-{}",
-        std::process::id(),
-        runtime_number(name)
-    ));
-}
-
-/// The names given to `runtime_for` so far in this process,
-/// in the order they were first given.
-///  A mutex guards the list because tests of one process may name runtimes from several threads;
-/// a test-only list,
-/// so no production code waits on it.
-static RUNTIME_NAMES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-/// A small number for a runtime name:
-///  the socket path is the runtime directory,
-/// the program's folder name and a 32-digit instance name,
-/// and the whole must fit in a socket address (107 bytes),
-/// so the directory name is a number and not the test's name.
-fn runtime_number(name: &str) -> usize {
-    let mut names = RUNTIME_NAMES
+    let mut held = RUNTIME_NAMES
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(position) = names.iter().position(|known| {
+    if let Some((_, path)) = held.names.iter().find(|(known, _)| {
         return known == name;
     }) {
-        return position;
+        return path.clone();
     }
-    names.push(name.to_owned());
-    return names.len() - 1;
+    loop {
+        let token: String = match &held.token {
+            Some(token) => token.clone(),
+            None => {
+                let made: String = runtime_token();
+                held.token = Some(made.clone());
+                made
+            }
+        };
+        let number: usize = held.names.len();
+        let path: PathBuf = scratch.join(format!("rn-{token}-{number}"));
+        if path.exists() {
+            held.token = None;
+            continue;
+        }
+        held.names.push((name.to_owned(), path.clone()));
+        return path;
+    }
+}
+
+/// The names and runtime directories `runtime_for` has given so far in this process, and the random token their
+/// folder names carry.
+///  A mutex guards them because tests of one process may name runtimes from several threads;
+/// a test-only state,
+/// so no production code waits on it.
+struct Runtimes {
+    token: Option<String>,
+    names: Vec<(String, PathBuf)>,
+}
+static RUNTIME_NAMES: std::sync::Mutex<Runtimes> = std::sync::Mutex::new(Runtimes {
+    token: None,
+    names: Vec::new(),
+});
+
+/// Six hexadecimal digits, the room a runtime folder's name has in a socket address (107 bytes).
+const RUNTIME_TOKEN_DIGITS: usize = 6;
+
+/// A fresh six-digit token from the operating system's random source.
+fn runtime_token() -> String {
+    let uuid: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
+        .expect("the operating system's random source");
+    return uuid
+        .get(..RUNTIME_TOKEN_DIGITS)
+        .expect("a UUID is longer than the token")
+        .to_string();
 }
 
 /// The services under test,

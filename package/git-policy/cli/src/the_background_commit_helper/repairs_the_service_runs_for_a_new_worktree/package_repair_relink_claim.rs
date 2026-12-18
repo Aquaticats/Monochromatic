@@ -75,7 +75,8 @@ pub(crate) enum Answer {
     /// work directory and id.
     Held(PathBuf, String),
     /// A service already took the record before this hand-over wrote it:
-    /// work directory, id and the reason.
+    /// work directory,
+    /// id and the reason.
     AlreadyWithAService {
         /// The work directory the queue files the record in.
         work_dir: PathBuf,
@@ -84,8 +85,10 @@ pub(crate) enum Answer {
         /// Why this hand-over wrote no second record.
         reason: String,
     },
-    /// The record stays queued for the service, which read the wake and did not claim it within the wait:
-    /// work directory, id and the reason.
+    /// The record stays queued for the service,
+    /// which read the wake and did not claim it within the wait:
+    /// work directory,
+    /// id and the reason.
     QueuedForTheService {
         /// The work directory the queue files the record in.
         work_dir: PathBuf,
