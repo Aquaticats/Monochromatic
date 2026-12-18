@@ -378,8 +378,6 @@ const fileSystem = await workUntilTheUnitIsAsked({
   runFolder,
   branch: options.branch,
   readOnlyInMain,
-  // Open until a closed checkout takes nothing useful away with it: issues 6998 and 6992.
-  theCheckoutStaysOpen: true,
   git,
 });
 

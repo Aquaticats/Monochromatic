@@ -18,11 +18,11 @@
  @module
  */
 
+import { LINTER_COMMAND_IN_A_BRIEF, } from './linter-command-in-a-brief.ts';
+
 /**
  The frame's text, with one `@NAME@` placeholder for each part it fills.
  */
-import { LINTER_COMMAND_IN_A_BRIEF, } from './linter-command-in-a-brief.ts';
-
 export const WRAPPER_ROUND_ON_A_RENTED_MACHINE_FRAME: string =
   `# @TITLE@
 

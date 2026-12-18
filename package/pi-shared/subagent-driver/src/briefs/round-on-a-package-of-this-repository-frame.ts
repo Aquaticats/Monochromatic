@@ -17,11 +17,11 @@
  @module
  */
 
+import { LINTER_COMMAND_IN_A_BRIEF, } from './linter-command-in-a-brief.ts';
+
 /**
  The frame's text, with one `@NAME@` placeholder for each part it fills.
  */
-import { LINTER_COMMAND_IN_A_BRIEF, } from './linter-command-in-a-brief.ts';
-
 export const ROUND_ON_A_PACKAGE_OF_THIS_REPOSITORY_FRAME: string =
   `# @TITLE@
 
