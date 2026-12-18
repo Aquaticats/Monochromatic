@@ -11,12 +11,5 @@ export default {
   'lint:types': { extends: 'lint:types', },
   'lint:oxlint': { extends: 'lint:oxlint', },
   'format:oxlint': { extends: 'format:oxlint', },
-  'test:unit': {
-    description: 'Run unit tests in the checkout, where the container start sites ledger can read every tracked file through Git',
-    run: [
-      'git -C ../../.. rev-parse --show-toplevel',
-      'task-run //package/container-limit/core:test:unit:suite',
-    ],
-  },
-  'test:unit:suite': { extends: 'test:unit', },
+  'test:unit': { extends: 'test:unit', },
 } satisfies PackageTaskFile;
