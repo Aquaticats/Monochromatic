@@ -125,7 +125,9 @@ pub(crate) fn clock_lost(
 /// What:
 ///  The pending paths this watch depends on.
 /// Why:
-///  Only a source, output or config file may hold the cycle back; a swap file must not.
+///  Only a source,
+///  output or config file may hold the cycle back;
+///  a swap file must not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,7 +151,8 @@ fn blocked_open_writes(
 ///  Tell the client each open write the cycle waits for and say whether one holds it.
 /// Why:
 ///  Every path that skips a cycle for an open write names itself once,
-/// whether the wait came from an event, a wakeup or a renamed watched folder.
+/// whether the wait came from an event,
+///  a wakeup or a renamed watched folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
