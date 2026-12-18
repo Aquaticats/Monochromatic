@@ -6347,7 +6347,35 @@ The line became `ptrace (read),`
 Before the change the audit log held 2576 `ptrace` refusals of `zed` among 12349 lines;
 a removal whose scan ran right after the reload added none,
 while the log grew by about 1100 other lines.
-That a confined holder is now named is not shown yet.
-To undo,
+The profile's file rules refused the scan as well:
+`owner @{PROC}/@{pids}/fd/ r` covers only processes root owns,
+and nothing allowed `maps`,
+so the open files of every person's process were refused
+(82 refusals of `/proc` paths from 18:42 on).
+`@{PROC}/@{pids}/{fd/,maps} r,` joined the local file at 2026-12-17T19:37:38-05:00,
+and a removal right after it added no `/proc` refusal.
+That a confined holder is named is still not shown:
+with `ffmpeg` running under its own profile and its working folder in a throwaway worktree,
+the removal cancelled itself after two seconds
+saying only that "a holder in another session" blocked the unmount,
+which names nobody;
+issue 7006 follows that in the wrapper.
+To undo both lines,
 put back `/etc/apparmor.d/local/zed.before-the-wider-ptrace-read-2026-12-17`
 as `/etc/apparmor.d/local/zed` and reload the profile.
+
+## The wrapper reads ZFS facts through `/dev/zfs` under the `git` profile, loaded 2026-12-17T19:38:17-05:00
+
+The wrapper reads facts of its ZFS checkout through the kernel device without root
+(`package/zfs/request-to-openzfs-kernel-device`).
+When `git` runs under its profile,
+that open was refused:
+32 times from 19:28:37 to 19:35:53,
+about every 19 seconds,
+`operation="open" name="/dev/zfs" requested_mask="wr"`.
+The device is open to everyone (mode `0666`),
+and ZFS checks each request itself,
+so the local file of `git` got `/dev/zfs rw,`.
+To undo,
+put back `/etc/apparmor.d/local/git.before-the-zfs-device-2026-12-17`
+as `/etc/apparmor.d/local/git` and reload the profile.
