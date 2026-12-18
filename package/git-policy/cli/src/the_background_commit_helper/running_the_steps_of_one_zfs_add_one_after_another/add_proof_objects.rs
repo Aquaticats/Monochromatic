@@ -314,18 +314,16 @@ fn unmount_with_the_handler(
                 }
                 Err(stop) => return Err(stop),
             }
-            let mounted: bool = match the_mount_at(
-                checked_destination.as_path(),
-                checked_dataset.as_str(),
-            ) {
-                Ok(found) => found.is_some(),
-                Err(said) => {
-                    return Err(RemovalStop::UnmountFailed {
-                        step: String::from("mount-table"),
-                        said,
-                    });
-                }
-            };
+            let mounted: bool =
+                match the_mount_at(checked_destination.as_path(), checked_dataset.as_str()) {
+                    Ok(found) => found.is_some(),
+                    Err(said) => {
+                        return Err(RemovalStop::UnmountFailed {
+                            step: String::from("mount-table"),
+                            said,
+                        });
+                    }
+                };
             if mounted {
                 return Err(RemovalStop::UnmountFailed {
                     step: String::from("mount-table"),

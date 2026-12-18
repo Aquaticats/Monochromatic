@@ -667,14 +667,20 @@ pub(crate) fn the_folders_a_failed_removal_left(
 /// ```
 pub(crate) trait TheLineWriter {
     /// Write one line and answer whether it was taken.
-    fn write(&mut self, line: &str) -> bool;
+    fn write(
+        &mut self,
+        line: &str,
+    ) -> bool;
 }
 
 impl<Writer> TheLineWriter for Writer
 where
     Writer: FnMut(&str) -> bool,
 {
-    fn write(&mut self, line: &str) -> bool {
+    fn write(
+        &mut self,
+        line: &str,
+    ) -> bool {
         return self(line);
     }
 }

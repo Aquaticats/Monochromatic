@@ -119,7 +119,7 @@ pub(super) struct TreeChecksAfterTheRises {
 /// function treeChecksAfterTheRises(input: TheTreeChecks): TreeChecksAfterTheRises
 /// ```
 pub(super) fn tree_checks_after_the_rises(
-    input: &TheTreeChecks<'_>,
+    input: &TheTreeChecks<'_>
 ) -> Result<TreeChecksAfterTheRises, Bail> {
     let session: &Session = input.session;
     let root: &Path = input.root;

@@ -212,9 +212,7 @@ fn names_only_volumes(
 /// ```ts
 /// function nextNonEmpty(entries) { let entry; while ((entry = entries.next()) !== undefined) if (entry.length) return entry; return undefined; }
 /// ```
-fn next_non_empty<'listing, Entries>(
-    entries: &mut Entries,
-) -> Option<&'listing [u8]>
+fn next_non_empty<'listing, Entries>(entries: &mut Entries) -> Option<&'listing [u8]>
 where
     Entries: Iterator<Item = &'listing [u8]>,
 {

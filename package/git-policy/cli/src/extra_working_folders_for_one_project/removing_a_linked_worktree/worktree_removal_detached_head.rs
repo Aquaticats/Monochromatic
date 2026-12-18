@@ -204,7 +204,11 @@ pub(crate) fn detached_head(
     };
     let text: String = match String::from_utf8(bytes) {
         Ok(text) => text,
-        Err(_) => return Err(String::from("a HEAD this program cannot read may name a commit of its own")),
+        Err(_) => {
+            return Err(String::from(
+                "a HEAD this program cannot read may name a commit of its own",
+            ));
+        }
     };
     let line: &str = text.trim_end();
     if line == A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY {
@@ -305,7 +309,9 @@ fn the_commit_git_says_the_worktree_is_on(
     let output: GitOutput = match run_git(context, &request) {
         Ok(output) => output,
         Err(error) => {
-            return Err(format!("the commit the worktree's HEAD names cannot be asked of Git ({error})"));
+            return Err(format!(
+                "the commit the worktree's HEAD names cannot be asked of Git ({error})"
+            ));
         }
     };
     // What:     the object name Git printed, read as text even where a byte is no UTF-8, with the line's end trimmed and

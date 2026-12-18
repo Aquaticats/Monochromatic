@@ -695,7 +695,10 @@ impl Pack {
 ///   return compare(left.name, right.name);
 /// }
 /// ```
-fn by_name(left: &Packed, right: &Packed) -> std::cmp::Ordering {
+fn by_name(
+    left: &Packed,
+    right: &Packed,
+) -> std::cmp::Ordering {
     return left.name.cmp(&right.name);
 }
 

@@ -358,7 +358,10 @@ pub fn changed_paths(
 /// ```ts
 /// function entryNameOrder(left: TreeEntry, right: TreeEntry): number { return Buffer.compare(left.name, right.name); }
 /// ```
-fn entry_name_order(left: &TreeEntry, right: &TreeEntry) -> std::cmp::Ordering {
+fn entry_name_order(
+    left: &TreeEntry,
+    right: &TreeEntry,
+) -> std::cmp::Ordering {
     return left.name.cmp(&right.name);
 }
 

@@ -13,8 +13,8 @@
 /// Why:
 ///  Every commit while a holder runs would otherwise start another waiter on the same plan,
 /// so one waiter stands for one plan at a time.
-pub(super) fn watched_plans(
-) -> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
+pub(super) fn watched_plans()
+-> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
     static WATCHED: std::sync::OnceLock<
         std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>>,
     > = std::sync::OnceLock::new();

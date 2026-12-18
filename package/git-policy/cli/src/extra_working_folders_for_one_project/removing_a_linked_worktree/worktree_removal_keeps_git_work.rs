@@ -339,12 +339,7 @@ fn stranded_objects_in_one(
     for one in named.iter() {
         objects.push(one.object.clone());
     }
-    let kinds: Vec<(String, String)> = kinds_of(
-        context,
-        common_dir,
-        root,
-        objects.as_slice(),
-    )?;
+    let kinds: Vec<(String, String)> = kinds_of(context, common_dir, root, objects.as_slice())?;
     let mut candidates: Vec<Held> = Vec::new();
     for one in named {
         let mut found: Option<&String> = None;

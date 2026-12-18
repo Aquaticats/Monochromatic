@@ -258,7 +258,8 @@ fn run_the_route(
         // Return to Git only after the claim is released.
         if let Err(error) = claim.release() {
             return Err(StepRefusal::refused(format!(
-                "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
+                "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested",
+                route.slot
             )));
         }
         return Ok(Answered::Declined(decline));
@@ -400,7 +401,10 @@ fn run_the_route(
         steps.out.borrow_mut().push(format!("monochromatic-git-policy-cli: this clone will need manual removal because its creation record could not be saved ({reason})\n"));
     }
     if let Err(error) = claim.release() {
-        return Err(StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)));
+        return Err(StepRefusal::refused(format!(
+            "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
+            route.slot
+        )));
     }
     let mut lines: Vec<String> = steps.out.borrow().clone();
     // What: the line about a handed-on removal of this slot,

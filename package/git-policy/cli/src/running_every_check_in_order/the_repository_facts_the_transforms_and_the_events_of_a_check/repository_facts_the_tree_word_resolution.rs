@@ -96,7 +96,8 @@ pub(super) fn paths_the_word_writes(
         None => named.to_os_string(),
     };
     // Resolve the word as the form's own Git command resolves it, or nothing when it names no object.
-    let Some(object): Option<OsString> = object_of_the_word(facts, mapped.as_os_str(), form)? else {
+    let Some(object): Option<OsString> = object_of_the_word(facts, mapped.as_os_str(), form)?
+    else {
         return guessed_remote_branch_paths(facts, mapped.as_os_str(), form);
     };
     // A form that moves HEAD or resets the worktree writes only a commit, and Git refuses another kind itself.
@@ -174,7 +175,16 @@ fn single_object(
     word: &[u8],
 ) -> Result<Option<OsString>, String> {
     // Build the argument list from the caller's global options and the word's exact bytes.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "rev-parse", "--verify", "--quiet", "--end-of-options"]);
+    let mut arguments: Vec<OsString> = query_arguments(
+        facts,
+        &[
+            "--no-optional-locks",
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            "--end-of-options",
+        ],
+    );
     arguments.push(argument_from(word));
     // Ask Git which one object the word names.
     let output: MetadataOutput = facts.query(arguments, "the object this command writes")?;
@@ -263,7 +273,15 @@ fn merge_base_of_a_symmetric_range(
     named: &OsStr,
 ) -> Result<Option<OsString>, String> {
     // Ask Git what the word parses into, before deciding whether it is a symmetric range.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "rev-parse", "--revs-only", "--end-of-options"]);
+    let mut arguments: Vec<OsString> = query_arguments(
+        facts,
+        &[
+            "--no-optional-locks",
+            "rev-parse",
+            "--revs-only",
+            "--end-of-options",
+        ],
+    );
     arguments.push(named.to_os_string());
     let output: MetadataOutput = facts.query(arguments, "what a word of this command parses as")?;
     if !output.success {
@@ -364,7 +382,8 @@ fn object_kind(
     object: &OsStr,
 ) -> Result<Option<ObjectKind>, String> {
     // Ask Git's own cat-file -t for the kind of the object.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "cat-file", "-t"]);
+    let mut arguments: Vec<OsString> =
+        query_arguments(facts, &["--no-optional-locks", "cat-file", "-t"]);
     arguments.push(object.to_os_string());
     let output: MetadataOutput =
         facts.query(arguments, "what kind of object this command writes")?;
@@ -404,7 +423,17 @@ fn listed_paths_of(
     object: &OsStr,
 ) -> Result<Vec<Vec<u8>>, String> {
     // Ask Git to list the whole tree of the resolved object.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "ls-tree", "-r", "-z", "--name-only", "--full-tree"]);
+    let mut arguments: Vec<OsString> = query_arguments(
+        facts,
+        &[
+            "--no-optional-locks",
+            "ls-tree",
+            "-r",
+            "-z",
+            "--name-only",
+            "--full-tree",
+        ],
+    );
     arguments.push(object.to_os_string());
     let output: MetadataOutput = facts.query(arguments, "the tree of a revision")?;
     if !output.success {
@@ -466,7 +495,10 @@ fn guessed_remote_branch_paths(
 /// ```ts
 /// const queryArguments = (facts, tokens) => [...facts.global_prefix, ...tokens];
 /// ```
-fn query_arguments(facts: &GitFacts, tokens: &[&str]) -> Vec<OsString> {
+fn query_arguments(
+    facts: &GitFacts,
+    tokens: &[&str],
+) -> Vec<OsString> {
     // Copy the caller's global options and append each token as its own argument.
     let mut arguments: Vec<OsString> = facts.global_prefix.clone();
     for token in tokens {
@@ -486,7 +518,10 @@ fn query_arguments(facts: &GitFacts, tokens: &[&str]) -> Vec<OsString> {
 /// const unknownObjectKind = (word) => `the guard could not find out what kind of object the word \`${word}\` names, so it cannot tell what this command would write over`;
 /// ```
 fn unknown_object_kind(named: &OsStr) -> String {
-    return format!("the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over", named.to_string_lossy());
+    return format!(
+        "the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over",
+        named.to_string_lossy()
+    );
 }
 
 /// What:

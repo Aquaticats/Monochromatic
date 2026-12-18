@@ -265,7 +265,13 @@ impl TheRecordsPresent<'_> {
                     .selected_roots
                     .iter()
                     .chain(found.journal.intended_entries.iter())
-                    .chain(found.journal.created_entries.iter().map(relative_path_of_installed)),
+                    .chain(
+                        found
+                            .journal
+                            .created_entries
+                            .iter()
+                            .map(relative_path_of_installed),
+                    ),
             );
             return Some(AWriterOfOurs {
                 record: found.path,
@@ -712,7 +718,7 @@ pub(crate) fn the_ending_of_a_finished_removal(
 /// function relativePathOfInstalled(entry: InstalledPath): string { return entry.relativePath; }
 /// ```
 fn relative_path_of_installed(
-    entry: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath,
+    entry: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath
 ) -> &Vec<u8> {
     return &entry.relative_path;
 }

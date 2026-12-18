@@ -57,9 +57,7 @@ struct ManagedCloneCheck {
 /// ```ts
 /// function boxedBeforeRemoval(check: () => void): () => void { return check; }
 /// ```
-fn boxed_before_removal<Check>(
-    check: Check,
-) -> Box<dyn Fn() -> Result<(), String>>
+fn boxed_before_removal<Check>(check: Check) -> Box<dyn Fn() -> Result<(), String>>
 where
     Check: Fn() -> Result<(), String> + 'static,
 {
@@ -75,9 +73,7 @@ where
 /// ```ts
 /// function checkTheManagedCloneBeforeRemoval(state) { ... }
 /// ```
-fn check_the_managed_clone_before_removal(
-    state: &ManagedCloneCheck,
-) -> Result<(), String> {
+fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(), String> {
     use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
     let look = SecondLook {
         context: &state.context,

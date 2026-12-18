@@ -169,16 +169,13 @@ pub fn intent_text(intent: &Intent) -> String {
         ),
         // One item per commit, so a request whose command chose no transport keeps the later commits' items on their own
         //  commits (`NO_HOLDER`'s reason, one field over).
-        format!(
-            "transports={}",
-            {
-                let mut written: Vec<String> = Vec::new();
-                for set in &intent.transports {
-                    written.push(u8::from(*set).to_string());
-                }
-                written.join("\t")
+        format!("transports={}", {
+            let mut written: Vec<String> = Vec::new();
+            for set in &intent.transports {
+                written.push(u8::from(*set).to_string());
             }
-        ),
+            written.join("\t")
+        }),
         format!(
             "paths={}",
             intent

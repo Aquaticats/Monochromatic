@@ -99,7 +99,12 @@ pub fn step_snapshot(
     ) {
         Ok(_recorded) => {}
         Err(RecordRefusalAtTheFile::Missing) => {
-            if let Err(error) = publish_inventory(steps.home, steps.route.slot.as_str(), InventoryKind::Origin, &inventory) {
+            if let Err(error) = publish_inventory(
+                steps.home,
+                steps.route.slot.as_str(),
+                InventoryKind::Origin,
+                &inventory,
+            ) {
                 return Err(StepRefusal::refused(format!(
                     "the origin inventory cannot be published ({error}); the snapshot stands and its name is recorded, and running the add again resumes it"
                 )));

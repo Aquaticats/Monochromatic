@@ -124,14 +124,20 @@ struct TargetTree {
 /// ```
 pub(super) trait TheFirstChangeNotServed {
     /// Answer the first changed path the fence cannot serve.
-    fn first(&self, changed: &[Vec<u8>]) -> Option<ChangeNotServed>;
+    fn first(
+        &self,
+        changed: &[Vec<u8>],
+    ) -> Option<ChangeNotServed>;
 }
 
 impl<First> TheFirstChangeNotServed for First
 where
     First: Fn(&[Vec<u8>]) -> Option<ChangeNotServed>,
 {
-    fn first(&self, changed: &[Vec<u8>]) -> Option<ChangeNotServed> {
+    fn first(
+        &self,
+        changed: &[Vec<u8>],
+    ) -> Option<ChangeNotServed> {
         return self(changed);
     }
 }
@@ -304,7 +310,11 @@ fn the_local_branch(
     };
     let output: GitOutput = match run_git(context, &request) {
         Ok(output) => output,
-        Err(error) => return Err(format!("a Git run of the local branch could not start ({error})")),
+        Err(error) => {
+            return Err(format!(
+                "a Git run of the local branch could not start ({error})"
+            ));
+        }
     };
     if output.code != Some(0) {
         return Err(format!(
@@ -423,7 +433,11 @@ fn changed_paths(
     };
     let output: GitOutput = match run_git(context, &request) {
         Ok(output) => output,
-        Err(error) => return Err(format!("a Git run of the target tree could not start ({error})")),
+        Err(error) => {
+            return Err(format!(
+                "a Git run of the target tree could not start ({error})"
+            ));
+        }
     };
     if output.code != Some(0) {
         return Err(format!(

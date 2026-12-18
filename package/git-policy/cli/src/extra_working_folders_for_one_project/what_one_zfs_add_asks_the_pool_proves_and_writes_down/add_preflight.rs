@@ -219,7 +219,8 @@ pub(crate) fn preflight_the_add(
     let pool_guid: DatasetGuid = device
         .pool_guid(route.pool.as_str())
         .map_err(StepRefusal::refused)?;
-    let container_facts: CloneObjectFacts = match device.facts_of(route.container_dataset.as_str()) {
+    let container_facts: CloneObjectFacts = match device.facts_of(route.container_dataset.as_str())
+    {
         Ok(facts) => facts,
         Err(reason) => {
             return Err(StepRefusal::refused(format!(

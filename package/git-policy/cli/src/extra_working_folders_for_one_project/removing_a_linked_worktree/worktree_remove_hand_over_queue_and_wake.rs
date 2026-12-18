@@ -74,14 +74,22 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// ```
 pub(crate) trait TheServiceTold {
     /// Tell the service of `context` about the record of `git_dir`.
-    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String>;
+    fn tell(
+        &self,
+        context: &GitContext,
+        git_dir: &Path,
+    ) -> Result<(), String>;
 }
 
 impl<Tell> TheServiceTold for Tell
 where
     Tell: Fn(&GitContext, &Path) -> Result<(), String>,
 {
-    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
+    fn tell(
+        &self,
+        context: &GitContext,
+        git_dir: &Path,
+    ) -> Result<(), String> {
         return self(context, git_dir);
     }
 }

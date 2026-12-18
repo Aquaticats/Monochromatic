@@ -306,17 +306,21 @@ fn hidden_edits_in_one(
         environment: &environment,
         format,
     };
-    let differing: Vec<Vec<u8>> =
-        match paths_whose_content_differs(&target, marked.as_slice(), indexed.as_slice(), index_seconds) {
-            Ok(differing) => differing,
-            Err(refusal) => {
-                return Err(format!(
-                    "nothing proves the marked entries of {} hold what their index entries name, so nothing is removed: {}",
-                    worktree.display(),
-                    refusal.reason
-                ));
-            }
-        };
+    let differing: Vec<Vec<u8>> = match paths_whose_content_differs(
+        &target,
+        marked.as_slice(),
+        indexed.as_slice(),
+        index_seconds,
+    ) {
+        Ok(differing) => differing,
+        Err(refusal) => {
+            return Err(format!(
+                "nothing proves the marked entries of {} hold what their index entries name, so nothing is removed: {}",
+                worktree.display(),
+                refusal.reason
+            ));
+        }
+    };
     let mut said: Vec<String> = Vec::new();
     let mut counted: usize = 0;
     for path in differing {

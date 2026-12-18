@@ -176,11 +176,7 @@ pub(crate) fn identity_standing_there(
     target: &Path,
     registration: &Path,
 ) -> String {
-    return format!(
-        "{} {}",
-        identity_of(registration),
-        identity_of(target)
-    );
+    return format!("{} {}", identity_of(registration), identity_of(target));
 }
 
 /// What:

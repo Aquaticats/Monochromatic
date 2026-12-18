@@ -223,7 +223,9 @@ fn from_failure(
             }
         }
         let outcome: NameOutcome = match named_failure {
-            Some(element) => NameOutcome::Refused { errno: element.errno },
+            Some(element) => NameOutcome::Refused {
+                errno: element.errno,
+            },
             None if shortened => NameOutcome::Unknown {
                 said: String::from(
                     "the kernel's per-name list was shortened, so it cannot show whether this name failed",

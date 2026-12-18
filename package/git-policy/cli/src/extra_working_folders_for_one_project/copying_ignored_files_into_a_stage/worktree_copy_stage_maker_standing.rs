@@ -393,7 +393,7 @@ pub(crate) fn maker_standing_in(
 /// function boxedMakerAsk(ask: (pid: number) => unknown): (pid: number) => unknown { return ask; }
 /// ```
 fn boxed_maker_ask<Ask>(
-    ask: Ask,
+    ask: Ask
 ) -> Box<dyn Fn(i64) -> Result<Option<String>, ProcessIdentityError>>
 where
     Ask: Fn(i64) -> Result<Option<String>, ProcessIdentityError> + 'static,

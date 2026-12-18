@@ -31,12 +31,16 @@ pub(super) fn write_the_mount_request_back(record: &BindingRecord) -> Result<(),
             ));
         }
     };
-    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, record.clone_dataset.as_str()) {
-        Ok(writer) => writer,
-        Err(refusal) => {
-            return Err(format!("the mount request cannot be opened ({})", refusal.message()));
-        }
-    };
+    let writer: CloneIntentWriter =
+        match CloneIntentWriter::open(&LiveGate, record.clone_dataset.as_str()) {
+            Ok(writer) => writer,
+            Err(refusal) => {
+                return Err(format!(
+                    "the mount request cannot be opened ({})",
+                    refusal.message()
+                ));
+            }
+        };
     return match writer.request(&MountIntent {
         operation: MountOperation::Mount,
         nonce,

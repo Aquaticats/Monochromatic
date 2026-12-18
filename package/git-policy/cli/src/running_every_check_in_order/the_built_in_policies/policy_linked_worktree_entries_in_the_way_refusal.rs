@@ -139,9 +139,11 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
     if let Some(written) = request.tree
         && !prefixed_read
     {
-        let shared: Vec<String> = request
-            .facts
-            .ignored_files_the_tree_tracks(written.revision.as_deref(), written.form, None)?;
+        let shared: Vec<String> = request.facts.ignored_files_the_tree_tracks(
+            written.revision.as_deref(),
+            written.form,
+            None,
+        )?;
         if !shared.is_empty() {
             let message: String = ignored_file_message(
                 request.command,
@@ -200,8 +202,7 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
     //  the command runs, and the notice after Git names what it overwrote.
     //  What stands there is recorded now, before Git can change it.
     let watches_outside: bool = prefixed_read
-        || (command == GuardedCommand::CheckoutIndex
-            && checkout_index_has_prefix(request.region));
+        || (command == GuardedCommand::CheckoutIndex && checkout_index_has_prefix(request.region));
     let quiet: bool = match request.command {
         GuardedCommand::CheckoutIndex => checkout_index_is_quiet(request.region),
         GuardedCommand::ReadTree => read_tree_is_quiet(request.region),

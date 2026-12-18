@@ -152,7 +152,8 @@ pub(crate) fn enqueue_waiting_for_its_programs(
     item: &WorkItem,
     command: &str,
 ) -> Result<Enqueued, String> {
-    let answers: Vec<Enqueued> = write_the_round(work_dir, std::slice::from_ref(item), Some(command))?;
+    let answers: Vec<Enqueued> =
+        write_the_round(work_dir, std::slice::from_ref(item), Some(command))?;
     let Some(answer) = answers.first() else {
         return Err(format!(
             "the round of the one item {} answered nothing",

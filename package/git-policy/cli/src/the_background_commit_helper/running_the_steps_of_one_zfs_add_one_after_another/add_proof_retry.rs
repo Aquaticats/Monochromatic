@@ -282,10 +282,16 @@ pub(crate) fn read_settle_marker(
         return Ok(None);
     }
     let Some(settle_next) = next else {
-        return Err(format!("the settle marker {} names no next settle", path.display()));
+        return Err(format!(
+            "the settle marker {} names no next settle",
+            path.display()
+        ));
     };
     let Some(attempt_number) = attempt else {
-        return Err(format!("the settle marker {} names no attempt", path.display()));
+        return Err(format!(
+            "the settle marker {} names no attempt",
+            path.display()
+        ));
     };
     return Ok(Some(SettleMarker {
         next: settle_next,

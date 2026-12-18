@@ -90,14 +90,20 @@ use std::path::{
 pub(crate) trait TheMemberTaker {
     /// Take one member for the service,
     /// or answer why it could not be taken.
-    fn take(&self, member: &Path) -> std::io::Result<()>;
+    fn take(
+        &self,
+        member: &Path,
+    ) -> std::io::Result<()>;
 }
 
 impl<Taker> TheMemberTaker for Taker
 where
     Taker: Fn(&Path) -> std::io::Result<()>,
 {
-    fn take(&self, member: &Path) -> std::io::Result<()> {
+    fn take(
+        &self,
+        member: &Path,
+    ) -> std::io::Result<()> {
         return self(member);
     }
 }
@@ -437,7 +443,10 @@ struct LeaveMemberToTheService<'common, 'destination> {
 }
 
 impl TheMemberTaker for LeaveMemberToTheService<'_, '_> {
-    fn take(&self, member: &Path) -> std::io::Result<()> {
+    fn take(
+        &self,
+        member: &Path,
+    ) -> std::io::Result<()> {
         return leave_a_member_to_the_service(self.common_dir, self.destination, member);
     }
 }

@@ -241,15 +241,17 @@ fn adopt(
     // A registration adopted at phase `claimed` was made without A4's write, and
     // every later reader needs the identity of the folder it names.
     if record.slot_identity.is_none() {
-        record.slot_identity = Some(match FolderIdentity::of_folder(steps.route.destination.as_path()) {
-            Ok(identity) => identity,
-            Err(error) => {
-                return Err(StepRefusal::refused(format!(
-                    "the slot {} cannot be identified ({error})",
-                    steps.route.destination.display()
-                )));
-            }
-        });
+        record.slot_identity = Some(
+            match FolderIdentity::of_folder(steps.route.destination.as_path()) {
+                Ok(identity) => identity,
+                Err(error) => {
+                    return Err(StepRefusal::refused(format!(
+                        "the slot {} cannot be identified ({error})",
+                        steps.route.destination.display()
+                    )));
+                }
+            },
+        );
     }
     record.registration = Some(registration.path.as_os_str().as_encoded_bytes().to_vec());
     record.registration_identity = Some(registration.identity);

@@ -57,7 +57,9 @@ pub(super) struct WorktreesRead {
 /// the way Git wrote it.
 fn target_of(registration: &Path) -> Result<PathBuf, String> {
     if let Err(error) = open_folder(registration) {
-        return Err(format!("could not open Git registration {registration:?} ({error})"));
+        return Err(format!(
+            "could not open Git registration {registration:?} ({error})"
+        ));
     }
     return match the_gitdir_a_registration_names(registration) {
         ARegistrationsGitdir::Named(named) => Ok(the_lexical_path(&named)),
@@ -196,9 +198,7 @@ pub(super) fn the_worktrees_read(
             rows_on_checkout += 1;
         }
     }
-    if !matches!(check_checkout_mount(mounts), CheckOutcome::Pass { .. })
-        || rows_on_checkout != 1
-    {
+    if !matches!(check_checkout_mount(mounts), CheckOutcome::Pass { .. }) || rows_on_checkout != 1 {
         return WorktreesRead {
             clones: Vec::new(),
             notes: vec![format!(

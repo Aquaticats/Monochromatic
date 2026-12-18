@@ -211,14 +211,15 @@ pub(crate) fn fresh_the_record(
         &names.nonce,
     )
     .map_err(StepRefusal::refused)?;
-    let repository_identity: FolderIdentity = match FolderIdentity::of_folder(route.common_dir.as_path()) {
-        Ok(identity) => identity,
-        Err(error) => {
-            return Err(StepRefusal::refused(format!(
-                "the common Git directory cannot be identified ({error})"
-            )));
-        }
-    };
+    let repository_identity: FolderIdentity =
+        match FolderIdentity::of_folder(route.common_dir.as_path()) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(StepRefusal::refused(format!(
+                    "the common Git directory cannot be identified ({error})"
+                )));
+            }
+        };
     let record: BindingRecord = BindingRecord {
         claim: generation,
         nonce: names.nonce,

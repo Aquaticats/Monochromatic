@@ -136,9 +136,7 @@ fn has_long_no_vowel_word(words: &[String]) -> bool {
     // return words.some((word) => [...word].length >= MIN_NO_VOWEL_WORD_LENGTH && !wordHasVowel({ word }));
     // ```
     for word in words {
-        if (word.chars().count() >= MIN_NO_VOWEL_WORD_LENGTH)
-            && (!word_has_vowel(word.as_str()))
-        {
+        if (word.chars().count() >= MIN_NO_VOWEL_WORD_LENGTH) && (!word_has_vowel(word.as_str())) {
             return true;
         }
     }

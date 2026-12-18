@@ -114,7 +114,10 @@ fn release_and_checkout_with_git(
 ) -> Result<Vec<String>, StepRefusal> {
     let mut lines: Vec<String> = Vec::new();
     let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
-    let facts = match read_the_recorded_facts(steps.route.common_dir.as_path(), steps.route.slot.as_str()) {
+    let facts = match read_the_recorded_facts(
+        steps.route.common_dir.as_path(),
+        steps.route.slot.as_str(),
+    ) {
         Ok(facts) => facts,
         Err(refusal) => {
             return Err(StepRefusal::refused(format!(
@@ -174,15 +177,16 @@ fn release_and_checkout_with_git(
     };
     let _registration: &Path = released.registration.as_path();
     if let Some(recorded) = record.slot_identity {
-        let live: FolderIdentity = match FolderIdentity::of_folder(steps.route.destination.as_path()) {
-            Ok(live) => live,
-            Err(error) => {
-                return Err(StepRefusal::refused(format!(
-                    "the slot {} cannot be identified ({error})",
-                    steps.route.destination.display()
-                )));
-            }
-        };
+        let live: FolderIdentity =
+            match FolderIdentity::of_folder(steps.route.destination.as_path()) {
+                Ok(live) => live,
+                Err(error) => {
+                    return Err(StepRefusal::refused(format!(
+                        "the slot {} cannot be identified ({error})",
+                        steps.route.destination.display()
+                    )));
+                }
+            };
         if live != recorded {
             return Err(StepRefusal::refused(format!(
                 "the slot {} is another folder than the one the registration was made in, so Git's own checkout did not run",
@@ -316,9 +320,7 @@ pub(crate) fn finish_with_gits_own_checkout(
             return Ok(FallbackEnd::Filled(trash));
         }
         keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-        if let AddedCloneUnmount::HeldByAnotherNamespace =
-            unmount_the_added_clone(steps, record)?
-        {
+        if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
                 record,
@@ -333,10 +335,8 @@ pub(crate) fn finish_with_gits_own_checkout(
         remove_the_adds_records(steps)?;
         return Ok(FallbackEnd::FellBack(lines));
     }
-    let result: Result<FallbackEnd, StepRefusal> = end_step_with(
-        started,
-        run_the_fallback(steps, record, reason),
-    );
+    let result: Result<FallbackEnd, StepRefusal> =
+        end_step_with(started, run_the_fallback(steps, record, reason));
     return match result {
         Ok(FallbackEnd::FellBack(mut lines)) => {
             lines.push(fallback_route_line(

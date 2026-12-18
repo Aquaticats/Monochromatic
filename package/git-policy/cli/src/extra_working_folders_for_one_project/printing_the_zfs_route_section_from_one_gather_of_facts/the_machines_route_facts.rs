@@ -339,7 +339,11 @@ pub(crate) fn the_machines_route_facts(
 ) -> Result<MachineRouteFacts, MachineFactsRefusal> {
     let layout = match the_routes_layout(reads.places, reads.mounts) {
         Ok(layout) => layout,
-        Err(why) => return Err(MachineFactsRefusal { why }),
+        Err(why) => {
+            return Err(MachineFactsRefusal {
+                why,
+            });
+        }
     };
     let places: &TheRoutePlaces = reads.places;
     let pool: &dyn TheMachinesPool = reads.pool;

@@ -218,9 +218,15 @@ pub fn seed_without_stat(
     fence: &Fence,
 ) -> Result<Vec<u8>, String> {
     let written: HashSet<Vec<u8>> = fence.git_writes.iter().cloned().collect();
-    return match with_zeroed_stat(source.clean.index_bytes.as_slice(), &written, source.clean.hash_length) {
+    return match with_zeroed_stat(
+        source.clean.index_bytes.as_slice(),
+        &written,
+        source.clean.hash_length,
+    ) {
         Some(bytes) => Ok(bytes),
-        None => Err(String::from("the source's index has a layout the reader does not know, so the paths Git must write cannot be installed without stat data")),
+        None => Err(String::from(
+            "the source's index has a layout the reader does not know, so the paths Git must write cannot be installed without stat data",
+        )),
     };
 }
 

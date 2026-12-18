@@ -558,7 +558,10 @@ impl DrawnShadows {
 }
 
 impl super::service_shadow_draw_one::DrawnTreeStock for DrawnShadows {
-    fn note_ready(&self, tree: PathBuf) {
+    fn note_ready(
+        &self,
+        tree: PathBuf,
+    ) {
         DrawnShadows::note_ready(self, tree);
     }
 }

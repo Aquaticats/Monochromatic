@@ -320,8 +320,7 @@ impl AttributeFence {
                 .get(entry.path.as_slice())
                 .cloned()
                 .unwrap_or_default();
-            if entry.mode & MODE_TYPE_MASK != MODE_SYMLINK && needs_blob_size(&held, &self.rules)
-            {
+            if entry.mode & MODE_TYPE_MASK != MODE_SYMLINK && needs_blob_size(&held, &self.rules) {
                 return true;
             }
         }

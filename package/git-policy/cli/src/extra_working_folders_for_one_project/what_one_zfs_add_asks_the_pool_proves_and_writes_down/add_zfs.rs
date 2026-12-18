@@ -269,10 +269,7 @@ impl OpenedDevice {
         clone: &str,
         slot: &str,
     ) -> Result<(), String> {
-        let _reply = match self
-            .device
-            .set_prop(clone, &clone_slot_property(slot))
-        {
+        let _reply = match self.device.set_prop(clone, &clone_slot_property(slot)) {
             Ok(reply) => reply,
             Err(error) => {
                 return Err(format!(
@@ -345,9 +342,7 @@ impl OpenedDevice {
         let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
             Ok(writer) => writer,
             Err(refusal) => {
-                return Err(format!(
-                    "the mount request cannot be written ({refusal:?})"
-                ));
+                return Err(format!("the mount request cannot be written ({refusal:?})"));
             }
         };
         return match writer.request(&MountIntent {

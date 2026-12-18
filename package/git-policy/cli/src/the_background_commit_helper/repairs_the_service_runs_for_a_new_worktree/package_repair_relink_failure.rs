@@ -78,8 +78,7 @@ pub fn remember(
     let path: PathBuf = path_of(git_dir, id);
     // A record's second try replaces the reason its first try left, and a name that holds a record already is not a
     //  reason to keep the older one: the person is owed the answer the last try gave.
-    return match replace_private_file_unsynced(path.as_path(), format!("{reason}\n").as_bytes())
-    {
+    return match replace_private_file_unsynced(path.as_path(), format!("{reason}\n").as_bytes()) {
         Ok(()) => Ok(()),
         Err(error) => Err(format!(
             "the reason could not be written to {} ({error})",

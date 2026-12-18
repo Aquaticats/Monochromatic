@@ -140,8 +140,15 @@ pub fn step_clone(
                     record.clone_dataset
                 )));
             }
-            if let Err(error) = publish_inventory(steps.home, steps.route.slot.as_str(), InventoryKind::Clone, &inventory) {
-                return Err(StepRefusal::refused(format!("the clone's inventory cannot be published ({error}); the clone stands and its identity is recorded, and running the add again resumes it")));
+            if let Err(error) = publish_inventory(
+                steps.home,
+                steps.route.slot.as_str(),
+                InventoryKind::Clone,
+                &inventory,
+            ) {
+                return Err(StepRefusal::refused(format!(
+                    "the clone's inventory cannot be published ({error}); the clone stands and its identity is recorded, and running the add again resumes it"
+                )));
             }
         }
         Err(refusal) => {

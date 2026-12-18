@@ -137,17 +137,13 @@ pub fn encode_client(message: &ClientMessage) -> String {
             put(&mut fields, "type", Value::from("forgetPrograms"));
             put(&mut fields, "version", Value::from(PROTOCOL_VERSION));
             path_bytes::write_field(&mut fields, "gitDir", git_dir.as_path());
-            put(
-                &mut fields,
-                "records",
-                {
-                    let mut written: Vec<Value> = Vec::new();
-                    for id in records {
-                        written.push(Value::from(id.as_str()));
-                    }
-                    Value::Array(written)
-                },
-            );
+            put(&mut fields, "records", {
+                let mut written: Vec<Value> = Vec::new();
+                for id in records {
+                    written.push(Value::from(id.as_str()));
+                }
+                Value::Array(written)
+            });
             Value::Object(fields).to_string()
         }
         ClientMessage::Commit(request) => commit_line(request.as_ref()),

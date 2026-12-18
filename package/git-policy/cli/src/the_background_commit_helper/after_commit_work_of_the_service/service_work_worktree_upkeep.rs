@@ -393,9 +393,7 @@ fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
         Some(name) => name == "worktrees",
         None => false,
     };
-    if is_worktrees
-        && let Some(common) = parent.parent()
-    {
+    if is_worktrees && let Some(common) = parent.parent() {
         return common.to_path_buf();
     }
     return git_dir.to_path_buf();

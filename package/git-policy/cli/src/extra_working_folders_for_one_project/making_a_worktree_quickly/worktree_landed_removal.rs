@@ -324,7 +324,10 @@ fn sweep_selected(
     // merge wait about two seconds for each of four candidates against a stopped service
     // (an audit of the release changeover, finding 7).
     let wake_failed: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
-    let told = TellTheServiceOnce { wake_failed: &wake_failed, place };
+    let told = TellTheServiceOnce {
+        wake_failed: &wake_failed,
+        place,
+    };
     for one in &registered {
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
         // It stays in the list the nested-worktree question reads, because a worktree on a detached `HEAD` holds files that

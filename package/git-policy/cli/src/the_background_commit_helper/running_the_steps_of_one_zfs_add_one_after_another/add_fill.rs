@@ -211,7 +211,9 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         let seed: Vec<u8> = match read_regular_file(copied_index.as_path(), seed_bound) {
             Ok(seed) => seed,
             Err(refusal) => {
-                return Err(FillRefusal::from(format!("the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again at the same slot, which resumes this add, or make the worktree with Git's own checkout")));
+                return Err(FillRefusal::from(format!(
+                    "the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again at the same slot, which resumes this add, or make the worktree with Git's own checkout"
+                )));
             }
         };
         let bytes: Vec<u8> = end_step_with(

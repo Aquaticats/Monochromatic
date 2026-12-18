@@ -418,9 +418,7 @@ fn end_with_the_starting_thread(command: &mut Command) {
     use std::os::unix::process::CommandExt;
     // SAFETY: the closure runs in the child between `fork` and `exec`, where only async-signal-safe
     // calls are allowed; `prctl` is one, and it reads no memory the child shares with this process.
-    let _ = unsafe {
-        command.pre_exec(die_with_parent)
-    };
+    let _ = unsafe { command.pre_exec(die_with_parent) };
 }
 
 /// What:
@@ -645,7 +643,8 @@ pub(crate) fn step_is_run_again(request: &GitRequest) {
 fn die_with_parent() -> std::io::Result<()> {
     // SAFETY: `prctl` with `PR_SET_PDEATHSIG` reads no memory shared with this process and only sets
     // the child's parent-death signal; the call runs between `fork` and `exec`.
-    let refused = unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL as libc::c_ulong) != 0 };
+    let refused =
+        unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL as libc::c_ulong) != 0 };
     if refused {
         return Err(std::io::Error::last_os_error());
     }

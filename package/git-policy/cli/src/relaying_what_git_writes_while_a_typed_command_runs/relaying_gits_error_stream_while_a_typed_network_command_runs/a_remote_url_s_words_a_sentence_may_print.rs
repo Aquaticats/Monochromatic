@@ -186,8 +186,7 @@ pub(super) fn printable_host(host: &str) -> Option<String> {
         return None;
     }
     for character in host.chars() {
-        if !(character.is_ascii_alphanumeric()
-            || matches!(character, '.' | '_' | ':' | '%' | '-'))
+        if !(character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | ':' | '%' | '-'))
         {
             return None;
         }

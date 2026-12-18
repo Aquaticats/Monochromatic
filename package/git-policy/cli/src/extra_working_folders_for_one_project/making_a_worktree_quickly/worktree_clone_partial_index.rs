@@ -225,7 +225,9 @@ pub fn index_of_the_tree(
     };
     return match write_full_index(&index, &checksum_of(hash_length), Trailer::Hashed) {
         Some(written) => Ok(written),
-        None => Err(String::from("the index of the tree is larger than its format counts")),
+        None => Err(String::from(
+            "the index of the tree is larger than its format counts",
+        )),
     };
 }
 
