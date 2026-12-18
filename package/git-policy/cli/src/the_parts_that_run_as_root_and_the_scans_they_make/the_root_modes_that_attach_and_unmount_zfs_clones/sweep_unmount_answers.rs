@@ -83,6 +83,7 @@ pub(crate) fn refuse_an_unmount(
         Some(step),
         None,
     );
+    receipt.said = Some(crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::said_that_fits(said.as_str()));
     if let Err(filed) = context.receipts.publish(&receipt) {
         return CloneOutcome::Failed {
             name: verified.dataset_name.clone(),
