@@ -157,8 +157,8 @@ if (task === 'orphan') {
   if (ARM === 'pants') {
     const { spawn } = await import('node:child_process')
     const source = 'const fs = require(\\'node:fs\\'); fs.writeFileSync(' + JSON.stringify(${JSON.stringify(orphanMarker)})
-      + ', String(process.pid)); fs.mkdirSync(\\'dist/orphan-churn\\', { recursive: true });'
-      + ' setInterval(() => { fs.writeFileSync(\\'dist/orphan-churn/x\\', \\'x\\') }, 10)'
+      + ', String(process.pid)); fs.mkdirSync(\\'orphan-churn\\', { recursive: true });'
+      + ' fs.writeFileSync(\\'orphan-churn/x\\', \\'x\\'); setInterval(() => {}, 1000)'
     const child = spawn(process.execPath, ['-e', source], { cwd, detached: true, stdio: 'ignore' })
     child.unref()
     await new Promise((resolveWait) => setTimeout(resolveWait, 400))
