@@ -127,6 +127,10 @@ export type PackageInfo = {
    */
   readonly hasCargo: boolean;
   /**
+   Whether the package holds OpenTofu configuration and therefore a provider cache and state in the checkout.
+   */
+  readonly hasOpenTofu: boolean;
+  /**
    Repository-relative workspace packages in this package's dependency closure.
    */
   readonly workspaceDeps: readonly string[];

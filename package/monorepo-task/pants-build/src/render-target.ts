@@ -406,6 +406,9 @@ function workspaceReasonFor({
   if (info?.hasCargo === true) {
     return 'Cargo reads and writes its target folder and records it in the checkout';
   }
+  if (info?.hasOpenTofu === true) {
+    return 'OpenTofu reads and writes its provider cache, lock file and state in the checkout';
+  }
   if (planWritesTypeScriptCache(plan,)) {
     return 'writes its TypeScript build info into the package cache folder in the checkout';
   }

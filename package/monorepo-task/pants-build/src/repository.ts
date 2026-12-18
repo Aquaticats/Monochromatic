@@ -407,6 +407,13 @@ function packageInfosOf({
       seen.add(current);
       queue.push(...(direct.get(current) ?? []));
     }
+    /**
+     Top-level package entries as workspace-invalidation globs.
+     */
+    const entries = invalidationEntries({
+      repoRoot,
+      packagePath
+    });
     infos.set(
       packagePath,
       {
@@ -416,11 +423,11 @@ function packageInfosOf({
           packagePath,
           'Cargo.toml'
         )),
+        hasOpenTofu: entries.some(function isOpenTofuConfig(entry: string,): boolean {
+          return entry.endsWith('.tf',);
+        },),
         workspaceDeps: [...seen].toSorted(),
-        entries: invalidationEntries({
-          repoRoot,
-          packagePath
-        }),
+        entries,
       }
     );
   }

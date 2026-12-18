@@ -155,6 +155,28 @@ run = ["mise run lint:types:check"]
 [tasks."lint:types:check"]
 extends = "lint:types"
 `,);
+  await writeFixtureFile(root, 'package/demo/tofu/main.tf', 'terraform {}\n',);
+  await writeFixtureFile(root, 'package/demo/tofu/mise.toml', `
+[tasks.plan]
+run = "tofu plan"
+
+[tasks."probe:usage"]
+usage = '''
+arg "host" default="nginx.org" help="Hostname to resolve"
+flag "--count <n>" default="20" help="Count"
+'''
+run = "node probe.ts"
+
+[tasks."git:log"]
+shell = "node --input-type=module-typescript -e"
+run = """
+import { execFileSync } from 'node:child_process'
+execFileSync('git', ['log', '-1'])
+"""
+
+[tasks."git:argv"]
+run = "git status"
+`,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/mise.toml', '[tasks.build]\nrun = "cargo build"\n',);
@@ -351,6 +373,19 @@ run = "echo a | cat"
             }
             expect(blockOf.get('lint.oxlint',),).toContain('../../config/oxlint/src/**',);
             expect(blockOf.get('lint.types',),).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'runs OpenTofu packages in the workspace so provider cache and state stay in the checkout',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/tofu\0plan',);
+            expect(plan?.kind,).toBe('argv',);
+            const text = generation.files.get('package/demo/tofu/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',).find((part) => part.includes('name="plan"',),) ?? '';
+            expect(block,).toContain('environment="workspace"',);
+            expect(block,).not.toContain('sandbox-setup.ts',);
           },
         },),
         it({
