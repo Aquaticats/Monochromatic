@@ -200,11 +200,12 @@ pub(crate) fn required<'a>(
     value: Option<&'a String>,
     key: &'static str,
 ) -> Result<&'a String, RecordedFactsRefusal> {
-    return value.ok_or_else(|| {
-        return RecordedFactsRefusal::MissingField {
+    let Some(found) = value else {
+        return Err(RecordedFactsRefusal::MissingField {
             key,
-        };
-    });
+        });
+    };
+    return Ok(found);
 }
 
 /// A path a record writes as lowercase hexadecimal,

@@ -273,11 +273,11 @@ pub fn parse_mount_intent(text: &str) -> Result<MountIntent, IntentRefusal> {
             word: String::from(*version),
         });
     }
-    let operation: MountOperation = MountOperation::from_word(operation_word).ok_or_else(|| {
-        return IntentRefusal::UnknownOperation {
+    let Some(operation) = MountOperation::from_word(operation_word) else {
+        return Err(IntentRefusal::UnknownOperation {
             word: String::from(*operation_word),
-        };
-    })?;
+        });
+    };
     let nonce: RequestNonce = RequestNonce::parse(digits).map_err(IntentRefusal::Nonce)?;
     return Ok(MountIntent {
         operation,

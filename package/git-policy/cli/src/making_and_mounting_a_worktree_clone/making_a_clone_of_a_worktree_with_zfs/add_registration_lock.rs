@@ -78,12 +78,12 @@ pub(super) fn settle_the_lock(
         ManagedLockState::CutShort {
             ..
         } => {
-            complete_a_cut_short_lock(registration, input.nonce).map_err(|error| {
-                return format!(
+            if let Err(error) = complete_a_cut_short_lock(registration, input.nonce) {
+                return Err(format!(
                     "the cut-short lock in {} cannot be completed ({error})",
                     registration.display()
-                );
-            })?;
+                ));
+            }
             return Ok(None);
         }
         ManagedLockState::NoLock {

@@ -30,7 +30,7 @@ use super::clone_slot_walk::{
 };
 use super::clone_slot_walk_names::{
     WORKTREES_PARENT_NAMES,
-    folder_refusal,
+    folder_refusal_from,
     slot_component,
     slot_name_walk_refusal,
 };
@@ -38,7 +38,7 @@ use super::clone_slot_walk_refusals::{
     CloneSlotRefusal,
     WalkRefusal,
     WalkRefusalReason,
-    fields_refusal,
+    fields_refusal_from,
 };
 use super::clone_slot_walk_to_the_parent::walk_to_the_parent;
 use super::slot_identity_store::SlotIdentityStore;
@@ -142,12 +142,13 @@ fn hold_the_walk(
     if let Some(refusal) = slot_name_walk_refusal(component.as_str(), request.slot) {
         return Err(refusal);
     }
-    let reading: std::fs::File = open_directory_at(&parent, slot_name)
-        .map_err(|error| return folder_refusal(component.as_str(), error))?;
-    let checkout_device: u64 = device_of(&checkout_handle)
-        .map_err(|error| return fields_refusal(canonical.display().to_string().as_str(), &error))?;
-    let slot_device: u64 =
-        device_of(&reading).map_err(|error| return fields_refusal(component.as_str(), &error))?;
+    let reading: std::fs::File =
+        folder_refusal_from(component.as_str(), open_directory_at(&parent, slot_name))?;
+    let checkout_device: u64 = fields_refusal_from(
+        canonical.display().to_string().as_str(),
+        device_of(&checkout_handle),
+    )?;
+    let slot_device: u64 = fields_refusal_from(component.as_str(), device_of(&reading))?;
     if slot_device != checkout_device {
         return Err(CloneSlotRefusal::Walk(WalkRefusal {
             component,
@@ -155,8 +156,10 @@ fn hold_the_walk(
             detail: String::new(),
         }));
     }
-    let slot_identity: CloneFolderIdentity = capture_slot(&parent, &parent_identity, &reading)
-        .map_err(|error| return fields_refusal(component.as_str(), &error))?;
+    let slot_identity: CloneFolderIdentity = fields_refusal_from(
+        component.as_str(),
+        capture_slot(&parent, &parent_identity, &reading),
+    )?;
     let recorded_parent: CloneFolderIdentity = store.parent().map_err(CloneSlotRefusal::Store)?;
     let parent_fields = recorded_parent.differences_after_mount(&parent_identity);
     if !parent_fields.is_empty() {
@@ -186,12 +189,10 @@ fn hold_the_walk(
             after();
         }
     });
-    let target: std::fs::File = handle_directory_at(&parent, slot_name)
-        .map_err(|error| return folder_refusal(component.as_str(), error))?;
-    let first: ObjectId =
-        identity_of(&reading).map_err(|error| return fields_refusal(component.as_str(), &error))?;
-    let second: ObjectId =
-        identity_of(&target).map_err(|error| return fields_refusal(component.as_str(), &error))?;
+    let target: std::fs::File =
+        folder_refusal_from(component.as_str(), handle_directory_at(&parent, slot_name))?;
+    let first: ObjectId = fields_refusal_from(component.as_str(), identity_of(&reading))?;
+    let second: ObjectId = fields_refusal_from(component.as_str(), identity_of(&target))?;
     if first != second {
         return Err(CloneSlotRefusal::TargetAnotherObject {
             slot: request.slot.to_string(),

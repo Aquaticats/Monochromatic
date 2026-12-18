@@ -138,12 +138,13 @@ pub fn guid_of_folder_name(name: &str) -> Result<DatasetGuid, StagingNameRefusal
             name: String::from(name),
         });
     }
-    return DatasetGuid::parse(component).map_err(|refusal| {
-        return StagingNameRefusal::Guid {
+    return match DatasetGuid::parse(component) {
+        Ok(guid) => Ok(guid),
+        Err(refusal) => Err(StagingNameRefusal::Guid {
             component: String::from(component),
             said: refusal.message(),
-        };
-    });
+        }),
+    };
 }
 
 /// What:
@@ -188,12 +189,13 @@ pub fn guid_of_claim_name(name: &str) -> Result<DatasetGuid, StagingNameRefusal>
             name: String::from(name),
         });
     }
-    return DatasetGuid::parse(component).map_err(|refusal| {
-        return StagingNameRefusal::Guid {
+    return match DatasetGuid::parse(component) {
+        Ok(guid) => Ok(guid),
+        Err(refusal) => Err(StagingNameRefusal::Guid {
             component: String::from(component),
             said: refusal.message(),
-        };
-    });
+        }),
+    };
 }
 
 /// Controls stay out of the release executable.

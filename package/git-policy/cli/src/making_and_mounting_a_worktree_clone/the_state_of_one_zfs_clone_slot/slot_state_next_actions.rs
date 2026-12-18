@@ -184,7 +184,10 @@ pub fn next_safe_action(
         } => {
             let settling: bool =
                 phase == &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Settling;
-            let reason: Option<SettleReason> = record.and_then(|found| return found.settle_reason);
+            let reason: Option<SettleReason> = match record {
+                Some(found) => found.settle_reason,
+                None => None,
+            };
             if settling {
                 let sentence: String =
                     unfinished_add(clone_dataset, readings.slot.as_str(), reason);

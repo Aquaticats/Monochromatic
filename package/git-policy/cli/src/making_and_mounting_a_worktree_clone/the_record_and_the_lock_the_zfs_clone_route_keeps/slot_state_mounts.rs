@@ -174,9 +174,13 @@ pub fn clone_mount_of(
         }
         MountRows::Rows(found) => found.as_slice(),
     };
-    let at_the_slot: Option<&MountedDatasetInstance> = found
-        .iter()
-        .find(|row| return row.dataset == clone_dataset && row.mount_point == slot);
+    let mut at_the_slot: Option<&MountedDatasetInstance> = None;
+    for row in found {
+        if row.dataset == clone_dataset && row.mount_point == slot {
+            at_the_slot = Some(row);
+            break;
+        }
+    }
     if let Some(row) = at_the_slot {
         if row.shows_the_datasets_own_root() {
             return CloneMount::AtItsSlot;
@@ -185,8 +189,13 @@ pub fn clone_mount_of(
             described: row.described(),
         };
     }
-    let elsewhere: Option<&MountedDatasetInstance> =
-        found.iter().find(|row| return row.dataset == clone_dataset);
+    let mut elsewhere: Option<&MountedDatasetInstance> = None;
+    for row in found {
+        if row.dataset == clone_dataset {
+            elsewhere = Some(row);
+            break;
+        }
+    }
     if let Some(row) = elsewhere {
         if crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component::is_a_staging_folder_mount(
             row.mount_point.as_path(),

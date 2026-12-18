@@ -46,6 +46,17 @@ use std::os::fd::{
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
+/// The refusal of one receipt file's read.
+fn file_refusal(
+    name: &str,
+    error: std::io::Error,
+) -> ReceiptsRefusal {
+    return ReceiptsRefusal::File {
+        name: name.to_string(),
+        reason: error.to_string(),
+    };
+}
+
 /// What:
 ///  Read one dataset's receipt from the directory at `directory`,
 ///  or nothing when it has none.
@@ -69,21 +80,17 @@ pub(super) fn read_a_receipt(
 ) -> Result<Option<CloneMountReceipt>, ReceiptsRefusal> {
     let opened: std::fs::File = open_the_directory(directory, owner)?;
     let name: String = dataset.file_name();
-    let Some(file) = open_receipt_at(&opened, name.as_str()).map_err(|error| {
-        return ReceiptsRefusal::File {
-            name: name.clone(),
-            reason: error.to_string(),
-        };
-    })?
-    else {
+    let opened_file = match open_receipt_at(&opened, name.as_str()) {
+        Ok(file) => file,
+        Err(error) => return Err(file_refusal(name.as_str(), error)),
+    };
+    let Some(file) = opened_file else {
         return Ok(None);
     };
-    let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-        return ReceiptsRefusal::File {
-            name: name.clone(),
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => return Err(file_refusal(name.as_str(), error)),
+    };
     if !facts.is_file() {
         return Err(ReceiptsRefusal::NotRegular {
             name,
@@ -111,15 +118,12 @@ pub(super) fn read_a_receipt(
     }
     let mut bytes: Vec<u8> = Vec::with_capacity(facts.len() as usize);
     let mut bounded: std::fs::File = file;
-    Read::by_ref(&mut bounded)
+    if let Err(error) = Read::by_ref(&mut bounded)
         .take(MAXIMUM_RECEIPT_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return ReceiptsRefusal::File {
-                name: name.clone(),
-                reason: error.to_string(),
-            };
-        })?;
+    {
+        return Err(file_refusal(name.as_str(), error));
+    }
     if bytes.len() > MAXIMUM_RECEIPT_BYTES {
         return Err(ReceiptsRefusal::TooLarge {
             name,
@@ -162,12 +166,15 @@ fn open_the_directory(
     directory: &Path,
     owner: u32,
 ) -> Result<std::fs::File, ReceiptsRefusal> {
-    let text: CString = c_string_of(directory).map_err(|reason| {
-        return ReceiptsRefusal::Directory {
-            path: directory.to_path_buf(),
-            reason,
-        };
-    })?;
+    let text: CString = match c_string_of(directory) {
+        Ok(text) => text,
+        Err(reason) => {
+            return Err(ReceiptsRefusal::Directory {
+                path: directory.to_path_buf(),
+                reason,
+            });
+        }
+    };
     // SAFETY: `text` is a NUL-terminated string that outlives the call.
     let descriptor: libc::c_int = unsafe {
         libc::open(
@@ -189,12 +196,15 @@ fn open_the_directory(
     }
     // SAFETY: `open` returned a new descriptor that nothing else owns.
     let opened: std::fs::File = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(descriptor) });
-    let facts: std::fs::Metadata = opened.metadata().map_err(|error| {
-        return ReceiptsRefusal::Directory {
-            path: directory.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match opened.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(ReceiptsRefusal::Directory {
+                path: directory.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     if facts.uid() != owner {
         return Err(ReceiptsRefusal::DirectoryOwner {
             path: directory.to_path_buf(),

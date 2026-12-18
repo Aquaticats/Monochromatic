@@ -143,6 +143,16 @@ pub struct CloneFolderIdentity {
     pub default_acl: Option<Vec<u8>>,
 }
 
+/// Whether a differing field is not the checkout dataset.
+fn is_not_the_checkout_dataset_field(field: &CloneFolderField) -> bool {
+    return *field != CloneFolderField::CheckoutDataset;
+}
+
+/// Whether a differing field is not the device.
+fn is_not_the_device_field(field: &CloneFolderField) -> bool {
+    return *field != CloneFolderField::Device;
+}
+
 impl CloneFolderIdentity {
     /// What:
     ///  Read the identity of an open folder.
@@ -231,9 +241,9 @@ impl CloneFolderIdentity {
     ) -> Vec<CloneFolderField> {
         let mut fields = self.differences(live);
         if self.checkout_guid.is_none() {
-            fields.retain(|field| return *field != CloneFolderField::CheckoutDataset);
+            fields.retain(is_not_the_checkout_dataset_field);
         } else if self.checkout_guid == live.checkout_guid {
-            fields.retain(|field| return *field != CloneFolderField::Device);
+            fields.retain(is_not_the_device_field);
         }
         return fields;
     }

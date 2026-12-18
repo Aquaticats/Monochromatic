@@ -38,8 +38,10 @@ use std::path::Path;
 /// const text = cStringOf(path); // throws on an interior NUL
 /// ```
 pub(crate) fn c_string_of(path: &Path) -> Result<CString, String> {
-    return CString::new(path.as_os_str().as_encoded_bytes())
-        .map_err(|_nul| return format!("the path {} holds a NUL byte", path.display()));
+    return match CString::new(path.as_os_str().as_encoded_bytes()) {
+        Ok(text) => Ok(text),
+        Err(_nul) => Err(format!("the path {} holds a NUL byte", path.display())),
+    };
 }
 
 /// What:
@@ -58,8 +60,10 @@ pub(crate) fn create_at(
     name: &str,
     mode: u32,
 ) -> std::io::Result<std::fs::File> {
-    let text: CString = CString::new(name)
-        .map_err(|_nul| return std::io::Error::from_raw_os_error(libc::EINVAL))?;
+    let text: CString = match CString::new(name) {
+        Ok(text) => text,
+        Err(_nul) => return Err(std::io::Error::from_raw_os_error(libc::EINVAL)),
+    };
     // SAFETY: `text` is a NUL-terminated string that outlives the call, and `directory` is an open descriptor.
     let descriptor: libc::c_int = unsafe {
         libc::openat(
@@ -132,8 +136,10 @@ pub(crate) fn unlink_at(
     directory: &std::fs::File,
     name: &str,
 ) -> std::io::Result<()> {
-    let text: CString = CString::new(name)
-        .map_err(|_nul| return std::io::Error::from_raw_os_error(libc::EINVAL))?;
+    let text: CString = match CString::new(name) {
+        Ok(text) => text,
+        Err(_nul) => return Err(std::io::Error::from_raw_os_error(libc::EINVAL)),
+    };
     // SAFETY: `text` is a NUL-terminated string that outlives the call, and `directory` is an open descriptor.
     let removed: libc::c_int = unsafe { libc::unlinkat(directory.as_raw_fd(), text.as_ptr(), 0) };
     if removed != 0 {
@@ -158,10 +164,14 @@ pub(crate) fn rename_at(
     from: &str,
     to: &str,
 ) -> std::io::Result<()> {
-    let old: CString = CString::new(from)
-        .map_err(|_nul| return std::io::Error::from_raw_os_error(libc::EINVAL))?;
-    let new: CString =
-        CString::new(to).map_err(|_nul| return std::io::Error::from_raw_os_error(libc::EINVAL))?;
+    let old: CString = match CString::new(from) {
+        Ok(text) => text,
+        Err(_nul) => return Err(std::io::Error::from_raw_os_error(libc::EINVAL)),
+    };
+    let new: CString = match CString::new(to) {
+        Ok(text) => text,
+        Err(_nul) => return Err(std::io::Error::from_raw_os_error(libc::EINVAL)),
+    };
     // SAFETY: both strings are NUL-terminated and outlive the call, and `directory` is an open descriptor.
     let renamed: libc::c_int = unsafe {
         libc::renameat(

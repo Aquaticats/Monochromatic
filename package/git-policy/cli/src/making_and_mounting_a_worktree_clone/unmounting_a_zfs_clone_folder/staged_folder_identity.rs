@@ -23,6 +23,7 @@
 //! ```
 
 use super::staged_folder_error::StagedFolderRefusal;
+use std::fs::File;
 use std::os::unix::fs::MetadataExt;
 
 /// What:
@@ -92,6 +93,15 @@ impl StagedFolderField {
     }
 }
 
+/// The birth time from one creation timestamp.
+fn birth_time_of(created: std::time::SystemTime) -> Option<(i64, u32)> {
+    let since: std::time::Duration = created.duration_since(std::time::UNIX_EPOCH).ok()?;
+    return Some((
+        i64::try_from(since.as_secs()).unwrap_or(i64::MAX),
+        since.subsec_nanos(),
+    ));
+}
+
 impl StagedFolderIdentity {
     /// Compare an existing cache entry without following a link or walking into a mounted clone.
     /// A report needs the same live identity as cleanup.
@@ -100,9 +110,14 @@ impl StagedFolderIdentity {
         guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     ) -> Result<Self, String> {
         let component = super::staging_folder_name::staging_folder_name(guid);
-        let folder=crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(cache,std::ffi::OsStr::new(&component))
-            .map_err(|error|return format!("could not inspect {component} without crossing a mount or following a link ({error}). Keep the claim and check the staging mount and cache permissions"))?;
-        return Self::of(&folder).map_err(|error| return error.message());
+        let folder = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(cache,std::ffi::OsStr::new(&component)) {
+            Ok(folder) => folder,
+            Err(error) => return Err(format!("could not inspect {component} without crossing a mount or following a link ({error}). Keep the claim and check the staging mount and cache permissions")),
+        };
+        return match Self::of(&folder) {
+            Ok(identity) => Ok(identity),
+            Err(error) => Err(error.message()),
+        };
     }
 
     /// The identity the folder's own descriptor reports.
@@ -110,19 +125,16 @@ impl StagedFolderIdentity {
     /// # Errors
     /// The descriptor's metadata could not be read.
     pub fn of(folder: &std::fs::File) -> Result<Self, StagedFolderRefusal> {
-        let facts: std::fs::Metadata = folder.metadata().map_err(|error| {
-            return StagedFolderRefusal::Unreadable {
-                path: String::from("the staging folder's descriptor"),
-                reason: error.to_string(),
-            };
-        })?;
-        let birth: Option<(i64, u32)> = facts.created().ok().and_then(|created| {
-            let since: std::time::Duration = created.duration_since(std::time::UNIX_EPOCH).ok()?;
-            return Some((
-                i64::try_from(since.as_secs()).unwrap_or(i64::MAX),
-                since.subsec_nanos(),
-            ));
-        });
+        let facts: std::fs::Metadata = match folder.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(StagedFolderRefusal::Unreadable {
+                    path: String::from("the staging folder's descriptor"),
+                    reason: error.to_string(),
+                });
+            }
+        };
+        let birth: Option<(i64, u32)> = facts.created().ok().and_then(birth_time_of);
         return Ok(StagedFolderIdentity {
             device: facts.dev(),
             inode: facts.ino(),
@@ -205,6 +217,22 @@ impl StagedFolderIdentity {
             self.device, self.inode, birth, self.owner, self.mode
         );
     }
+}
+
+/// The identity includes birth time when available.
+/// A device change is a refusal here even if the inode number happens to agree.
+pub(super) fn check_identity(
+    folder: &File,
+    expected: &StagedFolderIdentity,
+    name: &str,
+) -> Result<(), String> {
+    let found = StagedFolderIdentity::of(folder).map_err(StagedFolderRefusal::into_message)?;
+    if &found != expected {
+        return Err(format!(
+            "the folder {name} differs from its staging claim. Keep both and inspect the interrupted removal"
+        ));
+    }
+    return Ok(());
 }
 
 /// Controls stay out of the release executable.

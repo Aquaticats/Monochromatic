@@ -6,8 +6,9 @@
  every earlier gate page measured and on which the gate after `0.6.1-alpha.67` peaked at 8,238 MiB in use while its
  suite ran, and 8,952 MiB on a whole-library run measured on 2026-11-30
  (`doc/how-to-write-this-packages-code-and-tests.md`, "The whole gate runs on a rented machine"). A call that names no
- `--flavor` therefore asks for those numbers on every backend: OVHcloud through `MVM_OVH_FLAVOR=c3-16-flex`, and Beam
- and libvirt through `mvm create --vcpus 8 --memory 16`, which the guest recipe forwards.
+ `--flavor` therefore asks for those numbers on OVHcloud, through `MVM_OVH_FLAVOR=c3-16-flex`, and on libvirt, through
+ `mvm create --vcpus 8 --memory 16`, which the guest recipe forwards. Beam is asked for four vCPUs and the same sixteen
+ gibibytes, because its account limits the vCPUs running at once and not the memory (see `RENTED_GATE_BEAM_VCPUS`).
 
  `--flavor` names a size in a provider's own catalogue. OVHcloud has one, so the flag passes there; Beam has no named
  sizes (`mise exec -- mvm --backend beam sizes` prints what a create with floors would ask for) and libvirt takes the two
@@ -41,6 +42,38 @@ export const RENTED_GATE_DEFAULT_OVH_FLAVOR = 'c3-16-flex';
 export const RENTED_GATE_VCPUS = 8;
 
 /**
+ How many virtual CPUs the gate asks Beam for: four, half of `RENTED_GATE_VCPUS`, so twice as many runs fit under the
+ account's limit of concurrent vCPUs.
+
+ Beam's Developer plan allows 30 vCPUs running at once across the account, and a machine's memory does not count
+ (Beam's pricing page, read 2026-12-18; `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md` records the refusal
+ `concurrency_limit_reached: cpu quota exceeded` at 30 running vCPUs). With eight-vCPU machines one whole run of this
+ package's checks took 16 of the 30, and runs waited up to 81 minutes for room on 2026-12-18. Asked that day whether to
+ move to a plan with more vCPUs, use smaller machines or leave it, the owner chose "Stay, use smaller machines", whose
+ text was: "I make the wrapper's Beam runs ask for 4-vCPU machines so more fit under 30." Each run is slower than on
+ eight vCPUs; the memory stays at `RENTED_GATE_MEMORY_GIB`.
+ */
+export const RENTED_GATE_BEAM_VCPUS = 4;
+
+/**
+ How many virtual CPUs the gate asks a backend without named sizes for: `RENTED_GATE_BEAM_VCPUS` on Beam, whose account
+ limits running vCPUs, and `RENTED_GATE_VCPUS` on libvirt, which runs on this computer.
+
+ @param backend - the backend this call drives
+
+ @returns the vCPU floor the gate gives `mvm create`
+
+ @example
+ ```ts
+ gateMachineVcpusOf({ backend: GUEST_BACKENDS.beam }); // 4
+ gateMachineVcpusOf({ backend: GUEST_BACKENDS.libvirt }); // 8
+ ```
+ */
+export function gateMachineVcpusOf({ backend, }: { readonly backend: GuestBackend; },): number {
+  return backend.kind === 'beam' ? RENTED_GATE_BEAM_VCPUS : RENTED_GATE_VCPUS;
+}
+
+/**
  How many gibibytes of memory the gate asks a backend without named sizes for: sixteen, because the highest memory a gate
  run measured in use was 8,952 MiB and a machine of eight gibibytes could not hold it
  (`doc/how-to-write-this-packages-code-and-tests.md`, "One round's check, clippy and tests run on a rented machine").
@@ -60,7 +93,7 @@ export const RENTED_GATE_MEMORY_GIB = 16;
 
  @example
  ```ts
- gateMachineSizeWords({ backend: GUEST_BACKENDS.beam }); // ['--vcpus', '8', '--memory', '16']
+ gateMachineSizeWords({ backend: GUEST_BACKENDS.beam }); // ['--vcpus', '4', '--memory', '16']
  gateMachineSizeWords({ backend: GUEST_BACKENDS.ovh }); // []
  ```
  */
@@ -69,7 +102,7 @@ export function gateMachineSizeWords({ backend, }: { readonly backend: GuestBack
     return [];
   return [
     '--vcpus',
-    String(RENTED_GATE_VCPUS),
+    String(gateMachineVcpusOf({ backend, },)),
     '--memory',
     String(RENTED_GATE_MEMORY_GIB),
   ];
@@ -164,7 +197,7 @@ export function gateFlavorVerdict({
     return { kind: 'allowed', };
   return {
     kind: 'refused',
-    problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${String(RENTED_GATE_VCPUS,)} vCPUs and ${String(RENTED_GATE_MEMORY_GIB,)} GiB of memory, the size its work needs; to see what a create would ask for, type: mise exec -- mvm --backend ${backend.kind} sizes --vcpus ${String(RENTED_GATE_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+    problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${String(gateMachineVcpusOf({ backend, },),)} vCPUs and ${String(RENTED_GATE_MEMORY_GIB,)} GiB of memory, the size its work needs; to see what a create would ask for, type: mise exec -- mvm --backend ${backend.kind} sizes --vcpus ${String(gateMachineVcpusOf({ backend, },),)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
   };
 }
 
@@ -182,7 +215,7 @@ export function gateFlavorVerdict({
 
  @example
  ```ts
- gateMachineSizeLineOf({ backend: GUEST_BACKENDS.beam, ovhFlavor: '' }); // '8 vCPUs and 16 GiB'
+ gateMachineSizeLineOf({ backend: GUEST_BACKENDS.beam, ovhFlavor: '' }); // '4 vCPUs and 16 GiB'
  gateMachineSizeLineOf({ backend: GUEST_BACKENDS.ovh, ovhFlavor: 'c3-16-flex' }); // 'c3-16-flex'
  ```
  */
@@ -195,7 +228,7 @@ export function gateMachineSizeLineOf({
 },): string {
   if (backend.kind === 'ovh')
     return ovhFlavor;
-  return `${String(RENTED_GATE_VCPUS,)} vCPUs and ${String(RENTED_GATE_MEMORY_GIB,)} GiB`;
+  return `${String(gateMachineVcpusOf({ backend, },),)} vCPUs and ${String(RENTED_GATE_MEMORY_GIB,)} GiB`;
 }
 
 //endregion The `--flavor` word on a backend that has no catalogue

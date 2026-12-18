@@ -48,9 +48,10 @@ use std::path::{
 /// The last `/`-separated component of a dataset name,
 /// which is the leaf name the design fixes.
 fn leaf_of(dataset: &str) -> &str {
-    return dataset
-        .rsplit_once('/')
-        .map_or(dataset, |(_parent, leaf)| return leaf);
+    return match dataset.rsplit_once('/') {
+        Some((_parent, leaf)) => leaf,
+        None => dataset,
+    };
 }
 
 /// What:
@@ -137,11 +138,13 @@ pub fn instances_of(
     dataset: &str,
     rows: &[MountedDatasetInstance],
 ) -> Vec<MountedDatasetInstance> {
-    return rows
-        .iter()
-        .filter(|row| return row.dataset == dataset && row.shows_the_datasets_own_root())
-        .cloned()
-        .collect();
+    let mut instances: Vec<MountedDatasetInstance> = Vec::new();
+    for row in rows {
+        if row.dataset == dataset && row.shows_the_datasets_own_root() {
+            instances.push(row.clone());
+        }
+    }
+    return instances;
 }
 
 /// What:
@@ -163,46 +166,49 @@ pub fn the_one_mounted_checkout(
     mounts: &dyn MountedDatasets,
     container_in_use: Option<&str>,
 ) -> Result<MountedDatasetInstance, MountedDatasetRefusal> {
-    let rows: Vec<MountedDatasetInstance> = mounts.mounted_datasets().map_err(|said| {
-        return MountedDatasetRefusal::TableUnreadable {
-            said,
-        };
-    })?;
-    let carrying_the_leaf: Vec<MountedDatasetInstance> = rows
-        .into_iter()
-        .filter(|row| return row.last_name_component() == DESIGN_CHECKOUT_DATASET_NAME)
-        .collect();
-    let instances: Vec<MountedDatasetInstance> = carrying_the_leaf
-        .iter()
-        .filter(|row| {
-            return row.shows_the_datasets_own_root() && !is_a_managed_clone(row, container_in_use);
-        })
-        .cloned()
-        .collect();
-    let ignored: Vec<String> = carrying_the_leaf
-        .iter()
-        .filter(|row| {
-            return !(row.shows_the_datasets_own_root()
-                && !is_a_managed_clone(row, container_in_use));
-        })
-        .map(|row| {
-            return format!(
+    let rows: Vec<MountedDatasetInstance> = match mounts.mounted_datasets() {
+        Ok(rows) => rows,
+        Err(said) => {
+            return Err(MountedDatasetRefusal::TableUnreadable {
+                said,
+            });
+        }
+    };
+    let mut carrying_the_leaf: Vec<MountedDatasetInstance> = Vec::new();
+    for row in rows {
+        if row.last_name_component() == DESIGN_CHECKOUT_DATASET_NAME {
+            carrying_the_leaf.push(row);
+        }
+    }
+    let mut instances: Vec<MountedDatasetInstance> = Vec::new();
+    let mut ignored: Vec<String> = Vec::new();
+    for row in &carrying_the_leaf {
+        if row.shows_the_datasets_own_root() && !is_a_managed_clone(row, container_in_use) {
+            instances.push(row.clone());
+        } else {
+            ignored.push(format!(
                 "{} ({})",
                 row.described(),
                 why_ignored(row, container_in_use)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
     return match instances.as_slice() {
         [] => Err(MountedDatasetRefusal::NoneMounted {
             leaf: DESIGN_CHECKOUT_DATASET_NAME,
             ignored,
         }),
         [one] => Ok(one.clone()),
-        several => Err(MountedDatasetRefusal::SeveralMounted {
-            leaf: DESIGN_CHECKOUT_DATASET_NAME,
-            found: several.iter().map(|row| return row.described()).collect(),
-        }),
+        several => {
+            let mut found: Vec<String> = Vec::new();
+            for row in several {
+                found.push(row.described());
+            }
+            Err(MountedDatasetRefusal::SeveralMounted {
+                leaf: DESIGN_CHECKOUT_DATASET_NAME,
+                found,
+            })
+        }
     };
 }
 
@@ -225,23 +231,29 @@ pub fn the_one_mount_of(
     dataset: &str,
     mounts: &dyn MountedDatasets,
 ) -> Result<PathBuf, MountedDatasetRefusal> {
-    let rows: Vec<MountedDatasetInstance> = mounts.mounted_datasets().map_err(|said| {
-        return MountedDatasetRefusal::TableUnreadable {
-            said,
-        };
-    })?;
+    let rows: Vec<MountedDatasetInstance> = match mounts.mounted_datasets() {
+        Ok(rows) => rows,
+        Err(said) => {
+            return Err(MountedDatasetRefusal::TableUnreadable {
+                said,
+            });
+        }
+    };
     return match instances_of(dataset, rows.as_slice()).as_slice() {
         [] => Err(MountedDatasetRefusal::DatasetNotMounted {
             dataset: String::from(dataset),
         }),
         [one] => Ok(one.mount_point.clone()),
-        several => Err(MountedDatasetRefusal::DatasetMountedSeveralTimes {
-            dataset: String::from(dataset),
-            mount_points: several
-                .iter()
-                .map(|row| return row.mount_point.display().to_string())
-                .collect(),
-        }),
+        several => {
+            let mut mount_points: Vec<String> = Vec::new();
+            for row in several {
+                mount_points.push(row.mount_point.display().to_string());
+            }
+            Err(MountedDatasetRefusal::DatasetMountedSeveralTimes {
+                dataset: String::from(dataset),
+                mount_points,
+            })
+        }
     };
 }
 
@@ -268,11 +280,14 @@ pub fn the_checkout_dataset_at(
     path: &Path,
     mounts: &dyn MountedDatasets,
 ) -> Result<String, MountedDatasetRefusal> {
-    let holding: Option<MountHoldingAPath> = mounts.mount_holding(path).map_err(|said| {
-        return MountedDatasetRefusal::TableUnreadable {
-            said,
-        };
-    })?;
+    let holding: Option<MountHoldingAPath> = match mounts.mount_holding(path) {
+        Ok(holding) => holding,
+        Err(said) => {
+            return Err(MountedDatasetRefusal::TableUnreadable {
+                said,
+            });
+        }
+    };
     let Some(mount) = holding else {
         return Err(MountedDatasetRefusal::NoDatasetAtThePath {
             path: path.to_path_buf(),

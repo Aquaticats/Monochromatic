@@ -201,12 +201,18 @@ pub fn decide_the_routes_add(
     if !destination_is_the_routes_slot(worktree_root.as_path(), destination) {
         return Ok(None);
     }
-    let container_dataset: String =
-        the_designs_container_beside(dataset.as_str()).map_err(|refusal| return format!("the checkout dataset `{dataset}` names no sibling clone container ({refusal:?}), so the ZFS clone route cannot name where the clone goes"))?;
-    let pool: String = dataset.split_once('/').map_or_else(
-        || return dataset.clone(),
-        |(pool, _rest)| return String::from(pool),
-    );
+    let container_dataset: String = match the_designs_container_beside(dataset.as_str()) {
+        Ok(container) => container,
+        Err(refusal) => {
+            return Err(format!(
+                "the checkout dataset `{dataset}` names no sibling clone container ({refusal:?}), so the ZFS clone route cannot name where the clone goes"
+            ));
+        }
+    };
+    let pool: String = match dataset.split_once('/') {
+        Some((pool, _rest)) => String::from(pool),
+        None => dataset.clone(),
+    };
     // What: the slot the destination names for the clone this add makes,
     //       or the sentence that refuses the name.
     // Why:  the record family and the clone's dataset are both keyed by it,

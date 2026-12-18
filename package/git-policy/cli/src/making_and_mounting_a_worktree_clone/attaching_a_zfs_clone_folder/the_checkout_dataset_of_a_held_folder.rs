@@ -97,21 +97,25 @@ fn old_root_copy_of(mount: &MountFacts) -> Option<String> {
 /// ```
 fn checkout_guid(source: &str) -> Result<NonZeroU64> {
     let device = ZfsDevice::open().map_err(Error::other)?;
-    let dataset = device.objset_stats(source).map_err(|error| {
-        return Error::other(format!(
-            "could not read the checkout dataset GUID for `{source}` ({error}). Check the mounted source and access to OpenZFS before retrying."
-        ));
-    })?;
+    let dataset = match device.objset_stats(source) {
+        Ok(dataset) => dataset,
+        Err(error) => {
+            return Err(Error::other(format!(
+                "could not read the checkout dataset GUID for `{source}` ({error}). Check the mounted source and access to OpenZFS before retrying."
+            )));
+        }
+    };
     if dataset.stats.dds_is_snapshot != 0 || dataset.stats.dds_inconsistent != 0 {
         return Err(Error::other(format!(
             "the checkout mount names a snapshot or inconsistent dataset `{source}`. Check the mounted source before retrying."
         )));
     }
-    return NonZeroU64::new(dataset.stats.dds_guid).ok_or_else(|| {
-        return Error::other(format!(
+    let Some(guid) = NonZeroU64::new(dataset.stats.dds_guid) else {
+        return Err(Error::other(format!(
             "OpenZFS returned no dataset GUID for `{source}`. Check the mounted checkout and its dataset before retrying."
-        ));
-    });
+        )));
+    };
+    return Ok(guid);
 }
 
 /// What:
@@ -129,19 +133,32 @@ pub(super) fn capture_parent(
     parent: &File,
     canonical: &Path,
 ) -> std::result::Result<CloneFolderIdentity, WalkRefusal> {
-    let checkout_guid = held_checkout_guid(checkout, parent, canonical)
-        .map_err(|error| return refused_mount(canonical, &error))?;
-    let fields = CloneFolderIdentity::capture(parent).map_err(|error| {
-        return WalkRefusal {
-            component: WORKTREES_PARENT_NAMES.join("/"),
-            reason: WalkRefusalReason::UnreadableFields,
-            detail: error.to_string(),
-        };
-    })?;
+    let checkout_guid = match held_checkout_guid(checkout, parent, canonical) {
+        Ok(guid) => guid,
+        Err(error) => return Err(refused_mount(canonical, &error)),
+    };
+    let fields = match CloneFolderIdentity::capture(parent) {
+        Ok(fields) => fields,
+        Err(error) => {
+            return Err(WalkRefusal {
+                component: WORKTREES_PARENT_NAMES.join("/"),
+                reason: WalkRefusalReason::UnreadableFields,
+                detail: error.to_string(),
+            });
+        }
+    };
     return Ok(CloneFolderIdentity {
         checkout_guid,
         ..fields
     });
+}
+
+/// The mount's facts with a refused table read turned into the caller's error.
+fn mount_facts_or_error(mount_id: u64) -> std::result::Result<MountFacts, Error> {
+    return match mount_facts_of(mount_id) {
+        Ok(facts) => Ok(facts),
+        Err(refusal) => Err(Error::other(refusal.message())),
+    };
 }
 
 /// What:
@@ -186,13 +203,13 @@ fn held_checkout_guid(
             canonical.display()
         )));
     }
-    let mount = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
+    let mount = mount_facts_or_error(number)?;
     let old_root_line: Option<String> = old_root_copy_of(&mount);
     let Some(source) = source_of_checkout(&mount, canonical, old_root_line.as_deref())? else {
         return Ok(None);
     };
     let guid = checkout_guid(source)?;
-    let fresh = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
+    let fresh = mount_facts_or_error(number)?;
     let fresh_old_line: Option<String> = old_root_copy_of(&fresh);
     if source_of_checkout(&fresh, canonical, fresh_old_line.as_deref())? != Some(source)
         || observed_path(checkout)? != canonical

@@ -130,16 +130,19 @@ pub fn scan_and_settle(input: &ScanInput<'_>) -> Result<ScanOutcome, String> {
     );
     match finding.decision {
         ListingDecision::Entry(EntryDecision::Adopt) => {
-            let entry: &EntryFacts = entries
-                .iter()
-                .find(|entry| {
-                    return entry.gitdir.as_deref() == Some(input.slot_path.join(".git").as_path());
-                })
-                .ok_or_else(|| {
-                    return String::from(
-                        "the finder adopted a registration the scan does not name",
-                    );
-                })?;
+            let pointer_path: PathBuf = input.slot_path.join(".git");
+            let mut adopted: Option<&EntryFacts> = None;
+            for entry in entries.iter() {
+                if entry.gitdir.as_deref() == Some(pointer_path.as_path()) {
+                    adopted = Some(entry);
+                    break;
+                }
+            }
+            let Some(entry) = adopted else {
+                return Err(String::from(
+                    "the finder adopted a registration the scan does not name",
+                ));
+            };
             let registration: PathBuf =
                 input.common_dir.join("worktrees").join(entry.name.as_str());
             let wrote_the_lock: Option<String> = settle_the_lock(input, registration.as_path())?;
@@ -155,17 +158,23 @@ pub fn scan_and_settle(input: &ScanInput<'_>) -> Result<ScanOutcome, String> {
         ListingDecision::Entry(EntryDecision::Clear {
             row: _,
         }) => {
-            let entry: &EntryFacts = entries
-                .iter()
-                .find(|entry| {
-                    return entry.gitdir.as_deref() == Some(input.slot_path.join(".git").as_path())
-                        || (entry.gitdir.is_none()
-                            && entry.slot_git_pointer.is_none()
-                            && entry.slot_other_entries == 0);
-                })
-                .ok_or_else(|| {
-                    return String::from("the finder cleared an entry the scan does not name");
-                })?;
+            let pointer_path: PathBuf = input.slot_path.join(".git");
+            let mut cleared_entry: Option<&EntryFacts> = None;
+            for entry in entries.iter() {
+                if entry.gitdir.as_deref() == Some(pointer_path.as_path())
+                    || (entry.gitdir.is_none()
+                        && entry.slot_git_pointer.is_none()
+                        && entry.slot_other_entries == 0)
+                {
+                    cleared_entry = Some(entry);
+                    break;
+                }
+            }
+            let Some(entry) = cleared_entry else {
+                return Err(String::from(
+                    "the finder cleared an entry the scan does not name",
+                ));
+            };
             let cleared: Vec<String> = clear_the_entry(input, entry)?;
             return Ok(ScanOutcome::RunGit {
                 cleared,
@@ -222,12 +231,15 @@ fn prove_the_registration(
             slot_path.display()
         ));
     };
-    let identity: FolderIdentity = FolderIdentity::of_folder(registration).map_err(|error| {
-        return format!(
-            "the registration {} cannot be identified ({error})",
-            registration.display()
-        );
-    })?;
+    let identity: FolderIdentity = match FolderIdentity::of_folder(registration) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(format!(
+                "the registration {} cannot be identified ({error})",
+                registration.display()
+            ));
+        }
+    };
     return Ok(Registration {
         path: registration.to_path_buf(),
         identity,

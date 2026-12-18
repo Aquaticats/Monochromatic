@@ -116,6 +116,12 @@ pub enum ClaimRefusal {
 }
 
 impl ClaimRefusal {
+    /// The refusal's sentence,
+    /// consuming the refusal.
+    pub(super) fn into_message(self) -> String {
+        return self.message();
+    }
+
     /// The refusal in words.
     pub fn message(&self) -> String {
         return match self {
