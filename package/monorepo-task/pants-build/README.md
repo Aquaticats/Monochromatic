@@ -292,7 +292,10 @@ also matched `task-run` on every task in exit status and files in wave 2:
 `package/scratch/parent`,
 `package/syllable-break-demo/app`
 and `package/wc/app`.
-The lint, config, dependency-catalog, Oxlint plugin and pnpm override packages
+The lint,
+config,
+dependency-catalog,
+Oxlint plugin and pnpm override packages
 whose wave 2 comparison matched `task-run` on every task in exit status and files
 are committed too:
 `package/config/dprint`,
@@ -371,7 +374,10 @@ where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recordin
 writes transient `.writing` files in a workspace run that Pants rejects
 with `InvalidFieldException`.
 
-The wave 2 lint, config, catalog, Oxlint plugin and pnpm override packages left
+The wave 2 lint,
+config,
+catalog,
+Oxlint plugin and pnpm override packages left
 on `task-run` are:
 
 - `package/config/oxlint`:
