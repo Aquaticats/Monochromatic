@@ -4,6 +4,9 @@ run = "cargo build --release"
 
 [tasks.run]
 description = "Run the throughput benchmark vs the regex crate"
+# Step 21 of doc/planning/the-end-of-task-run.md raises the benchmark comparison deadline past the earlier
+# 300 s timeout; 2400 s keeps the Pants target longer than the 1800 s comparison deadline.
+timeout = "2400s"
 run = "cargo run --release"
 
 [tasks.lint]
