@@ -81,6 +81,27 @@ fn stand_context(
     };
 }
 
+/// Write a stand-in Git whose config read answers at once and whose maintenance sleeps 0.3 s.
+/// What:
+///  `slow_maintenance_context` makes a `GitContext` whose Git is a script that answers the config read with exit 1
+///  and then sleeps before its maintenance run exits 0.
+/// Why:
+///  The sleep outlasts the ticker's 1 ms tick, so a count of zero can only mean a wait that held its thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function slowMaintenanceContext(root: string): GitContext { executable(join(root, 'git'), '#!/bin/sh\n...sleep 0.3...'); return standContext(join(root, 'git'), []); }
+/// ```
+fn slow_maintenance_context(root: &std::path::Path) -> GitContext {
+    let path: PathBuf = root.join("git");
+    // The config read exits 1 so no key is set; the maintenance run sleeps before it exits 0.
+    let script: String = String::from(
+        "#!/bin/sh\ncase \" $* \" in *\" config \"*) printf 'fatal: none\\n' >&2; exit 1;; esac\nsleep 0.3\nexit 0\n",
+    );
+    executable(path.as_path(), script.as_bytes());
+    return stand_context(path, &[]);
+}
+
 /// An unset configuration runs detached maintenance after the config read,
 /// both with the caller's global options.
 #[test]
@@ -457,15 +478,10 @@ fn what_maintenance_says_is_kept_in_the_journal() {
 #[test]
 fn the_wait_for_maintenance_lets_other_tasks_run() {
     let root: PathBuf = fixture("maintenance-awaiting-wait");
-    let path: PathBuf = root.join("git");
-    // The config read is answered at once; the run takes a moment, so only the run's wait can be seen.
-    let script: String = String::from(
-        "#!/bin/sh\ncase \" $* \" in *\" config \"*) printf 'fatal: none\\n' >&2; exit 1;; esac\nsleep 0.3\nexit 0\n",
-    );
-    executable(path.as_path(), script.as_bytes());
+    let context: GitContext = slow_maintenance_context(root.as_path());
     let (outcome, ticks): (Result<AutoMaintenanceOutcome, MaintenanceError>, u32) =
         with_a_ticker_beside(run_auto_maintenance_with_awaiting(
-            &stand_context(path, &[]),
+            &context,
             root.as_path(),
             None,
         ));
@@ -481,24 +497,31 @@ fn the_wait_for_maintenance_lets_other_tasks_run() {
 }
 
 /// What:
-///  Real Git:
-/// the awaited face answers what the synchronous face answers.
+///  The awaited face of a stand-in Git whose maintenance sleeps answers what the synchronous face answers.
 /// Why:
 ///   The two faces read one configuration and run one command line;
 /// a difference between them would be a landing whose upkeep differs from a command's.
+/// The stand-in's maintenance sleeps after its config read, so the awaited future outlasts a tick before it answers,
+/// and a count of zero can only mean a wait that held the thread.
 #[test]
 fn the_awaited_face_answers_what_the_synchronous_face_answers() {
     let root: PathBuf = fixture("maintenance-awaiting-same-answer");
-    let context: GitContext = git_context();
+    let context: GitContext = slow_maintenance_context(root.as_path());
     let answered: AutoMaintenanceOutcome =
         run_auto_maintenance(&context, root.as_path()).expect("maintenance ran");
-    let (awaited, ticks): (Result<AutoMaintenanceOutcome, MaintenanceError>, u32) =
+    let (awaited_result, ticks): (Result<AutoMaintenanceOutcome, MaintenanceError>, u32) =
         with_a_ticker_beside(run_auto_maintenance_with_awaiting(
             &context,
             root.as_path(),
             None,
         ));
-    assert_eq!(awaited.expect("maintenance ran"), answered);
+    let awaited: AutoMaintenanceOutcome = awaited_result.expect("maintenance ran");
+    assert_eq!(awaited, answered);
+    assert_eq!(
+        answered,
+        AutoMaintenanceOutcome::Exited(0),
+        "the stand-in's maintenance ran"
+    );
     assert!(
         ticks > 0,
         "the wait for maintenance held the thread: the task beside it never ran"
