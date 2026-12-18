@@ -29,6 +29,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   CONTAINER_SERVICE_SECONDS,
   type CommandOutput,
+  errorCodeOf,
   handOverOf,
   runCommandWithChildProcess,
 } from '../dist/final/node/index.mjs';
@@ -198,11 +199,63 @@ async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{
     ],
   },);
   if (answered.status !== 0) {
-    return {
-      reason: `no user manager answered: ${`${answered.stdout}${answered.stderr}`.trim() || answered.problem || `status ${String(answered.status,)}`}`,
-    };
+    /**
+     What the manager said, or what its ending says when it printed nothing.
+     */
+    let detail = `${answered.stdout}${answered.stderr}`.trim();
+    if (detail === '') {
+      detail = answered.problem ?? '';
+    }
+    if (detail === '') {
+      detail = `status ${String(answered.status,)}`;
+    }
+    return { reason: `no user manager answered: ${detail}`, };
   }
   return {};
+}
+
+/**
+ No account podman was found on the search path, as a symbol so no path can be mistaken for it.
+ */
+const NO_ACCOUNT_PODMAN: unique symbol = Symbol('account podman absent from the search path',);
+
+/**
+ The code the operating system gives a path that is not there.
+ */
+const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ Finds the account podman in one search path folder, skipping the run's hand-over link.
+
+ @param folder - the folder to look in
+
+ @returns the candidate's path, or empty text when this folder holds no account podman
+ */
+async function accountPodmanInFolder({ folder, }: { readonly folder: string },): Promise<string> {
+  if (folder === '') {
+    return '';
+  }
+  /**
+   A candidate podman in this folder.
+   */
+  const candidate = join(folder, 'podman',);
+  try {
+    await access(
+      candidate,
+      fileSystemConstants.X_OK,
+    );
+    /**
+     What the candidate resolves to, which is this package's hand-over entry for the run's own podman link.
+     */
+    const resolved = await realpath(candidate,);
+    return resolved.includes('hand-a-podman-command-to-the-manager',) ? '' : candidate;
+  }
+  catch (error) {
+    if (errorCodeOf(error,) !== MISSING_PATH_CODE) {
+      throw error;
+    }
+    return '';
+  }
 }
 
 /**
@@ -210,41 +263,19 @@ async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{
 
  @param path - the search path to look through
 
- @returns the account podman's path, or nothing when no other podman is on the path
-
- @example
- ```ts
- const podman = await accountPodmanOn({ path: '/run/bin:/usr/bin:/bin' });
- ```
+ @returns the account podman's path, or the no-podman symbol when no other podman is on the path
  */
-async function accountPodmanOn({ path, }: { readonly path: string },): Promise<string | undefined> {
-  for (const folder of path.split(':',)) {
-    if (folder === '') {
-      continue;
-    }
-    /**
-     A candidate podman in this folder.
-     */
-    const candidate = join(folder, 'podman',);
-    try {
-      await access(
-        candidate,
-        fileSystemConstants.X_OK,
-      );
-    }
-    catch {
-      continue;
-    }
-    /**
-     What the candidate resolves to, which is this package's hand-over entry for the run's own podman link.
-     */
-    const resolved = await realpath(candidate,);
-    if (resolved.includes('hand-a-podman-command-to-the-manager',)) {
-      continue;
-    }
-    return candidate;
-  }
-  return undefined;
+async function accountPodmanOn({ path, }: { readonly path: string },): Promise<string | typeof NO_ACCOUNT_PODMAN> {
+  /**
+   What each search path folder found, in the search path's order.
+   */
+  const candidates = await Promise.all(path.split(':',)
+    .map(function candidateIn(folder,) {
+      return accountPodmanInFolder({ folder, },);
+    },),);
+  return candidates.find(function isFound(candidate,) {
+    return candidate !== '';
+  },) ?? NO_ACCOUNT_PODMAN;
 }
 
 /**
@@ -393,6 +424,7 @@ async function waitForContainerState({
    */
   let state = '';
   do {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a look at the container, then one wait, then the next look until the bound; see doc/lint/sequential-awaits.md
     state = await containerStateOf({
       podman,
       containerName,
@@ -405,6 +437,7 @@ async function waitForContainerState({
     if (Date.now() >= deadline) {
       return state;
     }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the wait between two looks is what makes this a wait rather than a sleep; see doc/lint/sequential-awaits.md
     await wait(POLL_MILLISECONDS,);
   } while (Date.now() < deadline);
   return state;
@@ -487,7 +520,7 @@ await describe({
              The account's own podman, found beside the run's hand-over link on this process's search path.
              */
             const podman = await accountPodmanOn({ path: process.env.PATH ?? '', },);
-            if (podman === undefined) {
+            if (podman === NO_ACCOUNT_PODMAN) {
               console.log('[container lifetime] skipped: no account podman is on this process\'s search path',);
               return;
             }
@@ -560,79 +593,79 @@ await describe({
             // it by more than the same time. This is a property of the words built here; the container's own check of the bound is
             // podman's --timeout option, read from podman-run(1).
             expect(handOver.words,).toContain(`--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,);
-            try {
-              /**
-               What starting the unit this test named to the hand-over answered.
-               */
-              const ownUnitStarted = await ask({
-                command: 'systemd-run',
-                words: [
-                  '--user',
-                  '--slice=agent-work.slice',
-                  '--quiet',
-                  '--collect',
-                  `--unit=${ownUnit}`,
-                  `--property=RuntimeMaxSec=${String(OWN_UNIT_SLEEP_SECONDS,)}`,
-                  CONTAINER_COMMAND,
-                  String(OWN_UNIT_SLEEP_SECONDS,),
-                ],
-              },);
-              expect(ownUnitStarted.status,).toBe(0,);
-              /**
-               What starting the hand-over's service answered.
-               */
-              const serviceStarted = await ask({
-                command: handOver.command,
-                words: handOver.words,
-              },);
-              expect(serviceStarted.status,).toBe(0,);
-              /**
-               The state of this test's container while the unit named to the hand-over is still active, which must be running
-               before this test ends that unit.
-               */
-              const running = await waitForContainerState({
-                podman,
-                containerName,
-                reached: function isRunning(state,) {
-                  return state === 'running';
-                },
-                unit: `${questionUnitPrefix}-running.service`,
-                folder: folder.path,
-                patienceMilliseconds: CONTAINER_START_PATIENCE_MILLISECONDS,
-              },);
-              expect({ containerStateWhileOwnUnitRuns: running, },).toEqual({ containerStateWhileOwnUnitRuns: 'running', },);
-              await stopOurUnit({ unit: ownUnit, },);
-              /**
-               The state of this test's container after the unit named to the hand-over ended, which must be gone.
-               */
-              const afterOwnUnitEnded = await waitForContainerState({
-                podman,
-                containerName,
-                reached: function isGone(state,) {
-                  return state === '';
-                },
-                unit: `${questionUnitPrefix}-gone.service`,
-                folder: folder.path,
-                patienceMilliseconds: CONTAINER_GONE_PATIENCE_MILLISECONDS,
-              },);
-              expect({ containerStateAfterTheRunUnitEnded: afterOwnUnitEnded, },).toEqual({ containerStateAfterTheRunUnitEnded: '', },);
-            }
-            finally {
-              await stopOurUnit({ unit: ownUnit, },);
-              await askPodman({
-                podman,
-                words: [
-                  'rm',
-                  '--force',
-                  '--time=0',
-                  '--ignore',
-                  containerName,
-                ],
-                unit: `${questionUnitPrefix}-cleanup.service`,
-                folder: folder.path,
-              },);
-              await stopOurUnit({ unit: serviceUnitName, },);
-            }
+            await using containerCleanup = {
+              async [Symbol.asyncDispose]() {
+                await stopOurUnit({ unit: ownUnit, },);
+                await askPodman({
+                  podman,
+                  words: [
+                    'rm',
+                    '--force',
+                    '--time=0',
+                    '--ignore',
+                    containerName,
+                  ],
+                  unit: `${questionUnitPrefix}-cleanup.service`,
+                  folder: folder.path,
+                },);
+                await stopOurUnit({ unit: serviceUnitName, },);
+              },
+            };
+            /**
+             What starting the unit this test named to the hand-over answered.
+             */
+            const ownUnitStarted = await ask({
+              command: 'systemd-run',
+              words: [
+                '--user',
+                '--slice=agent-work.slice',
+                '--quiet',
+                '--collect',
+                `--unit=${ownUnit}`,
+                `--property=RuntimeMaxSec=${String(OWN_UNIT_SLEEP_SECONDS,)}`,
+                CONTAINER_COMMAND,
+                String(OWN_UNIT_SLEEP_SECONDS,),
+              ],
+            },);
+            expect(ownUnitStarted.status,).toBe(0,);
+            /**
+             What starting the hand-over's service answered.
+             */
+            const serviceStarted = await ask({
+              command: handOver.command,
+              words: handOver.words,
+            },);
+            expect(serviceStarted.status,).toBe(0,);
+            /**
+             The state of this test's container while the unit named to the hand-over is still active, which must be running
+             before this test ends that unit.
+             */
+            const running = await waitForContainerState({
+              podman,
+              containerName,
+              reached: function isRunning(state,) {
+                return state === 'running';
+              },
+              unit: `${questionUnitPrefix}-running.service`,
+              folder: folder.path,
+              patienceMilliseconds: CONTAINER_START_PATIENCE_MILLISECONDS,
+            },);
+            expect({ containerStateWhileOwnUnitRuns: running, },).toEqual({ containerStateWhileOwnUnitRuns: 'running', },);
+            await stopOurUnit({ unit: ownUnit, },);
+            /**
+             The state of this test's container after the unit named to the hand-over ended, which must be gone.
+             */
+            const afterOwnUnitEnded = await waitForContainerState({
+              podman,
+              containerName,
+              reached: function isGone(state,) {
+                return state === '';
+              },
+              unit: `${questionUnitPrefix}-gone.service`,
+              folder: folder.path,
+              patienceMilliseconds: CONTAINER_GONE_PATIENCE_MILLISECONDS,
+            },);
+            expect({ containerStateAfterTheRunUnitEnded: afterOwnUnitEnded, },).toEqual({ containerStateAfterTheRunUnitEnded: '', },);
           },
         },),
       ],
