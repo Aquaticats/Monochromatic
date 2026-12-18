@@ -7,6 +7,7 @@
 // project trees compared before and after every run. Everything runs on disposable worktrees below the private agent
 // scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
+import { assertLookupEvent } from './inspect-language-toolchain.lookup-event-guard.ts';
 import {
   isJsonObject,
   parseJsonAs
@@ -69,18 +70,6 @@ import {
   report
 } from './inspect-language-toolchain.snapshots-and-results.ts';
 
-/**
- Assert a parsed event is LookupEvent.
-
- @param value - The parsed JSON value.
-
- @returns Whether the value matches the shape.
-
- @internal
- */
-function assertLookupEvent(value: unknown): value is LookupEvent {
-  return isJsonObject(value);
-}
 
 
 

@@ -1,6 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures and toolchains for inspect-language-toolchain.
 import {
+  notes,
+  script
+} from './inspect-language-toolchain.fixture-texts.ts';
+import {
   isJsonObject,
   parseJsonAs
 } from './json-boundary.ts';
@@ -263,28 +267,6 @@ console.log(`launcher-like PATH entries: ${
    sessionPath.split(':')
      .length}`);
 
-/**
- The script value.
- */
-export const script: string = [
-  '#!/bin/sh',
-  '# Greet one name.',
-  'greet() {',
-  '  echo "hello $1"',
-  '}',
-  '',
-  'greet "world"',
-  '',
-].join('\n');
-/**
- The notes value.
- */
-export const notes: string = [
-  '# Notes',
-  '',
-  'See [[other]] and [the other note](other.md).',
-  ''
-].join('\n');
 /**
  The data toml value.
  */
