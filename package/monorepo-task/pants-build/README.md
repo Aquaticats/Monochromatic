@@ -523,6 +523,27 @@ and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
 and `package/fs-path/core`
 declares its `test:unit` workspace and session placement.
 
+The six packages of the browser and GUI batch are committed too:
+`package/browser-selector/desktop-app`,
+`package/electron-infra/app-counter`,
+`package/file-manager/app`,
+`package/file-manager/variant-electron`,
+`package/file-manager/variant-gtk-sticky`
+and `package/file-manager/variant-qt`.
+Each comparison matched `task-run` in exit status and files:
+browser-selector compared 6 tasks,
+app-counter 6,
+variant-electron 5,
+file-manager/app 5,
+variant-gtk-sticky 6
+and variant-qt 5.
+`test:wayland` starts the repository compositor in both arms;
+file-manager/variant-gtk-sticky exits 100 in both arms because the
+comparison copy path is longer than a Unix socket path,
+and variant-qt `test` times out on one QML probe in both arms under host load.
+The two file-manager GTK `run` tasks now read `WAYLAND_DISPLAY` so the generator
+passes the host session variables to their Pants targets.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -624,10 +645,6 @@ non-deterministic:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
-- `package/electron-infra/app-counter`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
-- `package/file-manager/variant-electron`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
 - `package/hardware-error/watch`:
@@ -911,6 +928,8 @@ unapproved and non-final,
 written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18,
 the comparison probe,
 mask and manual-skip round of 2026-12-18,
-the generator gaps round of 2026-12-18 and the task-comment host-scan round of 2026-12-18;
+the generator gaps round of 2026-12-18,
+the task-comment host-scan round of 2026-12-18
+and the browser batch round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
