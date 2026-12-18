@@ -279,7 +279,8 @@ pub(crate) fn remove_if_unheld_recording_the_walk(
 /// What:
 ///  Where the holder scan of a removal comes from.
 /// Why:
-///  Tests hand a scan of their own, and the waiter records the scan it makes for its later look.
+///  Tests hand a scan of their own,
+///  and the waiter records the scan it makes for its later look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,7 +290,8 @@ pub(crate) fn remove_if_unheld_recording_the_walk(
 enum Walk<'a> {
     /// A scan the caller states.
     Given(&'a dyn Fn(&Path, u64, u64) -> HolderEvidence),
-    /// The platform's own scan, recorded in the waiter's slot.
+    /// The platform's own scan,
+    /// recorded in the waiter's slot.
     Recording(&'a std::cell::RefCell<Option<HoldersWalk>>),
 }
 
