@@ -1,5 +1,17 @@
 # Local music player: full project handoff
 
+## Visible punctuation and side-by-side examples (2026-12-18T14:47:26-05:00)
+
+The owner selected "Balance both names + Columns."
+The owner asked "Can you make the inky part of the paren align?"
+and "Also show more edge cases on the page, and at once, not forcing switching again and again."
+Horizontal scrolling is a suggestion.
+Codex measured the right edge at x = 75 for the ellipsis and 70 for the parenthesis in the supplied crop.
+In the full 1080 px sample the two positions are 1038 and 1032 at a minimum RGB component above 129.
+The next study should compare visible letters, preserve the line starts and keep navigation out of the way.
+Use the chosen layout for all new examples.
+The choices apply to design, with no shipping change accepted.
+
 ## Deck heading review (2026-12-18T14:38:18-05:00)
 
 The owner reopened design for the playback heading alone.

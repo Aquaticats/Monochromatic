@@ -6,15 +6,16 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T14:38:18-05:00)
+## Current player work (2026-12-18T14:47:26-05:00)
 
 The owner said "Do design rounds first, showing me html with images."
 Keep both applications and installations unchanged during review.
-Codex opened the [offline comparison](../../package/music-player/design/questions/deck-heading.html) in Helium.
-The [design record](../../package/music-player/design/HANDOFF.md) covers the captures and the preview branch.
-Await the owner's feedback about sharing space and how to wrap names on Android.
-Use the choices for the next visual review.
-The feedback form sends nothing and selecting a preview does not authorize a production change.
+The owner chose "Balance both names + Columns."
+Codex measured a 5 px gap between the ends of the ellipsis and the closing parenthesis
+in the supplied crop of the [first design study](../../package/music-player/design/HANDOFF.md).
+Test matching the visible right edges on the preview branch.
+Show edge cases together on a scrollable page without an example picker.
+The owner has not approved a production change.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.
