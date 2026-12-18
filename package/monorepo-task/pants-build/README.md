@@ -518,11 +518,8 @@ declares the effect-subject fixture and statusline packages its unit tests read
 and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
 and `package/fs-path/core`
 declares its `test:unit` workspace and session placement.
-The packages cut over by the per-task placement and masked comparison
-step are committed too:
-`package/crate-release/cli`
-declares its repository-wide `test:unit` workspace and session placement
-and keeps its five release tasks manual for probe checks;
+The package cut over by the per-task placement and masked comparison
+step is committed too:
 `package/pi-plugin/neuralwatt`
 declares `check:pi-default-limits` workspace and session placement,
 depends on the listing package's `check:listing-recording` in the same
@@ -530,6 +527,10 @@ placement,
 keeps `install:global` manual,
 and masks the live listing's timestamp and order-changed generated and built
 files in its `pants-compare.json`.
+`package/crate-release/cli` stays on `task-run`:
+its release tasks' probe differs in `PATH` and Git environment variables
+that the commands they spawn read,
+and the `task-run` arm's mise handover rewrites `PATH`.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
