@@ -257,13 +257,24 @@ async function gatherCandidates(
    The exposure link, when there is one: the new link first, and the older link in a checkout the new release has not
    changed yet.
    */
-  const link = (await pathExists(join(root, TOOLCHAIN_BIN_LINK,),))
+  const link = (await pathExists(
+    join(
+      root,
+      TOOLCHAIN_BIN_LINK,
+    ),
+  ))
     ? {
-      path: join(root, TOOLCHAIN_BIN_LINK,),
+      path: join(
+        root,
+        TOOLCHAIN_BIN_LINK,
+      ),
       label: TOOLCHAIN_BIN_LINK,
     }
     : {
-      path: join(root, LEGACY_TOOLCHAIN_BIN_LINK,),
+      path: join(
+        root,
+        LEGACY_TOOLCHAIN_BIN_LINK,
+      ),
       label: LEGACY_TOOLCHAIN_BIN_LINK,
     };
   /**
