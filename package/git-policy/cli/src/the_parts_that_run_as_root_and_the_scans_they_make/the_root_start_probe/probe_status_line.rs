@@ -372,7 +372,7 @@ impl LineFeed {
     ) -> Vec<Result<StepLine, LineRefusal>> {
         self.pending.extend_from_slice(bytes);
         let mut lines: Vec<Result<StepLine, LineRefusal>> = Vec::new();
-        while let Some(end) = self.pending.iter().position(|byte| return *byte == b'\n') {
+        while let Some(end) = self.pending.iter().position(is_newline) {
             let line: Vec<u8> = self.pending.drain(..=end).collect();
             let Ok(text) = std::str::from_utf8(&line[..line.len() - 1]) else {
                 lines.push(Err(LineRefusal::NotAStatusLine {
@@ -384,6 +384,19 @@ impl LineFeed {
         }
         return lines;
     }
+}
+
+/// What:
+///  Whether one byte ends a status line.
+/// Why:
+///  The reader splits pending bytes on the newline it carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (byte) => byte === 0x0a
+/// ```
+fn is_newline(byte: &u8) -> bool {
+    return *byte == b'\n';
 }
 
 /// Controls stay out of the release executable.

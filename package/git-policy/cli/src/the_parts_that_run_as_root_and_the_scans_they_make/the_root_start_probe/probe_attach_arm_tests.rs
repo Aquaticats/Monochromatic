@@ -12,10 +12,20 @@
 //! expect(attachSnapshot(slot, 'no-such-pool/ds@ready').step).toBe('attach-exclusive-create');
 //! ```
 
-use super::attach_snapshot;
+use super::attach_snapshot_with;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::os::fd::OwnedFd;
 use std::path::PathBuf;
+
+/// What:
+///  Ignore one attach step the control reports.
+/// Why:
+///  The control checks the refusal rather than the reported steps.
+fn ignore_step(
+    _context: &mut (),
+    _step: super::super::probe_arms::ProbeStep,
+) {
+}
 
 /// A source the pool does not hold is refused at the exclusive create,
 /// and the failure names that step and its errno.
@@ -31,12 +41,14 @@ fn a_missing_source_is_refused_at_the_exclusive_create() {
     std::fs::create_dir(slot.as_path()).expect("the fixture slot is made");
     let handle: OwnedFd = super::super::probe_open_beneath::open_path_handle(slot.as_path())
         .expect("the slot handle opens");
-    let refusal = attach_snapshot(
+    let mut context = ();
+    let refusal = attach_snapshot_with(
         &handle,
         slot.as_path(),
         "no-such-pool/git-worktree-probe@ready",
         false,
-        |_| {},
+        &mut context,
+        ignore_step,
     )
     .expect_err("the source is refused");
     assert_eq!(

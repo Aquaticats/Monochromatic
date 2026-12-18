@@ -331,10 +331,12 @@ impl ProbeStep {
     /// The step's name back from the word a status line carries,
     /// or nothing when the word is none of them.
     pub fn from_name(word: &str) -> Option<ProbeStep> {
-        return ProbeStep::ALL
-            .iter()
-            .copied()
-            .find(|step| return step.name() == word);
+        for step in ProbeStep::ALL.iter().copied() {
+            if step.name() == word {
+                return Some(step);
+            }
+        }
+        return None;
     }
 }
 

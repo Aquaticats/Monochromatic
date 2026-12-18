@@ -204,9 +204,10 @@ impl Holder {
     /// The holder's mount-namespace identity,
     /// read while it lives.
     pub fn namespace(&self) -> Option<String> {
-        return std::fs::read_link(format!("/proc/{}/ns/mnt", self.pid))
-            .ok()
-            .map(|path| return path.to_string_lossy().into_owned());
+        return match std::fs::read_link(format!("/proc/{}/ns/mnt", self.pid)) {
+            Ok(path) => Some(path.to_string_lossy().into_owned()),
+            Err(_) => None,
+        };
     }
 
     /// End the holder,

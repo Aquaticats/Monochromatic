@@ -156,10 +156,15 @@ pub fn verify_after_move(
         });
     }
     let entries = match std::fs::read_dir(slot_path) {
-        Ok(listing) => listing
-            .take(ENTRY_BOUND)
-            .filter(|entry| return entry.is_ok())
-            .count(),
+        Ok(listing) => {
+            let mut entries: usize = 0;
+            for entry in listing.take(ENTRY_BOUND) {
+                if entry.is_ok() {
+                    entries += 1;
+                }
+            }
+            entries
+        }
         Err(error) => {
             return Err(ReadBackFailure {
                 errno: error.raw_os_error(),
