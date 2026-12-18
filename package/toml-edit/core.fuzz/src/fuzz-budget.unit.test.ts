@@ -50,7 +50,7 @@ const BUDGET_MODULE = new URL('fuzz-budget.ts', import.meta.url).href;
  time-limit timer or the harness timeout if the plugin were missing.
  */
 const PROBE_PROGRAM = `
-const { fuzzRunPlan } = await import(${JSON.stringify(BUDGET_MODULE,)});
+const { fuzzRunPlan, isCampaignMode } = await import(${JSON.stringify(BUDGET_MODULE,)});
 const { assert, integer, property } = await import('fast-check');
 const plan = fuzzRunPlan();
 let runs = 0;
@@ -60,7 +60,7 @@ await assert(
   }),
   plan.params,
 );
-console.log(JSON.stringify({ runs }));
+console.log(JSON.stringify({ campaign: isCampaignMode(), numRuns: plan.params.numRuns, runs }));
 `;
 
 /**
@@ -68,7 +68,12 @@ console.log(JSON.stringify({ runs }));
  without reporting them.
  */
 type ProbeOutcome =
-  | { readonly kind: 'completed'; readonly runs: number; }
+  | {
+    readonly campaign: boolean;
+    readonly kind: 'completed';
+    readonly numRuns: number;
+    readonly runs: number;
+  }
     | { readonly detail: string; readonly kind: 'killed'; };
 
 /**
@@ -117,11 +122,17 @@ function runProbe(): ProbeOutcome {
     };
   }
   /**
-   Runs printed by the completed probe.
+   Campaign verdict and counts printed by the completed probe.
    */
-  const { runs, } = JSON.parse(result.stdout,) as { readonly runs: number; };
+  const { campaign, numRuns, runs, } = JSON.parse(result.stdout,) as {
+    readonly campaign: boolean;
+    readonly numRuns: number;
+    readonly runs: number;
+  };
   return {
+    campaign,
     kind: 'completed',
+    numRuns,
     runs,
   };
 }
@@ -140,7 +151,9 @@ await describe({
          */
         const outcome = runProbe();
         if (outcome.kind === 'killed') throw new Error(outcome.detail,);
+        expect(outcome.campaign,).toBe(true,);
         expect(outcome.runs,).toBeGreaterThan(0,);
+        expect(outcome.runs,).toBeLessThan(outcome.numRuns,);
       },
     },),
   ],

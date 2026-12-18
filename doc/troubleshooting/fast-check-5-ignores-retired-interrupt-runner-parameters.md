@@ -45,16 +45,22 @@ and then printed nothing until the job's 90-minute execution limit cancelled it:
 ##[error]The operation was canceled.
 ```
 
-On a Beam machine running the same commands from a pushed checkout of commit
+On a four-processor,
+8 GiB Beam machine running the same commands from a pushed checkout of commit
 `81d3d942b3cf04048131e6cc235a252f2b30008c`,
 the logger campaign failed the same two properties at 33.0s,
 and the toml-edit campaign hung at `fuzzing src/emit.property.unit.test.ts`
 until an external `timeout 60` ended it with status 124.
 After the fix at commit `84bf88f633b44143325c82dac2d4f772cb23190f`,
-both campaigns completed on the same kind of Beam machine:
-the logger campaign passed both property files and
-the toml-edit campaign passed all six,
-and the full task lists of both checks passed.
+both campaigns completed on a one-processor,
+2 GiB Beam machine:
+the logger campaign passed both property files with its last verdict at
+`2026-12-18T15:57:03.028Z`,
+the toml-edit campaign passed all six property files with its last verdict at
+`2026-12-18T15:57:41.495Z`,
+and the full task lists of both checks passed in 3 minutes 13 seconds,
+from `2026-12-18T15:56:04Z` to `2026-12-18T15:59:17Z`,
+against the workflow's 90-minute job limit.
 
 ## Root cause
 
@@ -93,13 +99,20 @@ The migration guide states the mapping at
   `markInterruptAsFailure: true` became plugin
   `fc.interruptAfterTimeLimit(timeMs, { failOnInterrupt: true })`.
 
-The installed `fast-check@5.0.0` `Parameters` interface has only `numRuns`
+The installed `fast-check@5.0.0` `Parameters` interface keeps fields such as
+`seed`,
+`randomType`,
+`maxSkipsPerRun`,
+`path`,
+`examples`,
+`endOnFailure`,
+`numRuns`
 ([`Parameters.ts:37`][parameters-numruns]) and
-`plugins` ([`Parameters.ts:119`][parameters-plugins]); it has no
-`interruptAfterTimeLimit` or `markInterruptAsFailure` field,
+`plugins` ([`Parameters.ts:119`][parameters-plugins]);
+the `interruptAfterTimeLimit` and `markInterruptAsFailure` fields are absent,
 so neither name, including `failOnInterrupt`, is read from the runner
 parameters.
-JavaScript ignores the extra properties,
+The fast-check runner does not consume those option keys,
 so the campaign's `numRuns: Number.MAX_SAFE_INTEGER` was honored with no time
 limit at all.
 
@@ -113,8 +126,11 @@ The plugin's own source shows both the timer and the synchronous check it relies
 `RunnerIterator.handleResult` sees the failure's `interruptExecution` flag and
 calls `runExecution.interrupt()`
 ([`RunnerIterator.ts:49` to `:68`][runner-interrupt]).
-`onAllRunsComplete` throws only when `failOnInterrupt` is set or no run
-succeeded, and `failOnInterrupt` defaults to `false`
+`onAllRunsComplete` throws only when the run did not fail,
+was interrupted,
+the plugin's probe owned the interrupt,
+and either `failOnInterrupt` is set or no run succeeded;
+`failOnInterrupt` defaults to `false`
 ([`InterruptAfterTimeLimitPlugin.ts:89` to `:98`][plugin-options] and
 [`:140` to `:168`][plugin-complete]).
 
@@ -124,9 +140,11 @@ The two checks failed in different shapes because of their property bodies:
   so the event loop turns and the harness `it` timeout
   (`budget + 30 s` = 33 s) fires, reporting two `TimeoutError` failures.
 - The toml-edit emit property's async predicate settles in microtasks alone.
-  Its continuous microtask loop starves Node's timer phase,
-  so neither the plugin's timer nor the harness timeout can fire;
-  the process runs unbounded until an external kill.
+  The old plan installed no plugin timer,
+  so only the harness timeout could stop it;
+  the continuous microtask loop starves Node's timer phase,
+  so that harness timeout never fires either,
+  and the process runs unbounded until an external kill.
 
 ## Verification
 
@@ -164,8 +182,12 @@ console.log(JSON.stringify({ runs, },),);
 The repository guards this working shape in
 `package/logger/core.fuzz/src/fuzz-budget.unit.test.ts` and
 `package/toml-edit/core.fuzz/src/fuzz-budget.unit.test.ts`.
-Each test runs that probe in a child process with the sidecar's own budget
-environment variable and kills the child after a deadline.
+Each test runs the sidecar's plan in a child process with the sidecar's own
+budget environment variable,
+kills the child after a deadline,
+and asserts that campaign mode is active,
+that at least one run completed,
+and that fewer runs completed than the plan's `numRuns` asked for.
 
 Patterns that work cleanly:
 
@@ -175,9 +197,9 @@ Patterns that work cleanly:
   because `timeLimitRunner` reaches `interrupt.expired()` on a later run.
 - The same `plugins` option with an async predicate that awaits real timers
   stops through the plugin timer's abort signal as well as the expired check.
-- The new guard tests pass in both sidecars:
-  `task-run //package/logger/core.fuzz:test:unit` (150 ms for the probe) and
-  `task-run //package/toml-edit/core.fuzz:test:unit` (154 ms for the probe).
+- The guard tests pass in both sidecars:
+  `task-run //package/logger/core.fuzz:test:unit` and
+  `task-run //package/toml-edit/core.fuzz:test:unit`.
 
 Patterns that fail:
 
@@ -270,8 +292,8 @@ No upstream issue or comment was posted.
 A search of the fast-check issue tracker for `interruptAfterTimeLimit` on
 2026-12-18 found no report of this ignored-parameter shape.
 
-[migration-mapping]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/website/docs/migration/from-4.x-to-5.x.md#L144-L158
-[migration-codemod]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/website/docs/migration/from-4.x-to-5.x.md#L188-L192
+[migration-mapping]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/website/docs/migration/from-4.x-to-5.x.md?plain=1#L144-L158
+[migration-codemod]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/website/docs/migration/from-4.x-to-5.x.md?plain=1#L188-L192
 [parameters-numruns]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/packages/fast-check/src/check/runner/configuration/Parameters.ts#L37
 [parameters-plugins]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/packages/fast-check/src/check/runner/configuration/Parameters.ts#L119
 [plugin-delay]: https://github.com/dubzzz/fast-check/blob/59f9c0dcae637e09e132db3415e1060efa8a6a7d/packages/fast-check/src/check/plugin/InterruptAfterTimeLimitPlugin.ts#L24-L44
