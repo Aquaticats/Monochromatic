@@ -64,8 +64,9 @@ run = ["mise run build", "mise run test:unit"]
 [tasks."refresh-snapshot"]
 description = "Regenerate the checked-in listing snapshot from the live Qwen Token Plan listing and the models.dev alibaba-token-plan slice, printing the drift it would change"
 depends = ["build"]
-shell = "node --input-type=module-typescript -e"
 run = """
+: "$QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY"
+node --input-type=module-typescript -e "$(cat <<'QWEN_REFRESH_SNAPSHOT'
 {{vars.refuse_forwarded_words_without_usage}}
 const { writeFileSync } = await import('node:fs')
 const {
@@ -201,4 +202,6 @@ writeFileSync(new URL('./src/snapshot.ts', import.meta.url), snapshotText)
 console.log(`wrote src/snapshot.ts (fetchedAt ${fetchedAt}, ${listing.length} entries)`)
 console.log('review the drift lines above, then run lint:types and test:unit before committing')
 {{vars.forwarded_arguments_marker}}
+QWEN_REFRESH_SNAPSHOT
+)"
 """
