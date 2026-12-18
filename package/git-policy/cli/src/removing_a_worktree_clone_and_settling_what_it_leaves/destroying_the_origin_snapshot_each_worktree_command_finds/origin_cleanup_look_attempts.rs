@@ -102,7 +102,7 @@ pub(super) fn attempt_records(
     attempt: &dyn AnAttemptForOneRecord,
 ) -> AnswerParts {
     let mut answer = AnswerParts::default();
-    let listing: &CleanupListing = match listing {
+    let listed: &CleanupListing = match listing {
         Ok(entries) => entries,
         Err(refusal) => {
             answer.refused += 1;
@@ -114,7 +114,7 @@ pub(super) fn attempt_records(
             return answer;
         }
     };
-    for name in &listing.foreign {
+    for name in &listed.foreign {
         answer.refused += 1;
         let refusal: CleanupRefusal = CleanupRefusal::at(
             CleanupRefusalCause::NotCanonical,
@@ -126,7 +126,7 @@ pub(super) fn attempt_records(
             .lines
             .push(line_of_a_refusal(name, &refusal, path.as_path()));
     }
-    for name in &listing.staging {
+    for name in &listed.staging {
         answer.refused += 1;
         let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
         answer.lines.push(format!(
@@ -134,7 +134,7 @@ pub(super) fn attempt_records(
                 path.display()
             ));
     }
-    for name in &listing.records {
+    for name in &listed.records {
         attempt_one(common_dir, name, attempt, &mut answer);
     }
     return answer;
