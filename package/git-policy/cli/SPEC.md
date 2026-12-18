@@ -18853,7 +18853,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 - A typed `clone`,
   `fetch`,
   `pull` or `push` whose remote ssh or HTTP(S) carries,
-  and an `ls-remote` or `remote update` whose remote is HTTP(S), are not replaced:
+  and an `ls-remote` or `remote update` whose remote is HTTP(S),
+  are not replaced:
   the wrapper reads the remote first and keeps Git as its child with the error stream relayed,
   so that command does have an "after",
   and the one sentence it prints there follows Git's own words
