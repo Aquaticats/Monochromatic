@@ -114,10 +114,10 @@ impl FoldSurroundings {
         let named: Option<PathBuf> = non_empty_environment_path("XDG_STATE_HOME");
         let state_dir: Option<PathBuf> = named.or_else(home_state_dir);
         // The folder an earlier release kept one journal per worktree in, under that state folder, or nothing.
-        let earlier_journals: Option<PathBuf> = match state_dir {
-            Some(state) => Some(earlier_journals_folder(state.as_path())),
-            None => None,
-        };
+        let mut earlier_journals: Option<PathBuf> = None;
+        if let Some(state) = state_dir {
+            earlier_journals = Some(earlier_journals_folder(state.as_path()));
+        }
         return FoldSurroundings {
             earlier_journals_folder: earlier_journals,
             proc_root: PathBuf::from("/proc"),
