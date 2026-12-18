@@ -142,6 +142,25 @@ its commands,
 the way back and what differed are recorded in
 [the runbook's release section](../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot).
 
+## Root's copy follows each release for the rest of the session, recorded 2026-12-17T19:46:30-05:00
+
+Asked whether the coordinating session may replace root's copy with alpha.111 once that release is published,
+gated and installed for the account
+(the runbook's step 2 alone:
+keep the old copy beside it,
+install the new one through a temporary name,
+compare each copy byte for byte,
+read back its version;
+no mount,
+dataset,
+unit or boot setting changes),
+the owner answered:
+"Replace it, and I'm giving standing authorization for replacing this session."
+So in that session root's copy follows each wrapper release without a new question,
+by those steps only.
+The same evening the owner pre-approved every AppArmor change for that session
+([decision](chromapm-adoption.md#the-folders-in-cache-carry-its-name)).
+
 ## One AppArmor line for the unmount at the worktree, recorded 2026-12-17T16:16:01-05:00
 
 After the switch every removal of a ZFS worktree was refused:
