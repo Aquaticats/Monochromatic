@@ -39,6 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     UnansweredRequests,
     this_account,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_nudge::the_gaps;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
@@ -79,6 +80,29 @@ fn answered_receipt() -> CloneMountReceipt {
         time: String::from("2026-11-27T21:14:20.000Z"),
         said: None,
     };
+}
+
+/// What:
+///  Put one planted entry's modification time ahead of now by the longest gap.
+/// Why:
+///  A test's entry is fresh,
+///  but the file's modification time marks its write,
+///  and a slow sync can leave it older than the first gap before the check runs.
+///  A timestamp ahead of now keeps the entry inside its gap however slow the write was.
+fn keep_the_entry_fresh(
+    requests: &UnansweredRequests,
+    name: EntryName,
+) {
+    let path: PathBuf = requests.path().join(name.file_name());
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path.as_path())
+        .expect("the planted entry opens for its timestamp");
+    let fresh: std::time::SystemTime = std::time::SystemTime::now()
+        .checked_add(the_gaps().longest)
+        .expect("the clock accepts the longest gap");
+    file.set_modified(fresh)
+        .expect("the planted entry takes its timestamp");
 }
 
 /// A fixture folder for the requests and one for the receipts.
@@ -147,6 +171,7 @@ fn an_entry_no_receipt_answers_is_left_alone() {
     let name: EntryName = requests
         .record_the_request(&waiting())
         .expect("the control plants an unanswered entry");
+    keep_the_entry_fresh(&requests, name);
     check_at(&requests, &receipts);
     assert_eq!(requests.the_entries(), vec![(name, waiting())]);
 }
@@ -167,6 +192,7 @@ fn a_receipt_for_another_nonce_removes_nothing() {
     receipts
         .publish(&stale)
         .expect("the control files another request's answer");
+    keep_the_entry_fresh(&requests, name);
     check_at(&requests, &receipts);
     assert_eq!(
         requests.the_entries(),
@@ -184,6 +210,7 @@ fn a_folder_or_a_receipt_root_that_cannot_be_read_is_silent() {
     let name: EntryName = requests
         .record_the_request(&waiting())
         .expect("the control plants an entry");
+    keep_the_entry_fresh(&requests, name);
     let closed: ReceiptsFolder =
         ReceiptsFolder::at(receipts.directory().join("not-there"), this_account());
     check_at(&requests, &closed);
