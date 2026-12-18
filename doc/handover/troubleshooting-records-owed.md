@@ -406,6 +406,22 @@ window.
   what a person sees
   there,
   and the dash red-run capture.
+- The rented gate running on a kernel that cannot answer six of its controls.
+  Source:
+  issue #6855.
+  Parts present:
+  `doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md:377`
+  covers the procfs rule and Ubuntu 26.04,
+  `doc/troubleshooting/podman-default-seccomp-blocks-statmount-in-a-container.md`
+  covers `statmount(2)` and `listmount(2)`,
+  and
+  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md:739`
+  mentions the `statmount` control.
+  Missing:
+  the gate image choice,
+  `NS_GET_ID` returning `ENOTTY`,
+  and the outcome of all
+  six controls on the chosen image.
 - Steam's pressure-vessel container keeping a private copy of every worktree
   mount,
   so removals stand while Steam runs.
@@ -476,8 +492,10 @@ window.
   rented gate kernel lacks six controls;
   covered by `a-rented-gates-kernel-cannot-answer-six-of-its-controls.md`.
 - #6875 closed:
-  Ubuntu 26.04 user manager refuses `RuntimeMaxSec=`;
-  partly covered by the detached-container record;
+  Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
+  behind the scope-start mark;
+  covered by
+  `ubuntu-26-04-runtimemaxsec-refusal-and-dash-scope-start-mark-red-runs.md`;
   `doc/handover/questions-for-the-owner.md:2781` says "The Ubuntu runs for
   issue 6875 exposed a misleading warning",
   and the issue stays as it is.
