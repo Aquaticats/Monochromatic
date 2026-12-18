@@ -1601,6 +1601,11 @@ mod zfs_removal_slot_unmount_guest;
 #[path = "binary_zfs_refused_removal_guest_tests.rs"]
 mod zfs_refused_removal_guest;
 
+/// The enclosed-unit guest arm of issue 7037:
+/// a unit enclosed like a run holds a copy of every worktree mount while another worktree is removed.
+#[path = "binary_zfs_enclosed_unit_guest_tests.rs"]
+mod zfs_enclosed_unit_guest;
+
 /// The forced removal's guest arms' own fixture:
 /// one pool,
 /// one real registration and one real clone,
