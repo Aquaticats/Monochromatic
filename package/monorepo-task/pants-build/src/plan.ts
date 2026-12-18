@@ -104,9 +104,13 @@ export function isWriterTask(task: TaskDefinition,): boolean {
     return true;
   }
   /**
-   Text value computed for this task.
+   Task body fields, omitting prose that names a flag the default run never passes.
    */
-  const text = JSON.stringify(task.merged,);
+  const text = JSON.stringify({
+    ...task.merged,
+    description: undefined,
+    usage: undefined,
+  },);
   return /\bfile-enforcer write\b|--fix\b|--write\b|--lockfile-only\b|writeFile(?:Sync)?\(\s*(?:new URL\(\s*)?['"]\.?\/?src\/|cargo fmt\b|dprint fmt\b/u.test(text,);
 }
 

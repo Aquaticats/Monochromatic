@@ -142,6 +142,9 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
+  Only the task body decides:
+  a description or usage that names `--write` or `--fix`
+  does not make a read-only default run a writer.
   Builds,
   watch builds,
   Cargo packages,
@@ -346,6 +349,33 @@ depth of the mise task list.
 Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
 deliberate lint errors;
 the comparison matched their exit status and files.
+The fuzz,
+bench and conformance sidecars whose comparison matched `task-run`
+on every task in exit status and files are committed too:
+`package/css/core-edit.bench`,
+`package/css/core-edit.conformance`,
+`package/css/core-edit.fuzz`,
+`package/fuzz/coverage-gate`,
+`package/jsonc-edit/core-rust.bench`,
+`package/jsonc-edit/core-ts.bench`,
+`package/jsonc-edit/core-ts.fuzz`,
+`package/logger/core.fuzz`,
+`package/upstream-fork/conf.fuzz`,
+`package/upstream-fork/make-asynchronous.fuzz`,
+`package/upstream-fork/matcher.fuzz`,
+`package/upstream-fork/p-limit.fuzz`,
+`package/upstream-fork/p-map.fuzz`,
+`package/upstream-fork/p-memoize.fuzz`,
+`package/upstream-fork/pify.fuzz`
+and `package/upstream-fork/quick-lru.fuzz`.
+On the sized comparison container,
+`package/logger/core.fuzz:fuzz` timed out after 90 seconds at the same two
+scheduled-orchestration property checks in both arms,
+and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
+300 second comparison deadline in both arms after the first property file
+ran for 270 seconds and the second property file had started;
+their exit status and files agreed.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -600,6 +630,57 @@ non-deterministic:
   and `test:unit` cannot read sibling `package/test-fixture/toml-edit/src`
   fixtures inside the Pants sandbox (task-run exits 0,
   Pants exits 1).
+
+These fuzz and conformance sidecars stay on `task-run`:
+
+- `package/jsonc-edit/core-ts.conformance`:
+  `test:shared-fixtures` reads
+  `package/jsonc-edit/core-rust/fixtures/jsonc-conformance.json`,
+  which is outside its package and not declared as a workspace dependency;
+  the Pants sandbox fails with `ENOENT` while `task-run` passes.
+- `package/toml-edit/core.conformance`:
+  `test:conformance` builds the runtime package through
+  `package/monorepo-task/cli/src/run.ts`,
+  which the package's `package.json`
+  does not declare;
+  the Pants sandbox stops with `MODULE_NOT_FOUND` before `toml-test` starts,
+  while the `task-run` arm reaches `toml-test` and exits 1 on its test
+  failures.
+- `package/toml-edit/core.fuzz`:
+  its property test files read shared fixtures outside the package;
+  the Pants sandbox lacks them and fails with
+  `fc.constantFrom expects at least one parameter`,
+  while `task-run` passes.
+- `package/jsonc-edit/core-rust.fuzz` and
+  `package/xml-edit/core-rust.fuzz`:
+  `smoke` runs in the Pants workspace environment because the package is
+  Cargo,
+  and libFuzzer writes new `corpus/` files into the checkout,
+  so Pants retries `Filesystem changed during run` until the deadline
+  while `task-run` writes the corpus files and passes;
+  their `run` task is unsupported because `{{ target }}` is not a Pants
+  build-time variable.
+- `package/forbidden-strings/core.fuzz`:
+  its `smoke` task is the same workspace Cargo fuzz script that writes
+  `corpus/` into the checkout,
+  so it stays with the other two Rust fuzz
+  sidecars.
+- `package/forbidden-strings/cli.fuzz`:
+  `lint:clippy:container` and `smoke:embedding:container` start podman
+  containers.
+- `package/linter/monochromatic-lint.fuzz`:
+  `build` and `smoke` start podman containers.
+- `package/zfs/request-to-openzfs-kernel-device.fuzz`:
+  `build` and `smoke` start podman containers.
+- `package/upstream-fork/deepmerge-ts.fuzz`:
+  its fuzz,
+  mutation,
+  recall and surface tasks start podman containers.
+- `package/forbidden-strings/core.bench`:
+  its comparison did not complete in the sized container;
+  the `run` benchmark task finished in the `task-run` arm and exceeded the
+  300 second comparison deadline in the Pants arm,
+  so the package stays on `task-run` until it is compared on the host.
 
 ## Why not file-enforcer
 
