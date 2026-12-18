@@ -269,6 +269,7 @@ the pilot's `package/pi-shared/model-pool/BUILD`,
 the TypeScript library packages under `package/<category>/core`
 and the command-line tool packages
 whose task comparison matched in wave 2,
+`package/music-player/truepeak-core.bench`,
 and these Pi plugins under `package/pi-plugin`,
 whose wave 2 comparison matched `task-run` on every task in exit status and files:
 `agent-settled-notification`,
@@ -370,6 +371,14 @@ The shared TypeScript library packages whose wave 2 comparison matched
 and `package/zip-writer/core`.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
+`package/music-player/truepeak-core` is not committed yet:
+`bench:cache` differs in exit status only,
+with `task-run` exit 100 and Pants exit 1,
+no differing files,
+and both arms panicking at
+`package/music-player/truepeak-core/src/cache_tests.rs`
+because `CACHE_BENCH_DIR` is unset;
+its other tasks matched.
 
 Two groups under `package/pi-plugin` are not committed yet.
 `cost-dismissal` differs in `test:unit`:
@@ -467,6 +476,46 @@ non-deterministic:
 - `package/kwin/key-helper`:
   `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
   and `run` and `run:dev` start the daemon.
+- `package/music-player/desktop-app`:
+  `image`,
+  `image:windows-gnu`,
+  `build:container`,
+  `lint:clippy:container`,
+  `test:container`,
+  `test:alpine`,
+  `verify:container`,
+  `build:windows-gnu`,
+  `test:windows-gnu`,
+  `gen:icons` and `sign:windows` start podman containers;
+  `build`,
+  `build:debug`,
+  `lint`,
+  `lint:clippy`,
+  `format:clippy` and `test`
+  fall back to that container;
+  `test:e2e` starts the nested Wayland compositor,
+  PipeWire and the app;
+  `run`,
+  `run-quick`,
+  `run-debug` and `mcp` start the app on the host;
+  `notices`,
+  `gen:fixtures`,
+  `screenshot` and `lint:slint` call host tools;
+  and `bundle:macos`,
+  `sign:macos`,
+  `notarize:macos` and `verify:signing`
+  need macOS or Windows artifacts and credentials.
+- `package/music-player/desktop-e2e`:
+  `run` starts the nested Wayland compositor,
+  PipeWire and the desktop app,
+  and calls host tools such as `magick`,
+  `wl-paste` and `systemctl --user`.
+- `package/music-player/readme-gallery`:
+  `library` calls host `ffmpeg`,
+  `capture:android` starts the Android emulator and adb,
+  `capture:desktop` starts the nested Wayland compositor and PipeWire,
+  `avif` calls host `avifenc` and `ssimulacra2`,
+  and `gallery` runs those capture tasks.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
