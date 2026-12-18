@@ -6,7 +6,7 @@ The `git` AppArmor profile is in enforce mode here
 (`AppArmor parser version 5.0.2`,
 `apparmor 5.0.2-2`,
 `apparmor.d 0.4918.0-2`).
-The local rule below has not been loaded on the workstation by this round.
+The local rule in section `Verified workarounds` has not been loaded on the workstation by this round.
 `/etc/apparmor.d/local/git` is owned `nobody:nobody`,
 mode `0644`,
 and its directory is mode `0755`;
@@ -378,7 +378,7 @@ sudo --non-interactive rg --fixed-strings 'git (enforce)' /sys/kernel/security/a
 ```
 
 After loading,
-rerun the self-contained harness above with `/tmp/dest-self`;
+rerun the self-contained harness in section `Patterns that fail` with `/tmp/dest-self`;
 it should clone and exit 0.
 To undo the line,
 restore the backup and reload:
