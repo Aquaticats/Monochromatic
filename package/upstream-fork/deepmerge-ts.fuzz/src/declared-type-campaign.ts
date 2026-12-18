@@ -160,7 +160,7 @@ export async function runCampaign(
   /**
    Drawn and run cases.
    */
-  const cases = drawCases({
+  const cases = await drawCases({
     seed,
     size,
     unions,
@@ -227,7 +227,7 @@ export async function buildCorpus(): Promise<void> {
   /**
    Fixed-seed cases.
    */
-  const cases = drawCases({
+  const cases = await drawCases({
     seed: CORPUS_SEED,
     size: CORPUS_DRAWS,
     unions: true,

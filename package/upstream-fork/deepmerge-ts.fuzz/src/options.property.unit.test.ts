@@ -213,7 +213,7 @@ await describe({
           'rootMetaProbe',
           'taggedMetaProbe',
         ],);
-        assert(
+        await assert(
           property(
             optionsArgumentsArbitrary({ exotic: true, },),
             optionsPlanArbitrary({ fast: false, },),
@@ -239,7 +239,7 @@ await describe({
          Widened branches this property must reach.
          */
         const fastTally = reachTally(['filterDroppedAll',],);
-        assert(
+        await assert(
           property(
             optionsArgumentsArbitrary({ exotic: true, protoKey: false, },),
             optionsPlanArbitrary({ fast: true, },),
@@ -270,7 +270,9 @@ await describe({
           'implicitSet',
         ],);
         for (const fast of [false, true,]) {
-          assert(
+          // The two arms share implicitTally, so they run one after the other.
+          // oxlint-disable-next-line eslint/no-await-in-loop -- see the comment above.
+          await assert(
             property(
               implicitCollectionCases({ fast, },),
               function implicitMatchesModel([values, plan,],) {
@@ -308,7 +310,7 @@ await describe({
           'slotDefault',
           'taggedMetaProbe',
         ],);
-        assert(
+        await assert(
           property(
             intoInputs({ protoKey: true, },),
             intoPlanArbitrary({ fast: false, },),
@@ -350,7 +352,7 @@ await describe({
           'intoSlotWrite',
           'slotDefault',
         ],);
-        assert(
+        await assert(
           property(
             intoInputs({ protoKey: false, },),
             intoPlanArbitrary({ fast: true, },),

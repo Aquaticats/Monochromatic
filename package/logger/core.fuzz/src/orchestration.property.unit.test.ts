@@ -22,8 +22,8 @@ import {
 import {
   array,
   assert,
-  asyncProperty,
   constantFrom,
+  property,
   scheduler,
   schedulerFor,
 } from 'fast-check';
@@ -266,7 +266,7 @@ await describe({
           'warn',
         );
         await assert(
-          asyncProperty(
+          property(
             scheduler(),
             sinkLists,
             program,
@@ -353,7 +353,7 @@ await describe({
           'warn',
         );
         await assert(
-          asyncProperty(
+          property(
             scheduler(),
             array(
               availableSinkScript(),

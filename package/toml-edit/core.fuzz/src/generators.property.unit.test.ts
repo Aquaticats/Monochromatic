@@ -15,7 +15,7 @@
 
 import {
   assert,
-  asyncProperty,
+  property,
 } from 'fast-check';
 
 import {
@@ -98,7 +98,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(integerSampleArbitrary, async function check(sample,) {
+          property(integerSampleArbitrary, async function check(sample,) {
             checkSample({ sample, },);
           },),
           RUN.params,
@@ -111,7 +111,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(floatSampleArbitrary, async function check(sample,) {
+          property(floatSampleArbitrary, async function check(sample,) {
             checkSample({ sample, },);
           },),
           RUN.params,
@@ -124,7 +124,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(booleanSampleArbitrary, async function check(sample,) {
+          property(booleanSampleArbitrary, async function check(sample,) {
             checkSample({ sample, },);
           },),
           RUN.params,
@@ -137,7 +137,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(stringSampleArbitrary, async function check(sample,) {
+          property(stringSampleArbitrary, async function check(sample,) {
             checkSample({ sample, },);
           },),
           RUN.params,
@@ -150,7 +150,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(datetimeSampleArbitrary, async function check(sample,) {
+          property(datetimeSampleArbitrary, async function check(sample,) {
             expect(typeof projectValue({ text: sample.text, },),).not.toBe('undefined',);
           },),
           RUN.params,
@@ -167,7 +167,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(valueTextArbitrary, async function check(text,) {
+          property(valueTextArbitrary, async function check(text,) {
             // Throws on a generator defect; the property is the no-throw itself.
             projectValue({ text, },);
           },),
@@ -181,7 +181,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(documentArbitrary, async function check(source,) {
+          property(documentArbitrary, async function check(source,) {
             /**
              Splice-mode re-emission of the parsed document.
              */
