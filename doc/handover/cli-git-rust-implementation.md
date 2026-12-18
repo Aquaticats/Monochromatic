@@ -214,7 +214,6 @@ the older sections are history this page has not yet been cut down from.
 Each is landed when it ends:
 
 - `route-the-application-container-batch-through-pants`,
-- `route-the-first-browser-packages-through-pants`,
 - `route-the-upstream-fork-mutation-batch-through-pants`,
 - `route-the-privileged-network-and-guest-batch-through-pants-again`
   (step 16 after the generator's gaps landed),
@@ -222,12 +221,6 @@ Each is landed when it ends:
   (`upstream-fork/conf`,
   `ssg/aquati.cat`,
   `music-player/readme-gallery`),
-- `move-the-release-provider-and-session-packages-to-pants`,
-  sent back because `crate-release/cli` was committed with its publishing probe at 5 mismatched
-  (environment differences);
-  it either shows which variables the release programs read and makes them equal,
-  or takes that package back out.
-  Its `pi-plugin/neuralwatt` and `agent-harness-shared/neuralwatt-listing` compared at 0 mismatched.
 - `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
   which also has two findings of a single comparison:
   `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
@@ -267,6 +260,19 @@ Each is landed when it ends:
     and close the retry's work only on a green gate.
 2.  `nested-wayland-session/cli` moves to Pants once the generator stops reading comments,
     and `music-player/design` once nobody else is editing it.
+    `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+    the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
+    while the Pants arm passes the `PATH` of the shell that started it.
+    Mise keeps the job of giving shells their search path until after Pants
+    (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+    section "The other jobs of Mise wait for the tasks"),
+    so a shell running Pants has those entries;
+    the difference is the copy's path,
+    which the comparison already treats as path-only for files.
+    When the comparison agent lands,
+    brief the probe to compare `PATH` entries that differ only by the copy's root as equal,
+    and to name which Git variables differ,
+    then cut `crate-release/cli` over.
 3.  The push checks:
     the run at `9eef9cedd76` failed only on lint,
     from music-player pages another writer committed without semantic line breaks;
