@@ -25,6 +25,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     protected_branch_refusal,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before;
+/// The shorter wait before the next try after a connection refused or reset before data moved.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::wait_after_a_lost_connection;
+/// The reading that says Git's words name a connection lost before any data moved.
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::connection_lost_before_data_moved;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange;
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
@@ -84,7 +88,8 @@ pub(crate) async fn planned_retry(
     attempt: u32,
     text: &str,
 ) -> PlannedRetry {
-    let pause: Duration = pause_before(attempt, first);
+    let pause: Duration =
+        wait_after_a_lost_connection(attempt, first, connection_lost_before_data_moved(text));
     // The notice below says the service keeps trying, so the plan that keeps it is written first,
     // and its answer says whether the words may promise it.
     let kept: bool = replanning.keep_the_plan(git_dir, item, attempt).await;

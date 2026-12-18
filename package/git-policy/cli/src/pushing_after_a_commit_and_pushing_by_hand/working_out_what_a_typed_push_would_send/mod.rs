@@ -23,6 +23,8 @@
 //! - `commits_a_push_newly_publishes.rs`:
 //!   the range computation for manual-push scans:
 //!   which pushed commits a remote does not have.
+//! - `query_retried_after_a_lost_connection.rs`:
+//!   a wrapper query of a remote tried again when Git lost its connection before any data moved.
 //! - `manual_push_probe_confirmation.rs`:
 //!   one destination's confirmation:
 //!   the updates it confirmed,
@@ -72,6 +74,8 @@ pub mod manual_push_probe_confirmation;
 /// and the pieces that confirm every destination side by side.
 pub mod manual_push_probe_destination_blocks;
 
+/// A wrapper query of a remote tried again when Git lost its connection before any data moved.
+pub mod query_retried_after_a_lost_connection;
 /// The updates a manual `git push` would send,
 /// learned from Git's own dry-run report and confirmed against the remote.
 pub mod what_a_dry_run_push_would_send;

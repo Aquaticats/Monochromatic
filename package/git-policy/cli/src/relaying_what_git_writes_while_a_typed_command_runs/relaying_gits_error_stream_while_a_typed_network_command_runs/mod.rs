@@ -1,13 +1,13 @@
 //! What:
-//!  The relay a typed network command gets when ssh carries its remote:
+//!  The relay a typed network command gets when ssh or HTTP(S) carries its remote:
 //!  read the remote first,
 //!  run Git as this process's child with its error stream on a pseudo-terminal or a pipe,
 //!  relay those bytes as they arrive,
 //!  and print the sentence that names the next step after a refusal.
 //! Why:
 //!  `doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md` decides it:
-//!  only a command ssh carries is relayed,
-//!  an `https` or `file` remote keeps the process replacement it has today,
+//!  a command ssh or HTTP(S) carries is relayed,
+//!  an HTTP(S) connection refused or reset before data moved is tried again, and a `git` or `file` remote keeps the process replacement it has today,
 //!  the child is published to the existing signal relay,
 //!  and the person reads one sentence after OpenSSH's refusal at a new host key or a key no agent holds.
 //!  The four readers are Git's own answers,
@@ -25,6 +25,7 @@
 //! - `git_error_stream_relayed_as_it_arrives.rs`
 //! - `the_remote_a_typed_command_names.rs`
 //! - `the_sentence_after_the_refusal.rs`
+//! - `the_retry_of_a_lost_connection.rs`
 //! - `the_relay_for_a_typed_network_command.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -46,10 +47,10 @@ pub mod a_terminal_the_child_writes_its_error_stream_to;
 pub mod git_error_stream_relayed_as_it_arrives;
 /// How a typed network command ended when the wrapper kept Git as its child.
 pub mod the_ending_of_a_typed_network_command;
-/// The four commands a typed network command covers,
+/// The six commands a typed network command covers,
 /// and the first of one's words that is not an option.
 pub mod the_options_before_the_remote;
-/// The relay a typed network command gets when ssh carries its remote.
+/// The relay a typed network command gets when ssh or HTTP(S) carries its remote.
 pub mod the_relay_for_a_typed_network_command;
 /// The relayed bytes:
 /// read as they arrive,
@@ -57,8 +58,10 @@ pub mod the_relay_for_a_typed_network_command;
 /// and kept as a bounded tail of the size the file holds.
 pub mod the_relayed_bytes;
 /// The remote URL Git would use for the command the person wrote,
-/// and whether ssh carries it.
+/// and whether ssh or HTTP(S) carries it.
 pub mod the_remote_a_typed_command_names;
+/// The line and wait between tries of a typed network command whose HTTP(S) connection was lost.
+pub mod the_retry_of_a_lost_connection;
 /// The sentence printed after a refusal,
 /// and the record that one was printed.
 pub mod the_sentence_after_the_refusal;
@@ -66,9 +69,9 @@ pub mod the_sentence_after_the_refusal;
 // What: The ending of a typed network command, published here so a caller names it at its folder's door.
 // Why:  Every caller that runs the relay matches on this answer, and the folder keeps one name for it.
 pub use the_ending_of_a_typed_network_command::TypedNetworkCommandEnding;
-// What: The relay a typed network command gets when ssh carries its remote.
+// What: The relay a typed network command gets when ssh or HTTP(S) carries its remote.
 // Why:  Every caller asks this before it replaces the process or starts a child.
-pub use the_relay_for_a_typed_network_command::relay_when_ssh_carries;
+pub use the_relay_for_a_typed_network_command::relay_when_a_transport_carries;
 // What: The command, its remote read and the host the sentence names, plus whether ssh carries the remote.
 pub use the_remote_a_typed_command_names::{
     RemoteRead,
@@ -99,3 +102,8 @@ mod the_folder_lists_its_files_in_dependency_order_tests;
 #[cfg(test)]
 #[path = "the_relay_for_a_typed_network_command_tests.rs"]
 mod the_relay_for_a_typed_network_command_tests;
+
+/// The controls that an HTTP(S) remote's lost connection is tried again by the wrapper with real Git.
+#[cfg(test)]
+#[path = "the_relay_for_a_typed_network_command_retries_a_lost_connection_tests.rs"]
+mod the_relay_for_a_typed_network_command_retries_a_lost_connection_tests;

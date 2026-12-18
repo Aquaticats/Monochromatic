@@ -71,3 +71,54 @@ pub fn pause_before(
     let doublings: u32 = attempt.saturating_sub(1).min(30);
     return first.saturating_mul(1_u32 << doublings).min(LONGEST_PAUSE);
 }
+
+/// What:
+///  The pause before the next try of a push: the usual growing pause,
+///  shortened to at most sixteen seconds when Git lost its connection before data moved.
+/// Why:
+///  A connection refused or reset clears in seconds to minutes (2026-12-18: refused from 14:49 to 15:05),
+///  so the service's doubling schedule reached 80 seconds between tries while the wrapper's connection schedule
+///  waits at most sixteen.
+///  Every other cause keeps the configured schedule unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitAfterALostConnection(attempt: number, first: number, lost: boolean): number {
+///   const usual = pauseBefore(attempt, first);
+///   if (!lost) return usual;
+///   return Math.min(usual, Math.min(first * 2 ** (attempt - 1), 16000));
+/// }
+/// ```
+pub fn wait_after_a_lost_connection(
+    attempt: u32,
+    first: Duration,
+    lost: bool,
+) -> Duration {
+    // What: `usual` is the configured doubling schedule.
+    // Why:  A failure that is not a lost connection keeps the schedule it has always had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const usual = pauseBefore(attempt, first);
+    // ```
+    let usual: Duration = pause_before(attempt, first);
+    if !lost {
+        return usual;
+    }
+    // What: `connection_retry_wait` is the wrapper's own connection schedule, capped at sixteen seconds.
+    // Why:  The service retries a refused or reset connection after seconds rather than the 80 seconds the usual schedule reaches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shorter = connectionRetryWait(attempt);
+    // ```
+    let shorter: Duration = crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::connection_retry_wait(attempt);
+    // What: `min` takes the shorter wait while never exceeding a first pause the user configured below it.
+    // Why:  A configured short pause still bounds every retry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return usual.min(shorter);
+    // ```
+    return usual.min(shorter);
+}

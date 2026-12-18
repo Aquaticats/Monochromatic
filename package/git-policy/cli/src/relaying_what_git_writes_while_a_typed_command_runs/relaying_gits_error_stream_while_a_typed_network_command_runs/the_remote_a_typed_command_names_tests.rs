@@ -6,6 +6,7 @@
 
 use super::{
     RemoteRead,
+    http_carries,
     remote_read_for,
     ssh_carries,
     typed_command,
@@ -99,10 +100,10 @@ fn an_unknown_option_leaves_the_remote_unread() {
     assert_eq!(remote_operand(unknown, unknown_region), None);
 }
 
-/// A command outside the four is not a typed network command,
+/// A command outside the six is not a typed network command,
 /// and a global option comes before the command word.
 #[test]
-fn only_the_four_network_commands_are_read() {
+fn only_the_six_network_commands_are_read() {
     assert_eq!(
         typed_command(words(&["status", "--short"]).as_slice()),
         None
@@ -121,6 +122,66 @@ fn only_the_four_network_commands_are_read() {
         prefix,
         words(&["-C", "/work/served", "--no-pager"]).as_slice()
     );
+}
+
+/// What:
+///  `git ls-remote` and `git remote update` are typed network commands,
+///  and another `git remote` subcommand is not.
+/// Why:
+///  The brief names ls-remote and remote update among the commands the wrapper keeps alive through a lost connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(typedCommand(['ls-remote', 'origin']).command).toBe('ls-remote');
+/// expect(typedCommand(['remote', 'update', '-p', 'origin']).command).toBe('remote-update');
+/// expect(typedCommand(['remote', 'show', 'origin'])).toBeUndefined();
+/// ```
+#[test]
+fn ls_remote_and_remote_update_are_typed_network_commands() {
+    let listing: Vec<std::ffi::OsString> = words(&["ls-remote", "--heads", "origin"]);
+    let (ls_remote, ls_region, _ls_prefix) =
+        typed_command(listing.as_slice()).expect("ls-remote is read");
+    assert_eq!(ls_remote, TypedNetworkCommand::LsRemote);
+    assert_eq!(
+        remote_read_for(ls_remote, ls_region),
+        Some(RemoteRead::Operand(std::ffi::OsStr::new("origin")))
+    );
+    let update: Vec<std::ffi::OsString> = words(&["remote", "-v", "update", "--prune", "origin"]);
+    let (updating, update_region, _update_prefix) =
+        typed_command(update.as_slice()).expect("remote update is read");
+    assert_eq!(updating, TypedNetworkCommand::RemoteUpdate);
+    assert_eq!(
+        remote_operand(updating, update_region),
+        Some(&std::ffi::OsString::from("origin"))
+    );
+    assert_eq!(
+        typed_command(words(&["remote", "show", "origin"]).as_slice()),
+        None
+    );
+}
+
+/// What:
+///  HTTP and HTTPS URLs are carried by `http_carries`, and no other URL is.
+/// Why:
+///  The connection retry covers only the HTTP(S) transport that 2026-12-18 measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(httpCarries('https://github.com/x.git')).toBe(true);
+/// expect(httpCarries('ssh://host/x.git')).toBe(false);
+/// ```
+#[test]
+fn http_carries_only_http_and_https_urls() {
+    assert!(http_carries("https://github.com/x.git"));
+    assert!(http_carries("HTTP://127.0.0.1:8080/repo.git"));
+    for url in [
+        "ssh://host/x.git",
+        "git://host/x.git",
+        "file:///x.git",
+        "host:x.git",
+    ] {
+        assert!(!http_carries(url), "{url}");
+    }
 }
 
 /// Every scheme ssh speaks is carried,

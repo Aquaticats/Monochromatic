@@ -140,7 +140,7 @@ impl ForwardedGit<'_> {
         // const relayed = relayWhenSshCarries(self.realGit, argv, env, owner);
         // return relayed && ('ran' in relayed ? { exited: relayed.ran } : { signaled: relayed.signalled });
         // ```
-        return match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_ssh_carries(
+        return match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_a_transport_carries(
             self.real_git,
             arguments,
             overlay,

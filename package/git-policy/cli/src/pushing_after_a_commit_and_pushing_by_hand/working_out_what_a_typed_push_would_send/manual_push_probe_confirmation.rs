@@ -21,10 +21,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The probe's Git runner,
 /// its bounded queries and its environment.
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
-    PushGit,
-    run_query,
-};
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+/// A remote query tried again when Git lost its connection before any data moved.
+use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::query_retried_after_a_lost_connection::run_query_retrying_a_lost_connection;
 /// Why a manual push's scope could not be established,
 /// as the cause its hint is chosen by.
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
@@ -100,7 +99,7 @@ pub fn confirm_group(
     // The branch heads of the destination answer the LFS upload plan's question about this clone's tracking refs, so they
     //  travel in this query rather than in one of their own.
     arguments.push(OsString::from(ALL_HEADS_PATTERN));
-    let output = match run_query(git, arguments.as_slice()) {
+    let output = match run_query_retrying_a_lost_connection(git, arguments.as_slice()) {
         Ok(found) => found,
         Err(error) => {
             return Err(probe_error(

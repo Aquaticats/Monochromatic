@@ -1,5 +1,5 @@
 //! What:
-//!  The four commands a typed network command covers,
+//!  The six commands a typed network command covers,
 //!  and the first of one's words that is not an option,
 //!  read with Git's own option table for that command.
 //! Why:
@@ -43,7 +43,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// What:
 ///  A typed network command whose remote may be carried by ssh.
 /// Why:
-///  These are the four the decision covers;
+///  These are the commands the decision covers;
 ///  a command outside this list keeps the process replacement it has today.
 ///
 /// In TS you'd write (pseudocode):
@@ -60,6 +60,10 @@ pub enum TypedNetworkCommand {
     Pull,
     /// `git push`.
     Push,
+    /// `git ls-remote`.
+    LsRemote,
+    /// `git remote update`.
+    RemoteUpdate,
 }
 
 /// What:
@@ -97,7 +101,7 @@ pub fn remote_operand(
 }
 
 /// What:
-///  Git's own option table for one of the four commands.
+///  Git's own option table for one of the six commands.
 /// Why:
 ///  The table decides which token is a value and which is the remote,
 ///  and a wrong guess relays a command whose remote is not ssh;
@@ -114,6 +118,8 @@ fn table_of(command: TypedNetworkCommand) -> &'static [OptionSpec] {
         TypedNetworkCommand::Pull => PULL_TABLE,
         // The push table is the one the policy already reads, so one table serves both.
         TypedNetworkCommand::Push => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::PUSH_TABLE,
+        TypedNetworkCommand::LsRemote => LS_REMOTE_TABLE,
+        TypedNetworkCommand::RemoteUpdate => REMOTE_UPDATE_TABLE,
     };
 }
 
@@ -313,3 +319,40 @@ pub const PULL_TABLE: &[OptionSpec] = &[
     row(None, Some("show-forced-updates"), Arity::None),
     row(None, Some("set-upstream"), Arity::None),
 ];
+
+/// What:
+///  `git ls-remote`'s options,
+///  from `git ls-remote -h` of Git 2.56.1.
+/// Why:
+///  An ls-remote names its repository as its first positional word,
+///  and options such as `--upload-pack` take a value that is not that repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LS_REMOTE_TABLE = [row('q', 'quiet', 'none'), /* ... */];
+/// ```
+const LS_REMOTE_TABLE: &[OptionSpec] = &[
+    row(Some(b'q'), Some("quiet"), Arity::None),
+    row(None, Some("upload-pack"), Arity::Required),
+    row(Some(b't'), Some("tags"), Arity::None),
+    row(Some(b'b'), Some("branches"), Arity::None),
+    row(None, Some("refs"), Arity::None),
+    row(None, Some("get-url"), Arity::None),
+    row(None, Some("sort"), Arity::Required),
+    row(None, Some("exit-code"), Arity::None),
+    row(None, Some("symref"), Arity::None),
+    row(Some(b'o'), Some("server-option"), Arity::Required),
+];
+
+/// What:
+///  `git remote update`'s options,
+///  from `git remote update -h` of Git 2.56.1.
+/// Why:
+///  The subcommand's only option is prune,
+///  and its operands name a group or remotes rather than an option value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REMOTE_UPDATE_TABLE = [row('p', 'prune', 'none')];
+/// ```
+const REMOTE_UPDATE_TABLE: &[OptionSpec] = &[row(Some(b'p'), Some("prune"), Arity::None)];
