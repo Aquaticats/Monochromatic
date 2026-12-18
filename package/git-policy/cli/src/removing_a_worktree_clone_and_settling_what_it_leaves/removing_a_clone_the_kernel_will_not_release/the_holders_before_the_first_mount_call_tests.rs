@@ -790,11 +790,14 @@ fn two_forces_stop_at_a_private_copy_even_if_the_task_holds_no_path() {
 }
 
 /// What:
-///  An ordinary removal goes on past Podman's idle pause process when it only holds a copy of the mount.
+///  An ordinary removal goes on past Podman's idle pause process when it only holds a copy of the mount,
+///  and the scan filed under its unmount request names no holder that did not stop it.
 /// Why:
 ///  The pause process uses no file or folder of the clone,
 ///  so it cancels no removal without force;
-///  the fresh scan after the unmount owes the clone's destruction instead.
+///  the wrapper verifies the root scan before each delete,
+///  so a mount-only holder the handler did not stop for must not be filed there,
+///  and the fresh scan after the unmount owes the clone's destruction instead.
 #[test]
 fn an_ordinary_removal_goes_on_past_podmans_idle_pause_process_that_only_holds_a_copy() {
     let root: PathBuf = fixture("preflight-ordinary-podman-pause");
@@ -820,12 +823,10 @@ fn an_ordinary_removal_goes_on_past_podmans_idle_pause_process_that_only_holds_a
     let reader: ScanFile = a_scan_folder(root.as_path());
     let scan = reader
         .read_the_scan_file(question.dataset, &question.nonce)
-        .expect("the scan file stands for the fresh scan after the unmount");
+        .expect("the scan file stands for the wrapper's check before a delete");
     assert!(
-        scan.holders
-            .iter()
-            .any(|holder| return holder.namespace == A_NAMESPACE),
-        "the scan files the mount-only holder for the later owed destruction"
+        scan.holders.is_empty(),
+        "the scan filed for the unmount names no holder that did not stop the removal"
     );
 }
 

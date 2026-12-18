@@ -889,16 +889,22 @@ export function renderTarget({
             ? `//:${binaryTargetName(stepCommand,)}`
             : '//:node',
           args: stepWrapped,
-          dependencies: withSandboxDependencies({
-            base: [
+          dependencies: environment.workspace
+            ? [
               ...sandboxDeps,
               ...stepBase,
               ...ordered,
-            ],
-            packagePath,
-            repo,
-            hasBuildOutputs,
-          },),
+            ]
+            : withSandboxDependencies({
+              base: [
+                ...sandboxDeps,
+                ...stepBase,
+                ...ordered,
+              ],
+              packagePath,
+              repo,
+              hasBuildOutputs,
+            },),
           workdir: plan.workdir,
           environment: environment.workspace ? 'workspace' : undefined,
           cacheScope: environment.cacheScope,
@@ -988,16 +994,22 @@ export function renderTarget({
               ? `//:${binaryTargetName(argv[0] ?? '',)}`
               : '//:node',
             args: wrapped,
-            dependencies: withSandboxDependencies({
-              base: [
+            dependencies: stepEnvironment.workspace
+              ? [
                 ...sandboxDeps,
                 ...stepBase,
                 ...ordered,
-              ],
-              packagePath,
-              repo,
-              hasBuildOutputs,
-            },),
+              ]
+              : withSandboxDependencies({
+                base: [
+                  ...sandboxDeps,
+                  ...stepBase,
+                  ...ordered,
+                ],
+                packagePath,
+                repo,
+                hasBuildOutputs,
+              },),
             workdir: inlinePlan.workdir,
             environment: stepEnvironment.workspace ? 'workspace' : undefined,
             cacheScope: stepEnvironment.cacheScope,
