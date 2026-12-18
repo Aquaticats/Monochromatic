@@ -328,7 +328,9 @@ The per-arm logs go to `--log-dir` when given.
   a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
 - A package manifest may declare repository inputs and per-task placement in a
-  `pants` table.
+  `pants` table;
+  a package without a `package.json` puts the same `inputs` and `tasks` fields
+  in a `pants-tasks.json` sidecar at its root.
   `pants.inputs` lists repository-relative files or directories its tasks read
   outside the package;
   existing files become `:external_inputs_<package>`
