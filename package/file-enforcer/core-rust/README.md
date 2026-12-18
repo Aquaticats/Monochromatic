@@ -400,7 +400,7 @@ KWrite and rustfmt wrote their target in place with a truncate,
 a write and a close;
 `sed -i` and this tool's own publish wrote beside the target and renamed into place;
 Git 2.56.1 at a checkout or a merge unlinked the old file and created the new one with a write and close.
-While a write is open the cycle waits and emits one `waiting` event with code `source-unsettled`
+While a write is open the cycle waits and emits `waiting` events with code `source-unsettled`
 and a `path` field naming the file.
 The open write stays pending through a wakeup,
 a newly armed watch and a watched folder removed,

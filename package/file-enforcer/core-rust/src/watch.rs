@@ -274,6 +274,7 @@ pub fn watch_connection(
             cache.clear_all();
             forget_watches(&mut watcher, &mut current);
             changed.clear();
+            announced.clear();
             prune_missing_pending(&root, &mut pending);
             let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
             if !announce_open_writes(&mut sink, &blocked, &mut announced) {
@@ -349,6 +350,7 @@ pub fn watch_connection(
                     } else {
                         prune_missing_pending(&root, &mut pending);
                     }
+                    announced.clear();
                     let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
                     if !announce_open_writes(&mut sink, &blocked, &mut announced) {
                         cycle(

@@ -512,10 +512,15 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
         "a-ready\n",
         "the last whole copy stays while the write is open"
     );
-    // Rename another watched folder; the rescan this asks for must not read the truncated source.
+    // Rename another watched folder; the rescan this asks for must not read the truncated source,
+    // and names the source it still waits for.
     std::fs::rename(dir.path().join("optional"), dir.path().join("moved"))
         .expect("rename the watched folder");
-    let _ = watch.try_wait_for("file-written", Duration::from_millis(1500));
+    let waiting_again = watch.wait_for("source-unsettled", 10);
+    assert_eq!(
+        waiting_again.fields.get("path").and_then(Value::as_str),
+        Some("a/in.txt")
+    );
     assert_eq!(
         read_text(dir.path(), "a/out.txt"),
         "a-ready\n",
