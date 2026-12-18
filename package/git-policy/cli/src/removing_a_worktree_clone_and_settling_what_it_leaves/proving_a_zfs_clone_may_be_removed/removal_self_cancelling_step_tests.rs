@@ -447,6 +447,7 @@ fn a_holder_with_its_working_folder_in_the_clone_is_named_by_the_rollback_refusa
         mount_id: None,
         failed_step: Some(String::from("bind-gone")),
         errno: None,
+        said: None,
     };
     let report: String = verify_the_clone_unmount(
         &answer,
