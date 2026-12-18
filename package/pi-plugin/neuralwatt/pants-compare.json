@@ -1,0 +1,18 @@
+{
+  "maskFields": [
+    {
+      "paths": [
+        "package/agent-harness-shared/neuralwatt-listing/src/generated/neuralwatt-listing-recording.ts"
+      ],
+      "fields": [
+        "NEURALWATT_LISTING_RECORDING_FETCHED_AT"
+      ],
+      "kind": "timestamp"
+    }
+  ],
+  "maskPaths": [
+    "package/agent-harness-shared/neuralwatt-listing/src/generated/neuralwatt-listing-recording-chunk-*.ts",
+    "package/agent-harness-shared/neuralwatt-listing/dist/final/node/index.mjs",
+    "package/pi-plugin/neuralwatt/dist/final/node/index.mjs"
+  ]
+}
