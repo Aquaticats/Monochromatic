@@ -1,5 +1,5 @@
 // Pure rules that keep the transport deck steady: the width the shuffle-folder segment's label takes, whether the
-// row's leftover still holds the reference folder name, and how many lines a heading may use at a given text size.
+// row's leftover still holds the reference folder name, and the heading type and hit targets.
 // They depend on the layout and the text size only, never on the folder name, so browsing never moves the deck or the
 // folder pane's lower edge.
 
@@ -12,19 +12,31 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `internal const val LARGE_TEXT_FONT_SCALE: Float = 1.5f` is the font scale from which headings wrap.
-// Why:      D1 records that the mode control already moves to four rows at 150 percent text, so the same step is where
-//           a heading stops fitting one line and gets a second one instead of an ellipsis.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const LARGE_TEXT_FONT_SCALE = 1.5;
-// ```
-/** Font scale from which the deck heading and the cover title may use two lines. */
-internal const val LARGE_TEXT_FONT_SCALE: Float = 1.5f
+/** The approved heading can wrap once at every font size. */
+internal const val HEADING_MAX_LINES: Int = 2
 
-/** Shared maximum for the folder and track. Reserve the height once on their row so short text stays centered. */
-internal fun headingLineBudget(fontScale: Float): Int = if (fontScale >= LARGE_TEXT_FONT_SCALE) 2 else 1
+/** At this font scale the compact Material title keeps more text on the large-text deck. */
+private const val LARGE_TEXT_FONT_SCALE: Float = 1.5f
+
+/** Font size affects the style independently of the shared two-line budget. */
+internal fun compactHeading(fontScale: Float): Boolean = fontScale >= LARGE_TEXT_FONT_SCALE
+
+/**
+ * Grow the tap target around the actual ink without moving a glyph or covering the slash.
+ * The two limits are the outside of the pane and the appropriate edge of the slash.
+ */
+internal fun headingTarget(
+    start: Int,
+    end: Int,
+    lower: Int,
+    upper: Int,
+    minimum: Int,
+): IntRange {
+    val width = maxOf(end - start, minimum).coerceAtMost(upper - lower)
+    if (width <= 0) return IntRange.EMPTY
+    val left = (start - (width - (end - start)) / 2).coerceIn(lower, upper - width)
+    return left until left + width
+}
 
 // What:     `internal fun shuffleFolderTextWidthPx(naturalPx, roomPx)` is the width of the folder name's text.
 // Why:      The name takes whichever is narrower, its own width or the room its label leaves after the prefix, so a
