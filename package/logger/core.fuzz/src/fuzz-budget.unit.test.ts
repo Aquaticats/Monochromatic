@@ -64,14 +64,12 @@ console.log(JSON.stringify({ runs }));
 `;
 
 /**
- One probe child's outcome.
+ One probe child's outcome: the runs it completed, or why its process ended
+ without reporting them.
  */
-type ProbeResult = {
-  readonly status: number | null;
-  readonly signal: string | null;
-  readonly stdout: string;
-  readonly stderr: string;
-};
+type ProbeOutcome =
+  | { readonly kind: 'completed'; readonly runs: number; }
+    | { readonly detail: string; readonly kind: 'killed'; };
 
 /**
  Runs the probe under one positive campaign budget.
@@ -83,7 +81,7 @@ type ProbeResult = {
  const result = runProbe();
  ```
  */
-function runProbe(): ProbeResult {
+function runProbe(): ProbeOutcome {
   /**
    Child process under the campaign budget and its deadline.
    */
@@ -105,11 +103,26 @@ function runProbe(): ProbeResult {
       timeout: PROBE_TIMEOUT_MS,
     },
   );
+  if (result.status !== 0) {
+    return {
+      kind: 'killed',
+      detail: [
+        'fuzz budget probe ended with status',
+        String(result.status,),
+        'and signal',
+        String(result.signal,),
+        ':',
+        result.stderr,
+      ].join(' ',),
+    };
+  }
+  /**
+   Runs printed by the completed probe.
+   */
+  const { runs, } = JSON.parse(result.stdout,) as { readonly runs: number; };
   return {
-    status: result.status,
-    signal: result.signal,
-    stdout: result.stdout,
-    stderr: result.stderr,
+    kind: 'completed',
+    runs,
   };
 }
 
@@ -125,17 +138,9 @@ await describe({
         /**
          Probe child run under the campaign budget.
          */
-        const result = runProbe();
-        if (result.status !== 0)
-          throw new Error(
-            `fuzz budget probe ended with status ${String(result.status,)} `
-            + `and signal ${String(result.signal,)}: ${result.stderr}`,
-          );
-        /**
-         Runs the property completed before the budget stopped it.
-         */
-        const { runs, } = JSON.parse(result.stdout,) as { readonly runs: number; };
-        expect(runs,).toBeGreaterThan(0,);
+        const outcome = runProbe();
+        if (outcome.kind === 'killed') throw new Error(outcome.detail,);
+        expect(outcome.runs,).toBeGreaterThan(0,);
       },
     },),
   ],
