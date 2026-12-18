@@ -115,7 +115,7 @@ await describe({
       name: 'deepmerge on graphs agrees with upstream\'s cycle rule outside the false-cycle region',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(graphs, function graphMerge(spec,) {
             /**
              Merge inputs built from the graph.
@@ -135,7 +135,7 @@ await describe({
       name: 'deepmerge never mutates graph inputs',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(graphs, function graphInputsUnchanged(spec,) {
             /**
              Merge inputs built from the graph.
@@ -162,7 +162,7 @@ await describe({
          Seeded-slot cycles this property must reach.
          */
         const tally = reachTally(['cyclicValueAtMissingKey',],);
-        assert(
+        await assert(
           property(intoCaseArbitrary, function graphInto(intoCase,) {
             /**
              Private target this run mutates, and its sources.
@@ -204,7 +204,7 @@ await describe({
          Seeded-slot cycles this property must reach.
          */
         const tally = reachTally(['cyclicValueAtMissingKey',],);
-        assert(
+        await assert(
           property(intoCaseArbitrary, function graphSourcesUnchanged(intoCase,) {
             /**
              Private target this run mutates, and its sources.

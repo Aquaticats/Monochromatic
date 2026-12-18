@@ -28,7 +28,7 @@ export type DifferentialCase = {
   readonly calls: (options: {
     readonly library: Library;
     readonly runs: number;
-  },) => readonly Call[];
+  },) => Promise<readonly Call[]>;
 };
 
 /**

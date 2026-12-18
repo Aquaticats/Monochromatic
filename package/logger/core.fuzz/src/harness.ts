@@ -110,7 +110,7 @@ const inFlight = new Set<Promise<unknown>>();
 
  @example
  ```ts
- await assert(asyncProperty(...), run.params);
+ await assert(property(...), run.params);
  await settleRuns();
  ```
  */

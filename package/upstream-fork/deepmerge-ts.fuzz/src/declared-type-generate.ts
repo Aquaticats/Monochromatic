@@ -284,10 +284,10 @@ export function runCase(drawn: DrawnCase,): unknown {
 
  @example
  ```ts
- const cases = drawCases({ seed: 1, size: 10, unions: true, });
+ const cases = await drawCases({ seed: 1, size: 10, unions: true, });
  ```
  */
-export function drawCases(
+export async function drawCases(
   {
     seed,
     size,
@@ -297,27 +297,30 @@ export function drawCases(
     readonly size: number;
     readonly unions: boolean
   },
-): readonly {
+): Promise<readonly {
   readonly drawn: DrawnCase;
   readonly result: unknown
-}[] {
-  return sample(
+}[]> {
+  /**
+   Sampled cases before running them.
+   */
+  const cases = await sample(
     caseArbitraryFor({ unions, },),
     {
       numRuns: size,
       seed,
     },
-  )
-    .flatMap(function run(drawn: DrawnCase,) {
-      try {
-        return [{
-          drawn,
-          result: runCase(drawn,),
-        },];
-      } catch (error) {
-      // A throwing merge is a runtime finding for other suites, not a type case.
-        console.warn(`declared-type-generate: dropped a ${drawn.kind} case whose run threw: ${String(error,)}`,);
-        return [];
-      }
-    },);
+  );
+  return cases.flatMap(function run(drawn: DrawnCase,) {
+    try {
+      return [{
+        drawn,
+        result: runCase(drawn,),
+      },];
+    } catch (error) {
+    // A throwing merge is a runtime finding for other suites, not a type case.
+      console.warn(`declared-type-generate: dropped a ${drawn.kind} case whose run threw: ${String(error,)}`,);
+      return [];
+    }
+  },);
 }
