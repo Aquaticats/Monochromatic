@@ -2148,15 +2148,14 @@ A directory that is set aside whole,
 a registered nested worktree or another checkout,
 is swept for the same containers first,
 because a container stands beside the destination of one add and such a directory is another place one can stand:
-every entry named with the stage prefix,
-at any depth,
-is removed with the directory's own files still in it,
+the sweep visits the folders that hold worktrees,
+the source's own folders and the same folders inside a copied worktree,
+and the same folder one worktree down,
+removing every entry named with the stage prefix with the directory's own files still in it,
 so nothing of another command's reaches the trash through that route either.
-The sweep walks the directory it is moving,
-`.git` included,
-because that directory is itself another checkout and a container can stand beside that marker,
+The sweep does not list every `target` and `node_modules` of a copied worktree,
 reads no file and follows no link.
-A directory the sweep cannot look inside is never taken for one with nothing to sweep:
+A folder the sweep cannot look inside is never taken for one with nothing to sweep:
 the leave-out refuses and names it,
 so nothing is set aside on a guess.
 
@@ -2223,6 +2222,10 @@ which is small and names the main repository's refs,
 remotes and hooks,
 and leaves the trash directory,
 its manifest and the directories the add set aside until the worktree is removed.
+A copied worktree set aside whole carries its own ignored files into that same trash by the one rename,
+and in a kept trash they stay there until the worktree is removed;
+the trash parent is excluded from every commit,
+so they are expected state of the worktree.
 The manifest records that copied administration apart from the set-aside entries,
 and counts apart any leading entries moved out of an earlier add's trash the source carried:
 those are not what this add set aside,
