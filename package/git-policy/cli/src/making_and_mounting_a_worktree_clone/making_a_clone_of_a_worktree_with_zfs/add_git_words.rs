@@ -75,15 +75,20 @@ pub fn the_locked_add_words(
 ///  A person's `--reason` would replace the sentence the wrapper's proof reads,
 ///  and their `--checkout` would undo `--no-checkout`.
 pub fn person_lock_word(arguments: &[OsString]) -> Option<&OsString> {
-    return arguments.iter().find(|word| {
+    for word in arguments {
         let bytes: &[u8] = word.as_bytes();
-        return PERSON_LOCK_WORDS.iter().any(|wanted| {
-            return bytes == *wanted
-                || bytes
-                    .strip_prefix(*wanted)
-                    .is_some_and(|rest| return rest.starts_with(b"="));
-        });
-    });
+        for wanted in PERSON_LOCK_WORDS.iter() {
+            if bytes == *wanted {
+                return Some(word);
+            }
+            if let Some(rest) = bytes.strip_prefix(*wanted) {
+                if rest.starts_with(b"=") {
+                    return Some(word);
+                }
+            }
+        }
+    }
+    return None;
 }
 
 /// Controls stay out of the release executable.

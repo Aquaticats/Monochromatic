@@ -64,23 +64,29 @@ pub(super) fn make_a_trash(
 ) -> Result<TrashManifest, String> {
     let parent: std::fs::File = trash_parent(root)?;
     let mut random: [u8; TRASH_RANDOM_BYTES] = [0; TRASH_RANDOM_BYTES];
-    getrandom::fill(&mut random).map_err(|error| {
-        return format!("the trash's name cannot be taken from the random source ({error})");
-    })?;
-    let name: String = random
-        .iter()
-        .map(|byte| return format!("{byte:02x}"))
-        .collect();
-    let made: bool = make_directory_at(&parent, OsStr::new(name.as_str()), TRASH_MODE)
-        .map_err(|error| return format!("the trash {name} cannot be made ({error})"))?;
+    if let Err(error) = getrandom::fill(&mut random) {
+        return Err(format!(
+            "the trash's name cannot be taken from the random source ({error})"
+        ));
+    }
+    let mut name: String = String::new();
+    for byte in &random {
+        name.push_str(format!("{byte:02x}").as_str());
+    }
+    let made: bool = match make_directory_at(&parent, OsStr::new(name.as_str()), TRASH_MODE) {
+        Ok(made) => made,
+        Err(error) => return Err(format!("the trash {name} cannot be made ({error})")),
+    };
     if !made {
         return Err(format!(
             "the trash {name} already stands in {}, so a name another command made is never reused",
             clone_root.display()
         ));
     }
-    let identity: ObjectId = identity_at(&parent, OsStr::new(name.as_str()))
-        .map_err(|error| return format!("the trash {name} cannot be identified ({error})"))?;
+    let identity: ObjectId = match identity_at(&parent, OsStr::new(name.as_str())) {
+        Ok(identity) => identity,
+        Err(error) => return Err(format!("the trash {name} cannot be identified ({error})")),
+    };
     return Ok(TrashManifest {
         name,
         trash: identity,
@@ -107,24 +113,28 @@ fn open_or_make(
     return match open_directory_at(parent, name) {
         Ok(found) => Ok(found),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            let made: bool = make_directory_at(parent, name, TRASH_MODE).map_err(|refused| {
-                return format!(
-                    "the folder {} cannot be made ({refused})",
-                    name.to_string_lossy()
-                );
-            })?;
+            let made: bool = match make_directory_at(parent, name, TRASH_MODE) {
+                Ok(made) => made,
+                Err(refused) => {
+                    return Err(format!(
+                        "the folder {} cannot be made ({refused})",
+                        name.to_string_lossy()
+                    ));
+                }
+            };
             if !made {
                 return Err(format!(
                     "the folder {} was made by somebody else, so it is not this add's",
                     name.to_string_lossy()
                 ));
             }
-            open_directory_at(parent, name).map_err(|refused| {
-                return format!(
+            match open_directory_at(parent, name) {
+                Ok(found) => Ok(found),
+                Err(refused) => Err(format!(
                     "the folder {} cannot be opened ({refused})",
                     name.to_string_lossy()
-                );
-            })
+                )),
+            }
         }
         Err(refused) => Err(format!(
             "the folder {} cannot be opened ({refused})",
@@ -149,12 +159,22 @@ pub(super) fn read_file_at(
     name: &OsStr,
     shown: &Path,
 ) -> Result<Vec<u8>, String> {
-    let mut file: std::fs::File = open_file_at(parent, name).map_err(|error| {
-        return format!("{}/{name:?} cannot be opened ({error})", shown.display());
-    })?;
+    let mut file: std::fs::File = match open_file_at(parent, name) {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(format!(
+                "{}/{name:?} cannot be opened ({error})",
+                shown.display()
+            ));
+        }
+    };
     let mut bytes: Vec<u8> = Vec::new();
-    std::io::Read::read_to_end(&mut file, &mut bytes)
-        .map_err(|error| return format!("{}/{name:?} cannot be read ({error})", shown.display()))?;
+    if let Err(error) = std::io::Read::read_to_end(&mut file, &mut bytes) {
+        return Err(format!(
+            "{}/{name:?} cannot be read ({error})",
+            shown.display()
+        ));
+    }
     return Ok(bytes);
 }
 
@@ -166,23 +186,32 @@ pub(super) fn write_the_manifest_atomically(
 ) -> Result<(), String> {
     let _stale: std::io::Result<()> = remove_at(trash, OsStr::new(MANIFEST_STAGING_NAME), false);
     let mut file: std::fs::File =
-        create_file_at(trash, OsStr::new(MANIFEST_STAGING_NAME), 0o600)
-            .map_err(|error| return format!("the trash's manifest cannot be staged ({error})"))?;
-    file.write_all(manifest.encode().as_bytes())
-        .map_err(|error| return format!("the trash's manifest cannot be written ({error})"))?;
-    file.sync_all()
-        .map_err(|error| return format!("the trash's manifest cannot be flushed ({error})"))?;
+        match create_file_at(trash, OsStr::new(MANIFEST_STAGING_NAME), 0o600) {
+            Ok(file) => file,
+            Err(error) => {
+                return Err(format!("the trash's manifest cannot be staged ({error})"));
+            }
+        };
+    if let Err(error) = file.write_all(manifest.encode().as_bytes()) {
+        return Err(format!("the trash's manifest cannot be written ({error})"));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(format!("the trash's manifest cannot be flushed ({error})"));
+    }
     drop(file);
-    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
+    if let Err(error) = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         trash,
         OsStr::new(MANIFEST_STAGING_NAME),
         trash,
         OsStr::new(MANIFEST_NAME),
         true,
-    )
-    .map_err(|error| return format!("the trash's manifest cannot take its name ({error})"))?;
-    trash.sync_all().map_err(|error| {
-        return format!("the trash cannot be flushed after its manifest ({error})");
-    })?;
+    ) {
+        return Err(format!("the trash's manifest cannot take its name ({error})"));
+    }
+    if let Err(error) = trash.sync_all() {
+        return Err(format!(
+            "the trash cannot be flushed after its manifest ({error})"
+        ));
+    }
     return Ok(());
 }

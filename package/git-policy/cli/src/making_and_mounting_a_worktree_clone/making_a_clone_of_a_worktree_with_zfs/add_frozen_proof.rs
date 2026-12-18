@@ -33,7 +33,7 @@ use super::add_capture::{
 };
 use super::add_capture_tree::{
     FoundFacts,
-    walk_paths,
+    walk_paths_through_visitor,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
@@ -64,13 +64,19 @@ pub fn prove_the_clone(
     clone_root: &Path,
 ) -> Result<(), String> {
     let index: PathBuf = clone_root.join(".git").join("index");
-    let bytes: Vec<u8> = read_regular_file(index.as_path(), capture.index.size.saturating_add(1)).map_err(|refusal| {
-        return format!(
-            "the clone's copied index cannot be read ({refusal:?}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
-            capture.index.size,
-            hexadecimal(capture.index.digest.as_slice())
-        );
-    })?;
+    let bytes: Vec<u8> = match read_regular_file(
+        index.as_path(),
+        capture.index.size.saturating_add(1),
+    ) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(format!(
+                "the clone's copied index cannot be read ({refusal:?}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
+                capture.index.size,
+                hexadecimal(capture.index.digest.as_slice())
+            ));
+        }
+    };
     if bytes.len() as u64 != capture.index.size || sha256(bytes.as_slice()) != capture.index.digest
     {
         return Err(format!(
@@ -81,15 +87,37 @@ pub fn prove_the_clone(
             hexadecimal(capture.index.digest.as_slice())
         ));
     }
-    return walk_paths(
-        clone_root,
-        capture.entries.iter(),
-        |entry| return entry.path.as_slice(),
-        |entry, path, found, parent, name| {
-            compare_entry(entry, path, found)?;
-            return compare_digest(capture, entry, found, parent, name, path);
-        },
-    );
+    let mut walk = ProofWalk {
+        capture,
+    };
+    return walk_paths_through_visitor(clone_root, capture.entries.iter(), &mut walk);
+}
+
+struct ProofWalk<'a> {
+    capture: &'a Capture,
+}
+
+impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
+    type Item = CapturedEntry;
+
+    fn path_of<'a>(
+        &self,
+        entry: &'a Self::Item,
+    ) -> &'a [u8] {
+        return entry.path.as_slice();
+    }
+
+    fn visit(
+        &mut self,
+        entry: &Self::Item,
+        path: &Path,
+        found: &FoundFacts,
+        parent: &std::fs::File,
+        name: &OsStr,
+    ) -> Result<(), String> {
+        compare_entry(entry, path, found)?;
+        return compare_digest(self.capture, entry, found, parent, name, path);
+    }
 }
 
 /// What:
@@ -112,11 +140,14 @@ fn compare_digest(
     name: &OsStr,
     path: &Path,
 ) -> Result<(), String> {
-    let Some(captured): Option<&CapturedDigest> = capture
-        .digests
-        .iter()
-        .find(|digest| return digest.path == entry.path)
-    else {
+    let mut captured: Option<&CapturedDigest> = None;
+    for digest in &capture.digests {
+        if digest.path == entry.path {
+            captured = Some(digest);
+            break;
+        }
+    }
+    let Some(captured) = captured else {
         return Ok(());
     };
     let digest: [u8; 32] = match entry.kind {
@@ -142,22 +173,54 @@ fn digest_the_file(
     name: &OsStr,
     path: &Path,
 ) -> Result<[u8; 32], String> {
-    let file: std::fs::File = open_file_at(parent, name).map_err(|error| {
-        return format!("{} cannot be read for its digest ({error})", path.display());
-    })?;
+    let file: std::fs::File = match open_file_at(parent, name) {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(format!(
+                "{} cannot be read for its digest ({error})",
+                path.display()
+            ));
+        }
+    };
     let mut hasher: sha2::Sha256 = sha2::Sha256::new();
     let mut buffer: [u8; 64 * 1024] = [0; 64 * 1024];
     let mut reader: std::io::BufReader<std::fs::File> = std::io::BufReader::new(file);
     loop {
-        let read: usize = reader.read(&mut buffer).map_err(|error| {
-            return format!("{} cannot be read for its digest ({error})", path.display());
-        })?;
+        let read: usize = match reader.read(&mut buffer) {
+            Ok(read) => read,
+            Err(error) => {
+                return Err(format!(
+                    "{} cannot be read for its digest ({error})",
+                    path.display()
+                ));
+            }
+        };
         if read == 0 {
             break;
         }
         hasher.update(&buffer[..read]);
     }
     return Ok(hasher.finalize().into());
+}
+
+/// The refusal naming one differing field and both values.
+fn difference_refusal(
+    shown: &str,
+    field: &str,
+    got: String,
+    wanted: String,
+) -> String {
+    return format!(
+        "{shown} differs in its {field}: the clone holds {got}, and the capture recorded {wanted}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout"
+    );
+}
+
+/// Bytes as a person reads them, or `none`.
+fn target_word(bytes: Option<&[u8]>) -> String {
+    return match bytes {
+        Some(target) => String::from_utf8_lossy(target).into_owned(),
+        None => String::from("none"),
+    };
 }
 
 /// Compare one captured entry with the clone's own facts.
@@ -167,13 +230,9 @@ fn compare_entry(
     found: &FoundFacts,
 ) -> Result<(), String> {
     let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
-    let refused = |field: &str, got: String, wanted: String| -> String {
-        return format!(
-            "{shown} differs in its {field}: the clone holds {got}, and the capture recorded {wanted}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout"
-        );
-    };
     if found.kind.word() != entry.kind.word() {
-        return Err(refused(
+        return Err(difference_refusal(
+            shown.as_str(),
             "kind",
             String::from(found.kind.word()),
             String::from(entry.kind.word()),
@@ -202,22 +261,17 @@ fn compare_entry(
     ];
     for (field, got, wanted) in pairs {
         if got != wanted {
-            return Err(refused(field, got, wanted));
+            return Err(difference_refusal(shown.as_str(), field, got, wanted));
         }
     }
     if entry.kind == CapturedKind::Link
         && found.link_target.as_deref() != entry.link_target.as_deref()
     {
-        let word = |bytes: Option<&[u8]>| -> String {
-            return bytes.map_or_else(
-                || return String::from("none"),
-                |target| return String::from_utf8_lossy(target).into_owned(),
-            );
-        };
-        return Err(refused(
+        return Err(difference_refusal(
+            shown.as_str(),
             "link target",
-            word(found.link_target.as_deref()),
-            word(entry.link_target.as_deref()),
+            target_word(found.link_target.as_deref()),
+            target_word(entry.link_target.as_deref()),
         ));
     }
     return Ok(());

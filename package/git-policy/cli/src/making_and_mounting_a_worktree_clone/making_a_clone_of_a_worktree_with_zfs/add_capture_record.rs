@@ -133,37 +133,55 @@ pub fn parse_capture(text: &str) -> Result<Capture, CaptureParseRefusal> {
         let Some(line) = lines.next() else {
             return Err(format!("the capture ends before `{key}=`"));
         };
-        match line
-            .strip_prefix(key)
-            .and_then(|rest| return rest.strip_prefix('='))
-        {
+        let value: Option<&str> = if let Some(rest) = line.strip_prefix(key) {
+            rest.strip_prefix('=')
+        } else {
+            None
+        };
+        match value {
             Some(value) => values.push(value),
             None => return Err(format!("the capture holds `{line}` where `{key}=` belongs")),
         }
     }
-    let nonce: RequestNonce = RequestNonce::parse(values[0]).map_err(|refusal| {
-        return format!("the capture's nonce is not 32 lowercase hexadecimal digits ({refusal:?})");
-    })?;
+    let nonce: RequestNonce = match RequestNonce::parse(values[0]) {
+        Ok(nonce) => nonce,
+        Err(refusal) => {
+            return Err(format!(
+                "the capture's nonce is not 32 lowercase hexadecimal digits ({refusal:?})"
+            ));
+        }
+    };
     let repository: Vec<u8> = hexadecimal_bytes_named(values[1], "repository", MAXIMUM_PATH_BYTES)?;
     let source: Vec<u8> = hexadecimal_bytes_named(values[2], "source", MAXIMUM_PATH_BYTES)?;
-    let checkout_guid: DatasetGuid = DatasetGuid::parse(values[3]).map_err(|refusal| {
-        return format!(
-            "the capture's checkout dataset GUID is not canonical decimal ({refusal:?})"
-        );
-    })?;
+    let checkout_guid: DatasetGuid = match DatasetGuid::parse(values[3]) {
+        Ok(guid) => guid,
+        Err(refusal) => {
+            return Err(format!(
+                "the capture's checkout dataset GUID is not canonical decimal ({refusal:?})"
+            ));
+        }
+    };
     let index_size: u64 = decimal_named(values[4], "indexSize")?;
     let index_mtime: (i64, u32) = time_named(values[5], "indexMtime")?;
     let digest: [u8; 32] = digest_named(values[6])?;
     let head: String = commit_named(values[7], "head")?;
     let source_head: String = commit_named(values[8], "sourceHead")?;
-    let count: usize =
-        usize::try_from(decimal_named(values[9], "entries")?).map_err(|_overflow| {
-            return String::from("the capture's entry count does not fit this machine");
-        })?;
-    let digest_count: usize =
-        usize::try_from(decimal_named(values[10], "digests")?).map_err(|_overflow| {
-            return String::from("the capture's digest count does not fit this machine");
-        })?;
+    let count: usize = match usize::try_from(decimal_named(values[9], "entries")?) {
+        Ok(count) => count,
+        Err(_overflow) => {
+            return Err(String::from(
+                "the capture's entry count does not fit this machine",
+            ));
+        }
+    };
+    let digest_count: usize = match usize::try_from(decimal_named(values[10], "digests")?) {
+        Ok(count) => count,
+        Err(_overflow) => {
+            return Err(String::from(
+                "the capture's digest count does not fit this machine",
+            ));
+        }
+    };
     let mut entries: Vec<CapturedEntry> = Vec::with_capacity(count.min(1 << 16));
     for _ in 0..count {
         let Some(line) = lines.next() else {

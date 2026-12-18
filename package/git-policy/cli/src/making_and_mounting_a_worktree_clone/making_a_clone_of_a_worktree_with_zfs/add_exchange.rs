@@ -22,10 +22,7 @@
 //! exchangeTheGitEntry(cloneRoot, prepared); // .git <-> trash/dN in one call
 //! ```
 
-use super::add_exchange_preparation::{
-    EntryFacts,
-    read_the_entry,
-};
+use super::add_exchange_preparation::read_the_entry;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
@@ -48,20 +45,24 @@ fn exchange_between(
 ) -> std::io::Result<()> {
     use std::os::fd::AsRawFd as _;
     use std::os::unix::ffi::OsStrExt as _;
-    let first_name: std::ffi::CString =
-        std::ffi::CString::new(first.as_bytes()).map_err(|_nul| {
-            return std::io::Error::new(
+    let first_name: std::ffi::CString = match std::ffi::CString::new(first.as_bytes()) {
+        Ok(name) => name,
+        Err(_nul) => {
+            return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 "the first name holds a NUL",
-            );
-        })?;
-    let second_name: std::ffi::CString =
-        std::ffi::CString::new(second.as_bytes()).map_err(|_nul| {
-            return std::io::Error::new(
+            ));
+        }
+    };
+    let second_name: std::ffi::CString = match std::ffi::CString::new(second.as_bytes()) {
+        Ok(name) => name,
+        Err(_nul) => {
+            return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 "the second name holds a NUL",
-            );
-        })?;
+            ));
+        }
+    };
     // SAFETY: both names outlive the call and both folders are open descriptors.
     let answer: libc::c_int = unsafe {
         libc::renameat2(
@@ -96,39 +97,60 @@ pub fn exchange_the_git_entry(
     if prepared.already_swapped {
         return Ok(());
     }
-    let root: std::fs::File = open_root(clone_root).map_err(|error| {
-        return format!(
-            "the clone root {} cannot be opened without a link ({error})",
-            clone_root.display()
-        );
-    })?;
+    let root: std::fs::File = match open_root(clone_root) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(format!(
+                "the clone root {} cannot be opened without a link ({error})",
+                clone_root.display()
+            ));
+        }
+    };
     let trash_path: PathBuf = clone_root
         .join(TRASH_PARENT)
         .join(prepared.manifest.name.as_str());
-    let trash: std::fs::File = open_directory_at(&root, OsStr::new(".claude"))
-        .and_then(|claude| return open_directory_at(&claude, OsStr::new("cli-git-trash")))
-        .and_then(|parent| {
-            return open_directory_at(&parent, OsStr::new(prepared.manifest.name.as_str()));
-        })
-        .map_err(|error| {
-            return format!(
+    let claude: std::fs::File = match open_directory_at(&root, OsStr::new(".claude")) {
+        Ok(claude) => claude,
+        Err(error) => {
+            return Err(format!(
                 "the trash {} cannot be opened ({error})",
                 trash_path.display()
-            );
-        })?;
-    let copied: EntryFacts =
-        read_the_entry(&root, OsStr::new(".git"), clone_root)?.ok_or_else(|| {
-            return String::from("the slot holds no .git, so the exchange has nothing to swap");
-        })?;
-    let pointer_file: EntryFacts =
-        read_the_entry(&trash, OsStr::new(prepared.entry.as_str()), &trash_path)?.ok_or_else(
-            || {
-                return format!(
-                    "the trash entry {} does not stand, so nothing was exchanged",
-                    prepared.entry
-                );
-            },
-        )?;
+            ));
+        }
+    };
+    let trash_parent: std::fs::File = match open_directory_at(&claude, OsStr::new("cli-git-trash"))
+    {
+        Ok(parent) => parent,
+        Err(error) => {
+            return Err(format!(
+                "the trash {} cannot be opened ({error})",
+                trash_path.display()
+            ));
+        }
+    };
+    let trash: std::fs::File =
+        match open_directory_at(&trash_parent, OsStr::new(prepared.manifest.name.as_str())) {
+            Ok(trash) => trash,
+            Err(error) => {
+                return Err(format!(
+                    "the trash {} cannot be opened ({error})",
+                    trash_path.display()
+                ));
+            }
+        };
+    let Some(copied) = read_the_entry(&root, OsStr::new(".git"), clone_root)? else {
+        return Err(String::from(
+            "the slot holds no .git, so the exchange has nothing to swap",
+        ));
+    };
+    let Some(pointer_file) =
+        read_the_entry(&trash, OsStr::new(prepared.entry.as_str()), &trash_path)?
+    else {
+        return Err(format!(
+            "the trash entry {} does not stand, so nothing was exchanged",
+            prepared.entry
+        ));
+    };
     if copied.is_file
         || copied.identity != prepared.copied
         || !pointer_file.is_file
@@ -138,29 +160,28 @@ pub fn exchange_the_git_entry(
             "the slot's .git or the trash entry is not what the preparation found, so nothing was exchanged",
         ));
     }
-    exchange_between(
+    if let Err(error) = exchange_between(
         &root,
         OsStr::new(".git"),
         &trash,
         OsStr::new(prepared.entry.as_str()),
-    )
-    .map_err(|error| {
-        return format!(
+    ) {
+        return Err(format!(
             "the exchange of .git with the trash entry {} was refused ({error})",
             prepared.entry
-        );
-    })?;
-    let after_git: EntryFacts = read_the_entry(&root, OsStr::new(".git"), clone_root)?
-        .ok_or_else(|| return String::from("the slot holds no .git after the exchange"))?;
-    let after_entry: EntryFacts =
-        read_the_entry(&trash, OsStr::new(prepared.entry.as_str()), &trash_path)?.ok_or_else(
-            || {
-                return format!(
-                    "the trash entry {} does not stand after the exchange",
-                    prepared.entry
-                );
-            },
-        )?;
+        ));
+    }
+    let Some(after_git) = read_the_entry(&root, OsStr::new(".git"), clone_root)? else {
+        return Err(String::from("the slot holds no .git after the exchange"));
+    };
+    let Some(after_entry) =
+        read_the_entry(&trash, OsStr::new(prepared.entry.as_str()), &trash_path)?
+    else {
+        return Err(format!(
+            "the trash entry {} does not stand after the exchange",
+            prepared.entry
+        ));
+    };
     if !after_git.is_file
         || after_git.identity != prepared.pointer_file
         || after_entry.is_file
@@ -181,12 +202,16 @@ pub fn exchange_the_git_entry(
             }
         ));
     }
-    root.sync_all().map_err(|error| {
-        return format!("the clone root cannot be flushed after the exchange ({error})");
-    })?;
-    trash.sync_all().map_err(|error| {
-        return format!("the trash cannot be flushed after the exchange ({error})");
-    })?;
+    if let Err(error) = root.sync_all() {
+        return Err(format!(
+            "the clone root cannot be flushed after the exchange ({error})"
+        ));
+    }
+    if let Err(error) = trash.sync_all() {
+        return Err(format!(
+            "the trash cannot be flushed after the exchange ({error})"
+        ));
+    }
     return Ok(());
 }
 

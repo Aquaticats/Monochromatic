@@ -257,6 +257,89 @@ pub type CaptureRefusal = String;
 /// A tracked path is not a regular file or a link,
 /// a path is not a plain name,
 /// or one read of the source failed.
+struct CaptureWalk<'a, 'b> {
+    input: &'a CaptureInput<'b>,
+    captured: &'a mut Vec<CapturedEntry>,
+    digests: &'a mut Vec<CapturedDigest>,
+    tick: Option<u64>,
+}
+
+impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
+    type Item = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry;
+
+    fn path_of<'a>(
+        &self,
+        entry: &'a Self::Item,
+    ) -> &'a [u8] {
+        return entry.path.as_slice();
+    }
+
+    fn visit(
+        &mut self,
+        entry: &Self::Item,
+        path: &Path,
+        found: &super::add_capture_tree::FoundFacts,
+        parent: &std::fs::File,
+        name: &OsStr,
+    ) -> Result<(), String> {
+        let kind_bits: u32 = entry.mode & TYPE_MASK;
+        if kind_bits != REGULAR_MODE && kind_bits != LINK_MODE {
+            return Err(format!(
+                "the tracked path {} is a folder or a submodule, which the clone route cannot prove (mode {:o}); Ways forward: remove it from the checkout or make the worktree with Git's own checkout",
+                path.display(),
+                entry.mode
+            ));
+        }
+        if (kind_bits == LINK_MODE) != (found.kind == super::add_capture_tree::FoundKind::Link) {
+            return Err(format!(
+                "the tracked path {} is {} in the index and {} on disk; Ways forward: check the source out again",
+                path.display(),
+                if kind_bits == LINK_MODE {
+                    "a link"
+                } else {
+                    "a regular file"
+                },
+                found.kind.word()
+            ));
+        }
+        let captured_entry: CapturedEntry = CapturedEntry {
+            path: entry.path.clone(),
+            kind: match found.kind {
+                super::add_capture_tree::FoundKind::Link => CapturedKind::Link,
+                super::add_capture_tree::FoundKind::Absent => CapturedKind::Absent,
+                super::add_capture_tree::FoundKind::Regular => CapturedKind::Regular,
+            },
+            size: found.size,
+            mtime: found.mtime,
+            ctime: found.ctime,
+            executable: found.executable,
+            link_target: found.link_target.clone(),
+        };
+        let kind: CapturedKind = captured_entry.kind;
+        self.captured.push(captured_entry);
+        if kind == CapturedKind::Absent {
+            return Ok(());
+        }
+        let vouched: bool = match found.fields.as_ref() {
+            Some(fields) => matches_stored_exactly(fields, &entry.stored),
+            None => false,
+        };
+        if vouched && !is_racy(&entry.stored, self.input.index_mtime, self.tick) {
+            return Ok(());
+        }
+        let digest: [u8; 32] = match kind {
+            CapturedKind::Regular => digest_the_file(parent, name, path)?,
+            CapturedKind::Link => sha256(found.link_target.as_deref().unwrap_or_default()),
+            CapturedKind::Absent => return Ok(()),
+        };
+        self.digests.push(CapturedDigest {
+            path: entry.path.clone(),
+            digest,
+        });
+        return Ok(());
+    }
+}
+
 pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRefusal> {
     let Some(entries): Option<Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>> =
         stored_stats(input.index_bytes, input.hash_length)
@@ -268,69 +351,16 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
     let tick: Option<u64> = coarse_tick_nanos();
     let mut captured: Vec<CapturedEntry> = Vec::with_capacity(entries.len());
     let mut digests: Vec<CapturedDigest> = Vec::new();
-    super::add_capture_tree::walk_paths(
+    let mut walk = CaptureWalk {
+        input,
+        captured: &mut captured,
+        digests: &mut digests,
+        tick,
+    };
+    super::add_capture_tree::walk_paths_through_visitor(
         input.source_root,
         entries.iter(),
-        |entry| return entry.path.as_slice(),
-        |entry, path, found, parent, name| {
-            let kind_bits: u32 = entry.mode & TYPE_MASK;
-            if kind_bits != REGULAR_MODE && kind_bits != LINK_MODE {
-                return Err(format!(
-                    "the tracked path {} is a folder or a submodule, which the clone route cannot prove (mode {:o}); Ways forward: remove it from the checkout or make the worktree with Git's own checkout",
-                    path.display(),
-                    entry.mode
-                ));
-            }
-            if (kind_bits == LINK_MODE) != (found.kind == super::add_capture_tree::FoundKind::Link)
-            {
-                return Err(format!(
-                    "the tracked path {} is {} in the index and {} on disk; Ways forward: check the source out again",
-                    path.display(),
-                    if kind_bits == LINK_MODE {
-                        "a link"
-                    } else {
-                        "a regular file"
-                    },
-                    found.kind.word()
-                ));
-            }
-            let captured_entry: CapturedEntry = CapturedEntry {
-                path: entry.path.clone(),
-                kind: match found.kind {
-                    super::add_capture_tree::FoundKind::Link => CapturedKind::Link,
-                    super::add_capture_tree::FoundKind::Absent => CapturedKind::Absent,
-                    super::add_capture_tree::FoundKind::Regular => CapturedKind::Regular,
-                },
-                size: found.size,
-                mtime: found.mtime,
-                ctime: found.ctime,
-                executable: found.executable,
-                link_target: found.link_target.clone(),
-            };
-            let kind: CapturedKind = captured_entry.kind;
-            captured.push(captured_entry);
-            if kind == CapturedKind::Absent {
-                return Ok(());
-            }
-            let vouched: bool = found
-                .fields
-                .as_ref()
-                .map(|fields| return matches_stored_exactly(fields, &entry.stored))
-                .unwrap_or(false);
-            if vouched && !is_racy(&entry.stored, input.index_mtime, tick) {
-                return Ok(());
-            }
-            let digest: [u8; 32] = match kind {
-                CapturedKind::Regular => digest_the_file(parent, name, path)?,
-                CapturedKind::Link => sha256(found.link_target.as_deref().unwrap_or_default()),
-                CapturedKind::Absent => return Ok(()),
-            };
-            digests.push(CapturedDigest {
-                path: entry.path.clone(),
-                digest,
-            });
-            return Ok(());
-        },
+        &mut walk,
     )?;
     return Ok(Capture {
         nonce: input.nonce.clone(),
@@ -364,16 +394,28 @@ fn digest_the_file(
     name: &OsStr,
     path: &Path,
 ) -> Result<[u8; 32], CaptureRefusal> {
-    let file: std::fs::File = open_file_at(parent, name).map_err(|error| {
-        return format!("{} cannot be read for its digest ({error})", path.display());
-    })?;
+    let file: std::fs::File = match open_file_at(parent, name) {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(format!(
+                "{} cannot be read for its digest ({error})",
+                path.display()
+            ));
+        }
+    };
     let mut hasher: sha2::Sha256 = sha2::Sha256::new();
     let mut buffer: [u8; 64 * 1024] = [0; 64 * 1024];
     let mut reader: std::io::BufReader<std::fs::File> = std::io::BufReader::new(file);
     loop {
-        let read: usize = reader.read(&mut buffer).map_err(|error| {
-            return format!("{} cannot be read for its digest ({error})", path.display());
-        })?;
+        let read: usize = match reader.read(&mut buffer) {
+            Ok(read) => read,
+            Err(error) => {
+                return Err(format!(
+                    "{} cannot be read for its digest ({error})",
+                    path.display()
+                ));
+            }
+        };
         if read == 0 {
             break;
         }

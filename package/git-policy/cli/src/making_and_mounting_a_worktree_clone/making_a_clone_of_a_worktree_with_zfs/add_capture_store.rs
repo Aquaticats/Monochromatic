@@ -123,16 +123,29 @@ pub fn read_capture(
     };
     let count: usize = count_from_prefix(prefix.as_slice())?;
     let limit: u64 = capture_bound(count);
-    let bytes: Vec<u8> = read_regular_file(path.as_path(), limit).map_err(|refusal| {
-        return format!(
-            "the capture {} cannot be read ({refusal:?})",
-            path.display()
-        );
-    })?;
+    let bytes: Vec<u8> = match read_regular_file(path.as_path(), limit) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(format!(
+                "the capture {} cannot be read ({refusal:?})",
+                path.display()
+            ));
+        }
+    };
     check_the_records_owner(path.as_path())?;
-    let text: String = String::from_utf8(bytes)
-        .map_err(|_not_text| return format!("the capture {} is not text", path.display()))?;
-    return parse_capture(text.as_str()).map(Some).map_err(|refusal| return format!("the capture {} is refused: {refusal}. Ways forward: read it and delete it, then run the add again", path.display()));
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_not_text) => {
+            return Err(format!("the capture {} is not text", path.display()));
+        }
+    };
+    return match parse_capture(text.as_str()) {
+        Ok(capture) => Ok(Some(capture)),
+        Err(refusal) => Err(format!(
+            "the capture {} is refused: {refusal}. Ways forward: read it and delete it, then run the add again",
+            path.display()
+        )),
+    };
 }
 
 /// What:
@@ -291,18 +304,23 @@ pub fn clear_other_adds_records(
                 ));
             }
         };
-        let ours: bool = prefix
-            .windows(nonce.as_str().len())
-            .any(|window| return window == nonce.as_str().as_bytes());
+        let mut ours: bool = false;
+        let wanted: &[u8] = nonce.as_str().as_bytes();
+        for window in prefix.windows(wanted.len()) {
+            if window == wanted {
+                ours = true;
+                break;
+            }
+        }
         if ours {
             continue;
         }
-        std::fs::remove_file(path.as_path()).map_err(|error| {
-            return format!(
+        if let Err(error) = std::fs::remove_file(path.as_path()) {
+            return Err(format!(
                 "another add's record {} cannot be removed ({error})",
                 path.display()
-            );
-        })?;
+            ));
+        }
     }
     return Ok(());
 }
@@ -364,11 +382,12 @@ fn read_prefix(
     // `read_regular_file` refuses anything longer than its limit.
     // A capture of a few hundred tracked paths is longer than the prefix.
     let mut bytes: Vec<u8> = Vec::new();
-    file.take(CAPTURE_PREFIX_BYTES)
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return format!("the capture {} cannot be read ({error})", path.display());
-        })?;
+    if let Err(error) = file.take(CAPTURE_PREFIX_BYTES).read_to_end(&mut bytes) {
+        return Err(format!(
+            "the capture {} cannot be read ({error})",
+            path.display()
+        ));
+    }
     return Ok(Some(bytes));
 }
 
@@ -393,12 +412,15 @@ fn prefix_of(
 
 /// Refuse a record another account owns or one this account's group or others may write.
 fn check_the_records_owner(path: &Path) -> Result<(), String> {
-    let found: std::fs::Metadata = std::fs::symlink_metadata(path).map_err(|error| {
-        return format!(
-            "the capture {} cannot be examined ({error})",
-            path.display()
-        );
-    })?;
+    let found: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the capture {} cannot be examined ({error})",
+                path.display()
+            ));
+        }
+    };
     // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
     let ours: u32 = unsafe { libc::geteuid() };
     if found.uid() != ours {
@@ -420,8 +442,10 @@ fn check_the_records_owner(path: &Path) -> Result<(), String> {
 
 /// The `entries=` count of a capture's prefix.
 fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
-    let text: &str = std::str::from_utf8(prefix)
-        .map_err(|_not_text| return String::from("the capture is not text"))?;
+    let text: &str = match std::str::from_utf8(prefix) {
+        Ok(text) => text,
+        Err(_not_text) => return Err(String::from("the capture is not text")),
+    };
     for line in text.lines() {
         if let Some(value) = line.strip_prefix("entries=")
             && let Ok(count) = value.parse::<usize>()

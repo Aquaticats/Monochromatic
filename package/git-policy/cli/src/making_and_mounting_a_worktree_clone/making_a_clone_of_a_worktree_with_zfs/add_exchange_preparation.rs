@@ -97,26 +97,49 @@ pub fn prepare_the_exchange(
     pointer: &[u8],
     carried: Option<TrashManifest>,
 ) -> Result<PreparedExchange, String> {
-    let root: std::fs::File = open_root(clone_root).map_err(|error| {
-        return format!(
-            "the clone root {} cannot be opened without a link ({error})",
-            clone_root.display()
-        );
-    })?;
+    let root: std::fs::File = match open_root(clone_root) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(format!(
+                "the clone root {} cannot be opened without a link ({error})",
+                clone_root.display()
+            ));
+        }
+    };
     let manifest: TrashManifest = match carried {
         Some(found) => found,
         None => make_a_trash(&root, clone_root)?,
     };
     let trash_path: PathBuf = clone_root.join(TRASH_PARENT).join(manifest.name.as_str());
-    let trash: std::fs::File = open_directory_at(&root, OsStr::new(".claude"))
-        .and_then(|claude| return open_directory_at(&claude, OsStr::new("cli-git-trash")))
-        .and_then(|parent| return open_directory_at(&parent, OsStr::new(manifest.name.as_str())))
-        .map_err(|error| {
-            return format!(
+    let claude: std::fs::File = match open_directory_at(&root, OsStr::new(".claude")) {
+        Ok(claude) => claude,
+        Err(error) => {
+            return Err(format!(
                 "the trash {} cannot be opened ({error})",
                 trash_path.display()
-            );
-        })?;
+            ));
+        }
+    };
+    let trash_parent: std::fs::File = match open_directory_at(&claude, OsStr::new("cli-git-trash"))
+    {
+        Ok(parent) => parent,
+        Err(error) => {
+            return Err(format!(
+                "the trash {} cannot be opened ({error})",
+                trash_path.display()
+            ));
+        }
+    };
+    let trash: std::fs::File =
+        match open_directory_at(&trash_parent, OsStr::new(manifest.name.as_str())) {
+            Ok(trash) => trash,
+            Err(error) => {
+                return Err(format!(
+                    "the trash {} cannot be opened ({error})",
+                    trash_path.display()
+                ));
+            }
+        };
     let Some(git) = read_the_entry(&root, OsStr::new(".git"), clone_root)? else {
         return Err(String::from(
             "the slot holds no .git, so the exchange has nothing to swap",
@@ -154,13 +177,16 @@ pub(super) fn read_the_entry(
             ));
         }
     };
-    let identity: ObjectId = identity_at(root, name).map_err(|error| {
-        return format!(
-            "{}/{} cannot be identified ({error})",
-            clone_root.display(),
-            name.to_string_lossy()
-        );
-    })?;
+    let identity: ObjectId = match identity_at(root, name) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(format!(
+                "{}/{} cannot be identified ({error})",
+                clone_root.display(),
+                name.to_string_lossy()
+            ));
+        }
+    };
     return Ok(Some(EntryFacts {
         is_file: metadata.is_file(),
         identity,
@@ -194,10 +220,14 @@ fn already_the_pointer(
     let slot: Vec<u8> = read_file_at(root, OsStr::new(".git"), clone_root)?;
     match entry_metadata_at(trash, OsStr::new(entry.as_str())) {
         Ok(sunk) => {
-            let found: ObjectId =
-                identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
-                    return format!("the trash entry {entry} cannot be identified ({error})");
-                })?;
+            let found: ObjectId = match identity_at(trash, OsStr::new(entry.as_str())) {
+                Ok(found) => found,
+                Err(error) => {
+                    return Err(format!(
+                        "the trash entry {entry} cannot be identified ({error})"
+                    ));
+                }
+            };
             if found != wanted {
                 return Err(format!(
                     "the trash entry {entry} is {} and the manifest records {}, so the sunk copy is not the one the add made",
@@ -260,10 +290,14 @@ fn write_the_pointer_entry(
     //  name; it is reused, never added again, so the trash holds one entry per object.
     if manifest.copied_git == Some(copied) {
         let previous: String = manifest.copied_entry_name();
-        let pointer_file: ObjectId =
-            identity_at(trash, OsStr::new(previous.as_str())).map_err(|error| {
-                return format!("the trash entry {previous} cannot be identified ({error})");
-            })?;
+        let pointer_file: ObjectId = match identity_at(trash, OsStr::new(previous.as_str())) {
+            Ok(pointer_file) => pointer_file,
+            Err(error) => {
+                return Err(format!(
+                    "the trash entry {previous} cannot be identified ({error})"
+                ));
+            }
+        };
         if read_small_file(trash, previous.as_str())? == pointer {
             return Ok(PreparedExchange {
                 manifest: manifest.clone(),
@@ -277,20 +311,24 @@ fn write_the_pointer_entry(
         // A manifest from an earlier release recorded the copied administration as its last ordinary entry;
         //  a resume before the swap migrates it so the set-aside entries stay apart from the copied one.
         let previous: String = entry_name(manifest.entries.len() - 1);
-        let pointer_file: ObjectId =
-            identity_at(trash, OsStr::new(previous.as_str())).map_err(|error| {
-                return format!("the trash entry {previous} cannot be identified ({error})");
-            })?;
+        let pointer_file: ObjectId = match identity_at(trash, OsStr::new(previous.as_str())) {
+            Ok(pointer_file) => pointer_file,
+            Err(error) => {
+                return Err(format!(
+                    "the trash entry {previous} cannot be identified ({error})"
+                ));
+            }
+        };
         if read_small_file(trash, previous.as_str())? == pointer {
             let mut updated: TrashManifest = manifest.clone();
             updated.entries.pop();
             updated.copied_git = Some(copied);
             write_the_manifest_atomically(trash, &updated)?;
-            root.sync_all().map_err(|error| {
-                return format!(
+            if let Err(error) = root.sync_all() {
+                return Err(format!(
                     "the clone root cannot be flushed after the trash record ({error})"
-                );
-            })?;
+                ));
+            }
             return Ok(PreparedExchange {
                 manifest: updated,
                 entry: previous,
@@ -320,28 +358,49 @@ fn write_the_pointer_entry(
                 clone_root.display()
             ));
         }
-        identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
-            return format!("the trash entry {entry} cannot be identified ({error})");
-        })?
+        match identity_at(trash, OsStr::new(entry.as_str())) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(format!(
+                    "the trash entry {entry} cannot be identified ({error})"
+                ));
+            }
+        }
     } else {
-        let mut file: std::fs::File = create_file_at(trash, OsStr::new(entry.as_str()), 0o600)
-            .map_err(|error| return format!("the trash entry {entry} cannot be made ({error})"))?;
-        file.write_all(pointer).map_err(|error| {
-            return format!("the trash entry {entry} cannot be written ({error})");
-        })?;
-        file.sync_all().map_err(|error| {
-            return format!("the trash entry {entry} cannot be flushed ({error})");
-        })?;
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&file).map_err(|error| {
-            return format!("the trash entry {entry} cannot be identified ({error})");
-        })?
+        let mut file: std::fs::File = match create_file_at(trash, OsStr::new(entry.as_str()), 0o600)
+        {
+            Ok(file) => file,
+            Err(error) => {
+                return Err(format!("the trash entry {entry} cannot be made ({error})"));
+            }
+        };
+        if let Err(error) = file.write_all(pointer) {
+            return Err(format!(
+                "the trash entry {entry} cannot be written ({error})"
+            ));
+        }
+        if let Err(error) = file.sync_all() {
+            return Err(format!(
+                "the trash entry {entry} cannot be flushed ({error})"
+            ));
+        }
+        match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&file) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(format!(
+                    "the trash entry {entry} cannot be identified ({error})"
+                ));
+            }
+        }
     };
     let mut updated: TrashManifest = manifest.clone();
     updated.copied_git = Some(copied);
     write_the_manifest_atomically(trash, &updated)?;
-    root.sync_all().map_err(|error| {
-        return format!("the clone root cannot be flushed after the trash record ({error})");
-    })?;
+    if let Err(error) = root.sync_all() {
+        return Err(format!(
+            "the clone root cannot be flushed after the trash record ({error})"
+        ));
+    }
     return Ok(PreparedExchange {
         manifest: updated,
         entry,
