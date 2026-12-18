@@ -1,0 +1,96 @@
+// Studio-only Slint window. All names are fabricated for this comparison.
+import "../../desktop-app/ui/fonts/InterVariable.ttf";
+import { Theme } from "../../desktop-app/ui/theme.slint";
+import { TransportDeck } from "../../desktop-app/ui/deck.slint";
+
+component NameLine inherits Rectangle {
+    in property <string> album;
+    in property <string> song;
+    in property <bool> full;
+    in property <length> tracking;
+    in property <length> word-gap;
+    in property <length> song-tracking;
+    background: Theme.deck;
+    property <length> content-width: album-text.preferred-width + slash.preferred-width + song-text.preferred-width + 2 * root.word-gap;
+    property <length> start: root.full ? 31px : (root.width - root.content-width) / 2;
+    album-text := Text {
+        x: root.start;
+        width: self.preferred-width;
+        height: root.height;
+        text: root.album;
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        font-weight: 500;
+        letter-spacing: root.tracking;
+        color: Theme.on-surface-variant;
+    }
+    slash := Text {
+        x: album-text.x + album-text.width + root.word-gap;
+        width: self.preferred-width;
+        height: root.height;
+        text: " / ";
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        color: Theme.on-surface-variant;
+    }
+    song-text := Text {
+        x: root.full ? root.width - 31px - self.width : slash.x + slash.width + root.word-gap;
+        width: self.preferred-width;
+        height: root.height;
+        text: root.song;
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        font-weight: 700;
+        letter-spacing: root.song-tracking;
+        color: Theme.on-surface;
+    }
+}
+
+export component Study inherits Window {
+    in property <string> album;
+    in property <string> song;
+    in property <string> shared-album;
+    in property <string> shared-song;
+    in property <string> focus-album;
+    in property <string> focus-song;
+    in property <bool> full;
+    in property <float> album-spacing;
+    in property <float> title-spacing;
+    in property <float> focus-album-spacing;
+    in property <float> focus-title-spacing;
+    in property <int> scheme: 2;
+    width: 640px;
+    height: 720px;
+    background: Theme.deck;
+    init => { Theme.scheme-override = root.scheme; }
+    for index in 3: Rectangle {
+        x: 0px;
+        y: index * 240px;
+        width: root.width;
+        height: 240px;
+        deck := TransportDeck {
+            width: root.width;
+            font-family: "Inter Variable";
+            folder: root.album;
+            title: root.song;
+            subtitle: "11 of 14 +0.2 dBTP";
+            position-seconds: 178;
+            duration-seconds: 230;
+            playing: true;
+            mode: 2;
+            shuffle-folder-label: "Night studio";
+        }
+        if index > 0: NameLine {
+            x: 0px;
+            y: 16px;
+            height: 24px;
+            width: root.width;
+            album: index == 1 ? root.shared-album : root.focus-album;
+            song: index == 1 ? root.shared-song : root.focus-song;
+            full: root.full;
+            tracking: 1px * (index == 1 ? root.album-spacing : root.focus-album-spacing);
+            song-tracking: 1px * (index == 1 ? root.title-spacing : root.focus-title-spacing);
+            word-gap: root.full ? 1px : 0px;
+        }
+    }
+}
