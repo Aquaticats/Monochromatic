@@ -667,7 +667,7 @@ These fuzz and conformance sidecars stay on `task-run`:
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 
-These six packages stay on `task-run` because the generator cannot express the
+These packages stay on `task-run` because the generator cannot express the
 route of the plan's step 10 for them yet;
 the generator source is not this step's to change.
 Their `BUILD` files are not committed and their comparisons were not run.
@@ -686,14 +686,6 @@ Their `BUILD` files are not committed and their comparisons were not run.
   the generator emits no `system_binary` target for either and runs the
   read-only tasks in the sandbox with `cache_scope="success"`,
   not in the browser route's workspace environment with session scope.
-- `package/music-player/desktop-e2e`:
-  `run` starts the nested Wayland compositor,
-  PipeWire and the desktop app,
-  and calls `magick`,
-  `wl-paste` and `systemctl --user`;
-  the generator emits no `system_binary` targets for those tools and copies
-  neither `WAYLAND_DISPLAY`,
-  `XDG_RUNTIME_DIR` nor `DBUS_SESSION_BUS_ADDRESS`.
 - `package/music-player/readme-gallery`:
   `library` calls `ffmpeg`,
   `capture:android` starts the emulator and calls `adb`,
