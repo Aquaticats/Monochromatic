@@ -239,6 +239,12 @@ run = "node bin/native-rented-machine.ts test-binary"
 description = "End every machine of one round's prefix and wait until the provider's listing lets each go: `-- [--backend <beam|libvirt|ovh>] <machine>`, whose first three characters are the round's prefix. It lists the prefix, ends one name at a time through the recipe, says which machine a failed step left and goes on to the names after it, and reads the listing again before it says nothing of the prefix is left, naming each machine it left with the command that ends it; nothing a call of the other four tasks left on the machines survives it, and an interrupted call prints this same line to run"
 run = "node bin/native-rented-machine.ts destroy"
 
+# One wrapper branch checked end to end at Beam: the scratch script's settings shape, its printed words, and its
+# machines of both prefixes destroyed and proved gone before any green branch is handed to the landing command.
+[tasks."native:rented:branch"]
+description = "Check one wrapper branch at Beam with the scratch script's settings file and land it when green: `-- <settings.json>`. Finds or makes the branch's worktree, refuses uncommitted changes, merges main when the settings ask, pushes the branch and waits until GitHub holds its commit, runs each lint on `r1` and each library and program test filter on `r2` (or both on `r1` when `one machine` is true) through the branch worktree's own `native:rented:*` code and words, waits while the account is full, prints one line per step with its exit, summary and failed names (known failures excused), destroys both prefixes, lists both after and lands only when every step is green and no machine stands"
+run = "node bin/native-rented-branch.ts"
+
 # The whole gate and the checks beside it, on one machine the run rents for the day: the four everyday actions' route,
 # made wider. `bin/native-rented-gate.ts` holds the call, `bin/native-rented-gate-script.ts` the one script the machine
 # runs, `bin/native-rented-gate-program.ts` the gate's own steps on a machine with no `systemd` unit around them, and

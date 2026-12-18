@@ -2808,6 +2808,8 @@ importers:
         specifier: workspace:*
         version: link:../../test-harness/core
 
+  package/jsonc-edit/core-rust: {}
+
   package/jsonc-edit/core-ts:
     dependencies:
       '@monochromatic-dev/logger-core':
@@ -2865,6 +2867,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/jsonc-edit-core-rust':
+        specifier: workspace:*
+        version: link:../core-rust
       '@monochromatic-dev/jsonc-edit-core-ts':
         specifier: workspace:*
         version: link:../core-ts
@@ -5824,6 +5829,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/test-fixture-toml-edit':
+        specifier: workspace:*
+        version: link:../../test-fixture/toml-edit
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core

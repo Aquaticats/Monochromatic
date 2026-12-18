@@ -8,6 +8,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/fuzz-coverage-gate": "workspace:*",
+    "@monochromatic-dev/test-fixture-toml-edit": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/toml-edit-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
