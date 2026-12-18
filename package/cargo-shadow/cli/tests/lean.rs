@@ -469,7 +469,8 @@ fn service_install_stops_and_disables_the_once_a_day_timer_before_it_starts_the_
             .unwrap_or_else(|| panic!("no `systemctl` call contains `{needle}`: {log}"));
     };
     let stopped: usize = at("disable --no-reload --now cargo-shadow-lean.timer");
-    let asked: usize = at("list-units --all --no-pager --no-legend --plain cargo-shadow-lean.service");
+    let asked: usize =
+        at("list-units --all --no-pager --no-legend --plain cargo-shadow-lean.service");
     let enabled: usize = at("enable --no-reload --now cargo-shadow-lean.service");
     assert!(
         stopped < asked && asked < enabled,
@@ -604,7 +605,8 @@ fn service_install_says_the_service_runs_the_older_words_when_the_manager_will_n
         "the report says when the written file counts and names the reload as the person's own: {printed}"
     );
     assert!(
-        printed.contains("doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md"),
+        printed
+            .contains("doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md"),
         "the report cites the recorded reload failure beside the command: {printed}"
     );
     assert!(
