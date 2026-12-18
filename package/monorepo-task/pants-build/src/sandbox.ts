@@ -24,6 +24,7 @@ import {
 } from 'node:os';
 import {
   dirname,
+  isAbsolute,
   join,
   relative,
   resolve,
@@ -366,6 +367,22 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
       '.local/share/pnpm/store/v11/links',
     );
   /**
+   Store root relative to the home folder, so a committed manifest holds no
+   machine path; a store outside the home folder stays absolute.
+   */
+  const relativeStoreRoot = relative(
+    homedir(),
+    storeRoot,
+  );
+  /**
+   Store root recorded in the manifest.
+   */
+  const recordedStoreRoot = ((relativeStoreRoot === '')
+    || relativeStoreRoot.startsWith('..',)
+    || isAbsolute(relativeStoreRoot,))
+    ? storeRoot
+    : relativeStoreRoot;
+  /**
    Value of packages.
    */
   const packages: Record<string, Record<string, unknown>> = {};
@@ -484,7 +501,7 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     packages[packagePath] = out;
   }
   return {
-    storeRoot,
+    storeRoot: recordedStoreRoot,
     packages,
   };
 }
