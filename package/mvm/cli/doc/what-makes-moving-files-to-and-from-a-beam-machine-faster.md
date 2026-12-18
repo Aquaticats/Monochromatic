@@ -16,7 +16,7 @@ The README beside the package records the routes.
 What is checked:
 real Beam invocations against a 4 vCPU,
 8 GiB spot machine of the round's `vf` prefix,
-made through the built control CLI from the branch's base commit and the
+made through the base commit's CLI source copied before the change and the
 changed CLI from the worktree,
 with the same 104,857,600-byte payload of the public repository's git archive;
 the push runs interleaved control and changed in one round;
@@ -105,7 +105,6 @@ Pull on the same 100 MiB file:
 - The old control pull failed all three runs after 68.205 s, 89.888 s and
   68.487 s with
   `the beam command for vm exec printed no JSON (exited 1): Error: Failed to execute command`.
-  Those three failure logs are kept under the run's scratch folder.
 - The changed pull returned the same 100 MiB file in 67.199 s in the final
   round, and an earlier standalone run took 35.209 s;
   its hash matched the payload both times.
