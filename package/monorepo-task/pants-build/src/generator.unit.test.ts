@@ -108,7 +108,11 @@ run = ["mise run build:js:node", "node test.ts --filter 'a{b}'"]
 [tasks."lint:types"]
 depends = ["build:js:node"]
 run = "node typecheck.ts"
+
+[tasks."check:bundle"]
+run = "node check.ts"
 `,);
+  await writeFixtureFile(root, 'package/demo/ts/bundle/node/index.mjs', 'bundle\n',);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/mise.toml', '[tasks.build]\nrun = "cargo build"\n',);
@@ -237,6 +241,41 @@ run = "echo a | cat"
             expect(crateText,).toContain('HOME',);
             expect(crateText,).toContain('CARGO_HOME',);
             expect(crateText,).toContain('../crate-dep/Cargo.toml',);
+          },
+        },),
+        it({
+          name: 'runs watch build tasks in the workspace so their writes reach the checkout',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const watchBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="watch.build"',),) ?? '';
+            expect(watchBlock,).toContain('environment="workspace"',);
+          },
+        },),
+        it({
+          name: 'runs check:bundle in the workspace because it reads Git metadata',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const checkBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="check.bundle"',),) ?? '';
+            expect(checkBlock,).toContain('environment="workspace"',);
+          },
+        },),
+        it({
+          name: 'keeps tracked bundles out of build inputs and hands them to sandboxed tasks',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            const buildBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="build.js.node"',),) ?? '';
+            const lintBlock = tsText.split('adhoc_tool(',).find((block) => block.includes('name="lint.types"',),) ?? '';
+            expect(tsText,).toContain('files(name="bundle", sources=["bundle/**"])',);
+            expect(tsText,).toContain('"!bundle/**"',);
+            expect(buildBlock,).not.toContain('"bundle/**"',);
+            expect(buildBlock,).not.toContain('":bundle"',);
+            expect(lintBlock,).toContain('":bundle"',);
           },
         },),
         it({

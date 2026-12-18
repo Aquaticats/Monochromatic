@@ -122,10 +122,13 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
-  Builds and Cargo packages also run in the workspace,
+  Builds,
+  watch builds,
+  Cargo packages and `check:bundle` tasks also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  `check:bundle` runs there because it reads Git metadata from the checkout.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
@@ -140,6 +143,12 @@ The per-arm logs go to `--log-dir` when given.
   run in the local sandbox with `cache_scope="success"`.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
+- A tracked `bundle/` folder is a build output:
+  package `sources` excludes it,
+  a `files(name="bundle", sources=["bundle/**"])` target holds it,
+  sandboxed tasks depend on `:bundle`,
+  and build targets neither read nor invalidate on it,
+  so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task whose package has a `build` target depends on `:build`,
   so a package is built before its tests and lint,
   and its `build_outputs` target reads `dist/**`.

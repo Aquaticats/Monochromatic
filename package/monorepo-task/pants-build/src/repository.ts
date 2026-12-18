@@ -120,6 +120,7 @@ export type Generation = {
  */
 const IGNORED_PACKAGE_ENTRIES = new Set([
   'BUILD',
+  'bundle',
   'node_modules',
   'dist',
   'target',
@@ -415,6 +416,11 @@ function packageInfosOf({
           repoRoot,
           packagePath,
           'Cargo.toml'
+        )),
+        hasBundle: existsSync(join(
+          repoRoot,
+          packagePath,
+          'bundle'
         )),
         workspaceDeps: [...seen].toSorted(),
         entries: invalidationEntries({

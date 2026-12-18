@@ -239,7 +239,10 @@ function isBuildTask({
   }
   return (task.name === 'build')
     || (task.name
-      .startsWith('build:',));
+      .startsWith('build:',))
+    || (task.name === 'watch:build')
+    || (task.name
+      .startsWith('watch:build:',));
 }
 
 /**
@@ -283,6 +286,11 @@ function workspaceReasonFor({
     ?.get(packagePath,);
   if (info?.hasCargo === true) {
     return 'Cargo reads and writes its target folder and records it in the checkout';
+  }
+  if ((task.name === 'check:bundle')
+    || (task.name
+      .startsWith('check:bundle:'))) {
+    return 'checks the committed bundle against its build, so it reads Git metadata from the checkout';
   }
   if (isBuildTask({
     task,
@@ -411,6 +419,9 @@ function withSandboxDependencies({
     if (!deps.includes(address,)) {
       deps.push(address,);
     }
+  }
+  if ((info?.hasBundle === true) && (!deps.includes(':bundle',))) {
+    deps.push(':bundle',);
   }
   return deps;
 }
