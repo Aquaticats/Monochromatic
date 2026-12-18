@@ -31,7 +31,17 @@ package dev.monochromatic.musicplayer
 // just passes them back to the native side. Integer return codes follow the convention `0` =
 // success, negative = error.
 
-// What:     `object NativeBridge { ... }` declares a SINGLETON OBJECT named `NativeBridge`:
+// What:     `object NativeBridge {
+    /** Fit a pair of labels synchronously on the thread that owns the Compose text measurer. */
+    external fun nativeHeading(
+        host: Any,
+        folder: String,
+        title: String,
+        width: Int,
+        gap: Int,
+        em: Float,
+    ): Boolean
+ ... }` declares a SINGLETON OBJECT named `NativeBridge`:
 //           Kotlin creates exactly one instance, with no constructor to call. Members are
 //           reached as `NativeBridge.nativePing()`, like static methods on a namespace.
 // Why:      The native bridge is global, stateless glue (the engine state lives behind the
@@ -51,6 +61,16 @@ package dev.monochromatic.musicplayer
  * shared role.
  */
 object NativeBridge {
+    /** Fit a pair of labels synchronously on the thread that owns the Compose text measurer. */
+    external fun nativeHeading(
+        host: Any,
+        folder: String,
+        title: String,
+        width: Int,
+        gap: Int,
+        em: Float,
+    ): Boolean
+
     // What:     `init { System.loadLibrary("musicplayer_native") }` is an INITIALIZER BLOCK that
     //           runs once when the object is first used. `System.loadLibrary("musicplayer_native")`
     //           asks the JVM to load the native shared library named `libmusicplayer_native.so`
