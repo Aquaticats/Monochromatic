@@ -117,6 +117,13 @@ run = "tsrs --build"
 
 [tasks."test:readonly"]
 run = "node test.ts"
+
+[tasks."test:needsbuild"]
+depends = ["build:js:node"]
+run = "node test.ts"
+
+[tasks."test:sequencebuild"]
+run = ["mise run build:js:node", "node test.ts"]
 `,);
   await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n\n[dependencies]\ndep = { path = "../crate-dep" }\n',);
   await writeFixtureFile(root, 'package/demo/crate-dep/Cargo.toml', '[package]\nname = "crate-dep"\n',);
@@ -280,7 +287,7 @@ run = "echo a | cat"
             const fixture = await makeFixture();
             const generation = generateRepository(fixture.root,);
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
-            for (const name of ['lint.types', 'lint.oxlint', 'check.cache', 'watch.build',]) {
+            for (const name of ['lint.types', 'lint.oxlint', 'check.cache', 'watch.build', 'test.needsbuild', 'test.sequencebuild',]) {
               const block = tsText.split('adhoc_tool(',)
                 .find((part) => part.includes(`name="${name}"`,),) ?? '';
               expect(block,).toContain('environment="workspace"',);
