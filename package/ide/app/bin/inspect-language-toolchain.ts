@@ -57,7 +57,10 @@ import {
   outside
 } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 import { cases } from './inspect-language-toolchain.plans-and-cases.ts';
-import { finishInspection } from './inspect-language-toolchain.final-report.ts';
+import {
+  finishInspection,
+  reportChecks
+} from './inspect-language-toolchain.final-report.ts';
 import {
   snapshot,
   environment,
@@ -359,10 +362,9 @@ for (const item of cases) {
         passed
       }); })
     });
-  for (const [name, passed] of checks) report({
-    name: `${item.name  }: ${
-       name}`,
-    passed
+  reportChecks({
+    name: item.name,
+    checks
   });
 }
 
