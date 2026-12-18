@@ -169,7 +169,12 @@ for (const item of cases) {
   const steps = events.filter(function filterEvent(event) {
     return event.step !== undefined; 
   });
-  );
+  /**
+   The replies value.
+   */
+  const replies = events.flatMap(function flatMapEvent(event) {
+    return (event.reply ? [event.reply] : []); 
+  });
   /**
    The hover value.
    */
