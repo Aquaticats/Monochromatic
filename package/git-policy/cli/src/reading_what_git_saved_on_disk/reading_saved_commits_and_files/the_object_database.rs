@@ -195,10 +195,10 @@ const MOVED_READ_ENVIRONMENTS: &[&str] = &[
 /// Git answers there,
 /// at the price of its starts.
 fn environment_names_another_read() -> bool {
-    if let Some(value) = std::env::var_os(REFERENCE_BACKEND_ENVIRONMENT) {
-        if value.as_os_str() != OsStr::new("files") {
-            return true;
-        }
+    if let Some(value) = std::env::var_os(REFERENCE_BACKEND_ENVIRONMENT)
+        && value.as_os_str() != OsStr::new("files")
+    {
+        return true;
     }
     for name in MOVED_READ_ENVIRONMENTS {
         if std::env::var_os(name).is_some() {
