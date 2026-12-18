@@ -350,8 +350,8 @@ and leaves the parent environment unchanged.
 Its tradeoff is one `[PERM0004]` security warning per Node process on that
 child's stderr.
 Granting the inspector was chosen over clearing `NODE_OPTIONS` because the
-owner's standing words are "we should figure out how to work with it, not
-disable it"
+owner's standing words are "we should figure out how to work with it,
+not disable it"
 (`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`).
 
 Tasks now carrying the mend:
