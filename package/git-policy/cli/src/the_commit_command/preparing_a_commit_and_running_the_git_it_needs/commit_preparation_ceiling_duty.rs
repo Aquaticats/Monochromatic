@@ -66,10 +66,10 @@ pub(crate) fn of(notice: &NativeCommitNotice) -> CeilingDuty<'_> {
     // ```ts
     // return { told: notice.stepNumber(), ceiling: notice.ceilingThatApplies() ? ceilingOf(notice, c) : undefined };
     // ```
-    let ceiling = match notice.ceiling_that_applies() {
-        Some(the_ceiling) => Some(ceiling_of(notice, the_ceiling)),
-        None => None,
-    };
+    let mut ceiling = None;
+    if let Some(the_ceiling) = notice.ceiling_that_applies() {
+        ceiling = Some(ceiling_of(notice, the_ceiling));
+    }
     return CeilingDuty {
         told: notice.step_number(),
         ceiling,
