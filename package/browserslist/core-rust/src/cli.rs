@@ -247,7 +247,8 @@ fn run_resolve(options: &HashMap<String, String>) -> Outcome<String> {
 }
 
 /// `check`:
-/// fetch and decode the newest published data, succeeding with a skip line when the network is down.
+/// fetch and decode the newest published data,
+/// succeeding with a skip line when the network is down.
 fn run_check(options: &HashMap<String, String>) -> Outcome<String> {
     let source = source_from(options)?;
     let mozilla = options

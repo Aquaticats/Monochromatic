@@ -391,7 +391,8 @@ fn service_install_without_enabling_writes_the_continuous_service_and_runs_no_sy
 }
 
 /// A hand-written stand-in for one line of the manager's `systemctl --user list-units --all --no-pager --no-legend --plain`
-/// answer, shaped like the `pi-plugins-refresh.service` line captured in
+/// answer,
+/// shaped like the `pi-plugins-refresh.service` line captured in
 /// `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` and naming this package's unit:
 /// no capture of this unit exists here.
 const HELD_SERVICE_LINE: &str = "cargo-shadow-lean.service loaded active running Remove build folders, run records, toolchains and container images nothing needs, continuously (cargo-shadow lean run)";
