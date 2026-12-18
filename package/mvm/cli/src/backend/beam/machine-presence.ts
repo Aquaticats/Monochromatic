@@ -30,7 +30,7 @@ import {
 /**
  The logger surface the wait and the discard report through.
  */
-type BeamLog = {
+export type BeamLog = {
   readonly debug: (message: string,) => void;
   readonly info: (message: string,) => void;
 };

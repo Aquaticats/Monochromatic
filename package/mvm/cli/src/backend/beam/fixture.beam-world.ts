@@ -33,6 +33,7 @@ export const BEAM_STAND_IN_PATH: string = join(
 export type WorldMachine = {
   readonly name: string;
   readonly status: string;
+  readonly error?: string;
   readonly spec: {
     readonly cpu: number;
     readonly memory: number;
@@ -55,6 +56,20 @@ export type BeamWorld = {
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
+  /**
+   Scenario whose `vm new` records an error-state machine before answering.
+   The message is the stand-in's own words; `exitStatus` 0 answers the record
+   as JSON and any other status prints the CLI's error line and exits nonzero.
+   */
+  readonly newEndsInError?: {
+    readonly message: string;
+    readonly exitStatus?: number;
+  };
+  /**
+   Scenario whose `vm new` records a machine and then answers output that is
+   not JSON, so the caller cannot read the create answer.
+   */
+  readonly newUnreadableAnswer?: boolean;
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;

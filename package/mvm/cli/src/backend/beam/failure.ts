@@ -113,6 +113,34 @@ export function isCapacityRefusal(answer: BeamAnswer,): boolean {
 }
 
 /**
+ Whether a failed `beam vm new` refused because a machine of that name already
+ stands, which means the machine under the name is another caller's and must
+ not be removed.
+
+ Beam's CLI wording `Error: name already exists` is the stand-in's capture of a
+ same-name failure beside a standing machine (`beta9/cli/vm.py` and the gateway
+ answer); `beta9/deployment/onboarding.py:80` words a VM's own check as
+ `VM ... already exists. Choose a different --name.`, so both `already exists`
+ forms are recognised.
+
+ @param answer - what the failed create answered
+
+ @returns whether the refusal was a name already taken
+
+ @example
+ ```ts
+ isNameTakenRefusal({ status: 1, stderr: 'Error: name already exists', stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isNameTakenRefusal(answer: BeamAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = `${answer.stderr}${answer.stdout}`.toLowerCase();
+  return text.includes('already exists',);
+}
+
+/**
  Whether a failed `beam vm new` refused because the account's concurrent vCPU
  limit is reached, which no other tier can help with.
 
