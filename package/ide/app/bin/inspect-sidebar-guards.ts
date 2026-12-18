@@ -66,17 +66,15 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
-let cargoHome = 'ide-cargo';
-if ((process.env
-  .usage_cargo
-  !== undefined) && (process.env
-    .usage_cargo
-    !== '')) {
-  cargoHome = (await realpath(process.env
-    .usage_cargo));
-  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
-    .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
-}
+const cargoHomeOption = process.env.usage_cargo;
+/**
+ The cargo home value.
+ */
+const cargoHome = ((cargoHomeOption !== undefined) && (cargoHomeOption !== ''))
+  ? (await realpath(cargoHomeOption))
+  : 'ide-cargo';
+if ((cargoHome !== 'ide-cargo') && ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
+  .isDirectory()))) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 /**
  The artifact value.
  */

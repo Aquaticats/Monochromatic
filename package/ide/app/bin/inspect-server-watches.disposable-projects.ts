@@ -155,16 +155,16 @@ export async function write({
   ));
 }
 /**
- The directories value.
+ The directory counter for fixture trees.
  */
-let directories = 0;
+const directoryCount = { value: 0 };
 /**
  Record one more directory in a fixture tree.
 
  @internal
  */
 export function incrementDirectoryCount(): void {
-  directories += 1;
+  directoryCount.value += 1;
 }
 /**
  The folder function.
@@ -185,7 +185,7 @@ export async function folder({
     ),
     { recursive: true }
   ));
-  directories++;
+  directoryCount.value += 1;
 }
 /**
  Directories that should not affect results: a build tree and a git directory of realistic shape.

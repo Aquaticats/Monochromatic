@@ -176,9 +176,9 @@ const host = spawn(
  */
 const exited = waitForChildExit(host);
 /**
- The run value.
+ The recorded cadence run holder.
  */
-let run: CadenceRun | undefined;
+const cadenceRun: { value?: CadenceRun } = {};
 {
   /**
    The  finally cleanup value.
@@ -288,7 +288,7 @@ let run: CadenceRun | undefined;
    The record stop value.
    */
   const recordStop = await control('record stop');
-  run = {
+  cadenceRun.value = {
     record,
     command,
     commandReply,
@@ -306,6 +306,10 @@ let run: CadenceRun | undefined;
 
 // region report
 // The try block above assigns the run; a failure inside it ends the script before this point.
+/**
+ The recorded cadence run.
+ */
+const run = cadenceRun.value;
 if (run === undefined) throw new Error('The compositor session ended without a recorded run');
 /**
  The names value.

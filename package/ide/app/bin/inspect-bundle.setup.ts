@@ -469,7 +469,7 @@ export async function expectedFiles(): Promise<[
 /**
  The binary bytes value.
  */
-let binaryBytes: Buffer | undefined;
+const binaryCache: { bytes?: Buffer } = {};
 /**
  The binary function.
 
@@ -478,8 +478,17 @@ let binaryBytes: Buffer | undefined;
  @internal
  */
 export async function binary(): Promise< Buffer > {
-  binaryBytes ??= (await readFile(executable));
-  return binaryBytes;
+  /**
+   The cached bytes value.
+   */
+  const cached = binaryCache.bytes;
+  if (cached !== undefined) return cached;
+  /**
+   The loaded bytes value.
+   */
+  const loaded = (await readFile(executable));
+  binaryCache.bytes = loaded;
+  return loaded;
 }
 /**
  The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.

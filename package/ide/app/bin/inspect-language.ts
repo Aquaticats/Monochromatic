@@ -78,7 +78,7 @@ function assertLanguageEvent(value: unknown): value is LanguageEvent {
 /**
  Whether any plan check failed.
  */
-let failed = false;
+const failure = { happened: false };
 for (const item of cases) {
   /**
    The path of the written plan.
@@ -258,7 +258,7 @@ for (const item of cases) {
   summary.cases
     .push(record);
   for (const [name, passed] of checks) {
-    if (!passed) failed = true;
+    if (!passed) failure.happened = true;
     console.log(`${(passed ? 'PASS ' : 'FAIL ') + item.name
        }: ${
        name}`);
@@ -267,6 +267,6 @@ for (const item of cases) {
 (await writeReport({
   results,
   summary,
-  failed
+  failed: failure.happened
 }));
 /* oxlint-enable eslint/no-await-in-loop */
