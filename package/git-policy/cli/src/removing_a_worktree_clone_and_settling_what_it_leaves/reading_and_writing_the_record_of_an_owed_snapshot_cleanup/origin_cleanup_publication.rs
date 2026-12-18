@@ -58,6 +58,16 @@ pub struct CleanupFolder {
     path: PathBuf,
 }
 
+/// The refusal a folder error becomes.
+fn the_folder_could_not_be_used(error: std::io::Error) -> CleanupRefusal {
+    return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "folder", error.to_string());
+}
+
+/// The refusal a record file error becomes.
+fn the_file_could_not_be_used(error: std::io::Error) -> CleanupRefusal {
+    return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
+}
+
 impl std::fmt::Debug for CleanupFolder {
     fn fmt(
         &self,
@@ -88,13 +98,7 @@ impl CleanupFolder {
     /// ```
     pub fn open_or_create(common_dir: &Path) -> Result<CleanupFolder, CleanupRefusal> {
         let path: PathBuf = origin_cleanups_folder(common_dir);
-        create_private_directory_all(path.as_path()).map_err(|error| {
-            return CleanupRefusal::at(
-                CleanupRefusalCause::Unreadable,
-                "folder",
-                error.to_string(),
-            );
-        })?;
+        create_private_directory_all(path.as_path()).map_err(the_folder_could_not_be_used)?;
         let owner: u32 = common_directory_owner(common_dir)?;
         check_the_private_folder(path.as_path(), owner)?;
         return Ok(CleanupFolder {
@@ -148,9 +152,8 @@ impl CleanupFolder {
             Err(refusal) => return Err(refusal),
         }
         let path: PathBuf = self.path.join(name.as_str());
-        replace_private_file_unsynced(path.as_path(), bytes.as_slice()).map_err(|error| {
-            return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
-        })?;
+        replace_private_file_unsynced(path.as_path(), bytes.as_slice())
+            .map_err(the_file_could_not_be_used)?;
         return Ok(path);
     }
 
@@ -196,13 +199,7 @@ impl CleanupFolder {
         let owner: u32 = {
             use std::os::unix::fs::MetadataExt as _;
             let metadata: std::fs::Metadata =
-                std::fs::symlink_metadata(path.as_path()).map_err(|error| {
-                    return CleanupRefusal::at(
-                        CleanupRefusalCause::Unreadable,
-                        "file",
-                        error.to_string(),
-                    );
-                })?;
+                std::fs::symlink_metadata(path.as_path()).map_err(the_file_could_not_be_used)?;
             metadata.uid()
         };
         check_the_private_file(path.as_path(), owner)?;

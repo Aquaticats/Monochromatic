@@ -111,11 +111,13 @@ fn topmost_at_slot(
     table: &[MountFacts],
     slot: &std::path::Path,
 ) -> Option<MountFacts> {
-    return table
-        .iter()
-        .filter(|row| return row.mount_point == slot)
-        .next_back()
-        .cloned();
+    let mut topmost: Option<MountFacts> = None;
+    for row in table {
+        if row.mount_point == slot {
+            topmost = Some(row.clone());
+        }
+    }
+    return topmost;
 }
 
 /// What:
@@ -240,10 +242,14 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
             };
         }
     };
-    if let Some(row) = after
-        .iter()
-        .find(|row| return row.mount_id == request.expected.mount_id)
-    {
+    let mut standing: Option<&MountFacts> = None;
+    for row in after.iter() {
+        if row.mount_id == request.expected.mount_id {
+            standing = Some(row);
+            break;
+        }
+    }
+    if let Some(row) = standing {
         return UnmountOutcome::Retained {
             step: String::from("post-unmount"),
             errno: 0,

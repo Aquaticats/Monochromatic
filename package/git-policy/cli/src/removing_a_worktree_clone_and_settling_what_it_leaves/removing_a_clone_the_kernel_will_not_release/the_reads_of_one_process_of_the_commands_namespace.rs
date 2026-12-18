@@ -159,8 +159,12 @@ pub(crate) fn the_sockets_the_table_lists(
     for one in SOCKET_TABLE {
         table.push(one);
     }
-    let text: String = read_plain_text_at(table.as_path(), SOCKET_TABLE_LIMIT)
-        .map_err(|refusal| return format!("{} could not be read: {refusal}", table.display()))?;
+    let text: String = match read_plain_text_at(table.as_path(), SOCKET_TABLE_LIMIT) {
+        Ok(text) => text,
+        Err(refusal) => {
+            return Err(format!("{} could not be read: {refusal}", table.display()));
+        }
+    };
     let mut sockets: Vec<ASocketTheTableLists> = Vec::new();
     for line in text.lines() {
         if let Some(socket) = one_socket_of_a_table_line(line) {
@@ -457,8 +461,10 @@ pub(crate) fn any_thread_stands_in(
     namespace: &str,
 ) -> Result<bool, String> {
     let folder: PathBuf = process.join(THREADS_FOLDER);
-    let listing = std::fs::read_dir(folder.as_path())
-        .map_err(|refusal| return format!("{}: {refusal}", folder.display()))?;
+    let listing = match std::fs::read_dir(folder.as_path()) {
+        Ok(listing) => listing,
+        Err(refusal) => return Err(format!("{}: {refusal}", folder.display())),
+    };
     for listed in listing {
         let Ok(thread) = listed else {
             continue;

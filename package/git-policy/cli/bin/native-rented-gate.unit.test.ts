@@ -66,7 +66,9 @@ import {
 } from './native-rented-gate-machine-image.ts';
 import {
   gateFlavorVerdict,
+  gateMachineSizeWords,
   ovhFlavorInEffect,
+  RENTED_GATE_BEAM_VCPUS,
   RENTED_GATE_DEFAULT_OVH_FLAVOR,
   RENTED_GATE_MEMORY_GIB,
   RENTED_GATE_VCPUS,
@@ -953,6 +955,14 @@ await describe({
           fn: async () => {
             expect(gateMachineCreateWords({ backend: GUEST_BACKENDS.beam, },),).toEqual([
               '--vcpus',
+              String(RENTED_GATE_BEAM_VCPUS,),
+              '--memory',
+              String(RENTED_GATE_MEMORY_GIB,),
+            ],);
+            // Beam's account limits running vCPUs, so Beam alone gets the smaller count; libvirt keeps the full one.
+            expect(RENTED_GATE_BEAM_VCPUS,).toBeLessThan(RENTED_GATE_VCPUS,);
+            expect(gateMachineSizeWords({ backend: GUEST_BACKENDS.libvirt, },),).toEqual([
+              '--vcpus',
               String(RENTED_GATE_VCPUS,),
               '--memory',
               String(RENTED_GATE_MEMORY_GIB,),
@@ -983,7 +993,7 @@ await describe({
             expect(refused.stderr,).toContain('--flavor names a size in a provider\'s catalogue',);
             expect(refused.stderr,).toContain('drop --flavor',);
             expect(refused.stderr,).toContain(
-              `mise exec -- mvm --backend beam sizes --vcpus ${String(RENTED_GATE_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+              `mise exec -- mvm --backend beam sizes --vcpus ${String(RENTED_GATE_BEAM_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
             );
             expect(refused.mvmCalls,).toEqual([],);
             expect(refused.recipeCalls,).toEqual([],);
@@ -1015,7 +1025,7 @@ await describe({
             expect(recipeWords,).toBeDefined();
             expect(recipeWords,).toContain('create',);
             expect(backendWordOf({ words: recipeWords ?? [], },),).toBe('beam',);
-            expect(recipeWords?.[(recipeWords.indexOf('--vcpus',) + 1)],).toBe(String(RENTED_GATE_VCPUS,),);
+            expect(recipeWords?.[(recipeWords.indexOf('--vcpus',) + 1)],).toBe(String(RENTED_GATE_BEAM_VCPUS,),);
             expect(recipeWords?.[(recipeWords.indexOf('--memory',) + 1)],).toBe(String(RENTED_GATE_MEMORY_GIB,),);
             expect(recipeWords,).not.toContain('--guest-image',);
             expect(recipeWords,).not.toContain(RENTED_GATE_GUEST_IMAGE,);

@@ -160,17 +160,7 @@ impl HolderPidfds {
     /// so the wait wakes when a process ends and asks nothing on a timer.
     pub fn wait_until_all_ended(mut self) {
         while !self.fds.is_empty() {
-            let mut watched: Vec<libc::pollfd> = self
-                .fds
-                .iter()
-                .map(|fd| {
-                    return libc::pollfd {
-                        fd: *fd,
-                        events: libc::POLLIN,
-                        revents: 0,
-                    };
-                })
-                .collect();
+            let mut watched: Vec<libc::pollfd> = self.fds.iter().map(a_pollfd_for).collect();
             // SAFETY: watched is a valid array of initialized pollfds.
             let ready: i32 =
                 unsafe { libc::poll(watched.as_mut_ptr(), watched.len() as libc::nfds_t, -1) };
@@ -181,14 +171,17 @@ impl HolderPidfds {
                 }
                 return;
             }
-            let ended: Vec<RawFd> = watched
-                .iter()
-                .filter(|entry| return (entry.revents & libc::POLLIN) != 0)
-                .map(|entry| return entry.fd)
-                .collect();
+            let ended: Vec<RawFd> = watched.iter().filter(is_ready).map(the_fd).collect();
             for fd in ended {
-                if let Some(at) = self.fds.iter().position(|known| return *known == fd) {
-                    self.fds.remove(at);
+                let mut at: Option<usize> = None;
+                for (index, known) in self.fds.iter().enumerate() {
+                    if *known == fd {
+                        at = Some(index);
+                        break;
+                    }
+                }
+                if let Some(index) = at {
+                    self.fds.remove(index);
                     // SAFETY: this descriptor is removed before it is closed.
                     unsafe {
                         libc::close(fd);
@@ -197,6 +190,22 @@ impl HolderPidfds {
             }
         }
     }
+}
+
+fn a_pollfd_for(fd: &RawFd) -> libc::pollfd {
+    return libc::pollfd {
+        fd: *fd,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+}
+
+fn is_ready(entry: &&libc::pollfd) -> bool {
+    return (entry.revents & libc::POLLIN) != 0;
+}
+
+fn the_fd(entry: &libc::pollfd) -> RawFd {
+    return entry.fd;
 }
 
 /// Open one pidfd for every process number a scan's tasks name.

@@ -22,6 +22,17 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// The refusal a field's own value gives.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt_refusals::ReceiptRefusal;
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// Whether a byte is in a ZFS dataset name's alphabet.
+fn is_dataset_name_byte(byte: u8) -> bool {
+    return byte.is_ascii_alphanumeric()
+        || matches!(byte, b'_' | b'-' | b'.' | b':' | b'/' | b'@' | b'$' | b'%');
+}
+
 /// What:
 ///  A decimal count or the refusal naming its field.
 /// Why:
@@ -36,18 +47,19 @@ pub(super) fn decimal_of(
     key: &'static str,
     word: &str,
 ) -> Result<u64, ReceiptRefusal> {
-    if word.is_empty() || !word.bytes().all(|byte| return byte.is_ascii_digit()) {
+    if word.is_empty() || !word.bytes().all(is_decimal_byte) {
         return Err(ReceiptRefusal::Value {
             key,
             shown: String::from(word),
         });
     }
-    return word.parse::<u64>().map_err(|_| {
-        return ReceiptRefusal::Value {
+    return match word.parse::<u64>() {
+        Ok(number) => Ok(number),
+        Err(_error) => Err(ReceiptRefusal::Value {
             key,
             shown: String::from(word),
-        };
-    });
+        }),
+    };
 }
 
 /// What:
@@ -66,13 +78,9 @@ pub(super) fn dataset_name_of(
     key: &'static str,
     word: &str,
 ) -> Result<String, ReceiptRefusal> {
-    let allowed = |byte: u8| {
-        return byte.is_ascii_alphanumeric()
-            || matches!(byte, b'_' | b'-' | b'.' | b':' | b'/' | b'@' | b'$' | b'%');
-    };
     if word.is_empty()
         || word.len() > MAXIMUM_DATASET_NAME_BYTES
-        || !word.bytes().all(allowed)
+        || !word.bytes().all(is_dataset_name_byte)
         || word.starts_with('/')
     {
         return Err(ReceiptRefusal::Value {

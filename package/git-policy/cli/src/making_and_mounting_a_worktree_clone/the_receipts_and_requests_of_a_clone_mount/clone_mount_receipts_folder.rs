@@ -95,6 +95,46 @@ pub struct ReceiptsFolder {
     owner: u32,
 }
 
+/// The refusal of one staging step.
+fn staging_refusal(
+    name: &str,
+    error: std::io::Error,
+) -> ReceiptsRefusal {
+    return ReceiptsRefusal::Staging {
+        name: name.to_string(),
+        reason: error.to_string(),
+    };
+}
+
+/// Fill and sync the staging sibling and rename it over the receipt's name.
+fn stage_the_receipt(
+    directory: &std::fs::File,
+    staging: &str,
+    name: &str,
+    text: &str,
+) -> Result<(), ReceiptsRefusal> {
+    let mut file: std::fs::File = match create_at(directory, staging, RECEIPT_MODE) {
+        Ok(file) => file,
+        Err(error) => return Err(staging_refusal(staging, error)),
+    };
+    if let Err(error) = file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE)) {
+        return Err(staging_refusal(staging, error));
+    }
+    if let Err(error) = file.write_all(text.as_bytes()) {
+        return Err(staging_refusal(staging, error));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(staging_refusal(staging, error));
+    }
+    if let Err(error) = rename_at(directory, staging, name) {
+        return Err(staging_refusal(staging, error));
+    }
+    return match sync_directory(directory) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(staging_refusal(name, error)),
+    };
+}
+
 impl ReceiptsFolder {
     /// The folder the root handler files in.
     pub fn live() -> Self {
@@ -210,46 +250,8 @@ impl ReceiptsFolder {
             }
         }
         let staging: String = self.staging_name(receipt.dataset);
-        let staged: Result<(), ReceiptsRefusal> = (|| {
-            let mut file: std::fs::File = create_at(&directory, staging.as_str(), RECEIPT_MODE)
-                .map_err(|error| {
-                    return ReceiptsRefusal::Staging {
-                        name: staging.clone(),
-                        reason: error.to_string(),
-                    };
-                })?;
-            file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE))
-                .map_err(|error| {
-                    return ReceiptsRefusal::Staging {
-                        name: staging.clone(),
-                        reason: error.to_string(),
-                    };
-                })?;
-            file.write_all(text.as_bytes()).map_err(|error| {
-                return ReceiptsRefusal::Staging {
-                    name: staging.clone(),
-                    reason: error.to_string(),
-                };
-            })?;
-            file.sync_all().map_err(|error| {
-                return ReceiptsRefusal::Staging {
-                    name: staging.clone(),
-                    reason: error.to_string(),
-                };
-            })?;
-            rename_at(&directory, staging.as_str(), name.as_str()).map_err(|error| {
-                return ReceiptsRefusal::Staging {
-                    name: staging.clone(),
-                    reason: error.to_string(),
-                };
-            })?;
-            return sync_directory(&directory).map_err(|error| {
-                return ReceiptsRefusal::Staging {
-                    name: name.clone(),
-                    reason: error.to_string(),
-                };
-            });
-        })();
+        let staged: Result<(), ReceiptsRefusal> =
+            stage_the_receipt(&directory, staging.as_str(), name.as_str(), text.as_str());
         if staged.is_err() {
             // A rename may have completed before a failed directory sync, and then there is no sibling to remove; a
             // removal's own failure changes nothing about the refusal being reported.
@@ -262,8 +264,9 @@ impl ReceiptsFolder {
     /// handing back the descriptor every later call is relative to.
     fn prepare_directory(&self) -> Result<std::fs::File, ReceiptsRefusal> {
         let path: &Path = self.directory.as_path();
-        return make_and_prove(path, self.owner, DIRECTORY_MODE).map_err(|refusal| {
-            return match refusal {
+        return match make_and_prove(path, self.owner, DIRECTORY_MODE) {
+            Ok(proved) => Ok(proved),
+            Err(refusal) => Err(match refusal {
                 RootDirectoryRefusal::Open {
                     reason,
                 } => ReceiptsRefusal::Directory {
@@ -285,8 +288,8 @@ impl ReceiptsFolder {
                     path: path.to_path_buf(),
                     found,
                 },
-            };
-        });
+            }),
+        };
     }
 
     /// What:

@@ -23,6 +23,21 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_t
 use std::path::Path;
 
 /// What:
+///  The sweep a passing history event runs behind the gate.
+/// Why:
+///  The filter owns the journal lines around the sweep,
+///  and a named value carries the places and the event into it without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AHistoryEventRun { run(): string; }
+/// ```
+pub(super) trait AHistoryEventRun {
+    /// Run the sweep this event needs.
+    fn run(&self) -> Result<String, String>;
+}
+
+/// What:
 ///  Read the configured parent using only the configuration and the mount table.
 /// Why:
 ///  A missing or untrusted setting cannot justify skipping the device check.
@@ -48,7 +63,7 @@ fn configured_parent(file: &Path) -> Option<ParentScope> {
 /// ```ts
 /// const decision = decideAboutTheEvent(event, configuredParent(file));
 /// journal(decision.line);
-/// return decision.passes ? run() : decision.line;
+/// return decision.passes ? run.run() : decision.line;
 /// ```
 ///
 /// # Errors
@@ -56,7 +71,7 @@ fn configured_parent(file: &Path) -> Option<ParentScope> {
 pub(super) fn for_history_event(
     file: &Path,
     event: &EventIdentity,
-    run: impl FnOnce() -> Result<String, String>,
+    run: &impl AHistoryEventRun,
 ) -> Result<String, String> {
     let parent: Option<ParentScope> = configured_parent(file);
     let decision: FilterDecision = decide_about_the_event(event, parent.as_ref());
@@ -66,7 +81,7 @@ pub(super) fn for_history_event(
         return Ok(line);
     }
     // Keep the compatibility verdict first in the answer a person reads.
-    return match run() {
+    return match run.run() {
         Ok(report) => {
             let _report_sent = record_entry(Priority::Info, report.as_str(), &[]);
             Ok(format!("{report}\n{line}"))

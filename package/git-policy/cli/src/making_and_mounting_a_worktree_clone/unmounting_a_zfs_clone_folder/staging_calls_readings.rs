@@ -37,7 +37,7 @@ use super::staging_calls_the_handles::{
 /// mountFactsOf(calls, mountId);
 /// ```
 pub(super) fn mount_facts_of(
-    mount_id: u64,
+    mount_id: u64
 ) -> Result<MountFacts, super::staging_call_words::StagingCallRefusal> {
     let table: Vec<MountFacts> = mount_table_of()?;
     for facts in table {
@@ -61,9 +61,12 @@ pub(super) fn mount_facts_of(
 /// ```ts
 /// mountTableOf(calls);
 /// ```
-pub(super) fn mount_table_of() -> Result<Vec<MountFacts>, super::staging_call_words::StagingCallRefusal> {
-    return read_staging_mounts(std::path::Path::new(MOUNTINFO_PATH))
-        .map_err(|error| return refused(StagingCall::MountTable, error));
+pub(super) fn mount_table_of()
+-> Result<Vec<MountFacts>, super::staging_call_words::StagingCallRefusal> {
+    return match read_staging_mounts(std::path::Path::new(MOUNTINFO_PATH)) {
+        Ok(table) => Ok(table),
+        Err(error) => Err(refused(StagingCall::MountTable, error)),
+    };
 }
 
 /// What:
@@ -76,9 +79,12 @@ pub(super) fn mount_table_of() -> Result<Vec<MountFacts>, super::staging_call_wo
 /// ```ts
 /// namespacePairOf(calls);
 /// ```
-pub(super) fn namespace_pair_of() -> Result<(u64, u64), super::staging_call_words::StagingCallRefusal> {
-    return mount_namespace_pair()
-        .map_err(|error| return refused(StagingCall::Namespace, error));
+pub(super) fn namespace_pair_of()
+-> Result<(u64, u64), super::staging_call_words::StagingCallRefusal> {
+    return match mount_namespace_pair() {
+        Ok(pair) => Ok(pair),
+        Err(error) => Err(refused(StagingCall::Namespace, error)),
+    };
 }
 
 /// What:
@@ -92,7 +98,9 @@ pub(super) fn namespace_pair_of() -> Result<(u64, u64), super::staging_call_word
 /// bootOf(calls);
 /// ```
 pub(super) fn boot_of() -> Result<String, super::staging_call_words::StagingCallRefusal> {
-    let text: String = std::fs::read_to_string(BOOT_ID_PATH)
-        .map_err(|error| return refused(StagingCall::Boot, error))?;
+    let text: String = match std::fs::read_to_string(BOOT_ID_PATH) {
+        Ok(text) => text,
+        Err(error) => return Err(refused(StagingCall::Boot, error)),
+    };
     return Ok(String::from(text.trim()));
 }

@@ -167,12 +167,14 @@ pub fn verify_the_slot(
     walk: &dyn SlotWalk,
     guids: &dyn DatasetGuids,
 ) -> Result<CheckedSlot, SlotRefusal> {
-    let target: std::fs::File = walk
-        .open_the_slot(checkout, slot)
-        .map_err(|refusal| return walk_refusal(refusal))?;
-    let mount_id: u64 = calls
-        .mount_id(&target)
-        .map_err(|refusal| return call_refusal(refusal))?;
+    let target: std::fs::File = match walk.open_the_slot(checkout, slot) {
+        Ok(target) => target,
+        Err(refusal) => return Err(walk_refusal(refusal)),
+    };
+    let mount_id: u64 = match calls.mount_id(&target) {
+        Ok(mount_id) => mount_id,
+        Err(refusal) => return Err(call_refusal(refusal)),
+    };
     if mount_id != expected.mount_id {
         return Err(SlotRefusal {
             step: String::from("mount-id"),
@@ -183,22 +185,26 @@ pub fn verify_the_slot(
             observed: observed(calls, mount_id),
         });
     }
-    let facts: std::fs::Metadata = target.metadata().map_err(|error| {
-        return SlotRefusal {
-            step: String::from("device"),
-            said: format!("the slot's metadata could not be read: {error}"),
-            observed: None,
-        };
-    })?;
+    let facts: std::fs::Metadata = match target.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(SlotRefusal {
+                step: String::from("device"),
+                said: format!("the slot's metadata could not be read: {error}"),
+                observed: None,
+            });
+        }
+    };
     if facts.dev() != expected.device {
         return Err(SlotRefusal::field("device", expected.device, facts.dev()));
     }
     if facts.ino() != expected.inode {
         return Err(SlotRefusal::field("inode", expected.inode, facts.ino()));
     }
-    let observed_path: PathBuf = calls
-        .observed_path(&target)
-        .map_err(|refusal| return call_refusal(refusal))?;
+    let observed_path: PathBuf = match calls.observed_path(&target) {
+        Ok(observed_path) => observed_path,
+        Err(refusal) => return Err(call_refusal(refusal)),
+    };
     if observed_path != expected.canonical_slot {
         return Err(SlotRefusal::field(
             "canonical-path",
@@ -206,9 +212,10 @@ pub fn verify_the_slot(
             observed_path.display(),
         ));
     }
-    let row: MountFacts = calls
-        .mount_facts(mount_id)
-        .map_err(|refusal| return call_refusal(refusal))?;
+    let row: MountFacts = match calls.mount_facts(mount_id) {
+        Ok(row) => row,
+        Err(refusal) => return Err(call_refusal(refusal)),
+    };
     let mismatch: Option<SlotRefusal> = compare_the_row(&row, expected);
     if let Some(refusal) = mismatch {
         return Err(SlotRefusal {
@@ -216,13 +223,16 @@ pub fn verify_the_slot(
             ..refusal
         });
     }
-    let guid: DatasetGuid = guids.live_guid(row.source.as_str()).map_err(|said| {
-        return SlotRefusal {
-            step: String::from("guid"),
-            said,
-            observed: Some(row.clone()),
-        };
-    })?;
+    let guid: DatasetGuid = match guids.live_guid(row.source.as_str()) {
+        Ok(guid) => guid,
+        Err(said) => {
+            return Err(SlotRefusal {
+                step: String::from("guid"),
+                said,
+                observed: Some(row.clone()),
+            });
+        }
+    };
     if guid != expected.guid {
         return Err(SlotRefusal {
             step: String::from("guid"),
@@ -235,9 +245,10 @@ pub fn verify_the_slot(
             observed: Some(row),
         });
     }
-    let again: u64 = walk
-        .look_again(checkout, slot)
-        .map_err(|refusal| return call_refusal(refusal))?;
+    let again: u64 = match walk.look_again(checkout, slot) {
+        Ok(again) => again,
+        Err(refusal) => return Err(call_refusal(refusal)),
+    };
     if again != expected.mount_id {
         return Err(SlotRefusal {
             step: String::from("canonical-lookup"),

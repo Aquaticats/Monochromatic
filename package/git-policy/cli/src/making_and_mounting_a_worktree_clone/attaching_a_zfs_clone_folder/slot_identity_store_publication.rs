@@ -443,7 +443,9 @@ fn replace_parent_into(
         remove_own_staging_entry(store, staging.as_os_str());
         return Err(write_refusal(store.path(), error));
     }
-    sync_folder(store.folder()).map_err(|error| return write_refusal(store.path(), error))?;
+    if let Err(error) = sync_folder(store.folder()) {
+        return Err(write_refusal(store.path(), error));
+    }
     debug(
         TAG,
         "replaced the recorded identity of the worktrees parent folder",

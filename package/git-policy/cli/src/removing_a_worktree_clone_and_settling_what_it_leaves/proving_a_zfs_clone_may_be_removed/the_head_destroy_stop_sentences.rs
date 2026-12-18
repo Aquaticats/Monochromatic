@@ -26,13 +26,17 @@
 /// ```ts
 /// theHeadDestroyWasRefusedSentence(errno, names): string
 /// ```
+fn an_errno_number(number: u32) -> Option<i32> {
+    return i32::try_from(number).ok();
+}
+
 pub(super) fn the_head_destroy_was_refused_sentence(
     errno: Option<u32>,
     names: &[String],
 ) -> String {
     // With only the add grants, OpenZFS refused an unmounted clone with EPERM.
     // A holder that survives the retry has its own diagnostic.
-    let advice: &str = match errno.and_then(|number| return i32::try_from(number).ok()) {
+    let advice: &str = match errno.and_then(an_errno_number) {
         Some(libc::EPERM | libc::EACCES) => {
             "The kernel denied permission. Run `git monochromatic-git-policy-cli doctor` as the account removing the worktree and check the delegation report. Ask the administrator to verify `mount` and `destroy` on descendants of the clone container. If both grants are present, check the system's access rules for this account."
         }

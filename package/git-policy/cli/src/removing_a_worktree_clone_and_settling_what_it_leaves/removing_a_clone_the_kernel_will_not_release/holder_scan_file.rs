@@ -174,6 +174,22 @@ pub struct ScanFile {
     owner: u32,
 }
 
+/// What:
+///  The answer of one read,
+///  or the refusal that names the path it could not read.
+fn the_file_or_its_refusal<T>(
+    read: std::io::Result<T>,
+    path: &Path,
+) -> Result<T, ScanFileRefusal> {
+    return match read {
+        Ok(value) => Ok(value),
+        Err(error) => Err(ScanFileRefusal::Unreadable {
+            path: path.to_path_buf(),
+            reason: error.to_string(),
+        }),
+    };
+}
+
 impl ScanFile {
     /// The folder root publishes the scan's answer in,
     /// beside the receipt.
@@ -302,12 +318,7 @@ impl ScanFile {
             }
         };
         drop(directory);
-        let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-            return ScanFileRefusal::Unreadable {
-                path: path.clone(),
-                reason: error.to_string(),
-            };
-        })?;
+        let facts: std::fs::Metadata = the_file_or_its_refusal(file.metadata(), path.as_path())?;
         if !facts.is_file() {
             return Err(ScanFileRefusal::NotRegular {
                 path,
@@ -332,12 +343,7 @@ impl ScanFile {
             .unwrap_or(u64::MAX)
             .saturating_add(1);
         let read: std::io::Result<usize> = (&mut file).take(bound).read_to_end(&mut bytes);
-        read.map_err(|error| {
-            return ScanFileRefusal::Unreadable {
-                path: path.clone(),
-                reason: error.to_string(),
-            };
-        })?;
+        the_file_or_its_refusal(read, path.as_path())?;
         if bytes.len() > MAXIMUM_RESULT_BYTES {
             return Err(ScanFileRefusal::TooLong {
                 path,
@@ -352,12 +358,15 @@ impl ScanFile {
                 });
             }
         };
-        let scan: HolderScan = parse_holder_scan(text.as_str()).map_err(|refusal| {
-            return ScanFileRefusal::NotAResult {
-                path: path.clone(),
-                refusal,
-            };
-        })?;
+        let scan: HolderScan = match parse_holder_scan(text.as_str()) {
+            Ok(scan) => scan,
+            Err(refusal) => {
+                return Err(ScanFileRefusal::NotAResult {
+                    path: path.clone(),
+                    refusal,
+                });
+            }
+        };
         // What: compare the parsed result with the dataset the caller asked for and, when one stands, its request's nonce.
         // Why:  a file for another clone and a file for an earlier request of this clone must both be refused by name,
         //  while `doctor` with no standing request still reads the clone's last filed scan.
@@ -367,23 +376,28 @@ impl ScanFile {
         // const stale = scan.acceptDataset(dataset) ?? (nonce === undefined ? undefined : scan.acceptNonce(nonce));
         // if (stale) throw new ScanFileRefusal.Stale(path, stale);
         // ```
-        scan.accept_dataset(dataset).map_err(|stale| {
-            return ScanFileRefusal::Stale {
-                path: path.clone(),
-                stale,
-            };
-        })?;
-        if let Some(expected) = nonce {
-            scan.accept(&ScanExpectation {
-                dataset,
-                nonce: expected,
-            })
-            .map_err(|stale| {
-                return ScanFileRefusal::Stale {
+        match scan.accept_dataset(dataset) {
+            Ok(()) => {}
+            Err(stale) => {
+                return Err(ScanFileRefusal::Stale {
                     path: path.clone(),
                     stale,
-                };
-            })?;
+                });
+            }
+        }
+        if let Some(expected) = nonce {
+            match scan.accept(&ScanExpectation {
+                dataset,
+                nonce: expected,
+            }) {
+                Ok(()) => {}
+                Err(stale) => {
+                    return Err(ScanFileRefusal::Stale {
+                        path: path.clone(),
+                        stale,
+                    });
+                }
+            }
         }
         return Ok(scan);
     }
@@ -396,18 +410,24 @@ impl ScanFile {
             .read(true)
             .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY | libc::O_CLOEXEC)
             .open(path);
-        let folder: std::fs::File = opened.map_err(|error| {
-            return ScanFileRefusal::Folder {
-                path: path.to_path_buf(),
-                reason: error.to_string(),
-            };
-        })?;
-        let facts: std::fs::Metadata = folder.metadata().map_err(|error| {
-            return ScanFileRefusal::Folder {
-                path: path.to_path_buf(),
-                reason: error.to_string(),
-            };
-        })?;
+        let folder: std::fs::File = match opened {
+            Ok(folder) => folder,
+            Err(error) => {
+                return Err(ScanFileRefusal::Folder {
+                    path: path.to_path_buf(),
+                    reason: error.to_string(),
+                });
+            }
+        };
+        let facts: std::fs::Metadata = match folder.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(ScanFileRefusal::Folder {
+                    path: path.to_path_buf(),
+                    reason: error.to_string(),
+                });
+            }
+        };
         if !facts.is_dir() {
             return Err(ScanFileRefusal::Folder {
                 path: path.to_path_buf(),

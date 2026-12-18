@@ -151,12 +151,15 @@ fn the_foreign_lock(
     slot: &str,
 ) -> Result<Option<AForeignLock>, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
-    let facts = read_the_recorded_facts(common_dir, slot).map_err(|refusal| {
-        return RemovalStop::NoBinding {
-            slot: String::from(slot),
-            reason: refusal.words(slot, home.as_path()),
-        };
-    })?;
+    let facts = match read_the_recorded_facts(common_dir, slot) {
+        Ok(facts) => facts,
+        Err(refusal) => {
+            return Err(RemovalStop::NoBinding {
+                slot: String::from(slot),
+                reason: refusal.words(slot, home.as_path()),
+            });
+        }
+    };
     let Some(registration) = facts.registration.as_ref() else {
         return Ok(None);
     };

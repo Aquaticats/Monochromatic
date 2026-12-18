@@ -35,7 +35,11 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     origin_inventory_name,
     plans_folder,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use super::plan_record::{
+    DestructionPlan,
+    the_guid_file_name,
+    the_txg_spelling,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::{
     Path,
@@ -107,6 +111,19 @@ pub enum WhichCloneThisRunDestroyed {
 /// ```ts
 /// const gone = removeTheRemovalRecords(commonDir, slot, plan, theUnreadablePlan, theRecordTheBindingMustName);
 /// ```
+fn a_binding_or_its_records_stop<T, E: std::fmt::Debug>(
+    result: Result<T, E>,
+    binding_path: &std::path::Path,
+) -> Result<T, RemovalStop> {
+    return match result {
+        Ok(record) => Ok(record),
+        Err(refusal) => Err(RemovalStop::TheRecordsCouldNotGo {
+            path: binding_path.to_path_buf(),
+            said: format!("{refusal:?}"),
+        }),
+    };
+}
+
 pub fn remove_the_removal_records(
     common_dir: &Path,
     slot: &str,
@@ -116,12 +133,8 @@ pub fn remove_the_removal_records(
 ) -> Result<RecordsGone, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     let binding_path: PathBuf = home.join(binding_name(slot));
-    let record = read_binding(home.as_path(), slot).map_err(|refusal| {
-        return RemovalStop::TheRecordsCouldNotGo {
-            path: binding_path.clone(),
-            said: format!("{refusal:?}"),
-        };
-    })?;
+    let record =
+        a_binding_or_its_records_stop(read_binding(home.as_path(), slot), binding_path.as_path())?;
     refuse_a_binding_of_another_clone(
         &record,
         plan,
@@ -222,7 +235,7 @@ fn refuse_a_binding_of_another_clone(
     }
     let binding_guid: String = record
         .clone_guid
-        .map(|guid| return guid.file_name())
+        .map(the_guid_file_name)
         .unwrap_or_default();
     let plan_guid: String = plan.facts.clone_guid.file_name();
     if binding_guid != plan_guid {
@@ -241,9 +254,7 @@ fn refuse_a_binding_of_another_clone(
         ),
         (
             "originDatasetGuid",
-            record
-                .origin_dataset_guid
-                .map(|guid| return guid.file_name()),
+            record.origin_dataset_guid.map(the_guid_file_name),
             plan.facts.origin_dataset_guid.file_name(),
         ),
         (
@@ -253,16 +264,12 @@ fn refuse_a_binding_of_another_clone(
         ),
         (
             "originSnapshotGuid",
-            record
-                .origin_snapshot_guid
-                .map(|guid| return guid.file_name()),
+            record.origin_snapshot_guid.map(the_guid_file_name),
             plan.facts.origin_snapshot_guid.file_name(),
         ),
         (
             "originSnapshotCreatetxg",
-            record
-                .origin_snapshot_createtxg
-                .map(|txg| return txg.to_string()),
+            record.origin_snapshot_createtxg.map(the_txg_spelling),
             plan.facts.origin_snapshot_createtxg.to_string(),
         ),
     ];
@@ -302,12 +309,8 @@ pub(crate) fn remove_the_binding_and_inventories_keeping_the_plan(
 ) -> Result<RecordsGone, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     let binding_path: PathBuf = home.join(binding_name(slot));
-    let record = read_binding(home.as_path(), slot).map_err(|refusal| {
-        return RemovalStop::TheRecordsCouldNotGo {
-            path: binding_path.clone(),
-            said: format!("{refusal:?}"),
-        };
-    })?;
+    let record =
+        a_binding_or_its_records_stop(read_binding(home.as_path(), slot), binding_path.as_path())?;
     refuse_a_binding_of_another_clone(
         &record,
         plan,

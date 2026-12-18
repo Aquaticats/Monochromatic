@@ -89,11 +89,14 @@ pub(crate) fn make_and_prove(
             reason: error.to_string(),
         });
     }
-    let text: CString = CString::new(path.as_os_str().as_encoded_bytes()).map_err(|_nul| {
-        return RootDirectoryRefusal::Open {
-            reason: String::from("the path holds a NUL byte"),
-        };
-    })?;
+    let text: CString = match CString::new(path.as_os_str().as_encoded_bytes()) {
+        Ok(text) => text,
+        Err(_nul) => {
+            return Err(RootDirectoryRefusal::Open {
+                reason: String::from("the path holds a NUL byte"),
+            });
+        }
+    };
     // SAFETY: `text` is a NUL-terminated string that outlives the call.
     let descriptor: libc::c_int = unsafe {
         libc::open(
@@ -108,29 +111,33 @@ pub(crate) fn make_and_prove(
     }
     // SAFETY: `open` returned a new descriptor that nothing else owns.
     let directory: std::fs::File = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(descriptor) });
-    let facts: std::fs::Metadata = directory.metadata().map_err(|error| {
-        return RootDirectoryRefusal::Open {
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = match directory.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(RootDirectoryRefusal::Open {
+                reason: error.to_string(),
+            });
+        }
+    };
     if facts.uid() != owner {
         return Err(RootDirectoryRefusal::Owner {
             found: facts.uid(),
             wanted: owner,
         });
     }
-    directory
-        .set_permissions(std::fs::Permissions::from_mode(mode))
-        .map_err(|error| {
-            return RootDirectoryRefusal::Open {
-                reason: error.to_string(),
-            };
-        })?;
-    let after: std::fs::Metadata = directory.metadata().map_err(|error| {
-        return RootDirectoryRefusal::Open {
+    if let Err(error) = directory.set_permissions(std::fs::Permissions::from_mode(mode)) {
+        return Err(RootDirectoryRefusal::Open {
             reason: error.to_string(),
-        };
-    })?;
+        });
+    }
+    let after: std::fs::Metadata = match directory.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(RootDirectoryRefusal::Open {
+                reason: error.to_string(),
+            });
+        }
+    };
     let permission_bits: u32 = after.mode() & 0o7777;
     if permission_bits != mode {
         return Err(RootDirectoryRefusal::Mode {

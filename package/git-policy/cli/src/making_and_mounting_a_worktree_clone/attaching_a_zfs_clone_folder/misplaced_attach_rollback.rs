@@ -227,11 +227,14 @@ pub fn plan_rollback_of(
             parent_mount_id,
         });
     }
-    let mounted_at: PathBuf = observed_path(&target).map_err(|_error| {
-        return RollbackRefusal::NoPlaceRecorded {
-            attached_mount_id,
-        };
-    })?;
+    let mounted_at: PathBuf = match observed_path(&target) {
+        Ok(path) => path,
+        Err(_error) => {
+            return Err(RollbackRefusal::NoPlaceRecorded {
+                attached_mount_id,
+            });
+        }
+    };
     if mounted_at.as_os_str().is_empty() || !mounted_at.is_absolute() {
         return Err(RollbackRefusal::NoPlaceRecorded {
             attached_mount_id,

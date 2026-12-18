@@ -240,8 +240,10 @@ pub fn unmount_through_descriptor(target: &std::fs::File) -> Result<(), AttachRe
 /// The path a refusal names for the folder a descriptor holds,
 /// or a word for the descriptor itself when the kernel keeps the path out of reach.
 fn target_place(target: &std::fs::File) -> String {
-    let path: PathBuf = std::fs::read_link(format!("/proc/self/fd/{}", target.as_raw_fd()))
-        .unwrap_or_else(|_error| return PathBuf::from("the held slot"));
+    let path: PathBuf = match std::fs::read_link(format!("/proc/self/fd/{}", target.as_raw_fd())) {
+        Ok(path) => path,
+        Err(_error) => PathBuf::from("the held slot"),
+    };
     return path.display().to_string();
 }
 

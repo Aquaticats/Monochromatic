@@ -39,6 +39,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use super::removal_reads::the_second_of_a_pair;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
@@ -69,7 +70,7 @@ pub(crate) fn publish_the_origin_record(
         .facts
         .origin_snapshot
         .rsplit_once('@')
-        .map(|pair| return pair.1)
+        .map(the_second_of_a_pair)
     else {
         return Err(a_refused_record(
             origin_cleanups_folder(input.entry.common_dir)
@@ -80,13 +81,15 @@ pub(crate) fn publish_the_origin_record(
             ),
         ));
     };
-    let folder: CleanupFolder =
-        CleanupFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
-            return a_refused_record(
+    let folder: CleanupFolder = match CleanupFolder::open_or_create(input.entry.common_dir) {
+        Ok(folder) => folder,
+        Err(refusal) => {
+            return Err(a_refused_record(
                 origin_cleanups_folder(input.entry.common_dir),
                 refusal_words(&refusal),
-            );
-        })?;
+            ));
+        }
+    };
     let wanted: OriginCleanupRecord = OriginCleanupRecord::owed(
         plan.facts.origin_dataset.as_str(),
         plan.facts.origin_dataset_guid,
@@ -117,10 +120,20 @@ pub(crate) fn publish_the_origin_record(
             ));
         }
     }
-    folder.publish(&wanted).map_err(|refusal| {
-        return a_refused_record(folder.path().join(own_name), refusal_words(&refusal));
-    })?;
+    match folder.publish(&wanted) {
+        Ok(_path) => {}
+        Err(refusal) => {
+            return Err(a_refused_record(
+                folder.path().join(own_name),
+                refusal_words(&refusal),
+            ));
+        }
+    }
     return Ok(folder);
+}
+
+fn the_line_of_a_destroyed_name(name: &str) -> String {
+    return line_of_a_destruction(name);
 }
 
 /// What:
@@ -221,7 +234,7 @@ pub(crate) fn attempt_the_origin_cleanup(
         .facts
         .origin_snapshot
         .rsplit_once('@')
-        .map(|pair| return pair.1)
+        .map(the_second_of_a_pair)
     else {
         return Ok(OriginCleanupDone::NoRecord {
             said: String::from("the plan's origin snapshot names no own name"),
@@ -244,13 +257,15 @@ pub(crate) fn attempt_the_origin_cleanup(
                 });
             }
         };
-    let folder: CleanupFolder =
-        CleanupFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
-            return a_refused_record_after_the_destroy(
+    let folder: CleanupFolder = match CleanupFolder::open_or_create(input.entry.common_dir) {
+        Ok(folder) => folder,
+        Err(refusal) => {
+            return Err(a_refused_record_after_the_destroy(
                 origin_cleanups_folder(input.entry.common_dir),
                 refusal_words(&refusal),
-            );
-        })?;
+            ));
+        }
+    };
     let outcome: CleanupOutcome = attempt_the_cleanup(&CleanupAttempt {
         record: &record,
         reads: input.reads,
@@ -261,15 +276,19 @@ pub(crate) fn attempt_the_origin_cleanup(
         CleanupOutcome::Finished {
             destroyed,
         } => {
-            folder.remove(own_name).map_err(|refusal| {
-                return a_refused_record_after_the_destroy(
-                    folder.path().join(own_name),
-                    refusal_words(&refusal),
-                );
-            })?;
+            match folder.remove(own_name) {
+                Ok(()) => {}
+                Err(refusal) => {
+                    return Err(a_refused_record_after_the_destroy(
+                        folder.path().join(own_name),
+                        refusal_words(&refusal),
+                    ));
+                }
+            }
             let line: Option<String> = destroyed
                 .as_ref()
-                .map(|name| return line_of_a_destruction(name.as_str()));
+                .map(String::as_str)
+                .map(the_line_of_a_destroyed_name);
             Ok(OriginCleanupDone::Finished {
                 snapshot: destroyed,
                 line,
@@ -279,15 +298,19 @@ pub(crate) fn attempt_the_origin_cleanup(
             record: next,
             detail,
         } => {
-            folder.publish(next.as_ref()).map_err(|refusal| {
-                return a_refused_record_after_the_destroy(
-                    folder.path().join(own_name),
-                    refusal_words(&refusal),
-                );
-            })?;
-            let reason: BlockReason = next
-                .block
-                .map_or(BlockReason::Unproved, |held| return held.reason);
+            match folder.publish(next.as_ref()) {
+                Ok(_path) => {}
+                Err(refusal) => {
+                    return Err(a_refused_record_after_the_destroy(
+                        folder.path().join(own_name),
+                        refusal_words(&refusal),
+                    ));
+                }
+            }
+            let reason: BlockReason = match next.block {
+                Some(held) => held.reason,
+                None => BlockReason::Unproved,
+            };
             let line: Option<String> = if the_reason_changed(Some(&record), &next) {
                 Some(line_of_a_block(
                     &next,

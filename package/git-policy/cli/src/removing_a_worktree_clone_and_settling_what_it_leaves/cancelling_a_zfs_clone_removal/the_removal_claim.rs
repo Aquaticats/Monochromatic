@@ -102,8 +102,10 @@ impl TheRemovalClaim for LiveTheRemovalClaim<'_> {
         &self,
         slot: &str,
     ) -> Result<HeldClaim, CancelRefusal> {
-        let claim: RemovalClaim = take_the_removals_claim(self.common_dir, slot)
-            .map_err(|stop| return of_a_claim_stop(&stop))?;
+        let claim: RemovalClaim = match take_the_removals_claim(self.common_dir, slot) {
+            Ok(claim) => claim,
+            Err(stop) => return Err(of_a_claim_stop(&stop)),
+        };
         return Ok(HeldClaim::Live(claim));
     }
 }

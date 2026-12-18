@@ -60,9 +60,10 @@ pub fn evidence(readings: &SlotReadings) -> Vec<String> {
             reason,
         } => lines.push(format!("binding: cannot be read: {reason}")),
         BindingReading::Record(record) => {
-            let settling: String = record.settle_reason.map_or_else(String::new, |reason| {
-                return format!(" settleReason={}", reason.word());
-            });
+            let settling: String = match record.settle_reason {
+                Some(reason) => format!(" settleReason={}", reason.word()),
+                None => String::new(),
+            };
             lines.push(format!(
                 "binding: phase={} cloneDataset=`{}` pool=`{}`{settling}",
                 record.phase.word(),
@@ -73,9 +74,10 @@ pub fn evidence(readings: &SlotReadings) -> Vec<String> {
     }
     match (&readings.binding, readings.registration_stands) {
         (BindingReading::Record(record), Some(stands)) => {
-            let registration: String = record
-                .registration_path()
-                .map_or_else(String::new, |path| return path.display().to_string());
+            let registration: String = match record.registration_path() {
+                Some(path) => path.display().to_string(),
+                None => String::new(),
+            };
             lines.push(format!(
                 "registration: {}{registration}",
                 if stands {
@@ -186,20 +188,20 @@ fn mount_evidence(
             reason,
         } => lines.push(format!("mount table: cannot be read: {reason}")),
         MountRows::Rows(rows) => {
-            let clone_rows: Vec<
+            let mut clone_rows: Vec<
                 &crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance,
-            > = rows
-                .iter()
-                .filter(|row| return row.dataset == clone_dataset)
-                .collect();
+            > = Vec::new();
+            for row in rows {
+                if row.dataset == clone_dataset {
+                    clone_rows.push(row);
+                }
+            }
             if clone_rows.is_empty() {
                 lines.push(format!("mount table: no row mounts `{clone_dataset}`"));
             }
-            lines.extend(
-                clone_rows
-                    .iter()
-                    .map(|row| return format!("mount table: clone mounted as {}", row.described())),
-            );
+            for row in clone_rows {
+                lines.push(format!("mount table: clone mounted as {}", row.described()));
+            }
         }
     }
     lines.push(slot_mount_evidence(

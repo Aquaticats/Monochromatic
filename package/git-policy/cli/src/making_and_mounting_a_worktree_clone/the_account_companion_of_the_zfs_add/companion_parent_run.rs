@@ -210,9 +210,10 @@ fn wait_for_the_child(
     deadline: Duration,
 ) -> CompanionVerdict {
     let bound: Duration = deadline;
-    let ready: bool = pid_descriptor(child)
-        .and_then(|descriptor| return ready_within(&descriptor, bound))
-        .unwrap_or_default();
+    let ready: bool = match pid_descriptor(child) {
+        Ok(descriptor) => ready_within(&descriptor, bound).unwrap_or_default(),
+        Err(_error) => false,
+    };
     if !ready {
         let _killed = kill_group(child);
         let ended: Exit = reap_now(child).unwrap_or(Exit::StillRunning);

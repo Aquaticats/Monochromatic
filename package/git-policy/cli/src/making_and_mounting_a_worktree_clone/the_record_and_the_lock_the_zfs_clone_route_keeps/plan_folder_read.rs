@@ -84,6 +84,11 @@ const ATTEMPT_WORDS_BEFORE_THE_OUTCOME: usize = 2;
 pub const PLAN_HEADER: &str =
     "# monochromatic-git-policy-cli zfs worktree clone destruction plan, version 1";
 
+/// Whether a byte is an ASCII decimal digit.
+fn is_decimal_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
 /// What:
 ///  Whether one entry's name is a clone's canonical numeric dataset GUID,
 ///  which is the plan's key and file name.
@@ -106,7 +111,7 @@ pub fn is_canonical_guid_name(name: &str) -> bool {
     if name.is_empty() || name.len() > 20 || (name.len() > 1 && name.starts_with('0')) {
         return false;
     }
-    return name.bytes().all(|byte| return byte.is_ascii_digit());
+    return name.bytes().all(is_decimal_byte);
 }
 
 /// What:
@@ -182,7 +187,8 @@ fn names_the_clone(
                 return true;
             }
             if field == CLONE_GUID_FIELD
-                && clone_guid.is_some_and(|guid| return trimmed == guid.file_name())
+                && let Some(guid) = clone_guid
+                && trimmed == guid.file_name()
             {
                 return true;
             }
@@ -232,12 +238,17 @@ pub fn the_plan_naming_the_clone(
         }
     };
     for entry in entries {
-        let found_entry = entry.map_err(|error| {
-            return PlanUnreadable {
-                plan: folder.clone(),
-                sentence: format!("the plan folder could not be read past one entry ({error}), so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."),
-            };
-        })?;
+        let found_entry = match entry {
+            Ok(found_entry) => found_entry,
+            Err(error) => {
+                return Err(PlanUnreadable {
+                    plan: folder.clone(),
+                    sentence: format!(
+                        "the plan folder could not be read past one entry ({error}), so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
+                    ),
+                });
+            }
+        };
         let path: PathBuf = found_entry.path();
         let Some(file_name) = path.file_name() else {
             continue;
@@ -253,16 +264,19 @@ pub fn the_plan_naming_the_clone(
         if !is_canonical_guid_name(name) {
             continue;
         }
-        if !found_entry
-            .file_type()
-            .map(|kind| return kind.is_file())
-            .unwrap_or(false)
-        {
+        let is_file: bool = match found_entry.file_type() {
+            Ok(kind) => kind.is_file(),
+            Err(_error) => false,
+        };
+        if !is_file {
             continue;
         }
         // A plan filed under this clone's own GUID is this clone's whatever its fields say,
         // so the key decides before any field is compared.
-        let by_its_key: bool = clone_guid.is_some_and(|guid| return name == guid.file_name());
+        let by_its_key: bool = match clone_guid {
+            Some(guid) => name == guid.file_name(),
+            None => false,
+        };
         let bytes: Vec<u8> = read_a_plan(path.as_path())?;
         if !by_its_key && !names_the_clone(bytes.as_slice(), clone_guid, clone_dataset) {
             continue;
@@ -307,21 +321,26 @@ fn what_the_plan_records(
         }
         if let Some(found) = line.strip_prefix(CLONE_GUID_FIELD) {
             let word: &str = found.trim();
-            let guid: DatasetGuid = DatasetGuid::parse(word).map_err(|refusal| {
-                return unreadable(
-                    path,
-                    format!(
-                        "its `cloneGuid=` line does not hold a canonical dataset GUID ({refusal:?})"
-                    )
-                    .as_str(),
-                );
-            })?;
+            let guid: DatasetGuid = match DatasetGuid::parse(word) {
+                Ok(guid) => guid,
+                Err(refusal) => {
+                    return Err(unreadable(
+                        path,
+                        format!(
+                            "its `cloneGuid=` line does not hold a canonical dataset GUID ({refusal:?})"
+                        )
+                        .as_str(),
+                    ));
+                }
+            };
             recorded_guid = Some(guid);
             continue;
         }
         if let Some(found) = line.strip_prefix(HEAD_FIELD) {
             let word: &str = found.trim();
-            let parsed: PlanHeadWord = PlanHeadWord::parse(word).ok_or_else(|| return unreadable(path, format!("its `head=` line holds `{word}`, which is not one of the five words the plan design's grammar allows").as_str()))?;
+            let Some(parsed) = PlanHeadWord::parse(word) else {
+                return Err(unreadable(path, format!("its `head=` line holds `{word}`, which is not one of the five words the plan design's grammar allows").as_str()));
+            };
             recorded_head = Some(parsed);
             continue;
         }
@@ -410,9 +429,15 @@ fn unreadable(
 /// One plan's bytes,
 /// or the sentence that says why they were not read.
 fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
-    let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).map_err(|error| {
-        return unreadable(path, format!("it could not be examined ({error})").as_str());
-    })?;
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(unreadable(
+                path,
+                format!("it could not be examined ({error})").as_str(),
+            ));
+        }
+    };
     if !metadata.is_file() {
         return Err(unreadable(path, "it is not a regular file"));
     }
@@ -426,9 +451,15 @@ fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
             .as_str(),
         ));
     }
-    let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-        return unreadable(path, format!("it could not be read ({error})").as_str());
-    })?;
+    let bytes: Vec<u8> = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            return Err(unreadable(
+                path,
+                format!("it could not be read ({error})").as_str(),
+            ));
+        }
+    };
     if !bytes.starts_with(PLAN_HEADER.as_bytes()) {
         return Err(unreadable(
             path,

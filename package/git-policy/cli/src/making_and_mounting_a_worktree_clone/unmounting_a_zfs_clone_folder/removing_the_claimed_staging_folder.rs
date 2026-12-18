@@ -43,17 +43,80 @@ pub(crate) fn settle_after_request(
     request: &CleanupRequest<'_>,
     previous: Option<&SavedAnswer>,
 ) -> CleanupOutcome {
-    return clean_after_evidence(request, |claim| {
-        return verify_release(request.cache, claim, previous);
-    });
+    return clean_after_evidence_with(
+        request,
+        ReleaseProof {
+            cache: request.cache,
+            previous,
+        },
+    );
+}
+
+/// What one cleanup asks of its evidence proof.
+/// Why:
+///  The release path proves the release from the cache and answer,
+///  while the controls hand in their own proof.
+trait EvidenceProof {
+    /// Prove the release of one claim.
+    fn prove(
+        &mut self,
+        claim: &StagingClaim,
+    ) -> Result<(), String>;
+}
+
+/// The release proof over the held cache and saved answer.
+struct ReleaseProof<'a> {
+    cache: &'a std::fs::File,
+    previous: Option<&'a SavedAnswer>,
+}
+
+impl EvidenceProof for ReleaseProof<'_> {
+    fn prove(
+        &mut self,
+        claim: &StagingClaim,
+    ) -> Result<(), String> {
+        return verify_release(self.cache, claim, self.previous);
+    }
+}
+
+/// The two caller closures as one proof.
+#[cfg(test)]
+struct ClosureProof<F>(F);
+
+#[cfg(test)]
+impl<F: Fn(&StagingClaim) -> Result<(), String>> EvidenceProof for ClosureProof<F> {
+    fn prove(
+        &mut self,
+        claim: &StagingClaim,
+    ) -> Result<(), String> {
+        return (self.0)(claim);
+    }
+}
+
+/// The control form of a cleanup's evidence proof.
+#[cfg(test)]
+pub(super) fn clean_after_evidence(
+    request: &CleanupRequest<'_>,
+    prove: impl Fn(&StagingClaim) -> Result<(), String>,
+) -> CleanupOutcome {
+    return clean_after_evidence_with(request, ClosureProof(prove));
+}
+
+/// The pending-temporary check the cleanup makes before and after its rmdir.
+fn check_pending(request: &CleanupRequest<'_>) -> Result<bool, String> {
+    return super::staged_folder_record::matching_temporary(
+        request.cache,
+        request.guid,
+        libc::uid_t::MIN,
+    );
 }
 
 /// Keep the reservation on this claim while proving ownership,
 /// checking the record and removing the empty folder.
 /// A competing retry will keep its standing request instead of swapping our evidence underneath us.
-pub(super) fn clean_after_evidence(
+fn clean_after_evidence_with<P: EvidenceProof>(
     request: &CleanupRequest<'_>,
-    prove: impl Fn(&StagingClaim) -> Result<(), String>,
+    mut prove: P,
 ) -> CleanupOutcome {
     let _reservation = match hold_claim(request.claim_directory, request.guid) {
         Ok(Some(held)) => held,
@@ -81,24 +144,28 @@ pub(super) fn clean_after_evidence(
     };
     match owner_has_ended(&claim, request.claim_path) {
         Ok(true) => {}
-        Ok(false)
-            if request.finish_own_request
-                && current_copy_owner().is_ok_and(|owner| return owner.token() == claim.owner) => {}
         Ok(false) => {
-            // What: `live_owner_words` names the running process and the claim file in this refusal.
-            // Why:  a person meeting another attempt's claim learns who owns it and how to wait for it or end the service holding it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return kept('owner', `another command still owns the staging claim: ${liveOwnerWords(claim, request.claim_path)} ...`);
-            // ```
-            return kept(
-                "owner",
-                format!(
-                    "another command still owns the staging claim: {}. Leave its folder in place until it finishes, or end the background commit service of the worktree that started it with `git monochromatic-git-policy-cli service stop` if that process is the service, then run the removal again. A claim whose attempt has ended is taken over by the next command",
-                    live_owner_words(&claim, request.claim_path)
-                ),
-            );
+            let finishes_own: bool = request.finish_own_request
+                && match current_copy_owner() {
+                    Ok(owner) => owner.token() == claim.owner,
+                    Err(_error) => false,
+                };
+            if !finishes_own {
+                // What: `live_owner_words` names the running process and the claim file in this refusal.
+                // Why:  a person meeting another attempt's claim learns who owns it and how to wait for it or end the service holding it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return kept('owner', `another command still owns the staging claim: ${liveOwnerWords(claim, request.claim_path)} ...`);
+                // ```
+                return kept(
+                    "owner",
+                    format!(
+                        "another command still owns the staging claim: {}. Leave its folder in place until it finishes, or end the background commit service of the worktree that started it with `git monochromatic-git-policy-cli service stop` if that process is the service, then run the removal again. A claim whose attempt has ended is taken over by the next command",
+                        live_owner_words(&claim, request.claim_path)
+                    ),
+                );
+            }
         }
         Err(reason) => return kept("owner", reason),
     }
@@ -137,7 +204,7 @@ pub(super) fn clean_after_evidence(
             moved(fields.as_slice(), &claim.identity, &found),
         );
     }
-    if let Err(reason) = prove(&claim) {
+    if let Err(reason) = prove.prove(&claim) {
         return kept("record", reason);
     }
     let path: PathBuf = request.cache_path.join(name.as_str());
@@ -164,19 +231,12 @@ pub(super) fn clean_after_evidence(
     }
     // The descriptor still describes the original after a rename. Keep it open
     // until rmdir so a removed inode cannot be reused for another directory.
-    if let Err(reason) = prove(&claim) {
+    if let Err(reason) = prove.prove(&claim) {
         return kept("record", reason);
     }
     // The handler writes as root. An unproved temporary entry must not
     // lose the claim or the published record needed to interpret it.
-    let check_pending = || {
-        return super::staged_folder_record::matching_temporary(
-            request.cache,
-            request.guid,
-            libc::uid_t::MIN,
-        );
-    };
-    let pending = match check_pending() {
+    let pending = match check_pending(request) {
         Ok(stands) => stands,
         Err(said) => return kept("temporary-record", said),
     };
@@ -197,7 +257,7 @@ pub(super) fn clean_after_evidence(
     }
     if pending {
         // Reopen after rmdir. A replacement is not the file we checked.
-        match check_pending() {
+        match check_pending(request) {
             Ok(false) => {}
             Err(said) => {
                 return kept(

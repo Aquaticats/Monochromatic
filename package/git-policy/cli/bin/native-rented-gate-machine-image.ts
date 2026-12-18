@@ -70,7 +70,7 @@ export const RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04';
  @example
  ```ts
  gateMachineCreateWords({ backend: GUEST_BACKENDS.ovh }); // ['--guest-image', 'Ubuntu 26.04']
- gateMachineCreateWords({ backend: GUEST_BACKENDS.beam }); // ['--vcpus', '8', '--memory', '16']
+ gateMachineCreateWords({ backend: GUEST_BACKENDS.beam }); // ['--vcpus', '4', '--memory', '16']
  ```
  */
 export function gateMachineCreateWords({ backend, }: { readonly backend: GuestBackend; },): readonly string[] {

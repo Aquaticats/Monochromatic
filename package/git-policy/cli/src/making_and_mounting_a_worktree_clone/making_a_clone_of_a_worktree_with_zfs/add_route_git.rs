@@ -64,14 +64,18 @@ impl GitRunner for RouteGit<'_> {
         };
         let mut variables: Vec<(OsString, OsString)> = self.overlay.to_vec();
         variables.extend(environment.iter().cloned());
-        let ran = run_real_git_naming(
+        let ran = match run_real_git_naming(
             self.real_git,
             arguments,
             variables.as_slice(),
             child_started,
             StartOwner::Wrapper,
-        )
-        .map_err(|error| return WorktreeCopyError(error.explanation(self.real_git)))?;
+        ) {
+            Ok(ran) => ran,
+            Err(error) => {
+                return Err(WorktreeCopyError(error.explanation(self.real_git)));
+            }
+        };
         // What: `GitStatus::of_an_ending` reads how Git ended into the status this step's caller judges.
         // Why:  That status keeps no code when a signal ended Git, and this runner hands its caller a status and not an
         // ending.

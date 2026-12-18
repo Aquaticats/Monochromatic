@@ -183,20 +183,36 @@ impl RemovalStagingFolder for LiveRemovalStagingFolder {
     ) -> Result<(), RemovalStop> {
         // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
         let uid: u32 = unsafe { libc::geteuid() };
-        let home: PathBuf = passwd_home_of(uid).map_err(|refusal| {
-            return a_staging_refusal(ACCOUNT_HOME_STEP, refusal.message());
-        })?;
-        let pin: UserCachePin = read_pin(Path::new(USER_CACHE_PIN_PATH)).map_err(|refusal| {
-            return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message());
-        })?;
-        let cache = open_cache(&home)
-            .map_err(|refusal| return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()))?;
-        check_live_pin(&cache, &pin)
-            .map_err(|refusal| return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()))?;
+        let home: PathBuf = match passwd_home_of(uid) {
+            Ok(home) => home,
+            Err(refusal) => {
+                return Err(a_staging_refusal(ACCOUNT_HOME_STEP, refusal.message()));
+            }
+        };
+        let pin: UserCachePin = match read_pin(Path::new(USER_CACHE_PIN_PATH)) {
+            Ok(pin) => pin,
+            Err(refusal) => {
+                return Err(a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()));
+            }
+        };
+        let cache = match open_cache(&home) {
+            Ok(cache) => cache,
+            Err(refusal) => {
+                return Err(a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()));
+            }
+        };
+        match check_live_pin(&cache, &pin) {
+            Ok(()) => {}
+            Err(refusal) => {
+                return Err(a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()));
+            }
+        }
         let mut stored = self.attempt.borrow_mut();
         if stored.is_none() {
-            let begun = StagingClaimAttempt::begin(common_dir, clone_guid)
-                .map_err(|said| return a_staging_refusal(STAGING_FOLDER_STEP, said))?;
+            let begun = match StagingClaimAttempt::begin(common_dir, clone_guid) {
+                Ok(begun) => begun,
+                Err(said) => return Err(a_staging_refusal(STAGING_FOLDER_STEP, said)),
+            };
             *stored = Some(begun);
         }
         let Some(attempt) = stored.as_ref() else {
@@ -205,8 +221,10 @@ impl RemovalStagingFolder for LiveRemovalStagingFolder {
                 String::from("the staging claim attempt could not be held for this removal"),
             ));
         };
-        return prepare_claim(common_dir, &cache, clone_guid, nonce, attempt)
-            .map_err(|said| return a_staging_refusal(STAGING_FOLDER_STEP, said));
+        return match prepare_claim(common_dir, &cache, clone_guid, nonce, attempt) {
+            Ok(()) => Ok(()),
+            Err(said) => Err(a_staging_refusal(STAGING_FOLDER_STEP, said)),
+        };
     }
 }
 

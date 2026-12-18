@@ -409,7 +409,18 @@ fn is_this_slots_clone(
 /// const plain = slotOf(Path.from(slot)) === slot;
 /// ```
 fn is_a_plain_slot_name(slot: &str) -> bool {
-    return slot_of(Path::new(slot)).is_ok_and(|name| return name == slot);
+    let Ok(name) = slot_of(Path::new(slot)) else {
+        return false;
+    };
+    return name == slot;
+}
+
+fn after_the_slot_word(line: &str) -> Option<&str> {
+    return line.strip_prefix("slot ");
+}
+
+fn after_the_clone_word(line: &str) -> Option<&str> {
+    return line.strip_prefix("clone ");
 }
 
 /// What:
@@ -488,10 +499,7 @@ fn parse_the_record(
             "its first line is not `{HANDED_ON_RECORD_GRAMMAR}`"
         ));
     }
-    let Some(recorded_slot) = lines
-        .next()
-        .and_then(|line| return line.strip_prefix("slot "))
-    else {
+    let Some(recorded_slot) = lines.next().and_then(after_the_slot_word) else {
         return Err(String::from("its second line names no slot"));
     };
     // What: the slot the record repeats,
@@ -508,14 +516,13 @@ fn parse_the_record(
             "its slot is `{recorded_slot}`, and the file is filed under `{slot}`"
         ));
     }
-    let Some(clone) = lines
-        .next()
-        .and_then(|line| return line.strip_prefix("clone "))
-    else {
+    let Some(clone) = lines.next().and_then(after_the_clone_word) else {
         return Err(String::from("its third line names no clone"));
     };
-    let clone_guid: DatasetGuid = DatasetGuid::parse(clone)
-        .map_err(|refusal| return format!("its clone is no GUID ({})", refusal.message()))?;
+    let clone_guid: DatasetGuid = match DatasetGuid::parse(clone) {
+        Ok(guid) => guid,
+        Err(refusal) => return Err(format!("its clone is no GUID ({})", refusal.message())),
+    };
     let finished: Option<AFinishedRemoval> = match lines.next() {
         None => None,
         Some(line) => Some(parse_the_finish(line)?),
@@ -638,23 +645,26 @@ fn write_the_record(
         ));
     }
     let path: PathBuf = the_record_path(common_dir, record.slot.as_str());
-    if let Some(folder) = path
-        .parent()
-        .filter(|folder| return !folder.as_os_str().is_empty())
+    if let Some(folder) = path.parent()
+        && !folder.as_os_str().is_empty()
     {
-        create_private_directory_all(folder).map_err(|error| {
-            return format!(
-                "the folder at {} could not be made ({error})",
-                folder.display()
-            );
-        })?;
+        match create_private_directory_all(folder) {
+            Ok(()) => {}
+            Err(error) => {
+                return Err(format!(
+                    "the folder at {} could not be made ({error})",
+                    folder.display()
+                ));
+            }
+        }
     }
-    return replace_private_file(path.as_path(), record.text().as_bytes()).map_err(|error| {
-        return format!(
+    return match replace_private_file(path.as_path(), record.text().as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!(
             "the file at {} could not be written ({error})",
             path.display()
-        );
-    });
+        )),
+    };
 }
 
 /// What:

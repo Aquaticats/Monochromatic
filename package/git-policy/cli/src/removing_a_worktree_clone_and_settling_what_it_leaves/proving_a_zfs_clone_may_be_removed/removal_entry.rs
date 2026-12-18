@@ -75,7 +75,10 @@
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::the_stop_naming_what_force_did;
+use super::a_stops_first_act::a_stop_naming_what_force_did_for;
+use super::plan_publication::a_standing_plan_or_its_read_stop;
+use super::plan_record::the_snapshot_name;
+use super::removal_inventory::the_full_name_of;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::bookmark_rule::{
     explanations_of,
     refuse_the_unexplained_bookmarks,
@@ -113,11 +116,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
-    RemovalStop,
-    WhatThePlanCouldNotDo,
-    WhatThisRunDidToTheClone,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_holder_refusals_before_the_unmount::{
     TheHoldersABriefReadSees,
     end_the_holders_the_read_passed,
@@ -251,6 +250,10 @@ pub struct EnteredRemoval {
 /// ```ts
 /// const entered = enterTheRemoval(entry, reads, unmount, clock, staging);
 /// ```
+fn the_prepared_of(pair: (PreparedRemoval, Option<DestructionPlan>)) -> PreparedRemoval {
+    return pair.0;
+}
+
 pub fn enter_the_removal(
     entry: &RemovalEntry<'_>,
     reads: &dyn RemovalPoolReads,
@@ -359,15 +362,17 @@ fn enter_the_removal_over(
         what_the_plan_does == WhatTheEntryDoesWithAPlan::ReadsNoPlan;
     let recorded: RecordedBinding =
         read_the_recorded_binding(request.entry.common_dir, request.entry.slot)?;
-    let found = the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
-        slot: request.entry.slot,
-        clone: &recorded,
-        holders: request.holders,
-        forced_arm: request.forced_arm,
-        force: request.force,
-        changed: the_state_the_arm_is_told(an_earlier_runs_plan_stands, &request.forced_before),
-    })
-    .map_err(|stop| return the_stop_naming_what_force_did(stop, &request.forced_before))?;
+    let found = a_stop_naming_what_force_did_for(
+        the_holders_a_read_sees_before_the_locks_answer(&TheHoldersABriefReadSees {
+            slot: request.entry.slot,
+            clone: &recorded,
+            holders: request.holders,
+            forced_arm: request.forced_arm,
+            force: request.force,
+            changed: the_state_the_arm_is_told(an_earlier_runs_plan_stands, &request.forced_before),
+        }),
+        &request.forced_before,
+    )?;
     let mut prepared = prepare_the_removal_over_a_plan(
         &ThePreparedInputs {
             entry: request.entry,
@@ -377,7 +382,7 @@ fn enter_the_removal_over(
         },
         what_the_plan_does,
     )
-    .map(|(prepared, _standing)| return prepared)?;
+    .map(the_prepared_of)?;
     // What: the second of the order's two positions: the endings in place of the holders that read passed, after every
     //       refusal this removal can make from a read and before the unmount.
     // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing
@@ -391,12 +396,14 @@ fn enter_the_removal_over(
     // const made = endTheHoldersTheReadPassed(found, forcedArm, theStateTheArmIsTold(readsNoPlan, prepared.forced));
     // prepared.forced.lines.push(...made.lines);
     // ```
-    let made = end_the_holders_the_read_passed(
-        found.as_ref(),
-        request.forced_arm,
-        the_state_the_arm_is_told(an_earlier_runs_plan_stands, &prepared.forced),
-    )
-    .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+    let made = a_stop_naming_what_force_did_for(
+        end_the_holders_the_read_passed(
+            found.as_ref(),
+            request.forced_arm,
+            the_state_the_arm_is_told(an_earlier_runs_plan_stands, &prepared.forced),
+        ),
+        &prepared.forced,
+    )?;
     prepared.forced.lines.extend(made.lines);
     // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
     // Why: the unmount and the plan's write change things outside this process and every step above decides without
@@ -542,13 +549,10 @@ pub(super) fn prepare_the_removal_over_a_plan(
     )? {
         forced.lines.push(line);
     }
-    return the_preparation_after_the_locks_answer(
-        request,
-        what_the_plan_does,
-        &recorded,
-        &mut forced,
-    )
-    .map_err(|stop| return the_stop_naming_what_force_did(stop, &forced));
+    return a_stop_naming_what_force_did_for(
+        the_preparation_after_the_locks_answer(request, what_the_plan_does, &recorded, &mut forced),
+        &forced,
+    );
 }
 
 /// What:
@@ -587,26 +591,12 @@ fn the_preparation_after_the_locks_answer(
     let standing: Option<DestructionPlan> = match what_the_plan_does {
         WhatTheEntryDoesWithAPlan::ReadsNoPlan => None,
         WhatTheEntryDoesWithAPlan::RefusesOneThatStands
-        | WhatTheEntryDoesWithAPlan::AdoptsOneThatStands => {
-            read_an_existing_plan(entry.common_dir, recorded.clone_guid).map_err(|refusal| {
-                return RemovalStop::PlanUnreadable {
-                    slot: String::from(entry.slot),
-                    path: plans_folder(entry.common_dir).join(recorded.clone_guid.file_name()),
-                    refusal,
-                    what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
-                    // What: a plan file stands, and this run unmounted nothing, because the file is what refused.
-                    // Why:  the sentence of this kind sends a person to the settling command, and this fact names the
-                    //  state the two kinds of a plan this run could not write read.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // whatThisRunDidToTheClone: 'nothing-was-unmounted-and-its-plan-stands'
-                    // ```
-                    what_this_run_did_to_the_clone:
-                        WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
-                };
-            })?
-        }
+        | WhatTheEntryDoesWithAPlan::AdoptsOneThatStands => a_standing_plan_or_its_read_stop(
+            read_an_existing_plan(entry.common_dir, recorded.clone_guid),
+            entry.slot,
+            entry.common_dir,
+            recorded.clone_guid,
+        )?,
     };
     let history: RemovalHistory = history_of(standing.as_ref());
     if let Some(plan) = &standing {
@@ -654,16 +644,12 @@ fn the_preparation_after_the_locks_answer(
     let lost: NamesToBeLost = NamesToBeLost {
         slot: String::from(entry.slot),
         dataset: recorded.clone_dataset.clone(),
-        snapshots: proven
-            .own_snapshots
-            .iter()
-            .map(|snapshot| return snapshot.name.clone())
-            .collect(),
+        snapshots: proven.own_snapshots.iter().map(the_snapshot_name).collect(),
         bookmarks: proven
             .inventory
             .bookmarks()
             .iter()
-            .map(|bookmark| return bookmark.full_name())
+            .map(the_full_name_of)
             .collect(),
     };
     return Ok((

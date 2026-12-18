@@ -26,6 +26,22 @@ use super::binding_words::INVENTORY_HEADER;
 use super::record_refusal::RecordRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
+/// Parse one GUID field or name it by key and line.
+fn parse_guid(
+    guid_text: &str,
+    key: &str,
+    line: usize,
+) -> Result<DatasetGuid, RecordRefusal> {
+    return match DatasetGuid::parse(guid_text) {
+        Ok(guid) => Ok(guid),
+        Err(error) => Err(RecordRefusal::Value {
+            line,
+            key: String::from(key),
+            reason: error.message(),
+        }),
+    };
+}
+
 /// What:
 ///  Read one inventory's bytes as the file its name says it is.
 /// Why:
@@ -46,17 +62,20 @@ pub fn parse_inventory(
     bytes: &[u8],
     filed_as: InventoryKind,
 ) -> Result<InventoryRecord, RecordRefusal> {
-    let text: &str = std::str::from_utf8(bytes).map_err(|_| {
-        return RecordRefusal::NotUtf8 {
-            line: 1,
-        };
-    })?;
+    let text: &str = match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_error) => {
+            return Err(RecordRefusal::NotUtf8 {
+                line: 1,
+            });
+        }
+    };
     let mut lines = text.split_terminator('\n');
-    let header: &str = lines.next().ok_or_else(|| {
-        return RecordRefusal::Header {
+    let Some(header) = lines.next() else {
+        return Err(RecordRefusal::Header {
             found: String::new(),
-        };
-    })?;
+        });
+    };
     if header != INVENTORY_HEADER {
         return Err(RecordRefusal::Header {
             found: String::from(header),
@@ -98,13 +117,13 @@ pub fn parse_inventory(
             });
         }
         if key == "kind" {
-            let kind: InventoryKind = InventoryKind::parse(value).ok_or_else(|| {
-                return RecordRefusal::Value {
+            let Some(kind) = InventoryKind::parse(value) else {
+                return Err(RecordRefusal::Value {
                     line: line_number,
                     key: String::from("kind"),
                     reason: String::from("a kind is `origin` or `clone`"),
-                };
-            })?;
+                });
+            };
             if kind != filed_as {
                 return Err(RecordRefusal::Kind {
                     found: String::from(kind.word()),
@@ -113,13 +132,16 @@ pub fn parse_inventory(
             }
         }
         if key == "entries" {
-            stated_count = Some(value.parse::<u64>().map_err(|_| {
-                return RecordRefusal::Value {
-                    line: line_number,
-                    key: String::from("entries"),
-                    reason: String::from("a count is decimal digits"),
-                };
-            })?);
+            stated_count = Some(match value.parse::<u64>() {
+                Ok(count) => count,
+                Err(_error) => {
+                    return Err(RecordRefusal::Value {
+                        line: line_number,
+                        key: String::from("entries"),
+                        reason: String::from("a count is decimal digits"),
+                    });
+                }
+            });
         }
         values.push(String::from(value));
     }
@@ -140,16 +162,6 @@ pub fn parse_inventory(
             found: entries.len() as u64,
         });
     }
-    let parse_guid =
-        |guid_text: &str, key: &str, line: usize| -> Result<DatasetGuid, RecordRefusal> {
-            return DatasetGuid::parse(guid_text).map_err(|error| {
-                return RecordRefusal::Value {
-                    line,
-                    key: String::from(key),
-                    reason: error.message(),
-                };
-            });
-        };
     return Ok(InventoryRecord {
         kind: filed_as,
         pool_guid: parse_guid(&values[1], "poolGuid", 3)?,
@@ -157,13 +169,16 @@ pub fn parse_inventory(
         dataset_guid: parse_guid(&values[3], "datasetGuid", 5)?,
         bounds: values[4].clone(),
         bounds_guid: parse_guid(&values[5], "boundsGuid", 7)?,
-        bounds_createtxg: values[6].parse::<u64>().map_err(|_| {
-            return RecordRefusal::Value {
-                line: 8,
-                key: String::from("boundsCreatetxg"),
-                reason: String::from("a createtxg is decimal digits"),
-            };
-        })?,
+        bounds_createtxg: match values[6].parse::<u64>() {
+            Ok(txg) => txg,
+            Err(_error) => {
+                return Err(RecordRefusal::Value {
+                    line: 8,
+                    key: String::from("boundsCreatetxg"),
+                    reason: String::from("a createtxg is decimal digits"),
+                });
+            }
+        },
         entries,
     });
 }
@@ -176,34 +191,40 @@ fn parse_entry(
 ) -> Result<InventoryEntry, RecordRefusal> {
     let mut parts = text.splitn(4, ' ');
     let kind_word: &str = parts.next().unwrap_or("");
-    let kind: EntryKind = EntryKind::parse(kind_word).ok_or_else(|| {
-        return RecordRefusal::Value {
+    let Some(kind) = EntryKind::parse(kind_word) else {
+        return Err(RecordRefusal::Value {
             line,
             key: String::from("entry"),
             reason: String::from("an entry's kind is `snapshot` or `bookmark`"),
-        };
-    })?;
-    let guid: DatasetGuid = DatasetGuid::parse(parts.next().unwrap_or("")).map_err(|error| {
-        return RecordRefusal::Value {
-            line,
-            key: String::from("entry"),
-            reason: error.message(),
-        };
-    })?;
-    let createtxg: u64 = parts.next().unwrap_or("").parse().map_err(|_| {
-        return RecordRefusal::Value {
-            line,
-            key: String::from("entry"),
-            reason: String::from("an entry's `createtxg` is decimal digits"),
-        };
-    })?;
-    let name: &str = parts.next().ok_or_else(|| {
-        return RecordRefusal::Value {
+        });
+    };
+    let guid: DatasetGuid = match DatasetGuid::parse(parts.next().unwrap_or("")) {
+        Ok(guid) => guid,
+        Err(error) => {
+            return Err(RecordRefusal::Value {
+                line,
+                key: String::from("entry"),
+                reason: error.message(),
+            });
+        }
+    };
+    let createtxg: u64 = match parts.next().unwrap_or("").parse() {
+        Ok(txg) => txg,
+        Err(_error) => {
+            return Err(RecordRefusal::Value {
+                line,
+                key: String::from("entry"),
+                reason: String::from("an entry's `createtxg` is decimal digits"),
+            });
+        }
+    };
+    let Some(name) = parts.next() else {
+        return Err(RecordRefusal::Value {
             line,
             key: String::from("entry"),
             reason: String::from("an entry names its snapshot or bookmark"),
-        };
-    })?;
+        });
+    };
     return Ok(InventoryEntry {
         kind,
         guid,

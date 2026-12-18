@@ -22,56 +22,38 @@
 //! const head = destroyTheHead({ plan, folder, probe, device });
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::loss_names::NamesToBeLost;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_names_and_states::{
-    the_names_destroyed,
-    the_names_not_destroyed,
-    the_states_of,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::{
-    HoldersAfterTheUnmount,
-    holders_after_the_unmount,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_owe::owe_the_destruction;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction::{
-    planned_origin_of,
-    refuse_a_marked_or_replaced_origin,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_head_destroy::HeadDestroyed;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_head_destroy_the_act_asks_again::{
+use super::loss_names::NamesToBeLost;
+use super::plan_names_and_states::{the_names_destroyed, the_names_not_destroyed, the_states_of};
+use super::a_stops_first_act::a_stop_after_the_unmount_for;
+use super::plan_publication::PlanFolder;
+use super::plan_record::DestructionPlan;
+use super::plan_words::HeadWord;
+use super::removal_completion_holder_scan::{HoldersAfterTheUnmount, holders_after_the_unmount};
+use super::removal_completion_owe::owe_the_destruction;
+use super::removal_completion_inputs::RemovalCompletion;
+use super::removal_destruction::{planned_origin_of, refuse_a_marked_or_replaced_origin};
+use super::removal_forced_acts::ForcedActs;
+use super::removal_head_destroy::HeadDestroyed;
+use super::removal_head_destroy_the_act_asks_again::{
     TheHeadDestroyTheRemovalReaches,
     the_head_destroy_the_act_asks_again,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_origin_of_an_unproved_clone::{
+use super::removal_origin_of_an_unproved_clone::{
+    a_stop_carrying_the_origins_line_for,
     the_origin_of_a_clone_the_pool_did_not_prove,
-    the_stop_carrying_the_origins_line,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_origin_step::{
-    attempt_the_origin_cleanup,
-    publish_the_origin_record,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_records_end::{
+use super::removal_origin_step::{attempt_the_origin_cleanup, publish_the_origin_record};
+use super::removal_records_end::{
     RecordsGone,
     WhichCloneThisRunDestroyed,
     remove_the_removal_records,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::{
-    OriginCleanupDone,
-    TheRemovalDone,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_self_cancelling_step::{
-    TheStopTheRemovalTakes,
-    cancelled_at,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::SettleAnswer;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle_step::settle_the_registration;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::ClaimEnd;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_snapshot_settlement::{
+use super::removal_report::{OriginCleanupDone, TheRemovalDone};
+use super::removal_self_cancelling_step::{TheStopTheRemovalTakes, cancelled_at};
+use super::removal_settle::SettleAnswer;
+use super::removal_settle_step::settle_the_registration;
+use super::removal_slot_claim::ClaimEnd;
+use super::removal_snapshot_settlement::{
     amend_the_plan,
     settle_the_recorded_names,
     the_new_own_snapshots,
@@ -79,17 +61,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// Import the pass that settles the plan's names and sends its remaining snapshots,
 ///  and the plan write it makes,
 ///  which sit beside this file so this one keeps to the order a removal takes.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_plan_writes_of_the_head::the_plan_write_the_head_could_not_record;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_snapshot_requests_of_the_head_present_path::{
+use super::the_plan_writes_of_the_head::the_plan_write_the_head_could_not_record;
+use super::the_snapshot_requests_of_the_head_present_path::{
     publish_the_plan,
     send_the_remaining,
     the_live_snapshots,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_outcome::BatchOutcome;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
-    RemovalStop,
-    WhatBecameOfTheClone,
-};
+use super::removal_stop::{RemovalStop, WhatBecameOfTheClone};
 use std::path::PathBuf;
 /// The path where the clone stands:
 /// the origin record,
@@ -113,8 +92,35 @@ pub(super) fn the_head_present_path(
     // ```ts
     // return thePathWhileTheCloneStands(input, folder, entered, lost).catch((stop) => stop.afterTheUnmount(input.entry.slot));
     // ```
-    return the_path_while_the_clone_stands(input, folder, entered, lost)
-        .map_err(|stop| return stop.after_the_unmount(input.entry.slot));
+    return a_stop_after_the_unmount_for(
+        the_path_while_the_clone_stands(input, folder, entered, lost),
+        input.entry.slot,
+    );
+}
+
+/// What:
+///  The stop of the head-present path,
+///  with the plan write the head could not record beside it.
+/// Why:
+///  A head the pool left standing keeps the write's file and words,
+///  and losing them would leave the path's stop saying less than the head does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = head.writeFailed ? { kind: 'the-stop-and-the-plan-write-that-failed', stop, planWrite } : stop;
+/// ```
+pub(super) fn the_stop_with_the_plan_write(
+    stop: RemovalStop,
+    head: &HeadDestroyed,
+    slot: &str,
+) -> RemovalStop {
+    let Some(failed) = head.the_write_that_failed.as_ref() else {
+        return stop;
+    };
+    return RemovalStop::TheStopAndThePlanWriteThatFailed {
+        stop: Box::new(stop),
+        plan_write: Box::new(the_plan_write_the_head_could_not_record(slot, failed)),
+    };
 }
 
 /// What:
@@ -321,18 +327,6 @@ fn the_path_while_the_clone_stands(
         // ```ts
         // const andTheWrite = (stop) => head.theWriteThatFailed === undefined ? stop : { kind: 'the-stop-and-the-plan-write-that-failed', stop, planWrite };
         // ```
-        let and_the_write = |stop: RemovalStop| -> RemovalStop {
-            let Some(failed) = head.the_write_that_failed.as_ref() else {
-                return stop;
-            };
-            return RemovalStop::TheStopAndThePlanWriteThatFailed {
-                stop: Box::new(stop),
-                plan_write: Box::new(the_plan_write_the_head_could_not_record(
-                    input.entry.slot,
-                    failed,
-                )),
-            };
-        };
         let left: Vec<String> = the_names_not_destroyed(&plan);
         if left.is_empty() && head.errno == u32::try_from(libc::EBUSY).ok() {
             let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
@@ -344,7 +338,11 @@ fn the_path_while_the_clone_stands(
                 stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheHeadDestroy,
             };
             if let Some(stopped) = cancelled_at(&the) {
-                return Err(and_the_write(stopped));
+                return Err(the_stop_with_the_plan_write(
+                    stopped,
+                    &head,
+                    input.entry.slot,
+                ));
             }
             // What: the destroy answered a holder through every ask the act's own bound allowed, so the stop names that
             //  word and the pool's answer rather than only an errno.
@@ -355,17 +353,25 @@ fn the_path_while_the_clone_stands(
             // ```ts
             // return stop('holder-still-holds', plan.facts.cloneDataset, head.said, head.asks, head.waited);
             // ```
-            return Err(and_the_write(RemovalStop::TheDestroyStillMetAHolder {
-                clone: plan.facts.clone_dataset.clone(),
-                said: head.said.clone(),
-                asks: head.asks,
-                waited_milliseconds: head.waited.as_millis(),
-            }));
+            return Err(the_stop_with_the_plan_write(
+                RemovalStop::TheDestroyStillMetAHolder {
+                    clone: plan.facts.clone_dataset.clone(),
+                    said: head.said.clone(),
+                    asks: head.asks,
+                    waited_milliseconds: head.waited.as_millis(),
+                },
+                &head,
+                input.entry.slot,
+            ));
         }
-        return Err(and_the_write(RemovalStop::TheHeadDestroyWasRefused {
-            errno: head.errno,
-            names: the_states_of(&plan, left.as_slice()),
-        }));
+        return Err(the_stop_with_the_plan_write(
+            RemovalStop::TheHeadDestroyWasRefused {
+                errno: head.errno,
+                names: the_states_of(&plan, left.as_slice()),
+            },
+            &head,
+            input.entry.slot,
+        ));
     }
     let origin: OriginCleanupDone = if the_clone_was_proved {
         attempt_the_origin_cleanup(input, &plan)?
@@ -377,16 +383,20 @@ fn the_path_while_the_clone_stands(
     } else {
         WhichCloneThisRunDestroyed::ThePoolsAnswerUnderTheRecordsName
     };
-    let settle: SettleAnswer = settle_the_registration(input, &plan, destroyed)
-        .map_err(|stop| return the_stop_carrying_the_origins_line(stop, &origin))?;
-    let records: RecordsGone = remove_the_removal_records(
-        input.entry.common_dir,
-        input.entry.slot,
-        &plan,
-        forced.the_unreadable_plan.as_deref(),
-        destroyed,
-    )
-    .map_err(|stop| return the_stop_carrying_the_origins_line(stop, &origin))?;
+    let settle: SettleAnswer = a_stop_carrying_the_origins_line_for(
+        settle_the_registration(input, &plan, destroyed),
+        &origin,
+    )?;
+    let records: RecordsGone = a_stop_carrying_the_origins_line_for(
+        remove_the_removal_records(
+            input.entry.common_dir,
+            input.entry.slot,
+            &plan,
+            forced.the_unreadable_plan.as_deref(),
+            destroyed,
+        ),
+        &origin,
+    )?;
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),
         dataset: plan.facts.clone_dataset.clone(),

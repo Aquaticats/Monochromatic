@@ -139,16 +139,22 @@ fn the_parent_sits_in_a_unit_s_own_group(
     let Some(path) = the_path_the_line_prints(text.as_str()) else {
         return false;
     };
-    let Some(component) = path
-        .split('/')
-        .filter(|part| return !part.is_empty())
-        .next_back()
-    else {
+    let mut found_component: Option<&str> = None;
+    for part in path.split('/').rev() {
+        if !part.is_empty() {
+            found_component = Some(part);
+            break;
+        }
+    }
+    let Some(component) = found_component else {
         return false;
     };
-    return THE_UNIT_ENDINGS
-        .iter()
-        .any(|ending| return component.ends_with(ending));
+    for ending in THE_UNIT_ENDINGS.iter() {
+        if component.ends_with(ending) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

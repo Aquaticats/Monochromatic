@@ -43,10 +43,12 @@ use std::os::fd::{
 };
 use std::path::PathBuf;
 
-use super::staging_call_words::refused;
-use super::staging_calls_the_handles::{
-    FileHandle,
+use super::staging_call_words::{
+    refused,
+    refused_io,
+    slot_descriptor_path,
 };
+use super::staging_calls_the_handles::FileHandle;
 
 /// What:
 ///  The release calls:
@@ -87,29 +89,35 @@ impl StagingCalls for LiveStagingCalls {
         // The open by name follows the topmost mount, so a mount the account stacked after the bind would be taken for
         // the bind. The descriptor's own row says what it is: a bind of the folder (root not `/`) whose parent and source
         // are the cache's.
-        let cache_id: u64 =
-            mount_id_of(cache).map_err(|error| return refused(StagingCall::Bind, error))?;
-        let opened: std::fs::File =
-            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_crossing_one_mount(cache, name)
-                .map_err(|error| return refused(StagingCall::OpenBind, error))?;
-        let opened_id: u64 =
-            mount_id_of(&opened).map_err(|error| return refused(StagingCall::OpenBind, error))?;
+        let cache_id: u64 = refused_io(StagingCall::Bind, mount_id_of(cache))?;
+        let opened: std::fs::File = refused_io(
+            StagingCall::OpenBind,
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_crossing_one_mount(cache, name),
+        )?;
+        let opened_id: u64 = refused_io(StagingCall::OpenBind, mount_id_of(&opened))?;
         let table: Vec<MountFacts> = self.mount_table()?;
-        let Some(cache_source) = table
-            .iter()
-            .find(|facts| return facts.mount_id == cache_id)
-            .map(|facts| return facts.source.clone())
-        else {
+        let mut found_cache_source: Option<String> = None;
+        for facts in &table {
+            if facts.mount_id == cache_id {
+                found_cache_source = Some(facts.source.clone());
+                break;
+            }
+        }
+        let Some(cache_source) = found_cache_source else {
             return Err(StagingCallRefusal {
                 call: StagingCall::MountTable,
                 errno: libc::ENOENT,
                 detail: format!("no row names the cache's mount {cache_id}"),
             });
         };
-        let Some(row) = table
-            .iter()
-            .find(|facts| return facts.mount_id == opened_id)
-        else {
+        let mut found_row: Option<&MountFacts> = None;
+        for facts in &table {
+            if facts.mount_id == opened_id {
+                found_row = Some(facts);
+                break;
+            }
+        }
+        let Some(row) = found_row else {
             let _ = self.unmount_top(&opened);
             return Err(StagingCallRefusal {
                 call: StagingCall::MountTable,
@@ -213,14 +221,7 @@ impl StagingCalls for LiveStagingCalls {
         parent: &std::fs::File,
         slot: &str,
     ) -> Result<(), StagingCallRefusal> {
-        let named: CString = CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), slot))
-            .map_err(|_nul| {
-                return StagingCallRefusal {
-                    call: StagingCall::Unmount,
-                    errno: libc::EINVAL,
-                    detail: String::from("the slot's name holds a NUL"),
-                };
-            })?;
+        let named: CString = slot_descriptor_path(parent, slot)?;
         // SAFETY: `named` outlives the call, and no flag asks for force or lazy detach.
         let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
         return if taken == 0 {
@@ -314,22 +315,24 @@ impl StagingCalls for LiveStagingCalls {
         cache: &std::fs::File,
         name: &OsStr,
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        return crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_crossing_one_mount(cache, name)
-            .map_err(|error| return refused(StagingCall::OpenBind, error));
+        return refused_io(
+            StagingCall::OpenBind,
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_crossing_one_mount(cache, name),
+        );
     }
 
     fn mount_id(
         &self,
         file: &std::fs::File,
     ) -> Result<u64, StagingCallRefusal> {
-        return mount_id_of(file).map_err(|error| return refused(StagingCall::MountId, error));
+        return refused_io(StagingCall::MountId, mount_id_of(file));
     }
 
     fn observed_path(
         &self,
         file: &std::fs::File,
     ) -> Result<PathBuf, StagingCallRefusal> {
-        return observed_path(file).map_err(|error| return refused(StagingCall::MountId, error));
+        return refused_io(StagingCall::MountId, observed_path(file));
     }
 
     fn mount_facts(

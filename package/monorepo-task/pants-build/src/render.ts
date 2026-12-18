@@ -67,7 +67,9 @@ export function collectBinaries({
 
  @param repo - repository task index
 
-  @returns BUILD text and notices
+ @param excludesGeneratedSources - whether the package gitignores its generated source folder
+
+ @returns BUILD text and notices
 
  @example
  ```ts
@@ -79,11 +81,13 @@ export function renderPackageBuild({
   tasks,
   plans,
   repo,
+  excludesGeneratedSources,
 }: {
   readonly packagePath: string;
   readonly tasks: readonly TaskDefinition[];
   readonly plans: ReadonlyMap<string, TaskPlan>;
   readonly repo: RepositoryTasks;
+  readonly excludesGeneratedSources: boolean;
 },): {
   readonly text: string;
   readonly notices: readonly string[]
@@ -115,13 +119,14 @@ export function renderPackageBuild({
     ] as const;
   },),);
   /**
-   Source patterns for the package, excluding a tracked bundle when one exists.
+   Source patterns for the package, omitting a tracked bundle and generated sources.
    */
   const sourcePatterns = [
     '**/*',
     '!dist/**',
     '!target/**',
     ...(packageInfo?.hasBundle === true ? ['!bundle/**'] : []),
+    ...(excludesGeneratedSources ? ['!src/generated/**'] : []),
   ];
   /**
    Source patterns quoted for the files target sources list.

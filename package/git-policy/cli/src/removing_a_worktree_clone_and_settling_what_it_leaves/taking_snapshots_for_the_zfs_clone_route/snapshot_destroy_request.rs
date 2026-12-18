@@ -25,9 +25,9 @@
 
 /// The request value and the binding's own snapshot-destroy constructor.
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
+    destroy_snaps,
     NvList,
     Request,
-    destroy_snaps,
 };
 
 /// The refusal a set this route will not submit reports.
@@ -53,18 +53,14 @@ pub fn destroy_request(
     pool: &str,
     names: &[String],
 ) -> Result<Request, BatchRefusal> {
-    let borrowed: Vec<&str> = names
-        .iter()
-        .map(|name| {
-            return name.as_str();
-        })
-        .collect();
-    return destroy_snaps(pool, borrowed.as_slice()).map_err(|source| {
-        return BatchRefusal::Unbuildable {
+    let borrowed: Vec<&str> = names.iter().map(String::as_str).collect();
+    return match destroy_snaps(pool, borrowed.as_slice()) {
+        Ok(request) => Ok(request),
+        Err(source) => Err(BatchRefusal::Unbuildable {
             pool: pool.to_string(),
             source,
-        };
-    });
+        }),
+    };
 }
 
 /// What:

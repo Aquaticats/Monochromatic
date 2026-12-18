@@ -126,20 +126,26 @@ fn read_success_reply(reply: &NvList) -> Result<(), String> {
             } => *value,
             NvData::Int64 {
                 value,
-            } => i32::try_from(*value).map_err(|_| {
-                return format!(
-                    "the success reply's `{}` holds {value}, which is not an error number",
-                    pair.name
-                );
-            })?,
+            } => match i32::try_from(*value) {
+                Ok(errno) => errno,
+                Err(_) => {
+                    return Err(format!(
+                        "the success reply's `{}` holds {value}, which is not an error number",
+                        pair.name
+                    ));
+                }
+            },
             NvData::Uint64 {
                 value,
-            } => i32::try_from(*value).map_err(|_| {
-                return format!(
-                    "the success reply's `{}` holds {value}, which is not an error number",
-                    pair.name
-                );
-            })?,
+            } => match i32::try_from(*value) {
+                Ok(errno) => errno,
+                Err(_) => {
+                    return Err(format!(
+                        "the success reply's `{}` holds {value}, which is not an error number",
+                        pair.name
+                    ));
+                }
+            },
             _ => {
                 return Err(format!(
                     "the success reply's `{}` is not an error number, so this is not the per-name list this request answers",
@@ -178,14 +184,19 @@ fn from_failure(
     };
     let (failures, shortened): (Vec<ElementError>, bool) = split_failures(elements);
     let complete: bool = !shortened;
-    let named: Vec<&ElementError> = failures
-        .iter()
-        .filter(|failure| {
-            return !submitted.iter().any(|name| {
-                return *name == failure.name;
-            });
-        })
-        .collect();
+    let mut named: Vec<&ElementError> = Vec::new();
+    for failure in &failures {
+        let mut was_submitted: bool = false;
+        for name in submitted {
+            if *name == failure.name {
+                was_submitted = true;
+                break;
+            }
+        }
+        if !was_submitted {
+            named.push(failure);
+        }
+    }
     if !named.is_empty() {
         let said: String = format!(
             "the kernel's per-name list names `{}`, which this request did not submit, so no name can be settled",
@@ -202,31 +213,33 @@ fn from_failure(
             Some(*errno),
         );
     }
-    let names: Vec<SubmittedName> = submitted
-        .iter()
-        .map(|name| {
-            let named_failure: Option<&ElementError> = failures.iter().find(|element| {
-                return element.name == *name;
-            });
-            let outcome: NameOutcome = match named_failure {
-                Some(element) => NameOutcome::Refused { errno: element.errno },
-                None if shortened => NameOutcome::Unknown {
-                    said: String::from(
-                        "the kernel's per-name list was shortened, so it cannot show whether this name failed",
-                    ),
-                },
-                None => NameOutcome::Unknown {
-                    said: String::from(
-                        "OpenZFS can destroy some snapshots before reporting a failure. This name has no individual result. Check the live inventory against the recorded snapshot identity.",
-                    ),
-                },
-            };
-            return SubmittedName {
-                name: name.clone(),
-                outcome,
-            };
-        })
-        .collect();
+    let mut names: Vec<SubmittedName> = Vec::new();
+    for name in submitted {
+        let mut named_failure: Option<&ElementError> = None;
+        for element in &failures {
+            if element.name == *name {
+                named_failure = Some(element);
+                break;
+            }
+        }
+        let outcome: NameOutcome = match named_failure {
+            Some(element) => NameOutcome::Refused { errno: element.errno },
+            None if shortened => NameOutcome::Unknown {
+                said: String::from(
+                    "the kernel's per-name list was shortened, so it cannot show whether this name failed",
+                ),
+            },
+            None => NameOutcome::Unknown {
+                said: String::from(
+                    "OpenZFS can destroy some snapshots before reporting a failure. This name has no individual result. Check the live inventory against the recorded snapshot identity.",
+                ),
+            },
+        };
+        names.push(SubmittedName {
+            name: name.clone(),
+            outcome,
+        });
+    }
     return BatchOutcome::new(pool.to_string(), names, failures, complete, Some(*errno));
 }
 
@@ -258,15 +271,13 @@ fn every(
     failures_complete: bool,
     errno: Option<i32>,
 ) -> BatchOutcome {
-    let names: Vec<SubmittedName> = submitted
-        .iter()
-        .map(|name| {
-            return SubmittedName {
-                name: name.clone(),
-                outcome: outcome.clone(),
-            };
-        })
-        .collect();
+    let mut names: Vec<SubmittedName> = Vec::new();
+    for name in submitted {
+        names.push(SubmittedName {
+            name: name.clone(),
+            outcome: outcome.clone(),
+        });
+    }
     return BatchOutcome::new(pool.to_string(), names, failures, failures_complete, errno);
 }
 

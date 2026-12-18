@@ -48,16 +48,24 @@ pub fn rows_of(table: &str) -> Vec<MountRow> {
         let mut groups: Vec<u32> = Vec::new();
         let mut master: Option<u32> = None;
         for field in &facts.optional_fields {
-            if let Some(number) = field
-                .strip_prefix("shared:")
-                .and_then(|text| return text.parse::<u32>().ok())
-            {
+            let shared_number: Option<u32> = match field.strip_prefix("shared:") {
+                Some(text) => match text.parse::<u32>() {
+                    Ok(number) => Some(number),
+                    Err(_) => None,
+                },
+                None => None,
+            };
+            if let Some(number) = shared_number {
                 groups.push(number);
             }
-            if let Some(number) = field
-                .strip_prefix("master:")
-                .and_then(|text| return text.parse::<u32>().ok())
-            {
+            let master_number: Option<u32> = match field.strip_prefix("master:") {
+                Some(text) => match text.parse::<u32>() {
+                    Ok(number) => Some(number),
+                    Err(_) => None,
+                },
+                None => None,
+            };
+            if let Some(number) = master_number {
                 master = Some(number);
             }
         }
@@ -84,10 +92,12 @@ pub fn row_of(
     rows: &[MountRow],
     mount_id: u64,
 ) -> Option<MountRow> {
-    return rows
-        .iter()
-        .find(|row| return u64::from(row.mount_id) == mount_id)
-        .cloned();
+    for row in rows.iter() {
+        if u64::from(row.mount_id) == mount_id {
+            return Some(row.clone());
+        }
+    }
+    return None;
 }
 
 /// What:

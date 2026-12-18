@@ -35,7 +35,10 @@
 /// ```ts
 /// type RecordedProcess = { number: number; started: number };
 /// ```
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::CallerChain;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::{
+    AProcessRecordRead,
+    CallerChain,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
     ProcessRecord,
     ReadOutcome,
@@ -184,13 +187,13 @@ impl RecordedAncestry {
         read: Read,
     ) -> Result<RecordedAncestry, SessionLeaderRefusal>
     where
-        Read: Fn(i32) -> ReadOutcome,
+        Read: AProcessRecordRead,
     {
         let session: i32 = chain.caller.session;
         let session_leader: RecordedProcess = if session == chain.caller.pid {
             RecordedProcess::of(&chain.caller)
         } else {
-            match read(session) {
+            match read.read(session) {
                 ReadOutcome::Found(record) if record.session == session => {
                     RecordedProcess::of(&record)
                 }
@@ -216,14 +219,14 @@ impl RecordedAncestry {
                 }
             }
         };
+        let mut ancestors: Vec<RecordedProcess> = Vec::with_capacity(chain.ancestors.len());
+        for ancestor in &chain.ancestors {
+            ancestors.push(RecordedProcess::of(ancestor));
+        }
         return Ok(RecordedAncestry {
             session,
             session_leader,
-            ancestors: chain
-                .ancestors
-                .iter()
-                .map(|ancestor| return RecordedProcess::of(ancestor))
-                .collect(),
+            ancestors,
         });
     }
 

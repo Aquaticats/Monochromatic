@@ -41,6 +41,25 @@ use std::path::{
     PathBuf,
 };
 
+/// The refusal a folder read error becomes.
+fn the_folder_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
+    return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "folder", error.to_string());
+}
+
+/// The refusal a record file read error becomes.
+fn the_file_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
+    return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
+}
+
+/// The refusal a common directory read error becomes.
+fn the_common_directory_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
+    return CleanupRefusal::at(
+        CleanupRefusalCause::Unreadable,
+        "common directory",
+        error.to_string(),
+    );
+}
+
 /// The folder one repository's origin cleanup records live in.
 pub fn origin_cleanups_folder(common_dir: &Path) -> PathBuf {
     return wrapper_folder(common_dir).join(ORIGIN_CLEANUPS_FOLDER);
@@ -56,9 +75,12 @@ pub fn is_a_record_name(name: &str) -> bool {
     let Some(digits) = name.strip_prefix(ORIGIN_SNAPSHOT_PREFIX) else {
         return false;
     };
-    return digits
-        .chars()
-        .all(|digit| return digit.is_ascii_digit() || ('a'..='f').contains(&digit));
+    for digit in digits.chars() {
+        if !(digit.is_ascii_digit() || ('a'..='f').contains(&digit)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -119,13 +141,7 @@ pub fn list_the_origin_cleanups(
     let entries: std::fs::ReadDir = match std::fs::read_dir(folder.as_path()) {
         Ok(listed) => listed,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::Unreadable,
-                "folder",
-                error.to_string(),
-            ));
-        }
+        Err(error) => return Err(the_folder_could_not_be_read(error)),
     };
     let mut listing: CleanupListing = CleanupListing {
         records: Vec::new(),
@@ -133,13 +149,7 @@ pub fn list_the_origin_cleanups(
         staging: Vec::new(),
     };
     for listed in entries {
-        let held: std::fs::DirEntry = listed.map_err(|error| {
-            return CleanupRefusal::at(
-                CleanupRefusalCause::Unreadable,
-                "folder",
-                error.to_string(),
-            );
-        })?;
+        let held: std::fs::DirEntry = listed.map_err(the_folder_could_not_be_read)?;
         let name: String = held.file_name().to_string_lossy().into_owned();
         if is_a_record_name(name.as_str()) {
             listing.records.push(name);
@@ -188,9 +198,7 @@ pub fn read_the_cleanup_record(
     check_the_private_folder(folder.as_path(), owner)?;
     let path: PathBuf = folder.join(name);
     check_the_private_file(path.as_path(), owner)?;
-    let bytes: Vec<u8> = std::fs::read(path.as_path()).map_err(|error| {
-        return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
-    })?;
+    let bytes: Vec<u8> = std::fs::read(path.as_path()).map_err(the_file_could_not_be_read)?;
     let record: OriginCleanupRecord = parse_the_record(bytes.as_slice())?;
     if record.origin_snapshot != name {
         return Err(CleanupRefusal::at(
@@ -225,13 +233,7 @@ pub fn an_existing_cleanup_record(
     let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
     match std::fs::symlink_metadata(path.as_path()) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::Unreadable,
-                "file",
-                error.to_string(),
-            ));
-        }
+        Err(error) => return Err(the_file_could_not_be_read(error)),
         Ok(_) => {}
     }
     return read_the_cleanup_record(common_dir, name).map(Some);
@@ -239,13 +241,8 @@ pub fn an_existing_cleanup_record(
 
 /// The account that owns the common Git directory.
 pub fn common_directory_owner(common_dir: &Path) -> Result<u32, CleanupRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(common_dir).map_err(|error| {
-        return CleanupRefusal::at(
-            CleanupRefusalCause::Unreadable,
-            "common directory",
-            error.to_string(),
-        );
-    })?;
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(common_dir).map_err(the_common_directory_could_not_be_read)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -266,9 +263,8 @@ pub fn check_the_private_folder(
     folder: &Path,
     owner: u32,
 ) -> Result<(), CleanupRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(folder).map_err(|error| {
-        return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "folder", error.to_string());
-    })?;
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(folder).map_err(the_folder_could_not_be_read)?;
     if !metadata.is_dir() {
         return Err(CleanupRefusal::at(
             CleanupRefusalCause::NotARegularFile,
@@ -309,9 +305,8 @@ pub fn check_the_private_file(
     path: &Path,
     owner: u32,
 ) -> Result<(), CleanupRefusal> {
-    let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).map_err(|error| {
-        return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
-    })?;
+    let metadata: std::fs::Metadata =
+        std::fs::symlink_metadata(path).map_err(the_file_could_not_be_read)?;
     if !metadata.is_file() {
         return Err(CleanupRefusal::at(
             CleanupRefusalCause::NotARegularFile,

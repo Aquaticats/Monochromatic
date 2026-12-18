@@ -233,18 +233,17 @@ impl OriginCleanupRecord {
             Some(String::from(self.state.word())),
             Some(self.started_at.clone()),
             self.attempted_at.clone(),
-            self.block
-                .map(|held| return String::from(held.reason.word())),
-            self.block.map(|held| return held.errno.to_string()),
-            self.block.map(|held| return held.clones.to_string()),
-            self.block.map(|held| return held.holds.to_string()),
+            self.block.map(blocked_reason_word),
+            self.block.map(blocked_errno_text),
+            self.block.map(blocked_clones_text),
+            self.block.map(blocked_holds_text),
             Some(self.origin_dataset.clone()),
             Some(self.origin_dataset_guid.file_name()),
             Some(self.origin_snapshot.clone()),
             Some(self.origin_snapshot_guid.file_name()),
             Some(self.origin_snapshot_createtxg.to_string()),
             Some(self.clone_dataset.clone()),
-            self.clone_guid.map(|guid| return guid.file_name()),
+            self.clone_guid.map(DatasetGuid::file_name),
             Some(path_as_hexadecimal(self.slot_path.as_path())),
         ];
         let mut text: String = String::from(ORIGIN_CLEANUP_HEADER);
@@ -296,6 +295,26 @@ impl OriginCleanupRecord {
             )),
         };
     }
+}
+
+/// The blocked reason word a record writes.
+fn blocked_reason_word(held: CleanupBlock) -> String {
+    return String::from(held.reason.word());
+}
+
+/// The errno number a blocked record writes.
+fn blocked_errno_text(held: CleanupBlock) -> String {
+    return held.errno.to_string();
+}
+
+/// The clone count a blocked record writes.
+fn blocked_clones_text(held: CleanupBlock) -> String {
+    return held.clones.to_string();
+}
+
+/// The user hold count a blocked record writes.
+fn blocked_holds_text(held: CleanupBlock) -> String {
+    return held.holds.to_string();
 }
 
 /// Controls stay out of the release executable.

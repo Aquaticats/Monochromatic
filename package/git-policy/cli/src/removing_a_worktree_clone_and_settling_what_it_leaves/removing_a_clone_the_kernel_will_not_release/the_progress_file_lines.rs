@@ -106,11 +106,10 @@ pub fn parse_progress(text: &str) -> Result<(String, Stage, u64), String> {
             continue;
         }
         if let Some(number) = line.strip_prefix("counter ") {
-            counter = Some(
-                number
-                    .parse::<u64>()
-                    .map_err(|_error| return String::from("the counter is not a number"))?,
-            );
+            counter = Some(match number.parse::<u64>() {
+                Ok(value) => value,
+                Err(_error) => return Err(String::from("the counter is not a number")),
+            });
             continue;
         }
         return Err(format!("the line `{line}` is not one this build writes"));

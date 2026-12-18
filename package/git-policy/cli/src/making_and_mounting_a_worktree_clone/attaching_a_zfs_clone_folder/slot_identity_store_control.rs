@@ -81,12 +81,15 @@ pub(super) fn check_under_root_control(
     what: &str,
     file: &std::fs::File,
 ) -> Result<(), StoreRefusal> {
-    let metadata: std::fs::Metadata = file.metadata().map_err(|error| {
-        return StoreRefusal::Unreadable {
-            path: path.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    let metadata: std::fs::Metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(StoreRefusal::Unreadable {
+                path: path.to_path_buf(),
+                reason: error.to_string(),
+            });
+        }
+    };
     return match store_control_refusal(metadata.uid(), metadata.mode() & PERMISSION_BITS) {
         Some(reason) => Err(StoreRefusal::NotUnderRootControl {
             path: path.to_path_buf(),

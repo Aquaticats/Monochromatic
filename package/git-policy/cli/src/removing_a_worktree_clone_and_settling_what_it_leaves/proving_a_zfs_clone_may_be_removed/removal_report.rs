@@ -259,12 +259,16 @@ impl TheRemovalDone {
             ),
             ClaimEnd::Held => format!("  the removal still holds the slot's per-slot claim: `{}` is not free until its last step runs.", self.slot),
         });
-        let refused: usize = self
-            .requests
-            .iter()
-            .flat_map(|outcome| return outcome.names())
-            .filter(|submitted| return submitted.outcome != crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome::Destroyed)
-            .count();
+        let mut refused: usize = 0;
+        for outcome in self.requests.iter() {
+            for submitted in outcome.names() {
+                if submitted.outcome
+                    != crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome::Destroyed
+                {
+                    refused += 1;
+                }
+            }
+        }
         if refused > 0 {
             lines.push(format!("  {refused} snapshot name(s) of this run's requests were not destroyed; the plan records each answer."));
         }
@@ -280,7 +284,11 @@ impl TheRemovalDone {
     pub fn is_finished(&self) -> bool {
         return self.head == HeadWord::Gone
             && self.remaining.is_empty()
-            && self.destroyed.iter().all(|name| return !name.is_empty());
+            && self
+                .destroyed
+                .iter()
+                .map(String::as_str)
+                .all(the_destroyed_name_is_not_empty);
     }
 
     /// What:
@@ -375,14 +383,21 @@ impl TheRemovalDone {
         if self.claim != ClaimEnd::Released {
             return true;
         }
-        let a_request_still_stands: bool = self.requests.iter().any(|outcome| {
-            return outcome.names().iter().any(|submitted| {
-                return submitted.outcome
-                    != crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome::Destroyed;
-            });
-        });
-        return a_request_still_stands;
+        for outcome in self.requests.iter() {
+            for submitted in outcome.names() {
+                if submitted.outcome
+                    != crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome::Destroyed
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
+}
+
+fn the_destroyed_name_is_not_empty(name: &str) -> bool {
+    return !name.is_empty();
 }
 
 /// The word one snapshot outcome prints,

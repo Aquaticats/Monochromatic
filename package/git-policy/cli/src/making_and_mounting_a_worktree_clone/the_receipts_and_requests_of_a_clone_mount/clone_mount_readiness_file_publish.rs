@@ -66,6 +66,41 @@ pub fn readiness_staging_name() -> String {
 /// so no publish ever shares another's sibling.
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+/// The refusal of a staging step.
+fn staging_refusal(error: std::io::Error) -> ReadinessFileRefusal {
+    return ReadinessFileRefusal::Staging {
+        reason: error.to_string(),
+    };
+}
+
+/// Fill and sync the staging sibling and rename it over the record's name.
+fn stage_the_record(
+    directory: &std::fs::File,
+    staging: &str,
+    text: &str,
+) -> Result<(), ReadinessFileRefusal> {
+    let mut file: std::fs::File = match create_at(directory, staging, READINESS_MODE) {
+        Ok(file) => file,
+        Err(error) => return Err(staging_refusal(error)),
+    };
+    if let Err(error) = file.set_permissions(std::fs::Permissions::from_mode(READINESS_MODE)) {
+        return Err(staging_refusal(error));
+    }
+    if let Err(error) = file.write_all(text.as_bytes()) {
+        return Err(staging_refusal(error));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(staging_refusal(error));
+    }
+    if let Err(error) = rename_at(directory, staging, READINESS_NAME) {
+        return Err(staging_refusal(error));
+    }
+    return match sync_directory(directory) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(staging_refusal(error)),
+    };
+}
+
 /// What:
 ///  Write one whole record under the staging name and rename it over the record's name,
 ///  through the descriptor of the directory already proved.
@@ -99,40 +134,8 @@ pub(crate) fn write_the_record(
             });
         }
     }
-    let staged: Result<(), ReadinessFileRefusal> = (|| {
-        let mut file: std::fs::File =
-            create_at(directory, staging, READINESS_MODE).map_err(|error| {
-                return ReadinessFileRefusal::Staging {
-                    reason: error.to_string(),
-                };
-            })?;
-        file.set_permissions(std::fs::Permissions::from_mode(READINESS_MODE))
-            .map_err(|error| {
-                return ReadinessFileRefusal::Staging {
-                    reason: error.to_string(),
-                };
-            })?;
-        file.write_all(text.as_bytes()).map_err(|error| {
-            return ReadinessFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        })?;
-        file.sync_all().map_err(|error| {
-            return ReadinessFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        })?;
-        rename_at(directory, staging, READINESS_NAME).map_err(|error| {
-            return ReadinessFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        })?;
-        return sync_directory(directory).map_err(|error| {
-            return ReadinessFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        });
-    })();
+    let staged: Result<(), ReadinessFileRefusal> =
+        stage_the_record(directory, staging, text.as_str());
     if staged.is_err() {
         // A rename may have completed before a failed directory sync, and then there is no sibling to remove.
         let _removed: std::io::Result<()> = unlink_at(directory, staging);

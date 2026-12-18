@@ -59,6 +59,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     WORKING_DIRECTORY_LINK,
     is_under,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::HowItHolds;
 use std::path::{
     Path,
     PathBuf,
@@ -419,7 +420,14 @@ pub fn what_one_task_shows(
             // for (const inode of inodes) { const socket = sockets.find((one) => one.inode === inode); ... }
             // ```
             for inode in &inodes {
-                let Some(socket) = sockets.iter().find(|one| return one.inode == *inode) else {
+                let mut found_socket = None;
+                for socket in sockets.iter() {
+                    if socket.inode == *inode {
+                        found_socket = Some(socket);
+                        break;
+                    }
+                }
+                let Some(socket) = found_socket else {
                     continue;
                 };
                 if let Some(mount_point) = the_mount_point_above(socket.at.as_path(), mount_points)
@@ -482,6 +490,31 @@ pub fn what_one_task_shows(
     }
     return WhatOneTaskShows::HoldsNothing {
         blind,
+    };
+}
+
+/// What:
+///  The act's answer for a row round C1's read wrote,
+///  in the word this act's own sentence and line use for that read.
+/// Why:
+///  The read that finds a path holder of the command's own namespace spells seven reads in its own words,
+///  and two of them have no word in this table until the round that prints a line for them adds one:
+///  a running program and a bound socket.
+///  Every arm is spelled out rather than answered by a catch-all,
+///  so a read a later round adds to the other table stops this build compiling instead of being reported as a word that would be false of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const how: HowItHolds = { 'working-directory': 'working-directory', root: 'root', … }[read];
+/// ```
+pub(super) fn the_acts_word(how: AReadThatShowsAPathHolder) -> HowItHolds {
+    return match how {
+        AReadThatShowsAPathHolder::WorkingDirectory => HowItHolds::WorkingDirectory,
+        AReadThatShowsAPathHolder::Root => HowItHolds::Root,
+        AReadThatShowsAPathHolder::OpenFile => HowItHolds::OpenFile,
+        AReadThatShowsAPathHolder::RunningProgram => HowItHolds::RunningProgram,
+        AReadThatShowsAPathHolder::Mapping => HowItHolds::Mapping,
+        AReadThatShowsAPathHolder::Socket => HowItHolds::Socket,
     };
 }
 

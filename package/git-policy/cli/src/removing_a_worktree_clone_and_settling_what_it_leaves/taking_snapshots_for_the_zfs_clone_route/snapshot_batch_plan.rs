@@ -82,13 +82,11 @@ impl RequestPlan {
 
     /// How many names the plan covers.
     pub fn name_count(&self) -> usize {
-        return self
-            .chunks
-            .iter()
-            .map(|chunk| {
-                return chunk.len();
-            })
-            .sum();
+        let mut count: usize = 0;
+        for chunk in &self.chunks {
+            count += chunk.len();
+        }
+        return count;
     }
 }
 
@@ -112,12 +110,12 @@ pub fn plan_requests(
 ) -> Result<RequestPlan, BatchRefusal> {
     let mut ordered: Vec<String> = names.to_vec();
     ordered.sort_unstable();
-    if let Some(repeated) = ordered.windows(2).find(|pair| {
-        return pair[0] == pair[1];
-    }) {
-        return Err(BatchRefusal::RepeatedName {
-            name: repeated[0].clone(),
-        });
+    for pair in ordered.windows(2) {
+        if pair[0] == pair[1] {
+            return Err(BatchRefusal::RepeatedName {
+                name: pair[0].clone(),
+            });
+        }
     }
     let mut chunks: Vec<Vec<String>> = Vec::new();
     let mut encoded_sizes: Vec<usize> = Vec::new();

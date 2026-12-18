@@ -321,12 +321,15 @@ pub fn the_ids_this_machines_tasks_hold(
     proc_root: &Path
 ) -> Result<BTreeSet<u64>, TasklessWalkRefusal> {
     let mut held: BTreeSet<u64> = BTreeSet::new();
-    let entries: std::fs::ReadDir = std::fs::read_dir(proc_root).map_err(|error| {
-        return TasklessWalkRefusal::ATasksNamespaceWasNotReadable {
-            task: proc_root.to_path_buf(),
-            errno: error.raw_os_error().unwrap_or(libc::EINVAL),
-        };
-    })?;
+    let entries: std::fs::ReadDir = match std::fs::read_dir(proc_root) {
+        Ok(entries) => entries,
+        Err(error) => {
+            return Err(TasklessWalkRefusal::ATasksNamespaceWasNotReadable {
+                task: proc_root.to_path_buf(),
+                errno: error.raw_os_error().unwrap_or(libc::EINVAL),
+            });
+        }
+    };
     for entry in entries.flatten() {
         // What: the name of one entry in `/proc`, which is a process number for a task.
         // Why: only a task's own entry names a namespace, and every other entry is skipped.
@@ -411,29 +414,48 @@ pub fn the_ids_no_task_holds(
 /// ```ts
 /// const rows = rowsOf(runIn(namespace, () => readTheTable()).table);
 /// ```
+fn a_namespace_that_could_not_be_opened(
+    id: u64,
+    errno: i32,
+) -> TasklessWalkRefusal {
+    return TasklessWalkRefusal::ANamespaceCouldNotBeOpened {
+        id,
+        errno,
+    };
+}
+
+/// What:
+///  Read the mount table inside a child that entered one namespace.
+/// Why:
+///  The child's report carries the table or the read's failure,
+///  and a named function lets `run_in` take the report without a closure.
+fn the_table_report() -> ActReport {
+    return match read_the_table() {
+        Ok(table) => ActReport::done(String::from("the taskless namespace's own table"), table),
+        Err(error) => ActReport::failed(
+            format!("reading the namespace's mount table answered {error}"),
+            error.raw_os_error().unwrap_or(libc::EINVAL),
+            String::new(),
+        ),
+    };
+}
+
 pub fn the_table_of_namespace(
     identity: &str,
     namespace: &std::fs::File,
 ) -> Result<Vec<MountRow>, TasklessWalkRefusal> {
-    let report: ActReport = run_in(namespace, || {
-        return match read_the_table() {
-            Ok(table) => ActReport::done(String::from("the taskless namespace's own table"), table),
-            Err(error) => ActReport::failed(
-                format!("reading the namespace's mount table answered {error}"),
-                error.raw_os_error().unwrap_or(libc::EINVAL),
-                String::new(),
-            ),
-        };
-    })
-    .map_err(|refusal| {
-        return TasklessWalkRefusal::ANamespacesTableCouldNotBeRead {
-            identity: String::from(identity),
-            said: format!(
-                "the child that entered the namespace answered {}",
-                refusal.said
-            ),
-        };
-    })?;
+    let report: ActReport = match run_in(namespace, the_table_report) {
+        Ok(report) => report,
+        Err(refusal) => {
+            return Err(TasklessWalkRefusal::ANamespacesTableCouldNotBeRead {
+                identity: String::from(identity),
+                said: format!(
+                    "the child that entered the namespace answered {}",
+                    refusal.said
+                ),
+            });
+        }
+    };
     if report.outcome != ActOutcome::Done {
         return Err(TasklessWalkRefusal::ANamespacesTableCouldNotBeRead {
             identity: String::from(identity),
@@ -463,8 +485,10 @@ pub fn find_the_taskless_namespaces_holding(
 ) -> Result<Vec<TasklessNamespace>, TasklessWalkRefusal> {
     // What: the listing, with a kernel that has no such call told apart from one that refused it.
     // Why: the design answers `holder-unendable` to the first and `holder-blind` to the second.
-    let listed: Vec<u64> = the_mount_namespaces_on_this_machine()
-        .map_err(|refusal| return the_walks_refusal_of_the_call(refusal))?;
+    let listed: Vec<u64> = match the_mount_namespaces_on_this_machine() {
+        Ok(listed) => listed,
+        Err(refusal) => return Err(the_walks_refusal_of_the_call(refusal)),
+    };
     let held: BTreeSet<u64> = the_ids_this_machines_tasks_hold(proc_root)?;
     let taskless: Vec<u64> = the_ids_no_task_holds(listed.as_slice(), &held);
     if taskless.is_empty() {
@@ -472,27 +496,20 @@ pub fn find_the_taskless_namespaces_holding(
     }
     // What: a descriptor on `nsfs`, which is the file system every namespace descriptor is on.
     // Why: `open_by_handle_at` needs one descriptor on the file system its handle names.
-    let nsfs: std::fs::File =
-        open_a_namespace(Path::new(OUR_MOUNT_NAMESPACE)).map_err(|refusal| {
-            return TasklessWalkRefusal::ANamespaceCouldNotBeOpened {
-                id: 0,
-                errno: refusal.errno,
-            };
-        })?;
+    let nsfs: std::fs::File = match open_a_namespace(Path::new(OUR_MOUNT_NAMESPACE)) {
+        Ok(nsfs) => nsfs,
+        Err(refusal) => return Err(a_namespace_that_could_not_be_opened(0, refusal.errno)),
+    };
     let mut holders: Vec<TasklessNamespace> = Vec::new();
     for id in taskless {
-        let namespace: std::fs::File = open_by_the_id(&nsfs, id).map_err(|refusal| {
-            return TasklessWalkRefusal::ANamespaceCouldNotBeOpened {
-                id,
-                errno: refusal.errno,
-            };
-        })?;
-        let identity: String = identity_of(&namespace).map_err(|refusal| {
-            return TasklessWalkRefusal::ANamespaceCouldNotBeOpened {
-                id,
-                errno: refusal.errno,
-            };
-        })?;
+        let namespace: std::fs::File = match open_by_the_id(&nsfs, id) {
+            Ok(namespace) => namespace,
+            Err(refusal) => return Err(a_namespace_that_could_not_be_opened(id, refusal.errno)),
+        };
+        let identity: String = match identity_of(&namespace) {
+            Ok(identity) => identity,
+            Err(refusal) => return Err(a_namespace_that_could_not_be_opened(id, refusal.errno)),
+        };
         let rows: Vec<MountRow> = the_table_of_namespace(identity.as_str(), &namespace)?;
         let Some(copy) = topmost_at(rows.as_slice(), slot) else {
             continue;

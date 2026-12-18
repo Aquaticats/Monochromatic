@@ -47,15 +47,15 @@ pub fn check_pin(
             found: facts.source.clone(),
         });
     }
-    let inode: u64 = cache
-        .metadata()
-        .map_err(|error| {
-            return PinRefusal::Unreadable {
+    let inode: u64 = match cache.metadata() {
+        Ok(metadata) => metadata.ino(),
+        Err(error) => {
+            return Err(PinRefusal::Unreadable {
                 path: String::from("the account's `.cache`"),
                 reason: error.to_string(),
-            };
-        })?
-        .ino();
+            });
+        }
+    };
     if inode != pin.root_inode {
         return Err(PinRefusal::Inode {
             pinned: pin.root_inode,
@@ -76,18 +76,22 @@ pub fn check_pin(
 /// const facts = cacheMountFacts(cache);
 /// ```
 pub fn cache_mount_facts(cache: &std::fs::File) -> Result<MountFacts, PinRefusal> {
-    let mount_id: u64 = mount_id_of(cache).map_err(|error| {
-        return PinRefusal::Unreadable {
-            path: String::from("the account's `.cache`"),
-            reason: error.to_string(),
-        };
-    })?;
-    return mount_facts_of(mount_id).map_err(|refusal| {
-        return PinRefusal::Unreadable {
+    let mount_id: u64 = match mount_id_of(cache) {
+        Ok(mount_id) => mount_id,
+        Err(error) => {
+            return Err(PinRefusal::Unreadable {
+                path: String::from("the account's `.cache`"),
+                reason: error.to_string(),
+            });
+        }
+    };
+    return match mount_facts_of(mount_id) {
+        Ok(facts) => Ok(facts),
+        Err(refusal) => Err(PinRefusal::Unreadable {
             path: String::from(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH),
             reason: refusal.message(),
-        };
-    });
+        }),
+    };
 }
 
 /// What:

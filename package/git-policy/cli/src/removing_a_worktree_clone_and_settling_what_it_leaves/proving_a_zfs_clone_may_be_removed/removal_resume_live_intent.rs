@@ -44,12 +44,15 @@ pub fn refuse_the_live_intent(
     probe: &dyn DatasetReader,
     clone: &str,
 ) -> Result<(), RemovalStop> {
-    let identity = probe.identity(clone).map_err(|failure| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from(clone),
-            reason: failure.message(),
-        };
-    })?;
+    let identity = match probe.identity(clone) {
+        Ok(identity) => identity,
+        Err(failure) => {
+            return Err(RemovalStop::DoesNotAnswer {
+                object: String::from(clone),
+                reason: failure.message(),
+            });
+        }
+    };
     return match read_intent(Some(&identity.properties), clone) {
         IntentReading::Request(_intent) => Ok(()),
         IntentReading::Absent => Err(RemovalStop::NoLiveIntent {

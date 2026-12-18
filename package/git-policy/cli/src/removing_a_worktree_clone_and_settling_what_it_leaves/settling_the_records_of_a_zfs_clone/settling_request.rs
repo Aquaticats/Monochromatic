@@ -68,14 +68,15 @@ pub struct SettlingRequest {
 /// const text = asText(argument); // throws for a byte no UTF-8 run holds
 /// ```
 fn as_text(argument: &OsString) -> Result<String, SettlingStop> {
-    return argument.to_str().map(String::from).ok_or_else(|| {
-        return SettlingStop::Usage {
+    return match argument.to_str() {
+        Some(text) => Ok(String::from(text)),
+        None => Err(SettlingStop::Usage {
             said: format!(
                 "one argument `{}` is not text this command can read",
                 argument.to_string_lossy()
             ),
-        };
-    });
+        }),
+    };
 }
 
 /// What:

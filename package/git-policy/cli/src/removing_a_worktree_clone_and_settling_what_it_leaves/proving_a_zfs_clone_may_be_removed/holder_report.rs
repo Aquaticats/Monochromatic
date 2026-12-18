@@ -108,9 +108,10 @@ pub fn the_holders_of_one_clone(
     clone: &str,
     clone_guid: DatasetGuid,
 ) -> Result<TheHoldersOfOneClone, String> {
-    let scan: HolderScan = TheLiveHolderScan
-        .holders_of(clone, clone_guid)
-        .map_err(|stop| return stop.message())?;
+    let scan: HolderScan = match TheLiveHolderScan.holders_of(clone, clone_guid) {
+        Ok(scan) => scan,
+        Err(stop) => return Err(stop.message()),
+    };
     return Ok(holders_of(&scan));
 }
 
@@ -138,13 +139,13 @@ pub fn holders_of(scan: &HolderScan) -> TheHoldersOfOneClone {
     // A task that ended between the scan's listing and its table read leaves
     // no namespace whose mounts are proved, and the scan's own incomplete list
     // already names it, so no holder stands in for it here.
+    let mut own_mounts: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
+    for mount in scan.own_mounts.iter() {
+        own_mounts.push(mount.mount_point.clone());
+    }
     return TheHoldersOfOneClone {
         holders,
-        own_mounts: scan
-            .own_mounts
-            .iter()
-            .map(|mount| return mount.mount_point.clone())
-            .collect(),
+        own_mounts,
         own_namespace: scan.own_namespace.clone(),
         incomplete: describe_incomplete_reads(&scan.incomplete),
     };
@@ -249,11 +250,12 @@ fn describe_incomplete_reads(reads: &[IncompleteRead]) -> Vec<String> {
     let mut group_started = false;
     let mut remaining = reads.iter().peekable();
     while let Some(read) = remaining.next() {
+        let mut next_names_a_task: bool = false;
+        if let Some(next) = remaining.peek() {
+            next_names_a_task = task_numbers(next).is_some();
+        }
         if let Some((process, task)) = task_numbers(read)
-            && (group_started
-                || remaining
-                    .peek()
-                    .is_some_and(|next| return task_numbers(next).is_some()))
+            && (group_started || next_names_a_task)
         {
             let mut entry = if group_started {
                 String::new()

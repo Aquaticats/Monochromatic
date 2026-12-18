@@ -328,11 +328,14 @@ pub(super) fn the_kind_the_command_may_not_end(
     if record.pid == chain.caller.session {
         return Some(AHolderTheCommandMayNotEnd::TheShellItWasStartedFrom);
     }
-    if chain
-        .ancestors
-        .iter()
-        .any(|ancestor| return ancestor.pid == record.pid && ancestor.started == record.started)
-    {
+    let mut is_an_ancestor: bool = false;
+    for ancestor in &chain.ancestors {
+        if ancestor.pid == record.pid && ancestor.started == record.started {
+            is_an_ancestor = true;
+            break;
+        }
+    }
+    if is_an_ancestor {
         return Some(AHolderTheCommandMayNotEnd::AProcessAboveIt);
     }
     if spared == Some(SparedBy::RequesterUnit) {

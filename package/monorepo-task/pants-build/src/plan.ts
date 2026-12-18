@@ -33,6 +33,7 @@ import {
 import {
   binaryTargetName,
   expandWildcard,
+  forwardedUsageArgv,
   resolveAddress,
   simpleArgv,
   targetName,
@@ -103,10 +104,77 @@ export function isWriterTask(task: TaskDefinition,): boolean {
     return true;
   }
   /**
-   Text value computed for this task.
+   Task body fields, omitting prose that names a flag the default run never passes.
    */
-  const text = JSON.stringify(task.merged,);
-  return /\bfile-enforcer write\b|--fix\b|--write\b|--lockfile-only\b|writeFile(?:Sync)?\(['"]\.?\/?src\/|cargo fmt\b|dprint fmt\b/u.test(text,);
+  const text = JSON.stringify({
+    ...task.merged,
+    description: undefined,
+    usage: undefined,
+  },);
+  return /\bfile-enforcer write\b|--fix\b|--write\b|--lockfile-only\b|writeFile(?:Sync)?\(\s*(?:new URL\(\s*)?['"]\.?\/?src\/|cargo fmt\b|dprint fmt\b/u.test(text,);
+}
+
+/**
+ Repository-relative directory a Pants target runs in.
+
+ @param packagePath - package directory relative to repository root
+
+ @param workdir - Pants working directory from settings
+
+ @returns directory path relative to repository root
+ */
+function workdirRepoPathOf({
+  packagePath,
+  workdir,
+}: {
+  readonly packagePath: string;
+  readonly workdir: string;
+},): string {
+  if ((workdir === '') || (workdir === '.')) {
+    return packagePath;
+  }
+  if (workdir === '/') {
+    return '';
+  }
+  if (workdir.startsWith('/',)) {
+    return workdir.slice(1,);
+  }
+  if (packagePath === '') {
+    return workdir;
+  }
+  return `${packagePath}/${workdir}`;
+}
+
+/**
+ Value of `{{config_root}}` relative to a task's working directory.
+
+ @param packagePath - package directory relative to repository root
+
+ @param workdir - Pants working directory from settings
+
+ @returns path from the working directory to package directory, prefixed with `./` when a bare relative path would be read as a module name
+ */
+function runConfigRootOf({
+  packagePath,
+  workdir,
+}: {
+  readonly packagePath: string;
+  readonly workdir: string;
+},): string {
+  /**
+   Relative path from the task directory to the package directory.
+   */
+  const relative = relativeDir({
+    from: workdirRepoPathOf({
+      packagePath,
+      workdir,
+    },),
+    to: packagePath,
+  },);
+  if ((relative === '.') || relative.startsWith('..',)) {
+    return relative;
+  }
+  return `./${relative}`;
 }
 
 /**
@@ -198,7 +266,10 @@ export function planTask({
   /**
    ConfigRoot value computed for this task.
    */
-  const configRoot = task.packagePath === '' ? '.' : task.packagePath;
+  const configRoot = runConfigRootOf({
+    packagePath: task.packagePath,
+    workdir: settings.workdir,
+  },);
   /**
    Whether the package manifest names dist as a published folder.
    */
@@ -486,7 +557,7 @@ export function planTask({
   /**
    Argv value computed for this task.
    */
-  const argv = simpleArgv(trimmed,);
+  const argv = simpleArgv(trimmed,) ?? forwardedUsageArgv(trimmed,);
   if (argv === null) {
     return unsupported('run body uses shell syntax that cannot become an argv list',);
   }

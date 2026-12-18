@@ -104,9 +104,10 @@ fn past_the_commit_window(
     let Some(written) = instant_of_iso(&claim.written_at) else {
         return false;
     };
-    return now
-        .duration_since(written)
-        .is_ok_and(|age| return age > PROVISIONAL_MOUNT_REQUEST_DEADLINE);
+    return match now.duration_since(written) {
+        Ok(age) => age > PROVISIONAL_MOUNT_REQUEST_DEADLINE,
+        Err(_error) => false,
+    };
 }
 
 /// What:

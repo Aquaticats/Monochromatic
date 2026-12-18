@@ -182,12 +182,35 @@ fn c_string(
     bytes: &[u8],
     path: &Path,
 ) -> Result<CString, BufferRefusal> {
-    return CString::new(bytes).map_err(|_zero| {
-        return BufferRefusal {
+    let Ok(name) = CString::new(bytes) else {
+        return Err(BufferRefusal {
             path: path.display().to_string(),
             why: "it holds a NUL byte",
-        };
-    });
+        });
+    };
+    return Ok(name);
+}
+
+/// What:
+///  Join one name under the scratch path's bytes.
+/// Why:
+///  Six names under the scratch path share one join.
+///  Taking the scratch bytes as a parameter keeps the join from capturing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function joined(bytes: Uint8Array, name: string): Uint8Array {
+///   return Uint8Array.of(...bytes, 47, ...new TextEncoder().encode(name));
+/// }
+/// ```
+fn joined(
+    bytes: &[u8],
+    name: &str,
+) -> Vec<u8> {
+    let mut path: Vec<u8> = bytes.to_vec();
+    path.push(b'/');
+    path.extend_from_slice(name.as_bytes());
+    return path;
 }
 
 /// A NUL-terminated copy of one fixed word.
@@ -213,20 +236,14 @@ pub fn build(
     hold: Option<CompanionStep>,
 ) -> Result<CompanionBuffers, BufferRefusal> {
     let bytes: &[u8] = scratch.as_os_str().as_bytes();
-    let joined = |name: &str| -> Vec<u8> {
-        let mut path: Vec<u8> = bytes.to_vec();
-        path.push(b'/');
-        path.extend_from_slice(name.as_bytes());
-        return path;
-    };
     return Ok(CompanionBuffers {
         scratch: c_string(bytes, scratch)?,
-        slot: c_string(joined(SLOT_NAME).as_slice(), scratch)?,
-        move_target: c_string(joined(MOVE_TARGET_NAME).as_slice(), scratch)?,
-        refusal: c_string(joined(REFUSAL_NAME).as_slice(), scratch)?,
-        bound: c_string(joined(BOUND_PATH).as_slice(), scratch)?,
-        bound_slot: c_string(joined(BOUND_SLOT_PATH).as_slice(), scratch)?,
-        replaced: c_string(joined(REPLACED_PATH).as_slice(), scratch)?,
+        slot: c_string(joined(bytes, SLOT_NAME).as_slice(), scratch)?,
+        move_target: c_string(joined(bytes, MOVE_TARGET_NAME).as_slice(), scratch)?,
+        refusal: c_string(joined(bytes, REFUSAL_NAME).as_slice(), scratch)?,
+        bound: c_string(joined(bytes, BOUND_PATH).as_slice(), scratch)?,
+        bound_slot: c_string(joined(bytes, BOUND_SLOT_PATH).as_slice(), scratch)?,
+        replaced: c_string(joined(bytes, REPLACED_PATH).as_slice(), scratch)?,
         slot_name: word(SLOT_NAME),
         refusal_name: word(REFUSAL_NAME),
         bound_name: word(BOUND_NAME),

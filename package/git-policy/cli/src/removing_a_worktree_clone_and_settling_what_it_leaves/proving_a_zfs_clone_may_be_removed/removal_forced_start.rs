@@ -61,16 +61,15 @@ pub(crate) fn the_forced_start_past_a_plan(
     recorded: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding,
     plan_path: &Path,
 ) -> Result<TheStart, RemovalStop> {
-    if let Err(reason) = request
-        .reads
-        .identity(recorded.clone_dataset.as_str())
-        .map(|_clone| {})
-    {
-        return Err(RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
-            slot: String::from(request.entry.slot),
-            path: plan_path.to_path_buf(),
-            reason,
-        });
+    match request.reads.identity(recorded.clone_dataset.as_str()) {
+        Ok(_clone) => {}
+        Err(reason) => {
+            return Err(RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
+                slot: String::from(request.entry.slot),
+                path: plan_path.to_path_buf(),
+                reason,
+            });
+        }
     }
     return Ok(TheStart::Present {
         entered: enter_the_removal_past_a_plan(&EnteringTheRemoval {

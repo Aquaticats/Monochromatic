@@ -71,14 +71,12 @@ fn run_inside(
         buffers.link_name.as_c_str(),
     )?;
     expect_errno(
-        open_directory_beneath(refusal, buffers.link_name.as_c_str())
-            .map(|opened| return close(opened)),
+        open_directory_beneath(refusal, buffers.link_name.as_c_str()).map(close),
         "link",
         libc::ELOOP,
     )?;
     expect_errno(
-        open_directory_beneath(slots.root, buffers.escape_name.as_c_str())
-            .map(|opened| return close(opened)),
+        open_directory_beneath(slots.root, buffers.escape_name.as_c_str()).map(close),
         "escape",
         libc::EXDEV,
     )?;
@@ -119,7 +117,7 @@ fn crossed(
     let crossed = open_directory_beneath(bound, buffers.slot_name.as_c_str());
     close(bound);
     close(refusal);
-    return crossed.map(|opened| return close(opened));
+    return crossed.map(close);
 }
 
 /// What:

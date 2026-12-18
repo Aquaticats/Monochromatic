@@ -101,10 +101,10 @@ impl MountedDatasetInstance {
     /// The last `/`-separated component of the dataset's name,
     /// which is the leaf name the design fixes.
     pub fn last_name_component(&self) -> &str {
-        return self
-            .dataset
-            .rsplit_once('/')
-            .map_or(self.dataset.as_str(), |(_parent, leaf)| return leaf);
+        return match self.dataset.rsplit_once('/') {
+            Some((_parent, leaf)) => leaf,
+            None => self.dataset.as_str(),
+        };
     }
 
     /// The instance in words,
@@ -172,8 +172,10 @@ pub struct LiveMountedDatasets;
 
 impl MountedDatasets for LiveMountedDatasets {
     fn mounted_datasets(&self) -> Result<Vec<MountedDatasetInstance>, String> {
-        let text: Vec<u8> = read_plain_file(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT)
-            .map_err(|error| return format!("cannot read {MOUNTINFO_PATH}: {error}"))?;
+        let text: Vec<u8> = match read_plain_file(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT) {
+            Ok(text) => text,
+            Err(error) => return Err(format!("cannot read {MOUNTINFO_PATH}: {error}")),
+        };
         return Ok(dataset_mounts_of(text.as_slice()));
     }
 
@@ -182,7 +184,10 @@ impl MountedDatasets for LiveMountedDatasets {
         path: &Path,
     ) -> Result<Option<MountHoldingAPath>, String> {
         let facts: Option<MountFacts> = read_mount_facts(path)?;
-        return Ok(facts.map(|mount| return holding_of(&mount)));
+        let Some(mount) = facts else {
+            return Ok(None);
+        };
+        return Ok(Some(holding_of(&mount)));
     }
 }
 
@@ -223,17 +228,17 @@ pub fn holding_of(facts: &MountFacts) -> MountHoldingAPath {
 /// const rows = parseMountTable(text).filter((row) => row.filesystemType === 'zfs');
 /// ```
 pub fn dataset_mounts_of(text: &[u8]) -> Vec<MountedDatasetInstance> {
-    return parse_mount_table(text)
-        .into_iter()
-        .filter(|facts| return facts.filesystem_type == ZFS_FILE_SYSTEM_TYPE)
-        .map(|facts| {
-            return MountedDatasetInstance {
+    let mut mounts: Vec<MountedDatasetInstance> = Vec::new();
+    for facts in parse_mount_table(text) {
+        if facts.filesystem_type == ZFS_FILE_SYSTEM_TYPE {
+            mounts.push(MountedDatasetInstance {
                 dataset: facts.source,
                 mount_point: facts.mount_point,
                 root: facts.root,
-            };
-        })
-        .collect();
+            });
+        }
+    }
+    return mounts;
 }
 
 /// Controls stay out of the release executable.

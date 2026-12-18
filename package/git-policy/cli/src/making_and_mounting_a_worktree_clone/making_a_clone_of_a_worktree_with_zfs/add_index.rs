@@ -119,16 +119,25 @@ pub fn write_the_private_index(
     admin: &std::fs::File,
     bytes: &[u8],
 ) -> Result<(), String> {
-    let mut file: std::fs::File = create_file_at(admin, OsStr::new(PENDING_INDEX_NAME), 0o600)
-        .map_err(|error| {
-            return format!("the fill's index {PENDING_INDEX_NAME} cannot be made ({error})");
-        })?;
-    file.write_all(bytes).map_err(|error| {
-        return format!("the fill's index {PENDING_INDEX_NAME} cannot be written ({error})");
-    })?;
-    file.sync_all().map_err(|error| {
-        return format!("the fill's index {PENDING_INDEX_NAME} cannot be flushed ({error})");
-    })?;
+    let mut file: std::fs::File = match create_file_at(admin, OsStr::new(PENDING_INDEX_NAME), 0o600)
+    {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(format!(
+                "the fill's index {PENDING_INDEX_NAME} cannot be made ({error})"
+            ));
+        }
+    };
+    if let Err(error) = file.write_all(bytes) {
+        return Err(format!(
+            "the fill's index {PENDING_INDEX_NAME} cannot be written ({error})"
+        ));
+    }
+    if let Err(error) = file.sync_all() {
+        return Err(format!(
+            "the fill's index {PENDING_INDEX_NAME} cannot be flushed ({error})"
+        ));
+    }
     return Ok(());
 }
 
@@ -152,15 +161,24 @@ pub fn publish_the_private_index(
             "the fill's index is not under its private name, so there is nothing to publish",
         ));
     }
-    rename_at(admin, OsStr::new(PENDING_INDEX_NAME), admin, OsStr::new(INDEX_NAME), false).map_err(|error| {
-        return format!("the fill's index cannot take the worktree's own name ({error}); Ways forward: remove the file that stands at {} and run the add again", admin_path.join(INDEX_NAME).display());
-    })?;
-    admin.sync_all().map_err(|error| {
-        return format!(
+    if let Err(error) = rename_at(
+        admin,
+        OsStr::new(PENDING_INDEX_NAME),
+        admin,
+        OsStr::new(INDEX_NAME),
+        false,
+    ) {
+        return Err(format!(
+            "the fill's index cannot take the worktree's own name ({error}); Ways forward: remove the file that stands at {} and run the add again",
+            admin_path.join(INDEX_NAME).display()
+        ));
+    }
+    if let Err(error) = admin.sync_all() {
+        return Err(format!(
             "the registration {} cannot be flushed after the index took its name ({error})",
             admin_path.display()
-        );
-    })?;
+        ));
+    }
     return Ok(());
 }
 

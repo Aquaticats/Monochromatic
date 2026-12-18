@@ -92,27 +92,33 @@ pub struct LiveInventory {
     pub objects: Vec<LiveObject>,
 }
 
+fn is_a_snapshot(object: &&LiveObject) -> bool {
+    return object.kind == EntryKind::Snapshot;
+}
+
+fn is_a_bookmark(object: &&LiveObject) -> bool {
+    return object.kind == EntryKind::Bookmark;
+}
+
+fn the_plan_snapshot_of(snapshot: LiveObject) -> PlanSnapshot {
+    return PlanSnapshot {
+        name: snapshot.full_name(),
+        guid: snapshot.guid,
+        createtxg: snapshot.createtxg,
+    };
+}
+
 impl LiveInventory {
     /// Every snapshot of the list,
     /// in the order the pool listed them.
     pub fn snapshots(&self) -> Vec<LiveObject> {
-        return self
-            .objects
-            .iter()
-            .filter(|object| return object.kind == EntryKind::Snapshot)
-            .cloned()
-            .collect();
+        return self.objects.iter().filter(is_a_snapshot).cloned().collect();
     }
 
     /// Every bookmark of the list,
     /// in the order the pool listed them.
     pub fn bookmarks(&self) -> Vec<LiveObject> {
-        return self
-            .objects
-            .iter()
-            .filter(|object| return object.kind == EntryKind::Bookmark)
-            .cloned()
-            .collect();
+        return self.objects.iter().filter(is_a_bookmark).cloned().collect();
     }
 
     /// What:
@@ -135,15 +141,9 @@ impl LiveInventory {
         let mut every: Vec<PlanSnapshot> = self
             .snapshots()
             .into_iter()
-            .map(|snapshot| {
-                return PlanSnapshot {
-                    name: snapshot.full_name(),
-                    guid: snapshot.guid,
-                    createtxg: snapshot.createtxg,
-                };
-            })
+            .map(the_plan_snapshot_of)
             .collect();
-        every.sort_by(|left, right| return left.name.cmp(&right.name));
+        every.sort_by(super::plan_record::the_snapshot_order);
         return every;
     }
 
@@ -163,21 +163,21 @@ impl LiveInventory {
         &self,
         clone_createtxg: u64,
     ) -> Vec<PlanSnapshot> {
-        let mut own: Vec<PlanSnapshot> = self
-            .snapshots()
-            .into_iter()
-            .filter(|snapshot| return snapshot.createtxg > clone_createtxg)
-            .map(|snapshot| {
-                return PlanSnapshot {
-                    name: snapshot.full_name(),
-                    guid: snapshot.guid,
-                    createtxg: snapshot.createtxg,
-                };
-            })
-            .collect();
-        own.sort_by(|left, right| return left.name.cmp(&right.name));
+        let mut own: Vec<PlanSnapshot> = Vec::new();
+        for snapshot in self.snapshots() {
+            if snapshot.createtxg > clone_createtxg {
+                own.push(the_plan_snapshot_of(snapshot));
+            }
+        }
+        own.sort_by(super::plan_record::the_snapshot_order);
         return own;
     }
+}
+
+/// What:
+///  One live object's full name as a value.
+pub(super) fn the_full_name_of(object: &LiveObject) -> String {
+    return object.full_name();
 }
 
 /// Controls stay out of the release executable.

@@ -41,9 +41,6 @@ pub(super) fn enumerate_clones(
 ) -> SweepRun {
     let receipts: ReceiptsFolder = ReceiptsFolder::live();
     let claims: SlotClaimDirectory = SlotClaimDirectory::live();
-    let clock = || {
-        return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
-    };
     let standing: LiveStandingMounts = LiveStandingMounts::read();
     // The step asks this same reader when the walk stops at a slot that already stands on this clone's own mount, so one
     // copy of the kernel's table answers both the answer before the walk and the answer at it.
@@ -61,7 +58,7 @@ pub(super) fn enumerate_clones(
         claims: &claims,
         receipts: &receipts,
         boot,
-        time: &clock,
+        time: &crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso,
         reader,
         attach: &attach,
         first_attach: &first_attach,

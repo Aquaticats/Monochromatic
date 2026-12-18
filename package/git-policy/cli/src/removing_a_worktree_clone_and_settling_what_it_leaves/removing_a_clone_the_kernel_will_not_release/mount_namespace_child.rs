@@ -58,12 +58,38 @@ use std::os::fd::{
 /// the child's wait failed,
 /// the child died before it reported,
 /// or its report is not one this build writes.
-pub fn run_in<Work>(
+/// What:
+///  One piece of work a child runs inside a namespace.
+/// Why:
+///  The child takes a named work value,
+///  and a closure implementing this trait still answers for a control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AWorkTheChildRuns { run(): ActReport }
+/// ```
+pub(crate) trait AWorkTheChildRuns {
+    /// Make the work inside the entered namespace.
+    fn run(&self) -> ActReport;
+}
+
+impl<F: Fn() -> ActReport> AWorkTheChildRuns for F {
+    fn run(&self) -> ActReport {
+        return self();
+    }
+}
+
+/// What:
+///  Enter one namespace in a child and run one checked work value.
+/// Why:
+///  The validated child lives here once,
+///  and the public entry wraps a closure work in one value.
+pub(crate) fn run_in_with_a_named_work<Work>(
     namespace: &std::fs::File,
     work: Work,
 ) -> Result<ActReport, ChildRefusal>
 where
-    Work: Fn() -> ActReport,
+    Work: AWorkTheChildRuns,
 {
     let mut ends: [libc::c_int; 2] = [0; 2];
     // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
@@ -91,7 +117,7 @@ where
     if child == 0 {
         close(read_end);
         enters_the_namespace(namespace.as_raw_fd(), write_end);
-        let report: ActReport = work();
+        let report: ActReport = work.run();
         let bytes: Vec<u8> = report.encode();
         write_all(write_end, bytes.as_slice());
         close(write_end);
@@ -107,13 +133,16 @@ where
         Read::by_ref(&mut pipe).take(bound).read_to_end(&mut read);
     drop(pipe);
     let waited: Result<(), ChildRefusal> = wait_for(child);
-    read_result.map_err(|error| {
-        return ChildRefusal {
-            calling: "read",
-            errno: error.raw_os_error(),
-            said: String::from("the child's report"),
-        };
-    })?;
+    match read_result {
+        Ok(_bytes_read) => {}
+        Err(error) => {
+            return Err(ChildRefusal {
+                calling: "read",
+                errno: error.raw_os_error(),
+                said: String::from("the child's report"),
+            });
+        }
+    }
     waited?;
     if read.len() > MAXIMUM_HEADER_BYTES + MAXIMUM_TABLE_BYTES {
         return Err(ChildRefusal {
@@ -122,13 +151,29 @@ where
             said: String::from("the child's report is longer than this build writes"),
         });
     }
-    return ActReport::decode(read.as_slice()).map_err(|said| {
-        return ChildRefusal {
+    return match ActReport::decode(read.as_slice()) {
+        Ok(report) => Ok(report),
+        Err(said) => Err(ChildRefusal {
             calling: "report",
             errno: None,
             said,
-        };
-    });
+        }),
+    };
+}
+
+/// What:
+///  Enter one mount namespace in a child and run one closure work there.
+/// Why:
+///  The public entry takes any work implementing `Fn`,
+///  and the checked walk carries the trait bound.
+pub fn run_in<Work>(
+    namespace: &std::fs::File,
+    work: Work,
+) -> Result<ActReport, ChildRefusal>
+where
+    Work: Fn() -> ActReport,
+{
+    return run_in_with_a_named_work(namespace, work);
 }
 
 /// What:

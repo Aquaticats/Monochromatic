@@ -56,8 +56,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     Blocker,
     MOST_BLOCKERS_ONE_ACT_HOLDS,
     SignalStage,
-    end_the_blockers,
+    end_the_blockers_checked,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::CallerStillLives;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_endings::Ending;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::{
@@ -237,6 +238,55 @@ impl std::fmt::Display for TheFallbackThisCannotRun {
 /// ```ts
 /// type TheFallbacksWork = { the; answer; ending; tasks; window; wait; callerAlive; readTheState };
 /// ```
+/// What:
+///  Whether the command that asked still lives,
+///  as a seam a named fallback can state.
+pub(super) trait TellsIfTheCallerStillLives {
+    /// Whether the command that asked still lives.
+    fn caller_alive(&self) -> bool;
+}
+
+impl<F: Fn() -> bool> TellsIfTheCallerStillLives for F {
+    fn caller_alive(&self) -> bool {
+        return self();
+    }
+}
+
+/// What:
+///  The one read of a unit after the last signal,
+///  as a seam a named fallback can state.
+pub(super) trait ReadsTheStateAfterTheStage {
+    /// The manager's answer about the unit after the stage's last signal.
+    fn read_the_state(
+        self,
+        stage: &SignalStage,
+    ) -> TheUnitsStateAfterTheLastSignal;
+}
+
+impl<F: FnOnce(&SignalStage) -> TheUnitsStateAfterTheLastSignal> ReadsTheStateAfterTheStage for F {
+    fn read_the_state(
+        self,
+        stage: &SignalStage,
+    ) -> TheUnitsStateAfterTheLastSignal {
+        return self(stage);
+    }
+}
+
+/// What:
+///  The fallback's caller-liveness seam as the blocker stage reads it.
+struct TheFallbacksCallerAlive<'a, CallerAlive> {
+    /// Whether the command that asked still lives.
+    caller_alive: &'a CallerAlive,
+}
+
+impl<CallerAlive: TellsIfTheCallerStillLives> CallerStillLives
+    for TheFallbacksCallerAlive<'_, CallerAlive>
+{
+    fn still_lives(&self) -> bool {
+        return self.caller_alive.caller_alive();
+    }
+}
+
 pub struct TheFallbacksWork<'a, Wait, CallerAlive, ReadTheState> {
     /// The unit,
     /// its control group,
@@ -384,6 +434,22 @@ where
     CallerAlive: Fn() -> bool,
     ReadTheState: FnOnce(&SignalStage) -> TheUnitsStateAfterTheLastSignal,
 {
+    return end_the_units_tasks_with_named_seams(work);
+}
+
+/// What:
+///  The fallback over named seams a sibling states.
+/// Why:
+///  A sibling's six seams are named values rather than closures,
+///  and the fallback still runs the same stage and the same one read.
+pub(super) fn end_the_units_tasks_with_named_seams<Wait, CallerAlive, ReadTheState>(
+    work: TheFallbacksWork<'_, Wait, CallerAlive, ReadTheState>
+) -> Result<TheStopsFallback, TheFallbackThisCannotRun>
+where
+    Wait: FnMut(std::time::Duration),
+    CallerAlive: TellsIfTheCallerStillLives,
+    ReadTheState: ReadsTheStateAfterTheStage,
+{
     if work.ending != THE_FALLBACKS_ENDING {
         // What: a kind whose ending is the manager's stop alone, or another ending entirely, never reaches this stage.
         // Why:  the stage below the request ends tasks no stop was tried for, and a table change must be one line here too.
@@ -423,8 +489,14 @@ where
     // ```ts
     // const stage = endTheBlockers(tasks, window, wait, callerAlive);
     // ```
-    let stage: SignalStage =
-        end_the_blockers(work.tasks, work.window, work.wait, work.caller_alive);
+    let stage: SignalStage = end_the_blockers_checked(
+        work.tasks,
+        work.window,
+        work.wait,
+        TheFallbacksCallerAlive {
+            caller_alive: &work.caller_alive,
+        },
+    );
     // What: the manager's one answer about the unit, taken after the stage's last signal.
     // Why:  the answers record settles this state at one read, reported and not acted on, and the stage is handed in so
     //       the read cannot be taken before the signals.
@@ -433,7 +505,7 @@ where
     // ```ts
     // const after = readTheState(stage);
     // ```
-    let after: TheUnitsStateAfterTheLastSignal = (work.read_the_state)(&stage);
+    let after: TheUnitsStateAfterTheLastSignal = work.read_the_state.read_the_state(&stage);
     return Ok(TheStopsFallback {
         met: WhyTheStopDidNotEndIt::of_the_stops_answer(work.answer),
         said: work.answer.said(),

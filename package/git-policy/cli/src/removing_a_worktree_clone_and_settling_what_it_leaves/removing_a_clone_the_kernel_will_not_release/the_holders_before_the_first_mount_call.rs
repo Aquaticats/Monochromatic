@@ -68,7 +68,7 @@ use super::holder_preflight::{
     PreflightReads,
     plan_the_forced_removal,
 };
-use super::holder_scan_file::ScanFile;
+use super::{caller_chain_walk::AProcessRecordReader, holder_scan_file::ScanFile};
 use super::receiver_closure::{
     MountRow,
     NamespaceTable,
@@ -364,8 +364,10 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
             }
         };
         let own_rows: Vec<MountRow> = rows_of(own_table.as_str());
-        let copy: MountRow = row_of(own_rows.as_slice(), at.mount_id)
-            .unwrap_or_else(|| return the_copy_the_slot_states(at));
+        let copy: MountRow = match row_of(own_rows.as_slice(), at.mount_id) {
+            Some(copy) => copy,
+            None => the_copy_the_slot_states(at),
+        };
         let own_namespace: String = the_readers_own_namespace().unwrap_or_default();
         let mut tables: Vec<NamespaceTable> = vec![NamespaceTable {
             namespace: own_namespace.clone(),
@@ -425,11 +427,8 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
                     records_root: self.proc_root.as_path(),
                     holders: named.as_slice(),
                 },
-                &|pid| {
-                    return super::process_session_record::read_process_record(
-                        self.proc_root.as_path(),
-                        pid,
-                    );
+                &AProcessRecordReader {
+                    records_root: self.proc_root.as_path(),
                 },
                 namespaces,
                 AnEmptyNamespace::IsNoRefusalYet,
@@ -477,9 +476,10 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
             handled.push(holder.namespace.clone());
             tables.push(NamespaceTable {
                 namespace: holder.namespace.clone(),
-                at_the_slot: at_the_slot.and_then(|mount| {
-                    return row_of(rows.as_slice(), u64::from(mount));
-                }),
+                at_the_slot: match at_the_slot {
+                    Some(mount) => row_of(rows.as_slice(), u64::from(mount)),
+                    None => None,
+                },
                 rows,
             });
         }

@@ -167,7 +167,8 @@ impl TheDestroyAwaited {
     /// The kernel's error number,
     /// as a record or a sentence carries it.
     pub fn errno_word(&self) -> Option<u32> {
-        return self.errno.and_then(|held| return u32::try_from(held).ok());
+        let held = self.errno?;
+        return u32::try_from(held).ok();
     }
 }
 
@@ -523,12 +524,11 @@ fn settle_the_head(
     let mut settled: Vec<String> = Vec::new();
     if head == HeadWord::Gone {
         for snapshot in request.plan.named_snapshots() {
-            if request
-                .plan
-                .current_state(snapshot.name.as_str())
-                .map(|held| return held.outcome == SnapshotOutcome::Destroyed)
-                .unwrap_or(false)
-            {
+            let destroyed: bool = match request.plan.current_state(snapshot.name.as_str()) {
+                Some(held) => held.outcome == SnapshotOutcome::Destroyed,
+                None => false,
+            };
+            if destroyed {
                 continue;
             }
             push_a_line(

@@ -57,6 +57,48 @@ pub(crate) struct AStagedUnmount<'a> {
     pub(crate) unmount: &'a dyn RemovalUnmount,
 }
 
+/// What:
+///  The values one staged unmount request carries.
+pub(crate) trait BuildsTheIntentValues {
+    /// Build the request's values under the intent's nonce.
+    fn values(
+        self,
+        nonce: &RequestNonce,
+    ) -> Result<NvList, RemovalStop>;
+}
+
+impl<F: FnOnce(&RequestNonce) -> Result<NvList, RemovalStop>> BuildsTheIntentValues for F {
+    fn values(
+        self,
+        nonce: &RequestNonce,
+    ) -> Result<NvList, RemovalStop> {
+        return self(nonce);
+    }
+}
+
+/// What:
+///  The check one staged unmount request makes of its answer.
+pub(crate) trait ChecksTheUnmountAnswer<T> {
+    /// Check the answer under the one nonce both sides carry.
+    fn check(
+        self,
+        answer: &UnmountAnswer,
+        nonce: &RequestNonce,
+    ) -> Result<T, RemovalStop>;
+}
+
+impl<T, F: FnOnce(&UnmountAnswer, &RequestNonce) -> Result<T, RemovalStop>>
+    ChecksTheUnmountAnswer<T> for F
+{
+    fn check(
+        self,
+        answer: &UnmountAnswer,
+        nonce: &RequestNonce,
+    ) -> Result<T, RemovalStop> {
+        return self(answer, nonce);
+    }
+}
+
 impl AStagedUnmount<'_> {
     /// What:
     ///  Make the staging folder,
@@ -84,14 +126,32 @@ impl AStagedUnmount<'_> {
         values_of: impl FnOnce(&RequestNonce) -> Result<NvList, RemovalStop>,
         check: impl FnOnce(&UnmountAnswer, &RequestNonce) -> Result<T, RemovalStop>,
     ) -> Result<T, RemovalStop> {
+        return self.request_with_named_seams(values_of, check);
+    }
+
+    /// What:
+    ///  The staged unmount request over named values and one named check.
+    /// Why:
+    ///  A caller's values and check are named values,
+    ///  and the same order still makes the folder,
+    ///  writes the intent and checks the answer.
+    pub(crate) fn request_with_named_seams<T, Values, Check>(
+        &self,
+        values_of: Values,
+        check: Check,
+    ) -> Result<T, RemovalStop>
+    where
+        Values: BuildsTheIntentValues,
+        Check: ChecksTheUnmountAnswer<T>,
+    {
         let intent: RemovalIntent = RemovalIntent::fresh()?;
         self.staging
             .make_the_folder(self.clone_guid, self.common_dir, intent.nonce.as_str())?;
-        let values: NvList = values_of(&intent.nonce)?;
+        let values: NvList = values_of.values(&intent.nonce)?;
         let answer: UnmountAnswer =
             self.unmount
                 .request_the_unmount(&intent.mount_intent(), &values, self.clone_guid)?;
-        return check(&answer, &intent.nonce);
+        return check.check(&answer, &intent.nonce);
     }
 }
 

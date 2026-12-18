@@ -281,12 +281,15 @@ pub fn read_the_slot_git_pointer(
             });
         }
     };
-    let metadata: std::fs::Metadata = file.metadata().map_err(|error| {
-        return GitPointerRefusal::Unreadable {
-            slot: String::from(slot),
-            reason: error.to_string(),
-        };
-    })?;
+    let metadata: std::fs::Metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(GitPointerRefusal::Unreadable {
+                slot: String::from(slot),
+                reason: error.to_string(),
+            });
+        }
+    };
     let kind: std::fs::FileType = metadata.file_type();
     if !kind.is_file() {
         let found: &'static str = if kind.is_dir() {
@@ -304,34 +307,43 @@ pub fn read_the_slot_git_pointer(
         });
     }
     let mut bytes: Vec<u8> = Vec::new();
-    let read: usize = file
+    let read: usize = match file
         .by_ref()
         .take((POINTER_BOUND + 1) as u64)
         .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return GitPointerRefusal::Unreadable {
+    {
+        Ok(read) => read,
+        Err(error) => {
+            return Err(GitPointerRefusal::Unreadable {
                 slot: String::from(slot),
                 reason: error.to_string(),
-            };
-        })?;
+            });
+        }
+    };
     if read > POINTER_BOUND {
         return Err(GitPointerRefusal::TooLong {
             slot: String::from(slot),
             bound: POINTER_BOUND,
         });
     }
-    let text: String = String::from_utf8(bytes).map_err(|_error| {
-        return GitPointerRefusal::NotAPointer {
-            slot: String::from(slot),
-            said: String::from("it is not UTF-8 text"),
-        };
-    })?;
-    let points_at: PathBuf = parse_pointer(text.as_str()).map_err(|said| {
-        return GitPointerRefusal::NotAPointer {
-            slot: String::from(slot),
-            said,
-        };
-    })?;
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_error) => {
+            return Err(GitPointerRefusal::NotAPointer {
+                slot: String::from(slot),
+                said: String::from("it is not UTF-8 text"),
+            });
+        }
+    };
+    let points_at: PathBuf = match parse_pointer(text.as_str()) {
+        Ok(points_at) => points_at,
+        Err(said) => {
+            return Err(GitPointerRefusal::NotAPointer {
+                slot: String::from(slot),
+                said,
+            });
+        }
+    };
     let wanted: PathBuf = the_registration_of(checkout, slot);
     if points_at != wanted {
         return Err(GitPointerRefusal::AnotherRegistration {

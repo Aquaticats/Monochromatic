@@ -125,13 +125,16 @@ impl std::fmt::Display for OwnerRefusal {
 /// # Errors
 /// The path could not be opened.
 pub fn open_a_namespace(path: &Path) -> Result<std::fs::File, OwnerRefusal> {
-    let text: CString = CString::new(path.as_os_str().as_bytes()).map_err(|_nul| {
-        return OwnerRefusal {
-            calling: "open",
-            what: format!("a namespace path holding a NUL byte: {}", path.display()),
-            errno: libc::EINVAL,
-        };
-    })?;
+    let text: CString = match CString::new(path.as_os_str().as_bytes()) {
+        Ok(text) => text,
+        Err(_nul) => {
+            return Err(OwnerRefusal {
+                calling: "open",
+                what: format!("a namespace path holding a NUL byte: {}", path.display()),
+                errno: libc::EINVAL,
+            });
+        }
+    };
     // SAFETY: `text` is one NUL-terminated path that outlives the call, and the descriptor it answers is owned exactly
     // once, by the `File` below.
     let descriptor: libc::c_int =
@@ -162,13 +165,16 @@ pub fn open_a_namespace(path: &Path) -> Result<std::fs::File, OwnerRefusal> {
 /// # Errors
 /// The descriptor could not be described.
 pub fn identity_of(namespace: &std::fs::File) -> Result<String, OwnerRefusal> {
-    let facts: std::fs::Metadata = namespace.metadata().map_err(|error| {
-        return OwnerRefusal {
-            calling: "stat",
-            what: String::from("a namespace descriptor"),
-            errno: error.raw_os_error().unwrap_or(libc::EINVAL),
-        };
-    })?;
+    let facts: std::fs::Metadata = match namespace.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(OwnerRefusal {
+                calling: "stat",
+                what: String::from("a namespace descriptor"),
+                errno: error.raw_os_error().unwrap_or(libc::EINVAL),
+            });
+        }
+    };
     return Ok(format!("mnt:[{}]", facts.ino()));
 }
 
@@ -195,13 +201,16 @@ pub fn owner_of(namespace: &std::fs::File) -> Result<u64, OwnerRefusal> {
     }
     // SAFETY: the ioctl answered a descriptor that nothing else owns.
     let owner: std::fs::File = std::fs::File::from(unsafe { OwnedFd::from_raw_fd(answered) });
-    let facts: std::fs::Metadata = owner.metadata().map_err(|error| {
-        return OwnerRefusal {
-            calling: "stat",
-            what: String::from("the owner of a mount namespace"),
-            errno: error.raw_os_error().unwrap_or(libc::EINVAL),
-        };
-    })?;
+    let facts: std::fs::Metadata = match owner.metadata() {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(OwnerRefusal {
+                calling: "stat",
+                what: String::from("the owner of a mount namespace"),
+                errno: error.raw_os_error().unwrap_or(libc::EINVAL),
+            });
+        }
+    };
     return Ok(facts.ino());
 }
 
@@ -214,13 +223,16 @@ pub fn owner_of(namespace: &std::fs::File) -> Result<u64, OwnerRefusal> {
 /// # Errors
 /// The path could not be described.
 pub fn our_user_namespace() -> Result<u64, OwnerRefusal> {
-    let facts: std::fs::Metadata = std::fs::metadata(OUR_USER_NAMESPACE).map_err(|error| {
-        return OwnerRefusal {
-            calling: "stat",
-            what: String::from(OUR_USER_NAMESPACE),
-            errno: error.raw_os_error().unwrap_or(libc::EINVAL),
-        };
-    })?;
+    let facts: std::fs::Metadata = match std::fs::metadata(OUR_USER_NAMESPACE) {
+        Ok(facts) => facts,
+        Err(error) => {
+            return Err(OwnerRefusal {
+                calling: "stat",
+                what: String::from(OUR_USER_NAMESPACE),
+                errno: error.raw_os_error().unwrap_or(libc::EINVAL),
+            });
+        }
+    };
     return Ok(facts.ino());
 }
 

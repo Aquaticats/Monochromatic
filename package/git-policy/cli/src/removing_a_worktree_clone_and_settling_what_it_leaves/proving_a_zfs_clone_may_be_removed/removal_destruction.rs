@@ -40,11 +40,16 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::loss_names::NamesToBeLost;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::{
+    PlanFolder,
+    a_plan_could_not_hold_the_answer,
+    a_plan_folder_or_its_stop,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanAttempt,
     PlanSnapshot,
+    the_snapshot_name,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
@@ -54,12 +59,16 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     enter_the_removal,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry_facts::history_of;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::the_full_name_of;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
+    RemovalPoolReads,
+    a_sendable_snapshot_set,
+    an_inventory_or_its_refusal,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
-    WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalUnmount;
@@ -198,51 +207,28 @@ pub fn destroy_the_removal(
         input.staging,
     )?;
     let planned: PlannedOrigin = planned_origin_of(input.entry.slot, &entered);
-    let folder: PlanFolder =
-        PlanFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
-            return RemovalStop::PlanUnreadable {
-                slot: String::from(input.entry.slot),
-                path: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
-                    input.entry.common_dir,
-                ),
-                refusal,
-                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
-                // What: the entry above unmounted the clone and published this run's plan at its own name.
-                // Why:  the slot is a pending removal, and the sentence a person reads names the cancellation
-                //  command rather than a mount.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // whatThisRunDidToTheClone: 'the-clone-is-unmounted-and-its-plan-stands'
-                // ```
-                what_this_run_did_to_the_clone:
-                    WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
-            };
-        })?;
+    let folder: PlanFolder = a_plan_folder_or_its_stop(
+        PlanFolder::open_or_create(input.entry.common_dir),
+        input.entry.slot,
+        input.entry.common_dir,
+        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
+    )?;
     let mut plan: DestructionPlan = entered.plan;
-    let requested: RequestPlan = plan_requests(
-        entered.pool.as_str(),
-        the_snapshots_to_send(&plan).as_slice(),
-        input.budget,
-    )
-    .map_err(|refusal| {
-        return RemovalStop::TheSnapshotSetIsNotSendable {
-            said: refusal.to_string(),
-            sent: 0,
-        };
-    })?;
+    let requested: RequestPlan = a_sendable_snapshot_set(
+        plan_requests(
+            entered.pool.as_str(),
+            the_snapshots_to_send(&plan).as_slice(),
+            input.budget,
+        ),
+        0,
+    )?;
     let mut requests: Vec<BatchOutcome> = Vec::new();
     for chunk in requested.chunks() {
         refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
-        let answer: RequestResult =
-            send_request(input.device, entered.pool.as_str(), chunk.as_slice()).map_err(
-                |refusal| {
-                    return RemovalStop::TheSnapshotSetIsNotSendable {
-                        said: refusal.to_string(),
-                        sent: requests.len(),
-                    };
-                },
-            )?;
+        let answer: RequestResult = a_sendable_snapshot_set(
+            send_request(input.device, entered.pool.as_str(), chunk.as_slice()),
+            requests.len(),
+        )?;
         let RequestResult::Answered(outcome) = answer else {
             // A planned chunk is never empty, and `send_request` skips an empty set itself, so this arm
             // is the route's own rule rather than a state a caller can reach.
@@ -255,14 +241,12 @@ pub fn destroy_the_removal(
             input.entry.slot,
             WhatBecameOfTheClone::Standing,
         )?;
-        folder.publish(&plan).map_err(|refusal| {
-            return RemovalStop::ThePlanCouldNotHoldTheAnswer {
-                slot: Some(String::from(input.entry.slot)),
-                path: entered.plan_path.clone(),
-                said: refusal.message(folder.path()),
-                what_became_of_the_clone: WhatBecameOfTheClone::Standing,
-            };
-        })?;
+        a_plan_could_not_hold_the_answer(
+            folder.publish(&plan),
+            input.entry.slot,
+            entered.plan_path.as_path(),
+            WhatBecameOfTheClone::Standing,
+        )?;
         requests.push(outcome);
     }
     let remaining: Vec<String> = the_remaining_snapshots(input.reads, &plan)?;
@@ -326,7 +310,7 @@ pub(super) fn the_snapshots_to_send(plan: &DestructionPlan) -> Vec<String> {
     return plan
         .named_snapshots()
         .iter()
-        .map(|snapshot| return snapshot.name.clone())
+        .map(the_snapshot_name)
         .collect();
 }
 
@@ -393,7 +377,14 @@ pub(super) fn record_the_answer(
 ) -> Result<(), RemovalStop> {
     let named: Vec<PlanSnapshot> = plan.named_snapshots();
     for submitted in outcome.names() {
-        let Some(snapshot) = named.iter().find(|held| return held.name == submitted.name) else {
+        let mut found: Option<&PlanSnapshot> = None;
+        for held in named.iter() {
+            if held.name == submitted.name {
+                found = Some(held);
+                break;
+            }
+        }
+        let Some(snapshot) = found else {
             return Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
                 slot: Some(String::from(slot)),
                 path: path.to_path_buf(),
@@ -412,14 +403,12 @@ pub(super) fn record_the_answer(
             slot,
             what_became_of_the_clone,
         )?;
-        plan.record_line(line).map_err(|refusal| {
-            return RemovalStop::ThePlanCouldNotHoldTheAnswer {
-                slot: Some(String::from(slot)),
-                path: path.to_path_buf(),
-                said: refusal.message(path),
-                what_became_of_the_clone,
-            };
-        })?;
+        a_plan_could_not_hold_the_answer(
+            plan.record_line(line),
+            slot,
+            path,
+            what_became_of_the_clone,
+        )?;
     }
     return Ok(());
 }
@@ -430,9 +419,10 @@ pub(super) fn next_attempt(
     plan: &DestructionPlan,
     name: &str,
 ) -> u64 {
-    return plan
-        .current_state(name)
-        .map_or(1, |held| return held.attempt + 1);
+    return match plan.current_state(name) {
+        Some(held) => held.attempt + 1,
+        None => 1,
+    };
 }
 
 /// What:
@@ -512,18 +502,11 @@ pub(super) fn the_remaining_snapshots(
     reads: &dyn RemovalPoolReads,
     plan: &DestructionPlan,
 ) -> Result<Vec<String>, RemovalStop> {
-    let objects = reads
-        .snapshots_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)
-        .map_err(|reason| {
-            return RemovalStop::InventoryUnreadable {
-                clone: plan.facts.clone_dataset.clone(),
-                reason,
-            };
-        })?;
-    let mut names: Vec<String> = objects
-        .iter()
-        .map(|object| return object.full_name())
-        .collect();
+    let objects = an_inventory_or_its_refusal(
+        reads.snapshots_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid),
+        plan.facts.clone_dataset.as_str(),
+    )?;
+    let mut names: Vec<String> = objects.iter().map(the_full_name_of).collect();
     names.sort();
     return Ok(names);
 }
