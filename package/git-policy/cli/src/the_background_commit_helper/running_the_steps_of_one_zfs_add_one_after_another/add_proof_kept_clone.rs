@@ -82,11 +82,12 @@ fn mark_the_fill_allowed(
     if marker_is_ours(steps.home_path, slot, &record.nonce).map_err(StepRefusal::refused)? {
         return Ok(());
     }
-    return publish_waiver_marker(steps.home, slot, &record.nonce).map_err(|error| {
-        return StepRefusal::refused(format!(
+    return match publish_waiver_marker(steps.home, slot, &record.nonce) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(StepRefusal::refused(format!(
             "the marker allowing the worktree to be filled from the held clone cannot be published ({error}), so nothing was written into the clone"
-        ));
-    });
+        ))),
+    };
 }
 
 /// Put the binding back at `mounted` without its settle reason,

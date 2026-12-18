@@ -413,13 +413,13 @@ pub fn parse_intent(text: &str) -> Option<Intent> {
         holders: holders_of(text).unwrap_or_default(),
         // An intent written before this field existed was made by a release whose pushes could not carry a transport at all, so
         //  every commit of it says that its command chose none.
-        transports: intent_list(text, "transports")
-            .unwrap_or_default()
-            .iter()
-            .map(|set| {
-                return set == "1";
-            })
-            .collect(),
+        transports: {
+            let mut read: Vec<bool> = Vec::new();
+            for set in intent_list(text, "transports").unwrap_or_default().iter() {
+                read.push(set == "1");
+            }
+            read
+        },
         paths: intent_path_list(text, "paths").ok()??,
         // Intents written before these fields existed name neither.
         derived: intent_value(text, "derived") == Some("1"),

@@ -143,13 +143,16 @@ pub fn check_space_guard_scope(facts: &SpaceGuardFacts) -> ScopeAnswer {
             lines: Vec::new(),
         };
     }
-    let descendants: Vec<String> = facts
+    let mut descendants: Vec<String> = Vec::new();
+    for measured in facts
         .tree
         .datasets_under(facts.decision.recursive_root.as_str())
         .iter()
-        .filter(|measured| return !facts.decision.excludes(measured.name.as_str()))
-        .map(|measured| return measured.name.clone())
-        .collect();
+    {
+        if !facts.decision.excludes(measured.name.as_str()) {
+            descendants.push(measured.name.clone());
+        }
+    }
     let mut lines: Vec<String> = Vec::new();
     for child in &descendants {
         lines.push(format!("the guard cannot prune a snapshot of {child}, including its {} names and the {CLONE_ORIGIN_SNAPSHOT_PREFIX} snapshots a living clone pins", facts.pruned_prefix));

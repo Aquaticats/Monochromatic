@@ -186,12 +186,12 @@ fn stage_all_corrections(
         // The file the corrected bytes are written into; its name is a number, so no path of the
         // repository reaches the line list `hash-object --stdin-paths` reads.
         let file: PathBuf = directory.join(position.to_string());
-        std::fs::write(&file, correction.after.as_ref()).map_err(|error| {
-            return format!(
+        if let Err(error) = std::fs::write(&file, correction.after.as_ref()) {
+            return Err(format!(
                 "writing the corrected bytes of {} failed: {error}",
                 file.display()
-            );
-        })?;
+            ));
+        }
         files.push(file);
     }
     // The object name of each file's bytes, in the order the files were given.
@@ -253,12 +253,13 @@ fn write_blobs_through_git(
         began.elapsed(),
     );
     // The object names Git answered, one per line.
-    let blobs: Vec<String> = String::from_utf8_lossy(output.stdout.as_slice())
-        .lines()
-        .map(str::trim)
-        .filter(|line| return !line.is_empty())
-        .map(str::to_string)
-        .collect();
+    let mut blobs: Vec<String> = Vec::new();
+    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            blobs.push(trimmed.to_string());
+        }
+    }
     // A start that answered another count of names than it was given files is not this pass's answer.
     if blobs.len() != files.len() {
         return Err(format!(

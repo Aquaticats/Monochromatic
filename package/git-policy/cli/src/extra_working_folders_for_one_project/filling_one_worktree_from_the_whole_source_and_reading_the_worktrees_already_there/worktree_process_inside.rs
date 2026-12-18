@@ -137,6 +137,7 @@
 //! const working = processWorkingInside(worktree, '/proc'); // undefined: nothing works there
 //! ```
 
+use super::worktree_process_inside_deleted_suffix::without_deleted_suffix;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingFolder;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingProcess;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingProcesses;
@@ -223,9 +224,7 @@ pub(crate) fn process_working_inside_and_the_programs_it_went_past(
         git_dir,
         proc_root,
         worktree_age,
-        |_one: &WorkingProcess| {
-            return true;
-        },
+        keeps_every_process,
         past,
     );
 }
@@ -264,9 +263,7 @@ pub(crate) fn process_seen_working_inside(
         git_dir,
         proc_root,
         worktree_age,
-        |one: &WorkingProcess| {
-            return matches!(one.folder, WorkingFolder::Inside | WorkingFolder::OpenFile);
-        },
+        keeps_a_process_inside_or_with_a_file_open,
         // A removal a person typed keeps nothing for a program it could not see into, so no line names one.
         &mut Vec::new(),
     );
@@ -448,6 +445,34 @@ const PROCESS_NAME_FILE_LIMIT: u64 = 64;
 /// ```ts
 /// everyProcess(root, procRoot, age, (one) => one.folder === 'inside', past)
 /// ```
+/// What:
+///  Keep every process the walk finds.
+/// Why:
+///  `every_process` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepsEveryProcess(_one: WorkingProcess): boolean { return true; }
+/// ```
+fn keeps_every_process(_one: &WorkingProcess) -> bool {
+    return true;
+}
+
+/// What:
+///  Keep a process working inside the worktree or holding one of its files open.
+/// Why:
+///  `every_process` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepsAProcessInsideOrWithAFileOpen(one: WorkingProcess): boolean {
+///   return one.folder === 'inside' || one.folder === 'open-file';
+/// }
+/// ```
+fn keeps_a_process_inside_or_with_a_file_open(one: &WorkingProcess) -> bool {
+    return matches!(one.folder, WorkingFolder::Inside | WorkingFolder::OpenFile);
+}
+
 fn every_process(
     root: &Path,
     git_dir: &Path,
@@ -708,31 +733,6 @@ fn open_files_in(
     }
     return OpenFiles::Outside;
 }
-
-/// What:
-///  The path a descriptor names,
-///  without the text the kernel appends to a target whose file is already unlinked.
-/// Why:
-///  A program reading a file the worktree no longer holds still holds its descriptor,
-///  and the file's directory is what a removal takes.
-///  A target that is not text is used as it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withoutDeletedSuffix = (target) => target.replace(/ \(deleted\)$/, '');
-/// ```
-fn without_deleted_suffix(target: &Path) -> &Path {
-    let Some(text) = target.to_str() else {
-        return target;
-    };
-    return match text.strip_suffix(DELETED_SUFFIX) {
-        Some(stripped) => Path::new(stripped),
-        None => target,
-    };
-}
-
-/// The text the kernel appends to the target of a descriptor whose file is already unlinked.
-const DELETED_SUFFIX: &str = " (deleted)";
 
 /// What:
 ///  Whether a process that started this long ago is taken to be outside a folder this young.

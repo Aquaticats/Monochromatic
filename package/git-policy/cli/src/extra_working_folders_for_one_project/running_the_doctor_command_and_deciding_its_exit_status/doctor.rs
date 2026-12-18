@@ -37,12 +37,15 @@
 //! process.exitCode = hooks.length === 0 ? 0 : 1;
 //! ```
 
+use super::doctor_explained_report::{
+    ExplainedReport,
+    explained_shim_report,
+};
+use super::doctor_failure::doctor_failure;
 /// Configured external hooks and the retired `hooks` key.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_report::doctor_section;
 /// What a command that only finishes hands back.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
-/// The status of a wrapper failure that is not a finding.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The process's one runtime,
 /// which runs the doctor's Git questions.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
@@ -329,8 +332,8 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
         crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     // What:     the section reads the repository's common directory this run already holds.
     // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
-    let section = || {
-        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(viewpoint.common_dir);
+    let section = RouteSectionFor {
+        common_dir: viewpoint.common_dir,
     };
     return host_route_section_with(&section, the_route_applies);
 }
@@ -348,15 +351,57 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// ```
 #[cfg(target_os = "linux")]
 pub(crate) fn host_route_section_with(
-    section: &dyn Fn() -> String,
+    section: &dyn TheRouteSection,
     the_route_applies: bool,
 ) -> String {
     // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
     // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
     return match the_route_applies {
-        true => section(),
+        true => section.section(),
         false => String::new(),
     };
+}
+
+/// What:
+///  The route section text one gather answers.
+/// Why:
+///  `host_route_section_with` asks a named callable so a closure carrying the common directory is not needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheRouteSection { section(): string }
+/// ```
+pub(crate) trait TheRouteSection {
+    /// Return the gathered route section text.
+    fn section(&self) -> String;
+}
+
+impl<Section> TheRouteSection for Section
+where
+    Section: Fn() -> String,
+{
+    fn section(&self) -> String {
+        return self();
+    }
+}
+
+/// What:
+///  The route section gathered for one common directory.
+/// Why:
+///  The executable holds the directory in a named type rather than a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RouteSectionFor { constructor(commonDir) {} section() { return theMachinesRouteSection(this.commonDir); } }
+/// ```
+struct RouteSectionFor<'common> {
+    common_dir: &'common Path,
+}
+
+impl TheRouteSection for RouteSectionFor<'_> {
+    fn section(&self) -> String {
+        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(self.common_dir);
+    }
 }
 
 /// What:
@@ -389,52 +434,6 @@ pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// and the caller supplies the text function and the home the invocation names,
 /// so the exact-output controls pass one that returns nothing and stay independent of the host.
 ///
-/// What:
-///  The parts of the doctor's standard-error explanation:
-/// the Git LFS shims it names,
-/// and the text sections that follow them.
-/// Why:
-///   The shims are pathnames and are already the bytes of those pathnames,
-/// while each other section is text;
-/// one struct keeps the four parts in the order the report prints them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ExplainedReport = { shims: Buffer; notes: string; discarded: string; section: string };
-/// ```
-struct ExplainedReport<'a> {
-    /// The shim explanation,
-    /// already the bytes of each pathname it names.
-    shims: Vec<u8>,
-    /// The notes about the configuration the report read.
-    notes: &'a str,
-    /// What became of the earlier release's names in the directory.
-    discarded: &'a str,
-    /// The informational filesystem section,
-    /// when the caller supplies one.
-    section: &'a str,
-}
-
-/// What:
-///  The doctor's standard-error explanation as one byte stream.
-/// Why:
-///   The shims' explanation names pathnames,
-/// which are bytes,
-/// and every section after it is text,
-/// so the report is assembled where the shapes meet rather than spelling a pathname as text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Buffer.concat([report.shims, Buffer.from(report.notes + report.discarded + report.section)]);
-/// ```
-fn explained_shim_report(report: ExplainedReport<'_>) -> Vec<u8> {
-    let mut explained: Vec<u8> = report.shims;
-    for text in [report.notes, report.discarded, report.section] {
-        explained.extend_from_slice(text.as_bytes());
-    }
-    return explained;
-}
-
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function doctorWithSection({ context, cwd, home, filesystemSection }): Promise<Finished>;
@@ -648,26 +647,6 @@ impl DoctorRead {
         explanation_and_report.extend_from_slice(explained_shim_report(explaining).as_slice());
         return Finished::reporting(HOOKS_FOUND_EXIT_CODE, report, explanation_and_report);
     }
-}
-
-/// What:
-///  The action for a doctor run that could not examine the repository.
-/// Why:
-///   Status 2 is the wrapper's status for a failure that is not a finding.
-/// The command's own prefix is used here and not the wrapper's,
-/// so a report that could not be started reads like every other doctor failure
-/// (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does.rs`,
-/// `plan_doctor`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { code: 2, stdout: '', stderr: `git monochromatic-git-policy-cli doctor: ${message}\n` }
-/// ```
-pub(crate) fn doctor_failure(message: &str) -> Finished {
-    return Finished::explaining(
-        ENGINE_FAILURE_EXIT_CODE,
-        format!("git monochromatic-git-policy-cli doctor: {message}\n").as_str(),
-    );
 }
 
 /// Doctor controls stay out of the release executable.

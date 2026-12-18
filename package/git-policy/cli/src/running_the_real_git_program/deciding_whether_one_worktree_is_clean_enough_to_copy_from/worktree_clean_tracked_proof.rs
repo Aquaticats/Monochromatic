@@ -83,10 +83,10 @@ pub(crate) fn index_differs_from_tree(
         // ```ts
         // const committed = new Set(tree.map(function path(entry) { return entry.path; }));
         // ```
-        let committed: HashSet<&[u8]> = tree
-            .iter()
-            .map(|entry| return entry.path.as_slice())
-            .collect();
+        let mut committed: HashSet<&[u8]> = HashSet::new();
+        for entry in tree.iter() {
+            committed.insert(entry.path.as_slice());
+        }
         for staged in index {
             if committed.contains(staged.path.as_slice()) {
                 continue;
@@ -121,10 +121,10 @@ pub(crate) fn index_differs_from_tree(
                 ),
             ));
         }
-        let staged_paths: HashSet<&[u8]> = index
-            .iter()
-            .map(|entry| return entry.path.as_slice())
-            .collect();
+        let mut staged_paths: HashSet<&[u8]> = HashSet::new();
+        for entry in index.iter() {
+            staged_paths.insert(entry.path.as_slice());
+        }
         for committed_entry in tree {
             if staged_paths.contains(committed_entry.path.as_slice()) {
                 continue;

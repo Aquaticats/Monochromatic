@@ -82,12 +82,15 @@ fn guid_of(
             "`{dataset}` answered GUID 0, and no dataset this route names has none. Nothing was scanned. Ways forward: name the clone whose GUID `zfs get -H -o value guid {dataset}` prints."
         ));
     }
-    return DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()).map_err(|refusal| {
-        let reason: String = refusal.message();
-        return format!(
-            "`{dataset}` answered a GUID this route cannot spell as one number ({reason}), so no result can be bound to it. Nothing was scanned. Ways forward: read the GUID again with `zfs get -H -o value guid {dataset}`."
-        );
-    });
+    return match DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()) {
+        Ok(guid) => Ok(guid),
+        Err(refusal) => {
+            let reason: String = refusal.message();
+            Err(format!(
+                "`{dataset}` answered a GUID this route cannot spell as one number ({reason}), so no result can be bound to it. Nothing was scanned. Ways forward: read the GUID again with `zfs get -H -o value guid {dataset}`."
+            ))
+        }
+    };
 }
 
 /// What:
@@ -102,7 +105,10 @@ fn nonce_of(invocation: &HolderScanInvocation) -> Result<(RequestNonce, &'static
     if let Some(named) = &invocation.nonce {
         return Ok((named.clone(), "named by the caller"));
     }
-    let fresh: RequestNonce = RequestNonce::fresh().map_err(|refusal| return refusal.message())?;
+    let fresh: RequestNonce = match RequestNonce::fresh() {
+        Ok(fresh) => fresh,
+        Err(refusal) => return Err(refusal.message()),
+    };
     return Ok((fresh, "fresh, because the caller named none"));
 }
 
@@ -158,12 +164,15 @@ fn readers_place(self_task: &Path) -> (Option<String>, Option<RootIdentity>) {
 /// const answer = run({ dataset, nonce });
 /// ```
 pub fn run(invocation: &HolderScanInvocation) -> Result<String, String> {
-    let reader: ZfsDatasetReader = ZfsDatasetReader::open().map_err(|error| {
-        return format!(
-            "the holder scan of `{}` could not open the ZFS device ({error}), so no dataset was read. Nothing was scanned. Ways forward: run the mode where OpenZFS is loaded and its device is present, as the handler's units do.",
-            invocation.dataset
-        );
-    })?;
+    let reader: ZfsDatasetReader = match ZfsDatasetReader::open() {
+        Ok(reader) => reader,
+        Err(error) => {
+            return Err(format!(
+                "the holder scan of `{}` could not open the ZFS device ({error}), so no dataset was read. Nothing was scanned. Ways forward: run the mode where OpenZFS is loaded and its device is present, as the handler's units do.",
+                invocation.dataset
+            ));
+        }
+    };
     return run_with(
         invocation,
         &reader,
@@ -192,12 +201,15 @@ pub fn run_with(
     proc_root: &Path,
     self_task: &Path,
 ) -> Result<String, String> {
-    let identity = reader.identity(invocation.dataset.as_str()).map_err(|failure| {
-        return format!(
-            "the holder scan of `{}` could not read the dataset ({failure}). Nothing was scanned. Ways forward: name a dataset this machine holds, and check that the pool is imported.",
-            invocation.dataset
-        );
-    })?;
+    let identity = match reader.identity(invocation.dataset.as_str()) {
+        Ok(identity) => identity,
+        Err(failure) => {
+            return Err(format!(
+                "the holder scan of `{}` could not read the dataset ({failure}). Nothing was scanned. Ways forward: name a dataset this machine holds, and check that the pool is imported.",
+                invocation.dataset
+            ));
+        }
+    };
     let dataset: DatasetGuid = guid_of(&identity, invocation.dataset.as_str())?;
     let (own_namespace, readers_root): (Option<String>, Option<RootIdentity>) =
         readers_place(self_task);

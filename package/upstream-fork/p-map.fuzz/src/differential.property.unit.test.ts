@@ -23,7 +23,6 @@ import pMapUpstream, {
 import {
   anything,
   assert,
-  asyncProperty,
   property,
 } from 'fast-check';
 
@@ -138,7 +137,7 @@ function surfaceTraceTest(
     name,
     fn: async () => {
       await assert(
-        asyncProperty(differentialWorkloadArb, async (workload,) => {
+        property(differentialWorkloadArb, async (workload,) => {
           const forkTrace = await runMapWorkload({
             adapter: createForkAdapter(),
             workload,
@@ -209,7 +208,7 @@ function configMessageTest(
     name,
     fn: async () => {
       await assert(
-        asyncProperty(
+        property(
           anything(),
           anything(),
           anything(),
@@ -248,7 +247,7 @@ await describe({
       name: 'concurrent-map workload traces match upstream p-map on every generated workload',
       fn: async () => {
         await assert(
-          asyncProperty(differentialWorkloadArb, async (workload,) => {
+          property(differentialWorkloadArb, async (workload,) => {
             const forkTrace = await runMapWorkload({
               adapter: createForkAdapter(),
               workload,
@@ -270,7 +269,7 @@ await describe({
       name: 'streaming-map workload traces match upstream p-map on every generated workload',
       fn: async () => {
         await assert(
-          asyncProperty(differentialWorkloadArb, async (workload,) => {
+          property(differentialWorkloadArb, async (workload,) => {
             const forkTrace = await runIterableWorkload({
               adapter: createForkAdapter(),
               workload,
@@ -292,7 +291,7 @@ await describe({
       name: 'concurrent-map configuration messages match upstream p-map',
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             anything(),
             anything(),
             anything(),
@@ -330,7 +329,7 @@ await describe({
     it({
       name: 'streaming-map configuration messages match upstream p-map',
       fn: async () => {
-        assert(
+        await assert(
           property(
             anything(),
             anything(),

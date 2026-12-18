@@ -213,9 +213,9 @@ fn install_word(arguments: &[OsString]) -> Option<usize> {
     if arguments.get(install)? != "install" {
         return None;
     }
-    if arguments.get(install + 1).is_some_and(|word| {
-        return word == "hooks";
-    }) {
+    if let Some(word) = arguments.get(install + 1)
+        && word == "hooks"
+    {
         return None;
     }
     return Some(install);

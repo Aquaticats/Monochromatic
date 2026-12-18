@@ -332,8 +332,9 @@ export {
 } from './the-lines-the-first-answers-print.ts';
 
 /**
- What one run's Pi is handed: its environment with every credential-named variable and every secret value taken out, the stand-ins
- for the two service-manager tools first on its `PATH`, and the words that load the guard's extension.
+ What one run's Pi is handed: its environment with every credential-named variable, every variable naming the owner's desktop
+ display and every secret value taken out, the stand-ins for the two service-manager tools first on its `PATH`, and the words that
+ load the guard's extension.
  */
 export {
   type EnvironmentOfARun,

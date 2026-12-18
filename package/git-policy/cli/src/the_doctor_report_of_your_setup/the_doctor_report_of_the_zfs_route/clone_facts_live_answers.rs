@@ -70,11 +70,13 @@ pub fn the_tasks_in_the_callers_session(tasks: &[u32]) -> Vec<u32> {
     if ours == 0 {
         return Vec::new();
     }
-    return tasks
-        .iter()
-        .filter(|task| return the_session_of(**task as libc::pid_t) == ours)
-        .copied()
-        .collect();
+    let mut mine: Vec<u32> = Vec::new();
+    for task in tasks {
+        if the_session_of(*task as libc::pid_t) == ours {
+            mine.push(*task);
+        }
+    }
+    return mine;
 }
 
 /// What:

@@ -166,16 +166,14 @@ pub(crate) fn objects_missing(
     }
     let request: GitRequest = request_carrying_the_names(repository, CLOSURE_ARGUMENTS, names);
     let output: GitOutput = asked_or_logged(run_git(&scoped, &request))?;
-    return Some(
-        output
-            .stdout
-            .split(|byte| {
-                return *byte == b'\n';
-            })
-            .any(|line| {
-                return line.starts_with(b"?");
-            }),
-    );
+    let mut found: bool = false;
+    for line in output.stdout.split(byte_is_newline) {
+        if line.starts_with(b"?") {
+            found = true;
+            break;
+        }
+    }
+    return Some(found);
 }
 
 /// What:
@@ -214,14 +212,12 @@ fn a_named_object_is_gone(
             return false;
         }
     };
-    return output
-        .stdout
-        .split(|byte| {
-            return *byte == b'\n';
-        })
-        .any(|line| {
-            return line.ends_with(b" missing");
-        });
+    for line in output.stdout.split(byte_is_newline) {
+        if line.ends_with(b" missing") {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -259,12 +255,10 @@ fn request_carrying_the_names(
     arguments: &[&str],
     names: &[&str],
 ) -> GitRequest {
-    let length: usize = names
-        .iter()
-        .map(|name| {
-            return name.len() + 1;
-        })
-        .sum();
+    let mut length: usize = 0;
+    for name in names {
+        length += name.len() + 1;
+    }
     let mut input: String = String::with_capacity(length);
     for name in names {
         input.push_str(name);
@@ -273,6 +267,21 @@ fn request_carrying_the_names(
     let mut request: GitRequest = GitRequest::new(repository, arguments);
     request.input = Some(input.into_bytes());
     return request;
+}
+
+/// What:
+///  Whether one byte is the line end Git's batch output writes.
+/// Why:
+///  `slice::split` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsNewline(byte: number): boolean {
+///   return byte === 0x0a;
+/// }
+/// ```
+fn byte_is_newline(byte: &u8) -> bool {
+    return *byte == b'\n';
 }
 
 /// What:

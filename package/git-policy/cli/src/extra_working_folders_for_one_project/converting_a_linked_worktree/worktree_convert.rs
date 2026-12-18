@@ -293,32 +293,8 @@ fn convert_in_phases(
     // try { copyPhase(); swapPhase(); verifySwap(); holdIndexLock(); indexPhase(); removalPhase(); finish(); }
     // catch (error) { releaseIndexLock(); throw error; }
     // ```
-    let outcome: Result<(), MigrateError> = (|moving: &mut Job<'_>| {
-        if moving.journal.phase < Phase::Exchanged {
-            copy_phase(platform, moving, interrupt, say)?;
-            // Both objects this conversion may leave at the converting name are recorded beside the worktree now, because
-            //  the journal that names them dies with the registration.
-            record_leftover_stage(
-                candidate.path.as_path(),
-                &LeftoverStage {
-                    original: moving.journal.old_identity,
-                    created: moving.journal.new_identity,
-                },
-            );
-            swap_phase(platform, moving, interrupt)?;
-        }
-        verify_swap(platform, moving)?;
-        if moving.journal.phase < Phase::Refreshed {
-            // A run that stopped after the swap still owes the index rewrite, which needs the lock; a release up to 0.5.20
-            //  left it in place from the start of the conversion, and taking it again is accepted when it holds this token.
-            hold_index_lock(moving)?;
-            index_phase(moving, interrupt, say)?;
-        }
-        if moving.journal.phase < Phase::Removed {
-            removal_phase(platform, moving, interrupt)?;
-        }
-        return finish(moving);
-    })(&mut job);
+    let outcome: Result<(), MigrateError> =
+        run_the_conversion_phases(platform, &mut job, interrupt, say, &candidate);
     if let Err(failure) = outcome {
         // A kill the run's own hook simulates is what a real kill leaves: the lock stays, and a resumed run takes it again by
         //  its token. Anything else that failed stops the conversion here, and it gives the lock back.
@@ -338,6 +314,51 @@ fn convert_in_phases(
     } else {
         Verdict::Converted
     });
+}
+
+/// What:
+///  Run every phase of one conversion as a body whose caller releases the index lock on failure.
+/// Why:
+///  The call asks a named function rather than an immediately called closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheConversionPhases(platform, moving, interrupt, say, candidate): void {
+///   if (moving.journal.phase < Exchanged) { copyPhase(); swapPhase(); }
+///   verifySwap(); indexPhase(); removalPhase(); finish(moving);
+/// }
+/// ```
+fn run_the_conversion_phases(
+    platform: &dyn Platform,
+    moving: &mut Job<'_>,
+    interrupt: &Interrupt,
+    say: &mut dyn LineSink,
+    candidate: &Candidate,
+) -> Result<(), MigrateError> {
+    if moving.journal.phase < Phase::Exchanged {
+        copy_phase(platform, moving, interrupt, say)?;
+        // Both objects this conversion may leave at the converting name are recorded beside the worktree now, because
+        //  the journal that names them dies with the registration.
+        record_leftover_stage(
+            candidate.path.as_path(),
+            &LeftoverStage {
+                original: moving.journal.old_identity,
+                created: moving.journal.new_identity,
+            },
+        );
+        swap_phase(platform, moving, interrupt)?;
+    }
+    verify_swap(platform, moving)?;
+    if moving.journal.phase < Phase::Refreshed {
+        // A run that stopped after the swap still owes the index rewrite, which needs the lock; a release up to 0.5.20
+        //  left it in place from the start of the conversion, and taking it again is accepted when it holds this token.
+        hold_index_lock(moving)?;
+        index_phase(moving, interrupt, say)?;
+    }
+    if moving.journal.phase < Phase::Removed {
+        removal_phase(platform, moving, interrupt)?;
+    }
+    return finish(moving);
 }
 
 /// Conversion controls stay out of the release executable.

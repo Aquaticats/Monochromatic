@@ -260,7 +260,14 @@ fn the_answer_the_queue_holds(
     held: &mut Queue,
     ticket: u64,
 ) -> Option<HandedOver> {
-    if let Some(at) = held.lost.iter().position(|lost| return *lost == ticket) {
+    let mut refused_at: Option<usize> = None;
+    for (at, lost) in held.lost.iter().enumerate() {
+        if *lost == ticket {
+            refused_at = Some(at);
+            break;
+        }
+    }
+    if let Some(at) = refused_at {
         let _read: Option<u64> = held.lost.remove(at);
         return Some(HandedOver::Unwritten);
     }

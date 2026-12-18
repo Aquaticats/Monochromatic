@@ -184,10 +184,14 @@ fn provider_findings(
         ));
         return;
     };
-    if !after_words
-        .split_whitespace()
-        .any(|word| return word == wants)
-    {
+    let mut names_the_wanted_unit: bool = false;
+    for word in after_words.split_whitespace() {
+        if word == wants {
+            names_the_wanted_unit = true;
+            break;
+        }
+    }
+    if !names_the_wanted_unit {
         findings.push((
             FIELD_PROVIDER,
             format!(
@@ -209,12 +213,24 @@ fn key_findings(
     };
     let requires: Option<String> = words_after(gate_text, REQUIRES_PREFIX);
     let after: Option<String> = words_after(gate_text, AFTER_PREFIX);
-    let required: bool = requires
-        .as_deref()
-        .is_some_and(|words| return words.split_whitespace().any(|word| return word == key));
-    let ordered: bool = after
-        .as_deref()
-        .is_some_and(|words| return words.split_whitespace().any(|word| return word == key));
+    let mut required: bool = false;
+    if let Some(words) = requires.as_deref() {
+        for word in words.split_whitespace() {
+            if word == key {
+                required = true;
+                break;
+            }
+        }
+    }
+    let mut ordered: bool = false;
+    if let Some(words) = after.as_deref() {
+        for word in words.split_whitespace() {
+            if word == key {
+                ordered = true;
+                break;
+            }
+        }
+    }
     if !required || !ordered {
         findings.push((
             FIELD_KEY_UNIT,
@@ -304,14 +320,13 @@ fn pass_detail(
         ),
     };
     let start: String = first_word_after(facts.gate.planned_text.as_str(), START_BOUND_PREFIX)
-        .unwrap_or_else(|| return String::from("no bound"));
+        .unwrap_or(String::from("no bound"));
     let stop: String = first_word_after(facts.gate.planned_text.as_str(), STOP_BOUND_PREFIX)
-        .unwrap_or_else(|| return String::from("no bound"));
-    let others: Vec<String> = facts
-        .others
-        .iter()
-        .map(|file| return file.path.display().to_string())
-        .collect();
+        .unwrap_or(String::from("no bound"));
+    let mut others: Vec<String> = Vec::new();
+    for file in &facts.others {
+        others.push(file.path.display().to_string());
+    }
     return format!(
         "the gate `{}` stands as this build writes it, with `{WANTS_PREFIX}{provider_words}` and `{AFTER_PREFIX}{after_words}`, its start bounded at `{START_BOUND_PREFIX}{start}` and its stop at `{STOP_BOUND_PREFIX}{stop}`; {key}; the {} other file(s) this build's plan writes stand unchanged ({}); and {} dataset(s) under the checkout are `{CANMOUNT_PROPERTY}=noauto`",
         facts.gate.path.display(),
@@ -339,11 +354,12 @@ fn words_after(
     text: &str,
     prefix: &str,
 ) -> Option<String> {
-    let tails: Vec<&str> = text
-        .lines()
-        .filter(|line| return line.starts_with(prefix))
-        .map(|line| return line[prefix.len()..].trim())
-        .collect();
+    let mut tails: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with(prefix) {
+            tails.push(line[prefix.len()..].trim());
+        }
+    }
     if tails.is_empty() {
         return None;
     }

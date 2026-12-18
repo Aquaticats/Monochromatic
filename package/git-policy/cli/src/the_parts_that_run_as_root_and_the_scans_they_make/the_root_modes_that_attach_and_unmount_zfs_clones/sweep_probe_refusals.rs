@@ -233,14 +233,14 @@ impl ProbeRefusal {
                 in_flight,
                 last_finished,
             } => {
-                let progress = in_flight.as_ref().map_or_else(
-                    || return String::from("no step in progress was recorded"),
-                    |step| format!("the step in progress was `{step}`"),
-                );
-                let completed = last_finished.as_ref().map_or_else(
-                    || return String::from("no completed step was recorded"),
-                    |step| format!("the last completed step was `{step}`"),
-                );
+                let progress: String = match in_flight.as_ref() {
+                    Some(step) => format!("the step in progress was `{step}`"),
+                    None => String::from("no step in progress was recorded"),
+                };
+                let completed: String = match last_finished.as_ref() {
+                    Some(step) => format!("the last completed step was `{step}`"),
+                    None => String::from("no completed step was recorded"),
+                };
                 format!(
                     "the start probe's record {path:?} carries the verdict `timed-out`. At the deadline {progress} and {completed}. The managed route is blocked for this boot"
                 )

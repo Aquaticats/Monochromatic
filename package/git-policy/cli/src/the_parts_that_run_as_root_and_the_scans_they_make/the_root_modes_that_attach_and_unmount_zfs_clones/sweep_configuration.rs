@@ -161,14 +161,14 @@ fn named_dataset(
     key: &str,
     path: &Path,
 ) -> Result<String, ConfigurationRefusal> {
-    check_dataset_name(name.as_str()).map_err(|why| {
-        return ConfigurationRefusal::NameRefused {
+    if let Err(why) = check_dataset_name(name.as_str()) {
+        return Err(ConfigurationRefusal::NameRefused {
             path: path.to_path_buf(),
             key: String::from(key),
             name: name.clone(),
             why,
-        };
-    })?;
+        });
+    }
     return Ok(name);
 }
 
@@ -188,12 +188,13 @@ fn discovered<T>(
     found: Result<T, MountedDatasetRefusal>,
     path: &Path,
 ) -> Result<T, ConfigurationRefusal> {
-    return found.map_err(|refusal| {
-        return ConfigurationRefusal::Discovery {
+    return match found {
+        Ok(value) => Ok(value),
+        Err(refusal) => Err(ConfigurationRefusal::Discovery {
             path: path.to_path_buf(),
             refusal,
-        };
-    });
+        }),
+    };
 }
 
 /// What:

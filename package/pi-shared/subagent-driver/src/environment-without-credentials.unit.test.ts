@@ -26,6 +26,20 @@ const CREDENTIAL_VALUE = 'value-that-must-not-reach-a-command';
  */
 const ORDINARY_VALUE = 'value-any-command-may-read';
 
+/**
+ The variables that let a program reach the owner's desktop display, which Pi and anything it starts must not inherit.
+ */
+const OWNER_DISPLAY_VARIABLES = [
+  'DISPLAY',
+  'WAYLAND_DISPLAY',
+  'XAUTHORITY',
+] as const;
+
+/**
+ The session bus address the desktop notification of an agent sends over, which Pi must keep.
+ */
+const SESSION_BUS_ADDRESS = 'unix:path=/run/user/0/probe-bus';
+
 await describe({
   name: '',
   children: [
@@ -114,49 +128,35 @@ await describe({
             expect(stripped.removedNames,).toEqual(['MISE_GITHUB_TOKEN',],);
           },
         },),
-        it({
-          name: 'keeps each name listed as kept, and reports none of them as removed',
-          fn: async () => {
-            /**
-             The environment holding every kept name, which an agent's work needs.
-             */
-            const environment: NodeJS.ProcessEnv = Object.fromEntries(
-              VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME.map(function toVariable(kept,) {
-                return [kept.name, ORDINARY_VALUE,];
-              },),
-            );
-            const stripped = stripCredentialsFromEnvironment({ environment, },);
-            expect(Object.keys(stripped.environment,),).toEqual(
-              VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME.map(function toName(kept,) {
-                return kept.name;
-              },),
-            );
-            expect(stripped.removedNames,).toEqual([],);
-          },
+        ...OWNER_DISPLAY_VARIABLES.map(function mapOwnerDisplayVariable(name,) {
+          return it({
+            name: `removes ${name}, which reaches the owner's desktop display, and keeps the session bus address`,
+            fn: async () => {
+              const stripped = stripCredentialsFromEnvironment({
+                environment: {
+                  [name]: CREDENTIAL_VALUE,
+                  DBUS_SESSION_BUS_ADDRESS: SESSION_BUS_ADDRESS,
+                },
+              },);
+              expect(stripped.environment,).toEqual({ DBUS_SESSION_BUS_ADDRESS: SESSION_BUS_ADDRESS, },);
+              expect(stripped.removedNames,).toEqual([name,],);
+              expect(JSON.stringify(stripped.environment,),).not.toContain(CREDENTIAL_VALUE,);
+            },
+          },);
         },),
         it({
-          name: 'keeps XAUTHORITY, the name a GUI check needs, which the rule would otherwise remove',
-          fn: async () => {
-            expect(carriesCredentialName({ name: 'XAUTHORITY', },),).toBe(true,);
-            const stripped = stripCredentialsFromEnvironment({
-              environment: { XAUTHORITY: ORDINARY_VALUE, },
-            },);
-            expect(stripped.environment.XAUTHORITY,).toBe(ORDINARY_VALUE,);
-            expect(stripped.removedNames,).toEqual([],);
-          },
-        },),
-        it({
-          name: 'keeps only the exact allow-listed name, so a near name is still removed',
+          name: 'removes all three owner display variables together and reports each name',
           fn: async () => {
             const stripped = stripCredentialsFromEnvironment({
               environment: {
-                XAUTHORITY: ORDINARY_VALUE,
-                XAUTHORITY_TOKEN: CREDENTIAL_VALUE,
-                xauthority: CREDENTIAL_VALUE,
+                ...Object.fromEntries(OWNER_DISPLAY_VARIABLES.map(function toVariable(name,) {
+                  return [name, CREDENTIAL_VALUE,];
+                },),),
+                DBUS_SESSION_BUS_ADDRESS: SESSION_BUS_ADDRESS,
               },
             },);
-            expect(stripped.environment,).toEqual({ XAUTHORITY: ORDINARY_VALUE, },);
-            expect(stripped.removedNames,).toEqual(['XAUTHORITY_TOKEN', 'xauthority',].toSorted(),);
+            expect(stripped.environment,).toEqual({ DBUS_SESSION_BUS_ADDRESS: SESSION_BUS_ADDRESS, },);
+            expect(stripped.removedNames,).toEqual([...OWNER_DISPLAY_VARIABLES,].toSorted(),);
           },
         },),
         it({
@@ -188,19 +188,9 @@ await describe({
       name: 'VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME',
       children: [
         it({
-          name: 'names only variables the rule would otherwise remove, so no entry is dead',
+          name: 'is empty, because no credential-named variable is kept in Pi\'s environment',
           fn: async () => {
-            for (const kept of VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME) {
-              expect(carriesCredentialName({ name: kept.name, },),).toBe(true,);
-            }
-          },
-        },),
-        it({
-          name: 'says why each kept name stays, so a reader can weigh removing it',
-          fn: async () => {
-            for (const kept of VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME) {
-              expect(kept.why.length,).toBeGreaterThan(0,);
-            }
+            expect(VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME,).toEqual([],);
           },
         },),
       ],

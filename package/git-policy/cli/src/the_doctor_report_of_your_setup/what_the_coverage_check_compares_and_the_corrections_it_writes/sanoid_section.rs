@@ -125,11 +125,12 @@ impl SanoidSection {
         &self,
         key: &str,
     ) -> Option<&str> {
-        return self
-            .settings
-            .iter()
-            .find(|setting| return setting.key == key)
-            .map(|setting| return setting.value.as_str());
+        for setting in &self.settings {
+            if setting.key == key {
+                return Some(setting.value.as_str());
+            }
+        }
+        return None;
     }
 }
 

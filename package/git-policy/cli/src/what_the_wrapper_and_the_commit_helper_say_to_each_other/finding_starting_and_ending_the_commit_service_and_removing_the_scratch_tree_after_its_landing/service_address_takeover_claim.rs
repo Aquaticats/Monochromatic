@@ -428,12 +428,10 @@ fn claim_the(
     // What: The device and inode the path names now, or nothing when no file is there.
     // Why:  A path that names another file, or no file at all, is another claim's or nothing, and this call holds
     //       no claim on the address.
-    let named_now: Option<(u64, u64)> =
-        std::fs::symlink_metadata(claim_path.as_path())
-            .ok()
-            .map(|metadata| {
-                return (metadata.dev(), metadata.ino());
-            });
+    let named_now: Option<(u64, u64)> = match std::fs::symlink_metadata(claim_path.as_path()) {
+        Ok(metadata) => Some((metadata.dev(), metadata.ino())),
+        Err(_) => None,
+    };
     if named_now != Some(opened) {
         // What: Give the lock back and answer that another process has the claim.
         // Why:  Two claims on one address, one of them on a dead file, is the defect the file exists for.

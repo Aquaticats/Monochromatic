@@ -123,6 +123,8 @@
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
 //!   and the worktrees whose state that removal takes with the one it names.
+//! - `worktree_removal_hidden_edits_sentence.rs`:
+//!   the sentence a person reads about one tracked file whose edit a mark hides.
 //! - `worktree_removal_hidden_edits.rs`:
 //!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 //!   which keep the worktree a removal would otherwise take.
@@ -190,6 +192,8 @@
 //! - `worktree_removal_takes_its_pending_deletions.rs`:
 //!   the subvolumes this program left inside a worktree for its commit service to delete,
 //!   moved out of that tree before its removal hands anything to the kernel or to Git.
+//! - `worktree_remove_hand_over_queue_and_wake_warning.rs`:
+//!   the warning a removal prints when the service that reads its record was not told.
 //! - `worktree_remove_hand_over_queue_and_wake.rs`:
 //!   the record a removal queues for the commit service,
 //!   and the wake that makes the service of the repository read it.
@@ -354,6 +358,9 @@ pub mod worktree_removal_the_sentence_a_person_reads;
 
 /// The edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 /// which keep the worktree a removal would otherwise take.
+/// The sentence a person reads about one tracked file whose edit a mark hides.
+pub mod worktree_removal_hidden_edits_sentence;
+
 pub mod worktree_removal_hidden_edits;
 
 /// Whether a registered worktree is an add cut off before its index,
@@ -448,6 +455,9 @@ pub mod worktree_remove_hand_over_around_a_foreign_volume;
 pub mod worktree_remove_hand_over_begun_record;
 
 pub mod worktree_remove_hand_over_kept_worktree_notice;
+
+/// The warning a removal prints when the service that reads its record was not told.
+pub mod worktree_remove_hand_over_queue_and_wake_warning;
 
 pub mod worktree_remove_hand_over_queue_and_wake;
 

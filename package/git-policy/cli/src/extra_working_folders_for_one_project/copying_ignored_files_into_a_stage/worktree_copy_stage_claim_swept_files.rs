@@ -93,10 +93,10 @@ pub(crate) fn remove_records_nothing_claims(root: &Path) -> Result<bool, Worktre
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        let Some(identifier) = name
-            .strip_suffix(MADE_SUFFIX)
-            .or_else(|| return name.strip_suffix(MAKER_SUFFIX))
-        else {
+        let Some(identifier) = (match name.strip_suffix(MADE_SUFFIX) {
+            Some(identifier) => Some(identifier),
+            None => name.strip_suffix(MAKER_SUFFIX),
+        }) else {
             continue;
         };
         // A claim is absent only when the filesystem says it is not there: a lookup this account may not make proves
