@@ -56,7 +56,9 @@ build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
 The `node_modules` copy leaves the logger's log folder and its debris out:
 under any `node_modules/.monochromatic` it skips day directories matching
-`YYYY-MM-DD`, the `.logger-retention-sweep` stamp, `*.log.jsonl` files and
+`YYYY-MM-DD`,
+the `.logger-retention-sweep` stamp,
+`*.log.jsonl` files and
 `*.probe.tmp` files,
 and an unreadable `.monochromatic` folder is treated as empty.
 Other `.monochromatic` subfolders are still copied.
@@ -64,7 +66,8 @@ Those logger files are no input of any task,
 and a root-owned mode 0600 log from a privileged run would otherwise make
 `copyFile` fail with `EACCES`.
 After each arm ends the comparison also widens a read-only directory tree only
-when removal is refused, so a Pants sandbox's read-only immutable-input folders
+when removal is refused,
+so a Pants sandbox's read-only immutable-input folders
 do not leave the temporary work directory undeletable.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
 The Pants arm runs `pants --no-pantsd` with a fresh `--local-store-dir`
@@ -90,7 +93,9 @@ unsupported tasks are listed with the generator's reason and are not run.
 Targets tagged `manual` are skipped by default and the report names each one on
 a `skipped <spec>: manual tag` line;
 they are never started unless probe mode is requested.
-The summary line counts compared, probed, skipped and unsupported tasks.
+The summary line counts compared,
+probed,
+skipped and unsupported tasks.
 Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
 status on its `ProcessExecutionFailure` line;
 the comparison reports that tool status as the Pants arm's exit status,
@@ -105,7 +110,9 @@ and stops before any of it runs.
 The comparison installs executable shims for the planned commands and every
 `system_binary` named by the root `BUILD` into each copy's `node_modules/.bin`
 folders.
-Each shim records its command, arguments, working directory and environment as
+Each shim records its command,
+arguments,
+working directory and environment as
 JSON and exits 0 without running the real program;
 a `--version` fingerprint probe is answered without recording.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
@@ -120,9 +127,12 @@ has nothing to intercept and is reported as differing in command count.
 
 ### Naming changing fields to mask
 
-A package, or the repository root for root tasks, may carry a
+A package,
+or the repository root for root tasks,
+may carry a
 `pants-compare.json` file naming fields whose values change between two runs.
-Path globs are repository-relative and support `**`, `*` and `?`:
+Path globs are repository-relative and support `**`,
+`*` and `?`:
 
 ```jsonc
 // package/<category>/<name>/pants-compare.json
@@ -152,7 +162,8 @@ Path globs are repository-relative and support `**`, `*` and `?`:
 `timestamp` and `generated-id` replace the scalar value after each named key or
 const assignment with `<MASKED:kind>`;
 `listing-order` sorts the top-level elements of a named bracketed array or
-object value, and with `fields` set to `*` sorts the file's lines.
+object value,
+and with `fields` set to `*` sorts the file's lines.
 `maskPaths` classifies differences at matching repository-relative paths as
 `masked` without reading them,
 which covers generated binary index files and generated file names.
@@ -860,6 +871,7 @@ when its package is cut over.
 Status:
 unapproved and non-final,
 written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
-and the comparison probe, mask and manual-skip round of 2026-12-18;
+and the comparison probe,
+mask and manual-skip round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
