@@ -61,7 +61,22 @@ export async function finishCompositor(input: {
   readonly measuredFrom?: number;
   readonly measuredTo?: number
 }): Promise<void> {
-    /**
+  const {
+    fifo,
+    host,
+    exited,
+    socketPath,
+    compositorLogPath,
+    compositorLog,
+    unread,
+    live,
+    directory,
+    variant,
+    probes,
+    measuredFrom,
+    measuredTo
+  } = input;
+  /**
    The drained log chunks.
    */
   const drained: Buffer[] = [];
