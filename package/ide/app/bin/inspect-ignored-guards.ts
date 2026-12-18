@@ -7,6 +7,8 @@
 // info/exclude and the global excludes file, the entry bound, the stale-answer drop, the stamps that raise a reread
 // of the shown directories, the recompile of an edited rule file, and the path outside any work tree.
 // A case with `lib` runs a library unit test, `integration` an integration test, `native` a window test.
+import type { RunResult } from './inspect-ignored-guards.run-result.ts';
+import { selected } from './inspect-ignored-guards.selected-cases.ts';
 import {
   spawnProcess,
   type ProcessResult
@@ -147,38 +149,8 @@ console.log(`IGNORED_GUARD_ARTIFACT=${  artifact}`);
 
 
 
-/**
- A container run recorded in `results.json` and echoed as one JSON line.
- */
-type RunResult = {
-  readonly name: string;
-  readonly phase: string;
-  readonly test: string;
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
-  readonly status: number | null;
-  readonly accepted: boolean;
-};
 
-/**
- An optional comma-separated list reruns only the named guards, for example after adding one.
- */
-const only = ((process.env
-  .usage_only
-  === undefined) || (process.env
-    .usage_only
-    === '')) ? undefined : new Set((process.env
-      .usage_only
-      ?? '')
-      .split(','));
-/**
- The selected value.
- */
-const selected = only ? cases.filter(function filterItem(item) {
-  return only.has(item.name); 
-}) : cases;
-if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
-   process.env
-     .usage_only}`);
+
 // Every anchor is checked before the first build, so one that no longer matches the source fails at once.
 for (const item of cases) replaceOne({
   text: (await readFile(
