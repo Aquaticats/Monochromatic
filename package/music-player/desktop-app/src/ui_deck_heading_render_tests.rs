@@ -47,7 +47,7 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
             true,
         ),
         (
-            "超銀河鉄道 (Cosmic Polaris Express)",
+            "02 超銀河鉄道 (Cosmic Polaris Express)",
             "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)",
             true,
         ),
