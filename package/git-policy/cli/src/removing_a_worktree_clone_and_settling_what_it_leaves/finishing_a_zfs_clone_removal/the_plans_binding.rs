@@ -179,7 +179,10 @@ pub fn finish_the_plans_binding(
         ),
         (
             "originSnapshotCreatetxg",
-            record.origin_snapshot_createtxg.map(u64::to_string),
+            match record.origin_snapshot_createtxg {
+                Some(createtxg) => Some(createtxg.to_string()),
+                None => None,
+            },
             plan.facts.origin_snapshot_createtxg.to_string(),
         ),
     ];

@@ -25,7 +25,6 @@
 //! const cancelled = theSelfCancellingAnswer().cancelTheRemoval(stopped);
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancelled_removal::{
     TheSelfCancellation,
     WhereItStopped,
