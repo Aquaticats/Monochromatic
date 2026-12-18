@@ -1117,6 +1117,32 @@ await describe({
             expect(status,).toBe(0,);
           },
         },),
+        it({
+          name: 'reports one progress line when each task starts and ends before the final report',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const progress: string[] = [];
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['same', 'stamponly',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              reportProgress: function collect(line: string,): void {
+                progress.push(line,);
+              },
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(progress,).toEqual([
+              'progress package/demo/ts: starting //package/demo/ts:same',
+              'progress package/demo/ts: task //package/demo/ts:same: task-run exit 0, pants exit 0, 0 differing files',
+              'progress package/demo/ts: starting //package/demo/ts:stamponly',
+              'progress package/demo/ts: task //package/demo/ts:stamponly: task-run exit 0, pants exit 0, 1 differing files',
+            ],);
+          },
+        },),
       ],
     },),
   ],

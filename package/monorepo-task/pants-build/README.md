@@ -217,6 +217,10 @@ only one copy is `real`.
 comparison;
 real differences and status differences do.
 The per-arm logs go to `--log-dir` when given.
+While it runs, the command prints one `progress <scope>: starting <spec>` line before
+it prepares each task's fresh copies and one `progress <scope>: ...` line when
+that task ends, then the final report, so a long comparison shows where it stands
+and a stopped run names the last task it started.
 
 ## What a target carries
 
