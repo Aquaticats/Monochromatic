@@ -94,6 +94,10 @@ pub enum TheBindingEnd {
     },
 }
 
+fn the_createtxg_text(createtxg: u64) -> String {
+    return createtxg.to_string();
+}
+
 /// What:
 ///  Step 12 for one plan,
 ///  under the binding design's finisher condition.
@@ -179,10 +183,7 @@ pub fn finish_the_plans_binding(
         ),
         (
             "originSnapshotCreatetxg",
-            match record.origin_snapshot_createtxg {
-                Some(createtxg) => Some(createtxg.to_string()),
-                None => None,
-            },
+            record.origin_snapshot_createtxg.map(the_createtxg_text),
             plan.facts.origin_snapshot_createtxg.to_string(),
         ),
     ];

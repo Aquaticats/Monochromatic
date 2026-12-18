@@ -267,10 +267,10 @@ fn attempt_the_origin_cleanup_now(
             destroyed,
         } => {
             let _removed = folder.remove(own_name);
-            let line: Option<String> = match destroyed.as_ref() {
-                Some(name) => Some(line_of_a_destruction(name.as_str())),
-                None => None,
-            };
+            let line: Option<String> = destroyed
+                .as_ref()
+                .map(String::as_str)
+                .map(line_of_a_destruction);
             OriginCleanupDone::Finished {
                 snapshot: destroyed,
                 line,
