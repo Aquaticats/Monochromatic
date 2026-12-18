@@ -141,7 +141,10 @@ pub(super) fn link_or_rename(
 pub(super) fn a_forced_answer(answer: Option<i32>) -> Option<std::io::Error> {
     #[cfg(not(test))]
     let _ = answer;
-    return answer.map(|code| return std::io::Error::from_raw_os_error(code));
+    return match answer {
+        Some(code) => Some(std::io::Error::from_raw_os_error(code)),
+        None => None,
+    };
 }
 
 /// The fallback publication of a folder without hard links.
@@ -160,9 +163,10 @@ pub(super) fn publish_by_the_rename(
         None => rename_entry_never_replacing(store.folder(), staging, name),
     };
     return match renamed {
-        Ok(()) => {
-            sync_folder(store.folder()).map_err(|error| return write_refusal(store.path(), error))
-        }
+        Ok(()) => match sync_folder(store.folder()) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(write_refusal(store.path(), error)),
+        },
         Err(error) if error.raw_os_error() == Some(libc::EEXIST) => {
             lose_the_race(store, staging, name)
         }
@@ -207,7 +211,9 @@ pub(super) fn lose_the_race(
     name: &OsStr,
 ) -> Result<(), StoreRefusal> {
     remove_own_staging_entry(store, staging);
-    sync_folder(store.folder()).map_err(|error| return write_refusal(store.path(), error))?;
+    if let Err(error) = sync_folder(store.folder()) {
+        return Err(write_refusal(store.path(), error));
+    }
     let slot: String = name.to_string_lossy().into_owned();
     // `.parent` is the one other name this step can lose on, and its record holds the parent's identity.
     let winner: CloneFolderIdentity = if slot == PARENT_RECORD_NAME {

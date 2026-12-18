@@ -168,12 +168,15 @@ impl MountIdentityRefusal {
 /// A mount table that cannot be read,
 /// or one that lists no line for `mount_id`.
 pub fn mount_facts_of(mount_id: u64) -> Result<MountFacts, MountIdentityRefusal> {
-    let bytes: Vec<u8> = std::fs::read(MOUNTINFO_PATH).map_err(|error| {
-        return MountIdentityRefusal::Unreadable {
-            path: PathBuf::from(MOUNTINFO_PATH),
-            reason: error.to_string(),
-        };
-    })?;
+    let bytes: Vec<u8> = match std::fs::read(MOUNTINFO_PATH) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            return Err(MountIdentityRefusal::Unreadable {
+                path: PathBuf::from(MOUNTINFO_PATH),
+                reason: error.to_string(),
+            });
+        }
+    };
     for facts in parse_mount_table(bytes.as_slice()) {
         if facts.mount_id == mount_id {
             return Ok(facts);
@@ -200,25 +203,34 @@ pub fn mount_facts_of(mount_id: u64) -> Result<MountFacts, MountIdentityRefusal>
 /// its mount table cannot be read,
 /// or the table lists no line for its mount.
 pub fn mount_identity_of(folder: &std::fs::File) -> Result<MountIdentity, MountIdentityRefusal> {
-    let observed: PathBuf = observed_path(folder).map_err(|error| {
-        return MountIdentityRefusal::Unreadable {
-            path: PathBuf::from("/proc/self/fd"),
-            reason: error.to_string(),
-        };
-    })?;
-    let mount_id: u64 = mount_id_of(folder).map_err(|error| {
-        return MountIdentityRefusal::Unreadable {
-            path: PathBuf::from("/proc/self/fdinfo"),
-            reason: error.to_string(),
-        };
-    })?;
+    let observed: PathBuf = match observed_path(folder) {
+        Ok(path) => path,
+        Err(error) => {
+            return Err(MountIdentityRefusal::Unreadable {
+                path: PathBuf::from("/proc/self/fd"),
+                reason: error.to_string(),
+            });
+        }
+    };
+    let mount_id: u64 = match mount_id_of(folder) {
+        Ok(mount_id) => mount_id,
+        Err(error) => {
+            return Err(MountIdentityRefusal::Unreadable {
+                path: PathBuf::from("/proc/self/fdinfo"),
+                reason: error.to_string(),
+            });
+        }
+    };
     let facts: MountFacts = mount_facts_of(mount_id)?;
-    let metadata: std::fs::Metadata = folder.metadata().map_err(|error| {
-        return MountIdentityRefusal::Unreadable {
-            path: observed.clone(),
-            reason: error.to_string(),
-        };
-    })?;
+    let metadata: std::fs::Metadata = match folder.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(MountIdentityRefusal::Unreadable {
+                path: observed.clone(),
+                reason: error.to_string(),
+            });
+        }
+    };
     debug(TAG, "read the mount identity of one folder");
     return Ok(MountIdentity {
         mount_id,

@@ -122,17 +122,20 @@ impl SlotIdentityStore {
                 before();
             }
         });
-        let folder: std::fs::File = open_folder(path).map_err(|error| {
-            return match error.kind() {
-                std::io::ErrorKind::NotFound => StoreRefusal::Missing {
-                    path: path.to_path_buf(),
-                },
-                _ => StoreRefusal::Unreadable {
-                    path: path.to_path_buf(),
-                    reason: error.to_string(),
-                },
-            };
-        })?;
+        let folder: std::fs::File = match open_folder(path) {
+            Ok(folder) => folder,
+            Err(error) => {
+                return Err(match error.kind() {
+                    std::io::ErrorKind::NotFound => StoreRefusal::Missing {
+                        path: path.to_path_buf(),
+                    },
+                    _ => StoreRefusal::Unreadable {
+                        path: path.to_path_buf(),
+                        reason: error.to_string(),
+                    },
+                });
+            }
+        };
         debug(TAG, "opened the recorded slot identities folder");
         return Ok(SlotIdentityStore {
             folder,
@@ -196,12 +199,15 @@ impl SlotIdentityStore {
                 ),
             });
         };
-        let held: std::fs::File = open_folder(container).map_err(|error| {
-            return StoreRefusal::Unreadable {
-                path: container.to_path_buf(),
-                reason: error.to_string(),
-            };
-        })?;
+        let held: std::fs::File = match open_folder(container) {
+            Ok(held) => held,
+            Err(error) => {
+                return Err(StoreRefusal::Unreadable {
+                    path: container.to_path_buf(),
+                    reason: error.to_string(),
+                });
+            }
+        };
         check_under_root_control(container, "the folder containing the identity store", &held)?;
         match SlotIdentityStore::open_under_root_control(path) {
             Err(StoreRefusal::Missing {
@@ -219,9 +225,12 @@ impl SlotIdentityStore {
                 // must read the root-owned identities. Set the intended mode only
                 // on the new directory after opening it under the same checks.
                 let store = SlotIdentityStore::open_under_root_control(path)?;
-                rustix::fs::fchmod(store.folder(), mode).map_err(|error| {
-                    return super::slot_identity_store_refusals::write_refusal(path, error.into());
-                })?;
+                if let Err(error) = rustix::fs::fchmod(store.folder(), mode) {
+                    return Err(super::slot_identity_store_refusals::write_refusal(
+                        path,
+                        error.into(),
+                    ));
+                }
                 return Ok(store);
             }
             Err(rustix::io::Errno::EXIST) => {
@@ -406,12 +415,12 @@ impl SlotIdentityStore {
         };
         #[cfg(not(test))]
         let flushed: std::io::Result<()> = sync_folder(self.folder());
-        flushed.map_err(|error| {
-            return StoreRefusal::SlotRecordEndedNotSynced {
+        if let Err(error) = flushed {
+            return Err(StoreRefusal::SlotRecordEndedNotSynced {
                 path: self.path.clone(),
                 reason: error.to_string(),
-            };
-        })?;
+            });
+        }
         debug(TAG, "ended the recorded identity of a removed clone slot");
         return Ok(());
     }

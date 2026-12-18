@@ -333,6 +333,17 @@ pub fn fields_refusal(
     });
 }
 
+/// The refusal of one folder's unreadable facts, as a result.
+pub fn fields_refusal_from<T>(
+    component: &str,
+    result: Result<T, std::io::Error>,
+) -> Result<T, CloneSlotRefusal> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(fields_refusal(component, &error)),
+    };
+}
+
 /// The reason for an open failure inside a chain,
 /// where a name that is no plain component cannot happen.
 fn reason_of(error: &std::io::Error) -> WalkRefusalReason {

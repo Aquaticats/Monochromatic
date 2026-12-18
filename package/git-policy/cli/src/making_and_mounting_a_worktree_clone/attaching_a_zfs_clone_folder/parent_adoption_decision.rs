@@ -291,7 +291,8 @@ pub fn decide_adoption(facts: &AdoptionFacts) -> Result<Adoption, AdoptionRefusa
         }
     }
     for recorded in &facts.store {
-        let listed: bool = facts.slots.iter().any(|state| {
+        let mut listed: bool = false;
+        for state in &facts.slots {
             let named: &str = match state {
                 SlotState::Agrees {
                     slot,
@@ -301,8 +302,11 @@ pub fn decide_adoption(facts: &AdoptionFacts) -> Result<Adoption, AdoptionRefusa
                     ..
                 } => slot,
             };
-            return named == recorded.as_str();
-        });
+            if named == recorded.as_str() {
+                listed = true;
+                break;
+            }
+        }
         if !listed {
             return Err(AdoptionRefusal::SlotNotListed {
                 slot: recorded.clone(),

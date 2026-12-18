@@ -259,20 +259,27 @@ pub enum AttachOutcome {
 /// # Errors
 /// The mount table could not be read after the walk matched,
 /// so the mount cannot be recorded and the attach is rolled back.
+fn misplaced(
+    check: &AttachPostCheck<'_>,
+    reason: MisplacedReason,
+    found: Option<FreshSlotLookup>,
+    attached: u64,
+) -> AttachOutcome {
+    return AttachOutcome::Misplaced(MisplacedAttach {
+        reason,
+        attached_mount_id: attached,
+        canonical_slot: check.canonical_slot.to_path_buf(),
+        fresh: found,
+    });
+}
+
 pub fn post_attach_check(
     check: &AttachPostCheck<'_>,
     fresh: Result<FreshSlotLookup, CloneSlotRefusal>,
 ) -> Result<AttachOutcome, MountIdentityRefusal> {
-    let misplaced = |reason: MisplacedReason, found: Option<FreshSlotLookup>, attached: u64| {
-        return AttachOutcome::Misplaced(MisplacedAttach {
-            reason,
-            attached_mount_id: attached,
-            canonical_slot: check.canonical_slot.to_path_buf(),
-            fresh: found,
-        });
-    };
     if check.held_target_mount_id != check.attached_mount_id {
         return Ok(misplaced(
+            check,
             MisplacedReason::HeldTargetElsewhere {
                 held: check.held_target_mount_id,
                 attached: check.attached_mount_id,
@@ -285,6 +292,7 @@ pub fn post_attach_check(
         Ok(lookup) => lookup,
         Err(refusal) => {
             return Ok(misplaced(
+                check,
                 MisplacedReason::WalkRefused {
                     refusal: Box::new(refusal),
                 },
@@ -298,6 +306,7 @@ pub fn post_attach_check(
         .differences(&found.parent_identity);
     if !fields.is_empty() {
         return Ok(misplaced(
+            check,
             MisplacedReason::ParentChanged {
                 fields,
             },
@@ -307,6 +316,7 @@ pub fn post_attach_check(
     }
     if found.mount_id != check.attached_mount_id {
         return Ok(misplaced(
+            check,
             MisplacedReason::MountElsewhere {
                 fresh: found.mount_id,
                 attached: check.attached_mount_id,
@@ -317,6 +327,7 @@ pub fn post_attach_check(
     }
     if found.parent_mount_id != check.held_parent_mount_id {
         return Ok(misplaced(
+            check,
             MisplacedReason::OtherParentMount {
                 fresh: found.parent_mount_id,
                 held: check.held_parent_mount_id,
@@ -330,7 +341,12 @@ pub fn post_attach_check(
             observed: found.observed_path.clone(),
             canonical: check.canonical_slot.to_path_buf(),
         };
-        return Ok(misplaced(reason, Some(found), check.attached_mount_id));
+        return Ok(misplaced(
+            check,
+            reason,
+            Some(found),
+            check.attached_mount_id,
+        ));
     }
     let facts = mount_facts_of(found.mount_id)?;
     let mount: MountIdentity = MountIdentity {

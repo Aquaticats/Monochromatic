@@ -183,15 +183,15 @@ pub(crate) fn read_record(
     if under_root_control {
         check_under_root_control(path.as_path(), "the record file", &file)?;
     }
-    let held: u64 = file
-        .metadata()
-        .map_err(|error| {
-            return StoreRefusal::Unreadable {
+    let held: u64 = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(error) => {
+            return Err(StoreRefusal::Unreadable {
                 path: path.clone(),
                 reason: error.to_string(),
-            };
-        })?
-        .len();
+            });
+        }
+    };
     if held > RECORD_MAXIMUM_BYTES {
         return Err(StoreRefusal::RecordTooLarge {
             path,
@@ -199,15 +199,22 @@ pub(crate) fn read_record(
             bound: RECORD_MAXIMUM_BYTES,
         });
     }
-    let bytes: Vec<u8> = read_entry_bytes(&mut file, RECORD_MAXIMUM_BYTES)
-        .map_err(|refusal| return unreadable(path.as_path(), refusal, RECORD_MAXIMUM_BYTES))?;
-    let text: String = String::from_utf8(bytes).map_err(|_error| {
-        return StoreRefusal::Unreadable {
-            path: path.clone(),
-            reason: String::from("the file is not UTF-8 text"),
-        };
-    })?;
-    return parse_one_record(path.as_path(), text.as_str(), name).map(|record| return Some(record));
+    let bytes: Vec<u8> = match read_entry_bytes(&mut file, RECORD_MAXIMUM_BYTES) {
+        Ok(bytes) => bytes,
+        Err(refusal) => {
+            return Err(unreadable(path.as_path(), refusal, RECORD_MAXIMUM_BYTES));
+        }
+    };
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_error) => {
+            return Err(StoreRefusal::Unreadable {
+                path: path.clone(),
+                reason: String::from("the file is not UTF-8 text"),
+            });
+        }
+    };
+    return parse_one_record(path.as_path(), text.as_str(), name).map(Some);
 }
 
 /// What:
@@ -288,12 +295,13 @@ fn one_listing(
     folder: &std::fs::File,
     folder_path: &Path,
 ) -> Result<Vec<OsString>, StoreRefusal> {
-    return entry_names(folder).map_err(|error| {
-        return StoreRefusal::Unreadable {
+    return match entry_names(folder) {
+        Ok(names) => Ok(names),
+        Err(error) => Err(StoreRefusal::Unreadable {
             path: folder_path.to_path_buf(),
             reason: error.to_string(),
-        };
-    });
+        }),
+    };
 }
 
 /// The slot names one listing holds,
@@ -395,7 +403,9 @@ fn remove_staging_entries_of(
     if removed.is_empty() {
         return Ok(removed);
     }
-    sync_folder(folder).map_err(|error| return write_refusal(folder_path, error))?;
+    if let Err(error) = sync_folder(folder) {
+        return Err(write_refusal(folder_path, error));
+    }
     removed.sort();
     // A root-run removal of files says which names it took and how many, so a person reading the log knows
     // what a killed writer left behind.
