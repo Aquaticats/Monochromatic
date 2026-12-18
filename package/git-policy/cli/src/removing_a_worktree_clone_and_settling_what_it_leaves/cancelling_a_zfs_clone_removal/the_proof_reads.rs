@@ -296,13 +296,7 @@ pub(super) fn live_plan_owner(plan: &DestructionPlan) -> Option<String> {
     let pid: i64 = pid_text.parse().ok()?;
     return match process_birth_identity(pid) {
         Ok(None) => None,
-        Ok(Some(current)) => {
-            if current == birth {
-                Some(owner.to_string())
-            } else {
-                None
-            }
-        }
+        Ok(Some(current)) => (current == birth).then_some(owner.to_string()),
         Err(error) => Some(format!(
             "{owner} (whether it still runs cannot be decided: {error})"
         )),
