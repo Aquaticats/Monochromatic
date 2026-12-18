@@ -270,6 +270,18 @@ trait AnAttemptForOneRecord {
     ) -> CleanupOutcome;
 }
 
+impl<F> AnAttemptForOneRecord for F
+where
+    F: Fn(&OriginCleanupRecord) -> CleanupOutcome,
+{
+    fn outcome(
+        &self,
+        record: &OriginCleanupRecord,
+    ) -> CleanupOutcome {
+        return self(record);
+    }
+}
+
 /// An attempt that opens the pool lazily for the first record and keeps the gate's refusal.
 struct AnAttemptWithOneLivePool<'a> {
     /// The pool shared by every record of this look.
