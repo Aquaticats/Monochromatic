@@ -5,6 +5,8 @@
  */
 
 /* oxlint-disable no-restricted-syntax/no-regex -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
+/* oxlint-disable no-restricted-syntax/no-function-root-let -- scoped suppression justified in README.md */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/prefer-destructuring -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/max-lines -- scoped suppression justified in README.md */
@@ -588,6 +590,11 @@ const KNOWN_HOST_TOOL_NAMES = [
 ];
 
 /**
+ Default timeout in seconds for watch targets that name none of their own, one day.
+ */
+const DEFAULT_WATCH_TIMEOUT_SECONDS = 86_400;
+
+/**
  Task name segments that make a target manual.
  */
 const MANUAL_TAG_SEGMENTS = new Set([
@@ -745,15 +752,28 @@ function spawnCommandsOf(text: string,): string[] {
  */
 function taskRunsPackageScript(task: TaskDefinition,): boolean {
   /**
-   Raw run field text.
+   Raw run field value.
    */
   const run = task.merged
     .run;
-  if ((typeof run) !== 'string') {
-    return false;
+  /**
+   Run bodies of a single command or of an array of commands.
+   */
+  const bodies: string[] = [];
+  if ((typeof run) === 'string') {
+    bodies.push(run,);
   }
-  return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(run,)
-    || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(run,);
+  else if (Array.isArray(run,)) {
+    for (const item of run) {
+      if ((typeof item) === 'string') {
+        bodies.push(item,);
+      }
+    }
+  }
+  return bodies.some(function runsScript(body: string,) {
+    return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(body,)
+      || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(body,);
+  },);
 }
 
 /**
@@ -765,16 +785,20 @@ function taskRunsPackageScript(task: TaskDefinition,): boolean {
 
  @param configRoot - value of `{{config_root}}`
 
+ @param declaredBinaries - host programs the package manifest declares
+
  @returns environment names, session flag, workspace reason and host binaries
  */
 function hostSignalsOf({
   task,
   repo,
   configRoot,
+  declaredBinaries = [],
 }: {
   readonly task: TaskDefinition;
   readonly repo: RepositoryTasks;
   readonly configRoot: string;
+  readonly declaredBinaries?: readonly string[];
 },): {
   readonly extraEnvNames: string[];
   readonly session: boolean;
@@ -803,6 +827,13 @@ function hostSignalsOf({
    Host programs this task can start.
    */
   const hostBinaries = new Set<string>();
+  /**
+   Host programs the package manifest declares for this task.
+   */
+  const declared = new Set(declaredBinaries,);
+  for (const binary of declared) {
+    hostBinaries.add(binary,);
+  }
   for (const command of spawnCommandsOf(body,)) {
     hostBinaries.add(command,);
   }
@@ -920,7 +951,7 @@ function hostSignalsOf({
    Whether the task starts host programs outside the repository toolchain.
    */
   const isHostTool = [...hostBinaries].some(function isHostProgram(command: string,) {
-    return !REPO_TOOLCHAIN_COMMANDS.has(command,);
+    return declared.has(command,) || (!REPO_TOOLCHAIN_COMMANDS.has(command,));
   },);
   if (isWayland) {
     for (const name of HOST_SESSION_ENV_NAMES) {
@@ -970,10 +1001,85 @@ function hostSignalsOf({
     ...(workspaceReason === undefined ? {} : { workspaceReason, }),
     extraBinaries: [...hostBinaries]
       .filter(function hostProgram(command: string,) {
-        return (command !== '') && (!REPO_TOOLCHAIN_COMMANDS.has(command,));
+        return (command !== '')
+          && (declared.has(command,) || (!REPO_TOOLCHAIN_COMMANDS.has(command,)));
       },)
       .toSorted(),
   };
+}
+
+/**
+ Resolve a Pants target address back to its package path and mise task name.
+
+ @param address - target address such as `:build` or `//package/demo:build`
+
+ @param packagePath - package containing the owning task
+
+ @param repo - repository task index
+
+ @returns package path and mise task name, when the address names a task
+ */
+function taskReferenceOfAddress({
+  address,
+  packagePath,
+  repo,
+}: {
+  readonly address: string;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): {
+  readonly packagePath: string;
+  readonly taskName: string;
+} | undefined {
+  /**
+   Package path the address names.
+   */
+  let targetPackage = packagePath;
+  /**
+   Target name the address names.
+   */
+  let target = address;
+  if (address.startsWith('//',)) {
+    /**
+     Address after the repository marker.
+     */
+    const rest = address.slice(2,);
+    /**
+     Colon separating package path and target name.
+     */
+    const colon = rest.indexOf(':',);
+    if (colon === (-1)) {
+      return undefined;
+    }
+    targetPackage = rest.slice(
+      0,
+      colon,
+    );
+    target = rest.slice(colon + 1,);
+  }
+  else if (address.startsWith(':',)) {
+    target = address.slice(1,);
+  }
+  else {
+    return undefined;
+  }
+  /**
+   Task names of the target package.
+   */
+  const names = repo.namesByPackage
+    .get(targetPackage,);
+  if (names === undefined) {
+    return undefined;
+  }
+  for (const taskName of names) {
+    if (targetName(taskName,) === target) {
+      return {
+        packagePath: targetPackage,
+        taskName,
+      };
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -1139,6 +1245,29 @@ export function planTask({
     `${task.packagePath}\0${task.name}`,
   ],);
   /**
+   Placement the package manifest declares for this task, when it declares one.
+   */
+  const declaredPlacement = repo.packageInfo
+    ?.get(task.packagePath,)
+    ?.taskPlacements[task.name];
+  /**
+   Target tags for this task from its name, plus any declared manual tag.
+   */
+  const planTags = [...new Set([
+    ...tagsForTask(task.name,),
+    ...(declaredPlacement?.manual === true ? ['manual',] : []),
+  ],)];
+  /**
+   Whether the task is a watch task.
+   */
+  const watchTask = task.name
+    .startsWith('watch:',);
+  /**
+   Timeout the task itself declares, when it declares one.
+   */
+  const timeoutOverride = task.merged
+    .timeout;
+  /**
    Settings value computed for this task.
    */
   const settings = settingsOf({
@@ -1157,16 +1286,17 @@ export function planTask({
       kind: 'unsupported',
       reason: settings.error,
       workdir: '.',
-      timeout: 900,
+      timeout: watchTask && (timeoutOverride === undefined)
+        ? DEFAULT_WATCH_TIMEOUT_SECONDS
+        : 900,
       extraEnv: {},
       writer: isWriterTask(task,),
       usage: task.merged
         .usage
         !== undefined,
-      watch: task.name
-        .startsWith('watch:',),
+      watch: watchTask,
       outputs: [],
-      tags: tagsForTask(task.name,),
+      tags: planTags,
     };
   }
   /**
@@ -1189,17 +1319,8 @@ export function planTask({
     task,
     repo,
     configRoot,
+    declaredBinaries: declaredPlacement?.binaries ?? [],
   },);
-  /**
-   Target tags for this task.
-   */
-  const planTags = tagsForTask(task.name,);
-  /**
-   Placement the package manifest declares for this task, when it declares one.
-   */
-  const declaredPlacement = repo.packageInfo
-    ?.get(task.packagePath,)
-    ?.taskPlacements[task.name];
   /**
    Workspace reason from host signals, then from a declared workspace placement.
    */
@@ -1212,12 +1333,14 @@ export function planTask({
    */
   const base = {
     ...settings,
+    timeout: watchTask && (timeoutOverride === undefined)
+      ? DEFAULT_WATCH_TIMEOUT_SECONDS
+      : settings.timeout,
     writer: isWriterTask(task,),
     usage: task.merged
       .usage
       !== undefined,
-    watch: task.name
-      .startsWith('watch:',),
+    watch: watchTask,
     outputs: [] as string[],
     extraEnvNames: hostSignals.extraEnvNames,
     session: hostSignals.session || (declaredPlacement?.session === true),
@@ -1237,6 +1360,129 @@ export function planTask({
     kind: 'unsupported',
     reason,
   }; }
+  /**
+   Plan the task a step address names, with a cycle guard.
+
+   @param address - Pants target address of the step
+
+   @returns planned target, when the address names a task
+   */
+  function planForAddress(address: string,): TaskPlan | undefined {
+    if (repo.taskFor === undefined) {
+      return undefined;
+    }
+    /**
+     Package and task the address names.
+     */
+    const reference = taskReferenceOfAddress({
+      address,
+      packagePath: task.packagePath,
+      repo,
+    },);
+    if (reference === undefined) {
+      return undefined;
+    }
+    /**
+     Planning key of the referenced task.
+     */
+    const key = `${reference.packagePath}\0${reference.taskName}`;
+    if (stack.has(key,)) {
+      return undefined;
+    }
+    /**
+     Looked-up task and its config environment.
+     */
+    const lookup = repo.taskFor({
+      packagePath: reference.packagePath,
+      taskName: reference.taskName,
+    },);
+    if (!lookup.found) {
+      return undefined;
+    }
+    return planTask({
+      task: lookup.task,
+      repo,
+      configEnv: lookup.configEnv,
+      planningStack: stack,
+    },);
+  }
+  /**
+   Build a sequence plan, giving it session scope when any step starts a
+   privileged host program.
+
+   @param steps - ordered sequence steps
+
+   @returns the sequence plan
+   */
+  function sequencePlan(steps: readonly SequenceStep[],): TaskPlan {
+    /**
+     Whether the sequence needs session cache scope.
+     */
+    let session = base.session;
+    /**
+     Workspace reason inherited from a privileged step, when the task has none.
+     */
+    let sequenceWorkspaceReason = base.workspaceReason;
+    for (const step of steps) {
+      if (session && (sequenceWorkspaceReason !== undefined)) {
+        break;
+      }
+      if ((step.kind === 'plan') && (step.plan !== undefined)) {
+        if (step.plan
+          .session
+          === true) {
+          session = true;
+          sequenceWorkspaceReason ??= step.plan
+            .workspaceReason;
+        }
+        continue;
+      }
+      /**
+       Executable word of an argv or inline Node step.
+       */
+      const command = step.argv?.[0];
+      if ((command !== undefined) && (command !== '')
+        && (!REPO_TOOLCHAIN_COMMANDS.has(command,))) {
+        session = true;
+        sequenceWorkspaceReason ??= 'runs host programs or toolchains from the workspace';
+        continue;
+      }
+      if ((step.kind === 'task') && (step.address !== undefined)) {
+        /**
+         Plan of the referenced task, when it resolves.
+         */
+        const childPlan = planForAddress(step.address,);
+        if (childPlan?.session === true) {
+          session = true;
+          sequenceWorkspaceReason ??= childPlan.workspaceReason;
+        }
+        continue;
+      }
+      if ((step.kind === 'fanout') && (step.address !== undefined)) {
+        for (const address of step.address
+          .split(' ',)) {
+          if (address === '') {
+            continue;
+          }
+          /**
+           Plan of one fanout child task, when it resolves.
+           */
+          const childPlan = planForAddress(address,);
+          if (childPlan?.session === true) {
+            session = true;
+            sequenceWorkspaceReason ??= childPlan.workspaceReason;
+          }
+        }
+      }
+    }
+    return {
+      ...base,
+      ...(sequenceWorkspaceReason === undefined ? {} : { workspaceReason: sequenceWorkspaceReason, }),
+      session,
+      kind: 'sequence',
+      steps,
+    };
+  }
   /**
    Whether the package manifest names dist as a published folder.
    */
@@ -1282,11 +1528,7 @@ export function planTask({
     if (steps.length === 0) {
       return unsupported('task has no run body and no depends entry, so no target work exists',);
     }
-    return {
-      ...base,
-      kind: 'sequence',
-      steps,
-    };
+    return sequencePlan(steps,);
   }
   if ((merged.shell !== undefined)
     && (merged.shell !== 'node --input-type=module-typescript -e')) {
@@ -1379,11 +1621,7 @@ export function planTask({
       }
       return unsupported('run array item is neither a command string nor a tasks object',);
     }
-    return {
-      ...base,
-      kind: 'sequence',
-      steps,
-    };
+    return sequencePlan(steps,);
   }
   if ((typeof run) !== 'string') {
     return unsupported('run is neither a string nor an array',);
@@ -1546,28 +1784,20 @@ export function planTask({
     if (address === null) {
       return unsupported(`mise run names missing task ${target}`,);
     }
-    return {
-      ...base,
-      kind: 'sequence',
-      steps: [{
-        kind: 'task',
-        address,
-      }],
-    };
+    return sequencePlan([{
+      kind: 'task',
+      address,
+    },],);
   }
   /**
    BareTask value computed for this task.
    */
   const bareTask = localNames.includes(trimmed,);
   if (bareTask) {
-    return {
-      ...base,
-      kind: 'sequence',
-      steps: [{
-        kind: 'task',
-        address: `:${targetName(trimmed,)}`,
-      }],
-    };
+    return sequencePlan([{
+      kind: 'task',
+      address: `:${targetName(trimmed,)}`,
+    },],);
   }
   /**
    Argv value computed for this task.

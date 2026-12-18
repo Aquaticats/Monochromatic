@@ -176,6 +176,14 @@ export type TaskPlacement = {
    Whether the task runs with session cache scope instead of a stored result.
    */
   readonly session: boolean;
+  /**
+   Whether the task carries the manual tag so ordinary runs skip it.
+   */
+  readonly manual: boolean;
+  /**
+   Host programs the task runs, declared as Pants system binaries.
+   */
+  readonly binaries: readonly string[];
 };
 
 /**

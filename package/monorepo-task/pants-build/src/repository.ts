@@ -911,10 +911,42 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
      Whether the task runs with session cache scope.
      */
     const session = entry.session === true;
-    if (workspace || session) {
+    /**
+     Whether the task carries the manual tag.
+     */
+    const manual = entry.manual === true;
+    /**
+     Host program names the task declares, keeping plain executable names in order.
+     */
+    const binaries: string[] = [];
+    if (Array.isArray(entry.binaries,)) {
+      for (const item of entry.binaries) {
+        if ((typeof item) !== 'string') {
+          continue;
+        }
+        /**
+         Trimmed declared program name.
+         */
+        const candidate = item.trim();
+        if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(candidate,)
+          && (!binaries.includes(candidate,))) {
+          binaries.push(candidate,);
+        }
+      }
+    }
+    /**
+     Whether the declaration sets any field the generator reads.
+     */
+    const hasDeclaredField = workspace
+      || session
+      || manual
+      || (binaries.length > 0);
+    if (hasDeclaredField) {
       out[taskName] = {
         workspace,
         session,
+        manual,
+        binaries,
       };
     }
   }
