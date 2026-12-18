@@ -35,7 +35,8 @@ Probed on 2026-12-18 on a Beam spot machine made by `run-commit`:
   `rw,nosuid,nodev,noexec,relatime,nsdelegate`;
 - the root `cgroup.controllers` and `cgroup.subtree_control` list
   `cpuset cpu io memory hugetlb pids misc`;
-- the kernel is 6.18.64, and `/proc/config.gz` holds
+- the kernel is 6.18.64,
+  and `/proc/config.gz` holds
   `# CONFIG_BLK_CGROUP_IOCOST is not set`,
   `# CONFIG_IOSCHED_BFQ is not set` and
   `# CONFIG_BLK_CGROUP_IOPRIO is not set`;
@@ -46,11 +47,13 @@ Probed on 2026-12-18 on a Beam spot machine made by `run-commit`:
 The kernel's cgroup v2 documentation (`Documentation/admin-guide/cgroup-v2.rst`,
 "IO Interface Files") says `io.weight` is the weight file,
 provided by the iocost controller (`CONFIG_BLK_CGROUP_IOCOST`) and,
-for a device using it, by BFQ.
+for a device using it,
+by BFQ.
 `systemd.resource-control(5)` says `IOWeight=` takes a value between 1 and 10000
 and controls the `io.weight` cgroup attribute on the unified hierarchy;
 `systemd-run(1)` says `--scope` runs the command synchronously in a transient
-scope unit, and `--expand-environment=no` turns off systemd's own variable
+scope unit,
+and `--expand-environment=no` turns off systemd's own variable
 expansion.
 So the kernel exposes no weight file to read or write,
 while systemd accepts and records `IOWeight=` on the scope unit that owns the
@@ -60,7 +63,8 @@ and the probe below shows it set on the running command's scope.
 
 ## What the backend runs
 
-`run-commit` builds the full guest script (checkout, toolchain preparation and
+`run-commit` builds the full guest script (checkout,
+toolchain preparation and
 the caller's command line) and hands it to `beam vm exec` as:
 
 ```sh
