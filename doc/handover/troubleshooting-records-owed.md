@@ -409,19 +409,6 @@ window.
   `NS_GET_ID` returning `ENOTTY`,
   and the outcome of all
   six controls on the chosen image.
-- Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
-  behind the scope-start mark.
-  Source:
-  issue #6875,
-  `doc/handover/questions-for-the-owner.md:2781`.
-  Parts present:
-  `doc/troubleshooting/a-detached-container-ends-when-the-scope-that-started-it-hits-runtimemaxsec.md`
-  covers a detached container ending when its scope's `RuntimeMaxSec` fires.
-  Missing:
-  Ubuntu 26.04's user manager refusal of `RuntimeMaxSec=`,
-  what a person sees
-  there,
-  and the dash red-run capture.
 - Steam's pressure-vessel container keeping a private copy of every worktree
   mount,
   so removals stand while Steam runs.
@@ -507,8 +494,10 @@ window.
   procfs,
   statmount and gate records.
 - #6875 closed:
-  Ubuntu 26.04 user manager refuses `RuntimeMaxSec=`;
-  partly covered by the detached-container record;
+  Ubuntu 26.04's user manager refusing `RuntimeMaxSec=` and the dash red runs
+  behind the scope-start mark;
+  covered by
+  `ubuntu-26-04-runtimemaxsec-refusal-and-dash-scope-start-mark-red-runs.md`;
   `doc/handover/questions-for-the-owner.md:2781` says "The Ubuntu runs for
   issue 6875 exposed a misleading warning",
   and the issue stays as it is.
