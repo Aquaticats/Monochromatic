@@ -8,5 +8,6 @@
   "full": true,
   "title-spacing": 0.265,
   "album-spacing": 0.265,
-  "ink-overhang": 10.666666666666666
+  "ink-overhang": 11.666666666666666,
+  "start-overhang": 0.6666666666666666
 }
