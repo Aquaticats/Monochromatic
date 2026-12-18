@@ -6196,7 +6196,9 @@ both grant `owner @{user_music_dirs}/** rw,`.
 
 Codex added the same owner access for the configured library in both local includes,
 preserving the existing scratch rule.
-The path is literal. If the library moves, update these rules and reload each profile.
+The path is literal.
+If the library moves,
+update these rules and reload each profile.
 Other programs' access is unchanged.
 
 ```text
@@ -6227,16 +6229,20 @@ owner @{HOME}/Monochromatic/{,.claude/worktrees/*/}package/music-player/desktop-
 After `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ffmpeg`,
 `aa-status --json` showed the profile enforcing and the fixture produced 704592 bytes of streamed WAV.
 The [decoder check](symphonia-he-aac-sbr.md) then reached the end of that stream.
-This is a local test permission. This record cites no separate owner acceptance.
+This is a local test permission.
+This record cites no separate owner acceptance.
 
 ## Unmounting the Music Player worktrees at 2026-12-17T13:34:55-05:00
 
 Git reported a `cancelled` response with no errno during ordinary worktree removal.
 The service journal reported `step=unmount` and `Permission denied (os error 13)` for the Gradle test clone.
-At 2026-12-17T13:33:54-05:00, record 11762932 in `/var/log/audit/audit.log` identified
-`operation="umount"`, `profile="zed"` and the Music Player HE-AAC clone at its worktree path.
+At 2026-12-17T13:33:54-05:00,
+record 11762932 in `/var/log/audit/audit.log` identified
+`operation="umount"`,
+`profile="zed"` and the Music Player HE-AAC clone at its worktree path.
 The scan also saw inaccessible processes.
-The denial named the mount operation. Reading more processes would not grant it.
+The denial named the mount operation.
+Reading more processes would not grant it.
 
 Codex checked the mounted worktrees for changes and inspected ignored paths.
 The release heads were on `origin/main` and a verified bundle held the Gradle test commits.
@@ -6253,7 +6259,8 @@ The temporary permissions applied to the ZED event scripts and named only the ve
 
 The outstanding requests unmounted the older clones before their clients could finish removal.
 The Git wrapper refused to remove either slot while it could not check the files.
-From the original checkout, Codex ran `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
+From the original checkout,
+Codex ran `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
 Each cancellation reported a missing staging record and restored the mount.
 Codex confirmed both ZFS mount sources with `findmnt`,
 checked `git status` from each mounted checkout and inspected the wrapper's `doctor` output.
@@ -6265,8 +6272,10 @@ At 2026-12-17T13:39:52-05:00,
 Codex restored the original local addition byte for byte and reloaded the profile with
 `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/zed`.
 The next offline parse reported a cache hit.
-The kernel reported `zed (enforce)`, `ffmpeg (enforce)` and `ffprobe (enforce)`.
-No temporary ZED permission remains. This record cites no new owner decision on ZED.
+The kernel reported `zed (enforce)`,
+`ffmpeg (enforce)` and `ffprobe (enforce)`.
+No temporary ZED permission remains.
+This record cites no new owner decision on ZED.
 
 ## Unmounting any worktree at its own folder, recorded 2026-12-17T16:16:01-05:00
 
@@ -6398,3 +6407,37 @@ and the local file of `git` also allows those reads:
 To undo,
 put back `/etc/apparmor.d/local/git.before-the-holder-names-2026-12-17`
 as `/etc/apparmor.d/local/git` and reload the profile.
+
+## Root's handler reads the plan and claim folders, loaded 2026-12-17T20:31:59-05:00
+
+Root's handler of 0.6.1-alpha.111 checks,
+before it answers an unmount request,
+that a destruction plan or a staging claim names it (issue 7031),
+and opens those folders one at a time from the common Git folder.
+The `zed` profile refused its opens of `.git/`,
+`.git/monochromatic-git-policy-cli/clone-destruction-plans/`
+and `.git/monochromatic-git-policy-cli-worktree-copy/`,
+one at a time across three removal attempts between 20:30 and 20:32,
+and the removal cancelled each time.
+The local file of `zed` now allows those reads,
+written for this checkout as the profile's other lines are:
+
+```text
+# /etc/apparmor.d/local/zed
+@{HOME}/Monochromatic/.git/ r,
+@{HOME}/Monochromatic/.git/monochromatic-git-policy-cli/ r,
+@{HOME}/Monochromatic/.git/monochromatic-git-policy-cli/clone-destruction-plans/{,**} r,
+@{HOME}/Monochromatic/.git/monochromatic-git-policy-cli-worktree-copy/ r,
+@{HOME}/Monochromatic/.git/monochromatic-git-policy-cli-worktree-copy/staging/{,*.staged} r,
+```
+
+After them the audit log held no `zed` refusal during a removal,
+and the removal still cancelled at its request check,
+which is the wrapper's own defect
+([issue 7036](https://github.com/Aquaticats/Monochromatic/issues/7036));
+root's copy went back to alpha.110,
+which does not read these folders.
+Any host that confines `zed` needs these reads for alpha.111 and later.
+To undo,
+put back `/etc/apparmor.d/local/zed.before-the-destruction-plans-2026-12-17`
+as `/etc/apparmor.d/local/zed` and reload the profile.
