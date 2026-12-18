@@ -106,7 +106,7 @@ await describe({
       name: 'deepmerge matches the model on exotic trees',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(exoticArguments, function deepmergeMatchesModel(values,) {
             expect(shapeMismatch({ actual: target.deepmerge(...values,), expected: modelMerge({ values, },), },),)
               .toBe(NO_MISMATCH,);
@@ -119,7 +119,7 @@ await describe({
       name: 'deepmergeCustom({ maxDepth }) falls back to the last value at the limit',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(
             exoticArguments,
             integer({ min: 1, max: MAX_CUSTOM_DEPTH, },),
@@ -139,7 +139,7 @@ await describe({
       name: 'deepmergeInto leaves the target equal to the model merge',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(intoArguments({ protoKey: true, },), function deepmergeIntoMatchesModel([generated, sources,],) {
             // fast-check may replay one generated value while shrinking, so mutate a copy.
             /**
@@ -161,7 +161,7 @@ await describe({
       name: 'deepmergeFastUnsafe matches the model without __proto__ keys',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(fastArguments, function fastMatchesModel(values,) {
             expect(shapeMismatch({ actual: target.deepmergeFastUnsafe(...values,), expected: modelMerge({ values, },), },),)
               .toBe(NO_MISMATCH,);
@@ -174,7 +174,7 @@ await describe({
       name: 'deepmergeIntoFastUnsafe matches the model without __proto__ keys',
       timeout: RUN.timeout,
       fn: async () => {
-        assert(
+        await assert(
           property(intoArguments({ protoKey: false, },), function fastIntoMatchesModel([generated, sources,],) {
             /**
              Private target this run may mutate.

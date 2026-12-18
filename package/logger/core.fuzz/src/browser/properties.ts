@@ -29,9 +29,8 @@ import {
   createOpfsSink,
 } from '@monochromatic-dev/logger-core/browser';
 import {
-  asyncProperty,
-  check,
-  defaultReportMessage,
+  assert,
+  property,
 } from 'fast-check';
 
 import { logRecords, } from '../adversarial-message.ts';
@@ -192,22 +191,21 @@ async function runProperty({
   readonly body: (records: readonly LogRecord[],) => Promise<void>;
   readonly numRuns: number;
 },): Promise<PropertyResult> {
-  /**
-   fast-check's verdict.
-   */
-  const details = await check(
-    asyncProperty(
-      logRecords(),
-      body,
-    ),
-    { numRuns, },
-  );
-  if (details.failed)
+  try {
+    await assert(
+      property(
+        logRecords(),
+        body,
+      ),
+      { numRuns, },
+    );
+  } catch (error) {
     return {
-      detail: defaultReportMessage(details,) ?? 'fast-check reported a failure without a message',
+      detail: caughtValueText(error,),
       name,
       status: 'failed',
     };
+  }
   return {
     name,
     status: 'passed',

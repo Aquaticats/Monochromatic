@@ -282,17 +282,17 @@ export function emitConstArgument(value: unknown,): string {
 
  @example
  ```ts
- const lists = drawArguments({ seed: 1, size: 2, });
+ const lists = await drawArguments({ seed: 1, size: 2, });
  ```
  */
-function drawArguments({
+async function drawArguments({
   seed,
   size,
 }: {
   readonly seed: number;
   readonly size: number
-},): readonly (readonly unknown[])[] {
-  return sample(
+},): Promise<readonly (readonly unknown[])[]> {
+  return await sample(
     array(
       literalArbitrary,
       {
@@ -314,14 +314,14 @@ function drawArguments({
 
  @example
  ```ts
- const source = emitCorpus();
+ const source = await emitCorpus();
  ```
  */
-export function emitCorpus(): string {
+export async function emitCorpus(): Promise<string> {
   /**
    Fixed-seed argument lists.
    */
-  const draws = drawArguments({
+  const draws = await drawArguments({
     seed: CORPUS_SEED,
     size: CORPUS_SIZE,
   },);
@@ -348,10 +348,10 @@ export function emitCorpus(): string {
    result type, so literal types and tuples must match exactly and excess
    properties surface keys the type omits.
    */
-  const constCases = drawArguments({
+  const constCases = (await drawArguments({
     seed: CONST_CORPUS_SEED,
     size: CONST_CORPUS_SIZE,
-  },)
+  },))
     .map(function emitConstCase(values,) {
     /**
      Runtime result the static type must admit.
@@ -402,5 +402,5 @@ if (import.meta.main)
       'type-soundness.generated.ts',
       import.meta.url,
     ),
-    emitCorpus(),
+    await emitCorpus(),
   );

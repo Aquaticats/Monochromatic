@@ -18,10 +18,10 @@
 
 import {
   assert,
-  asyncProperty,
   constantFrom,
   oneof,
   pre,
+  property,
 } from 'fast-check';
 
 import {
@@ -156,7 +156,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(validSourceArbitrary, async function identical(source,) {
+          property(validSourceArbitrary, async function identical(source,) {
             expect(tomlStringify({ edit: parseTomlEdit({ source, },), },),).toBe(source,);
           },),
           RUN.params,
@@ -208,7 +208,7 @@ await describe({
         expect(Object.hasOwn(materializedTable, UPSTREAM_PROTOTYPE_KEY,),).toBe(true,);
         expect(Object.getPrototypeOf(materializedTable,),).toBe(Object.prototype,);
         await assert(
-          asyncProperty(validSourceArbitrary, async function preserves(source,) {
+          property(validSourceArbitrary, async function preserves(source,) {
             pre(staticSemanticOracleSupports({ source, },),);
             /**
              Canonical re-emission, rebuilt from the AST rather than spliced.
@@ -236,7 +236,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             validSourceArbitrary,
             constantFrom(...TRANSFORMS,),
             async function invariant(source, tag,) {

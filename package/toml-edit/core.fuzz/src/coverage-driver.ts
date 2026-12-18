@@ -205,7 +205,7 @@ const keyNameArbitrary: Arbitrary<string> = oneof(
  */
 const documents: readonly string[] = [
   ...DOCUMENT_EXAMPLES,
-  ...sample(
+  ...await sample(
     documentArbitrary,
     sampleParams,
   ),
@@ -214,7 +214,7 @@ const documents: readonly string[] = [
 /**
  Mutator-corrupted documents for the parser error paths.
  */
-const corrupted: readonly string[] = sample(
+const corrupted: readonly string[] = await sample(
   corruptedDocumentArbitrary,
   sampleParams,
 );
@@ -222,7 +222,7 @@ const corrupted: readonly string[] = sample(
 /**
  Edit values for the from-scratch value-encoder sweep.
  */
-const editValues: readonly unknown[] = sample(
+const editValues: readonly unknown[] = await sample(
   editValueArbitrary,
   sampleParams,
 );
@@ -230,7 +230,7 @@ const editValues: readonly unknown[] = sample(
 /**
  Key names for the `_encodeKey` seam.
  */
-const keyNames: readonly string[] = sample(
+const keyNames: readonly string[] = await sample(
   keyNameArbitrary,
   sampleParams,
 );
@@ -238,16 +238,16 @@ const keyNames: readonly string[] = sample(
 /**
  Scalar value spellings for the node re-emission seams.
  */
-const scalarTexts: readonly string[] = sample(
+const scalarTexts: readonly string[] = (await sample(
   scalarSampleArbitrary,
   sampleParams,
-)
+))
   .map(function text(value: ValueSample,) { return value.text; },);
 
 /**
  Arbitrary JSON values for the `_jsValueToTomlText` seam.
  */
-const jsonValues: readonly unknown[] = sample(
+const jsonValues: readonly unknown[] = await sample(
   jsonValue(),
   sampleParams,
 );
