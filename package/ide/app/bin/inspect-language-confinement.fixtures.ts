@@ -1,6 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures for inspect-language-confinement.
 import {
+  victims,
+  write
+} from './inspect-language-confinement.fixture-files.ts';
+import {
   dirname,
   join,
   resolve
@@ -131,53 +135,6 @@ export const results: string = join(
 (await mkdir(results));
 console.log(`LANGUAGE_CONFINEMENT_ARTIFACT=${  base}`);
 
-/**
- region fixtures
-
- @internal
- */
-export async function write({
-  path,
-  text,
-  mode
-}: {
-  readonly path: string;
-  readonly text: string;
-  readonly mode?: number
-}): Promise< void > {
-  (await mkdir(
-    dirname(path),
-    { recursive: true }
-  ));
-  (await writeFile(
-    path,
-    text,
-    ((mode === undefined) || (mode === 0)) ? undefined : { mode }
-  ));
-}
-/**
- The victims function.
-
- @param root - The root argument.
- */
-async function victims(root: string): Promise<void> {
-  for (const name of [
-    'victim-append.txt',
-    'victim-truncate.txt',
-    'victim-rename.txt',
-    'victim-steal.txt',
-    'victim-unlink.txt',
-    'victim-meta.txt',
-    'victim-link.txt'
-  ]) (await write({
-    path: join(
-      root,
-      name
-    ),
-    text: `original ${  name
-       }\n`
-  }));
-}
 /**
  Rust: a build script and a proc macro that try to write the project, private state, an unrelated directory, and /tmp.
  Private state is the sandbox's XDG_CACHE_HOME, which the confined launch points into the server's state directory.

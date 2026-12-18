@@ -12,6 +12,7 @@ import {
   VALUE_8,
   scripted
 } from './inspect-language-confinement.fixtures.ts';
+import { write } from './inspect-language-confinement.fixture-files.ts';
 import {
   scratchOf,
   stateOf,
