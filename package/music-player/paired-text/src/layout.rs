@@ -135,7 +135,10 @@ fn adjust<M: Metrics>(
     }
     if let Some((lo, hi)) = b.shared_range(m, em)? {
         let best = room - (room - first).clamp(lo, hi);
-        if best >= lower && best <= upper {
+        // The shared range has already been measured at both tracking limits.
+        // It can admit a narrower title than the initial fit. Only shift the
+        // slash when the other column can actually use the extra pixels.
+        if best != first && best >= lower && widest(&a.lines(m, em, best, true)?) == best {
             first = best;
         }
     }
