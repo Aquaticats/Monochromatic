@@ -444,12 +444,10 @@ pub fn tracked_entries(source: &SnapshotSource) -> Option<Vec<StatEntry>> {
 /// const total = entries.reduce((sum, entry) => sum + entry.stored.size, 0);
 /// ```
 pub fn tracked_bytes(entries: &[StatEntry]) -> u64 {
-    let total: u64 = entries
-        .iter()
-        .map(|entry| {
-            return u64::from(entry.stored.size);
-        })
-        .sum();
+    let mut total: u64 = 0;
+    for entry in entries.iter() {
+        total += u64::from(entry.stored.size);
+    }
     return total;
 }
 
@@ -697,9 +695,10 @@ pub fn reason_too_many_changed_paths(
     entries: &[StatEntry],
 ) -> Option<String> {
     let tracked: usize = entries.len();
-    let changed: usize = source.dirty.as_ref().map_or(0, |changes| {
-        return changes.tracked;
-    });
+    let changed: usize = match source.dirty.as_ref() {
+        Some(changes) => changes.tracked,
+        None => 0,
+    };
     let kind: FilesystemKind =
         filesystem_kind(source.root.as_path()).unwrap_or(FilesystemKind::Other);
     let cut: usize = the_changed_file_cut(tracked, kind);
@@ -758,9 +757,10 @@ pub fn decline_before_cloning(
         0 => reason_the_mean_file_is_too_small(source, entries),
         _changed => reason_the_tree_is_too_small(source, bytes_the_clones_carry),
     };
-    return by_size.or_else(|| {
-        return reason_too_many_changed_paths(source, entries);
-    });
+    return match by_size {
+        Some(reason) => Some(reason),
+        None => reason_too_many_changed_paths(source, entries),
+    };
 }
 
 /// What:
@@ -778,9 +778,10 @@ pub fn decline_before_cloning(
 /// const changed = source.dirty?.tracked ?? 0;
 /// ```
 pub fn changed_tracked_files(source: &SnapshotSource) -> usize {
-    return source.dirty.as_ref().map_or(0, |changes| {
-        return changes.tracked;
-    });
+    return match source.dirty.as_ref() {
+        Some(changes) => changes.tracked,
+        None => 0,
+    };
 }
 
 /// What:

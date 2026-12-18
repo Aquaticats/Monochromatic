@@ -309,10 +309,10 @@ impl RecordCheckoutFailure {
             } => format!(
                 "{prefix}checkout-record-unwritable: {} could not be written ({reason}). Nothing was written. Ways forward: check that {} is root's folder with no group or other write bit, then run the mode again.",
                 path.display(),
-                path.parent()
-                    .map_or(String::from("the record's folder"), |folder| return folder
-                        .display()
-                        .to_string())
+                match path.parent() {
+                    Some(folder) => folder.display().to_string(),
+                    None => String::from("the record's folder"),
+                }
             ),
         };
     }

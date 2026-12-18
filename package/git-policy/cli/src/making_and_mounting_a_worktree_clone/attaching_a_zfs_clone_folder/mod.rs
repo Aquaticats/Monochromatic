@@ -306,6 +306,10 @@ pub use clone_slot_walk_to_the_slot::{
     observe_the_clone_slot,
     observe_the_clone_slot_under_root_control,
 };
+pub(crate) use installed_root_copy_version::{
+    old_root_copy_doctor_sentence,
+    old_root_copy_line,
+};
 /// The rollback plan and its report.
 pub use misplaced_attach_rollback::{
     RollbackOutcome,
@@ -362,8 +366,4 @@ pub use slot_identity_store_records::{
 };
 /// Why the store refused.
 pub use slot_identity_store_refusals::StoreRefusal;
-pub(crate) use installed_root_copy_version::{
-    old_root_copy_doctor_sentence,
-    old_root_copy_line,
-};
 pub(crate) use slot_name::slot_name_refusal;

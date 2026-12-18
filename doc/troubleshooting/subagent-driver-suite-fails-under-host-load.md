@@ -2908,3 +2908,37 @@ no whole-suite run and no real loaded host was used after the changes;
 the three files alone passed at `CPUQuota=200%` (`keep/three-files-green-2026-12-17.log`).
 The one retry leaves a real start that meets two consecutive timeouts ending as it did before,
 with the first timeout named on standard error.
+
+## A leftover process-table assertion waited on reaping, issue 7047, 2026-12-18
+
+The case that never names a real process the run left behind after it left the run's process tree,
+though it works in the run folder,
+failed once at 2026-12-18T16:21:07Z while about twenty runs were going,
+with `AssertionError: expected ... to equal ''` from
+`expect(await cgroupShownByMachine({ pid: left.pid }),).toBe('')` after `left.stop()`.
+
+`waitForTheProcessToEnd` ends when `/proc/<pid>/stat` reports `Z` or `X`,
+or the entry has gone,
+which is the change of 2026-11-30 above.
+A killed `sleep` that the user manager has not reaped yet is `Z` and still answers `/proc/<pid>/cgroup`.
+The assertion left after that change still required the entry to have gone,
+so it waited on the user manager's reaping.
+Under load the manager can reap slower than the next read,
+and then the case failed even though the process had ended.
+The verdict of `workOutlivingTheTurnIn` itself was already taken from the stand-in process folder the case writes.
+
+The reproduction ran the file under a parent that set `PR_SET_CHILD_SUBREAPER` and waited only for its direct child,
+so the killed `sleep` was reparented to that parent and stayed unreaped:
+red at 2026-12-18T16:34:49Z with the assertion above,
+green after the mend at 2026-12-18T16:35:40Z.
+No synthetic load was made.
+
+The mend replaces that assertion with `statShownByMachine` for the same one process,
+accepting `Z`,
+`X`,
+or an entry that has gone.
+It reads only the process the test started,
+not the reaping of the manager,
+and `left.stop()` already waits for that same state.
+The package's whole unit suite passed after the mend,
+as did `lint:types` and `lint:oxlint`.

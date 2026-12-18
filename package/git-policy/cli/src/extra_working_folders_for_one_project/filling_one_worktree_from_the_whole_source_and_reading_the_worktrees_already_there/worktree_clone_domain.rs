@@ -97,9 +97,10 @@ fn clone_side_of(path: &Path) -> CloneSide {
     let device: Option<u64> = device_of_path(path);
     let mount_source: Option<String> = match kind {
         FilesystemKind::Btrfs | FilesystemKind::Zfs => {
-            read_mount_facts(path).ok().flatten().map(|facts| {
-                return facts.source;
-            })
+            match read_mount_facts(path).ok().flatten() {
+                Some(facts) => Some(facts.source),
+                None => None,
+            }
         }
         FilesystemKind::Overlayfs | FilesystemKind::Other => None,
     };

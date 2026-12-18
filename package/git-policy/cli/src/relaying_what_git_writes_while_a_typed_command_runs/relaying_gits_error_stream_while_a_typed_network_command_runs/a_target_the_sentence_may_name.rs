@@ -130,12 +130,17 @@ pub fn target_of(url: &str) -> Option<Target> {
     // ```ts
     // const port = portInUrl && /^[0-9]{1,5}$/.test(portInUrl) && portInUrl !== '22' ? portInUrl : undefined;
     // ```
-    let port: Option<&str> = port_in_url.filter(|text| {
-        return !text.is_empty()
-            && text.len() <= 5
-            && text.bytes().all(|byte| return byte.is_ascii_digit())
-            && *text != "22";
-    });
+    let port: Option<&str> = match port_in_url {
+        Some(text)
+            if !text.is_empty()
+                && text.len() <= 5
+                && text != "22"
+                && text.bytes().all(byte_is_digit) =>
+        {
+            Some(text)
+        }
+        _ => None,
+    };
     // What: `split_once(':')` cuts the user at the first colon, which is where a URL writes a password after the user name.
     // Why:   A password is never printed into a command: a command lands in a shell's history and in a terminal's scrollback,
     //        and the user name before the colon is all the sentence needs.
@@ -186,4 +191,19 @@ pub fn target_of(url: &str) -> Option<Target> {
         host,
         connect,
     });
+}
+
+/// What:
+///  Whether one byte is an ASCII decimal digit.
+/// Why:
+///  `bytes().all(byte_is_digit)` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsDigit(byte: number): boolean {
+///   return byte >= 0x30 && byte <= 0x39;
+/// }
+/// ```
+fn byte_is_digit(byte: u8) -> bool {
+    return byte.is_ascii_digit();
 }

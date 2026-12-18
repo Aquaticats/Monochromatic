@@ -30,6 +30,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     begin_step,
     end_step,
 };
+use super::worktree_ladder_run_choose_fences::{
+    FirstChangeOfTheCloneFence,
+    FirstWrittenChangeOfFence,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_beside_the_clone::CloneFence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_attributes::AttributeFence;
@@ -217,9 +221,7 @@ pub(crate) fn choose_rung(
                             context,
                             plan,
                             !fence.git_writes.is_empty(),
-                            &|changed: &[Vec<u8>]| {
-                                return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::first_written_change(&fence, changed);
-                            },
+                            &FirstWrittenChangeOfFence { fence: &fence },
                         )
                     }
                     false => None,
@@ -344,13 +346,14 @@ pub(crate) fn choose_rung(
         let entries: Option<Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>> =
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::tracked_entries(&source);
         end_step(entries_entered);
-        let limit: Option<String> = entries.as_deref().and_then(|read| {
-            return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::decline_before_cloning(
+        let limit: Option<String> = match entries.as_deref() {
+            Some(read) => crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::decline_before_cloning(
                 &source,
                 read,
                 attributes.bytes_the_clones_carry(),
-            );
-        });
+            ),
+            None => None,
+        };
         if let Some(reason) = limit {
             log_git_checkout(plan, reason.as_str(), &snapshot_refusal, &clone_refusal);
             return (
@@ -413,17 +416,7 @@ pub(crate) fn choose_rung(
                 context,
                 plan,
                 a_changed_path_could_matter,
-                &|changed: &[Vec<u8>]| {
-                    return match &fence {
-                        CloneFence::Beside(read) => read.first_change_it_cannot_serve(changed),
-                        #[cfg(feature = "measurement-routes")]
-                        CloneFence::BeforeTheClone(decided) => {
-                            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::first_written_change(
-                                decided, changed,
-                            )
-                        }
-                    };
-                },
+                &FirstChangeOfTheCloneFence { fence: &fence },
             );
         end_step(skip_entered);
         if let Some(reason) = skip {

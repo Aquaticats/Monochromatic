@@ -140,10 +140,10 @@ pub(crate) fn the_path_the_next_attempt_may_use(
     //       this returns, whatever the old removal goes on doing at the aside's name
     //       (the same rule the leftover handling above follows).
     let parent: &Path = tree.parent()?;
-    let name: String = tree
-        .file_name()
-        .map(|name| return name.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let name: String = match tree.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => String::new(),
+    };
     let aside: PathBuf = parent.join(format!(
         "{name}.going-{}",
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()

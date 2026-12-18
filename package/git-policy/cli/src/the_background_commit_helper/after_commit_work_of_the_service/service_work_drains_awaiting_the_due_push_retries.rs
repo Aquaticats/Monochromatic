@@ -243,9 +243,10 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     ),
                     None => None,
                 };
-                let planned_again: bool = planned.as_ref().is_some_and(|kept| {
-                    return kept.kept;
-                });
+                let planned_again: bool = match planned.as_ref() {
+                    Some(kept) => kept.kept,
+                    None => false,
+                };
                 let outcome: PushOutcome = outcome_of(text.as_str(), planned_again);
                 let said: String = match planned {
                     Some(kept) => kept.words,

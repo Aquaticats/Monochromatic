@@ -52,7 +52,10 @@ fn the_notice_lists_a_bounded_number_and_says_no_copy_was_kept() {
     }
     let one: String =
         outside_overwritten_notice(&[String::from("/outside/person.txt")]).expect("a notice");
-    assert!(one.contains("/outside/person.txt") && one.contains("kept no copy of it"), "{one}");
+    assert!(
+        one.contains("/outside/person.txt") && one.contains("kept no copy of it"),
+        "{one}"
+    );
     assert_eq!(outside_overwritten_notice(&[]), None);
     let failed: String = outside_look_failed_notice("permission denied");
     assert!(failed.contains("could not tell what stood"), "{failed}");
@@ -84,10 +87,7 @@ fn only_entries_whose_identity_changed_are_named() {
     let named: Vec<String> = overwritten_outside_entries(standing.as_slice());
     assert_eq!(
         named,
-        vec![
-            changed.display().to_string(),
-            gone.display().to_string()
-        ],
+        vec![changed.display().to_string(), gone.display().to_string()],
         "only the changed and the missing entry are named"
     );
     remove(root.as_path());

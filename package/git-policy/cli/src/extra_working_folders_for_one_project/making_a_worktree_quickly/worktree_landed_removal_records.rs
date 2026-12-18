@@ -24,6 +24,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredBefore;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold;
 use std::path::{
     Path,
     PathBuf,
@@ -66,7 +67,7 @@ pub struct LandedPlace<'a> {
     pub git_dir: &'a Path,
     /// How a handed-over removal tells that service a record waits,
     /// which a control replaces with its own answer so no test reaches a service.
-    pub told: &'a dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    pub(crate) told: &'a dyn TheServiceTold,
 }
 
 /// A worktree this sweep removed.

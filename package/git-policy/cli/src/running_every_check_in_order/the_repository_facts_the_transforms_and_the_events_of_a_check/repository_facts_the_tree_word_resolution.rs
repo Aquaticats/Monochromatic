@@ -39,6 +39,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// Import the byte a line of Git output ends with.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// What:
 ///  The kinds of object Git names in this reading.
@@ -94,7 +96,8 @@ pub(super) fn paths_the_word_writes(
         None => named.to_os_string(),
     };
     // Resolve the word as the form's own Git command resolves it, or nothing when it names no object.
-    let Some(object): Option<OsString> = object_of_the_word(facts, mapped.as_os_str(), form)? else {
+    let Some(object): Option<OsString> = object_of_the_word(facts, mapped.as_os_str(), form)?
+    else {
         return guessed_remote_branch_paths(facts, mapped.as_os_str(), form);
     };
     // A form that moves HEAD or resets the worktree writes only a commit, and Git refuses another kind itself.
@@ -172,21 +175,31 @@ fn single_object(
     word: &[u8],
 ) -> Result<Option<OsString>, String> {
     // Build the argument list from the caller's global options and the word's exact bytes.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "rev-parse", "--verify", "--quiet", "--end-of-options"]);
+    let mut arguments: Vec<OsString> = query_arguments(
+        facts,
+        &[
+            "--no-optional-locks",
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            "--end-of-options",
+        ],
+    );
     arguments.push(argument_from(word));
     // Ask Git which one object the word names.
     let output: MetadataOutput = facts.query(arguments, "the object this command writes")?;
     // Take the first line of the answer as the object id.
-    let resolved: Vec<u8> = output
-        .stdout
-        .iter()
-        .copied()
-        .take_while(|byte| return *byte != b'\n')
-        .collect();
+    let mut resolved: Vec<u8> = Vec::new();
+    for byte in output.stdout.iter().copied() {
+        if byte == b'\n' {
+            break;
+        }
+        resolved.push(byte);
+    }
     let text: &[u8] = trimmed(resolved.as_slice());
     if output.success {
         // An answer that is no object id is a question the guard cannot trust.
-        if text.is_empty() || !text.iter().all(|byte| return byte.is_ascii_hexdigit()) {
+        if text.is_empty() || !text.iter().all(u8::is_ascii_hexdigit) {
             return Err(format!(
                 "Git answered `{}` when the guard asked which object this command writes, which is no object id, so the guard cannot tell what would be overwritten",
                 String::from_utf8_lossy(resolved.as_slice())
@@ -226,13 +239,13 @@ fn single_object(
 /// const mentionsOnlyIds = (answer) => answer.trim().split('\n').every((line) => /^\^?[0-9a-f]+$/.test(line.trim()));
 /// ```
 fn mentions_only_object_ids(answer: &[u8]) -> bool {
-    for line in answer.split(|byte| return *byte == b'\n') {
+    for line in answer.split(is_line_feed_byte) {
         let entry: &[u8] = trimmed(line);
         if entry.is_empty() {
             continue;
         }
         let id: &[u8] = entry.strip_prefix(b"^").unwrap_or(entry);
-        if id.is_empty() || !id.iter().all(|byte| return byte.is_ascii_hexdigit()) {
+        if id.is_empty() || !id.iter().all(u8::is_ascii_hexdigit) {
             return false;
         }
     }
@@ -260,7 +273,15 @@ fn merge_base_of_a_symmetric_range(
     named: &OsStr,
 ) -> Result<Option<OsString>, String> {
     // Ask Git what the word parses into, before deciding whether it is a symmetric range.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "rev-parse", "--revs-only", "--end-of-options"]);
+    let mut arguments: Vec<OsString> = query_arguments(
+        facts,
+        &[
+            "--no-optional-locks",
+            "rev-parse",
+            "--revs-only",
+            "--end-of-options",
+        ],
+    );
     arguments.push(named.to_os_string());
     let output: MetadataOutput = facts.query(arguments, "what a word of this command parses as")?;
     if !output.success {
@@ -279,7 +300,7 @@ fn merge_base_of_a_symmetric_range(
     // Split the parsed entries into plain ids and caret-prefixed ones.
     let mut plain: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     let mut merged: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for line in output.stdout.split(|byte| return *byte == b'\n') {
+    for line in output.stdout.split(is_line_feed_byte) {
         let entry: &[u8] = trimmed(line);
         if entry.is_empty() {
             continue;
@@ -296,9 +317,11 @@ fn merge_base_of_a_symmetric_range(
     }
     // A single excluded id that is neither end is the merge base Git already printed.
     if merged.len() == 1 && merged.first() != plain.first() && merged.first() != plain.get(1) {
-        return Ok(merged
-            .first()
-            .map(|found| return argument_from(found.as_slice())));
+        let mut argument: Option<OsString> = None;
+        if let Some(found) = merged.first() {
+            argument = Some(argument_from(found.as_slice()));
+        }
+        return Ok(argument);
     }
     if !merged.is_empty() {
         return Ok(None);
@@ -331,7 +354,7 @@ fn merge_base_of_a_symmetric_range(
     // Take the first line Git printed as the merge base's id.
     let found: &[u8] = answer
         .stdout
-        .split(|byte| return *byte == b'\n')
+        .split(is_line_feed_byte)
         .next()
         .unwrap_or_default();
     let merge_base: &[u8] = trimmed(found);
@@ -359,7 +382,8 @@ fn object_kind(
     object: &OsStr,
 ) -> Result<Option<ObjectKind>, String> {
     // Ask Git's own cat-file -t for the kind of the object.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "cat-file", "-t"]);
+    let mut arguments: Vec<OsString> =
+        query_arguments(facts, &["--no-optional-locks", "cat-file", "-t"]);
     arguments.push(object.to_os_string());
     let output: MetadataOutput =
         facts.query(arguments, "what kind of object this command writes")?;
@@ -399,7 +423,17 @@ fn listed_paths_of(
     object: &OsStr,
 ) -> Result<Vec<Vec<u8>>, String> {
     // Ask Git to list the whole tree of the resolved object.
-    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "ls-tree", "-r", "-z", "--name-only", "--full-tree"]);
+    let mut arguments: Vec<OsString> = query_arguments(
+        facts,
+        &[
+            "--no-optional-locks",
+            "ls-tree",
+            "-r",
+            "-z",
+            "--name-only",
+            "--full-tree",
+        ],
+    );
     arguments.push(object.to_os_string());
     let output: MetadataOutput = facts.query(arguments, "the tree of a revision")?;
     if !output.success {
@@ -461,7 +495,10 @@ fn guessed_remote_branch_paths(
 /// ```ts
 /// const queryArguments = (facts, tokens) => [...facts.global_prefix, ...tokens];
 /// ```
-fn query_arguments(facts: &GitFacts, tokens: &[&str]) -> Vec<OsString> {
+fn query_arguments(
+    facts: &GitFacts,
+    tokens: &[&str],
+) -> Vec<OsString> {
     // Copy the caller's global options and append each token as its own argument.
     let mut arguments: Vec<OsString> = facts.global_prefix.clone();
     for token in tokens {
@@ -481,7 +518,10 @@ fn query_arguments(facts: &GitFacts, tokens: &[&str]) -> Vec<OsString> {
 /// const unknownObjectKind = (word) => `the guard could not find out what kind of object the word \`${word}\` names, so it cannot tell what this command would write over`;
 /// ```
 fn unknown_object_kind(named: &OsStr) -> String {
-    return format!("the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over", named.to_string_lossy());
+    return format!(
+        "the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over",
+        named.to_string_lossy()
+    );
 }
 
 /// What:

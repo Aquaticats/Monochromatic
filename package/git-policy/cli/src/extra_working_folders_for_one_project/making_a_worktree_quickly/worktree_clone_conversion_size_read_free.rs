@@ -56,11 +56,10 @@ pub(crate) fn free_the_answered_map_beside_the_add(answered: Option<BlobSizes>) 
     let Some(sizes) = answered else { return };
     #[cfg(test)]
     THE_ABANDONING_THREAD.with(|held| held.set(Some(std::thread::current().id())));
-    let freeing = move || {
-        drop(TheAnsweredMap(Some(sizes)));
-    };
     let _started: std::io::Result<std::thread::JoinHandle<()>> =
-        spawn_named(FREEING_THREAD, freeing);
+        spawn_named(FREEING_THREAD, move || {
+            drop(TheAnsweredMap(Some(sizes)));
+        });
     #[cfg(test)]
     THE_ABANDONING_THREAD.with(|held| held.set(None));
 }

@@ -100,16 +100,52 @@ pub fn has_path_mountpoint(mountpoint: Option<&str>) -> bool {
     return written.starts_with('/');
 }
 
+/// What:
+///  The order that sorts two datasets by name.
+/// Why:
+///  Two reports of one machine read the same order,
+///  and a named comparison is what `sort_by` takes without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byName(left: MeasuredDataset, right: MeasuredDataset): number;
+/// ```
+fn by_name(
+    left: &&MeasuredDataset,
+    right: &&MeasuredDataset,
+) -> std::cmp::Ordering {
+    return left.name.cmp(&right.name);
+}
+
+/// What:
+///  The order that sorts two datasets longest name first.
+/// Why:
+///  The nearest ancestor has the longest name,
+///  and a named comparison is what `sort_by` takes without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byLongerName(left: MeasuredDataset, right: MeasuredDataset): number;
+/// ```
+fn by_longer_name(
+    left: &&MeasuredDataset,
+    right: &&MeasuredDataset,
+) -> std::cmp::Ordering {
+    return right.name.len().cmp(&left.name.len());
+}
+
 impl MeasuredTree {
     /// One dataset's facts.
     pub fn dataset(
         &self,
         name: &str,
     ) -> Option<&MeasuredDataset> {
-        return self
-            .datasets
-            .iter()
-            .find(|dataset| return dataset.name == name);
+        for dataset in &self.datasets {
+            if dataset.name == name {
+                return Some(dataset);
+            }
+        }
+        return None;
     }
 
     /// Every dataset under one name,
@@ -118,12 +154,13 @@ impl MeasuredTree {
         &self,
         ancestor: &str,
     ) -> Vec<&MeasuredDataset> {
-        let mut found: Vec<&MeasuredDataset> = self
-            .datasets
-            .iter()
-            .filter(|dataset| return is_under(dataset.name.as_str(), ancestor))
-            .collect();
-        found.sort_by(|left, right| return left.name.cmp(&right.name));
+        let mut found: Vec<&MeasuredDataset> = Vec::new();
+        for dataset in &self.datasets {
+            if is_under(dataset.name.as_str(), ancestor) {
+                found.push(dataset);
+            }
+        }
+        found.sort_by(by_name);
         return found;
     }
 
@@ -134,12 +171,13 @@ impl MeasuredTree {
         &self,
         name: &str,
     ) -> Vec<&MeasuredDataset> {
-        let mut found: Vec<&MeasuredDataset> = self
-            .datasets
-            .iter()
-            .filter(|dataset| return is_under(name, dataset.name.as_str()))
-            .collect();
-        found.sort_by(|left, right| return right.name.len().cmp(&left.name.len()));
+        let mut found: Vec<&MeasuredDataset> = Vec::new();
+        for dataset in &self.datasets {
+            if is_under(name, dataset.name.as_str()) {
+                found.push(dataset);
+            }
+        }
+        found.sort_by(by_longer_name);
         return found;
     }
 
@@ -170,11 +208,18 @@ impl MeasuredTree {
             if !std::path::Path::new(path).starts_with(mounted) {
                 continue;
             }
-            if best.is_none_or(|(_, held)| return held < mounted.len()) {
+            let replaces: bool = match best {
+                None => true,
+                Some((_, held)) => held < mounted.len(),
+            };
+            if replaces {
                 best = Some((dataset, mounted.len()));
             }
         }
-        return best.map(|(dataset, _)| return dataset.name.as_str());
+        return match best {
+            Some((dataset, _)) => Some(dataset.name.as_str()),
+            None => None,
+        };
     }
 }
 

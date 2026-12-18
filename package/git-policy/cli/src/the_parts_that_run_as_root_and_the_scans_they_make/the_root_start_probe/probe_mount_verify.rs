@@ -164,10 +164,14 @@ pub fn verify_mount(
     table: &[MountFacts],
     expected: ExpectedMount<'_>,
 ) -> Result<VerifiedMount, VerifyFailure> {
-    let Some(facts) = table
-        .iter()
-        .find(|facts| return facts.mount_id == expected.mount_id)
-    else {
+    let mut found = None;
+    for facts in table {
+        if facts.mount_id == expected.mount_id {
+            found = Some(facts);
+            break;
+        }
+    }
+    let Some(facts) = found else {
         return Err(VerifyFailure::NotListed {
             expected: expected.mount_id,
         });

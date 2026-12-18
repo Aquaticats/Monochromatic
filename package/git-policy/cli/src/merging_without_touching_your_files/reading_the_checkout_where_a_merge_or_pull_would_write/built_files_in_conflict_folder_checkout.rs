@@ -171,7 +171,10 @@ async fn run_worker(
 /// ```ts
 /// function copyTheIndexForEachWorker(index: string, copies: string[]): void;
 /// ```
-fn copy_the_index_for_each_worker(index: &Path, copies: &[PathBuf]) -> Result<(), String> {
+fn copy_the_index_for_each_worker(
+    index: &Path,
+    copies: &[PathBuf],
+) -> Result<(), String> {
     for copy in copies {
         if let Err(error) = std::fs::copy(index, copy.as_path()) {
             remove_the_worker_indexes(copies);

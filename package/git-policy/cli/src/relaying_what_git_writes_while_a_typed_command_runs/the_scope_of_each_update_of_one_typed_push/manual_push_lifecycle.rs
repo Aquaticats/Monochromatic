@@ -370,11 +370,10 @@ pub fn manual_push_scope(
     global_prefix: &[OsString],
     post_subcommand: &[OsString],
 ) -> Result<PushedScope, ManualPushFailure> {
-    return manual_push_scope_with_destination(git, global_prefix, post_subcommand).map(
-        |(scope, _destination)| {
-            return scope;
-        },
-    );
+    return match manual_push_scope_with_destination(git, global_prefix, post_subcommand) {
+        Ok((scope, _destination)) => Ok(scope),
+        Err(error) => Err(error),
+    };
 }
 
 /// What:

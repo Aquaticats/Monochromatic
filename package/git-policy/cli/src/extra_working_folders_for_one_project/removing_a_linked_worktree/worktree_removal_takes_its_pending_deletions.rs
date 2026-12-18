@@ -106,16 +106,24 @@ pub(crate) enum VolumesBelow {
 /// const mine = /^cli-git-deleting-[0-9a-f]{16}$/.test(name);
 /// ```
 pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
-    let Some(name) = path.file_name().and_then(|name| return name.to_str()) else {
+    let Some(found) = path.file_name() else {
+        return false;
+    };
+    let Some(name) = found.to_str() else {
         return false;
     };
     let Some(identifier) = name.strip_prefix(DELETING_PREFIX) else {
         return false;
     };
-    return identifier.len() == IDENTIFIER_DIGITS
-        && identifier
-            .bytes()
-            .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    if identifier.len() != IDENTIFIER_DIGITS {
+        return false;
+    }
+    for byte in identifier.bytes() {
+        if !(byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -139,12 +147,16 @@ pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
 /// const theirs = theIdTheNameSpells(path) !== subvolumeIdOf(path);
 /// ```
 fn the_subvolume_is_the_one_its_name_spells(path: &Path) -> bool {
-    let Some(spelled) = path
-        .file_name()
-        .and_then(|name| return name.to_str())
-        .and_then(|name| return name.strip_prefix(DELETING_PREFIX))
-        .and_then(|digits| return u64::from_str_radix(digits, 16).ok())
-    else {
+    let Some(file_name) = path.file_name() else {
+        return false;
+    };
+    let Some(name) = file_name.to_str() else {
+        return false;
+    };
+    let Some(digits) = name.strip_prefix(DELETING_PREFIX) else {
+        return false;
+    };
+    let Some(spelled) = u64::from_str_radix(digits, 16).ok() else {
         return false;
     };
     let Ok(held): Result<File, std::io::Error> = File::open(path) else {

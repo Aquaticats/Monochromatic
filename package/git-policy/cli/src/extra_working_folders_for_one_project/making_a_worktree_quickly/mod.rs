@@ -201,6 +201,9 @@
 //! - `worktree_landed_after_a_merge.rs`:
 //!   the commit and the branch one merge stood between,
 //!   and the sweep of the worktrees whose branches it landed.
+//! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
+//!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
+//!   and the stale-packages line when no service can take it.
 //! - `worktree_trash_entries.rs`:
 //!   the removal of the entries a snapshot's leave-out moved into its trash,
 //!   side by side.
@@ -240,6 +243,8 @@
 //! - `worktree_ladder_run_rung_and_refusal.rs`:
 //!   the rung the ladder chose before real Git ran,
 //!   and the log line and abandoned read every refused rung leaves.
+//! - `worktree_ladder_run_choose_fences.rs`:
+//!   the named fence answers the rung choice hands to the target-tree skip check.
 //! - `worktree_ladder_run_choose.rs`:
 //!   the choice of rung for one invocation,
 //!   every check made before real Git runs.
@@ -505,6 +510,10 @@ pub mod worktree_ladder_run_rung_and_refusal;
 /// The choice of rung for one invocation,
 /// every check made before real Git runs.
 #[cfg(target_os = "linux")]
+/// The named fence answers the rung choice hands to the target-tree skip check.
+#[cfg(target_os = "linux")]
+pub mod worktree_ladder_run_choose_fences;
+
 pub mod worktree_ladder_run_choose;
 
 /// The ladder's choice of rung before real Git runs.
@@ -643,6 +652,11 @@ pub mod worktree_branch_reflog;
 /// The commit and the branch one merge stood between,
 /// and the sweep of the worktrees whose branches it landed.
 pub mod worktree_landed_after_a_merge;
+
+/// The relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
+/// and the stale-packages line when no service can take it.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_packages_follow_the_lock_a_merge_brought;
 
 /// What one landed sweep is asked with and answers with,
 /// and everything one sweep did.

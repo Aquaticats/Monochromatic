@@ -94,12 +94,16 @@ pub fn check_coverage(facts: &CoverageFacts) -> CoverageAnswer {
     }
     match store_holder(facts, &mut findings) {
         Ok(holder) => {
-            let covered: usize = facts
+            let mut covered: usize = 0;
+            for dataset in facts
                 .tree
                 .datasets_under(facts.decision.recursive_root.as_str())
                 .iter()
-                .filter(|dataset| return !facts.decision.excludes(dataset.name.as_str()))
-                .count();
+            {
+                if !facts.decision.excludes(dataset.name.as_str()) {
+                    covered += 1;
+                }
+            }
             let detail: String = pass_detail(
                 covered,
                 facts.decision.recursive_root.as_str(),

@@ -85,11 +85,13 @@ impl RollbackCalls for RealRollbackCalls {
         &self,
         request: &AttachRequest<'_>,
     ) -> Result<u64, String> {
-        let fresh = look_again_at_the_slot(&LookAgainAtSlotRequest {
+        let fresh = match look_again_at_the_slot(&LookAgainAtSlotRequest {
             checkout: request.checkout,
             slot: request.slot,
-        })
-        .map_err(|refusal| return refusal.message())?;
+        }) {
+            Ok(fresh) => fresh,
+            Err(refusal) => return Err(refusal.message()),
+        };
         return Ok(fresh.mount_id);
     }
 }

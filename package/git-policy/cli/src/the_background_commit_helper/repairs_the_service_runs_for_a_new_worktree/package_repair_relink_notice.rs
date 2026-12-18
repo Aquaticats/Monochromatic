@@ -198,19 +198,20 @@ pub fn record_notice(
         ));
     }
     let directory: PathBuf = git_dir.join(NOTICE_DIRECTORY);
-    create_private_directory_all(directory.as_path()).map_err(|error| {
-        return format!(
+    if let Err(error) = create_private_directory_all(directory.as_path()) {
+        return Err(format!(
             "the notice directory {} could not be made ({error})",
             directory.display()
-        );
-    })?;
+        ));
+    }
     let path: PathBuf = directory.join(id);
-    return replace_private_file_unsynced(path.as_path(), text.as_bytes()).map_err(|error| {
-        return format!(
+    return match replace_private_file_unsynced(path.as_path(), text.as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!(
             "the notice {} could not be written ({error})",
             path.display()
-        );
-    });
+        )),
+    };
 }
 
 /// What:
@@ -242,10 +243,10 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
     for name in names.flatten() {
         // A name that is not text is no staging name this crate makes,
         // and a staging name is another command's file.
-        let is_staging: bool = name
-            .file_name()
-            .to_str()
-            .is_some_and(|text| return is_a_staging_name(text));
+        let is_staging: bool = match name.file_name().to_str() {
+            Some(text) => is_a_staging_name(text),
+            None => false,
+        };
         if is_staging {
             continue;
         }

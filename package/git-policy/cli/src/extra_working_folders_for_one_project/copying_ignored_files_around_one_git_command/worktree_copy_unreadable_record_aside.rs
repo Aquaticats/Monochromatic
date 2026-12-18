@@ -101,8 +101,8 @@ pub fn move_aside(
             // A filesystem that cannot rename without replacing is served by one checked rename: the folder is private,
             // so no other command puts a name there between the check and the rename.
             Err(error) if rename_unsupported(&error) => {
-                std::fs::rename(record, target.as_path()).map_err(|refusal| {
-                    return failure_with_cause(
+                if let Err(refusal) = std::fs::rename(record, target.as_path()) {
+                    return Err(failure_with_cause(
                         format!(
                             "monochromatic-git-policy-cli: the worktree-copy record {} could not be moved to {}.",
                             quote(record.to_string_lossy().as_ref()),
@@ -110,8 +110,8 @@ pub fn move_aside(
                         )
                         .as_str(),
                         Some(&refusal),
-                    );
-                })?;
+                    ));
+                }
                 return Ok(Some(target));
             }
             Err(error) => {
@@ -224,9 +224,7 @@ pub fn unreadable_record_names(common_dir: &Path) -> Result<Vec<String>, Worktre
     for listed in listing {
         names.push(
             listed
-                .map_err(|error| {
-                    return raw_failure(&error);
-                })?
+                .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
                 .file_name()
                 .to_string_lossy()
                 .into_owned(),

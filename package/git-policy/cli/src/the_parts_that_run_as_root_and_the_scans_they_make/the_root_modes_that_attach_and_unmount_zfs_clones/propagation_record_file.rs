@@ -67,6 +67,62 @@ use std::sync::atomic::{
 const STAGING_NAME: &str = "result.staging";
 
 /// What:
+///  Turns one file error into the refusal of reading the record.
+/// Why:
+///  The record reader reports every system error in one shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => ({ kind: 'file', reason: String(error) })
+/// ```
+fn file_refusal(error: std::io::Error) -> PropagationFileRefusal {
+    return PropagationFileRefusal::File {
+        reason: error.to_string(),
+    };
+}
+
+/// What:
+///  Turns one file error into the refusal of staging the record.
+/// Why:
+///  The record writer reports every system error in one shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => ({ kind: 'staging', reason: String(error) })
+/// ```
+fn staging_refusal(error: std::io::Error) -> PropagationFileRefusal {
+    return PropagationFileRefusal::Staging {
+        reason: error.to_string(),
+    };
+}
+
+/// What:
+///  Creates the staged record,
+///  writes and syncs it,
+///  and renames it into place.
+/// Why:
+///  A reader sees the whole earlier record or the whole new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeTheStaging(directory, staging, text) { ... }
+/// ```
+fn write_the_staging(
+    directory: &std::fs::File,
+    staging: &str,
+    text: &str,
+) -> Result<(), PropagationFileRefusal> {
+    let mut file: std::fs::File =
+        create_at(directory, staging, PROPAGATION_MODE).map_err(staging_refusal)?;
+    file.set_permissions(std::fs::Permissions::from_mode(PROPAGATION_MODE))
+        .map_err(staging_refusal)?;
+    file.write_all(text.as_bytes()).map_err(staging_refusal)?;
+    file.sync_all().map_err(staging_refusal)?;
+    rename_at(directory, staging, PROPAGATION_NAME).map_err(staging_refusal)?;
+    return sync_directory(directory).map_err(staging_refusal);
+}
+
+/// What:
 ///  The staging name one publish writes under.
 /// Why:
 ///  The name carries this process's id and a counter of this process's own attempts,
@@ -207,12 +263,7 @@ impl PropagationFile {
         let Some(opened) = self.open_to_read()? else {
             return Ok(None);
         };
-        let Some(file) = open_receipt_at(&opened, PROPAGATION_NAME).map_err(|error| {
-            return PropagationFileRefusal::File {
-                reason: error.to_string(),
-            };
-        })?
-        else {
+        let Some(file) = open_receipt_at(&opened, PROPAGATION_NAME).map_err(file_refusal)? else {
             return Ok(None);
         };
         return read_the_bytes(&file, self.owner);
@@ -231,11 +282,16 @@ impl PropagationFile {
     /// The directory could not be opened,
     /// or is not the designed root-owned folder.
     fn open_to_read(&self) -> Result<Option<std::fs::File>, PropagationFileRefusal> {
-        let text: CString = c_string_of(self.directory.as_path()).map_err(|reason| {
-            return PropagationFileRefusal::Directory(RootDirectoryRefusal::Open {
-                reason,
-            });
-        })?;
+        let text: CString = match c_string_of(self.directory.as_path()) {
+            Ok(text) => text,
+            Err(reason) => {
+                return Err(PropagationFileRefusal::Directory(
+                    RootDirectoryRefusal::Open {
+                        reason,
+                    },
+                ));
+            }
+        };
         // SAFETY: `text` is a NUL-terminated string that outlives the call.
         let descriptor: libc::c_int = unsafe {
             libc::open(
@@ -257,11 +313,16 @@ impl PropagationFile {
         // SAFETY: `open` returned a new descriptor that nothing else owns.
         let opened: std::fs::File =
             std::fs::File::from(unsafe { OwnedFd::from_raw_fd(descriptor) });
-        let facts: std::fs::Metadata = opened.metadata().map_err(|error| {
-            return PropagationFileRefusal::Directory(RootDirectoryRefusal::Open {
-                reason: error.to_string(),
-            });
-        })?;
+        let facts: std::fs::Metadata = match opened.metadata() {
+            Ok(facts) => facts,
+            Err(error) => {
+                return Err(PropagationFileRefusal::Directory(
+                    RootDirectoryRefusal::Open {
+                        reason: error.to_string(),
+                    },
+                ));
+            }
+        };
         if facts.uid() != self.owner {
             return Err(PropagationFileRefusal::Directory(
                 RootDirectoryRefusal::Owner {
@@ -306,11 +367,7 @@ fn read_the_bytes(
     file: &std::fs::File,
     owner: u32,
 ) -> Result<Option<PropagationRecord>, PropagationFileRefusal> {
-    let facts: std::fs::Metadata = file.metadata().map_err(|error| {
-        return PropagationFileRefusal::File {
-            reason: error.to_string(),
-        };
-    })?;
+    let facts: std::fs::Metadata = file.metadata().map_err(file_refusal)?;
     if !facts.is_file() {
         return Err(PropagationFileRefusal::NotRegular);
     }
@@ -332,19 +389,11 @@ fn read_the_bytes(
         });
     }
     let mut bytes: Vec<u8> = Vec::with_capacity(facts.len() as usize);
-    let mut bounded: std::fs::File = file.try_clone().map_err(|error| {
-        return PropagationFileRefusal::File {
-            reason: error.to_string(),
-        };
-    })?;
+    let mut bounded: std::fs::File = file.try_clone().map_err(file_refusal)?;
     Read::by_ref(&mut bounded)
         .take(MAXIMUM_PROPAGATION_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return PropagationFileRefusal::File {
-                reason: error.to_string(),
-            };
-        })?;
+        .map_err(file_refusal)?;
     if bytes.len() > MAXIMUM_PROPAGATION_BYTES {
         return Err(PropagationFileRefusal::TooLarge {
             bytes: bytes.len() as u64,
@@ -383,40 +432,7 @@ pub fn write_the_record(
     staging: &str,
     text: &str,
 ) -> Result<(), PropagationFileRefusal> {
-    let staged: Result<(), PropagationFileRefusal> = (|| {
-        let mut file: std::fs::File =
-            create_at(directory, staging, PROPAGATION_MODE).map_err(|error| {
-                return PropagationFileRefusal::Staging {
-                    reason: error.to_string(),
-                };
-            })?;
-        file.set_permissions(std::fs::Permissions::from_mode(PROPAGATION_MODE))
-            .map_err(|error| {
-                return PropagationFileRefusal::Staging {
-                    reason: error.to_string(),
-                };
-            })?;
-        file.write_all(text.as_bytes()).map_err(|error| {
-            return PropagationFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        })?;
-        file.sync_all().map_err(|error| {
-            return PropagationFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        })?;
-        rename_at(directory, staging, PROPAGATION_NAME).map_err(|error| {
-            return PropagationFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        })?;
-        return sync_directory(directory).map_err(|error| {
-            return PropagationFileRefusal::Staging {
-                reason: error.to_string(),
-            };
-        });
-    })();
+    let staged: Result<(), PropagationFileRefusal> = write_the_staging(directory, staging, text);
     if staged.is_err() {
         // A rename may have completed before a failed directory sync, and then there is no sibling to remove.
         let _removed: std::io::Result<()> = unlink_at(directory, staging);

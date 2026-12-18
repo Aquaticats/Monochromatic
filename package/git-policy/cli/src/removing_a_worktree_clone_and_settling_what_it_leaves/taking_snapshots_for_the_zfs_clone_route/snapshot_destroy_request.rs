@@ -25,9 +25,9 @@
 
 /// The request value and the binding's own snapshot-destroy constructor.
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
-    destroy_snaps,
     NvList,
     Request,
+    destroy_snaps,
 };
 
 /// The refusal a set this route will not submit reports.

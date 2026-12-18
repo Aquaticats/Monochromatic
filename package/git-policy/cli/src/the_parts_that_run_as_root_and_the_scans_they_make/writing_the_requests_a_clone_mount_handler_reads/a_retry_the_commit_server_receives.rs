@@ -153,6 +153,45 @@ fn write_nonce(
 }
 
 /// What:
+/// Keeps a write that owns its device and dataset until the retry runs it.
+/// Why:
+/// The retry keeps this callback after the comparison returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptWrite = (write) => write;
+/// ```
+fn kept_write<Write: FnOnce() -> NudgeResult + 'static>(write: Write) -> Write {
+    return write;
+}
+
+/// What:
+/// Keeps a read callback that owns its claim through the retry call.
+/// Why:
+/// The retry runs the callback after its first claim check,
+/// and the callback holds a copy of the claim for that duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function retryWithKeptRead(folder, receipts, name, claim, now, read) {
+///   retryAClaim(folder, receipts, name, claim, now, read);
+/// }
+/// ```
+fn retry_with_kept_read<
+    Write: FnOnce() -> NudgeResult,
+    Read: FnOnce() -> NextAction<Write> + 'static,
+>(
+    folder: &UnansweredRequests,
+    receipts: &ReceiptsFolder,
+    name: EntryName,
+    claim: &RequestEntry,
+    now: SystemTime,
+    read: Read,
+) {
+    retry_a_claim(folder, receipts, name, claim, now, read);
+}
+
+/// What:
 /// Keep the verified device open between the read and the conditional property write.
 /// Why:
 /// The missing device is reported separately from an unproved layout,
@@ -166,7 +205,7 @@ fn write_nonce(
 fn prepare(
     gate: &dyn BeforeRequests,
     claim: &RequestEntry,
-) -> NextAction<impl FnOnce() -> NudgeResult> {
+) -> NextAction<impl FnOnce() -> NudgeResult + use<>> {
     if let Verdict::Refused(reason) = gate.verdict() {
         return if reason.step == CompatibilityStep::Device {
             NextAction::RefusedDevice
@@ -181,7 +220,11 @@ fn prepare(
         return NextAction::RefusedDevice;
     };
     let dataset = claim.dataset.clone();
-    return compare_intent(claim, &found, move || return write_nonce(&device, &dataset));
+    return compare_intent(
+        claim,
+        &found,
+        kept_write(move || return write_nonce(&device, &dataset)),
+    );
 }
 
 /// What:
@@ -210,13 +253,14 @@ pub(crate) fn handle(
         return;
     };
     let folder = UnansweredRequests::in_the_common_dir(&directory);
-    retry_a_claim(
+    let prepared_claim: RequestEntry = claim.clone();
+    retry_with_kept_read(
         &folder,
         &ReceiptsFolder::live(),
         name,
         &claim,
         SystemTime::now(),
-        || return prepare(&LiveGate, &claim),
+        move || return prepare(&LiveGate, &prepared_claim),
     );
 }
 

@@ -154,14 +154,15 @@ pub(crate) fn the_holders_the_root_scan_file_answers(
     clone_guid: DatasetGuid,
     last_request: Option<&RequestNonce>,
 ) -> Result<TheHoldersOfOneClone, String> {
-    let scan = scan_file
-        .read_the_scan_file_for_last_request(clone_guid, last_request)
-        .map_err(|refusal| {
-            return format!(
+    let scan = match scan_file.read_the_scan_file_for_last_request(clone_guid, last_request) {
+        Ok(scan) => scan,
+        Err(refusal) => {
+            return Err(format!(
                 "the holders of `{clone}` are unknown because {}",
                 the_words_of_a_scan_file_refusal(&refusal)
-            );
-        })?;
+            ));
+        }
+    };
     return Ok(the_holders_the_root_scan_filed(&scan));
 }
 
@@ -183,19 +184,16 @@ pub(crate) fn holder_scan_words(scan: &TheHoldersOfOneClone) -> String {
             scan.incomplete.join("; ")
         );
     }
-    let named: String = scan
-        .holders
-        .iter()
-        .map(|holder| {
-            let words = the_process_words_for_a_process_number(holder.task, Path::new(PROC_ROOT));
-            return format!(
-                "{} at {} ({words})",
-                holder.namespace,
-                holder.mount_point.display()
-            );
-        })
-        .collect::<Vec<String>>()
-        .join("; ");
+    let mut named_holders: Vec<String> = Vec::new();
+    for holder in &scan.holders {
+        let words = the_process_words_for_a_process_number(holder.task, Path::new(PROC_ROOT));
+        named_holders.push(format!(
+            "{} at {} ({words})",
+            holder.namespace,
+            holder.mount_point.display()
+        ));
+    }
+    let named: String = named_holders.join("; ");
     if scan.incomplete.is_empty() {
         return named;
     }

@@ -1094,6 +1094,128 @@ fn pnpm_runs_in_the_new_worktree_only() {
     remove(&fixture);
 }
 
+/// What:
+///  A linked worktree whose merge brings a new `pnpm-lock.yaml` has its packages relinked by the commit service.
+/// Why:
+///  Issue 7043: a worktree made before the daily update merged `main` and kept its old `node_modules`,
+///  so checks there ran against packages older than the lock.
+///  The merge hands a relink record to the commit service the way an add does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const one = add(...); clearPnpmRecord(); commitIn(one, 'topic.txt'); commitLockChange(repo); merge(one, 'main'); expect(pnpmRuns()).toHaveLength(1)
+/// ```
+#[test]
+fn a_merge_that_changes_the_lock_relinks_the_worktree_packages() {
+    let fixture: Fixture = fixture("merge-relink-lock");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = fake_pnpm(&fixture, 0);
+    add(&fixture, repo.as_path(), &[], "topic", "../one");
+    std::fs::write(record.as_path(), b"").expect("the add's relink record is cleared");
+    let one: PathBuf = fixture.root.join("one");
+    std::fs::write(one.join("topic.txt"), b"topic\n").expect("the worktree's own file");
+    git(&fixture, one.as_path(), &["add", "--", "topic.txt"]);
+    git(
+        &fixture,
+        one.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    std::fs::write(
+        repo.join("pnpm-lock.yaml"),
+        b"lockfileVersion: '9.0'\n# a lock change merged into the worktree\n",
+    )
+    .expect("the changed lockfile");
+    git(&fixture, repo.as_path(), &["add", "--", "pnpm-lock.yaml"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=lock"],
+    );
+    let merged: Observed = run_wrapped(&fixture, one.as_path(), &["merge", "--no-edit", "main"]);
+    assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
+    wait_for_pnpm_runs(record.as_path(), 1);
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(
+        lines.len(),
+        1,
+        "the merge relinks the worktree's packages once: {lines:?}\n{}",
+        stderr_of(&merged)
+    );
+    assert!(
+        lines[0].ends_with(format!("| {}", one.display()).as_str()),
+        "the relink ran in the merged worktree: {lines:?}"
+    );
+    assert!(
+        lines[0].contains("--offline") && lines[0].contains("--frozen-lockfile"),
+        "the relink is the frozen offline install: {lines:?}"
+    );
+    assert!(
+        stderr_of(&merged).contains("pnpm-lock.yaml"),
+        "the merge says why it relinked: {}",
+        stderr_of(&merged)
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge that changes the lock in the main checkout says plainly that its installed packages are stale and how to update them.
+/// Why:
+///  The main checkout's `.git` is a directory rather than a linked worktree's pointer,
+///  so the service's relink proof does not accept it;
+///  the merge still must not leave an old install unmentioned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const merged = merge(main, 'lock-change'); expect(merged.stderr).toContain('may be stale'); expect(merged.stderr).toContain('pnpm --dir'); expect(pnpmRuns()).toHaveLength(0)
+/// ```
+#[test]
+fn a_merge_that_changes_the_lock_in_the_main_checkout_says_the_packages_are_stale() {
+    let fixture: Fixture = fixture("merge-relink-lock-main");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = fake_pnpm(&fixture, 0);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "lock-change"],
+    );
+    std::fs::write(
+        repo.join("pnpm-lock.yaml"),
+        b"lockfileVersion: '9.0'\n# a lock change merged into the main checkout\n",
+    )
+    .expect("the changed lockfile");
+    git(&fixture, repo.as_path(), &["add", "--", "pnpm-lock.yaml"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=lock"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("main.txt"), b"main\n").expect("main's own file");
+    git(&fixture, repo.as_path(), &["add", "--", "main.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main"],
+    );
+    let merged: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "lock-change"],
+    );
+    assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
+    let printed: String = stderr_of(&merged);
+    assert!(
+        printed.contains("may be stale") && printed.contains("pnpm --dir"),
+        "the merge says the packages are stale and names the command: {printed}"
+    );
+    assert!(
+        recorded(record.as_path()).is_empty(),
+        "the main checkout starts no relink tool inside the merge: {:?}",
+        recorded(record.as_path())
+    );
+    remove_settled(&fixture);
+}
+
 /// The same add through the snapshot rung,
 /// which carries the ignored state itself,
 /// still starts pnpm in the new worktree.

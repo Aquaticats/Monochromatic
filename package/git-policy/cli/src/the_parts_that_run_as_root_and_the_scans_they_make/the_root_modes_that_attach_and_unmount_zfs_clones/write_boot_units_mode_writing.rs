@@ -235,22 +235,27 @@ pub fn write_one(
     path: &Path,
     text: &str,
 ) -> Result<(), WriteBootUnitsFailure> {
-    let folder: &Path = path.parent().unwrap_or_else(|| return Path::new("/"));
-    std::fs::create_dir_all(folder).map_err(|error| {
-        return WriteBootUnitsFailure::Unwritable {
+    let folder: &Path = match path.parent() {
+        Some(folder) => folder,
+        None => Path::new("/"),
+    };
+    if let Err(error) = std::fs::create_dir_all(folder) {
+        return Err(WriteBootUnitsFailure::Unwritable {
             path: path.to_path_buf(),
             reason: error.to_string(),
-        };
-    })?;
+        });
+    }
     let writing: PathBuf = beside(path, "writing");
-    let written: std::io::Result<()> = write_plain_file(writing.as_path(), text.as_bytes())
-        .and_then(|()| {
-            return std::fs::set_permissions(
-                writing.as_path(),
-                std::fs::Permissions::from_mode(UNIT_FILE_MODE),
-            );
-        })
-        .and_then(|()| return std::fs::rename(writing.as_path(), path));
+    let mut written: std::io::Result<()> = write_plain_file(writing.as_path(), text.as_bytes());
+    if written.is_ok() {
+        written = std::fs::set_permissions(
+            writing.as_path(),
+            std::fs::Permissions::from_mode(UNIT_FILE_MODE),
+        );
+    }
+    if written.is_ok() {
+        written = std::fs::rename(writing.as_path(), path);
+    }
     if let Err(error) = written {
         let _removed: std::io::Result<()> = std::fs::remove_file(writing.as_path());
         return Err(WriteBootUnitsFailure::Unwritable {
@@ -276,10 +281,10 @@ fn beside(
     path: &Path,
     suffix: &str,
 ) -> PathBuf {
-    let mut name: std::ffi::OsString = path.file_name().map_or_else(
-        || return std::ffi::OsString::new(),
-        |name| return name.to_os_string(),
-    );
+    let mut name: std::ffi::OsString = match path.file_name() {
+        Some(name) => name.to_os_string(),
+        None => std::ffi::OsString::new(),
+    };
     name.push(".");
     name.push(suffix);
     return path.with_file_name(name);

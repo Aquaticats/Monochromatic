@@ -326,10 +326,13 @@ pub fn shared_entries_of(
         if own_info && name == "info" {
             continue;
         }
-        let listed_entry: Option<&(std::ffi::OsString, PathBuf, bool)> =
-            listed.iter().find(|(listed_name, _source, _directory)| {
-                return listed_name == std::ffi::OsStr::new(name);
-            });
+        let mut listed_entry: Option<&(std::ffi::OsString, PathBuf, bool)> = None;
+        for candidate in &listed {
+            if candidate.0 == std::ffi::OsStr::new(name) {
+                listed_entry = Some(candidate);
+                break;
+            }
+        }
         let found: Option<SharedEntry> = match listed_entry {
             Some((listed_name, source, directory)) => Some(SharedEntry {
                 name: listed_name.clone(),

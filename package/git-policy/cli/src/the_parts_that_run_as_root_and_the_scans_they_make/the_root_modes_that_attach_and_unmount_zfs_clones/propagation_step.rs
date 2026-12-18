@@ -120,23 +120,24 @@ pub fn run_the_step(
             return Err(filed(places, record, why.clone()));
         }
     };
-    let opened: std::fs::File = calls
-        .open_the_checkout(checkout.as_path())
-        .map_err(|failure| {
-            return refused_call(places, PropagationStep::Open, &failure);
-        })?;
-    let before: DescriptorMount = calls.mount_of(&opened).map_err(|failure| {
-        return refused_call(places, PropagationStep::Statmount, &failure);
-    })?;
+    let opened: std::fs::File = match calls.open_the_checkout(checkout.as_path()) {
+        Ok(opened) => opened,
+        Err(failure) => return Err(refused_call(places, PropagationStep::Open, &failure)),
+    };
+    let before: DescriptorMount = match calls.mount_of(&opened) {
+        Ok(before) => before,
+        Err(failure) => return Err(refused_call(places, PropagationStep::Statmount, &failure)),
+    };
     let checked: Result<(), PropagationRefusal> =
         match check_the_facts(&before, checkout.as_path(), dataset.as_str()) {
             Some(refusal) => Err(refused_check(places, checkout.as_path(), &before, &refusal)),
             None => Ok(()),
         };
     checked?;
-    let table: Vec<MountFacts> = calls.read_the_table().map_err(|failure| {
-        return refused_call(places, PropagationStep::BeforeTable, &failure);
-    })?;
+    let table: Vec<MountFacts> = match calls.read_the_table() {
+        Ok(table) => table,
+        Err(failure) => return Err(refused_call(places, PropagationStep::BeforeTable, &failure)),
+    };
     let row: &MountFacts = match check_the_row(&before, table.as_slice(), dataset.as_str()) {
         Ok(row) => row,
         Err(refusal) => {
@@ -196,26 +197,29 @@ fn set_then_prove(
     opened: &std::fs::File,
     calls: &dyn PropagationCalls,
 ) -> Result<PropagationDone, PropagationRefusal> {
-    calls.make_shared(opened).map_err(|failure| {
-        return refused_with_facts(
+    if let Err(failure) = calls.make_shared(opened) {
+        return Err(refused_with_facts(
             places,
             checkout,
             before,
             beneath.clone(),
             PropagationStep::Set,
             &failure,
-        );
-    })?;
-    let after: DescriptorMount = calls.mount_of(opened).map_err(|failure| {
-        return refused_with_facts(
-            places,
-            checkout,
-            before,
-            beneath.clone(),
-            PropagationStep::VerifyAfter,
-            &failure,
-        );
-    })?;
+        ));
+    }
+    let after: DescriptorMount = match calls.mount_of(opened) {
+        Ok(after) => after,
+        Err(failure) => {
+            return Err(refused_with_facts(
+                places,
+                checkout,
+                before,
+                beneath.clone(),
+                PropagationStep::VerifyAfter,
+                &failure,
+            ));
+        }
+    };
     let proved: bool = after.mount_id == before.mount_id
         && after.propagation.carries_shared()
         && after.peer_group.is_some();
@@ -237,12 +241,14 @@ fn set_then_prove(
             format!(
                 "the set answered success and the mount reads {} with peer group {} and master {}, so the change was not proved",
                 after.propagation.word(),
-                after
-                    .peer_group
-                    .map_or(String::from("none"), |number| return number.to_string()),
-                after
-                    .master
-                    .map_or(String::from("none"), |number| return number.to_string())
+                match after.peer_group {
+                    Some(number) => number.to_string(),
+                    None => String::from("none"),
+                },
+                match after.master {
+                    Some(number) => number.to_string(),
+                    None => String::from("none"),
+                }
             ),
         ));
     }

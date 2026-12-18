@@ -152,10 +152,10 @@ pub fn check_checkout_mount(facts: &MountCheckFacts) -> CheckOutcome {
             ),
         ),
         Err(held) => {
-            let ids: Vec<String> = held
-                .iter()
-                .map(|row| return row.mount_id.to_string())
-                .collect();
+            let mut ids: Vec<String> = Vec::new();
+            for row in &held {
+                ids.push(row.mount_id.to_string());
+            }
             finding(
                 "checkout-mount",
                 format!(
@@ -375,15 +375,15 @@ pub fn check_nested_reachability(facts: &MountCheckFacts) -> CheckOutcome {
             );
         }
     }
-    let nested: Vec<&MountFacts> = facts
-        .rows
-        .iter()
-        .filter(|row| {
-            return row.filesystem_type == ZFS_FILE_SYSTEM_TYPE
-                && row.mount_point.starts_with(facts.checkout_path.as_path())
-                && row.mount_point != facts.checkout_path;
-        })
-        .collect();
+    let mut nested: Vec<&MountFacts> = Vec::new();
+    for row in &facts.rows {
+        if row.filesystem_type == ZFS_FILE_SYSTEM_TYPE
+            && row.mount_point.starts_with(facts.checkout_path.as_path())
+            && row.mount_point != facts.checkout_path
+        {
+            nested.push(row);
+        }
+    }
     let mut incomplete: Vec<String> = Vec::new();
     for row in &nested {
         match reachability(row, &parents, checkout.mount_id) {

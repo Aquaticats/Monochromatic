@@ -50,12 +50,15 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
         input.plan.destination.as_path(),
     )?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);
-    let root: std::fs::File = open_root(input.clone_root).map_err(|error| {
-        return format!(
-            "the clone root {} cannot be opened without a link ({error})",
-            input.clone_root.display()
-        );
-    })?;
+    let root: std::fs::File = match open_root(input.clone_root) {
+        Ok(root) => root,
+        Err(error) => {
+            return Err(format!(
+                "the clone root {} cannot be opened without a link ({error})",
+                input.clone_root.display()
+            ));
+        }
+    };
     remove_snapshot_placeholders(&root, input.source, input.plan, &mut hand_over)?;
     let finished: Option<TrashManifest> = hand_over.finish();
     let manifest: Option<TrashManifest> = a_clones_trash(finished);
@@ -77,10 +80,9 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
 /// const kept = markKept(manifest); // manifest && { ...manifest, kept: true }
 /// ```
 pub(super) fn a_clones_trash(manifest: Option<TrashManifest>) -> Option<TrashManifest> {
-    return manifest.map(|mut kept| {
-        kept.kept = true;
-        return kept;
-    });
+    let mut kept = manifest?;
+    kept.kept = true;
+    return Some(kept);
 }
 
 /// The trash an earlier run of this add left,
@@ -99,12 +101,15 @@ pub(super) fn the_existing_trash(clone_root: &Path) -> Result<Option<TrashManife
     };
     let mut found: Vec<TrashManifest> = Vec::new();
     for listed in listing {
-        let entry: std::fs::DirEntry = listed.map_err(|error| {
-            return format!(
-                "the trash place {} cannot be listed ({error})",
-                parent.display()
-            );
-        })?;
+        let entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the trash place {} cannot be listed ({error})",
+                    parent.display()
+                ));
+            }
+        };
         let Some(name) = entry.file_name().to_str().map(String::from) else {
             continue;
         };

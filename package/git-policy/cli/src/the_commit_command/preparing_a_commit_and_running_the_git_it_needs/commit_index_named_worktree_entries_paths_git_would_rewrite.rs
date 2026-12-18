@@ -114,7 +114,7 @@ pub(crate) fn paths_git_would_rewrite(
         return None;
     }
     let mut fields: Vec<&[u8]> = Vec::new();
-    for field in output.stdout.split(|byte| return *byte == 0) {
+    for field in output.stdout.split(byte_is_nul) {
         if field.is_empty() && fields.is_empty() {
             continue;
         }
@@ -139,4 +139,19 @@ pub(crate) fn paths_git_would_rewrite(
         }
     }
     return Some(verdicts);
+}
+
+/// What:
+///  Whether one byte is the NUL that ends a path in Git's name list.
+/// Why:
+///  `slice::split` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteIsNul(byte: number): boolean {
+///   return byte === 0;
+/// }
+/// ```
+fn byte_is_nul(byte: &u8) -> bool {
+    return *byte == 0;
 }
