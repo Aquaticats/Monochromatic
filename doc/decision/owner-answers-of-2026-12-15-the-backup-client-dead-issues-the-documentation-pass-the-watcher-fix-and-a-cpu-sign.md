@@ -880,3 +880,32 @@ the unit copies each pstore record into the system journal,
 which this account reads through the `wheel` group,
 and clears pstore;
 an agent makes `package/hardware-error/watch` read the records there.
+
+## Refused GitHub connections are survived on our side (recorded 2026-12-18T15:09:14-05:00)
+
+From 14:49:34 the commit service's pushes to GitHub failed with
+`Failed to connect to github.com:443 after N ms: Could not connect to server`,
+and from 14:57 to about 15:05 none went through.
+The coordinating session first read this as the OpenSnitch fault of
+`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`
+and asked whether to log and restart the daemon.
+The owner chose "Log, then restart (Recommended)".
+The debug log of 15:04:06 to 15:04:13 showed every git connection judged `allow`,
+two of them failing all the same,
+and the restart at 15:04:19 changed nothing,
+so that reading was wrong:
+the firewall daemon was not the cause.
+Ten tries a second apart at 15:05 found `github.com` refusing 4,
+while `api.github.com` and `codeload.github.com` refused none;
+the traffic leaves through the VPN tunnel,
+and which side sends the refusals is not known.
+
+The owner then wrote:
+
+> We need to fix even if ivpn is doing this, permanently.
+
+So the fix makes our Git work survive a refused or reset connection whatever sends it:
+the Git wrapper runs a network command again after a short wait when git reports a failure of the connection itself,
+and the commit service retries such a push within seconds.
+Routing GitHub around the tunnel and moving to SSH were not taken,
+since each changes the owner's privacy setup.
