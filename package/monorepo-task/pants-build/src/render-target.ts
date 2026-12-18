@@ -843,6 +843,8 @@ function inlineStepTaskName({
 
  @param plansByName - local task plans for resolving the inline step's task name
 
+ @param tasksByName - resolved tasks for the inline step's declared dependencies
+
  @param parentEnvironment - environment of the owning sequence
 
  @param baseDeps - package source dependencies
@@ -864,6 +866,7 @@ function renderInlineStepTarget({
   repo,
   task,
   plansByName,
+  tasksByName,
   parentEnvironment,
   baseDeps,
   stepBase,
@@ -877,6 +880,7 @@ function renderInlineStepTarget({
   readonly repo: RepositoryTasks;
   readonly task: TaskDefinition;
   readonly plansByName: ReadonlyMap<string, TaskPlan>;
+  readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
   readonly parentEnvironment: {
     readonly workspace: boolean;
     readonly cacheScope: string;
@@ -895,6 +899,32 @@ function renderInlineStepTarget({
     inlinePlan,
     plansByName,
     fallback: task.name,
+  },);
+  /**
+   Task the inline step came from, when it resolves locally.
+   */
+  const inlineTask = tasksByName.get(inlineTaskName,);
+  /**
+   Dependencies declared by the inline step's own task.
+   */
+  const inlineDepends: string[] = [];
+  if (inlineTask !== undefined) {
+    /**
+     Dependencies declared by the inline step's own task.
+     */
+    const inlineTaskDepends = dependsOf({
+      task: inlineTask,
+      repo,
+    },);
+    inlineDepends.push(...inlineTaskDepends.addresses,);
+  }
+  /**
+   Inline task dependencies not already supplied by the sequence.
+   */
+  const extraDependencies = inlineDepends.filter(function notAlreadyPresent(address: string,) {
+    return (!baseDeps.includes(address,))
+      && (!stepBase.includes(address,))
+      && (!ordered.includes(address,));
   },);
   /**
    Inline step's own environment before a workspace owner overrides it.
@@ -958,12 +988,14 @@ function renderInlineStepTarget({
         ...baseDeps,
         ...stepBase,
         ...ordered,
+        ...extraDependencies,
       ]
       : withSandboxDependencies({
         base: [
           ...sandboxDeps,
           ...stepBase,
           ...ordered,
+          ...extraDependencies,
         ],
         packagePath,
         repo,
@@ -996,6 +1028,8 @@ function renderInlineStepTarget({
 
  @param plansByName - local task plans for inlining sequence steps
 
+ @param tasksByName - resolved tasks for a sequence step's declared dependencies
+
  @param notices - notice sink for unknown dependencies
 
  @returns Starlark text
@@ -1007,6 +1041,7 @@ export function renderTarget({
   hasBuildOutputs,
   repo,
   plansByName,
+  tasksByName,
   notices,
 }: {
   readonly task: TaskDefinition;
@@ -1015,6 +1050,7 @@ export function renderTarget({
   readonly hasBuildOutputs: boolean;
   readonly repo: RepositoryTasks;
   readonly plansByName: ReadonlyMap<string, TaskPlan>;
+  readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
   readonly notices: string[];
 },): string {
   /**
@@ -1294,6 +1330,7 @@ export function renderTarget({
             repo,
             task,
             plansByName,
+            tasksByName,
             parentEnvironment: environment,
             baseDeps,
             stepBase,
@@ -1362,6 +1399,7 @@ export function renderTarget({
                 repo,
                 task,
                 plansByName,
+                tasksByName,
                 parentEnvironment: environment,
                 baseDeps,
                 stepBase,

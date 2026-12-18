@@ -106,6 +106,15 @@ export function renderPackageBuild({
   const packageInfo = repo.packageInfo
     ?.get(packagePath,);
   /**
+   Resolved tasks by name, for resolving a sequence step's dependencies.
+   */
+  const tasksByName = new Map(tasks.map(function pairTask(task: TaskDefinition,) {
+    return [
+      task.name,
+      task,
+    ] as const;
+  },),);
+  /**
    Value of lines.
    */
   const lines: string[] = [
@@ -137,6 +146,7 @@ export function renderPackageBuild({
       hasBuildOutputs,
       repo,
       plansByName: plans,
+      tasksByName,
       notices,
     },),);
   }
@@ -272,6 +282,15 @@ export function renderRootBuild({
   ],)].sort()) {
     lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=["--version"])`,);
   }
+  /**
+   Resolved root tasks by name, for resolving a sequence step's dependencies.
+   */
+  const rootTasksByName = new Map(rootTasks.map(function pairRootTask(task: TaskDefinition,) {
+    return [
+      task.name,
+      task,
+    ] as const;
+  },),);
   lines.push('',);
   for (const task of rootTasks) {
     /**
@@ -294,6 +313,7 @@ export function renderRootBuild({
       hasBuildOutputs: false,
       repo,
       plansByName: rootPlans,
+      tasksByName: rootTasksByName,
       notices,
     },),);
   }
