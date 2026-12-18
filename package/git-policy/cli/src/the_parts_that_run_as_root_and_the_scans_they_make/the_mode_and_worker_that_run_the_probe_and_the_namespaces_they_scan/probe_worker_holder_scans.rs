@@ -50,9 +50,10 @@ pub(super) fn ask_holder(
 
 /// This process's own mount-namespace identity.
 pub(super) fn own_namespace() -> Result<String, ()> {
-    return std::fs::read_link("/proc/self/ns/mnt")
-        .map(|path| return path.to_string_lossy().into_owned())
-        .map_err(|_| ());
+    return match std::fs::read_link("/proc/self/ns/mnt") {
+        Ok(path) => Ok(path.to_string_lossy().into_owned()),
+        Err(_) => Err(()),
+    };
 }
 
 /// Scan this PID namespace for the source and require exactly the namespaces the pass expects,

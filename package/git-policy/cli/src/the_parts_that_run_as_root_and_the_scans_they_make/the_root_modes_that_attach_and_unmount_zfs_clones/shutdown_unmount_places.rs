@@ -123,14 +123,15 @@ impl ShutdownUnmountPlaces {
     /// or it holds nothing,
     /// because a boot identifier of no characters matches no record.
     pub(crate) fn this_boot(&self) -> Result<String, String> {
-        let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(self.boot_identity.as_path()).map_err(
-            |error| {
-                return format!(
+        let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(self.boot_identity.as_path()) {
+            Ok(text) => text,
+            Err(error) => {
+                return Err(format!(
                     "this boot's identifier could not be read from {} ({error}), so no readiness record could be told from another boot's and nothing was unmounted. Ways forward: run the mode where the kernel's boot identifier is readable, as the boot unit's `ExecStopPost` does",
                     self.boot_identity.display()
-                );
-            },
-        )?;
+                ));
+            }
+        };
         let boot: &str = text.trim();
         if boot.is_empty() {
             return Err(format!(

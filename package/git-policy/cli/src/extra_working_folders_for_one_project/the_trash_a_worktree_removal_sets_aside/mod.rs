@@ -10,6 +10,8 @@
 //!   whether Git ignores the place a snapshot's trash would be made at in one worktree.
 //! - `worktree_trash_exclude_line.rs`:
 //!   the repository's own exclude line that keeps a standing trash out of every `git add --all`.
+//! - `worktree_trash_hand_over_words.rs`:
+//!   the line a person reads about a trash handed to the commit service.
 //! - `worktree_trash_hand_over.rs`:
 //!   handing a snapshot's trash to the commit service without waiting for it to be emptied.
 //! - `worktree_trash_own_manifest.rs`:
@@ -43,6 +45,10 @@ pub mod worktree_trash_set_aside;
 /// The repository's own exclude line that keeps a standing trash out of every `git add --all`.
 #[cfg(target_os = "linux")]
 pub mod worktree_trash_exclude_line;
+
+/// The line a person reads about a trash handed to the commit service.
+#[cfg(target_os = "linux")]
+pub mod worktree_trash_hand_over_words;
 
 /// Handing a snapshot's trash to the commit service without waiting for it to be emptied.
 #[cfg(target_os = "linux")]

@@ -90,6 +90,10 @@ const config: NodeFlavorConfig = nodeConfig({
     // (issue 6893).
     'resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes':
       './src/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.ts',
+    // The commands the coordinating session's watch and send-back scripts became, so no day-old cleaner stops them
+    // (`wait-leaving-out-the-ended.py` and `send-back.py`, `gh issue 6893`).
+    'wait-for-ended-silent-or-spinning-agents': './src/wait-for-ended-silent-or-spinning-agents.ts',
+    'send-back-an-ended-agent': './src/send-back-an-ended-agent.ts',
   },
 },);
 

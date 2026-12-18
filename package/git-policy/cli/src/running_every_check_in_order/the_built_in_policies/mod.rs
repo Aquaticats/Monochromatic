@@ -135,6 +135,8 @@
 //!   the name-description check.
 //! - `worktree_place_destination_operands.rs`:
 //!   the destination operand of a `git worktree move` region.
+//! - `worktree_place_destination_first_operand.rs`:
+//!   the first plain token of a `git worktree add` region and its index.
 //! - `worktree_place_destination.rs`:
 //!   the destination of a `git worktree add` or `git worktree move`,
 //!   and the repository's worktree place.
@@ -318,6 +320,10 @@ pub mod rule_name_description;
 /// The destination operand of a `git worktree move` region.
 #[cfg(unix)]
 pub(crate) mod worktree_place_destination_operands;
+
+/// The first plain token of a `git worktree add` region and its index.
+#[cfg(unix)]
+pub(crate) mod worktree_place_destination_first_operand;
 
 /// The destination of a `git worktree add` or `git worktree move`,
 /// and the repository's worktree place.

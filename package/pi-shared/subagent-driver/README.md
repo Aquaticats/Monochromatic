@@ -47,6 +47,13 @@ A run's own driver also names a tool call it holds open past the limit the watch
 in `overdue-call.txt` in its run folder,
 so a session meets such a run without having started a watch for it.
 
+Two more commands hold what the coordinating session's watch and send-back scripts did until 2026-12-18:
+`wait-for-ended-silent-or-spinning-agents` waits for an agent that ended,
+went silent or has a program spinning and sends an
+agent whose newest attempt stopped on its turn cap back once,
+and `send-back-an-ended-agent` continues an ended agent in its own conversation with a new brief.
+The section "Watching the session's agents and sending one back" says what each does and which files it reads.
+
 The skill `.agents/skills/pi-as-subagent/SKILL.md` says how to start a run
 and which command to run to watch for one that should have come back.
 Evidence for how Pi behaves is in `doc/agent/drive-pi-as-a-coding-subagent.md`.
@@ -6228,14 +6235,23 @@ The driver therefore hands Pi its own environment with every variable whose name
 and notes the names it removed as the feed's `environment` line,
 which carries names and never a value.
 
-The rule fails closed:
+The same driver takes `DISPLAY`,
+`WAYLAND_DISPLAY` and `XAUTHORITY` out of what Pi inherits,
+the variables that name the owner's desktop display,
+so no program an agent starts can open a window there.
+The feed's `environment` line names them among the variables taken out.
+`DBUS_SESSION_BUS_ADDRESS` stays:
+the desktop notification the settled-agent plugin sends
+(`package/pi-plugin/agent-settled-notification`) goes over the session bus.
+`~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless` makes its own display,
+so a GUI check runs there,
+never on the owner's desktop.
+
+The credential rule fails closed:
 a credential nobody listed yet is removed too,
 and the only way back is the allow list in `src/environment-without-credentials.ts`,
 where each entry states what breaks without it.
-The list holds `XAUTHORITY`:
-the X server cookie file a browser check reads,
-where `xrandr --query` exits 0 with the variable and exits 1 with
-`Authorization required, but no authorization protocol specified` without it.
+The list holds no name today.
 
 The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,
@@ -7914,6 +7930,145 @@ and the units a look judges are handed to it.
 A test writes its own runs folder,
 hands over its own units,
 and needs neither a running unit nor a process table.
+
+## Watching the session's agents and sending one back
+
+Unapproved and non-final:
+written and tested on 2026-12-18;
+the two scratch scripts stay in place until the
+coordinating session switches over after the merge.
+
+`wait-leaving-out-the-ended.py` and `send-back.py` lived in the coordinating session's scratch folder under
+`${HOME}/temp/agent`,
+where the day-old cleaner removed `send-back.py` on 2026-12-18 and stopped every
+send-back until a snapshot restored it.
+Their rules are now commands of this package:
+
+- `wait-for-ended-silent-or-spinning-agents` takes `--state-folder` (required),
+  `--deadline-seconds`
+  (required),
+  `--runs-folder` (default `${HOME}/temp/agent/pi-runs`),
+  `--period-seconds` (default 10) and
+  `--checkout-folder` (default the checkout above the current folder),
+  and
+- `send-back-an-ended-agent` takes `--name` (the full run name),
+  `--run` (the new attempt's number),
+  `--brief` or `--turn-cap-continue`,
+  and optional `--runs-folder`,
+  `--checkout-folder`,
+  `--state-folder` and `--turn-cap`.
+
+`PI_RUNS_PROCESS_FOLDER` names the process records folder the spinning check reads,
+`/proc` by default,
+as it does for the package's other watches.
+
+### `wait-for-ended-silent-or-spinning-agents`
+
+The watch reads the state folder's `keys.txt`,
+`handled.txt` and `ended-and-not-merged-yet.txt` on every look:
+
+- A key is the first forty characters of a run's name.
+  A key in `handled.txt` or
+  `ended-and-not-merged-yet.txt` is left alone,
+  and a key whose text appears in the manager's active unit listing
+  is still running.
+  Every other key is an ended agent.
+- A run name longer than forty characters whose key another long run shares is a twin.
+  When one twin's unit and
+  launch unit are gone and its summary was written less than a day ago,
+  the watch names its whole name,
+  because the short key stands in the listing for as long as the other twin runs.
+- A silent agent is a listed `pi-<name>.service` whose run feeds have written nothing for twenty minutes.
+  It is named once in forty minutes (`silent-told.json`),
+  with the line
+  `SILENT <minutes> min <name>: read its open command and end it when it does nothing`.
+- A spinning program is one `ps` reports with at least ten minutes of age and more than 1.5 processors on average
+  whose working folder lies under a run worktree (`/.claude/worktrees/pi-`).
+  It is named once
+  (`spinning-told.json`,
+  last two hundred entries),
+  with the line
+  `SPINNING <minutes> min, <average> processors: <pid> <name> in <worktree>: read its command` and the rest:
+  `and end it when it cannot finish`.
+- The newest rule sends an agent whose newest summary (by modification time among the folders sharing its key)
+  says `endReason: turn-cap` back once through `send-back-an-ended-agent --turn-cap-continue`,
+  printing `SENT BACK ON TURN CAP <name> as run <next> <ISO time>`.
+  The attempt it was sent from is remembered in
+  `sent-back-on-turn-cap.json`;
+  a newest attempt at that number or the one after it is a second cap in a row and
+  is reported as `ENDED` for the coordinator.
+  A send-back that fails prints
+  `TURN-CAP SEND-BACK FAILED <name> <tail>` and also leaves the key for the coordinator.
+- When the look finds something to act on it stops and prints `ENDED <keys or twin names> <ISO time>` or the
+  quiet lines above.
+  Otherwise it looks again after `--period-seconds`,
+  and prints `DEADLINE passed, every code round still runs` when the deadline passes.
+
+### `send-back-an-ended-agent`
+
+The command continues an ended agent in its own conversation under its own run name and branch:
+
+- It wraps the new brief's title and body in the head and tail every brief carries
+  (`src/briefs/send-back-template.ts`,
+  copied from the session's own briefs:
+  the rules file,
+  the quoted
+  synthetic-load rule,
+  the workstation and Git rules,
+  and the commits and report section).
+  It writes the whole
+  brief beside the brief it was made from,
+  replacing `.md` with `.whole.md` or adding `.whole.md`,
+  and wraps `--turn-cap-continue`'s own brief the same way.
+- The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder of
+  that name.
+  The branch is the one `git worktree list` names for
+  `<checkout>/.claude/worktrees/pi-<name>`,
+  or the first branch holding the run's name from `git for-each-ref`
+  when no worktree names it.
+- It asks the manager for `launch-<name>-<run>` through `systemd-run --user`,
+  with the same caps the script gave:
+  `MemoryMax=1G`,
+  `CPUQuota=100%`,
+  `TasksMax=256`,
+  `IOWeight=1`,
+  working directory
+  `<checkout>/package/pi-shared/subagent-driver`,
+  standard output `truncate:<whole brief>.out`,
+  and this package's
+  `start-pi-run-in-a-worktree` with `--session`,
+  `--run`,
+  `--cpu=400`,
+  `--memory=6G`,
+  `--tasks=2048`,
+  `--wall=21600`,
+  `--provider=rate-limit-fallback`,
+  `--model=writer` and the cap.
+- The cap,
+  when `--turn-cap` is not given,
+  is a quarter above the most turns of the runs that ended with
+  `endReason: idle` whose summary was written in the last seven days,
+  read from the runs folder;
+  with none in the
+  window it is the script's fallback of 400 turns,
+  so 500 after the quarter.
+  `--turn-cap` overrides it.
+- With `--state-folder`,
+  the run's key is removed from `handled.txt` and `ended-and-not-merged-yet.txt`,
+  as the script did.
+- It prints `sent back to <branch> | turn cap <cap> | exit <status> <head of standard error>` and exits 1 when
+  the manager's command did not end at 0.
+
+The commands' unit tests are `src/send-back-an-ended-agent.unit.test.ts`,
+`src/the-agent-watch-names-ended-silent-spinning-and-turn-capped-agents.unit.test.ts` and
+`src/the-agent-watch-names-are-read-from-the-built-package.unit.test.ts`.
+Each uses a throwaway home and stand-ins for the manager,
+`systemd-run`,
+`git`,
+`mise`,
+`ps` and the process
+records,
+and touches no unit of this account and no folder of the account's runs.
 
 ## Running this package's tests
 

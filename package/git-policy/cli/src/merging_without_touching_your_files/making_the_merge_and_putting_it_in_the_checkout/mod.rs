@@ -13,6 +13,8 @@
 //!
 //! - `merge_isolation_version_rises_tree.rs`:
 //!   the scratch tree and private index that rewrite a merge tree with raised package manifests.
+//! - `merge_isolation_version_rises_tracked_mode.rs`:
+//!   the planner's mode for one candidate mode.
 //! - `merge_isolation_version_rises.rs`:
 //!   the version rises of registry packages whose shipped content changed in a merge on main.
 //! - `merge_isolation_apply_moved.rs`:
@@ -53,6 +55,9 @@
 //! ```
 /// The scratch tree and private index that rewrite a merge tree with raised package manifests.
 pub(crate) mod merge_isolation_version_rises_tree;
+
+/// The planner's mode for one candidate mode.
+pub(crate) mod merge_isolation_version_rises_tracked_mode;
 
 /// The version rises of registry packages whose shipped content changed in a merge on main.
 pub(crate) mod merge_isolation_version_rises;

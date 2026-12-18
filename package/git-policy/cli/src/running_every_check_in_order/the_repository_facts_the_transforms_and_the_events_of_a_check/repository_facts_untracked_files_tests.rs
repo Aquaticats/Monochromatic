@@ -56,7 +56,8 @@ fn the_untracked_file_at_a_tracked_path_is_named() {
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     let mut tracked: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        untracked_files_the_tree_tracks(&mut tracked, OsStr::new("HEAD"), None).expect("the tree reads"),
+        untracked_files_the_tree_tracks(&mut tracked, OsStr::new("HEAD"), None)
+            .expect("the tree reads"),
         Vec::<String>::new(),
         "a tracked file Git knows is not an untracked one"
     );
@@ -69,7 +70,8 @@ fn the_untracked_file_at_a_tracked_path_is_named() {
         .expect("the untracked file");
     let mut after: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        untracked_files_the_tree_tracks(&mut after, OsStr::new("HEAD"), None).expect("the tree reads"),
+        untracked_files_the_tree_tracks(&mut after, OsStr::new("HEAD"), None)
+            .expect("the tree reads"),
         vec![String::from("victim.txt")],
         "the untracked file at a path HEAD tracks is the one Git refuses to write over"
     );
@@ -77,7 +79,8 @@ fn the_untracked_file_at_a_tracked_path_is_named() {
     std::fs::write(repo.join("elsewhere.txt"), b"unrelated\n").expect("another untracked file");
     let mut again: GitFacts = facts_for(repo.as_path());
     assert_eq!(
-        untracked_files_the_tree_tracks(&mut again, OsStr::new("HEAD"), None).expect("the tree reads"),
+        untracked_files_the_tree_tracks(&mut again, OsStr::new("HEAD"), None)
+            .expect("the tree reads"),
         vec![String::from("victim.txt")],
         "only the untracked file at a path the tree tracks is named"
     );

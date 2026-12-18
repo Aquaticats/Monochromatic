@@ -25,27 +25,25 @@ on:
   workflow_dispatch:
 
 permissions:
-# actions: read lets the plan read this workflow's own past runs for each check's last passing commit, the scan read the
-# baseline its own record names, and the last job list the jobs of its own run; checks: read lets that last job read the
-# annotation GitHub wrote on a job it replaced while it waited, which is the only thing that tells a replacement from a
-# cancel (owner, 2026-12-06: "Not red"). Read-only: nothing here writes a status or a tag.
+# actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
+# the baseline its own record names. Read-only: nothing here writes a status or a tag.
   actions: read
   attestations: read
-  checks: read
   contents: read
+
+# One whole run at a time per event and ref, plus one newer run waiting, by the owner's answer of 2026-12-18 (Option A
+# of doc/planning/push-runs-on-main-finish.md): a newer push replaces only the waiting run before any of its jobs start,
+# and the running run finishes every job it selected. A replaced waiting commit gets no check run or status from this
+# workflow; the next run that starts covers its range. No job carries a concurrency group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   quick:
     name: quick checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
-# One running and one waiting, like the heavy jobs: a waiting quick job whose commit a newer push already overtook is
-# replaced before it spends a runner, and the newer run's plan covers every change since the carried passes because the
-# waiting run wrote no record. The event name keeps the daily and dispatched runs in groups of their own. A quick job a
-# push replaced reads green with its checks moved to the later run, as every grouped job does.
-    concurrency:
-      group: ${{ github.workflow }}-quick-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       event: ${{ steps.plan.outputs.event }}
       head: ${{ steps.plan.outputs.head }}
@@ -526,9 +524,6 @@ jobs:
     if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-runs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-oxlint-packages-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
     steps:
@@ -565,12 +560,6 @@ jobs:
     if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-# One of these runs at a time and one waiting, so a push queues behind the push before it instead of billing two
-# runners for the same work; a replaced run loses nothing, because the next run covers its range. The event name in the
-# group keeps the daily and dispatched runs in groups of their own, which a push never replaces.
-    concurrency:
-      group: ${{ github.workflow }}-heavy-linux-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
       build-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.build-forbidden-strings-cli-outcome }}
@@ -704,6 +693,9 @@ jobs:
       - name: Run the toml-edit fuzz smoke, the conformance suite and the coverage gate
         id: toml-edit-fuzz
         if: ${{ !cancelled() && needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' }}
+# Its successful run took 46 s on the planning page (run 47699111456), while a hang held the job's 90-minute timeout:
+# ten minutes is about thirteen times the measured successful step and ends a hang here instead of holding every run.
+        timeout-minutes: 10
         continue-on-error: true
         env:
           TASKS: |
@@ -801,9 +793,6 @@ jobs:
     if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-host-runs == 'true' || needs.quick.outputs.check-env-local-json-container-runs == 'true' || needs.quick.outputs.check-fs-id-linux-runs == 'true' || needs.quick.outputs.check-semantic-bridge-linux-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-host-evidence-linux-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       env-local-json-host-outcome: ${{ steps.env-local-json-host.outcome }}
       env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
@@ -892,9 +881,6 @@ jobs:
     if: ${{ !cancelled() && (needs.quick.outputs.check-semantic-bridge-macos-runs == 'true') }}
     runs-on: macos-15
     timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-semantic-bridge-macos-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       semantic-bridge-macos-outcome: ${{ steps.semantic-bridge-macos.outcome }}
     steps:
@@ -922,9 +908,6 @@ jobs:
     if: ${{ !cancelled() && (needs.quick.outputs.check-semantic-bridge-windows-runs == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-semantic-bridge-windows-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       semantic-bridge-windows-outcome: ${{ steps.semantic-bridge-windows.outcome }}
     steps:
@@ -958,9 +941,6 @@ jobs:
 # readonly-semantic-bridge.yml did. A pin here would quietly drop the newest macOS from the evidence.
     runs-on: macos-latest
     timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-fs-id-macos-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       fs-id-macos-outcome: ${{ steps.fs-id-macos.outcome }}
     steps:
@@ -983,9 +963,6 @@ jobs:
     if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-windows-runs == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-fs-id-windows-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
     outputs:
       fs-id-windows-outcome: ${{ steps.fs-id-windows.outcome }}
     steps:
@@ -1034,10 +1011,6 @@ jobs:
         env:
 # One value per job, each exactly as the workflow above names it: the plan's own answers from the quick job, that job's
 # own conclusion, and every other job's conclusion and its checks' own outcomes.
-#
-# GH_TOKEN reads this run's own jobs and the annotations on a job GitHub replaced, which is what tells a replacement from
-# a cancel; `checks: read` and `actions: read` are the permissions that read needs.
-          GH_TOKEN: ${{ github.token }}
           PLAN: ${{ toJSON(needs.quick.outputs) }}
           QUICK_RESULT: ${{ needs.quick.result }}
           OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}

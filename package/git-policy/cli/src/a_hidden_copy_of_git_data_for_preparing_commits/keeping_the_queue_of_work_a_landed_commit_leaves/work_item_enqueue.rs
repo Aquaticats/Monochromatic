@@ -126,7 +126,7 @@ pub fn enqueue_all(
     work_dir: &Path,
     items: &[WorkItem],
 ) -> Result<Vec<Enqueued>, String> {
-    return write_the_round(work_dir, items, &|item: &WorkItem| return item.encode());
+    return write_the_round(work_dir, items, None);
 }
 
 /// What:
@@ -152,17 +152,8 @@ pub(crate) fn enqueue_waiting_for_its_programs(
     item: &WorkItem,
     command: &str,
 ) -> Result<Enqueued, String> {
-    let named: String = String::from(command);
-    let answers: Vec<Enqueued> = write_the_round(
-        work_dir,
-        std::slice::from_ref(item),
-        &|waiting: &WorkItem| {
-            return crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::with_programs_from(
-                waiting.encode().as_str(),
-                named.as_str(),
-            );
-        },
-    )?;
+    let answers: Vec<Enqueued> =
+        write_the_round(work_dir, std::slice::from_ref(item), Some(command))?;
     let Some(answer) = answers.first() else {
         return Err(format!(
             "the round of the one item {} answered nothing",
@@ -189,7 +180,7 @@ pub(crate) fn enqueue_waiting_for_its_programs(
 fn write_the_round(
     work_dir: &Path,
     items: &[WorkItem],
-    line_of: &dyn Fn(&WorkItem) -> String,
+    programs_from: Option<&str>,
 ) -> Result<Vec<Enqueued>, String> {
     for state in [PENDING, CLAIMED, DONE, FAILED] {
         if let Err(error) = create_private_directory_all(state_directory(work_dir, state).as_path())
@@ -211,11 +202,18 @@ fn write_the_round(
             answers.push(Enqueued::Known);
             continue;
         }
+        let line: String = match programs_from {
+            Some(named) => crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::with_programs_from(
+                item.encode().as_str(),
+                named,
+            ),
+            None => item.encode(),
+        };
         match write_private_file_unsynced(
             state_directory(work_dir, PENDING)
                 .join(id.as_str())
                 .as_path(),
-            line_of(item).as_bytes(),
+            line.as_bytes(),
         ) {
             Ok(()) => {
                 held.insert(id);

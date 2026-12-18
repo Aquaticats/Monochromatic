@@ -255,9 +255,22 @@ pub(crate) fn abort_discard(
         ));
         let mut kept: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(worktree_paths.len());
         for path in worktree_paths {
-            if changed.iter().any(|one| return one == &path)
-                || index_paths.iter().any(|one| return one == &path)
-            {
+            let mut still_named: bool = false;
+            for one in &changed {
+                if one == &path {
+                    still_named = true;
+                    break;
+                }
+            }
+            if !still_named {
+                for one in &index_paths {
+                    if one == &path {
+                        still_named = true;
+                        break;
+                    }
+                }
+            }
+            if still_named {
                 kept.push(path);
             }
         }

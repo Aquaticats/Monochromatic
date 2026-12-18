@@ -93,9 +93,10 @@ pub(crate) fn requeue_leftovers_for_a_command(
             continue;
         }
         if !main_resolved {
-            current_main = main_commit(context, common_dir)
-                .ok()
-                .map(|found| return found.as_str().to_owned());
+            current_main = match main_commit(context, common_dir) {
+                Ok(found) => Some(found.as_str().to_owned()),
+                Err(_) => None,
+            };
             main_resolved = true;
         }
         // What: whether main now names another commit than the proof's last look compared with.

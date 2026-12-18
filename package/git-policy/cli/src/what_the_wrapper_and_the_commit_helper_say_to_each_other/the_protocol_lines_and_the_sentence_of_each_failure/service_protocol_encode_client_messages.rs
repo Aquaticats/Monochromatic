@@ -118,15 +118,13 @@ pub fn encode_client(message: &ClientMessage) -> String {
                 put(&mut fields, "reviewKey", Value::from(key.expose()));
             }
             if !push_programs.is_empty() {
-                let entries: Vec<Value> = push_programs
-                    .iter()
-                    .map(|(id, programs)| {
-                        let mut entry: Map<String, Value> = Map::new();
-                        put(&mut entry, "id", Value::from(id.as_str()));
-                        put(&mut entry, "programs", programs_json(Some(programs)));
-                        return Value::Object(entry);
-                    })
-                    .collect();
+                let mut entries: Vec<Value> = Vec::new();
+                for (id, programs) in push_programs {
+                    let mut entry: Map<String, Value> = Map::new();
+                    put(&mut entry, "id", Value::from(id.as_str()));
+                    put(&mut entry, "programs", programs_json(Some(programs)));
+                    entries.push(Value::Object(entry));
+                }
                 put(&mut fields, "pushPrograms", Value::Array(entries));
             }
             Value::Object(fields).to_string()
@@ -139,18 +137,13 @@ pub fn encode_client(message: &ClientMessage) -> String {
             put(&mut fields, "type", Value::from("forgetPrograms"));
             put(&mut fields, "version", Value::from(PROTOCOL_VERSION));
             path_bytes::write_field(&mut fields, "gitDir", git_dir.as_path());
-            put(
-                &mut fields,
-                "records",
-                Value::Array(
-                    records
-                        .iter()
-                        .map(|id| {
-                            return Value::from(id.as_str());
-                        })
-                        .collect(),
-                ),
-            );
+            put(&mut fields, "records", {
+                let mut written: Vec<Value> = Vec::new();
+                for id in records {
+                    written.push(Value::from(id.as_str()));
+                }
+                Value::Array(written)
+            });
             Value::Object(fields).to_string()
         }
         ClientMessage::Commit(request) => commit_line(request.as_ref()),

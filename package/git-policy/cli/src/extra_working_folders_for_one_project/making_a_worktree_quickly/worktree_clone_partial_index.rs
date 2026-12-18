@@ -148,15 +148,37 @@ pub fn fields_the_source_recorded(stored: StoredStat) -> StatFields {
 /// ```ts
 /// const hash = hashLength === 32 ? sha256 : sha1;
 /// ```
+/// What:
+///  The SHA-256 digest of one index's bytes.
+/// Why:
+///  `checksum_of` answers a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sha256Checksum(data: Buffer): Buffer { return sha256(data); }
+/// ```
+fn sha256_checksum(data: &[u8]) -> Vec<u8> {
+    return sha256(data).to_vec();
+}
+
+/// What:
+///  The SHA-1 digest of one index's bytes.
+/// Why:
+///  `checksum_of` answers a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sha1Checksum(data: Buffer): Buffer { return sha1(data); }
+/// ```
+fn sha1_checksum(data: &[u8]) -> Vec<u8> {
+    return sha1(data).to_vec();
+}
+
 fn checksum_of(hash_length: usize) -> fn(&[u8]) -> Vec<u8> {
     if hash_length == 32 {
-        return |data: &[u8]| {
-            return sha256(data).to_vec();
-        };
+        return sha256_checksum;
     }
-    return |data: &[u8]| {
-        return sha1(data).to_vec();
-    };
+    return sha1_checksum;
 }
 
 /// What:
@@ -201,9 +223,12 @@ pub fn index_of_the_tree(
         untracked: None,
         fsmonitor: None,
     };
-    return write_full_index(&index, &checksum_of(hash_length), Trailer::Hashed).ok_or_else(|| {
-        return String::from("the index of the tree is larger than its format counts");
-    });
+    return match write_full_index(&index, &checksum_of(hash_length), Trailer::Hashed) {
+        Some(written) => Ok(written),
+        None => Err(String::from(
+            "the index of the tree is larger than its format counts",
+        )),
+    };
 }
 
 /// Partial-clone index controls stay out of the release executable.

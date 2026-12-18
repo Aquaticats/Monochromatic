@@ -104,9 +104,10 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
     // ```ts
     // const milliseconds = name ? Number(name) : 0;
     // ```
-    let milliseconds: Option<u64> =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE)
-            .and_then(|text| return text.trim().parse::<u64>().ok());
+    let milliseconds: Option<u64> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE) {
+        Some(text) => text.trim().parse::<u64>().ok(),
+        None => None,
+    };
     return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
 }
 /// Where the command it runs starts.

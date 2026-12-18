@@ -73,10 +73,11 @@ pub(crate) fn the_unknowns_of(
     // ```ts
     // return checks.map((check) => theUnknownOf(check, why));
     // ```
-    return checks
-        .iter()
-        .map(|check| return the_unknown_of(*check, why))
-        .collect();
+    let mut reports: Vec<CheckReport> = Vec::new();
+    for check in checks {
+        reports.push(the_unknown_of(*check, why));
+    }
+    return reports;
 }
 
 /// Controls stay out of the release executable.

@@ -312,8 +312,15 @@ fn is_bare_repository(directory: &Path) -> bool {
     if head.starts_with(b"ref: ") {
         return true;
     }
-    return head.iter().all(|byte| return byte.is_ascii_hexdigit())
-        && matches!(head.len(), 40 | 64);
+    if !matches!(head.len(), 40 | 64) {
+        return false;
+    }
+    for byte in head {
+        if !byte.is_ascii_hexdigit() {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:

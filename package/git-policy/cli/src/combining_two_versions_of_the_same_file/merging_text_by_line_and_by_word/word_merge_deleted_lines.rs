@@ -322,8 +322,17 @@ fn places_in_a_repeating_base(
     let mut after: usize = 0;
     for line in lines(side) {
         let places_of_line: &Vec<usize> = places.get(line_body(line))?;
-        let at: usize = places_of_line.partition_point(|place| return *place < after);
-        let place: usize = *places_of_line.get(at)?;
+        let mut low: usize = 0;
+        let mut high: usize = places_of_line.len();
+        while low < high {
+            let middle: usize = low + (high - low) / 2;
+            if places_of_line[middle] < after {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        let place: usize = *places_of_line.get(low)?;
         taken.push(place);
         after = place + 1;
     }

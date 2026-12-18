@@ -138,9 +138,11 @@ pub(crate) fn record_the_entries_a_removal_takes(
     let worktree: String = quote(target.to_string_lossy().as_ref());
     for entry in output
         .stdout
-        .split(|byte: &u8| return *byte == 0)
-        .filter(|entry: &&[u8]| return !entry.is_empty())
+        .split(crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte)
     {
+        if entry.is_empty() {
+            continue;
+        }
         // What the line says: when the removal ran, which worktree it is taking entries from, and the entry.
         // A name that is not UTF-8 is shown with the character the kernel shows a person, because the record is read by
         // one.

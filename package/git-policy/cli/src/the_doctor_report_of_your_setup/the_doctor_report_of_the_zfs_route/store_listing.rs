@@ -143,11 +143,13 @@ pub struct StoreListingFacts {
 /// const staging = entries.filter((entry) => isKnownStagingName(entry.name));
 /// ```
 pub fn known_staging_entries(facts: &StoreListingFacts) -> Vec<&ListedEntry> {
-    return facts
-        .entries
-        .iter()
-        .filter(|entry| return is_known_staging_name(&entry.name))
-        .collect();
+    let mut staging: Vec<&ListedEntry> = Vec::new();
+    for entry in &facts.entries {
+        if is_known_staging_name(&entry.name) {
+            staging.push(entry);
+        }
+    }
+    return staging;
 }
 
 /// What:
@@ -229,12 +231,12 @@ pub fn check_store_entries(facts: &StoreListingFacts) -> CheckOutcome {
             "`{PARENT_RECORD_NAME}` carries the key `{recorded}`"
         ));
     }
-    let foreign: Vec<String> = facts
-        .entries
-        .iter()
-        .filter(|entry| return is_foreign_entry(&entry.name))
-        .map(|entry| return format!("`{}`", entry.name))
-        .collect();
+    let mut foreign: Vec<String> = Vec::new();
+    for entry in &facts.entries {
+        if is_foreign_entry(&entry.name) {
+            foreign.push(format!("`{}`", entry.name));
+        }
+    }
     if !misfiled.is_empty() {
         return finding(
             "record",
@@ -307,16 +309,14 @@ pub fn check_staging_forms(facts: &StoreListingFacts) -> CheckOutcome {
     if staging.is_empty() {
         return pass(String::from("no known staging form is in the store"));
     }
-    let described: Vec<String> = staging
-        .iter()
-        .map(|entry| {
-            return format!(
-                "`{}` ({})",
-                entry.name,
-                age_text(entry.modified_seconds_ago)
-            );
-        })
-        .collect();
+    let mut described: Vec<String> = Vec::new();
+    for entry in &staging {
+        described.push(format!(
+            "`{}` ({})",
+            entry.name,
+            age_text(entry.modified_seconds_ago)
+        ));
+    }
     return finding(
         "staging",
         format!(
@@ -339,18 +339,16 @@ pub fn check_staging_forms(facts: &StoreListingFacts) -> CheckOutcome {
 /// const outcome = check_unknown_dot_entries(facts); // pass | finding('name')
 /// ```
 pub fn check_unknown_dot_entries(facts: &StoreListingFacts) -> CheckOutcome {
-    let unknown_dots: Vec<String> = facts
-        .entries
-        .iter()
-        .filter(|entry| return is_unknown_dot_entry(&entry.name))
-        .map(|entry| {
-            return format!(
+    let mut unknown_dots: Vec<String> = Vec::new();
+    for entry in &facts.entries {
+        if is_unknown_dot_entry(&entry.name) {
+            unknown_dots.push(format!(
                 "`{}` ({})",
                 entry.name,
                 age_text(entry.modified_seconds_ago)
-            );
-        })
-        .collect();
+            ));
+        }
+    }
     if unknown_dots.is_empty() {
         return pass(String::from(
             "every dot entry is `.parent` or one of the two known staging forms",

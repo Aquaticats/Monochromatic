@@ -85,12 +85,10 @@ static MARKER_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU
 /// the clock and a counter.
 fn a_private_name_beside(path: &Path) -> PathBuf {
     let unique: u64 = MARKER_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let nanos: u128 = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            return elapsed.as_nanos();
-        })
-        .unwrap_or(0);
+    let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        Ok(elapsed) => elapsed.as_nanos(),
+        Err(_) => 0,
+    };
     let name: String = format!(
         ".{}.{}.{nanos}.{unique}",
         path.file_name()
@@ -120,14 +118,15 @@ fn publish_a_whole_marker(
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
     let private: PathBuf = a_private_name_beside(path);
-    let written: std::io::Result<()> = (|| {
-        let mut file: std::fs::File = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&private)?;
-        return file.write_all(content.as_bytes());
-    })();
+    let written: std::io::Result<()> = match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&private)
+    {
+        Ok(mut file) => file.write_all(content.as_bytes()),
+        Err(error) => Err(error),
+    };
     if let Err(error) = written {
         let _removed: std::io::Result<()> = std::fs::remove_file(&private);
         return Err(error);

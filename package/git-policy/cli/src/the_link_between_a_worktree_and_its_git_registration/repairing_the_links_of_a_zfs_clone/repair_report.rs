@@ -233,10 +233,10 @@ fn evidence_line(
             reason,
         } => format!("cannot be compared ({reason})"),
     };
-    let registration: String = facts.registration.as_ref().map_or_else(
-        || return String::from("the record names none"),
-        |path| return path.display().to_string(),
-    );
+    let registration: String = match facts.registration.as_ref() {
+        Some(path) => path.display().to_string(),
+        None => String::from("the record names none"),
+    };
     return match state {
         LinkRepair::Intact => format!(
             "evidence: the pointer at `{}` {pointer}, and the registration at `{registration}` stands",
@@ -278,10 +278,10 @@ fn kept_and_restorable(
     state: &LinkRepair,
     facts: &LinkFacts,
 ) -> Vec<String> {
-    let registration: String = facts.registration.as_ref().map_or_else(
-        || return String::from("the record names none"),
-        |path| return path.display().to_string(),
-    );
+    let registration: String = match facts.registration.as_ref() {
+        Some(path) => path.display().to_string(),
+        None => String::from("the record names none"),
+    };
     let repair_command: String = format!(
         "`git worktree repair {}`",
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(

@@ -70,7 +70,7 @@ export function isMissingPathFailure({ error, }: { readonly error: unknown },): 
 
 /**
  Says whether a variable's name is one the credential rule keeps on purpose, so the rule that takes a name from Pi's environment
- does not make this code mask a value that was judged worth keeping.
+ does not make this code mask a value that was judged worth keeping. The allow list holds no name today.
 
  @param name - the variable's name
 
@@ -78,7 +78,7 @@ export function isMissingPathFailure({ error, }: { readonly error: unknown },): 
 
  @example
  ```ts
- const kept = isKeptDespiteItsName('XAUTHORITY',);
+ const kept = isKeptDespiteItsName('SSH_AUTH_SOCK',);
  ```
  */
 export function isKeptDespiteItsName(name: string,): boolean {

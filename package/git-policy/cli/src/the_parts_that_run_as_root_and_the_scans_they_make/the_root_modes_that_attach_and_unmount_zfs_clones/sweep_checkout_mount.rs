@@ -182,12 +182,15 @@ impl CheckoutMounts for LiveCheckoutMounts {
         &self,
         checkout: &Path,
     ) -> Result<CheckoutMount, CheckoutMountRefusal> {
-        let read: Option<MountFacts> = read_mount_facts(checkout).map_err(|reason| {
-            return CheckoutMountRefusal::Unreadable {
-                checkout: checkout.to_path_buf(),
-                reason,
-            };
-        })?;
+        let read: Option<MountFacts> = match read_mount_facts(checkout) {
+            Ok(read) => read,
+            Err(reason) => {
+                return Err(CheckoutMountRefusal::Unreadable {
+                    checkout: checkout.to_path_buf(),
+                    reason,
+                });
+            }
+        };
         let Some(facts) = read else {
             return Err(CheckoutMountRefusal::NotMounted {
                 checkout: checkout.to_path_buf(),

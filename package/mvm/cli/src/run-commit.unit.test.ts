@@ -13,6 +13,7 @@
 import { execFileSync, spawn as startProcess, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
+  access,
   mkdir,
   readFile,
   writeFile,
@@ -59,6 +60,13 @@ import {
  launcher needs Node on the restricted test `PATH`.
  */
 const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ The account processor quota refusal a real shared-tier create answered on
+ 2026-12-17, recorded in
+ `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+ */
+const REAL_ACCOUNT_QUOTA_MESSAGE = 'concurrency_limit_reached: cpu quota exceeded';
 
 /**
  One fixture checkout with its bare remote.
@@ -491,6 +499,32 @@ async function waitForAnExecCall(state: string,): Promise<void> {
     await wait(20,);
   }
   throw new Error('the stand-in never recorded a vm exec call',);
+}
+
+/**
+ Waits until the stand-in reports that a hanging create has recorded its machine.
+
+ @param state - Beam stand-in state directory
+ */
+async function waitForNewStarted(state: string,): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- a bounded wait for the stand-in's create marker
+      await access(join(
+        state,
+        'new-started',
+      ),);
+      return;
+    }
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+        throw error;
+      // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
+      await wait(20,);
+    }
+  }
+  throw new Error('the stand-in never reported a create started',);
 }
 
 //endregion Helpers
@@ -1443,6 +1477,215 @@ await describe({
             },);
             expect(result.exitCode,).toBe(3,);
             expect(result.stderr,).toContain('did not confirm it gone',);
+          },
+        },),
+        it({
+          name: 'removes the error-state machine a refused run-commit create left',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory whose create records an error-state machine before
+             answering the real account processor quota refusal.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                newEndsInError: { message: REAL_ACCOUNT_QUOTA_MESSAGE, },
+              },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             What the refused run-commit printed and returned.
+             */
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('the account\'s processors are all in use',);
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            /**
+             Machine name the create asked for.
+             */
+            const machineName = calls
+              .filter(function isNew(call,) {
+                return subcommandOf(call,)[0] === 'new';
+              },)
+              .map(function nameOf(call,) {
+                return call.at(-1,) ?? '';
+              },)[0] ?? '';
+            expect(isEphemeralMachineName(machineName,),).toBe(true,);
+            /**
+             World after the refused create.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(world.machines[machineName],).toBeUndefined();
+            expect(calls.some(function removed(call,) {
+              return (subcommandOf(call,)[0] === 'rm')
+                && (subcommandOf(call,)[1] === machineName);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'names the destroy command when a refused run-commit create cannot remove its error-state machine',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory whose create records an error-state machine and
+             whose rm refuses.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                newEndsInError: { message: REAL_ACCOUNT_QUOTA_MESSAGE, },
+                rmFails: true,
+              },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             What the refused run-commit printed and returned.
+             */
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            const machineName = calls
+              .filter(function isNew(call,) {
+                return subcommandOf(call,)[0] === 'new';
+              },)
+              .map(function nameOf(call,) {
+                return call.at(-1,) ?? '';
+              },)[0] ?? '';
+            expect(isEphemeralMachineName(machineName,),).toBe(true,);
+            /**
+             Unprefixed name the destroy command takes.
+             */
+            const unprefixed = machineName.slice('mvm-'.length,);
+            expect(result.stderr,).toContain(`Removing ${machineName} also failed`,);
+            expect(result.stderr,).toContain('mvm --backend beam list',);
+            expect(result.stderr,).toContain(`mvm --backend beam destroy ${unprefixed}`,);
+            /**
+             World after the refused create whose removal failed.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(world.machines[machineName]?.status,).toBe('error',);
+          },
+        },),
+        it({
+          name: 'removes the machine it made when SIGTERM ends a run-commit create midway',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory whose create records its machine and hangs.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: { newHangs: true, },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            const { child, ended, } = await startRunCommitChild({
+              args: ['run-commit', '--', 'true',],
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForNewStarted(state,);
+            child.kill('SIGTERM',);
+            /**
+             How the child ended.
+             */
+            const ending = await ended;
+            expect(ending.code,).not.toBe(0,);
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            const machineName = calls
+              .filter(function isNew(call,) {
+                return subcommandOf(call,)[0] === 'new';
+              },)
+              .map(function nameOf(call,) {
+                return call.at(-1,) ?? '';
+              },)[0] ?? '';
+            expect(isEphemeralMachineName(machineName,),).toBe(true,);
+            /**
+             World after the interrupted create.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(world.machines[machineName],).toBeUndefined();
+            expect(calls.some(function removed(call,) {
+              return (subcommandOf(call,)[0] === 'rm')
+                && (subcommandOf(call,)[1] === machineName);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'removes the machine it made when SIGTERM ends a running run-commit',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory with a slow guest command.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: { execDelayMs: 8_000, },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            const { child, ended, } = await startRunCommitChild({
+              args: ['run-commit', '--', 'true',],
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForAnExecCall(state,);
+            child.kill('SIGTERM',);
+            /**
+             How the child ended.
+             */
+            const ending = await ended;
+            expect(ending.code,).not.toBe(0,);
+            /**
+             World after the interrupted run.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(Object.keys(world.machines,),).toEqual([],);
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            expect(calls.some(function removed(call,) {
+              return subcommandOf(call,)[0] === 'rm';
+            },),).toBe(true,);
           },
         },),
         it({

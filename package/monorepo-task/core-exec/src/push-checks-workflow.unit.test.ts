@@ -25,7 +25,6 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
-  JOB_NAMES,
   jobVariableOf,
   recordStepNameOf,
   type PushCheck,
@@ -760,7 +759,7 @@ await describe({
           },
         },),
         it({
-          name: 'read the Actions API, attestations and the check runs of a replaced job\'s annotations, and write nothing',
+          name: 'read the Actions API, attestations and the contents, and write nothing, with no check-run annotation permission because jobs are no longer replaced while they wait',
           fn: async () => {
             /**
              The `permissions:` block.
@@ -771,24 +770,14 @@ await describe({
             },);
             expect(permissions,).toContain('  actions: read',);
             expect(permissions,).toContain('  attestations: read',);
-            // The last job reads a cancelled job's check run annotations, which `checks: read` is what a token needs for.
-            expect(permissions,).toContain('  checks: read',);
             expect(permissions,).toContain('  contents: read',);
+            // A waiting run is replaced as a whole before its jobs start; no job waits in a group of its own and no
+            // job annotation is read any more.
+            expect(permissions,).not.toContain('  checks: read',);
             expect(permissions.some(function isWrite(line: string,): boolean {
               return line.trim()
                 .endsWith('write',);
             },),).toBe(false,);
-            // Each permission says why it is there, and the reply to a replaced job cites the annotation it reads.
-            /**
-             The comment that stands beside the check runs permission.
-             */
-            const comments = permissions.filter(function isComment(line: string,): boolean {
-              return line.trim()
-                .startsWith('#',);
-            },);
-            expect(comments.some(function isAboutAnnotations(line: string,): boolean {
-              return line.includes('annotation',);
-            },),).toBe(true,);
           },
         },),
       ],
@@ -799,104 +788,39 @@ await describe({
       name: 'its concurrency',
       children: [
         it({
-          name: 'gives the quick job one running and one waiting of its own per event, so a waiting quick job a newer push overtook is replaced instead of spending a runner on a plan the newer push covers',
+          name: 'runs one whole run at a time per event and ref with one newer waiting, and keeps cancellation from stopping a running run so every job it selected finishes',
           fn: async () => {
             /**
-             The quick job.
+             Where the workflow's own concurrency key stands.
              */
-            const job = jobOf({ id: QUICK_JOB, },);
-            expect(declares({
-              lines: job.lines,
-              key: 'concurrency',
-            },),).toBe(true,);
-            /**
-             The quick job's concurrency block.
-             */
-            const header = jobHeaderOf({ job, },);
-            /**
-             Where its concurrency key stands.
-             */
-            const keyAt = header.findIndex(function isKey(line: string,): boolean {
-              return line.trim() === 'concurrency:';
-            },);
+            const keyAt = keyLineOf({ key: 'concurrency', },);
             expect(keyAt,).toBeGreaterThanOrEqual(0,);
             /**
-             The concurrency block the key opens.
+             The workflow's concurrency block.
              */
             const concurrency = children({
-              lines: header,
+              lines: LINES,
               keyAt,
             },);
             expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe('false',);
             /**
-             The group, which must name the job and the event.
+             The group, one per event and ref.
              */
             const group = valueOfKey({ lines: concurrency, key: 'group', },);
-            expect(group,).toContain(`-${QUICK_JOB}-`,);
             expect(group,).toContain('github.event_name',);
-            // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
-            // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
-            expect(group,).toBe(
-              `\${{ github.workflow }}-${  QUICK_JOB  }-\${{ github.event_name }}-\${{ github.ref }}`,
-            );
+            expect(group,).toContain('github.ref',);
+            expect(group,).toBe('${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}',);
           },
         },),
         it({
-          name: 'gives every heavy job one running and one waiting, and a group of its own per event so a push never replaces a daily or dispatched run',
+          name: 'leaves every job without a concurrency group of its own, so no job competes with the workflow group',
           fn: async () => {
-            for (const id of HEAVY_JOB_IDS) {
-              /**
-               The job.
-               */
-              const job = jobOf({ id, },);
+            for (const job of JOBS) {
               expect(declares({
                 lines: job.lines,
                 key: 'concurrency',
-              },),).toBe(true,);
-              expect(valueOfKey({
-                lines: children({
-                  lines: jobHeaderOf({ job, },),
-                  keyAt: jobHeaderOf({ job, },).findIndex(function isKey(line: string,): boolean {
-                    return line.trim() === 'concurrency:';
-                  },),
-                },),
-                key: 'cancel-in-progress',
-              },),).toBe('false',);
-              /**
-               The group, which must name the job and the event.
-               */
-              const group = valueOfKey({
-                lines: children({
-                  lines: jobHeaderOf({ job, },),
-                  keyAt: jobHeaderOf({ job, },).findIndex(function isKey(line: string,): boolean {
-                    return line.trim() === 'concurrency:';
-                  },),
-                },),
-                key: 'group',
-              },);
-              expect(group,).toContain(`-${id}-`,);
-              expect(group,).toContain('github.event_name',);
-              // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
-              // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
-              expect(group,).toBe(
-                `\${{ github.workflow }}-${  id  }-\${{ github.event_name }}-\${{ github.ref }}`,
-              );
+              },),).toBe(false,);
             }
-          },
-        },),
-        it({
-          name: 'carries in the program the job names the Actions API matches a cancelled job by',
-          fn: async () => {
-            for (const job of JOBS) {
-              expect(valueOfKey({
-                lines: jobHeaderOf({ job, },),
-                key: 'name',
-              },),).toBe(JOB_NAMES[job.id],);
-            }
-            // A name the file does not carry would be a listing entry no cancel could ever match.
-            expect(Object.keys(JOB_NAMES,).toSorted(),).toStrictEqual(JOBS.map(function idOf(job: WorkflowJob,): string {
-              return job.id;
-            },).toSorted(),);
           },
         },),
       ],
@@ -1419,6 +1343,23 @@ await describe({
       name: 'the bash-poke terminal suite and the real-tsrs integration suite',
       children: [
         it({
+          name: 'gives the toml-edit fuzz step its own timeout sized from its measured successful run, so a hang ends that step and not the whole job',
+          fn: async () => {
+            /**
+             The heavy Linux job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             The step that runs the toml-edit fuzz smoke, the conformance suite and the coverage gate.
+             */
+            const step = steps.find(function isTomlEditFuzz(candidate: WorkflowStep,): boolean {
+              return (candidate.fields.get('id',) ?? '') === 'toml-edit-fuzz';
+            },);
+            expect(step,).toBeDefined();
+            expect(step?.fields.get('timeout-minutes',),).toBe('10',);
+          },
+        },),
+        it({
           name: 'runs each task in the heavy Linux job only when the plan selects its check, and installs tmux for the bash-poke suite before it starts',
           fn: async () => {
             /**
@@ -1665,8 +1606,9 @@ await describe({
              */
             const text = (step?.lines ?? []).join('\n',);
             expect(text,).toContain(`PLAN: \${{ toJSON(needs.quick.outputs) }}`,);
-            // The annotation read of a replaced job goes through `gh api`, which takes its token in GH_TOKEN.
-            expect(text,).toContain(`GH_TOKEN: \${{ github.token }}`,);
+            // The status reads only the plan and each job's outputs and results; a job no longer waits in a group of
+            // its own, so it reads no annotation and needs no token.
+            expect(text,).not.toContain('GH_TOKEN');
             // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
             // step of that job failed.
             expect(text,).toContain(`QUICK_RESULT: \${{ needs.quick.result }}`,);

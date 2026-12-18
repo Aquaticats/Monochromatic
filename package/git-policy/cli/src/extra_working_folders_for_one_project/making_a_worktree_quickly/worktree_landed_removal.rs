@@ -199,24 +199,25 @@ pub fn sweep_landed_worktrees(
         now,
         landed_branch,
     ) {
-        Ok(found) => found
-            .into_iter()
-            .map(|one| {
-                return LandedCandidate {
+        Ok(found) => {
+            let mut landed: Vec<LandedCandidate> = Vec::new();
+            for one in found.into_iter() {
+                landed.push(LandedCandidate {
                     reference: one.reference,
                     tip: one.tip,
-                };
-            })
-            .collect(),
+                });
+            }
+            landed
+        }
         Err(reason) => {
             sweep.failed = Some(reason);
             return sweep;
         }
     };
-    let candidates: HashSet<String> = landed
-        .iter()
-        .map(|one| return one.reference.clone())
-        .collect();
+    let mut candidates: HashSet<String> = HashSet::new();
+    for one in landed.iter() {
+        candidates.insert(one.reference.clone());
+    }
     return sweep_selected(place, &candidates, None, sweep);
 }
 
@@ -240,17 +241,43 @@ pub(crate) fn sweep_landed_worktrees_for_record(
         landed_branch: record.landed_branch.clone(),
         ..LandedSweep::default()
     };
-    let candidates: HashSet<String> = record
-        .candidates
-        .iter()
-        .map(|one| return one.reference.clone())
-        .collect();
-    let tips: HashMap<String, String> = record
-        .candidates
-        .iter()
-        .map(|one| return (one.reference.clone(), one.tip.clone()))
-        .collect();
+    let mut candidates: HashSet<String> = HashSet::new();
+    for one in record.candidates.iter() {
+        candidates.insert(one.reference.clone());
+    }
+    let mut tips: HashMap<String, String> = HashMap::new();
+    for one in record.candidates.iter() {
+        tips.insert(one.reference.clone(), one.tip.clone());
+    }
     return sweep_selected(place, &candidates, Some(&tips), sweep);
+}
+
+/// What:
+///  Tell the service once,
+///  keeping the first refusal for every later candidate.
+/// Why:
+///  `examine_and_remove` asks a named type rather than a capturing closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TellTheServiceOnce { tell(context, gitDir) { if (this.wakeFailed) return this.wakeFailed; return this.place.told(context, gitDir); } }
+/// ```
+struct TellTheServiceOnce<'place, 'inner> {
+    wake_failed: &'place std::cell::RefCell<Option<String>>,
+    place: &'place LandedPlace<'inner>,
+}
+
+impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold for TellTheServiceOnce<'_, '_> {
+    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
+        if let Some(already) = self.wake_failed.borrow().as_ref() {
+            return Err(already.clone());
+        }
+        let answer: Result<(), String> = self.place.told.tell(context, git_dir);
+        if let Err(reason) = &answer {
+            *self.wake_failed.borrow_mut() = Some(reason.clone());
+        }
+        return answer;
+    }
 }
 
 /// What:
@@ -297,15 +324,9 @@ fn sweep_selected(
     // merge wait about two seconds for each of four candidates against a stopped service
     // (an audit of the release changeover, finding 7).
     let wake_failed: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
-    let told = |context: &GitContext, git_dir: &Path| -> Result<(), String> {
-        if let Some(already) = wake_failed.borrow().as_ref() {
-            return Err(already.clone());
-        }
-        let answer: Result<(), String> = (place.told)(context, git_dir);
-        if let Err(reason) = &answer {
-            *wake_failed.borrow_mut() = Some(reason.clone());
-        }
-        return answer;
+    let told = TellTheServiceOnce {
+        wake_failed: &wake_failed,
+        place,
     };
     for one in &registered {
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
