@@ -383,7 +383,8 @@ export component TransportDeck inherits Rectangle {
     // slash and either name. The callback measures in the display's pixel grid.
     property <length> separator-padding: 6px;
     property <HeadingPlan> plan: DeckLabels.heading(
-        root.folder, root.title, root.avail, root.font-title, root.separator-padding, root.font-family);
+        root.folder, root.title, root.avail, root.font-title, root.separator-padding, root.font-family,
+        { paper: Theme.deck, primary: Theme.on-surface, secondary: Theme.on-surface-variant });
     property <length> line-height: root.font-title * 1.5;
     property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
     property <length> title-line-x: root.pad-x + root.plan.folder.edge;

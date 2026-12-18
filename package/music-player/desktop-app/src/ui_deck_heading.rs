@@ -6,17 +6,33 @@ use std::convert::Infallible;
 use i_slint_core::context::with_existing_context;
 use i_slint_core::textlayout::sharedparley::{FontContext, parley};
 use paired_text::{Face, Ink, Line, Metrics, Space};
-use skrifa::{
-    FontRef, GlyphId, MetadataProvider,
-    instance::{NormalizedCoord, Size},
-};
+use swash::{FontRef,scale::{ScaleContext,Render,Source,StrikeWith,image::Content},zeno::{Format,Vector}};
 use slint::SharedString;
 
 use super::{existing_context_clone,layout_text};
-use crate::{HeadingColumn,HeadingLine,HeadingPlan};
+use crate::{HeadingColumn,HeadingLine,HeadingPlan,HeadingColors};
+
+// FemtoVG 0.28.0 src/text.rs draw commands quantize the x fraction in tenths of a pixel.
+const FEMTOVG_STEPS: f32 = 10.0;
+
+/// Opacity at which a stroke crosses mid-gray in the current palette.
+/// If the colors share a side of mid-gray, measure half coverage instead.
+fn coverage(ink:slint::Color, paper:slint::Color) -> u8 {
+    let mut minimum = 0.0_f32;
+    for (front,back) in [(ink.red(),paper.red()),(ink.green(),paper.green()),(ink.blue(),paper.blue())] {
+        let target = f32::from(u8::MAX)/2.0;
+        let opacity = (target-f32::from(back))/(f32::from(front)-f32::from(back));
+        if !(0.0..=1.0).contains(&opacity) {return u8::MAX.div_ceil(2);}
+        minimum = minimum.max(opacity);
+    }
+    return (minimum*f32::from(u8::MAX)).ceil() as u8;
+}
 
 struct FontMetrics<'a> {
     fonts: &'a mut FontContext,
+    scale: ScaleContext,
+    primary: u8,
+    secondary: u8,
     ctx: parley::LayoutContext<()>,
     size: f32,
     family: &'a str,
@@ -38,37 +54,53 @@ impl Metrics for FontMetrics<'_> {
 
     fn ink(&mut self, face:Face, text:&str, tracking:f32) -> Result<Ink,Infallible> {
         let layout = self.shape(face,text,tracking);
-        let mut left = f32::INFINITY;
-        let mut right = f32::NEG_INFINITY;
+        let mut left = i32::MAX;
+        let mut right = i32::MIN;
+        let alpha = if face == Face::Second {self.primary} else {self.secondary};
+        // Measure edge glyphs with Slint's FemtoVG rasterizer. Quantization
+        // and hinting matter on curved strokes that cross a pixel boundary.
+        let sources = [Source::ColorOutline(0),Source::ColorBitmap(StrikeWith::BestFit),Source::Outline];
+        let mut raster = Render::new(&sources);
+        raster.format(Format::Alpha);
         for line in layout.lines() {
             for item in line.items() {
                 let parley::PositionedLayoutItem::GlyphRun(glyphs) = item else { continue };
                 let run = glyphs.run();
                 let data = run.font();
-                let instance = FontRef::from_index(data.data.as_ref(), data.index).ok();
-                let mut axes = Vec::with_capacity(run.normalized_coords().len());
-                for value in run.normalized_coords() {
-                    axes.push(NormalizedCoord::from_bits(value.to_bits()));
-                }
-                let metrics = instance.as_ref().map(|font| return font.glyph_metrics(Size::new(run.font_size()),axes.as_slice()));
+                let Some(font) = FontRef::from_index(data.data.as_ref(), data.index as usize) else { continue };
+                let mut coords = Vec::with_capacity(run.normalized_coords().len());
+                for value in run.normalized_coords() { coords.push(value.to_bits()); }
+                let mut scaler = self.scale.builder_with_id(font, [data.data.id(),u64::from(data.index)])
+                    .size(run.font_size()).hint(true).normalized_coords(&coords).build();
                 for glyph in glyphs.positioned_glyphs() {
-                    if let Some(bounds) = metrics.as_ref().and_then(|table| return table.bounds(GlyphId::new(glyph.id))) {
-                        if bounds.x_max > bounds.x_min {
-                            left = left.min(glyph.x + bounds.x_min);
-                            right = right.max(glyph.x + bounds.x_max);
+                    // Do not rasterize the interior of long names. Allow one
+                    // em beyond either origin for accents and negative bearings.
+                    if glyph.x > run.font_size() && glyph.x + glyph.advance + run.font_size() < layout.full_width() {
+                        continue;
+                    }
+                    let subpixel = (glyph.x.fract()*FEMTOVG_STEPS).round()/FEMTOVG_STEPS;
+                    let Some(mask) = raster.offset(Vector::new(subpixel,0.0)).render(&mut scaler,glyph.id as u16)
+                        else {continue};
+                    let start = glyph.x.trunc() as i32 + mask.placement.left;
+                    let width = mask.placement.width as usize;
+                    if width == 0 {continue;}
+                    let bytes = if mask.content==Content::Mask {1} else {4};
+                    for row in mask.data.chunks_exact(width*bytes) {
+                        let pixel = |part:&[u8]| return part[bytes-1] >= alpha;
+                        if let Some(first) = row.chunks_exact(bytes).position(pixel) {
+                            left=left.min(start + first as i32);
                         }
-                    } else {
-                        // Color bitmap fonts can supply advances without vector outlines.
-                        left = left.min(glyph.x);
-                        right = right.max(glyph.x + glyph.advance);
+                        if let Some(last) = row.chunks_exact(bytes).rposition(pixel) {
+                            right=right.max(start + last as i32 + 1);
+                        }
                     }
                 }
             }
         }
-        if !left.is_finite() {
-            return Ok(Ink { left:0,right:layout.full_width().round() as i32 });
+        if left > right {
+            return Ok(Ink {left:0,right:layout.full_width().round() as i32});
         }
-        return Ok(Ink {left:left.round() as i32,right:right.round() as i32});
+        return Ok(Ink {left,right});
     }
 
     fn advances(&mut self,face:Face,text:&str) -> Result<Vec<f32>,Infallible> {
@@ -122,10 +154,12 @@ pub(super) fn heading(
     size:f32,
     gap:f32,
     family:SharedString,
+    colors: HeadingColors,
 ) -> HeadingPlan {
     let Ok(context) = with_existing_context(existing_context_clone) else {return HeadingPlan::default()};
     let mut fonts=context.font_context().borrow_mut();
-    let mut metrics=FontMetrics {fonts:&mut fonts,ctx:parley::LayoutContext::new(),size,family:family.as_str()};
+    let mut metrics=FontMetrics {scale:ScaleContext::new(),
+        primary:coverage(colors.primary,colors.paper),secondary:coverage(colors.secondary,colors.paper),fonts:&mut fonts,ctx:parley::LayoutContext::new(),size,family:family.as_str()};
     let space=Space{width:width.round() as i32,gap:gap.round() as i32,em:size};
     let Ok(pair)=paired_text::layout(&mut metrics,space,folder.as_str(),title.as_str());
     return HeadingPlan{

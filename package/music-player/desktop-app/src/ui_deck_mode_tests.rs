@@ -1605,7 +1605,12 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
         let labels = deck.global::<crate::DeckLabels>();
         let room = box_one(&deck, "TransportDeck::mode-control").2;
         let plan = labels.invoke_heading(folder.into(),title.into(),room,
-            deck.global::<crate::Theme>().get_title_medium(), 6.0, "Inter Variable".into());
+            deck.global::<crate::Theme>().get_title_medium(), 6.0, "Inter Variable".into(),
+            crate::HeadingColors {
+                paper:deck.global::<crate::Theme>().get_deck(),
+                primary:deck.global::<crate::Theme>().get_on_surface(),
+                secondary:deck.global::<crate::Theme>().get_on_surface_variant(),
+            });
         for (name,col) in [(folder,&plan.folder),(title,&plan.title)] {
             let visible=format!("{}{}",col.first.text,col.last.text);
             assert_eq!(visible.replace(' ', ""),name.replace(' ', ""));

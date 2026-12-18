@@ -11,6 +11,8 @@ export struct ShuffleSplit {
 }
 
 // The plan keeps positions in physical pixels through measurement, including side bearings.
+export struct HeadingColors { paper: color, primary: color, secondary: color, }
+
 export struct HeadingLine {
     text: string,
     origin: physical-length,
@@ -44,7 +46,7 @@ export global DeckLabels {
     }
 
     // Fit the names together in the same type as the visible controls.
-    pure callback heading(string, string, physical-length, physical-length, physical-length, string) -> HeadingPlan;
+    pure callback heading(string, string, physical-length, physical-length, physical-length, string, HeadingColors) -> HeadingPlan;
     // Splits a folder name around D1's middle ellipsis when `prefix + name` is wider than the label width.
     // The Rust side measures with the same font context Slint lays the label out in, balances the drawn
     // head and tail widths, and keeps the prefix whole; an unwired preview returns no cut.
