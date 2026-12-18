@@ -58,7 +58,8 @@ const mode = (process.env.usage_write === 'true') ? 'write' : 'check'
 // sidecar.
 const dir = mkdtempSync(join(tmpdir(), 'pify-fork-cov-'))
 try {
-  execFileSync('node', [`${root}/src/coverage-driver.ts`], { stdio: 'inherit', env: { ...process.env, NODE_V8_COVERAGE: dir } })
+  const { nodeV8CoverageChildEnvironment } = await import('@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts')
+  execFileSync('node', [`${root}/src/coverage-driver.ts`], { stdio: 'inherit', env: nodeV8CoverageChildEnvironment({ coverageDirectory: dir, environment: process.env }) })
   execFileSync('node', [`${root}/src/coverage-report.ts`, mode, dir, `${root}/coverage-baseline.json`], { stdio: 'inherit' })
 } finally {
   rmSync(dir, { recursive: true, force: true })

@@ -79,7 +79,8 @@ const mode = (process.env.usage_write === 'true') ? 'write' : 'check'
 // elects and its store paths run instead of the flagless short-circuit.
 const dir = mkdtempSync(join(tmpdir(), 'logger-cov-'))
 try {
-  execFileSync('node', ['--localstorage-file', join(dir, 'localstorage.sqlite'), `${root}/src/coverage-driver.ts`], { stdio: 'inherit', env: { ...process.env, NODE_V8_COVERAGE: join(dir, 'v8') } })
+  const { nodeV8CoverageChildEnvironment } = await import('@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts')
+  execFileSync('node', ['--localstorage-file', join(dir, 'localstorage.sqlite'), `${root}/src/coverage-driver.ts`], { stdio: 'inherit', env: nodeV8CoverageChildEnvironment({ coverageDirectory: join(dir, 'v8'), environment: process.env }) })
   execFileSync('node', [`${root}/src/coverage-report.ts`, mode, join(dir, 'v8'), `${root}/coverage-baseline.json`], { stdio: 'inherit' })
 } finally {
   rmSync(dir, { recursive: true, force: true })

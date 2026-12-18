@@ -437,6 +437,9 @@ export function realCheckEffects(repository: string,): CheckEffects {
       },);
     },
     readPendingIssues: async function readPendingIssues(): Promise<readonly RenderedIssue[]> {
+      /**
+       The issues already waiting to be reported.
+       */
       const issues = await readPending(pendingPath,);
       if (issues.length > 0)
         return issues;

@@ -347,8 +347,10 @@ The third launch was stopped with `systemctl --user stop` (the guest had not boo
 ## Thread creation on resume with the host GPU (2026-12-17T13:19:31-05:00)
 
 Codex ran Android Emulator 37.3.10.0 (build 16970787) with a private copy of the Pixel 9 Pro Fold on CachyOS.
-The headful unit booted, installed a public APK and rendered the deck at several text sizes.
-After a pause, the console reported a running device and adb read the saved font scale.
+The headful unit booted,
+installed a public APK and rendered the deck at several text sizes.
+After a pause,
+the console reported a running device and adb read the saved font scale.
 The next package query hung and then reported `error: closed` before installation.
 
 The kernel recorded `cgroup: fork rejected by pids controller` for
@@ -377,7 +379,8 @@ A replacement unit logged `Showing crashdialog to get consent.` before Android b
 It printed the previous failure inside the crash report.
 That unit's `pids.peak` was 19 and `pids.events` reported `max 0`.
 Codex stopped the unbooted unit without sending a report or changing host limits.
-This run verifies no replacement limit. No owner decision or upstream defect is recorded for this incident.
+This run verifies no replacement limit.
+No owner decision or upstream defect is recorded for this incident.
 
 ## Separate incident: mid-session SIGSEGV under llvmpipe in a container (2026-10-05)
 

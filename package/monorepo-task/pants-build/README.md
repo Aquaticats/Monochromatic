@@ -13,12 +13,22 @@ The two commands are the package tasks and the same flags on the generator:
 task-run //package/monorepo-task/pants-build:write:builds
 node package/monorepo-task/pants-build/src/generate.ts --all --write
 
-# compares every BUILD file with what stands there and fails naming each missing or differing file
+# writes only sandbox-deps.json from the lock and installed node_modules
+task-run //package/monorepo-task/pants-build:write:sandbox-deps
+node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
+
+# compares every BUILD file and sandbox-deps.json with what stands there and fails naming each missing or differing file
 task-run //package/monorepo-task/pants-build:check:builds
 node package/monorepo-task/pants-build/src/generate.ts --all --check
 ```
 
 `write` and `check` are also accepted as the first word.
+`check` compares `sandbox-deps.json` with the manifest built from the lock and
+the installed `node_modules`,
+and names it as missing or differing when it no longer
+matches;
+the daily update's dependency group runs `write:sandbox-deps` after the
+lock and install are final so the file lands in the same commit as the lock.
 `--package <path>` limits writing or checking to one package and the root `BUILD`;
 `--report` prints the covered,
 unsupported and restricted counts with every task name.
@@ -72,12 +82,17 @@ Each arm's copy sits at a different absolute path,
 so build tools may record
 that path or the time of generation in otherwise equal outputs.
 The comparison hashes every file before and after the task in both copies,
-excluding `.git`,
+excluding `.cache`,
+`.git`,
 `node_modules`,
 `.pants.d`,
 Cargo's `target` build folder and Pants' `dist/codegen` export
 materialization,
 then compares the after states.
+`.cache` is excluded because it holds tool caches such as TypeScript's
+incremental build info,
+which a sandboxed task writes inside its sandbox and a workspace task writes in
+the checkout.
 Cargo's `target` folder is excluded because its fingerprints,
 incremental folders and some artifacts embed the copy's absolute path;
 a Cargo task is compared by its exit status and by the files outside `target`.
@@ -123,17 +138,25 @@ The per-arm logs go to `--log-dir` when given.
   sync and fix tasks) run with
   `environment="workspace"` and `cache_scope="session"`,
   so they are never answered from the local store.
-  Builds and Cargo packages also run in the workspace,
+  Builds,
+  watch builds,
+  Cargo packages and `check:bundle` tasks also run in the workspace,
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  `check:bundle` runs there because it reads Git metadata from the checkout,
+  a sequence step resolves its workspace environment and declared dependencies
+  from the task it names,
+  and `check:bundle` also invalidates on `bundle/**` changes.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
   A task whose body writes the TypeScript build info into `.cache/typescript`,
   runs the Oxlint wrapper that builds the shared Oxlint config into the checkout,
   is a watch-build task,
-  or reads outputs after a build dependency also runs in the workspace.
+  or reads outputs after a build dependency also runs in the workspace,
+  and top-level `run` tasks run there with session scope so they read the
+  checkout's Git and workspace and are never replayed from a cache.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
   Workspace targets take no sandbox setup,
@@ -151,15 +174,28 @@ The per-arm logs go to `--log-dir` when given.
   Other targets,
   including read-only tasks of packages with a `package.json`,
   run in the local sandbox with `cache_scope="success"`.
+- A tracked `bundle/` folder is a build output:
+  package `sources` excludes it,
+  a `files(name="bundle", sources=["bundle/**"])` target holds it,
+  sandboxed tasks depend on `:bundle`,
+  and build targets neither read nor invalidate on it,
+  so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task has no implicit `:build` dependency;
   dependencies come only from the mise `depends` entries,
   and a task that declares one runs in the workspace so the build output stays
   in the checkout it reads.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
+  A package whose `package.json` lists `dist` in `files` or `exports` also declares
+  `build_outputs` when its build task is a plain Node script,
+  so its sandboxed tasks receive the built files.
   Sandboxed tasks of packages with `package.json` run through
   `src/sandbox-setup.ts`,
   which creates the workspace and pnpm store
   `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
+  The manifest records the store entries of the installed dependencies and is
+  written by `write:builds` or `write:sandbox-deps`;
+  `check:builds` reports it
+  when it differs from the lock and installed store.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
   `.*`,
@@ -210,6 +246,7 @@ The root `BUILD` and the generated `BUILD` files of the packages cut over so far
 are committed:
 the pilot's `package/pi-shared/model-pool/BUILD`,
 the TypeScript library packages under `package/<category>/core`
+and the command-line tool packages
 whose task comparison matched in wave 2,
 and these Pi plugins under `package/pi-plugin`,
 whose wave 2 comparison matched `task-run` on every task in exit status and files:
@@ -222,6 +259,43 @@ whose wave 2 comparison matched `task-run` on every task in exit status and file
 `statusline`,
 `terminal-title`
 and `thinking-default`.
+These apps,
+plugins in other categories,
+forks and remaining TypeScript packages
+also matched `task-run` on every task in exit status and files in wave 2:
+`package/backup-path/cli`,
+`package/deps-update/cli`,
+`package/doodle-widget/app`,
+`package/figma/kiwi`,
+`package/figma/to-penpot`,
+`package/intellij-plugin/islands-black`,
+`package/ownership-marker/foreign-borrowed`,
+`package/page-weight/cli`,
+`package/rss/app`,
+`package/scratch/parent`,
+`package/syllable-break-demo/app`
+and `package/wc/app`.
+The test fixture packages whose wave 2 comparison matched `task-run` on every
+task in exit status and files are committed too:
+`package/mutation-test/cli.fixture`,
+and under `package/test-fixture`:
+`css-imported`,
+`css-imported-no-exports`,
+`css-importing`,
+`css-importing-filepath`,
+`data-sequence`,
+`effect-subject-toml-edit`,
+`oxlint-no-restricted-syntax`,
+`oxlint-stylistic`,
+`oxlint-test-import`,
+`oxlint-tsdoc`
+and `toml-edit`.
+The four pseudo-packages under `package/test-fixture/oxlint-test-import/case`
+emit no tasks and no `BUILD` file because the generator mirrors the package
+depth of the mise task list.
+Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
+deliberate lint errors;
+the comparison matched their exit status and files.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 
@@ -254,6 +328,69 @@ start a real Pi or the default terminal;
 where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
 writes transient `.writing` files in a workspace run that Pants rejects
 with `InvalidFieldException`.
+
+The other wave 2 apps,
+forks and remaining TypeScript packages stay on
+`task-run` under wave 2's allowance for tasks that start a container,
+VM,
+browser or another host tool,
+or because their task output is
+non-deterministic:
+
+- `package/claude-cpu-cap/daemon`:
+  `install` writes `~/.local/share/claude-cpu-cap/daemon` and runs its start check,
+  and `check:installed-unit` reads
+  `~/.config/systemd/user/claude-cpu-watch.service`.
+- `package/cloudflare-worker/rand`:
+  `deploy` and `deploy:dry-run` start Wrangler;
+  `deploy` needs a Cloudflare login.
+- `package/done/app`:
+  `dev` runs `dev:llama`,
+  which starts `llama-server`,
+  and `dev:site`;
+  `serve:site` starts the site server.
+- `package/done/variant-postcss`:
+  `dev`,
+  `dev:llama` and `dev:site` start `llama-server` or the site server,
+  and `serve:site` starts the site server.
+- `package/electron-infra/app-counter`:
+  `test:wayland` starts the nested Wayland compositor and Electron.
+- `package/file-manager/variant-electron`:
+  `test:wayland` starts the nested Wayland compositor and Electron.
+- `package/garage-file-sync/linux-client`:
+  `install` and `check:installed` write and read `~/.config`.
+- `package/hardware-error/watch`:
+  `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
+  and runs `systemctl --user show`,
+  and `since-boot` reads the host's live tree.
+- `package/kwin/key-helper`:
+  `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
+  and `run` and `run:dev` start the daemon.
+- `package/plasma/systemtray-two-rows`:
+  `install` and `uninstall` call `qdbus6` against plasmashell and write
+  `~/.local/share/plasma/plasmoids`.
+- `package/ssg/aquati.cat`:
+  `test:sweep` and `test:sweep:control` start Caddy and `agent-browser`,
+  `test:caddy-block` and `dev:serve` start Caddy,
+  `publish:aws`,
+  `publish:fastly` and `publish:verify` need cloud credentials,
+  and `audit:weight` is unsupported because mise forwards arguments after `--`.
+- `package/upstream-fork/conf`:
+  `test:container` and `test:mutation` start podman containers.
+- `package/upstream-fork/make-asynchronous`,
+  `package/upstream-fork/matcher`,
+  `package/upstream-fork/p-limit`,
+  `package/upstream-fork/p-map`,
+  `package/upstream-fork/p-memoize`,
+  `package/upstream-fork/pify`
+  and `package/upstream-fork/quick-lru`:
+  `test:mutation` starts a podman container through the mutation-test CLI.
+- `package/typeface/aquaticat`:
+  `build` and `build:font` run opentype.js,
+  which stamps `head.created` and `head.modified` from the current time,
+  so two builds produce different OTF and WOFF2 bytes,
+  and `buildAndLint:types` runs the font build too;
+  its sandboxed `test:unit` passes on both runners with the `build_outputs` fix.
 
 ## Why not file-enforcer
 

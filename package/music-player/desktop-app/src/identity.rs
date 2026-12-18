@@ -165,6 +165,7 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
 /// Even an engine using an in-memory peak cache still saves a session when its worker receives Quit.
 #[cfg(test)]
 pub(crate) fn config_dir() -> Option<PathBuf> {
+    /// The test profile directory shared by one nextest process.
     static PROFILE: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

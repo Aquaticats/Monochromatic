@@ -156,9 +156,12 @@ so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
 
 Decided by the owner on 2026-12-17,
 and built as the opt-in policy `mono/changed-package-version-bump`,
-which stays off until the coordinating session enables it after a wrapper release.
-Until it is enabled,
-section `Versions change only by manual bumps` says how a version rises.
+which `monochromatic-git-policy-cli.config.jsonc` turns on
+(on since 2026-12-18T03:26:21-05:00,
+`f16bd54c625`,
+with the wrapper's alpha.113 installed).
+A change that landed before then kept its old version;
+section `Versions change only by manual bumps` says how such a version rises.
 
 Asked how the versions of this registry should rise,
 the owner chose "At once with every commit",
