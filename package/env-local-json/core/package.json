@@ -21,6 +21,23 @@
   "bin": {
     "env-local-json": "dist/final/node/bin.mjs"
   },
+  "pants": {
+    "tasks": {
+      "test:unit": {
+        "binaries": [
+          "sops",
+          "age-keygen"
+        ]
+      },
+      "test:container": {
+        "workspace": true,
+        "session": true,
+        "binaries": [
+          "podman"
+        ]
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/fs-path-core": "workspace:*",
