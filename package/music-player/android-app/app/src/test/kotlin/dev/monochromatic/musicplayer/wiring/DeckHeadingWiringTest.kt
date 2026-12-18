@@ -270,4 +270,90 @@ class DeckHeadingWiringTest {
             }
         }
     }
+
+    /** Read the actual magenta glyph mask in window pixels, excluding advances and blank bearings. */
+    private fun visibleInk(role: String): List<androidx.compose.ui.unit.IntRect> {
+        val tag = "deck-heading-$role"
+        val matches = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+        return matches.fetchSemanticsNodes().mapIndexed { index, node ->
+            val origin = node.boundsInRoot
+            val pixels = matches[index].captureToImage().toPixelMap()
+            var left = pixels.width
+            var right = -1
+            var top = pixels.height
+            var bottom = -1
+            for (y in 0 until pixels.height) {
+                for (x in 0 until pixels.width) {
+                    val color = pixels[x, y]
+                    if (minOf(color.red, color.blue) - color.green <= 0.5f) continue
+                    left = minOf(left, x)
+                    right = maxOf(right, x)
+                    top = minOf(top, y)
+                    bottom = maxOf(bottom, y)
+                }
+            }
+            assertTrue("$role line $index must be painted", left <= right && top <= bottom)
+            androidx.compose.ui.unit.IntRect(
+                origin.left.toInt() + left, origin.top.toInt() + top,
+                origin.left.toInt() + right + 1, origin.top.toInt() + bottom + 1,
+            )
+        }
+    }
+
+    /** A narrow folder must not donate its unused tap width to just one gap beside the slash. */
+    @Test
+    fun gapsMatchForShortAndMixedScriptNamesAtEverySize() {
+        show()
+        val samples = listOf(
+            "Sun" to "08 星の降る街 (Over the Moon) Live at Orion Hall, 2026",
+            "夜明けのランタン LANTERN ALBUM vol.3" to "05 Tide",
+            "summerNightRecordings" to "09_midnightRadioSignal_liveMix_v3",
+            "超銀河鉄道 (Cosmic Polaris Express)" to "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)",
+        )
+        for (fontScale in listOf(1f, 1.5f, 2f)) {
+            scale.value = fontScale
+            for (sample in samples) {
+                track.value = sample
+                compose.waitForIdle()
+                val folder = visibleInk("Folder")
+                val title = visibleInk("Title")
+                val slash = visibleInk("Separator").single()
+                val before = slash.left - folder.maxOf { it.right }
+                val after = title.minOf { it.left } - slash.right
+                val label = "$sample at $fontScale"
+                assertTrue("names lost at $label", folder.size in 1..2 && title.size in 1..2)
+                assertTrue("overlap at $label", minOf(before, after) > 0)
+                // Software rasterization may round a partial-coverage edge differently from the window.
+                assertEquals("slash gaps at $label", before.toFloat(), after.toFloat(), 1f)
+                if (fontScale == 1f) {
+                    val value = titleLines().joinToString("") { it.layoutInput.text.text }
+                    assertEquals("lost words at $label", sample.second.replace(" ", ""), value.replace(" ", ""))
+                }
+                if (folder.size == 2) {
+                    assertEquals("folder starts at $label", folder[0].left.toFloat(), folder[1].left.toFloat(), 1f)
+                }
+                if (title.size == 2) {
+                    assertEquals("title starts at $label", title[0].left.toFloat(), title[1].left.toFloat(), 1f)
+                }
+            }
+        }
+    }
+
+    /** The Latin digits in the folder and title must share a baseline despite a Japanese fallback run. */
+    @Test
+    fun aMixedFolderAndLatinTitleHaveTheSameBaseline() {
+        show()
+        scale.value = 1f
+        track.value = "夜明けのランタン LANTERN ALBUM vol.3" to "05 Tide"
+        compose.waitForIdle()
+        fun lineBaseline(role: String): Float {
+            val node = compose.onNodeWithTag("deck-heading-$role", useUnmergedTree = true).fetchSemanticsNode()
+            val results = mutableListOf<TextLayoutResult>()
+            val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            assertTrue("Missing layout for $role", read?.invoke(results) == true)
+            return node.boundsInRoot.top + results.single().firstBaseline
+        }
+        assertEquals(lineBaseline("Folder"), lineBaseline("Title"), 1f)
+        assertEquals(lineBaseline("Separator"), lineBaseline("Title"), 1f)
+    }
 }
