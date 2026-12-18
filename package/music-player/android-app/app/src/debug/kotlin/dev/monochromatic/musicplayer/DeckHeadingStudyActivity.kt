@@ -232,8 +232,14 @@ class DeckHeadingStudyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val scene = requireNotNull(intent.getStringExtra("scene"))
-        val treatment = requireNotNull(intent.getStringExtra("layout"))
+        // The system can restore a task without the sample extras after a debug APK replacement.
+        val scene = intent.getStringExtra("scene")
+        val treatment = intent.getStringExtra("layout")
+        if (scene == null || treatment == null) {
+            Log.i(STUDY_LOG, "No preview selected. Closing the unconfigured study.")
+            finish()
+            return
+        }
         val scale = requireNotNull(scene.takeLast(3).toIntOrNull()) / 100f
         val example = samples.getValue(scene.dropLast(3))
         val sample = if (scale < 1.5f) example.copy(scale = scale, albumBreak = example.album, songBreak = example.song)
