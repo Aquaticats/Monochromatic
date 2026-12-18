@@ -1,0 +1,29 @@
+{
+  "proof": false,
+  "album": "FMRadioAnthology",
+  "song": "11_AutumnNightLiveRemix_HDMix_v2",
+  "wrap": false,
+  "ink": [
+    {
+      "value": "FMRadioAnthology",
+      "weight": 500,
+      "spacing": 0,
+      "left": 278,
+      "top": 48
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 729,
+      "top": 48
+    },
+    {
+      "value": "11_AutumnNightLiveRemix_HDMix_v2",
+      "weight": 700,
+      "spacing": 0,
+      "left": 761,
+      "top": 48
+    }
+  ]
+}

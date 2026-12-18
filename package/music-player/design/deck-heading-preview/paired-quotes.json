@@ -1,0 +1,36 @@
+{
+  "proof": false,
+  "album": "Les échos du printemps",
+  "song": "07 Une nuit à Montréal avec le trio Mirage «Après la pluie»",
+  "wrap": true,
+  "ink": [
+    {
+      "value": "Les échos du printemps",
+      "weight": 500,
+      "spacing": 0,
+      "left": 312,
+      "top": 84
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 876,
+      "top": 84
+    },
+    {
+      "value": "07 Une nuit à Montréal avec",
+      "weight": 700,
+      "spacing": 0,
+      "left": 908,
+      "top": 48
+    },
+    {
+      "value": "le trio Mirage «Après la pluie»",
+      "weight": 700,
+      "spacing": 0,
+      "left": 907,
+      "top": 120
+    }
+  ]
+}

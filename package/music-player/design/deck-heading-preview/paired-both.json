@@ -1,0 +1,36 @@
+{
+  "proof": false,
+  "album": "Winter Garden Sessions in Osaka vol.4",
+  "song": "06 The Last Tram Home (Acoustic edition)",
+  "wrap": true,
+  "ink": [
+    {
+      "value": "Winter Garden Sessions in Osaka vol.4",
+      "weight": 500,
+      "spacing": 0,
+      "left": 214,
+      "top": 84
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 1117,
+      "top": 84
+    },
+    {
+      "value": "06 The Last Tram Home",
+      "weight": 700,
+      "spacing": 0,
+      "left": 1149,
+      "top": 48
+    },
+    {
+      "value": "(Acoustic edition)",
+      "weight": 700,
+      "spacing": 0,
+      "left": 1147,
+      "top": 120
+    }
+  ]
+}

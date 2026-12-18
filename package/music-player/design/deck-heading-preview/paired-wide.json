@@ -1,0 +1,36 @@
+{
+  "proof": false,
+  "album": "灯台劇場 (Lantern Theatre)",
+  "song": "12 月夜の旅人「花見列車と星の街」弦楽四重奏（夜の部・第三楽章）",
+  "wrap": true,
+  "ink": [
+    {
+      "value": "灯台劇場 (Lantern Theatre)",
+      "weight": 500,
+      "spacing": 0,
+      "left": 258,
+      "top": 84
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 876,
+      "top": 84
+    },
+    {
+      "value": "12 月夜の旅人「花見列車と星の街」",
+      "weight": 700,
+      "spacing": 0,
+      "left": 908,
+      "top": 48
+    },
+    {
+      "value": "弦楽四重奏（夜の部・第三楽章）",
+      "weight": 700,
+      "spacing": 0,
+      "left": 908,
+      "top": 120
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+// Studio-only Slint window. All names are fabricated for this comparison.
+import "../../desktop-app/ui/fonts/InterVariable.ttf";
+import { Theme } from "../../desktop-app/ui/theme.slint";
+import { TransportDeck } from "../../desktop-app/ui/deck.slint";
+
+
+export struct SampleLine {
+    value: string,
+    left: float,
+    top: float,
+    spacing: float,
+    weight: int,
+}
+
+export component Study inherits Window {
+    in property <[SampleLine]> ink;
+    in property <string> album;
+    in property <string> song;
+    in property <bool> proof: true;
+    in property <bool> wrap: false;
+    width: 640px;
+    height: 720px;
+    background: Theme.deck;
+    init => { Theme.scheme-override = 2; }
+    if !root.proof: Rectangle {
+        y: 0px;
+        x: 0px;
+        width: root.width;
+        height: root.wrap ? 264px : 240px;
+        deck := TransportDeck {
+            x: 0px;
+            y: root.wrap ? 24px : 0px;
+            width: root.width;
+            font-family: "Inter Variable";
+            folder: root.album;
+            title: root.song;
+            subtitle: "11 of 14 +0.2 dBTP";
+            position-seconds: 178;
+            duration-seconds: 230;
+            playing: true;
+            mode: 2;
+            shuffle-folder-label: "Night studio";
+        }
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: deck.y + 40px;
+            background: Theme.deck;
+        }
+    }
+    for run in root.ink: Text {
+        x: 1px * run.left / 3;
+        y: 1px * run.top / 3;
+        width: self.preferred-width;
+        height: 24px;
+        text: run.value;
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        font-weight: run.weight;
+        letter-spacing: 1px * run.spacing;
+        color: run.weight == 700 ? Theme.on-surface : Theme.on-surface-variant;
+    }
+}

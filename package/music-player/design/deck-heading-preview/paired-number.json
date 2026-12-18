@@ -1,0 +1,36 @@
+{
+  "proof": false,
+  "album": "Recordings Archive No. 073",
+  "song": "04 Signals from the Edge of Winter, Field Recording 2026",
+  "wrap": true,
+  "ink": [
+    {
+      "value": "Recordings Archive No. 073",
+      "weight": 500,
+      "spacing": 0,
+      "left": 276,
+      "top": 84
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 929,
+      "top": 84
+    },
+    {
+      "value": "04 Signals from the Edge of",
+      "weight": 700,
+      "spacing": 0,
+      "left": 961,
+      "top": 48
+    },
+    {
+      "value": "Winter, Field Recording 2026",
+      "weight": 700,
+      "spacing": 0,
+      "left": 962,
+      "top": 120
+    }
+  ]
+}

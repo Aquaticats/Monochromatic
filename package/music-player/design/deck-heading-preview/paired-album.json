@@ -1,0 +1,29 @@
+{
+  "proof": false,
+  "album": "夜明けのランタン LANTERN ALBUM vol.3",
+  "song": "05 Tide",
+  "wrap": false,
+  "ink": [
+    {
+      "value": "夜明けのランタン LANTERN ALBUM vol.3",
+      "weight": 500,
+      "spacing": 0,
+      "left": 382,
+      "top": 48
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 1327,
+      "top": 48
+    },
+    {
+      "value": "05 Tide",
+      "weight": 700,
+      "spacing": 0,
+      "left": 1359,
+      "top": 48
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "proof": false,
+  "album": "first-light-sessions",
+  "song": "12_after-hours-piano-session_take-02",
+  "wrap": false,
+  "ink": [
+    {
+      "value": "first-light-sessions",
+      "weight": 500,
+      "spacing": 0,
+      "left": 267,
+      "top": 48
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 716,
+      "top": 48
+    },
+    {
+      "value": "12_after-hours-piano-session_take-02",
+      "weight": 700,
+      "spacing": 0,
+      "left": 748,
+      "top": 48
+    }
+  ]
+}

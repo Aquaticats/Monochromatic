@@ -1,0 +1,29 @@
+{
+  "proof": false,
+  "album": "summerNightRecordings",
+  "song": "09_midnightRadioSignal_liveMix_v3",
+  "wrap": false,
+  "ink": [
+    {
+      "value": "summerNightRecordings",
+      "weight": 500,
+      "spacing": 0,
+      "left": 229,
+      "top": 48
+    },
+    {
+      "value": "/",
+      "weight": 400,
+      "spacing": 0,
+      "left": 814,
+      "top": 48
+    },
+    {
+      "value": "09_midnightRadioSignal_liveMix_v3",
+      "weight": 700,
+      "spacing": 0,
+      "left": 846,
+      "top": 48
+    }
+  ]
+}
