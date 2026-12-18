@@ -449,17 +449,6 @@ window.
   a shown confined holder being named,
   and the wrapper-side follow-up that
   issue 7006 asks for.
-- The real-ZFS guest recipe failing to prepare on Beam's current image,
-  which has no kernel headers or BTF for its kernel.
-  Source:
-  issue #7038.
-  Parts present:
-  `doc/troubleshooting/beam-kernel-without-btrfs-modules.md` covers Beam's
-  stock kernel lacking btrfs support and module files.
-  Missing:
-  kernel 6.18.64 having no `linux-headers-6.18.64` package and no
-  `/sys/kernel/btf/vmlinux`,
-  and the recipe preparing such a guest itself.
 
 ## Nothing
 
@@ -580,7 +569,7 @@ window.
   covered by `caniuse-lite-packed-agents-format.md`.
 - #7038 open:
   real-ZFS guest recipe cannot prepare on Beam's image;
-  partly covered by `beam-kernel-without-btrfs-modules.md`.
+  covered by `real-zfs-guest-recipe-cannot-prepare-on-beams-kernel-without-headers-or-btf.md`.
 - #7045 open:
   `mvm run-commit` leaves Beam machines standing in error or
   paused;
