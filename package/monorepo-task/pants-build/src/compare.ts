@@ -1510,6 +1510,33 @@ async function killProcessesUnderRoots({ roots }: {
 //region Fresh copies
 
 /**
+ Compute a relative path, using `.` for the folder itself so a link can point at
+ the directory that contains it.
+
+ @param from - directory the relative path starts at
+
+ @param to - destination path
+
+ @returns relative path or `.`
+ */
+function relativePathOrDot({
+  from,
+  to,
+}: {
+  readonly from: string;
+  readonly to: string;
+},): string {
+  /**
+   relative path between the two locations.
+   */
+  const path = relative(
+    from,
+    to,
+  );
+  return path === '' ? '.' : path;
+}
+
+/**
  Resolve one symbolic link copied from the source checkout as a link inside the
  fresh copy for targets within the source, and as an absolute link otherwise.
 
@@ -1564,13 +1591,13 @@ async function copySymlink({
    */
   let target = '';
   if (insideSource) {
-    target = relative(
-      dirname(destPath,),
-      join(
+    target = relativePathOrDot({
+      from: dirname(destPath,),
+      to: join(
         destRoot,
         relativeTarget,
       ),
-    );
+    },);
   }
   else {
     try {
@@ -1688,19 +1715,19 @@ async function rewrittenCmdShimTextOf({
   /**
    oldRelative value computed for this task.
    */
-  const oldRelative = relative(
-    sourceDir,
-    sourceTarget,
-  )
+  const oldRelative = relativePathOrDot({
+    from: sourceDir,
+    to: sourceTarget,
+  },)
     .split(sep,)
     .join('/',);
   /**
    newRelative value computed for this task.
    */
-  const newRelative = relative(
-    dirname(destPath,),
-    destTarget,
-  )
+  const newRelative = relativePathOrDot({
+    from: dirname(destPath,),
+    to: destTarget,
+  },)
     .split(sep,)
     .join('/',);
   if (oldRelative === newRelative) {

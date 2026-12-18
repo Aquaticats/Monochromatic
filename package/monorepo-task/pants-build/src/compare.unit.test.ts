@@ -14,6 +14,8 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  readlink,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -770,6 +772,32 @@ await describe({
               'utf8',
             );
             expect(kept,).toBe('kept\n',);
+            await removeFreshCopy({ destRoot, },);
+          },
+        },),
+        it({
+          name: 'keeps a symlink whose target is its own folder working in the copy',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const linkFolder = join(
+              fixture.root,
+              'package/demo/ts/node_modules',
+            );
+            await mkdir(linkFolder, { recursive: true, },);
+            await symlink(
+              linkFolder,
+              join(linkFolder, 'node_modules',),
+            );
+            const destRoot = join(fixture.workDir, 'self-link-copy',);
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+            },);
+            const copiedLink = join(
+              destRoot,
+              'package/demo/ts/node_modules/node_modules',
+            );
+            expect(await readlink(copiedLink,),).toBe('.',);
             await removeFreshCopy({ destRoot, },);
           },
         },),
