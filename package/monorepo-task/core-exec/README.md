@@ -495,6 +495,9 @@ section "The owner's answers on `playwright.Dockerfile`"),
 with the cost that option names:
 a merge of such a commit publishes a new image tag,
 because `playwright-image.yml` tags the image by the file's own digest.
+The dependency group also rewrites `sandbox-deps.json` after the lock and install are final, through
+`mise run //package/monorepo-task/pants-build:write:sandbox-deps`, so the Pants sandbox manifest lands in the same commit
+as a lock move and is restored with the lock when a later step fails.
 The dependency group also rewrites `playwright.Dockerfile`'s `FROM` line in the commit that lands the Playwright move in
 `pnpm-lock.yaml` (`src/playwright-dockerfile-image-pin.ts`):
 the line names the Playwright version the lock resolves and the digest the image registry answers for that release's
