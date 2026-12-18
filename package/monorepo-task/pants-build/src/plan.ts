@@ -718,6 +718,588 @@ function tagsForTask(name: string,): string[] {
 }
 
 /**
+ One lexical context while stripping comments from an inline TypeScript body.
+ */
+type TypeScriptScanFrame = {
+  readonly kind: 'code';
+  templateBraceDepth: number | null;
+  canStartRegex: boolean;
+} | {
+  readonly kind: 'template';
+};
+
+/**
+ JavaScript keywords after which a slash starts a regular expression.
+ */
+const REGEX_PREFIX_KEYWORDS = new Set([
+  'await',
+  'case',
+  'delete',
+  'do',
+  'else',
+  'in',
+  'instanceof',
+  'new',
+  'of',
+  'return',
+  'throw',
+  'typeof',
+  'void',
+  'yield',
+],);
+
+/**
+ Characters that end an expression in JavaScript source.
+ */
+const TYPESCRIPT_CLOSING_CHARACTERS = new Set([
+  ')',
+  ']',
+  '.',
+],);
+
+/**
+ Characters that separate words in JavaScript source.
+ */
+const TYPESCRIPT_SPACE_CHARACTERS = new Set([
+  ' ',
+  '\t',
+  '\n',
+  '\r',
+  '\f',
+  '\v',
+  '\u2028',
+  '\u2029',
+],);
+
+/**
+ Whether a character separates words in JavaScript source.
+
+ @param character - one source character
+
+ @returns true for whitespace and line separators
+ */
+function isTypeScriptSpace(character: string,): boolean {
+  return TYPESCRIPT_SPACE_CHARACTERS.has(character,);
+}
+
+/**
+ Whether a character starts an identifier in JavaScript source.
+
+ @param character - one source character
+
+ @returns true for an identifier start
+ */
+function isTypeScriptIdentifierStart(character: string,): boolean {
+  /**
+   Unicode code point of the character.
+   */
+  const code = character.codePointAt(0,) ?? 0;
+  if ((code >= 65) && (code <= 90)) {
+    return true;
+  }
+  if ((code >= 97) && (code <= 122)) {
+    return true;
+  }
+  if (code === 36) {
+    return true;
+  }
+  if (code === 95) {
+    return true;
+  }
+  return code > 127;
+}
+
+/**
+ Whether a character continues an identifier or a number in JavaScript source.
+
+ @param character - one source character
+
+ @returns true for an identifier or number part
+ */
+function isTypeScriptIdentifierPart(character: string,): boolean {
+  /**
+   Unicode code point of the character.
+   */
+  const code = character.codePointAt(0,) ?? 0;
+  if (isTypeScriptIdentifierStart(character,)) {
+    return true;
+  }
+  return (code >= 48) && (code <= 57);
+}
+
+/**
+ Whether a character starts a number in JavaScript source.
+
+ @param character - one source character
+
+ @returns true for a decimal digit
+ */
+function isTypeScriptDigit(character: string,): boolean {
+  /**
+   Unicode code point of the character.
+   */
+  const code = character.codePointAt(0,) ?? 0;
+  return (code >= 48) && (code <= 57);
+}
+
+/**
+ Remove slash and block comments from inline TypeScript source while keeping
+ strings, template literals and regular expressions intact.
+
+ @param source - inline TypeScript task body
+
+ @returns source with comments replaced by spaces
+ */
+function stripTypeScriptComments(source: string,): string {
+  /**
+   Output pieces with comments omitted.
+   */
+  const output: string[] = [];
+  /**
+   Lexical contexts, innermost last.
+   */
+  const stack: TypeScriptScanFrame[] = [{
+    kind: 'code',
+    templateBraceDepth: null,
+    canStartRegex: true,
+  },];
+  /**
+   Position in the source text.
+   */
+  let index = 0;
+  while (index < source.length) {
+    /**
+     Innermost lexical context.
+     */
+    const frame = stack.at(-1,);
+    if (frame === undefined) {
+      break;
+    }
+    /**
+     Character at the current position.
+     */
+    const character = source[index] ?? '';
+    if (frame.kind === 'template') {
+      if (character === '\\') {
+        output.push(character,);
+        index += 1;
+        /**
+         Escaped character after a backslash.
+         */
+        const escaped = source[index] ?? '';
+        if (escaped !== '') {
+          output.push(escaped,);
+          index += 1;
+        }
+        continue;
+      }
+      if (character === '`') {
+        output.push(character,);
+        index += 1;
+        stack.pop();
+        /**
+         Code context holding the template literal.
+         */
+        const parent = stack.at(-1,);
+        if ((parent !== undefined) && (parent.kind === 'code')) {
+          parent.canStartRegex = false;
+        }
+        continue;
+      }
+      if ((character === '$') && (source[index + 1] === '{')) {
+        output.push('${',);
+        index += 2;
+        stack.push({
+          kind: 'code',
+          templateBraceDepth: 0,
+          canStartRegex: true,
+        },);
+        continue;
+      }
+      output.push(character,);
+      index += 1;
+      continue;
+    }
+    if ((character === "'") || (character === '"')) {
+      /**
+       Quote character ending the string literal.
+       */
+      const quote = character;
+      output.push(character,);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside the string literal.
+         */
+        const inner = source[index] ?? '';
+        output.push(inner,);
+        index += 1;
+        if (inner === '\\') {
+          /**
+           Escaped character inside the string literal.
+           */
+          const escaped = source[index] ?? '';
+          if (escaped !== '') {
+            output.push(escaped,);
+            index += 1;
+          }
+          continue;
+        }
+        if (inner === quote) {
+          break;
+        }
+        if ((inner === '\n') || (inner === '\r')) {
+          break;
+        }
+      }
+      frame.canStartRegex = false;
+      continue;
+    }
+    if (character === '`') {
+      output.push(character,);
+      index += 1;
+      stack.push({ kind: 'template', },);
+      continue;
+    }
+    if ((character === '/') && (source[index + 1] === '/')) {
+      output.push(' ',);
+      index += 2;
+      while (index < source.length) {
+        /**
+         Character inside the line comment.
+         */
+        const inner = source[index] ?? '';
+        if ((inner === '\n') || (inner === '\r')) {
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+    if ((character === '/') && (source[index + 1] === '*')) {
+      output.push(' ',);
+      index += 2;
+      while (index < source.length) {
+        if ((source[index] === '*') && (source[index + 1] === '/')) {
+          index += 2;
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+    if (character === '/') {
+      output.push(character,);
+      index += 1;
+      if (!frame.canStartRegex) {
+        frame.canStartRegex = true;
+        continue;
+      }
+      /**
+       Whether the scanner is inside a regular expression character class.
+       */
+      let inCharacterClass = false;
+      while (index < source.length) {
+        /**
+         Character inside the regular expression literal.
+         */
+        const inner = source[index] ?? '';
+        output.push(inner,);
+        index += 1;
+        if (inner === '\\') {
+          /**
+           Escaped character inside the regular expression.
+           */
+          const escaped = source[index] ?? '';
+          if (escaped !== '') {
+            output.push(escaped,);
+            index += 1;
+          }
+          continue;
+        }
+        if (inner === '[') {
+          inCharacterClass = true;
+          continue;
+        }
+        if (inner === ']') {
+          inCharacterClass = false;
+          continue;
+        }
+        if ((inner === '/') && (!inCharacterClass)) {
+          break;
+        }
+        if ((inner === '\n') || (inner === '\r')) {
+          break;
+        }
+      }
+      while (index < source.length) {
+        /**
+         Flag character after the regular expression.
+         */
+        const flag = source[index] ?? '';
+        if (!isTypeScriptIdentifierPart(flag,)) {
+          break;
+        }
+        output.push(flag,);
+        index += 1;
+      }
+      frame.canStartRegex = false;
+      continue;
+    }
+    if (isTypeScriptIdentifierStart(character,)) {
+      /**
+       Identifier or keyword assembled so far.
+       */
+      let word = '';
+      while (index < source.length) {
+        /**
+         Character of the identifier or keyword.
+         */
+        const part = source[index] ?? '';
+        if (!isTypeScriptIdentifierPart(part,)) {
+          break;
+        }
+        word += part;
+        output.push(part,);
+        index += 1;
+      }
+      frame.canStartRegex = REGEX_PREFIX_KEYWORDS.has(word,);
+      continue;
+    }
+    if (isTypeScriptDigit(character,)) {
+      while (index < source.length) {
+        /**
+         Character of the number literal.
+         */
+        const part = source[index] ?? '';
+        if (!(isTypeScriptIdentifierPart(part,) || (part === '.'))) {
+          break;
+        }
+        output.push(part,);
+        index += 1;
+      }
+      frame.canStartRegex = false;
+      continue;
+    }
+    if (isTypeScriptSpace(character,)) {
+      output.push(character,);
+      index += 1;
+      continue;
+    }
+    if (character === '{') {
+      output.push(character,);
+      index += 1;
+      if (frame.templateBraceDepth !== null) {
+        frame.templateBraceDepth += 1;
+      }
+      frame.canStartRegex = true;
+      continue;
+    }
+    if (character === '}') {
+      output.push(character,);
+      index += 1;
+      if (frame.templateBraceDepth !== null) {
+        if (frame.templateBraceDepth === 0) {
+          stack.pop();
+        }
+        else {
+          frame.templateBraceDepth -= 1;
+        }
+      }
+      frame.canStartRegex = true;
+      continue;
+    }
+    if (TYPESCRIPT_CLOSING_CHARACTERS.has(character,)) {
+      output.push(character,);
+      index += 1;
+      frame.canStartRegex = false;
+      continue;
+    }
+    if (((character === '+') || (character === '-')) && (source[index + 1] === character)) {
+      output.push(character + character,);
+      index += 2;
+      frame.canStartRegex = false;
+      continue;
+    }
+    output.push(character,);
+    index += 1;
+    frame.canStartRegex = true;
+  }
+  return output.join('',);
+}
+
+/**
+ Characters that separate shell words.
+ */
+const SHELL_SPACE_CHARACTERS = new Set([
+  ' ',
+  '\t',
+  '\f',
+  '\v',
+],);
+
+/**
+ Shell operators that end a word.
+ */
+const SHELL_OPERATOR_CHARACTERS = new Set([
+  ';',
+  '|',
+  '&',
+  '(',
+  ')',
+  '<',
+  '>',
+  '`',
+],);
+
+/**
+ Whether a character separates shell words.
+
+ @param character - one source character
+
+ @returns true for shell horizontal whitespace
+ */
+function isShellSpace(character: string,): boolean {
+  return SHELL_SPACE_CHARACTERS.has(character,);
+}
+
+/**
+ Whether a character is a shell operator that ends a word.
+
+ @param character - one source character
+
+ @returns true for a shell control or redirection operator
+ */
+function isShellOperator(character: string,): boolean {
+  return SHELL_OPERATOR_CHARACTERS.has(character,);
+}
+
+/**
+ Remove shell `#` comments from a task command while keeping quoted text
+ and a `#` inside a word intact.
+
+ @param source - shell task body
+
+ @returns shell text with comments removed
+ */
+function stripShellComments(source: string,): string {
+  /**
+   Output pieces with comments omitted.
+   */
+  const output: string[] = [];
+  /**
+   Position in the source text.
+   */
+  let index = 0;
+  /**
+   Whether the next character starts a shell word.
+   */
+  let atWordStart = true;
+  while (index < source.length) {
+    /**
+     Character at the current position.
+     */
+    const character = source[index] ?? '';
+    if (character === '\\') {
+      output.push(character,);
+      index += 1;
+      /**
+       Escaped character after a backslash.
+       */
+      const escaped = source[index] ?? '';
+      if (escaped !== '') {
+        output.push(escaped,);
+        index += 1;
+      }
+      atWordStart = false;
+      continue;
+    }
+    if (character === "'") {
+      output.push(character,);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside single quotes.
+         */
+        const inner = source[index] ?? '';
+        output.push(inner,);
+        index += 1;
+        if (inner === "'") {
+          break;
+        }
+      }
+      atWordStart = false;
+      continue;
+    }
+    if (character === '"') {
+      output.push(character,);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside double quotes.
+         */
+        const inner = source[index] ?? '';
+        output.push(inner,);
+        index += 1;
+        if (inner === '\\') {
+          /**
+           Escaped character inside double quotes.
+           */
+          const escaped = source[index] ?? '';
+          if (escaped !== '') {
+            output.push(escaped,);
+            index += 1;
+          }
+          continue;
+        }
+        if (inner === '"') {
+          break;
+        }
+      }
+      atWordStart = false;
+      continue;
+    }
+    if ((character === '#') && atWordStart) {
+      output.push(' ',);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside the shell comment.
+         */
+        const inner = source[index] ?? '';
+        if ((inner === '\n') || (inner === '\r')) {
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+    if ((character === '\n') || (character === '\r')) {
+      output.push(character,);
+      index += 1;
+      atWordStart = true;
+      continue;
+    }
+    if (isShellSpace(character,)) {
+      output.push(character,);
+      index += 1;
+      atWordStart = true;
+      continue;
+    }
+    if (isShellOperator(character,)) {
+      output.push(character,);
+      index += 1;
+      atWordStart = true;
+      continue;
+    }
+    output.push(character,);
+    index += 1;
+    atWordStart = false;
+  }
+  return output.join('',);
+}
+
+/**
  Extract literal child_process command names from source text.
 
  @param text - source text
@@ -824,6 +1406,21 @@ function hostSignalsOf({
    */
   const allText = `${body}\n${rawRun}`;
   /**
+   Configured shell for this task.
+   */
+  const taskShell = task.merged
+    .shell;
+  /**
+   Whether the task body is an inline TypeScript script.
+   */
+  const inlineTypeScript = taskShell === 'node --input-type=module-typescript -e';
+  /**
+   Task text searched for host programs, with comments removed.
+   */
+  const programText = inlineTypeScript
+    ? `${stripTypeScriptComments(body,)}\n${stripTypeScriptComments(rawRun,)}`
+    : `${stripShellComments(body,)}\n${stripShellComments(rawRun,)}`;
+  /**
    Host programs this task can start.
    */
   const hostBinaries = new Set<string>();
@@ -834,7 +1431,7 @@ function hostSignalsOf({
   for (const binary of declared) {
     hostBinaries.add(binary,);
   }
-  for (const command of spawnCommandsOf(body,)) {
+  for (const command of spawnCommandsOf(programText,)) {
     hostBinaries.add(command,);
   }
   for (const tool of KNOWN_HOST_TOOL_NAMES) {
@@ -848,7 +1445,7 @@ function hostSignalsOf({
       )}(?:$|[^A-Za-z0-9_.-])`,
       'u'
     )
-      .test(allText,);
+      .test(programText,);
     if (match) {
       hostBinaries.add(tool,);
     }
