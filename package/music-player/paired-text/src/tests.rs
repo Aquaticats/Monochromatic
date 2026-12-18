@@ -263,3 +263,24 @@ fn meeting_or_overlapping_ranges_keep_the_whole_name_without_an_ellipsis() {
     let phrases = Breaks::new(title, &cells(title));
     assert_eq!(phrases.opener_after("月夜の旅人"), Some('「'));
 }
+
+/// The approved large-type example trades an internal folder word for the
+/// equally long version word. With one more cell, the folder stays intact.
+#[test]
+fn recover_a_whole_title_ending_without_losing_more_text_in_the_folder() {
+    let folder = "RadioTransmissionArchive";
+    let title = "05_NorthernLightsAfterMidnight_InstrumentalMix_v12";
+    let tight = "RadioTransmission".len() + "InstrumentalMix_v12".len() - 1;
+    let pair = plan(folder, title, tight as i32, false);
+    assert_eq!(joined(&pair.second), "05_NorthernLights…InstrumentalMix_v12");
+    assert_eq!(joined(&pair.first), "Radio…Archive");
+    assert_eq!(pair.first.len(), 1);
+    let wider = plan(folder, title, tight as i32 + 1, false);
+    assert_eq!(joined(&wider.first), folder);
+    assert!(joined(&wider.second).ends_with("InstrumentalMix_v12"));
+
+    let longer = "RadioTransmissionsArchive";
+    let original = plan(longer, title, tight as i32 + 1, false);
+    assert_eq!(joined(&original.first), longer);
+    assert!(joined(&original.second).ends_with("Mix_v12"));
+}
