@@ -339,11 +339,6 @@ pub async fn run_auto_maintenance_with_awaiting(
     cwd: &Path,
     snapshot: Option<&ConfigSnapshot>,
 ) -> Result<AutoMaintenanceOutcome, MaintenanceError> {
-    if std::hint::black_box(true) {
-        // A planted blocking wait: the future must fail the ticker control while it holds the thread.
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        return Ok(AutoMaintenanceOutcome::Exited(0));
-    }
     let config: BTreeMap<String, String> = match config_from_snapshot(snapshot) {
         Some(records) => records,
         None => match read_maintenance_config_awaiting(context, cwd).await? {
