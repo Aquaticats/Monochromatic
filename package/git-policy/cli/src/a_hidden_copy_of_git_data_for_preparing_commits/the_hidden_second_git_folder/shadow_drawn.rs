@@ -386,7 +386,7 @@ fn sweep_drawn_folder(
         //       (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
         match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
             drawn.as_path(),
-            remove_tree_under_claim,
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::remove_tree_under_claim,
         ) {
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
                 crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
@@ -575,32 +575,6 @@ impl Drop for HandedShadow {
         }
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_scratch_release_removal::start(self.path.clone());
     }
-}
-
-/// What:
-///  Remove one tree while the sweep's claim on it is held, and report how the removal ended.
-/// Why:
-///  `remove_as_a_sweep` asks a named function rather than a closure this crate cannot keep,
-///  and the claim covers the removal's whole walk before it drops.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeTreeUnderClaim(path: Path, claim: Option<HeldTree>): Removal {
-///   const outcome = removeTree(path);
-///   claim?.drop();
-///   return outcome;
-/// }
-/// ```
-pub(crate) fn remove_tree_under_claim(
-    path: &Path,
-    claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
-) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal {
-    let outcome = match remove_tree(path) {
-        Ok(()) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
-        Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
-    };
-    drop(claim);
-    return outcome;
 }
 
 /// The draw,
