@@ -336,6 +336,47 @@ private class StudyType(val measurer: TextMeasurer, val style: TextStyle) {
         return if (widest.span == target) widest else best
     }
 
+    // Keep a cut title on both edges when the range of spacing the two lines allow overlaps.
+    // Work within the measured fixed-column comparison; do not stretch genuinely short lines.
+    fun alignWords(lines: List<AnnotatedString>, room: Int, fill: Boolean, folder: Boolean): List<VisibleLine> {
+        val normal = align(lines, "", room, fill, folder)
+        if (!fill || lines.size == 1 || lines.none { '…' in it.text }) return normal
+        val close = -0.03f
+        val open = 0.088f
+        val minimum = lines.maxOf { probe(letters(it.text, close)).span }
+        val maximum = minOf(room - 1, lines.minOf { probe(letters(it.text, open)).span })
+        if (minimum > maximum) return normal
+        val preferred = normal.maxOf { it.span }.coerceIn(minimum, maximum)
+        val target = (minimum..maximum).sortedBy { abs(it - preferred) }
+        var best = normal
+        var error = normal.maxOf { it.span } - normal.minOf { it.span }
+        if (error == 0) return normal
+        for (size in target) {
+            val candidate = lines.map { original ->
+                var lo = close
+                var hi = open
+                var result = probe(original)
+                repeat(10) {
+                    if (result.span != size) {
+                        val trial = (lo + hi) / 2f
+                        val line = probe(letters(original.text, trial))
+                        if (abs(line.span - size) < abs(result.span - size)) result = line
+                        if (line.span > size) hi = trial else lo = trial
+                    }
+                }
+                result
+            }
+            val delta = candidate.maxOf { it.span } - candidate.minOf { it.span }
+            if (delta < error && candidate.maxOf { it.span } < room) {
+                error = delta
+                val start = if (folder) 0 else room - 1 - candidate.maxOf { it.span }
+                best = candidate.map { it.copy(shift = start - it.first) }
+            }
+            if (error == 0) break
+        }
+        return best
+    }
+
     fun balancedBreak(whole: String): Int {
         require(whole.all { it in 'A'..'Z' || it in 'a'..'z' })
         return (1 until whole.length).minBy { position ->
@@ -471,7 +512,9 @@ private fun wordColumns(sample: Sample, scene: String, folder: StudyType, song: 
     val (albumForms, titleForms) = words.getValue(scene.dropLast(3))
     val albums = folder.spellings(sample.album, albumForms, wrap, minimum)
     val titles = song.spellings(sample.song, titleForms, wrap, minimum)
-    val candidates = albums.flatMap { a -> titles.filter { t -> a.min + t.min <= room }.map { t -> a to t } }
+    val candidates = albums.flatMap { a -> titles.filter { t ->
+        a.min + t.min <= room && (scene != "wide100" || t.lines.all { line -> '（' in line || '）' !in line })
+    }.map { t -> a to t } }
     val (a,t) = candidates.maxWith(
         compareBy<Pair<Spelling,Spelling>> { it.first.kept + it.second.kept }
             .thenBy { minOf(it.first.kept.toFloat()/albums.first().kept, it.second.kept.toFloat()/titles.first().kept) }
@@ -495,7 +538,7 @@ private fun wordsPart(type: StudyType, spelling: Spelling, room: Int, isFolder: 
     val drawn = remember(type, spelling, room, fill, isFolder) {
         val lines = spelling.lines.map { type.line(it, room, fill) }
         // The candidates were cut only at word boundaries. Do not reinsert part of an omitted word.
-        type.align(lines, "", room, fill, isFolder)
+        type.alignWords(lines, room, fill, isFolder)
     }
     val tint = if (isFolder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val width = with(LocalDensity.current) { room.toDp() }
