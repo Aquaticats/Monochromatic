@@ -809,7 +809,7 @@ await describe({
             const group = valueOfKey({ lines: concurrency, key: 'group', },);
             expect(group,).toContain('github.event_name',);
             expect(group,).toContain('github.ref',);
-            expect(group,).toBe('${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}',);
+            expect(group,).toBe(`\${{ github.workflow }}-\${{ github.event_name }}-\${{ github.ref }}`,);
           },
         },),
         it({
