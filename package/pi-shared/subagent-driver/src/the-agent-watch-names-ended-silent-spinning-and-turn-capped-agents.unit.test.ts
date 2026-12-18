@@ -28,6 +28,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  DEFAULT_STATE_FOLDER_IN_HOME,
+  keyOfRunName,
+} from '../dist/final/node/index.mjs';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -303,10 +307,12 @@ async function runWatch({
   fixture,
   words,
   environment = {},
+  stateFolder = fixture.state,
 }: {
   readonly fixture: Fixture;
   readonly words: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
+  readonly stateFolder?: string;
 }): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -318,7 +324,7 @@ async function runWatch({
      */
     const done = await execFileAsync(process.execPath, [
       new URL('wait-for-ended-silent-or-spinning-agents.ts', import.meta.url,).pathname,
-      `--state-folder=${fixture.state}`,
+      `--state-folder=${stateFolder}`,
       `--runs-folder=${fixture.runs}`,
       `--checkout-folder=${fixture.checkout}`,
       ...words,
@@ -339,6 +345,81 @@ async function runWatch({
         STAND_IN_REFS: fixture.refs,
         PI_RUNS_PROCESS_FOLDER: fixture.processFolder,
         ...environment,
+      },
+      encoding: 'utf8',
+      timeout: 30_000,
+    },);
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    /**
+     What the failure carries.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : 1,
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+    };
+  }
+}
+
+/**
+ Runs the send-back command as a program.
+
+ @param fixture - the fixture whose programs and folders it reads
+
+ @param words - the command's own words
+
+ @returns the status and both streams
+
+ @example
+ ```ts
+ const ran = await runSendBack({ fixture, words: ['--name=copy-route', '--run=2', '--turn-cap-continue'], });
+ ```
+ */
+async function runSendBack({
+  fixture,
+  words,
+}: {
+  readonly fixture: Fixture;
+  readonly words: readonly string[];
+}): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  try {
+    /**
+     What the command printed.
+     */
+    const done = await execFileAsync(process.execPath, [
+      new URL('send-back-an-ended-agent.ts', import.meta.url,).pathname,
+      ...words,
+      `--runs-folder=${fixture.runs}`,
+      `--checkout-folder=${fixture.checkout}`,
+    ], {
+      cwd: fixture.path,
+      env: {
+        PATH: [
+          fixture.bins,
+          dirname(process.execPath,),
+          '/usr/bin',
+        ].join(delimiter,),
+        HOME: fixture.path,
+        DBUS_SESSION_BUS_ADDRESS: '',
+        STAND_IN_LOG: fixture.log,
+        STAND_IN_UNITS_FILE: fixture.units,
+        STAND_IN_WORKTREES: fixture.worktrees,
+        STAND_IN_REFS: fixture.refs,
       },
       encoding: 'utf8',
       timeout: 30_000,
@@ -437,6 +518,88 @@ await describe({
         expect(line,).toContain(':');
         expect(ran.stdout,).not.toContain('handled-agent',);
         expect(ran.stdout,).not.toContain('alive-agent',);
+      },
+    },),
+    it({
+      name: 'reports the new end of an agent that was handled and then sent back without a named state folder',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The run name whose key the session handled and then sent back.
+         */
+        const name = 'copy-route';
+        /**
+         The key the session's state files name the run by.
+         */
+        const key = keyOfRunName({ name, },);
+        /**
+         The session's default state folder under the fixture's home.
+         */
+        const stateFolder = join(
+          fixture.path,
+          ...DEFAULT_STATE_FOLDER_IN_HOME,
+        );
+        await mkdir(stateFolder, { recursive: true, },);
+        await Promise.all([
+          writeFile(join(stateFolder, 'keys.txt',), `${key}\n`,),
+          writeFile(join(stateFolder, 'handled.txt',), `${key}\n`,),
+          writeFile(join(stateFolder, 'ended-and-not-merged-yet.txt',), `${key}\n`,),
+        ],);
+        await writeRun({
+          fixture,
+          name: `${name}-1`,
+          summary: {
+            endReason: 'idle',
+            turns: 10,
+            sessionStats: { sessionFile: '/sessions/copy-route-1.jsonl', },
+          },
+        },);
+        await writeFile(
+          fixture.worktrees,
+          `${fixture.checkout}/.claude/worktrees/pi-${name} abc1234 [feat/${name}]\n`,
+        );
+        /**
+         The brief the send-back carries.
+         */
+        const brief = join(fixture.path, 'continue.md',);
+        await writeFile(brief, '# Continue\n\nFinish the work.\n',);
+        /**
+         What the send-back command answered without a named state folder.
+         */
+        const sent = await runSendBack({
+          fixture,
+          words: [
+            `--name=${name}`,
+            '--run=2',
+            `--brief=${brief}`,
+          ],
+        },);
+        expect(sent.status,).toBe(0,);
+        expect(sent.stdout,).toContain('exit 0',);
+        await writeRun({
+          fixture,
+          name: `${name}-2`,
+          summary: { endReason: 'idle', turns: 5, },
+        },);
+        /**
+         What the watch printed when the sent-back run ended.
+         */
+        const ran = await runWatch({
+          fixture,
+          stateFolder,
+          words: ['--deadline-seconds=5', '--period-seconds=1'],
+        },);
+        expect(ran.status,).toBe(0,);
+        /**
+         The watch's lines that name the ended key.
+         */
+        const ended = ran.stdout.split('\n',)
+          .filter(function namesTheKey(line,) {
+            return line.startsWith(`ENDED ${key} `,);
+          },);
+        expect(ended,).toHaveLength(1,);
+        expect((await readFile(join(stateFolder, 'handled.txt',), 'utf8',)).trim(),).toBe('',);
+        expect((await readFile(join(stateFolder, 'ended-and-not-merged-yet.txt',), 'utf8',)).trim(),).toBe('',);
       },
     },),
     it({
