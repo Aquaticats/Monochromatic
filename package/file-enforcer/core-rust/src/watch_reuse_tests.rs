@@ -38,8 +38,12 @@ use crate::view::View;
 use crate::view_types::Planned;
 /// Imports `WatchCache` from `crate::watch_cache`.
 use crate::watch_cache::WatchCache;
-/// Imports `needs_full_rescan` from `crate::watch_changes`.
-use crate::watch_changes::needs_full_rescan;
+/// Imports `events_lost`,
+/// `needs_full_rescan` from `crate::watch_changes`.
+use crate::watch_changes::{
+    events_lost,
+    needs_full_rescan,
+};
 /// Imports `clock_lost` from `crate::watch`.
 use crate::watch::clock_lost;
 /// Imports `Event`,
@@ -271,17 +275,21 @@ fn changed_directory_listing_invalidates_the_copy() {
 fn lost_events_require_a_full_rescan() {
     let watched: BTreeSet<PathBuf> = BTreeSet::from([PathBuf::from("/repo/pkg")]);
     let overflow = Event::new(EventKind::Other).set_flag(Flag::Rescan);
+    assert!(events_lost(&Ok(overflow.clone())));
     assert!(needs_full_rescan(&Ok(overflow), &watched));
     let replaced = Event::new(EventKind::Remove(RemoveKind::Folder))
         .add_path(PathBuf::from("/repo/pkg"));
+    assert!(!events_lost(&Ok(replaced.clone())));
     assert!(needs_full_rescan(&Ok(replaced), &watched));
     let moved = Event::new(EventKind::Modify(ModifyKind::Name(RenameMode::From)))
         .add_path(PathBuf::from("/repo/pkg"));
+    assert!(!events_lost(&Ok(moved.clone())));
     assert!(needs_full_rescan(&Ok(moved), &watched));
     let ordinary = Event::new(EventKind::Modify(ModifyKind::Data(
         notify::event::DataChange::Content,
     )))
     .add_path(PathBuf::from("/repo/pkg/a.txt"));
+    assert!(!events_lost(&Ok(ordinary.clone())));
     assert!(!needs_full_rescan(&Ok(ordinary), &watched));
     let mut cache = WatchCache {
         config_digest: Some("digest".to_string()),
