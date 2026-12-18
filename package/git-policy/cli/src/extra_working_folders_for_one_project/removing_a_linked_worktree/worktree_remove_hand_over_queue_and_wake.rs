@@ -60,6 +60,30 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     waiting_notice_after,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+
+/// What:
+///  How a handed-over removal tells the service that a record waits.
+/// Why:
+///   A teller with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheServiceTold { tell(context: GitContext, gitDir: string): string | undefined }
+/// ```
+pub trait TheServiceTold {
+    /// Tell the service of `context` about the record of `git_dir`.
+    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String>;
+}
+
+impl<Tell> TheServiceTold for Tell
+where
+    Tell: Fn(&GitContext, &Path) -> Result<(), String>,
+{
+    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
+        return self(context, git_dir);
+    }
+}
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,
@@ -395,7 +419,7 @@ pub fn hand_over_worktree_removal(
     target: &Path,
     registration: &Path,
     compared_with: Option<&Path>,
-    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
+    told: &dyn TheServiceTold,
 ) -> Result<WorkItem, String> {
     return hand_over_created_worktree(
         context,
@@ -424,7 +448,7 @@ pub(crate) fn hand_over_created_worktree(
     target: &Path,
     registration: &Path,
     compared_with: Option<&Path>,
-    told: &dyn crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TheServiceTold,
+    told: &dyn TheServiceTold,
     creation: &Creation,
 ) -> Result<WorkItem, String> {
     if !target.is_absolute() {

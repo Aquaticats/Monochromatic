@@ -69,29 +69,7 @@ pub struct LandedPlace<'a> {
     pub told: &'a dyn TheServiceTold,
 }
 
-/// What:
-///  How a handed-over removal tells the service that a record waits.
-/// Why:
-///   A teller with state carries it in a named type rather than a closure this crate cannot keep,
-///  and a plain closure still implements this trait when it carries nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface TheServiceTold { tell(context: GitContext, gitDir: string): string | undefined }
-/// ```
-pub trait TheServiceTold {
-    /// Tell the service of `context` about the record of `git_dir`.
-    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String>;
-}
-
-impl<Tell> TheServiceTold for Tell
-where
-    Tell: Fn(&GitContext, &Path) -> Result<(), String>,
-{
-    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
-        return self(context, git_dir);
-    }
-}
+pub use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::TheServiceTold;
 
 /// A worktree this sweep removed.
 #[derive(Clone, Debug, Eq, PartialEq)]

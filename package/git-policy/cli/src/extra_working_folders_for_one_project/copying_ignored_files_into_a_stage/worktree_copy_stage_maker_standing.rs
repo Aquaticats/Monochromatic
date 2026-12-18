@@ -58,6 +58,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     maker_record_beside,
 };
 use std::cell::Cell;
+use std::rc::Rc;
 use std::path::{
     Path,
     PathBuf,
@@ -350,14 +351,20 @@ pub(crate) fn maker_standing_in(
     // ```ts
     // const carried = { anotherProcess: false }; const ask = (pid) => theNumberAndWhoCarriesIt(recorded.birth, carried, pid);
     // ```
-    let carried_by_another: Cell<bool> = Cell::new(false);
-    let ask = |pid: i64| {
-        return the_number_and_who_carries_it(recorded.birth, &carried_by_another, pid);
-    };
+    let carried_by_another: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let recorded_birth: String = recorded.birth.to_owned();
+    let carried_inside: Rc<Cell<bool>> = Rc::clone(&carried_by_another);
+    let ask = boxed_maker_ask(move |pid: i64| {
+        return the_number_and_who_carries_it(
+            recorded_birth.as_str(),
+            carried_inside.as_ref(),
+            pid,
+        );
+    });
     // `match` on the rule's answer: only a proved-gone maker removes the stage, and each other answer keeps it in words
     // the person reads.
     return Ok(
-        match holder_state_in(Some((maker.pid, recorded)), view, &ask) {
+        match holder_state_in(Some((maker.pid, recorded)), view, ask.as_ref()) {
             HolderState::Gone => MakerStanding::Gone {
                 container: maker.container,
                 pid: maker.pid,
@@ -372,6 +379,24 @@ pub(crate) fn maker_standing_in(
             },
         },
     );
+}
+
+/// What:
+///  Give a `'static` maker question the boxed shape the holder check asks for.
+/// Why:
+///  The closure ends here, where its callee requires `'static`, rather than at a borrowed `&dyn Fn` argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boxedMakerAsk(ask: (pid: number) => unknown): (pid: number) => unknown { return ask; }
+/// ```
+fn boxed_maker_ask<Ask>(
+    ask: Ask,
+) -> Box<dyn Fn(i64) -> Result<Option<String>, ProcessIdentityError>>
+where
+    Ask: Fn(i64) -> Result<Option<String>, ProcessIdentityError> + 'static,
+{
+    return Box::new(ask);
 }
 
 /// Controls stay out of the release executable.
