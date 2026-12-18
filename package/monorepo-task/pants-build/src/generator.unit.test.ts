@@ -797,9 +797,8 @@ run = "node test-functional.ts"
             expect(plan?.session,).toBe(true,);
             expect(plan?.workspaceReason,).toBe('runs host programs or toolchains from the workspace',);
             const rootBuild = generation.files.get('BUILD',) ?? '';
-            for (const binary of ['ip', 'ip6tables',]) {
-              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=["--version"])`,);
-            }
+            expect(rootBuild,).toContain('system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])',);
             const text = generation.files.get('package/demo/rust-only/BUILD',) ?? '';
             const block = text.split('adhoc_tool(',).find((candidate) => candidate.includes('name="test.functional"',),) ?? '';
             expect(block,).toContain('tags=["manual"]',);
@@ -834,7 +833,8 @@ run = "node plain.ts"
             expect(plan?.workspaceReason,).toBe('runs host programs or toolchains from the workspace',);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             for (const binary of ['bash', 'ip', 'ip6tables',]) {
-              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=["--version"])`,);
+              const args = binary === 'ip' ? ['-Version',] : ['--version',];
+              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=${JSON.stringify(args,)})`,);
             }
             const text = generation.files.get('package/demo/programs/BUILD',) ?? '';
             const checkBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="check"',),) ?? '';
@@ -1189,6 +1189,28 @@ run = "node test-empty.ts"
             const generation = generateRepository(fixture.root,);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             expect(rootBuild,).toContain('system_binary(name="node", binary_name="node", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
+          name: 'probes ip with the version flag iproute2 accepts',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/network/package.json', JSON.stringify({
+              name: '@demo/network',
+              pants: {
+                tasks: {
+                  check: { binaries: ['ip', 'ip6tables',], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/network/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])',);
           },
         },),
         it({

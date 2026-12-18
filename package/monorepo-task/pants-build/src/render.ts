@@ -23,6 +23,13 @@ import type {
 } from './types.ts';
 
 /**
+ Version arguments for host programs whose version flag differs from `--version`.
+ */
+const BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
+  ip: ['-Version',],
+};
+
+/**
  Add every executable a task plan names to the binary set.
 
  @param plan - plan to inspect
@@ -351,7 +358,11 @@ export function renderRootBuild({
     'node',
     ...binaries,
   ],)].sort()) {
-    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=["--version"])`,);
+    /**
+     Version arguments this program accepts for its fingerprint.
+     */
+    const fingerprintArgs = BINARY_FINGERPRINT_ARGS[binary] ?? ['--version',];
+    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(fingerprintArgs,)})`,);
   }
   /**
    Resolved root tasks by name, for resolving a sequence step's dependencies.

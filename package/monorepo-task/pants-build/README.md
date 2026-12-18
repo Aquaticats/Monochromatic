@@ -226,7 +226,8 @@ The per-arm logs go to `--log-dir` when given.
   (one day) by default,
   because watch tasks run through `pants run` and must not
   be cut off at the short default.
-- Every `system_binary` target probes its candidate with `--version`,
+- Every `system_binary` target probes its candidate with `--version`
+  (except `ip`, which takes `-Version`),
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
 - Every target has `//:gitignore` in `execution_dependencies`.
