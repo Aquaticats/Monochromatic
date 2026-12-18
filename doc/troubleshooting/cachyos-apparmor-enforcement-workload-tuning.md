@@ -259,12 +259,11 @@ What each answers:
 Left alone,
 with the reason:
 
-- `zed` (ptrace reads of confined processes,
-  disconnected-path lookups and `/dev/tty`):
-  the ZFS clone-removal design limits ZED's scan to unconfined peers and grants no terminal,
-  with workstation delivery and owner review open
-  ("Permanent rules for the installed event scripts at 2026-12-13T19:58:53+00:00");
-  widening it changes what that scan sees.
+- `zed` (`/dev/tty`):
+  the event scripts get no terminal.
+  Its ptrace reads of confined processes and its lookups in other mount namespaces are allowed since 2026-12-17,
+  in the sections "The holder scan reads confined processes too"
+  and "The holder scan reads other mount namespaces".
 - `lsb-release` creating `monochromatic-shadow-start-names-1000` folders through `find` under `~/.cache`,
   `/tmp` and agent scratch,
   and opening probe homes under agent scratch:
@@ -6441,3 +6440,37 @@ Any host that confines `zed` needs these reads for alpha.111 and later.
 To undo,
 put back `/etc/apparmor.d/local/zed.before-the-destruction-plans-2026-12-17`
 as `/etc/apparmor.d/local/zed` and reload the profile.
+
+## The holder scan reads other mount namespaces, loaded 2026-12-17T20:50:14-05:00
+
+With Steam running,
+every removal of a ZFS worktree stood:
+Steam's container process `pv-adverb` keeps copies of the worktree mounts in its own mount namespace,
+and root's holder scan could not read that namespace.
+During one removal the `zed` profile refused root's handler about 350 reads,
+294 `getattr` with an empty path name and 53 on `proc/<pid>/fdinfo`,
+which is how AppArmor reports a path outside the profile's own mount namespace (a disconnected path),
+and the removal said "29 namespace read(s) were incomplete" and kept the clone.
+The profile now attaches such paths to `/`,
+and its local file allows what the scan then asked for,
+one try at a time:
+
+```text
+# /etc/apparmor.d/zed
+profile zed /{usr/,}{local/,}{s,}bin/zed flags=(attach_disconnected) {
+
+# /etc/apparmor.d/local/zed
+@{PROC}/@{pids}/fdinfo/{,*} r,
+/ r,
+capability sys_chroot,
+```
+
+After them the audit log held no `zed` refusal during a removal,
+and the removal of a clean worktree went through while `pv-adverb` still held its copies:
+the clone and its snapshot were destroyed and the worktree's folder is gone (issue 6992).
+No package owns `/etc/apparmor.d/zed` on this workstation.
+To undo,
+put back `/var/lib/apparmor-profile-backups/zed-before-attach-disconnected-2026-12-17`
+as `/etc/apparmor.d/zed`,
+remove the three lines from the local file,
+and reload the profile.
