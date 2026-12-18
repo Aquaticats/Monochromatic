@@ -325,6 +325,16 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'excludes generated sources named by the root gitignore',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, '.gitignore', '/package/demo/ts/src/generated/\n',);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])',);
+          },
+        },),
+        it({
           name: 'runs watch build tasks in the workspace so their writes reach the checkout',
           fn: async () => {
             const fixture = await makeFixture();

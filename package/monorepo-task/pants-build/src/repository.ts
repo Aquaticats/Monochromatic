@@ -206,7 +206,7 @@ function packageIgnoresGeneratedSources({
     relativePath: 'src/generated',
   },) || ignoreFileNamesPath({
     ignorePath: rootIgnorePath,
-    relativePath: `package/${packagePath}/src/generated`,
+    relativePath: `${packagePath}/src/generated`,
   },);
 }
 
