@@ -1,5 +1,21 @@
 # Local music player: full project handoff
 
+## Match the controls as well as the other line (2026-12-18T15:09:17-05:00)
+
+The owner marked the right guide beside the wide closing parenthesis at 200% and asked "Why still?"
+Codex had compared the ends of the ellipsis and parenthesis with each other.
+The label "0 px gap" described that comparison only.
+It did not test their distance from the controls.
+Both lines ended at x = 1022 on the 1080 px image, 21 px inside the last mode control pixel at x = 1043.
+The previous close-up put its own guide at the last dot.
+
+Use the full control width as the reference for a full heading.
+In the corrected Compose study Codex measured x = 36 through 1043 inclusive on both lines
+of the reported example and on the mode outline.
+No pixel under the heading changed.
+Keep short pairs centered.
+The user is reviewing a design and has not authorized a shipping change.
+
 ## Visible punctuation and side-by-side examples (2026-12-18T14:47:26-05:00)
 
 The owner selected "Balance both names + Columns."
@@ -8,8 +24,9 @@ and "Also show more edge cases on the page, and at once, not forcing switching a
 Horizontal scrolling is a suggestion.
 Codex measured the right edge at x = 75 for the ellipsis and 70 for the parenthesis in the supplied crop.
 In the full 1080 px sample the two positions are 1038 and 1032 at a minimum RGB component above 129.
-The next study should compare visible letters, preserve the line starts and keep navigation out of the way.
-Use the chosen layout for all new examples.
+Codex showed the selected layout in the scrollable review at `235000b595c`.
+Its first close-up demonstrated matching the ends of the two lines.
+The control edge has a separate check in "Match the controls as well as the other line".
 The choices apply to design, with no shipping change accepted.
 
 ## Deck heading review (2026-12-18T14:38:18-05:00)
