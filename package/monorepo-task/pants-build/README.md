@@ -40,7 +40,7 @@ It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
 and copies the workspace and pnpm store `node_modules` links from the source
 checkout so both arms start from the same prepared tree without a fresh install.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
-The Pants arm runs `pants --no-pantsd --local-store-dir <fresh store> export-codegen <address>`,
+The Pants arm runs `pants --no-pantsd --local-store-dir=<fresh store> export-codegen <address>`,
 so no daemon outlives the comparison and each task starts with an empty local store.
 `--only <name-or-prefix*>` is repeatable;
 `--work-dir`, `--log-dir`, `--timeout`, `--watch-timeout` and the two runner

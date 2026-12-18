@@ -1790,8 +1790,7 @@ async function runPantsArm({
    */
   const args = [
     '--no-pantsd',
-    '--local-store-dir',
-    storeDir,
+    `--local-store-dir=${storeDir}`,
     'export-codegen',
     selected.address,
   ];
