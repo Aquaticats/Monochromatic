@@ -846,7 +846,8 @@ fn an_isolated_merge_with_a_both_append_conflict_is_parked() {
 /// the unresolved path named as the conflict,
 /// and the main checkout unchanged.
 #[test]
-fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_parked_with_the_settled_file_named() {
+fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_parked_with_the_settled_file_named()
+ {
     let fixture: Fixture = fixture("word-merge-isolated-partial");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT, BOTH_APPEND]);
     std::fs::write(repo.join("staged.txt"), b"another session's work\n").expect("staged file");

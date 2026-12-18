@@ -250,6 +250,30 @@ fn the_installed_unit(places: &TheRoutePlaces) -> PathFacts {
 }
 
 /// What:
+///  Whether one place is a link to ZED's unit file.
+/// Why:
+///  The enablement look follows the link's target,
+///  and a named function carries the two paths without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkNamesTheUnit(place: Path, unit: Path): boolean;
+/// ```
+fn link_names_the_unit(
+    place: &Path,
+    unit: &Path,
+) -> std::io::Result<bool> {
+    use std::os::unix::fs::MetadataExt;
+
+    if !std::fs::symlink_metadata(place)?.is_symlink() {
+        return Ok(false);
+    }
+    let target = std::fs::metadata(place)?;
+    let service = std::fs::metadata(unit)?;
+    return Ok(target.is_file() && target.dev() == service.dev() && target.ino() == service.ino());
+}
+
+/// What:
 ///  Whether a link enabling ZED's unit stands in one of the places a manager writes it.
 /// Why:
 ///  Enabling a unit is one link,
@@ -265,22 +289,10 @@ fn the_enablement_read(
     places: &TheRoutePlaces,
     unit: &Path,
 ) -> Result<bool, String> {
-    use std::os::unix::fs::MetadataExt;
-
     for place in &places.zed_enablements {
         // A link can name the same unit through /lib or /usr/lib.
         // Check the file reached from the target, leaving both paths alone.
-        let linked = || -> std::io::Result<bool> {
-            if !std::fs::symlink_metadata(place)?.is_symlink() {
-                return Ok(false);
-            }
-            let target = std::fs::metadata(place)?;
-            let service = std::fs::metadata(unit)?;
-            return Ok(target.is_file()
-                && target.dev() == service.dev()
-                && target.ino() == service.ino());
-        };
-        match linked() {
+        match link_names_the_unit(place.as_path(), unit) {
             Ok(true) => return Ok(true),
             Ok(false) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
@@ -326,12 +338,15 @@ fn the_other_zedlets(places: &TheRoutePlaces) -> Result<Vec<String>, String> {
         }
     };
     for listed in entries {
-        let one_entry: std::fs::DirEntry = listed.map_err(|error| {
-            return format!(
-                "the zedlets folder in {} could not be listed ({error}), so the other zedlets an enablement would start are unproved",
-                folder.display()
-            );
-        })?;
+        let one_entry: std::fs::DirEntry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the zedlets folder in {} could not be listed ({error}), so the other zedlets an enablement would start are unproved",
+                    folder.display()
+                ));
+            }
+        };
         if one_entry.path() == installed {
             continue;
         }

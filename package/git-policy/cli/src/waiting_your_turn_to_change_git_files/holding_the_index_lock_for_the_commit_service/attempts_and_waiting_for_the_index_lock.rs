@@ -64,7 +64,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::refresh_age;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
     Unheld,
-    remove_if_unheld,
+    remove_if_unheld_recording_the_walk,
     told_words,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
@@ -75,9 +75,6 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     notice_every,
     storage_failure,
 };
-/// The holders one walk of the process table reported,
-///  which this file keeps for the look that follows the removal.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 /// The walk of the process table one look makes,
 ///  with the answers it gave.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::HoldersWalk;
@@ -148,17 +145,8 @@ pub(crate) fn wait_and_place(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const keepingTheWalk = (lockPath, device, inode) => { const evidence = platform.scan(lockPath, device, inode); holdersWalked.current = { device, inode, evidence }; return evidence; };
+        // removeIfUnheldRecordingTheWalk(platform, index, holdersWalked);
         // ```
-        let keeping_the_walk = |lock_path: &Path, device: u64, inode: u64| -> HolderEvidence {
-            let evidence: HolderEvidence = (platform.scan)(lock_path, device, inode);
-            *holders_walked.borrow_mut() = Some(HoldersWalk {
-                device,
-                inode,
-                evidence: evidence.clone(),
-            });
-            return evidence;
-        };
         // What the reclaim of this round found: a stale lock another reclaimer holds (looked at again at the poll pace, because
         //  the end of a hold leaves no event in the directory), and a stale lock that is not removed here (told to the person).
         let mut busy: bool = false;
@@ -210,7 +198,11 @@ pub(crate) fn wait_and_place(
                         // A lock that nothing holds and no Git lock PID file stands behind is removed (owner, 2026-11-07, "Service removes it"):
                         //  the check is made at the first look and at each repeat of the notice, as the evidence is, not at every wake.
                         if first || last_notice.elapsed() >= notice_every() {
-                            match remove_if_unheld(platform, index, &keeping_the_walk) {
+                            match remove_if_unheld_recording_the_walk(
+                                platform,
+                                index,
+                                &holders_walked,
+                            ) {
                                 Unheld::Removed(removed) => {
                                     announce.announce(Announce::Waiting(told_words(&removed)));
                                     continue;

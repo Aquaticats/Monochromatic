@@ -344,9 +344,13 @@ impl Window {
             let inside: usize =
                 usize::try_from(room.min(u64::try_from(buffer.len()).ok()?)).ok()?;
             // Where the null stands among those bytes, when it stands there at all.
-            let terminator: Option<usize> = buffer[..inside].iter().position(|byte| {
-                return *byte == 0;
-            });
+            let mut terminator: Option<usize> = None;
+            for (index, byte) in buffer[..inside].iter().enumerate() {
+                if *byte == 0 {
+                    terminator = Some(index);
+                    break;
+                }
+            }
             match terminator {
                 Some(at) => {
                     // What: the name itself, which ends before the null.
@@ -758,14 +762,21 @@ fn read_the_index(
         // The extension's four-letter name.
         let signature: &[u8] = extension.get(..4)?;
         // Whether it is one of the six this reading steps over, which are the six `parse_index` takes.
-        let taken: bool = EXTENSIONS_TAKEN.iter().any(|name| {
-            return *name == signature;
-        });
-        if !taken
-            || EXTENSIONS_REFUSED.iter().any(|name| {
-                return *name == signature;
-            })
-        {
+        let mut taken: bool = false;
+        for name in EXTENSIONS_TAKEN {
+            if *name == signature {
+                taken = true;
+                break;
+            }
+        }
+        let mut refused: bool = false;
+        for name in EXTENSIONS_REFUSED {
+            if *name == signature {
+                refused = true;
+                break;
+            }
+        }
+        if !taken || refused {
             return None;
         } // How many bytes its body takes.
         let body: u64 = u64::from(be32(&extension, 4)?);

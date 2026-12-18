@@ -89,10 +89,12 @@ impl AnOpenMerge {
         &self,
         path: &[u8],
     ) -> bool {
-        return self
-            .unmerged_paths
-            .iter()
-            .any(|held| return held.as_slice() == path);
+        for held in &self.unmerged_paths {
+            if held.as_slice() == path {
+                return true;
+            }
+        }
+        return false;
     }
 }
 

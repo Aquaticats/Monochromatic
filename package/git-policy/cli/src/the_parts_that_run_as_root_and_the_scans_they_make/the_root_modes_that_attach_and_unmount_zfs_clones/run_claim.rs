@@ -85,12 +85,13 @@ pub fn take_the_run_claim(folder: &SweepsFolder) -> ClaimAnswer {
         };
     }
     let taken: Result<ClaimOutcome, String> =
-        take_claim(folder.directory(), OsStr::new(RUN_CLAIM_PREFIX)).map_err(|error| {
-            return format!(
+        match take_claim(folder.directory(), OsStr::new(RUN_CLAIM_PREFIX)) {
+            Ok(outcome) => Ok(outcome),
+            Err(error) => Err(format!(
                 "the run claim in {} could not be read or written ({error})",
                 folder.directory().display()
-            );
-        });
+            )),
+        };
     return match taken {
         Ok(ClaimOutcome::Held(claim)) => ClaimAnswer::Held(HeldRunClaim {
             claim,
@@ -143,12 +144,14 @@ impl HeldRunClaim {
     /// The claim file could not be rewritten as released,
     /// in the words the pass's answer carries.
     pub fn release(mut self) -> Result<(), String> {
-        return self.claim.release().map_err(|error| {
-            return format!(
+        let path = self.claim.path().to_path_buf();
+        return match self.claim.release() {
+            Ok(()) => Ok(()),
+            Err(error) => Err(format!(
                 "the run claim {} could not be released ({error})",
-                self.claim.path().display()
-            );
-        });
+                path.display()
+            )),
+        };
     }
 }
 

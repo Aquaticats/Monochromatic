@@ -129,11 +129,14 @@ impl CloneIntentReads for GatedCloneIntentReads<'_> {
                 verdict_line(&verdict)
             ));
         }
-        let device: ZfsDevice = ZfsDevice::open()
-            .map_err(|error| return format!("the ZFS device could not be opened ({error})"))?;
-        let identity: DatasetIdentity = device
-            .objset_stats(clone)
-            .map_err(|error| return format!("`{clone}` could not be read ({error})"))?;
+        let device: ZfsDevice = match ZfsDevice::open() {
+            Ok(device) => device,
+            Err(error) => return Err(format!("the ZFS device could not be opened ({error})")),
+        };
+        let identity: DatasetIdentity = match device.objset_stats(clone) {
+            Ok(identity) => identity,
+            Err(error) => return Err(format!("`{clone}` could not be read ({error})")),
+        };
         return Ok(read_intent(Some(&identity.properties), clone));
     }
 }
@@ -311,9 +314,10 @@ fn names_another_path(
     record: &BindingRecord,
     slot_path: &Path,
 ) -> bool {
-    return record
-        .slot_path()
-        .is_some_and(|recorded| return recorded.as_path() != slot_path);
+    return match record.slot_path() {
+        Some(recorded) => recorded.as_path() != slot_path,
+        None => false,
+    };
 }
 
 /// Controls stay out of the release executable.

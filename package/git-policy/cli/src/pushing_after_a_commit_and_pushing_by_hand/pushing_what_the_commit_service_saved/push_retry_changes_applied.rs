@@ -74,18 +74,15 @@ impl PushRetries {
         due: Instant,
     ) {
         let id: String = item.id();
-        let replaced: Vec<String> = self
-            .waiting
-            .iter()
-            .filter(|entry| {
-                return entry.git_dir == git_dir
-                    && entry.item.branch_ref == item.branch_ref
-                    && entry.item.id() != id;
-            })
-            .map(|entry| {
-                return entry.item.id();
-            })
-            .collect();
+        let mut replaced: Vec<String> = Vec::new();
+        for entry in &self.waiting {
+            if entry.git_dir == git_dir
+                && entry.item.branch_ref == item.branch_ref
+                && entry.item.id() != id
+            {
+                replaced.push(entry.item.id());
+            }
+        }
         self.waiting = without_branch(
             std::mem::take(&mut self.waiting),
             git_dir,
@@ -124,16 +121,12 @@ impl PushRetries {
         git_dir: &Path,
         branch_ref: &str,
     ) {
-        let ended: Vec<String> = self
-            .waiting
-            .iter()
-            .filter(|entry| {
-                return entry.git_dir == git_dir && entry.item.branch_ref == branch_ref;
-            })
-            .map(|entry| {
-                return entry.item.id();
-            })
-            .collect();
+        let mut ended: Vec<String> = Vec::new();
+        for entry in &self.waiting {
+            if entry.git_dir == git_dir && entry.item.branch_ref == branch_ref {
+                ended.push(entry.item.id());
+            }
+        }
         self.waiting = without_branch(std::mem::take(&mut self.waiting), git_dir, branch_ref);
         for item in ended {
             crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget(git_dir, item.as_str());

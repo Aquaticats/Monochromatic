@@ -43,6 +43,32 @@ pub const POOL_VARIABLE: &str = "ZEVENT_POOL";
 pub const DATASET_VARIABLE: &str = "ZEVENT_HISTORY_DSNAME";
 
 /// What:
+///  Reads one variable from this process's environment.
+/// Why:
+///  `EventIdentity::live` hands this named function to its reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (name) => process.env[name]
+/// ```
+fn environment_variable(name: &str) -> Option<OsString> {
+    return std::env::var_os(name);
+}
+
+/// What:
+///  Keeps one variable's value when it is valid text.
+/// Why:
+///  A name that is not text names no pool or dataset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (value) => value.toString()
+/// ```
+fn text_of(value: OsString) -> Option<String> {
+    return value.into_string().ok();
+}
+
+/// What:
 ///  The names one ZED delivery carries,
 ///  either of them absent when the event did not carry that pair or carried an empty value.
 /// Why:
@@ -98,7 +124,7 @@ impl EventIdentity {
     /// const event = EventIdentity.live();
     /// ```
     pub fn live() -> Self {
-        return Self::read(&|name| return std::env::var_os(name));
+        return Self::read(&environment_variable);
     }
 
     /// What:
@@ -114,10 +140,8 @@ impl EventIdentity {
     /// const event = EventIdentity.read((name) => fixtureEnvironment.get(name));
     /// ```
     pub fn read(lookup: &dyn Fn(&str) -> Option<OsString>) -> Self {
-        let pool: Option<String> =
-            lookup(POOL_VARIABLE).and_then(|value| return value.into_string().ok());
-        let dataset: Option<String> =
-            lookup(DATASET_VARIABLE).and_then(|value| return value.into_string().ok());
+        let pool: Option<String> = lookup(POOL_VARIABLE).and_then(text_of);
+        let dataset: Option<String> = lookup(DATASET_VARIABLE).and_then(text_of);
         return EventIdentity {
             pool: a_name(pool.as_deref()),
             dataset: a_name(dataset.as_deref()),

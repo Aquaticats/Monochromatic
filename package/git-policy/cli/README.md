@@ -1333,12 +1333,13 @@ run the real Git unchanged.
      the claim the drain takes is the lease every other kind of work already uses,
      so no lock is added.
    A ZFS clone's trash is marked kept in its manifest,
-     because its set-aside directories share blocks with the source snapshot and removing them frees no space.
-     The service removes only the copied Git administration the clone's exchange moved there,
-     which is small and names the main repository's refs,
-     remotes and hooks,
-     and leaves the trash directory,
-     its manifest and the directories the add set aside until the worktree is removed.
+     because its set-aside directories and the copied Git administration the clone's exchange moved there
+     share blocks with the source snapshot and removing any of them frees no space.
+     The service removes nothing of the add's trash:
+     it leaves the trash directory,
+     its manifest,
+     the copied Git administration and the directories the add set aside until the worktree is removed,
+     and a kill between the add's writes leaves the same manifest and copies to prove the resume.
      A copied worktree set aside whole carries its own ignored files into that same trash,
      because setting it aside is one rename of the directory;
      in a kept trash they stay there until the worktree is removed,
@@ -1382,7 +1383,7 @@ run the real Git unchanged.
      then names each directory in `.claude/cli-git-trash` that no pending or claimed record accounts for,
      with its path,
      and deletes nothing.
-   A kept trash whose copied Git administration and inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
+   A kept trash whose inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
    It does decline when a registered nested worktree holds a file the main checkout tracks.
      A copy of the ignored state leaves the trash parent out of its source as well,
      so no copied worktree carries another command's trash.
@@ -4950,6 +4951,9 @@ and the add's own when none does:
 - pnpm:
   `pnpm install --offline --frozen-lockfile`,
   when `pnpm-lock.yaml` and `node_modules` are both there.
+  A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
+  and says plainly when no service takes it or when the checkout is the main worktree
+  (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
   The add writes this tool in the `relink` record it hands over,
@@ -6216,6 +6220,19 @@ and the next service begins it again;
 two merges that bring in the same branches at the same tips hand over one piece of work.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
+
+A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
+hands the commit service a relink record for that worktree's pnpm install,
+with the same frozen offline install a new worktree gets,
+and says on standard error that the merged lock is being relinked and which record names the work.
+A merge that moved no lock,
+or ran where there is no installed layout,
+records nothing and prints nothing.
+The main checkout has no linked worktree registration for the service's proof,
+and a linked worktree whose record no service took,
+so each of those prints one line saying the installed packages may be stale
+and naming `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
 

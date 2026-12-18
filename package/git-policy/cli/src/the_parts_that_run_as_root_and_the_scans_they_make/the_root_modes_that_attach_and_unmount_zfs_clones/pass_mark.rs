@@ -112,18 +112,19 @@ pub fn write_the_mark(folder: &SweepsFolder) -> Result<(), String> {
     };
     // A service can inherit a restrictive creation mask. Change only the inode this
     // writer just created, even if the taker has already removed its name.
-    file.set_permissions(std::fs::Permissions::from_mode(PASS_MARK_MODE))
-        .map_err(|error| {
-            return format!(
-                "the mark {} was created but could not be made readable with mode {PASS_MARK_MODE:04o} ({error})",
-                path.display()
-            );
-        })?;
+    if let Err(error) = file.set_permissions(std::fs::Permissions::from_mode(PASS_MARK_MODE)) {
+        return Err(format!(
+            "the mark {} was created but could not be made readable with mode {PASS_MARK_MODE:04o} ({error})",
+            path.display()
+        ));
+    }
     // Presence is the meaning, so a body that did not reach the file is reported and the mark stands.
-    file.write_all(format!("{PASS_MARK_TEXT}\n").as_bytes())
-        .map_err(|error| {
-            return format!("the mark {} could not be written ({error})", path.display());
-        })?;
+    if let Err(error) = file.write_all(format!("{PASS_MARK_TEXT}\n").as_bytes()) {
+        return Err(format!(
+            "the mark {} could not be written ({error})",
+            path.display()
+        ));
+    }
     return Ok(());
 }
 

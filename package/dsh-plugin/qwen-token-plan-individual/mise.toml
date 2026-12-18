@@ -7,15 +7,21 @@ run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listi
 
 [tasks."build:js:node"]
 extends = "build:js:node"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."watch:build"]
 extends = "watch:build"
+timeout = "24h"
 
 [tasks."watch:build:js"]
 extends = "watch:build:js"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
+timeout = "24h"
 
 [tasks."watch:build:js:node"]
 extends = "watch:build:js:node"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
+timeout = "24h"
 
 [tasks.lint]
 extends = "lint"
@@ -31,6 +37,7 @@ run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listi
 
 [tasks."lint:types:check"]
 extends = "lint:types"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"

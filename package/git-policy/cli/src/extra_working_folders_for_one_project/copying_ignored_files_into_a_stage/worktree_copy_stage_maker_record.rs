@@ -246,12 +246,11 @@ fn read_maker_text(text: &str) -> Option<StageMaker> {
             if pid.is_some() {
                 return None;
             }
-            pid = Some(
-                value
-                    .parse()
-                    .ok()
-                    .filter(|number: &i64| return *number > 0)?,
-            );
+            let number: i64 = value.parse().ok()?;
+            if number <= 0 {
+                return None;
+            }
+            pid = Some(number);
             continue;
         }
         if let Some(value) = line.strip_prefix(IDENTITY_LINE_PREFIX) {

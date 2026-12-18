@@ -295,10 +295,12 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
                 None => SearchPathOfTheAdd::Unset,
                 Some(path) => SearchPathOfTheAdd::Set(path.clone()),
             };
-            let named: Vec<RelinkTool> = tools
-                .iter()
-                .filter_map(|name| return RelinkTool::from_name(name))
-                .collect();
+            let mut named: Vec<RelinkTool> = Vec::new();
+            for name in tools.iter() {
+                if let Some(tool) = RelinkTool::from_name(name) {
+                    named.push(tool);
+                }
+            }
             let entry: RelinkEntry = RelinkEntry {
                 root: request.destination.to_path_buf(),
                 search_path,

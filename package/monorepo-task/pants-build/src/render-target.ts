@@ -217,6 +217,27 @@ export function workspaceSourcesTargetName(packagePath: string,): string {
 }
 
 /**
+ Name the root target carrying one package's external input files.
+
+ @param packagePath - repository-relative package path
+
+ @returns Pants target name
+ */
+export function externalInputsTargetName(packagePath: string,): string {
+  /**
+   Sanitized package path.
+   */
+  const name = Array.from(
+    packagePath,
+    function replaceCharacter(character: string,) {
+      return isAllowedTargetNameCharacter(character,) ? character : '_';
+    },
+  )
+    .join('');
+  return `external_inputs_${name}`;
+}
+
+/**
  Whether a task writes package build outputs into the checkout.
 
  @param task - owning mise task
@@ -453,6 +474,9 @@ function workspaceReasonFor({
   if (plan.writer) {
     return 'formats or generates files in the checkout, so it is never cached or replayed';
   }
+  if (plan.workspaceReason !== undefined) {
+    return plan.workspaceReason;
+  }
   if (task.name === 'run') {
     return 'run tasks execute in the checkout and are never cached';
   }
@@ -508,9 +532,11 @@ function workspaceReasonFor({
 function invalidationSourcesFor({
   packagePath,
   repo,
+  extraPackages = [],
 }: {
   readonly packagePath: string;
   readonly repo: RepositoryTasks;
+  readonly extraPackages?: readonly string[];
 },): string[] {
   if (packagePath === '') {
     return [];
@@ -553,7 +579,13 @@ function invalidationSourcesFor({
       },),);
     }
   }
-  for (const dependency of info?.workspaceDeps ?? []) {
+  for (const dependency of [
+    ...(info?.workspaceDeps ?? []),
+    ...extraPackages,
+  ]) {
+    if (dependency === '') {
+      continue;
+    }
     /**
      Value of dependencyInfo.
      */
@@ -569,6 +601,12 @@ function invalidationSourcesFor({
       },);
       out.add(prefix === '.' ? entry : `${prefix}/${entry}`,);
     }
+  }
+  for (const external of info?.externalInputs ?? []) {
+    out.add(relativeDir({
+      from: packagePath,
+      to: external,
+    },),);
   }
   return [...out];
 }
@@ -641,6 +679,11 @@ function withSandboxDependencies({
   }
   if ((info?.hasBundle === true) && (!deps.includes(':bundle',))) {
     deps.push(':bundle',);
+  }
+  if (((info?.externalInputs
+    .length
+    ?? 0) > 0) && (!deps.includes(`//:${externalInputsTargetName(packagePath,)}`,))) {
+    deps.push(`//:${externalInputsTargetName(packagePath,)}`,);
   }
   return deps;
 }
@@ -760,6 +803,10 @@ function environmentFor({
      */
     const alwaysRuns = writer || (task.name === 'run');
     /**
+     Whether this task keeps no result across invocations.
+     */
+    const sessionScope = alwaysRuns || (plan.session === true);
+    /**
      Globs whose changes invalidate this workspace task.
      */
     const workspaceInvalidation = alwaysRuns || (packagePath === '')
@@ -767,6 +814,7 @@ function environmentFor({
       : invalidationSourcesFor({
         packagePath,
         repo,
+        extraPackages: plan.extraInvalidationPackages ?? [],
       },);
     /**
      Whether this task checks committed plugin bundle files.
@@ -792,7 +840,7 @@ function environmentFor({
     return {
       workspace: true,
       reason,
-      cacheScope: alwaysRuns ? 'session' : (packagePath === '' ? 'session' : 'success'),
+      cacheScope: sessionScope ? 'session' : (packagePath === '' ? 'session' : 'success'),
       workspaceInvalidation,
     };
   }
@@ -801,6 +849,21 @@ function environmentFor({
     cacheScope: 'success',
     workspaceInvalidation: [],
   };
+}
+
+/**
+ Build runnable dependency addresses for a plan's collected host programs.
+
+ @param plan - planned target
+
+ @returns Pants addresses of system_binary targets
+ */
+function runnableDependenciesFor(plan: TaskPlan,): string[] {
+  return [...new Set(plan.extraBinaries,)]
+    .toSorted()
+    .map(function addressOf(command: string,) {
+      return `//:${binaryTargetName(command,)}`;
+    },);
 }
 
 /**
@@ -1078,13 +1141,18 @@ function renderInlineStepTarget({
         repo,
         hasBuildOutputs,
       },),
+    runnableDependencies: runnableDependenciesFor(inlinePlan,),
     workdir: inlinePlan.workdir,
     environment: stepEnvironment.workspace ? 'workspace' : undefined,
     cacheScope: stepEnvironment.cacheScope,
-    extraEnv: envList(inlinePlan.extraEnv,),
+    extraEnv: envList({
+      env: inlinePlan.extraEnv,
+      names: inlinePlan.extraEnvNames ?? [],
+    },),
     timeout: inlinePlan.timeout,
     outputs: [],
     workspaceInvalidation: stepEnvironment.workspaceInvalidation,
+    tags: inlinePlan.tags ?? [],
   },);
 }
 
@@ -1168,7 +1236,10 @@ export function renderTarget({
   /**
    Value of extraEnv.
    */
-  const extraEnv = envList(plan.extraEnv,);
+  const extraEnv = envList({
+    env: plan.extraEnv,
+    names: plan.extraEnvNames ?? [],
+  },);
   /**
    Base dependencies for sandboxed targets.
    */
@@ -1216,6 +1287,8 @@ export function renderTarget({
         extraEnv,
         timeout: plan.timeout,
         outputs: [],
+        runnableDependencies: runnableDependenciesFor(plan,),
+        tags: plan.tags ?? [],
       },),
     ].join('\n',);
   }
@@ -1274,6 +1347,8 @@ export function renderTarget({
         timeout: plan.timeout,
         outputs: [],
         workspaceInvalidation: environment.workspaceInvalidation,
+        runnableDependencies: runnableDependenciesFor(plan,),
+        tags: plan.tags ?? [],
       },),
     ].join('\n',);
   }
@@ -1307,7 +1382,24 @@ export function renderTarget({
        */
       const stepBase = first ? depends.addresses : [];
       first = false;
-      if ((step.kind === 'argv') || (step.kind === 'node-inline')) {
+      if ((step.kind === 'plan') && (step.plan !== undefined)) {
+        parts.push(renderInlineStepTarget({
+          name: stepName,
+          inlinePlan: step.plan,
+          packagePath,
+          repo,
+          task,
+          plansByName,
+          tasksByName,
+          parentEnvironment: environment,
+          baseDeps,
+          stepBase,
+          ordered,
+          sandboxDeps,
+          hasBuildOutputs,
+        },),);
+      }
+      else if ((step.kind === 'argv') || (step.kind === 'node-inline')) {
         /**
          Argument list for the step command.
          */
@@ -1361,6 +1453,8 @@ export function renderTarget({
           timeout: plan.timeout,
           outputs: environment.workspace ? [] : plan.outputs,
           workspaceInvalidation: environment.workspaceInvalidation,
+          runnableDependencies: runnableDependenciesFor(plan,),
+          tags: plan.tags ?? [],
         },),);
       }
       else if (step.kind === 'fanout') {
@@ -1383,6 +1477,8 @@ export function renderTarget({
           extraEnv,
           timeout: plan.timeout,
           outputs: [],
+          runnableDependencies: runnableDependenciesFor(plan,),
+          tags: plan.tags ?? [],
         },),);
       }
       else {
@@ -1527,6 +1623,8 @@ export function renderTarget({
                 timeout: plan.timeout,
                 outputs: [],
                 workspaceInvalidation: environment.workspaceInvalidation,
+                runnableDependencies: runnableDependenciesFor(plan,),
+                tags: plan.tags ?? [],
               },),);
               previous = barrierName;
             }
@@ -1569,6 +1667,8 @@ export function renderTarget({
             extraEnv,
             timeout: plan.timeout,
             outputs: [],
+            runnableDependencies: runnableDependenciesFor(plan,),
+            tags: plan.tags ?? [],
           },),);
         }
         else {
@@ -1603,6 +1703,8 @@ export function renderTarget({
             extraEnv,
             timeout: plan.timeout,
             outputs: [],
+            runnableDependencies: runnableDependenciesFor(plan,),
+            tags: plan.tags ?? [],
           },),);
         }
       }
@@ -1642,6 +1744,8 @@ export function renderTarget({
       timeout: plan.timeout,
       outputs: [],
       workspaceInvalidation: environment.workspaceInvalidation,
+      runnableDependencies: runnableDependenciesFor(plan,),
+      tags: plan.tags ?? [],
     },),);
     return parts.join('\n',);
   }
@@ -1707,6 +1811,8 @@ export function renderTarget({
       timeout: plan.timeout,
       outputs: environment.workspace ? [] : plan.outputs,
       workspaceInvalidation: environment.workspaceInvalidation,
+      runnableDependencies: runnableDependenciesFor(plan,),
+      tags: plan.tags ?? [],
     },),
   ].join('\n',);
 }

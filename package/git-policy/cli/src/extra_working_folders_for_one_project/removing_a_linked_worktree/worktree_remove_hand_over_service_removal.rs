@@ -239,10 +239,12 @@ pub(crate) fn remove_the_worktree_of(
         debug(TAG, format!("{why}").as_str());
         return Verdict::Skipped(why);
     }
-    let branch: String = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration(
+    let branch: String = match crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration(
         registration.admin.as_path(),
-    )
-    .unwrap_or_else(|| return String::from("a head with no branch"));
+    ) {
+        Some(branch) => branch,
+        None => String::from("a head with no branch"),
+    };
     // Read before Git deletes the worktree: the registration names the pool this worktree's shadow lives in, and a path
     //  that is gone names nothing.
     let pool: Option<(PathBuf, PathBuf)> = the_pool_of(target.as_path());

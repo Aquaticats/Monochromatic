@@ -135,18 +135,21 @@ impl OpenedDevice {
             return Ok(());
         };
         refuse_another_object(name, live, recorded_guid, recorded_createtxg)?;
-        let live_origin = self.device.objset_stats(name).map_err(|error| {
-            return format!("`{name}` cannot be read for its origin ({error})");
-        })?;
+        let live_origin = match self.device.objset_stats(name) {
+            Ok(live_origin) => live_origin,
+            Err(error) => {
+                return Err(format!("`{name}` cannot be read for its origin ({error})"));
+            }
+        };
         let origin_text: String = live_origin.stats.origin().to_string();
         let origin: Option<&str> = match origin_text.is_empty() {
             true => None,
             false => Some(origin_text.as_str()),
         };
         refuse_another_origin(name, origin, origin_snapshot)?;
-        self.device.destroy(name, false).map_err(|error| {
-            return format!("the clone `{name}` was not destroyed ({error})");
-        })?;
+        if let Err(error) = self.device.destroy(name, false) {
+            return Err(format!("the clone `{name}` was not destroyed ({error})"));
+        }
         return match live_identity(&self.device, name)? {
             None => Ok(()),
             Some(_still) => Err(format!(
@@ -185,11 +188,11 @@ impl OpenedDevice {
             return Ok(());
         };
         refuse_another_object(snapshot, live, recorded_guid, recorded_createtxg)?;
-        self.device
-            .destroy_snaps(pool, &[snapshot])
-            .map_err(|error| {
-                return format!("the origin snapshot `{snapshot}` was not destroyed ({error})");
-            })?;
+        if let Err(error) = self.device.destroy_snaps(pool, &[snapshot]) {
+            return Err(format!(
+                "the origin snapshot `{snapshot}` was not destroyed ({error})"
+            ));
+        }
         return match live_identity(&self.device, snapshot)? {
             None => Ok(()),
             Some(_still) => Err(format!(

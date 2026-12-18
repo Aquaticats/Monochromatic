@@ -69,22 +69,22 @@ pub fn remember(
     reason: &str,
 ) -> Result<(), String> {
     let directory: PathBuf = git_dir.join(FAILURE_DIRECTORY);
-    create_private_directory_all(directory.as_path()).map_err(|error| {
-        return format!(
+    if let Err(error) = create_private_directory_all(directory.as_path()) {
+        return Err(format!(
             "the directory {} could not be made ({error})",
             directory.display()
-        );
-    })?;
+        ));
+    }
     let path: PathBuf = path_of(git_dir, id);
     // A record's second try replaces the reason its first try left, and a name that holds a record already is not a
     //  reason to keep the older one: the person is owed the answer the last try gave.
-    return replace_private_file_unsynced(path.as_path(), format!("{reason}\n").as_bytes())
-        .map_err(|error| {
-            return format!(
-                "the reason could not be written to {} ({error})",
-                path.display()
-            );
-        });
+    return match replace_private_file_unsynced(path.as_path(), format!("{reason}\n").as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!(
+            "the reason could not be written to {} ({error})",
+            path.display()
+        )),
+    };
 }
 
 /// What:

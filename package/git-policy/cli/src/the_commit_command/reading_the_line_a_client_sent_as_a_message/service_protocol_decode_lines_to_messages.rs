@@ -308,12 +308,16 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         && is_scratch_path(request.scratch.as_path(), request.git_dir.as_path())
         // The staging index is read and never written, and a request may name only the one file its own scratch tree
         //  holds, so nothing of the account outside that tree is opened as an index.
-        && request.staging.as_deref().is_none_or(|file| {
-            return is_a_staging_index_of(file, &request);
-        })
+        && match request.staging.as_deref() {
+            Some(file) => is_a_staging_index_of(file, &request),
+            None => true,
+        }
         // The drawn shadow is a tree of the wrapper's own, in the folder the service draws into, so a request cannot name any
         //  directory of the account for removal.
-        && request.shadow.as_deref().is_none_or(|tree| { return is_a_drawn_tree_of_the_request(tree, &request); })
+        && match request.shadow.as_deref() {
+            Some(tree) => is_a_drawn_tree_of_the_request(tree, &request),
+            None => true,
+        }
         && !request.committer.contains(['\0', '\n'])
         && author_clean
         // An amend the service builds names the tree it makes; a commit built elsewhere is named whole; any other request

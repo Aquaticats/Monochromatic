@@ -76,7 +76,6 @@ import {
   TEMPORARY_FOLDER_MODE,
   TEMPORARY_FOLDER_NAME,
   TEMPORARY_FOLDER_VARIABLES,
-  VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME,
 } from '../dist/final/node/index.mjs';
 import {
   PRINTS_A_VALUE_SCENARIO,
@@ -415,11 +414,18 @@ const CREDENTIAL_VALUE = 'value-that-must-not-reach-a-command';
 const ORDINARY_VARIABLE = 'MONOCHROMATIC_ORDINARY_VARIABLE';
 
 /**
- Every name the allow list keeps, taken from the list so a new entry is covered without editing this file.
+ The variables that let a program reach the owner's desktop display, which the driver must not hand Pi or anything it starts.
  */
-const KEPT_NAMES = VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME.map(function toName(kept,) {
-  return kept.name;
-},);
+const OWNER_DISPLAY_VARIABLES = [
+  'DISPLAY',
+  'WAYLAND_DISPLAY',
+  'XAUTHORITY',
+] as const;
+
+/**
+ The session bus address the settlement notification goes over, which the driver must keep in Pi's environment.
+ */
+const SESSION_BUS_ADDRESS_VARIABLE = 'DBUS_SESSION_BUS_ADDRESS';
 /** What a test sees when the driver wrote no summary; no field of it can pass for a real run's. */
 const ABSENT_SUMMARY: RunSummary = {
   endReason: 'driver-failed',
@@ -2758,19 +2764,22 @@ await describe({
       },
     },),
     it({
-      name: 'keeps every variable the allow list names, so a GUI check still reaches its display',
+      name: 'hands Pi no display of the owner desktop and keeps the session bus address',
       fn: async () => {
         const run = await runDriver({
           scenario: 'normal',
-          environment: Object.fromEntries(
-            KEPT_NAMES.map(function toVariable(name,) {
-              return [name, '/run/user/0/probe-path',];
-            },),
-          ),
+          environment: {
+            ...Object.fromEntries(OWNER_DISPLAY_VARIABLES.map(function toVariable(name,) {
+              return [name, '/run/user/0/probe-display',];
+            },),),
+            [SESSION_BUS_ADDRESS_VARIABLE]: 'unix:path=/run/user/0/probe-bus',
+          },
         },);
-        for (const name of KEPT_NAMES) {
-          expect(run.environmentNames,).toContain(name,);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        for (const name of OWNER_DISPLAY_VARIABLES) {
+          expect(run.environmentNames,).not.toContain(name,);
         }
+        expect(run.environmentNames,).toContain(SESSION_BUS_ADDRESS_VARIABLE,);
       },
     },),
     it({

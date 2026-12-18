@@ -127,6 +127,7 @@ try {
     const write = await writePiOwnedFactsFile({
       targetFile: PI_OWNED_FACTS_FILE,
       facts,
+      temporaryDirectory: fileURLToPath(PI_OWNED_FACTS_SCRATCH,),
     },);
     process.stdout
       .write(

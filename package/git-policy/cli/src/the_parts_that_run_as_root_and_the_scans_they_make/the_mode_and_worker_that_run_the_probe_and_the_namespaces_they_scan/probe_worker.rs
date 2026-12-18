@@ -110,6 +110,70 @@ pub struct WorkerStart<'a> {
 }
 
 /// What:
+///  Report a step line and end the worker process.
+/// Why:
+///  The worker exits on its first failure after writing that line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ending(start, line): never { say(start.status, line); exit(1); }
+/// ```
+fn ending(
+    start: &WorkerStart<'_>,
+    line: StepLine,
+) -> ! {
+    say(start.status, line);
+    exit_now(1);
+}
+
+/// What:
+///  Hold the worker after one step when a test arm asks it.
+/// Why:
+///  Twice the shipped bound keeps the step long enough for the deadline to fire.
+///  It also lets M3's raised-deadline control see the step finish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdAfter(start, step) { if (start.hold === step) poll(...); }
+/// ```
+fn hold_after(
+    start: &WorkerStart<'_>,
+    step: ProbeStep,
+) {
+    if start.hold == Some(step) {
+        // Twice the shipped bound keeps the step long enough for the
+        // deadline to fire,
+        // and lets M3's raised-deadline control see the step finish.
+        let mut watched: [libc::pollfd; 1] = [libc::pollfd {
+            fd: start.reply,
+            events: libc::POLLIN,
+            revents: 0,
+        }];
+        let _ = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_processes::poll_descriptors(
+            watched.as_mut_slice(),
+            Some(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_deadline::PROBE_DEADLINE * 2),
+        );
+    }
+}
+
+/// What:
+///  Report one attach step as passed and honour a held step.
+/// Why:
+///  The worker sends each attach step on its status pipe as the call returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (start, step) => { say(start.status, passed(step)); holdAfter(start, step); }
+/// ```
+fn report_attach_step(
+    start: &mut &WorkerStart<'_>,
+    step: ProbeStep,
+) {
+    say(start.status, StepLine::passed(step));
+    hold_after(*start, step);
+}
+
+/// What:
 ///  Run the worker's arms,
 ///  reporting each step,
 ///  and end the process.
@@ -120,155 +184,136 @@ pub struct WorkerStart<'a> {
 /// Never returns:
 ///  the worker ends itself after its teardown or its first failed arm.
 pub fn run(start: &WorkerStart<'_>) -> ! {
-    let ending = |line: StepLine| -> ! {
-        say(start.status, line);
-        exit_now(1);
-    };
-    let hold_after = |step: ProbeStep| {
-        if start.hold == Some(step) {
-            // Twice the shipped bound keeps the step long enough for the
-            // deadline to fire,
-            // and lets M3's raised-deadline control see the step finish.
-            let mut watched: [libc::pollfd; 1] = [libc::pollfd {
-                fd: start.reply,
-                events: libc::POLLIN,
-                revents: 0,
-            }];
-            let _ = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_processes::poll_descriptors(
-                watched.as_mut_slice(),
-                Some(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_deadline::PROBE_DEADLINE * 2),
-            );
-        }
-    };
     let _ = join_own_process_group();
     if let Err(error) = unshare_mount_namespace() {
-        ending(StepLine::failed_number(
-            ProbeStep::Unshare,
-            Some(error.errno),
-        ));
+        ending(
+            start,
+            StepLine::failed_number(ProbeStep::Unshare, Some(error.errno)),
+        );
     }
     say(start.status, StepLine::passed(ProbeStep::Unshare));
-    hold_after(ProbeStep::Unshare);
+    hold_after(start, ProbeStep::Unshare);
     if let Err(error) = make_mounts_private() {
-        ending(StepLine::failed_number(
-            ProbeStep::PrivatePropagation,
-            Some(error.errno),
-        ));
+        ending(
+            start,
+            StepLine::failed_number(ProbeStep::PrivatePropagation, Some(error.errno)),
+        );
     }
     say(
         start.status,
         StepLine::passed(ProbeStep::PrivatePropagation),
     );
-    hold_after(ProbeStep::PrivatePropagation);
+    hold_after(start, ProbeStep::PrivatePropagation);
     let scratch: PathBuf = start.place.scratch();
     let slot: PathBuf = scratch.join(SLOT_NAME);
     let move_target: PathBuf = scratch.join(MOVE_TARGET_NAME);
     if let Err(error) = mount_scratch_tmpfs(scratch.as_path()) {
-        ending(StepLine::failed_number(
-            ProbeStep::ScratchTmpfs,
-            Some(error.errno),
-        ));
+        ending(
+            start,
+            StepLine::failed_number(ProbeStep::ScratchTmpfs, Some(error.errno)),
+        );
     }
     say(start.status, StepLine::passed(ProbeStep::ScratchTmpfs));
-    hold_after(ProbeStep::ScratchTmpfs);
+    hold_after(start, ProbeStep::ScratchTmpfs);
     if let Err(failure) =
         make_scratch_tree(scratch.as_path(), slot.as_path(), move_target.as_path())
     {
-        ending(StepLine::failed_number(
-            ProbeStep::ScratchTree,
-            failure.errno_number(),
-        ));
+        ending(
+            start,
+            StepLine::failed_number(ProbeStep::ScratchTree, failure.errno_number()),
+        );
     }
     say(start.status, StepLine::passed(ProbeStep::ScratchTree));
-    hold_after(ProbeStep::ScratchTree);
+    hold_after(start, ProbeStep::ScratchTree);
     if let Err(failure) = walk_to_slot(scratch.as_path(), slot.as_path()) {
-        ending(StepLine::failed_number(
-            ProbeStep::WalkSlot,
-            failure.errno_number(),
-        ));
+        ending(
+            start,
+            StepLine::failed_number(ProbeStep::WalkSlot, failure.errno_number()),
+        );
     }
     say(start.status, StepLine::passed(ProbeStep::WalkSlot));
-    hold_after(ProbeStep::WalkSlot);
+    hold_after(start, ProbeStep::WalkSlot);
     if let Err(failure) = refusal_controls(scratch.as_path(), slot.as_path()) {
-        ending(StepLine::failed_number(
-            ProbeStep::WalkRefusalControls,
-            failure.errno_number(),
-        ));
+        ending(
+            start,
+            StepLine::failed_number(ProbeStep::WalkRefusalControls, failure.errno_number()),
+        );
     }
     say(
         start.status,
         StepLine::passed(ProbeStep::WalkRefusalControls),
     );
-    hold_after(ProbeStep::WalkRefusalControls);
+    hold_after(start, ProbeStep::WalkRefusalControls);
     // The file is read once, and the same bytes answer both the checkout's finding and the source's.
     let document: Option<String> = match read_configuration(start.configuration) {
         Ok(document) => document,
-        Err(refusal) => ending(StepLine::not_exercised(
-            ProbeStep::ReadSourceName,
-            refusal.word(),
-            None,
-        )),
+        Err(refusal) => ending(
+            start,
+            StepLine::not_exercised(ProbeStep::ReadSourceName, refusal.word(), None),
+        ),
     };
     let mounts: LiveMountedDatasets = LiveMountedDatasets;
     // A checkout this run cannot tell leaves its own arm not exercised and runs the source arm anyway,
     // so a file that names the probe dataset still lets the attach arm report.
     let told: Result<ProbeCheckout, CheckoutRefusal> = checkout_path(document.as_deref(), &mounts);
     let checkout: Option<&ProbeCheckout> = told.as_ref().ok();
-    match checkout.and_then(|found| return open_checkout(found.path.as_path()).ok()) {
+    let checkout_root = match checkout {
+        Some(found) => open_checkout(found.path.as_path()).ok(),
+        None => None,
+    };
+    match checkout_root {
         Some(_identity) => say(start.status, StepLine::passed(ProbeStep::CheckoutRoot)),
-        None => say(
-            start.status,
-            StepLine::not_exercised(
-                ProbeStep::CheckoutRoot,
-                told.as_ref()
-                    .err()
-                    .map_or("no-checkout-path", |refusal| return refusal.word()),
-                None,
-            ),
-        ),
+        None => {
+            let reason: &str = match told.as_ref().err() {
+                Some(refusal) => refusal.word(),
+                None => "no-checkout-path",
+            };
+            say(
+                start.status,
+                StepLine::not_exercised(ProbeStep::CheckoutRoot, reason, None),
+            );
+        }
     }
     let source: String =
         match source_name(document.as_deref(), start.configuration, &mounts, checkout) {
             Ok(source) => source.snapshot_name(),
-            Err(refusal) => ending(StepLine::not_exercised(
-                ProbeStep::ReadSourceName,
-                refusal.word(),
-                None,
-            )),
+            Err(refusal) => ending(
+                start,
+                StepLine::not_exercised(ProbeStep::ReadSourceName, refusal.word(), None),
+            ),
         };
     let mut read = StepLine::passed(ProbeStep::ReadSourceName);
     read.source = Some(source.clone());
     say(start.status, read);
     let slot_handle: OwnedFd = match open_path_handle(slot.as_path()) {
         Ok(handle) => handle,
-        Err(error) => ending(StepLine::failed_number(
-            ProbeStep::AttachPlace,
-            Some(error.errno),
-        )),
+        Err(error) => ending(
+            start,
+            StepLine::failed_number(ProbeStep::AttachPlace, Some(error.errno)),
+        ),
     };
-    let evidence = match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_attach_arm::attach_snapshot(
+    let mut attach_context = start;
+    let evidence = match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_attach_arm::attach_snapshot_with(
         &slot_handle,
         slot.as_path(),
         source.as_str(),
         start.keep_descriptor,
-        |step| {
-            say(start.status, StepLine::passed(step));
-            hold_after(step);
-        },
+        &mut attach_context,
+        report_attach_step,
     ) {
         Ok(evidence) => evidence,
-        Err(failure) => ending(attach_line(failure)),
+        Err(failure) => ending(start, attach_line(failure)),
     };
     drop(slot_handle);
     let Some(holder_namespace) = ask_holder(start.request, start.reply, b'H') else {
-        ending(StepLine::failed(ProbeStep::ScanWhileHeld, None));
+        ending(start, StepLine::failed(ProbeStep::ScanWhileHeld, None));
     };
     if holder_namespace.is_empty() {
-        ending(StepLine::failed(ProbeStep::ScanWhileHeld, None));
+        ending(start, StepLine::failed(ProbeStep::ScanWhileHeld, None));
     }
     let worker_own: String = match own_namespace() {
         Ok(namespace) => namespace,
-        Err(()) => ending(StepLine::failed(ProbeStep::ScanWhileHeld, None)),
+        Err(()) => ending(start, StepLine::failed(ProbeStep::ScanWhileHeld, None)),
     };
     if scan_expecting(
         source.as_str(),
@@ -276,22 +321,22 @@ pub fn run(start: &WorkerStart<'_>) -> ! {
     )
     .is_err()
     {
-        ending(StepLine::failed(ProbeStep::ScanWhileHeld, None));
+        ending(start, StepLine::failed(ProbeStep::ScanWhileHeld, None));
     }
     say(start.status, StepLine::passed(ProbeStep::ScanWhileHeld));
-    hold_after(ProbeStep::ScanWhileHeld);
+    hold_after(start, ProbeStep::ScanWhileHeld);
     if ask_holder(start.request, start.reply, b'S').is_none() {
-        ending(StepLine::failed(ProbeStep::ScanAfterHolder, None));
+        ending(start, StepLine::failed(ProbeStep::ScanAfterHolder, None));
     }
     let worker_own_after: String = match own_namespace() {
         Ok(namespace) => namespace,
-        Err(()) => ending(StepLine::failed(ProbeStep::ScanAfterHolder, None)),
+        Err(()) => ending(start, StepLine::failed(ProbeStep::ScanAfterHolder, None)),
     };
     if scan_expecting(source.as_str(), &[worker_own_after.as_str()]).is_err() {
-        ending(StepLine::failed(ProbeStep::ScanAfterHolder, None));
+        ending(start, StepLine::failed(ProbeStep::ScanAfterHolder, None));
     }
     say(start.status, StepLine::passed(ProbeStep::ScanAfterHolder));
-    hold_after(ProbeStep::ScanAfterHolder);
+    hold_after(start, ProbeStep::ScanAfterHolder);
     let mut child = match fork_unmount_child(
         slot.as_path(),
         move_target.as_path(),
@@ -299,7 +344,7 @@ pub fn run(start: &WorkerStart<'_>) -> ! {
         start.hold,
     ) {
         Ok(child) => child,
-        Err(errno) => ending(StepLine::failed(ProbeStep::Move, errno)),
+        Err(errno) => ending(start, StepLine::failed(ProbeStep::Move, errno)),
     };
     let failed: bool = child.relay_until_eof(start.status);
     let _ended = wait_blocking(child.pid);
@@ -307,7 +352,7 @@ pub fn run(start: &WorkerStart<'_>) -> ! {
         exit_now(1);
     }
     if scan_expecting(source.as_str(), &[]).is_err() {
-        ending(StepLine::failed(ProbeStep::ClosingScan, None));
+        ending(start, StepLine::failed(ProbeStep::ClosingScan, None));
     }
     say(start.status, StepLine::passed(ProbeStep::ClosingScan));
     say(start.status, StepLine::passed(ProbeStep::Teardown));

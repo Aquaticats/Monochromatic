@@ -59,6 +59,7 @@ const config: NodeFlavorConfig = nodeConfig({
     // The tools that start, hold and wait for rounds. Each was a script of the coordinating session's scratch folder until
     // 2026-12-02, when the day-old cleaner removed two of them under running work (issue 6893).
     'start-held-batches-at-the-writers-pace': './src/start-held-batches-at-the-writers-pace.ts',
+    'start-each-waiting-brief-the-moment-a-place-frees': './src/start-each-waiting-brief-the-moment-a-place-frees.ts',
     'start-batches-in-turn-and-say-which-rounds-did-not-start':
       './src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts',
     'say-whether-a-held-batch-may-start-this-pass': './src/say-whether-a-held-batch-may-start-this-pass.ts',

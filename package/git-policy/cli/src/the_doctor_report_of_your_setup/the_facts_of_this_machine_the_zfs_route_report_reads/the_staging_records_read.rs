@@ -145,14 +145,13 @@ fn unproved_records(
     claims: &[StagedClaimEntry],
     said: String,
 ) -> Vec<StagedRecordEvidence> {
-    return claims
-        .iter()
-        .map(|_entry| {
-            return StagedRecordEvidence::Unreadable {
-                said: said.clone(),
-            };
-        })
-        .collect();
+    let mut records: Vec<StagedRecordEvidence> = Vec::new();
+    for _entry in claims {
+        records.push(StagedRecordEvidence::Unreadable {
+            said: said.clone(),
+        });
+    }
+    return records;
 }
 
 /// What:
@@ -167,10 +166,11 @@ fn unproved_records(
 /// const records = claims.map(() => ({ kind: 'absent' }));
 /// ```
 fn absent_records(claims: &[StagedClaimEntry]) -> Vec<StagedRecordEvidence> {
-    return claims
-        .iter()
-        .map(|_entry| return StagedRecordEvidence::Absent)
-        .collect();
+    let mut records: Vec<StagedRecordEvidence> = Vec::new();
+    for _entry in claims {
+        records.push(StagedRecordEvidence::Absent);
+    }
+    return records;
 }
 
 /// What:
@@ -192,10 +192,10 @@ fn the_cache_names(
 ) -> (Vec<String>, Vec<StagedRecordEvidence>) {
     // All valid staged names are ASCII. Ignore unrelated cache names
     // before allocating their text and match each numeric GUID only once.
-    let claimed: HashSet<u64> = claims
-        .iter()
-        .map(|entry| return entry.guid.value())
-        .collect();
+    let mut claimed: HashSet<u64> = HashSet::new();
+    for entry in claims {
+        claimed.insert(entry.guid.value());
+    }
     let mut orphans: Vec<String> = Vec::new();
     for name in names {
         let Some(text) = name.to_str() else {
@@ -208,10 +208,10 @@ fn the_cache_names(
             orphans.push(String::from(text));
         }
     }
-    let records: Vec<StagedRecordEvidence> = claims
-        .iter()
-        .map(|entry| return the_claim_record(directory, entry.guid))
-        .collect();
+    let mut records: Vec<StagedRecordEvidence> = Vec::new();
+    for entry in claims {
+        records.push(the_claim_record(directory, entry.guid));
+    }
     return (orphans, records);
 }
 

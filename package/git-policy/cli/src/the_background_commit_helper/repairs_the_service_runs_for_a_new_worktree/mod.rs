@@ -34,6 +34,9 @@
 //!   and the jobs that finish the record.
 //! - `package_repair_relink.rs`:
 //!   Hand the relinking of a new worktree's copied package state to the commit service instead of.
+//! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
+//!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
+//!   and the stale-packages line when no service can take it.
 //! - `package_repair_relink_hand_over.rs`
 //! - `package_repair_relink_job.rs`:
 //!   Relink the copied package state of a new worktree inside the commit service,
@@ -86,6 +89,11 @@ pub(crate) mod package_repair_relink_hand_over_on_the_runtime;
 /// so the add does not wait for pnpm's relink or the toolchain install.
 #[cfg(target_os = "linux")]
 pub mod package_repair_relink;
+
+/// The relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
+/// and the stale-packages line when no service can take it.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_packages_follow_the_lock_a_merge_brought;
 
 /// The service's relinking of that state:
 /// each tool's own frozen install in the worktree,

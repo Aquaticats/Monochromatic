@@ -179,12 +179,13 @@ pub(crate) fn recorded_git_bytes(bytes: &[u8]) -> Option<PathBuf> {
     // ```ts
     // const at = bytes.indexOf(0x0a); const first = at === -1 ? bytes : bytes.subarray(0, at);
     // ```
-    let first: &[u8] = match bytes.iter().position(|byte| {
-        return *byte == b'\n';
-    }) {
-        Some(at) => &bytes[..at],
-        None => bytes,
-    };
+    let mut first: &[u8] = bytes;
+    for (at, byte) in bytes.iter().enumerate() {
+        if *byte == b'\n' {
+            first = &bytes[..at];
+            break;
+        }
+    }
     // What: `PathBuf::from(OsStr::from_bytes(...))` builds a path without a text conversion.
     // Why:  A path is bytes, and every byte the record holds is part of the file it names.
     //
@@ -300,15 +301,15 @@ pub(crate) fn written_beside(
     git: &Path,
 ) -> std::io::Result<PathBuf> {
     // `ok_or_else` turns an address with no folder into the refusal the caller reads; no socket file has none.
-    let folder: &Path = socket.parent().ok_or_else(|| {
-        return std::io::Error::new(
+    let Some(folder) = socket.parent() else {
+        return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             format!(
                 "the socket {} has no folder to write its record in",
                 socket.display()
             ),
-        );
-    })?;
+        ));
+    };
     let record: PathBuf = record_file(folder, instance);
     write_recorded_git(record.as_path(), git)?;
     return Ok(record);

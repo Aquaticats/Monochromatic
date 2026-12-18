@@ -4,13 +4,14 @@ files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 files(name="build_outputs", sources=["dist/**"])
 
 # mise task //package/dependency-catalog/cli-cube:run
-# Workspace: run tasks execute in the checkout and are never cached
+# Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
     name="run",
     runnable="//:node",
     args=["src/cli.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
+    runnable_dependencies=["//:gh"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

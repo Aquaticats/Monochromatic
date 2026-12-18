@@ -81,11 +81,15 @@ pub(super) fn worktree_subcommand(command: &ResolvedCommand) -> Option<&[u8]> {
     if command.word() != b"worktree" {
         return None;
     }
-    let first: &OsString = command
-        .region()
-        .iter()
-        .find(|token| return !token.as_encoded_bytes().starts_with(b"-"))?;
-    return Some(first.as_encoded_bytes());
+    let mut first: Option<&OsString> = None;
+    for token in command.region() {
+        if !token.as_encoded_bytes().starts_with(b"-") {
+            first = Some(token);
+            break;
+        }
+    }
+    let first_word: &OsString = first?;
+    return Some(first_word.as_encoded_bytes());
 }
 
 /// What:
@@ -505,10 +509,10 @@ pub fn before_a_repair(
     };
     // Every forwarded command asks, so the repair word is read before the working directory is.
     let repair: bool = command.word() == b"worktree"
-        && command
-            .arguments
-            .get(command.subcommand_index + 1)
-            .is_some_and(|token| return token.as_encoded_bytes() == b"repair");
+        && match command.arguments.get(command.subcommand_index + 1) {
+            Some(token) => token.as_encoded_bytes() == b"repair",
+            None => false,
+        };
     if !repair {
         return;
     }

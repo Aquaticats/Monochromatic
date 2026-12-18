@@ -98,8 +98,12 @@ pub(crate) fn generations(
     };
     let mut found: Vec<u64> = Vec::new();
     for result in entries {
-        let entry = result
-            .map_err(|error| return MigrateError::io("read a claim name in", directory, &error))?;
+        let entry = match result {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(MigrateError::io("read a claim name in", directory, &error));
+            }
+        };
         if let Some(generation) = generation_of(entry.file_name().as_os_str(), prefix) {
             found.push(generation);
         }

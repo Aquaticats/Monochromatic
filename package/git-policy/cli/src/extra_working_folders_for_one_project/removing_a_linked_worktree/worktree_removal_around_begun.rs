@@ -192,11 +192,14 @@ pub fn around_begun_by(
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("worktreeRemovalAroundBegun", format!("{} is not text this build wrote, so nothing proves an earlier pass emptied this worktree", path.display()).as_str());
         return false;
     };
-    return read_record(text).is_some_and(|read| {
-        return read.admin == which.admin
-            && read.worktree == which.worktree
-            && read.target == which.target;
-    });
+    return match read_record(text) {
+        Some(read) => {
+            read.admin == which.admin
+                && read.worktree == which.worktree
+                && read.target == which.target
+        }
+        None => false,
+    };
 }
 
 /// What:
@@ -257,9 +260,10 @@ pub fn prune_around_begun(common_dir: &Path) {
         let name: std::ffi::OsString = found.file_name();
         // A name that is not text is no staging name this crate makes,
         // and a staging name is another command's file.
-        let is_staging: bool = name
-            .to_str()
-            .is_some_and(|text| return is_a_staging_name(text));
+        let is_staging: bool = match name.to_str() {
+            Some(text) => is_a_staging_name(text),
+            None => false,
+        };
         if is_staging {
             continue;
         }

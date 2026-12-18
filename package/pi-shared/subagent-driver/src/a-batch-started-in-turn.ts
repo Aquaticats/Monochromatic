@@ -21,6 +21,11 @@ import { wordsInCommand, } from './launchers-whose-unit-has-ended.ts';
 const WORKTREE_ADD_WORDS = 'worktree add';
 
 /**
+ The suffix every systemd service unit's name ends with.
+ */
+const SERVICE_UNIT_SUFFIX = '.service';
+
+/**
  How long a launcher waits for a batch's rounds to start, in seconds, when the caller names none.
 
  Forty minutes is the session's own bound, kept as it was: a batch of one round started within a minute in the log of 2026-12-01
@@ -112,6 +117,47 @@ export function addsInFlightOf({ listing, }: { readonly listing: string },): num
 }
 
 /**
+ Reads the names of the Pi runs going, from the unit listing.
+
+ A line of `systemctl list-units` begins with the unit's name, which is `pi-<the run's name>.service`.
+
+ @param listing - what `systemctl --user list-units --no-legend --plain` printed
+
+ @returns the run names in the order systemd listed them
+
+ @example
+ ```ts
+ const names = roundsNamedInUnitListingOf({ listing: 'pi-a.service loaded active running a\nlaunch-c.service loaded active running c\n', },);
+ ```
+ */
+export function roundsNamedInUnitListingOf({ listing, }: { readonly listing: string },): readonly string[] {
+  return listing
+    .split('\n',)
+    .map(function trimmed(line,) {
+      return line.trim();
+    },)
+    .filter(function isARun(line,) {
+      return line.startsWith('pi-',);
+    },)
+    .map(function nameOf(line,) {
+      /**
+       The unit's name, which is the first word of the line.
+       */
+      const unit = line.split(' ',)[0] ?? '';
+      /**
+       The unit's name without its `pi-` prefix.
+       */
+      const runName = unit.slice('pi-'.length,);
+      return runName.endsWith(SERVICE_UNIT_SUFFIX,)
+        ? runName.slice(
+          0,
+          -SERVICE_UNIT_SUFFIX.length,
+        )
+        : runName;
+    },);
+}
+
+/**
  Counts the Pi runs going, from the unit listing.
 
  @param listing - what `systemctl --user list-units --type=service --state=running --no-legend --plain` printed
@@ -124,13 +170,11 @@ export function addsInFlightOf({ listing, }: { readonly listing: string },): num
  ```
  */
 export function roundsGoingOf({ listing, }: { readonly listing: string },): number {
-  return listing
-    .split('\n',)
-    .filter(function isARun(line,) {
-      return line.trim()
-        .startsWith('pi-',);
-    },)
-    .length;
+  /**
+   The names of the runs the listing holds.
+   */
+  const names = roundsNamedInUnitListingOf({ listing, },);
+  return names.length;
 }
 
 /**

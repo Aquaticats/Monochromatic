@@ -83,8 +83,14 @@ pub fn verdict_line(
             last_finished,
         } => format!(
             "start probe missed its deadline: the step in flight was `{}` and the last one that finished was `{}`, so the record in {record} is not current and managed attaches stay blocked",
-            in_flight.map_or("none", |step| return step.name()),
-            last_finished.map_or("none", |step| return step.name())
+            match in_flight {
+                Some(step) => step.name(),
+                None => "none",
+            },
+            match last_finished {
+                Some(step) => step.name(),
+                None => "none",
+            }
         ),
         ProbeVerdict::Skipped {
             gate_step,
@@ -147,15 +153,17 @@ fn blocked_hint(report: &ProbeReport) -> String {
 /// const word = refusalWord(report); // 'configuration-empty' | 'several-mounted-checkouts' | ... | undefined
 /// ```
 pub fn refusal_word(report: &ProbeReport) -> Option<&'static str> {
-    return report.lines().iter().find_map(|line| {
-        return match &line.answer {
-            super::probe_status_line::StepAnswer::NotExercised {
-                reason,
-                ..
-            } if is_configuration_word(reason) => Some(*reason),
-            _ => None,
-        };
-    });
+    for line in report.lines() {
+        if let super::probe_status_line::StepAnswer::NotExercised {
+            reason,
+            ..
+        } = &line.answer
+            && is_configuration_word(reason)
+        {
+            return Some(*reason);
+        }
+    }
+    return None;
 }
 
 /// Whether one reason word is a refusal about the configuration file,
@@ -223,52 +231,48 @@ pub fn refusal_sentence(
 /// The first failed step's errno field,
 /// or `none` when no step failed.
 fn first_errno(report: &ProbeReport) -> ErrnoWord {
-    return report
-        .lines()
-        .iter()
-        .find_map(|line| {
-            return match &line.answer {
-                super::probe_status_line::StepAnswer::Failed {
-                    errno,
-                } => Some(*errno),
-                super::probe_status_line::StepAnswer::Passed
-                | super::probe_status_line::StepAnswer::NotExercised {
-                    ..
-                } => None,
-            };
-        })
-        .unwrap_or(ErrnoWord::None);
+    for line in report.lines() {
+        if let super::probe_status_line::StepAnswer::Failed {
+            errno,
+        } = &line.answer
+        {
+            return *errno;
+        }
+    }
+    return ErrnoWord::None;
 }
 
 /// The source the worker's read-source-name line carried.
 pub fn source_of(report: &ProbeReport) -> Option<String> {
-    return report
-        .lines()
-        .iter()
-        .find_map(|line| return line.source.clone());
+    for line in report.lines() {
+        if line.source.is_some() {
+            return line.source.clone();
+        }
+    }
+    return None;
 }
 
 /// The word saying why the source arm did not run.
 pub fn source_refusal_word(report: &ProbeReport) -> Option<&'static str> {
-    return report.lines().iter().find_map(|line| {
-        return match (&line.step, &line.answer) {
-            (
-                super::probe_arms::ProbeStep::ReadSourceName,
-                super::probe_status_line::StepAnswer::NotExercised {
-                    reason,
-                    ..
-                },
-            ) => Some(*reason),
-            _ => None,
-        };
-    });
+    for line in report.lines() {
+        if line.step == super::probe_arms::ProbeStep::ReadSourceName
+            && let super::probe_status_line::StepAnswer::NotExercised {
+                reason,
+                ..
+            } = &line.answer
+        {
+            return Some(*reason);
+        }
+    }
+    return None;
 }
 
 /// The mount-namespace identity one live process is in.
 pub fn namespace_of(pid: libc::pid_t) -> Option<String> {
-    return std::fs::read_link(format!("/proc/{pid}/ns/mnt"))
-        .ok()
-        .map(|path| return path.to_string_lossy().into_owned());
+    return match std::fs::read_link(format!("/proc/{pid}/ns/mnt")) {
+        Ok(path) => Some(path.to_string_lossy().into_owned()),
+        Err(_) => None,
+    };
 }
 
 /// What:
@@ -291,11 +295,14 @@ pub fn skip_after_gate_refusal(
     paths: &FingerprintPaths,
     gate_step: &'static str,
 ) -> Result<String, String> {
-    let fingerprint: ProbeFingerprint =
-        ProbeFingerprint::read(paths).map_err(|refusal| return refusal.message())?;
-    place
-        .prepare()
-        .map_err(|refusal: RecordFileRefusal| return refusal.message())?;
+    let fingerprint: ProbeFingerprint = match ProbeFingerprint::read(paths) {
+        Ok(fingerprint) => fingerprint,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    let prepared: Result<(), RecordFileRefusal> = place.prepare();
+    if let Err(refusal) = prepared {
+        return Err(refusal.message());
+    }
     let time: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
     let report: ProbeReport = ProbeReport::new();
     let verdict: ProbeVerdict = ProbeVerdict::Skipped {
@@ -312,9 +319,9 @@ pub fn skip_after_gate_refusal(
         holder_namespace: None,
         skip_reason: Some(gate_step),
     };
-    place
-        .publish(record.text().as_str())
-        .map_err(|refusal| return refusal.message())?;
+    if let Err(refusal) = place.publish(record.text().as_str()) {
+        return Err(refusal.message());
+    }
     return Ok(verdict_line(verdict, &report));
 }
 

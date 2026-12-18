@@ -50,10 +50,10 @@ pub enum RemovalHistory {
 /// Each name in backticks,
 /// separated by commas and joined by `and` before the last one.
 fn quote_and_join(names: &[String]) -> String {
-    let quoted: Vec<String> = names
-        .iter()
-        .map(|name| return format!("`{name}`"))
-        .collect();
+    let mut quoted: Vec<String> = Vec::new();
+    for name in names {
+        quoted.push(format!("`{name}`"));
+    }
     let Some((last, rest)) = quoted.split_last() else {
         return String::new();
     };

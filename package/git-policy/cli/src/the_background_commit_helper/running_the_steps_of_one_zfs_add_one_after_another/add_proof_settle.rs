@@ -155,105 +155,124 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     }
     let result: Result<RetrySettleEnd, StepRefusal> = end_step_with(
         begin_step("zfsProofRetrySettle"),
-        (|| -> Result<RetrySettleEnd, StepRefusal> {
-            let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
-            let fresh_marker: bool =
-                read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
-                    .map_err(StepRefusal::refused)?
-                    .is_none();
-            let tree: Option<String> =
-                settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
-            if held_clone {
-                if !fresh_marker {
-                    keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-                }
-                let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
-                    steps,
-                    record,
-                    reason,
-                    attempt,
-                    tree.as_deref(),
-                )?;
-                return Ok(RetrySettleEnd::Filled(Box::new(trash)));
-            }
-            keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            if let AddedCloneUnmount::HeldByAnotherNamespace =
-                unmount_the_added_clone(steps, record)?
-            {
-                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
-                    steps,
-                    record,
-                    reason,
-                    attempt,
-                    tree.as_deref(),
-                )?;
-                return Ok(RetrySettleEnd::Filled(Box::new(trash)));
-            }
-            if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
-                steps
-                    .device
-                    .destroy_the_added_clone(
-                        record.clone_dataset.as_str(),
-                        guid,
-                        txg,
-                        record.origin_snapshot.as_str(),
-                    )
-                    .map_err(StepRefusal::refused)?;
-            }
-            if matches!(
-                record.phase,
-                Phase::Mounted | Phase::Cloned | Phase::Settling
-            ) {
-                record.phase = Phase::Snapshotted;
-                record.settle_reason = None;
-                record.clone_guid = None;
-                record.clone_createtxg = None;
-                write_the_record(steps, record)?;
-            }
-            remove_a_record(
-                steps.home_path,
-                clone_inventory_name(steps.route.slot.as_str()).as_str(),
-            )?;
-            if let (Some(guid), Some(txg)) = (
-                record.origin_snapshot_guid,
-                record.origin_snapshot_createtxg,
-            ) {
-                steps
-                    .device
-                    .destroy_the_added_snapshot(
-                        steps.route.pool.as_str(),
-                        record.origin_snapshot.as_str(),
-                        guid,
-                        txg,
-                    )
-                    .map_err(StepRefusal::refused)?;
-            }
-            if record.phase != Phase::Registered || record.origin_snapshot_guid.is_some() {
-                record.phase = Phase::Registered;
-                record.settle_reason = None;
-                record.origin_snapshot_guid = None;
-                record.origin_snapshot_createtxg = None;
-                record.origin_dataset = None;
-                record.origin_dataset_guid = None;
-                write_the_record(steps, record)?;
-            }
-            remove_a_record(
-                steps.home_path,
-                origin_inventory_name(steps.route.slot.as_str()).as_str(),
-            )?;
-            remove_capture(steps.home_path, steps.route.slot.as_str());
-            remove_settle_marker(steps.home_path, steps.route.slot.as_str())
-                .map_err(StepRefusal::refused)?;
-            return Ok(RetrySettleEnd::Retry);
-        })(),
+        run_the_retry_settle(steps, record, reason, attempt),
     );
-    return result.map_err(|failure| {
-        return StepRefusal {
+    return match result {
+        Ok(end) => Ok(end),
+        Err(failure) => Err(StepRefusal {
             message: settle_refused_line(steps.route.slot.as_str(), failure.message.as_str()),
             code: failure.code,
             proof: false,
-        };
-    });
+        }),
+    };
+}
+
+/// What:
+///  Run one retry settle's steps after the record names the settling phase.
+/// Why:
+///  `end_step_with` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheRetrySettle(steps, record, reason, attempt): RetrySettleEnd {
+///   const held = aVerifiedMountedCloneIsHeld(steps, record);
+///   if (held) return { kind: 'filled' };
+///   unmountOrDestroy(steps, record); return { kind: 'retry' };
+/// }
+/// ```
+fn run_the_retry_settle(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+    reason: &str,
+    attempt: u32,
+) -> Result<RetrySettleEnd, StepRefusal> {
+    let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+    let fresh_marker: bool =
+        read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+            .map_err(StepRefusal::refused)?
+            .is_none();
+    let tree: Option<String> =
+        settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
+    if held_clone {
+        if !fresh_marker {
+            keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+        }
+        let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
+            steps,
+            record,
+            reason,
+            attempt,
+            tree.as_deref(),
+        )?;
+        return Ok(RetrySettleEnd::Filled(Box::new(trash)));
+    }
+    keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+    if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
+        let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+            steps,
+            record,
+            reason,
+            attempt,
+            tree.as_deref(),
+        )?;
+        return Ok(RetrySettleEnd::Filled(Box::new(trash)));
+    }
+    if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
+        steps
+            .device
+            .destroy_the_added_clone(
+                record.clone_dataset.as_str(),
+                guid,
+                txg,
+                record.origin_snapshot.as_str(),
+            )
+            .map_err(StepRefusal::refused)?;
+    }
+    if matches!(
+        record.phase,
+        Phase::Mounted | Phase::Cloned | Phase::Settling
+    ) {
+        record.phase = Phase::Snapshotted;
+        record.settle_reason = None;
+        record.clone_guid = None;
+        record.clone_createtxg = None;
+        write_the_record(steps, record)?;
+    }
+    remove_a_record(
+        steps.home_path,
+        clone_inventory_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    if let (Some(guid), Some(txg)) = (
+        record.origin_snapshot_guid,
+        record.origin_snapshot_createtxg,
+    ) {
+        steps
+            .device
+            .destroy_the_added_snapshot(
+                steps.route.pool.as_str(),
+                record.origin_snapshot.as_str(),
+                guid,
+                txg,
+            )
+            .map_err(StepRefusal::refused)?;
+    }
+    if record.phase != Phase::Registered || record.origin_snapshot_guid.is_some() {
+        record.phase = Phase::Registered;
+        record.settle_reason = None;
+        record.origin_snapshot_guid = None;
+        record.origin_snapshot_createtxg = None;
+        record.origin_dataset = None;
+        record.origin_dataset_guid = None;
+        write_the_record(steps, record)?;
+    }
+    remove_a_record(
+        steps.home_path,
+        origin_inventory_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    remove_capture(steps.home_path, steps.route.slot.as_str());
+    remove_settle_marker(steps.home_path, steps.route.slot.as_str())
+        .map_err(StepRefusal::refused)?;
+    return Ok(RetrySettleEnd::Retry);
 }
 
 /// What:
