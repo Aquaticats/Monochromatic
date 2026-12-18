@@ -120,6 +120,9 @@ pub(super) fn left_behind(
             &["for-each-ref", "--format=%(refname) %(objectname)"],
         ),
     );
+    // What: every field of the newest commit is read by one `git log`, each separated by the ASCII unit separator.
+    // Why: nine separate reads let one short or lost answer stand in for a field and look like a different
+    //  commit; one read either answers every field or fails naming the command here.
     let formats: [&str; 9] = [
         "%T",
         "%B",
@@ -131,20 +134,61 @@ pub(super) fn left_behind(
         "%H",
         "%G?",
     ];
-    for format in formats {
-        add(
-            format!("stored {format}").as_str(),
-            text_of(
-                fixture,
-                repo,
-                &[
-                    "log",
-                    "-1",
-                    "--date=iso-strict",
-                    format!("--format={format}").as_str(),
-                ],
-            ),
+    let commit_format: String = formats.join("%x1f");
+    let mut last: Option<(std::process::Output, String)> = None;
+    for _attempt in 0..2 {
+        let mut command: Command = native_git_command(
+            fixture,
+            repo,
+            &["log", "-1", "--date=iso-strict"],
+            NATIVE_GIT_BOUND_SECONDS,
         );
+        command.arg(format!("--format={commit_format}"));
+        let output: std::process::Output =
+            native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
+        let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+        let parsed: Vec<&str> = text
+            .strip_suffix('\n')
+            .unwrap_or(text.as_str())
+            .split('\x1f')
+            .collect();
+        if output.status.success() && parsed.len() == formats.len() {
+            for (field_format, value) in formats.iter().zip(parsed) {
+                add(
+                    format!("stored {field_format}").as_str(),
+                    format!("{value}\n"),
+                );
+            }
+            last = None;
+            break;
+        }
+        last = Some((output, text));
+    }
+    if let Some((output, text)) = last {
+        // An unborn branch has no commit for `git log` to answer, and each field reads that answer as its text.
+        if output.status.success() {
+            panic!(
+                "reading the newest commit of {} did not answer every field: output {:?}, error {:?}",
+                repo.display(),
+                text,
+                String::from_utf8_lossy(output.stderr.as_slice())
+            );
+        }
+        for field_format in formats {
+            add(
+                format!("stored {field_format}").as_str(),
+                text_of(
+                    fixture,
+                    repo,
+                    &[
+                        "log",
+                        "-1",
+                        "--date=iso-strict",
+                        format!("--format={field_format}").as_str(),
+                    ],
+                ),
+            );
+        }
     }
     add(
         "count",

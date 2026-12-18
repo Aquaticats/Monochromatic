@@ -7,6 +7,7 @@ use super::{
     NotTaken,
     Reach,
     WrittenRecord,
+    hand_over_for_a_merge_with,
     hand_over_with,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
@@ -517,6 +518,92 @@ fn a_service_that_reads_the_wake_and_never_claims_leaves_the_relink_to_the_add()
         pending_names(state_directory(work.as_path(), CLAIMED).as_path()),
         Vec::<String>::new(),
         "the claim is settled when the add's run ends"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A merge whose service reads the wake and stays busy keeps the record queued and answers with its record.
+/// Why:
+///   Issue 7050:
+///   the merge reported the manual install while the record stayed queued for the service,
+///   asking the person for a second install beside the service's;
+///   a merge keeps the record pending for the service rather than claiming it for work the merge does not do.
+#[test]
+fn a_merge_whose_service_reads_the_wake_and_stays_busy_leaves_the_record_queued_for_the_service() {
+    let root: PathBuf = fixture("relink-merge-service-busy");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let address: String = format!("relink-merge-busy-{}", std::process::id());
+    let service: FixtureService = serve_this_release_without_claiming(address.as_str());
+    let route: Route = Route {
+        address: Bind::Abstract(address),
+        host: None,
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let written: RelinkEntry = entry(destination.as_path());
+    let held: WrittenRecord = hand_over_for_a_merge_with(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        &written,
+        &reach(&router, &nothing_to_set_up),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
+    )
+    .expect("the service read the wake, so the record remains the service's to drain");
+    let _heard: Vec<String> = service.finish();
+    let work: PathBuf = work_directory(common.as_path());
+    assert_eq!(
+        pending_names(state_directory(work.as_path(), PENDING).as_path()),
+        vec![held.id.clone()],
+        "the merge leaves the record queued for the service"
+    );
+    assert!(
+        pending_names(state_directory(work.as_path(), CLAIMED).as_path()).is_empty(),
+        "the merge does not claim a record it will not run"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A merge no service can take answers the manual failure and withdraws its record.
+/// Why:
+///   The manual command is reported only where no service can take the record,
+///   and a record left queued would let a later service run a second install beside the person's.
+#[test]
+fn a_merge_that_reaches_no_service_withdraws_the_record_and_reports_not_taken() {
+    let root: PathBuf = fixture("relink-merge-no-service");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let written: RelinkEntry = entry(destination.as_path());
+    let not_taken: NotTaken = hand_over_for_a_merge_with(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        &written,
+        &no_reach(),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
+    )
+    .expect_err("a session with no service is reported for the manual command");
+    assert!(
+        not_taken
+            .reason
+            .contains("no commit service can be started"),
+        "the reason says why no service can take the record: {}",
+        not_taken.reason
+    );
+    let work: PathBuf = work_directory(common.as_path());
+    assert!(
+        pending_names(state_directory(work.as_path(), PENDING).as_path()).is_empty(),
+        "nothing waits for a later service beside the manual install"
+    );
+    assert!(
+        pending_names(state_directory(work.as_path(), CLAIMED).as_path()).is_empty(),
+        "the merge withdraws the record it held"
     );
     remove(root.as_path());
 }

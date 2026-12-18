@@ -31,7 +31,7 @@ description = "cargo nextest run (all features)"
 run = "cargo nextest run --release --all-features"
 
 [tasks."bench:cache"]
-description = "Time storing a first analysis in the decision cache (set CACHE_BENCH_DIR to a directory on a real disk)"
+description = "Time storing a first analysis in the decision cache (CACHE_BENCH_DIR defaults to target/test-scratch/cache-bench on the build disk)"
 # CACHE_BENCH_MODE picks the write path and CACHE_BENCH_ROWS the row count; see `bench_cold_write` in
 # src/cache_tests.rs. Wrap the task in `strace --follow-forks --summary-only --trace=fsync,fdatasync` to count
 # disk flushes.
