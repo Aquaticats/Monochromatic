@@ -20,23 +20,12 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::adopt_worktree_parent_mode;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::EventIdentity;
-use super::attaching_sweep_mode::{
-    self,
-    SweepPlaces,
-};
-use super::boot_reconcile_mode::{
-    self,
-    ReconcilePlaces,
-};
+use super::attaching_sweep_mode::SweepPlaces;
+use super::boot_reconcile_mode::ReconcilePlaces;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::holder_scan_mode;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_path_descendant_mode;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_caller::NotRootRefusal;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::RootModeMisuse;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_mode;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::write_boot_units_mode;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan::probe_mode::ProbeMode;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::{
@@ -49,6 +38,17 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_ga
     BeforeRequests,
     LiveGate,
     verdict_line,
+};
+use super::the_modes_the_dispatch_runs::{
+    BootReconcileRun,
+    HolderScanRun,
+    MountPathDescendantRun,
+    RecordCheckoutRun,
+    ShutdownUnmountRun,
+    TheAttachingSweep,
+    TheDelivery,
+    WriteBootUnitsRun,
+    behind_the_gate_with,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::HandlerMode;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_words::MODE_WORDS;
@@ -179,24 +179,21 @@ fn report(outcome: Result<String, String>) -> i32 {
 ///  mounts nothing,
 ///  unmounts nothing and records nothing,
 ///  and registrations and durable recovery state stay as they were.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = behindTheGate(gate, () => run());
+/// ```
+#[cfg(test)]
 fn behind_the_gate(
     gate: &dyn BeforeRequests,
     outcome: impl FnOnce() -> Result<String, String>,
 ) -> Result<String, String> {
-    let verdict: Verdict = gate.verdict();
-    let line: String = verdict_line(&verdict);
-    if let Verdict::Refused(_) = verdict {
-        // The gate's own sentence names the compatibility check and nothing ties it to the modes, so every mode's gate
-        // refusal opens with the words a person or root's journal reads first.
-        let named: String = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::root_modes_name();
-        return Err(format!(
-            "{named}: {line}\nno mode was entered and no raw request was made, so this invocation mounted nothing, unmounted nothing and recorded nothing"
-        ));
-    }
-    return match outcome() {
-        Ok(done) => Ok(format!("{line}\n{done}")),
-        Err(refusal) => Err(format!("{line}\n{refusal}")),
+    let line: String = match super::the_modes_the_dispatch_runs::open_gate_lines(gate) {
+        Ok(line) => line,
+        Err(refusal) => return Err(refusal),
     };
+    return super::the_modes_the_dispatch_runs::with_the_gate_line(line, outcome());
 }
 
 /// What:
@@ -270,10 +267,11 @@ fn behind_the_gate_for_the_probe_as(
     if let Verdict::Refused(refusal) = &verdict {
         let skipped: Result<String, String> =
             skip_after_gate_refusal(place, &FingerprintPaths::live(), refusal.step.as_str());
-        return Ok(format!(
-            "{line}\n{}",
-            skipped.unwrap_or_else(|refusal_line| return refusal_line)
-        ));
+        let skipped_line: String = match skipped {
+            Ok(skipped_line) => skipped_line,
+            Err(refusal_line) => refusal_line,
+        };
+        return Ok(format!("{line}\n{skipped_line}"));
     }
     let mode: ProbeMode = ProbeMode::new(place, configuration);
     return match mode.run() {
@@ -412,14 +410,17 @@ fn answer_a_delivery(
     places: &SweepPlaces,
     event: &EventIdentity,
 ) -> Result<String, String> {
+    let delivery: TheDelivery<'_> = TheDelivery {
+        gate,
+        sweep: TheAttachingSweep {
+            places,
+            event,
+        },
+    };
     return super::which_history_events_reach_the_sweep::for_history_event(
         places.configuration.as_path(),
         event,
-        || {
-            return behind_the_gate(gate, || {
-                return attaching_sweep_mode::run_for_history_event(places, event);
-            });
-        },
+        &delivery,
     );
 }
 
@@ -463,34 +464,54 @@ pub fn run_behind_at(
             &places.sweep,
             &EventIdentity::live(),
         )),
-        HandlerMode::BootReconcile => report(behind_the_gate(gate, || {
-            return boot_reconcile_mode::run_at(&places.reconcile, &places.readiness);
-        })),
+        HandlerMode::BootReconcile => report(behind_the_gate_with(
+            gate,
+            &BootReconcileRun {
+                reconcile: &places.reconcile,
+                readiness: &places.readiness,
+            },
+        )),
         HandlerMode::StartProbe => report(behind_the_gate_for_the_probe(
             gate,
             &places.probe,
             places.probe_configuration.as_path(),
         )),
-        HandlerMode::ShutdownUnmount => report(behind_the_gate(gate, || {
-            return shutdown_unmount_mode::run_at(&places.shutdown);
-        })),
-        HandlerMode::HolderScan(invocation) => report(behind_the_gate(gate, || {
-            return holder_scan_mode::run(&invocation);
-        })),
-        HandlerMode::AdoptWorktreeParent(request) => report(
-            adopt_worktree_parent_mode::run(&request).map_err(|failure| return failure.message()),
-        ),
-        HandlerMode::RecordCheckout(request) => report(behind_the_gate(gate, || {
-            return record_checkout_mode::run(&request).map_err(|failure| return failure.message());
-        })),
-        HandlerMode::MountPathDescendant(request) => report(behind_the_gate(gate, || {
-            return mount_path_descendant_mode::run(&request)
-                .map_err(|failure| return failure.message());
-        })),
-        HandlerMode::WriteBootUnits(request) => report(behind_the_gate(gate, || {
-            return write_boot_units_mode::run(&request)
-                .map_err(|failure| return failure.message());
-        })),
+        HandlerMode::ShutdownUnmount => report(behind_the_gate_with(
+            gate,
+            &ShutdownUnmountRun {
+                places: &places.shutdown,
+            },
+        )),
+        HandlerMode::HolderScan(invocation) => report(behind_the_gate_with(
+            gate,
+            &HolderScanRun {
+                invocation: &invocation,
+            },
+        )),
+        HandlerMode::AdoptWorktreeParent(request) => {
+            report(match adopt_worktree_parent_mode::run(&request) {
+                Ok(done) => Ok(done),
+                Err(failure) => Err(failure.message()),
+            })
+        }
+        HandlerMode::RecordCheckout(request) => report(behind_the_gate_with(
+            gate,
+            &RecordCheckoutRun {
+                request: &request,
+            },
+        )),
+        HandlerMode::MountPathDescendant(request) => report(behind_the_gate_with(
+            gate,
+            &MountPathDescendantRun {
+                request: &request,
+            },
+        )),
+        HandlerMode::WriteBootUnits(request) => report(behind_the_gate_with(
+            gate,
+            &WriteBootUnitsRun {
+                request: &request,
+            },
+        )),
     };
 }
 

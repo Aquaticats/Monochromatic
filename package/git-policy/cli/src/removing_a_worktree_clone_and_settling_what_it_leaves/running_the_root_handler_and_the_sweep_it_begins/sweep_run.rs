@@ -19,8 +19,10 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
+    ChildrenRefusal,
     Listing,
-    each_child,
+    ListedChild,
+    MAXIMUM_CHILDREN,
 };
 use super::sweep_one_clone::sweep_one_clone;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::{
@@ -55,65 +57,37 @@ pub struct SweepRun {
 impl SweepRun {
     /// How many clones the run attached.
     pub fn attached(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::Attached { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, an_attached_outcome);
     }
 
     /// How many clones unmounted.
     pub fn unmounted(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::Unmounted { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, an_unmounted_outcome);
     }
 
     /// How many clones reattached.
     pub fn reattached(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::Reattached { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, a_reattached_outcome);
     }
 
     /// How many clones asked for nothing.
     pub fn nothing_asked(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::NothingAsked { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, a_nothing_asked_outcome);
     }
 
     /// How many clones the run refused.
     pub fn refused(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::Refused { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, a_refused_outcome);
     }
 
     /// How many clones failed at a step.
     pub fn failed(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::Failed { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, a_failed_outcome);
     }
 
     /// How many slots another sweep held.
     pub fn held(&self) -> usize {
-        return self
-            .reached
-            .iter()
-            .filter(|outcome| return matches!(outcome, CloneOutcome::Held { .. }))
-            .count();
+        return count_the_outcomes(&self.reached, a_held_outcome);
     }
 
     /// Whether the listing reached the end of the parent's children.
@@ -174,21 +148,114 @@ impl SweepRun {
 /// ```
 pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
     let mut reached: Vec<CloneOutcome> = Vec::new();
+    let mut cursor: u64 = 0;
+    let mut seen: usize = 0;
+    let mut refusal: Option<ChildrenRefusal> = None;
     // Each clone takes its turn as the listing gives it, so a listing that stops later costs the clones already reached
     // nothing: their mounts stand and the run says where it stopped.
-    let listing: Listing = each_child(
-        context.reader,
-        context.parent_dataset,
-        &mut |name, identity| {
-            return reached.push(sweep_one_clone(context, name, identity));
-        },
-    );
+    loop {
+        let step: Option<ListedChild> =
+            match context.reader.next_child(context.parent_dataset, cursor) {
+                Ok(step) => step,
+                Err(reason) => {
+                    refusal = Some(ChildrenRefusal::Read {
+                        parent: String::from(context.parent_dataset),
+                        cursor,
+                        reason,
+                    });
+                    break;
+                }
+            };
+        // The end is asked for even at the bound, so a parent holding exactly the bound is listed whole and only one more
+        // child refuses.
+        let Some(child) = step else {
+            break;
+        };
+        if seen == MAXIMUM_CHILDREN {
+            refusal = Some(ChildrenRefusal::TooMany {
+                parent: String::from(context.parent_dataset),
+                bound: MAXIMUM_CHILDREN,
+            });
+            break;
+        }
+        seen += 1;
+        reached.push(sweep_one_clone(
+            context,
+            child.name.as_str(),
+            child.identity,
+        ));
+        cursor = child.cursor;
+    }
+    let listing: Listing = Listing {
+        seen,
+        refusal,
+    };
     return SweepRun {
         parent_dataset: String::from(context.parent_dataset),
         children: listing.seen,
         reached,
-        stopped: listing.refusal.map(|refusal| return refusal.message()),
+        stopped: match listing.refusal {
+            Some(refusal) => Some(refusal.message()),
+            None => None,
+        },
     };
+}
+
+/// What:
+///  How many outcomes in one run a predicate accepts.
+/// Why:
+///  Each mode's count is one pass over the reached clones with its own named predicate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countTheOutcomes(outcomes, counted) { let total = 0; for (const outcome of outcomes) if (counted(outcome)) total += 1; return total; }
+/// ```
+fn count_the_outcomes(
+    outcomes: &[CloneOutcome],
+    counted: fn(&CloneOutcome) -> bool,
+) -> usize {
+    let mut total: usize = 0;
+    for outcome in outcomes {
+        if counted(outcome) {
+            total += 1;
+        }
+    }
+    return total;
+}
+
+/// Whether a clone attached.
+fn an_attached_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::Attached { .. });
+}
+
+/// Whether a clone unmounted.
+fn an_unmounted_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::Unmounted { .. });
+}
+
+/// Whether a clone reattached.
+fn a_reattached_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::Reattached { .. });
+}
+
+/// Whether a clone asked for nothing.
+fn a_nothing_asked_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::NothingAsked { .. });
+}
+
+/// Whether the run refused a clone.
+fn a_refused_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::Refused { .. });
+}
+
+/// Whether a clone failed at a step.
+fn a_failed_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::Failed { .. });
+}
+
+/// Whether another sweep held a slot.
+fn a_held_outcome(outcome: &CloneOutcome) -> bool {
+    return matches!(outcome, CloneOutcome::Held { .. });
 }
 
 /// Controls stay out of the release executable.

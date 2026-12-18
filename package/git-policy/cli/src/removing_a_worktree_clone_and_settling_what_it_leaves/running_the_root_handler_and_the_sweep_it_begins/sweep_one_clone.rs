@@ -139,7 +139,10 @@ fn sweep_one_clone_once(
 ) -> CloneOutcome {
     // Listing a child already obtained its statistics and properties. Only this first
     // observation can use them. The claim checks and any second turn read the pool anew.
-    let observation = listed_identity.map_or_else(|| return context.reader.identity(name), Ok);
+    let observation: Result<DatasetIdentity, crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure> = match listed_identity {
+        Some(identity) => Ok(identity),
+        None => context.reader.identity(name),
+    };
     let facts: CloneObjectFacts = match observation {
         Ok(identity) => facts_of(name, &identity),
         Err(reason) => {
