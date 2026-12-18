@@ -315,7 +315,8 @@ fn clear_next_write(slot: &RefCell<Option<String>>) {
 /// What:
 ///  Answer the address of the task-local next-write slot.
 /// Why:
-///  `LocalKey::try_with` asks a named function, and the caller needs the slot after the call returns.
+///  `LocalKey::try_with` asks a named function,
+///  and the caller needs the slot after the call returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
