@@ -48,10 +48,16 @@ export default {
   'lint': { extends: 'lint', },
   'lint:types': {
     extends: 'lint:types',
-    depends: ['check:listing-recording'],
+    depends: ['generate:listing-recording'],
   },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['generate:listing-recording'],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['generate:listing-recording'],
+  },
   'test:unit': {
     extends: 'test:unit',
     depends: ['build'],

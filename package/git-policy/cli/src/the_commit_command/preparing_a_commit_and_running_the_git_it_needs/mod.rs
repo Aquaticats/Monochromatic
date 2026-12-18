@@ -66,6 +66,9 @@
 //!   the normalization-only transaction for a correction that removed every change.
 //! - `commit_objects_pack_workers.rs`:
 //!   the number of threads the pack writer starts for a window of blobs.
+//! - `commit_objects_pack_deflate.rs`:
+//!   the blobs of one pack deflated across the machine's threads,
+//!   one bounded window at a time.
 //! - `commit_objects_pack.rs`:
 //!   the one pack file a commit's staged worktree bytes are written into,
 //!   and its index,
@@ -322,6 +325,10 @@ pub mod commit_index_named_worktree_entries;
 
 /// The number of threads the pack writer starts for a window of blobs.
 pub mod commit_objects_pack_workers;
+
+/// The blobs of one pack deflated across the machine's threads,
+/// one bounded window at a time.
+pub(crate) mod commit_objects_pack_deflate;
 
 /// The one pack file a commit's staged worktree bytes are written into,
 /// and its index,

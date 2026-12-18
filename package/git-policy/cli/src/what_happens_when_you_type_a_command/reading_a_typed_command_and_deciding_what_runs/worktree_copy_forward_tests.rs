@@ -1223,7 +1223,7 @@ fn a_removal_the_sweep_handed_over(
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal(
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal(
         &context,
         common,
         worktree,
