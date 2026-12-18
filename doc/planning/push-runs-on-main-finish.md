@@ -2,7 +2,10 @@
 
 Status:
 unapproved and non-final,
-written by the round of 2026-12-18T15:57:00+00:00.
+written by the round of 2026-12-18T15:57:00+00:00,
+built by the round of 2026-12-18T16:16:17+00:00:
+Option A's workflow-level concurrency,
+the toml-edit fuzz step bound and the status job without job-level replacement.
 Checked:
 the workflow runs and jobs of `push-checks.yml` on `main` from 2026-12-16T15:36:00+00:00 to 2026-12-18T15:36:00+00:00
 through the GitHub Actions API,
@@ -10,9 +13,17 @@ read at 2026-12-18T15:57:00+00:00;
 `.github/workflows/push-checks.yml` at `81d3d942b3c`;
 the push-checks planning programs in `package/monorepo-task/core-exec/src/`;
 the decision and planning pages named under "What was read".
+After the build:
+the push-checks status,
+many-pushes,
+workflow and heavy Linux loop tests,
+`task-run //package/monorepo-task/core-exec:lint:types`,
+and the repository workflow lint
+`mise run lint:monochromatic-lint -- .github/workflows/push-checks.yml` at the built commit `8ae8fb683f8`.
 No other-vendor review has read this page.
 Open:
-no workflow or workflow program was changed,
+no workflow run was dispatched from this branch;
+the coordinating session merges it and watches the first runs on `main`,
 and no issue number appeared in the brief.
 
 ## What was read
