@@ -134,7 +134,7 @@ pub(super) fn left_behind(
         "%H",
         "%G?",
     ];
-    let format: String = formats.join("%x1f");
+    let commit_format: String = formats.join("%x1f");
     let mut last: Option<(std::process::Output, String)> = None;
     for _attempt in 0..2 {
         let mut command: Command = native_git_command(
@@ -143,7 +143,7 @@ pub(super) fn left_behind(
             &["log", "-1", "--date=iso-strict"],
             NATIVE_GIT_BOUND_SECONDS,
         );
-        command.arg(format!("--format={format}"));
+        command.arg(format!("--format={commit_format}"));
         let output: std::process::Output =
             native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
         let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
@@ -153,8 +153,11 @@ pub(super) fn left_behind(
             .split('\x1f')
             .collect();
         if output.status.success() && parsed.len() == formats.len() {
-            for (format, value) in formats.iter().zip(parsed) {
-                add(format!("stored {format}").as_str(), format!("{value}\n"));
+            for (field_format, value) in formats.iter().zip(parsed) {
+                add(
+                    format!("stored {field_format}").as_str(),
+                    format!("{value}\n"),
+                );
             }
             last = None;
             break;
@@ -171,9 +174,9 @@ pub(super) fn left_behind(
                 String::from_utf8_lossy(output.stderr.as_slice())
             );
         }
-        for format in formats {
+        for field_format in formats {
             add(
-                format!("stored {format}").as_str(),
+                format!("stored {field_format}").as_str(),
                 text_of(
                     fixture,
                     repo,
@@ -181,7 +184,7 @@ pub(super) fn left_behind(
                         "log",
                         "-1",
                         "--date=iso-strict",
-                        format!("--format={format}").as_str(),
+                        format!("--format={field_format}").as_str(),
                     ],
                 ),
             );
