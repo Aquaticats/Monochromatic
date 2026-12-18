@@ -911,10 +911,15 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
      Whether the task runs with session cache scope.
      */
     const session = entry.session === true;
-    if (workspace || session) {
+    /**
+     Whether the task carries the manual tag.
+     */
+    const manual = entry.manual === true;
+    if (workspace || session || manual) {
       out[taskName] = {
         workspace,
         session,
+        manual,
       };
     }
   }

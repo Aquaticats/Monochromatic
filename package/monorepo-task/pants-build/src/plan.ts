@@ -1139,6 +1139,19 @@ export function planTask({
     `${task.packagePath}\0${task.name}`,
   ],);
   /**
+   Placement the package manifest declares for this task, when it declares one.
+   */
+  const declaredPlacement = repo.packageInfo
+    ?.get(task.packagePath,)
+    ?.taskPlacements[task.name];
+  /**
+   Target tags for this task from its name, plus any declared manual tag.
+   */
+  const planTags = [...new Set([
+    ...tagsForTask(task.name,),
+    ...(declaredPlacement?.manual === true ? ['manual',] : []),
+  ],)];
+  /**
    Settings value computed for this task.
    */
   const settings = settingsOf({
@@ -1166,7 +1179,7 @@ export function planTask({
       watch: task.name
         .startsWith('watch:',),
       outputs: [],
-      tags: tagsForTask(task.name,),
+      tags: planTags,
     };
   }
   /**
@@ -1190,16 +1203,6 @@ export function planTask({
     repo,
     configRoot,
   },);
-  /**
-   Target tags for this task.
-   */
-  const planTags = tagsForTask(task.name,);
-  /**
-   Placement the package manifest declares for this task, when it declares one.
-   */
-  const declaredPlacement = repo.packageInfo
-    ?.get(task.packagePath,)
-    ?.taskPlacements[task.name];
   /**
    Workspace reason from host signals, then from a declared workspace placement.
    */

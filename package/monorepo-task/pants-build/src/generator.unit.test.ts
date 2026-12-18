@@ -742,6 +742,36 @@ run = "node test-unit.ts"
           },
         },),
         it({
+          name: 'tags a task manual when its package declares manual on that task',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/manual/package.json', JSON.stringify({
+              name: '@demo/manual',
+              pants: {
+                tasks: {
+                  check: { manual: true, },
+                  verify: { manual: false, },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/manual/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+
+[tasks.verify]
+run = "node verify.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/manual\0check',);
+            expect(plan?.tags,).toEqual(['manual'],);
+            const text = generation.files.get('package/demo/manual/BUILD',) ?? '';
+            const manualBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="check"',),) ?? '';
+            const plainBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="verify"',),) ?? '';
+            expect(manualBlock,).toContain('tags=["manual"]',);
+            expect(plainBlock,).not.toContain('tags=',);
+          },
+        },),
+        it({
           name: 'honours a package task placement declaration for workspace and session runs',
           fn: async () => {
             const fixture = await makeFixture();
