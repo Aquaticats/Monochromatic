@@ -594,8 +594,11 @@ The command word is found past a leading `+toolchain` and past the value-taking 
 `--color <when>`,
 `--config <kv>`,
 `-Z <flag>` and `--explain <code>`.
-After a successful `cargo --version` or `cargo --help` the shadow prints one line naming itself and the real cargo,
+After a successful `cargo --version` or `cargo --help` the shadow prints on standard error one line naming itself and
+the real cargo for a version request,
+or a short section with that line for a help request,
 the way `pnpm-shadow` does.
+Standard output stays byte for byte what cargo printed.
 
 ## Mapping `cargo update` to `pnpm update`
 

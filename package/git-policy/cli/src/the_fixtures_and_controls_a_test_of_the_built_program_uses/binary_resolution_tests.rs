@@ -10,7 +10,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // expect(run(join(fixture, 'bin/git'), ['--version'], { PATH: wrappersThenGit }).stdout).toBe(gitVersionLine() + banner);
+//! // expect(run(join(fixture, 'bin/git'), ['--version'], { PATH: wrappersThenGit }).stdout).toBe(gitVersionLine());
+//! // expect(run(join(fixture, 'bin/git'), ['--version'], { PATH: wrappersThenGit }).stderr).toBe(banner);
 //! ```
 
 use super::support::{
@@ -175,26 +176,28 @@ fn git_version_line(
     return String::from_utf8(observed.stdout).expect("Git's version line is text");
 }
 
-/// Assert that standard output is the Git under test's own version line followed by exactly one banner line.
+/// Assert that standard output is the Git under test's own version line and standard error is exactly one banner line.
 fn assert_banner_follows_git_line(
     fixture: &Fixture,
-    stdout: &[u8],
+    observed: &Observed,
 ) {
-    let text: String = String::from_utf8_lossy(stdout).into_owned();
+    let stdout: String = String::from_utf8_lossy(&observed.stdout).into_owned();
     let version: String = git_version_line(fixture, Path::new(REAL_GIT), TIME_BOUND_SECONDS);
-    let banner: &str = text
-        .strip_prefix(version.as_str())
-        .expect("Git's version line comes first");
+    assert_eq!(
+        stdout, version,
+        "Git's standard output must be the version line alone"
+    );
+    let text: String = String::from_utf8_lossy(&observed.stderr).into_owned();
     assert!(
-        banner.starts_with(concat!(
+        text.starts_with(concat!(
             "monochromatic-git-policy-cli ",
             env!("CARGO_PKG_VERSION"),
             ", shadowing git at /"
         )),
         "{text}"
     );
-    assert_eq!(banner.matches('\n').count(), 1, "{text}");
-    assert!(banner.ends_with('\n'), "{text}");
+    assert_eq!(text.matches('\n').count(), 1, "{text}");
+    assert!(text.ends_with('\n'), "{text}");
 }
 
 /// A Git that never answers ends the version query at its bound,
@@ -389,7 +392,7 @@ fn wrapper_never_selects_itself_or_a_copy_of_itself() {
         .arg("--version"),
         b"",
     );
-    assert_banner_follows_git_line(&fixture, &relative.stdout);
+    assert_banner_follows_git_line(&fixture, &relative);
     assert_eq!(relative.code, Some(0));
     remove(&fixture);
 }
@@ -457,7 +460,7 @@ fn typescript_wrapper_launcher_is_skipped() {
         .arg("--version"),
         b"",
     );
-    assert_banner_follows_git_line(&fixture, &observed.stdout);
+    assert_banner_follows_git_line(&fixture, &observed);
     assert_eq!(observed.code, Some(0));
     assert!(!fixture.root.join("shim/executed").exists());
     remove(&fixture);
@@ -486,7 +489,7 @@ fn different_wrapper_build_stops_instead_of_looping() {
         "the modified build ended at the bound of {TIME_BOUND_SECONDS} s before it printed a version line ({:?})",
         String::from_utf8_lossy(&ran.stderr)
     );
-    assert_banner_follows_git_line(&fixture, &ran.stdout);
+    assert_banner_follows_git_line(&fixture, &ran);
     let observed: Observed = observe(
         bounded(
             &fixture,
@@ -530,7 +533,7 @@ fn different_wrapper_build_stops_instead_of_looping() {
         .arg("--version"),
         b"",
     );
-    assert_banner_follows_git_line(&fixture, &conventional.stdout);
+    assert_banner_follows_git_line(&fixture, &conventional);
     assert_eq!(conventional.code, Some(0));
     remove(&fixture);
 }

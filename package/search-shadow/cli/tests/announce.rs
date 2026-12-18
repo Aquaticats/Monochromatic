@@ -195,12 +195,38 @@ fn run_tool(
 }
 
 /// What:
+/// `fn run_real_tool(...) -> Output` runs the fixture's real tool directly with the same arguments and environment.
+/// Why:
+/// The announcement tests compare the shadow's standard output against this same program's output byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runRealTool(root, name, args, cwd, pathText) { return spawnSync(join(root, 'real', name), args, { cwd, env: { PATH: pathText }, stdio: ['ignore', 'pipe', 'pipe'] }); }
+/// ```
+fn run_real_tool(
+    root: &Path,
+    name: &str,
+    arguments: &[&str],
+    working_directory: &Path,
+    path_text: &str,
+) -> Output {
+    let mut command = Command::new(root.join("real").join(name));
+    for argument in arguments {
+        command.arg(OsString::from(*argument));
+    }
+    command.current_dir(working_directory);
+    command.env_clear();
+    command.env("PATH", path_text);
+    command.stdin(Stdio::null());
+    return command.output().expect("run the real tool");
+}
+
+/// What:
 /// `fn real_stdout(name: &str, arguments: &[&str]) -> String` returns exactly what the fixture prints on
 /// standard output for those arguments.
 /// Why:
-/// The expected standard output is the real tool's,
-/// byte for byte,
-/// plus the added text.
+/// The expected standard output is the real tool's alone,
+/// byte for byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,31 +261,32 @@ fn header(
 /// it('adds one version line after the real version output', () => { ... });
 /// ```
 #[test]
-fn every_tool_prints_the_real_version_output_then_exactly_one_line() {
+fn every_tool_prints_the_real_version_output_and_adds_exactly_one_line_on_stderr() {
     let root = make_world();
     let path_text = path_variable(root.path());
     for (name, version_flags, _help) in TOOLS {
         for flag in *version_flags {
+            // What: `run_real_tool` starts the fixture's real tool with the same arguments and environment.
+            // Why: The shadow's standard output must be compared with the real tool's own bytes.
+            let direct = run_real_tool(root.path(), name, &[flag], root.path(), &path_text);
             let output = run_tool(root.path(), name, &[flag], root.path(), &path_text);
-            let expected = format!(
-                "{}{}\n",
-                real_stdout(name, &[flag]),
-                header(root.path(), name)
-            );
             assert_eq!(
-                String::from_utf8_lossy(&output.stdout),
-                expected,
-                "{name} {flag}"
+                output.stdout, direct.stdout,
+                "{name} {flag}: standard output must be the real tool's"
             );
             assert_eq!(
                 output.status.code(),
-                Some(3),
+                direct.status.code(),
                 "{name} {flag} must keep the real tool's exit code"
             );
             assert_eq!(
                 String::from_utf8_lossy(&output.stderr),
-                "fixture stderr\n",
-                "{name} {flag} stderr must be untouched"
+                format!(
+                    "{}{}\n",
+                    String::from_utf8_lossy(&direct.stderr),
+                    header(root.path(), name)
+                ),
+                "{name} {flag}: the notice follows the real tool's stderr"
             );
         }
     }
@@ -272,26 +299,30 @@ fn rg_help_is_the_real_help_then_the_full_section() {
     let root = make_world();
     let path_text = path_variable(root.path());
     for flag in ["--help", "-h"] {
+        let direct = run_real_tool(root.path(), "rg", &[flag], root.path(), &path_text);
         let output = run_tool(root.path(), "rg", &[flag], root.path(), &path_text);
-        let expected = format!(
-            "{real}\n{header}\n\
+        let expected_stderr = format!(
+            "fixture stderr\n\n{header}\n\
              The help above is the real rg's own. search-shadow starts it at best-effort disk priority 7 and:\n\
              - refuses the short flag -r anywhere (in ripgrep it is --replace, not grep's recursive flag)\n\
              - refuses a pipe on standard input beside a named search path (ripgrep reads the path and never the pipe, so the piped lines would be dropped)\n\
              - refuses --hidden, --no-ignore*, -u or -. with no search path and no piped input from a git repository root, unless SEARCH_SHADOW_ALLOW_WIDE=1 is set for one deliberate walk\n\
              - caps its standard output and its standard error at {cap} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status {capped}\n\
              Run `search-shadow --help` for the shadow itself.\n",
-            real = real_stdout("rg", &[flag]),
             header = header(root.path(), "rg"),
             cap = MAX_OUTPUT_BYTES,
             capped = CAPPED_EXIT_CODE,
         );
         assert_eq!(
-            String::from_utf8_lossy(&output.stdout),
-            expected,
+            output.stdout, direct.stdout,
+            "rg {flag}: standard output must be the real tool's"
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&output.stderr),
+            expected_stderr,
             "rg {flag}"
         );
-        assert_eq!(output.status.code(), Some(3));
+        assert_eq!(output.status.code(), direct.status.code());
     }
 }
 
@@ -302,15 +333,16 @@ fn every_tool_prints_the_real_help_output_then_one_section_naming_the_shadow() {
     let path_text = path_variable(root.path());
     for (name, _version, help_flags) in TOOLS {
         for flag in *help_flags {
+            let direct = run_real_tool(root.path(), name, &[flag], root.path(), &path_text);
             let output = run_tool(root.path(), name, &[flag], root.path(), &path_text);
-            let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-            let prefix = format!(
-                "{}\n{}\n",
-                real_stdout(name, &[flag]),
-                header(root.path(), name)
+            assert_eq!(
+                output.stdout, direct.stdout,
+                "{name} {flag}: standard output must be the real tool's"
             );
-            assert!(stdout.starts_with(&prefix), "{name} {flag}: {stdout}");
-            let rest = &stdout[prefix.len()..];
+            let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+            let prefix = format!("fixture stderr\n\n{}\n", header(root.path(), name));
+            assert!(stderr.starts_with(&prefix), "{name} {flag}: {stderr}");
+            let rest = &stderr[prefix.len()..];
             assert!(
                 rest.starts_with(&format!("The help above is the real {name}'s own.")),
                 "{name} {flag}: {rest}"
@@ -336,13 +368,8 @@ fn every_tool_prints_the_real_help_output_then_one_section_naming_the_shadow() {
             );
             assert_eq!(
                 output.status.code(),
-                Some(3),
+                direct.status.code(),
                 "{name} {flag} must keep the real tool's exit code"
-            );
-            assert_eq!(
-                String::from_utf8_lossy(&output.stderr),
-                "fixture stderr\n",
-                "{name} {flag}"
             );
         }
     }
@@ -439,15 +466,16 @@ fn a_signal_exit_is_reported_as_128_plus_the_signal() {
     );
     let output = run_tool(root.path(), "rg", &["--version"], root.path(), &path_text);
     assert_eq!(output.status.code(), Some(143));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "before\n");
     assert_eq!(
-        String::from_utf8_lossy(&output.stdout),
-        format!("before\n{}\n", header(root.path(), "rg"))
+        String::from_utf8_lossy(&output.stderr),
+        format!("{}\n", header(root.path(), "rg"))
     );
 }
 
-/// A standard output that cannot be written to (`/dev/full`) must not turn the run into a panic or a different status.
+/// A standard error that cannot be written to (`/dev/full`) must not turn the run into a panic or a different status.
 #[test]
-fn an_unwritable_standard_output_keeps_the_real_exit_code() {
+fn an_unwritable_standard_error_keeps_the_real_exit_code() {
     let root = make_world();
     let path_text = path_variable(root.path());
     let full = fs::OpenOptions::new()
@@ -460,8 +488,8 @@ fn an_unwritable_standard_output_keeps_the_real_exit_code() {
         .env_clear()
         .env("PATH", &path_text)
         .stdin(Stdio::null())
-        .stdout(Stdio::from(full))
-        .stderr(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(full))
         .status()
         .expect("run the shadow");
     assert_eq!(status.code(), Some(3));

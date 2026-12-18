@@ -21,6 +21,9 @@
  `monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55` to the other two. The same binary's own `--version` answered
  `monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git`, which is the line the ZED name's route
  must never answer.
+
+ Each required line is read from standard output and standard error one stream at a time, so a build whose answer is on
+ either stream passes and a line split across both streams is not one line.
  */
 import {
   stat,
@@ -105,11 +108,11 @@ export type SmokeCheck = {
    */
   readonly arguments: readonly string[];
   /**
-   The first characters a line of the program's standard output must carry.
+   The first characters a line of the program's standard output or standard error must carry.
    */
   readonly requiredLinePrefix: string;
   /**
-   The whole line the output must carry, when the call named the release this build must report.
+   The whole line standard output or standard error must carry, when the call named the release this build must report.
 
    A route that has this line to answer is judged by the line itself, which is what `native:install` compares
    (`rootModesVersionLine` in `bin/native-install-steps.ts`); a prefix alone would pass a build that named another
@@ -186,9 +189,9 @@ export const routeNames: {
 //region Reading one answer
 
 /**
- Tells whether any line of one text starts with a prefix.
+ Tells whether any line of either output stream starts with a prefix.
 
- @param text - the program's standard output
+ @param outcome - the route's standard output and standard error
 
  @param prefix - the line's first characters
 
@@ -196,46 +199,58 @@ export const routeNames: {
 
  @example
  ```ts
- carriesLine({ text: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n', prefix: rootModeVersionLinePrefix });
+ carriesLine({ outcome: { stdout: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n', stderr: '' }, prefix: rootModeVersionLinePrefix });
  ```
  */
 export function carriesLine({
-  text,
+  outcome,
   prefix,
 }: {
-  readonly text: string;
+  readonly outcome: Pick<GateCommandOutcome, 'stdout' | 'stderr'>;
   readonly prefix: string;
 },): boolean {
-  return text.split('\n',)
-    .some(function startsWithPrefix(line,) {
-      return line.startsWith(prefix,);
+  return [
+    outcome.stdout,
+    outcome.stderr,
+  ]
+    .some(function streamStartsWithPrefix(text,) {
+      return text.split('\n',)
+        .some(function startsWithPrefix(line,) {
+          return line.startsWith(prefix,);
+        },);
     },);
 }
 
 /**
- Tells whether any line of one text is exactly a line.
+ Tells whether any line of either output stream is exactly a line.
 
- @param text - the program's standard output
+ @param outcome - the route's standard output and standard error
 
- @param line - the whole line the output must carry
+ @param line - the whole line either stream must carry
 
  @returns true when one line equals it
 
  @example
  ```ts
- carriesExactLine({ text: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n', line: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55' });
+ carriesExactLine({ outcome: { stdout: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n', stderr: '' }, line: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55' });
  ```
  */
 export function carriesExactLine({
-  text,
+  outcome,
   line,
 }: {
-  readonly text: string;
+  readonly outcome: Pick<GateCommandOutcome, 'stdout' | 'stderr'>;
   readonly line: string;
 },): boolean {
-  return text.split('\n',)
-    .some(function equalsLine(candidate,) {
-      return candidate === line;
+  return [
+    outcome.stdout,
+    outcome.stderr,
+  ]
+    .some(function streamEqualsLine(text,) {
+      return text.split('\n',)
+        .some(function equalsLine(candidate,) {
+          return candidate === line;
+        },);
     },);
 }
 
@@ -279,7 +294,7 @@ export function checkFindings({
   const { requiredLine, } = check;
   if (requiredLine === undefined) {
     if (!carriesLine({
-      text: outcome.stdout,
+      outcome,
       prefix: check.requiredLinePrefix,
     },)) {
       findings.push({
@@ -290,7 +305,7 @@ export function checkFindings({
     return findings;
   }
   if (!carriesExactLine({
-    text: outcome.stdout,
+    outcome,
     line: requiredLine,
   },)) {
     findings.push({

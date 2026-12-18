@@ -175,10 +175,11 @@ it receives the original arguments and returns its own exit status.
 See [what happens when pnpm cannot start](doc/the-warning-says-what-happens-when-pnpm-cannot-start.md).
 The warning lines never name the wrapper:
 the wrapper names itself in exactly two places,
-after `pnpm --version` or `pnpm -v` (one line on standard output:
+after `pnpm --version` or `pnpm -v` (one line on standard error:
 `pnpm-shadow <version>, shadowing pnpm at <path of the real pnpm>`) and after `pnpm --help`,
-`pnpm -h` or `pnpm help` (a blank line and a short section with the same line).
+`pnpm -h` or `pnpm help` (a blank line and a short section on standard error with the same line).
 Both appear only when the command line is exactly that one word and pnpm succeeded,
+and standard output stays byte for byte what pnpm printed,
 so `pnpm install --help` prints exactly what pnpm printed.
 The same three failures name the wrapper because they are the wrapper's own:
 no real pnpm found,

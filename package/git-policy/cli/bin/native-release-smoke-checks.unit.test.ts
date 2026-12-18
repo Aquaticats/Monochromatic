@@ -188,14 +188,20 @@ await describe({
       name: carriesLine.name,
       children: [
         it({
-          name: 'finds the required line anywhere in a program\'s output',
+          name: 'finds the required line anywhere in either output stream',
           fn: async () => {
             expect(carriesLine({
-              text: `${capturedHelpLine}\n`,
+              outcome: {
+                stdout: `${capturedHelpLine}\n`,
+                stderr: '',
+              },
               prefix: helpLinePrefix,
             },),).toBe(true,);
             expect(carriesLine({
-              text: `a first line\n${capturedHelpLine}\n`,
+              outcome: {
+                stdout: '',
+                stderr: `a first line\n${capturedHelpLine}\n`,
+              },
               prefix: helpLinePrefix,
             },),).toBe(true,);
           },
@@ -204,12 +210,62 @@ await describe({
           name: 'refuses a longer first word that only begins with the required line',
           fn: async () => {
             expect(carriesLine({
-              text: 'monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55\n',
+              outcome: {
+                stdout: 'monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55\n',
+                stderr: '',
+              },
               prefix: rootModeVersionLinePrefix,
             },),).toBe(false,);
             expect(carriesLine({
-              text: '',
+              outcome: {
+                stdout: '',
+                stderr: '',
+              },
               prefix: rootModeVersionLinePrefix,
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses a line split across the two streams',
+          fn: async () => {
+            expect(carriesLine({
+              outcome: {
+                stdout: 'Usage: git ',
+                stderr: 'monochromatic-git-policy-cli <command> [options]\n',
+              },
+              prefix: helpLinePrefix,
+            },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: carriesExactLine.name,
+      children: [
+        it({
+          name: 'finds the exact line in either output stream and refuses a split line',
+          fn: async () => {
+            expect(carriesExactLine({
+              outcome: {
+                stdout: `${capturedHelpLine}\n`,
+                stderr: '',
+              },
+              line: capturedHelpLine,
+            },),).toBe(true,);
+            expect(carriesExactLine({
+              outcome: {
+                stdout: '',
+                stderr: `${capturedHelpLine}\n`,
+              },
+              line: capturedHelpLine,
+            },),).toBe(true,);
+            expect(carriesExactLine({
+              outcome: {
+                stdout: 'Usage: git ',
+                stderr: 'monochromatic-git-policy-cli <command> [options]\n',
+              },
+              line: capturedHelpLine,
             },),).toBe(false,);
           },
         },),
@@ -290,6 +346,17 @@ await describe({
           name: 'passes a build whose three routes answer the lines the release printed',
           fn: async () => {
             expect(await findingsOf({ answers: goodAnswers, },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'passes a build that writes its three answer lines on standard error',
+          fn: async () => {
+            expect(await findingsOf({
+              answers: {
+                ...goodAnswers,
+                lineStream: 'stderr',
+              },
+            },),).toStrictEqual([],);
           },
         },),
         it({

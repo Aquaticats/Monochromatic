@@ -7,7 +7,8 @@
 //!  and build the text it prints once Git has answered.
 //! Why:
 //!  A caller who types `git --version` should be able to tell that a policy wrapper sits in front of Git,
-//!  without the wrapper changing a single byte of what Git itself printed.
+//!  without the wrapper changing a single byte of what Git itself printed on standard output;
+//!  the wrapper's own text goes to standard error.
 //!  Every other query (`--exec-path`,
 //! `--html-path`,
 //! ...) stays an exact process replacement.
@@ -15,7 +16,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // const query = announcedQuery(args, globalLayout(args));
-//! // after the child exits: if (outcome === { exited: 0 }) process.stdout.write(announcement(query, version, realGit));
+//! // after the child exits: if (outcome === { exited: 0 }) process.stderr.write(announcement(query, version, realGit));
 //! ```
 
 /// What:
@@ -57,10 +58,10 @@ pub const WRAPPER_VERSION: &str = env!("CARGO_PKG_VERSION");
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AnnouncedQuery {
     /// `--version` or `-v`:
-    ///  one line follows Git's version line.
+    ///  one line follows Git's version line on standard error.
     Version,
     /// `--help` or `-h`:
-    ///  a short section follows Git's usage text.
+    ///  a short section follows Git's usage text on standard error.
     Help,
 }
 
@@ -94,7 +95,7 @@ pub fn announced_query(
 }
 
 /// What:
-///  Build the text printed after Git's own answer.
+///  Build the text printed on standard error after Git's own answer.
 ///       `&str` borrows the version;
 ///  `&Path` borrows the resolved real Git path;
 ///  the result is owned,

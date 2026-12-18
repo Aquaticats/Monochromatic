@@ -117,6 +117,10 @@ export type StandInSmokeAnswers = {
    */
   readonly helpStatus: number;
   /**
+   The stream the stand-in writes its answer lines on.
+   */
+  readonly lineStream: 'stdout' | 'stderr';
+  /**
    What `--version` prints under the ZED history event's own name.
    */
   readonly zedletVersionLine: string;
@@ -132,6 +136,7 @@ export type StandInSmokeAnswers = {
 export const goodAnswers: StandInSmokeAnswers = {
   helpLine: capturedHelpLine,
   helpStatus: 0,
+  lineStream: 'stdout',
   zedletVersionLine: capturedRootModeVersionLine,
   rootModeVersionLine: capturedRootModeVersionLine,
 };
@@ -145,20 +150,21 @@ const { basename } = require('node:path');
 const answers = JSON.parse(process.env.${answersVariable});
 const words = process.argv.slice(2);
 const startName = basename(process.argv[1]);
+const output = answers.lineStream === 'stderr' ? process.stderr : process.stdout;
 if (words.length === 1 && words[0] === '--version') {
   if (startName !== '${zedletStartName}') {
     process.stderr.write('the stand-in was asked for --version under a name that is not the ZED history event\\n');
     process.exit(2);
   }
-  process.stdout.write(answers.zedletVersionLine + '\\n');
+  output.write(answers.zedletVersionLine + '\\n');
   process.exit(0);
 }
 if (words.at(-1) === '--help') {
-  process.stdout.write(answers.helpLine + '\\n');
+  output.write(answers.helpLine + '\\n');
   process.exit(answers.helpStatus);
 }
 if (words.length === 3 && words[1] === '${capturedRootModeGroupWord}' && words[2] === '--version') {
-  process.stdout.write(answers.rootModeVersionLine + '\\n');
+  output.write(answers.rootModeVersionLine + '\\n');
   process.exit(0);
 }
 process.stderr.write('the stand-in was asked for words it does not answer\\n');

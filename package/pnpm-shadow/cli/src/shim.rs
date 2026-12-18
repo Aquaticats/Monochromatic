@@ -594,10 +594,10 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     match run_program(&program, &arguments, Some(&guard_value)) {
         Ok(code) => {
             // Like hub after git's version: only after a successful top-level `--version` or `--help` of pnpm itself,
-            // so the notice follows pnpm's own text and is the one place the shadow names itself. A closed standard
-            // output is ignored on purpose: pnpm's output already went out. When the candidate was a launcher that
-            // started another shadow instance, that inner instance knows which pnpm really ran and printed the notice;
-            // this instance then stays silent, and passes the fact on to the instance above it, if there is one.
+            // so the notice follows pnpm's own text on standard error and never adds to standard output. A closed
+            // standard error is ignored on purpose: pnpm's output already went out. When the candidate was a launcher
+            // that started another shadow instance, that inner instance knows which pnpm really ran and printed the
+            // notice; this instance then stays silent, and passes the fact on to the instance above it, if there is one.
             if code == 0
                 && let Some(text) = notice_text(request, &program)
             {
@@ -606,7 +606,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
                     None => false,
                 };
                 if !printed_below {
-                    let _ = std::io::stdout().write_all(text.as_bytes());
+                    let _ = std::io::stderr().write_all(text.as_bytes());
                 }
                 if let Some(dir) = &runtime
                     && let Some(outer) = outer_pid
