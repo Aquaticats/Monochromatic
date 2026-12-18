@@ -775,6 +775,9 @@ export function renderTarget({
      Value of children.
      */
     const children = (plan.children ?? []).map(function childAddress(child: string,) {
+      if (child.startsWith('//',)) {
+        return child;
+      }
       /**
        Pants target address assembled for this entry.
        */
