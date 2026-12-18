@@ -402,19 +402,12 @@ pub fn verify_the_answer(
             .errno
             .clone()
             .unwrap_or_else(|| return String::from("none"));
-        let sentence: String = match &answer.said {
-            Some(handler_said) => format!(
-                "the handler answered `{}` with errno {errno}: {handler_said}",
-                answer.outcome.word()
-            ),
-            None => format!(
+        return Err(RemovalStop::UnmountFailed {
+            step,
+            said: format!(
                 "the handler answered `{}` with errno {errno}",
                 answer.outcome.word()
             ),
-        };
-        return Err(RemovalStop::UnmountFailed {
-            step,
-            said: sentence,
         });
     }
     return Ok(UnmountProof {
