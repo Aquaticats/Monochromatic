@@ -21,6 +21,14 @@
     "dist/final",
     "src"
   ],
+  "pants": {
+    "tasks": {
+      "check:listing-recording": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "sideEffects": false,
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

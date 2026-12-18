@@ -21,6 +21,14 @@
     "releasable-crates.json",
     "LICENSES"
   ],
+  "pants": {
+    "tasks": {
+      "test:unit": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/shell-argument-core": "workspace:*"

@@ -26,6 +26,14 @@
     "dist/final",
     "src"
   ],
+  "pants": {
+    "tasks": {
+      "check:pi-default-limits": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
     "@earendil-works/pi-coding-agent": "*"
