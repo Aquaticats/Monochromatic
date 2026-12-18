@@ -330,6 +330,7 @@ await describe({
         await writeFile(join(cache, 'target-app/debug/music-player',), 'x',);
         await writeFile(join(cache, 'target-app/debug/music_player-abc',), 'x',);
         await writeFile(join(cache, 'target-app/debug/deps/libmusic_player-abc.rlib',), 'x',);
+        await writeFile(join(cache, 'target-app/debug/deps/libpaired_text-abc.rlib',), 'x',);
         await writeFile(join(cache, 'target-app/debug/deps/other.rlib',), 'x',);
         await writeFile(join(cache, 'target-nws/release/monochromatic-nested-wayland-session',), 'x',);
         const run = await runAlpine({
@@ -346,6 +347,9 @@ await describe({
         ).toBeDefined();
         expect(
           await exists(join(cache, 'target-app/debug/deps/libmusic_player-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(cache, 'target-app/debug/deps/libpaired_text-abc.rlib',),),
         ).toBe(false,);
       },
     },),
