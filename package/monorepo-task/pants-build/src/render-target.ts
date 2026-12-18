@@ -255,20 +255,6 @@ function isBuildTaskName(name: string,): boolean {
 }
 
 /**
- Collect the command words of one task plan.
-
- @param plan - planned target
-
- @returns command words from argv and args
- */
-function planWordsOf(plan: TaskPlan,): string[] {
-  return [
-    ...(plan.args ?? []),
-    ...(plan.argv ?? []),
-  ];
-}
-
-/**
  Check whether one task plan writes the TypeScript build info cache into the
  package folder.
 
@@ -277,13 +263,19 @@ function planWordsOf(plan: TaskPlan,): string[] {
  @returns true for a type check that writes `.cache/typescript`
  */
 function planWritesTypeScriptCache(plan: TaskPlan,): boolean {
+  /**
+   Command words of the plan.
+   */
+  const words = [
+    ...(plan.args ?? []),
+    ...(plan.argv ?? []),
+  ];
   if (plan.argv?.[0] === 'tsrs') {
     return true;
   }
-  return planWordsOf(plan,)
-    .some(function mentionsTsrsFilter(word: string,): boolean {
-      return word.includes('tsrs-filter',);
-    },);
+  return words.some(function mentionsTsrsFilter(word: string,) {
+    return word.includes('tsrs-filter',);
+  },);
 }
 
 /**
@@ -295,31 +287,17 @@ function planWritesTypeScriptCache(plan: TaskPlan,): boolean {
  @returns true for an Oxlint lint task
  */
 function planRunsOxlint(plan: TaskPlan,): boolean {
-  return planWordsOf(plan,)
-    .some(function mentionsOxlintWrapper(word: string,): boolean {
-      return word.includes('ensureOxlintConfig',)
-        || word.includes('oxlint-wrapper',);
-    },);
-}
-
-/**
- Check whether one address names a build target.
-
- @param address - Pants target address
-
- @returns true for a build target address
- */
-function addressIsBuild(address: string,): boolean {
   /**
-   Target name after the package colon.
+   Command words of the plan.
    */
-  const target = address.startsWith(':',)
-    ? address.slice(1,)
-    : (address.startsWith('//',)
-      ? address.slice(address.indexOf(':') + 1,)
-      : address);
-  return (target === 'build')
-    || target.startsWith('build.',);
+  const words = [
+    ...(plan.args ?? []),
+    ...(plan.argv ?? []),
+  ];
+  return words.some(function mentionsOxlintWrapper(word: string,) {
+    return word.includes('ensureOxlintConfig',)
+      || word.includes('oxlint-wrapper',);
+  },);
 }
 
 /**
@@ -332,11 +310,24 @@ function addressIsBuild(address: string,): boolean {
  */
 function planDependsOnBuild(plan: TaskPlan,): boolean {
   return (plan.steps ?? [])
-    .some(function stepIsBuild(step: SequenceStep,): boolean {
+    .some(function stepIsBuild(step: SequenceStep,) {
       if (step.kind !== 'task') {
         return false;
       }
-      return addressIsBuild(step.address ?? '',);
+      /**
+       Address of the step target.
+       */
+      const address = step.address ?? '';
+      /**
+       Target name after the package colon.
+       */
+      const target = address.startsWith(':',)
+        ? address.slice(1,)
+        : (address.startsWith('//',)
+          ? address.slice(address.indexOf(':') + 1,)
+          : address);
+      return (target === 'build')
+        || target.startsWith('build.',);
     },);
 }
 
@@ -349,26 +340,25 @@ function planDependsOnBuild(plan: TaskPlan,): boolean {
  */
 function taskDependsOnBuild(task: TaskDefinition,): boolean {
   /**
+   Merged task definition.
+   */
+  const {merged} = task;
+  /**
    Depends field of the task, when present.
    */
-  const dependsField = task.merged
-    .depends;
+  const dependsField = merged.depends;
   /**
    Depends entries of the task.
    */
-  const depends = Array.isArray(dependsField,)
-    ? dependsField
-    : [];
-  return depends.some(function dependsIsBuild(dep: unknown,): boolean {
+  const depends = Array.isArray(dependsField,) ? dependsField : [];
+  return depends.some(function dependsIsBuild(dep: unknown,) {
     if ((typeof dep) !== 'string') {
       return false;
     }
     /**
      Task name after any package prefix.
      */
-    const taskPart = dep.startsWith('//',)
-      ? dep.slice(dep.indexOf(':') + 1,)
-      : dep;
+    const taskPart = dep.startsWith('//',) ? dep.slice(dep.indexOf(':') + 1,) : dep;
     return (taskPart === 'build')
       || taskPart.startsWith('build:',);
   },);
@@ -470,9 +460,11 @@ function invalidationSourcesFor({
       to: extra,
     },),);
   }
-  if (repo.sandbox
-    ?.hasOxlintHelpers
-    === true) {
+  /**
+   Sandbox configuration of the repository.
+   */
+  const {sandbox} = repo;
+  if (sandbox?.hasOxlintHelpers === true) {
     for (const extra of [
       'package/config/oxlint/src/**',
       'package/config/oxlint/package.json',
@@ -703,6 +695,44 @@ function environmentFor({
 }
 
 /**
+ Whether a plan renders as one inline executable command.
+
+ @param plan - plan to check
+
+ @returns true for an argv or inline Node plan
+ */
+function planIsInline(plan: TaskPlan | undefined,): boolean {
+  if (plan === undefined) {
+    return false;
+  }
+  if (plan.kind === 'argv') {
+    return true;
+  }
+  return plan.kind === 'node-inline';
+}
+
+/**
+ Whether a fanout has children and every child renders as an inline command.
+
+ @param entries - resolved fanout children
+
+ @returns true when every child can run as an ordered inline step
+ */
+function allFanoutChildrenInline(entries: readonly {
+  readonly plan: TaskPlan | undefined;
+}[],): boolean {
+  if (entries.length === 0) {
+    return false;
+  }
+  for (const entry of entries) {
+    if (!planIsInline(entry.plan,)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  Resolve an inline sequence step's own plan.
 
  @param address - step address
@@ -735,6 +765,143 @@ function stepPlanFor({
     }
   }
   return fallback;
+}
+
+/**
+ Render one inline executable sequence step, keeping its own runnable and
+ environment while it waits for the previous ordered step.
+
+ @param name - target name of the step
+
+ @param inlinePlan - inline plan to render
+
+ @param packagePath - repository-relative package path
+
+ @param repo - repository task index
+
+ @param task - owning sequence task
+
+ @param parentEnvironment - environment of the owning sequence
+
+ @param baseDeps - package source dependencies
+
+ @param stepBase - first-step task dependencies
+
+ @param ordered - previous ordered step dependency addresses
+
+ @param sandboxDeps - base dependencies of a sandboxed target
+
+ @param hasBuildOutputs - whether the package declares build_outputs
+
+ @returns Starlark adhoc_tool block
+ */
+function renderInlineStepTarget({
+  name,
+  inlinePlan,
+  packagePath,
+  repo,
+  task,
+  parentEnvironment,
+  baseDeps,
+  stepBase,
+  ordered,
+  sandboxDeps,
+  hasBuildOutputs,
+}: {
+  readonly name: string;
+  readonly inlinePlan: TaskPlan;
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+  readonly task: TaskDefinition;
+  readonly parentEnvironment: {
+    readonly workspace: boolean;
+    readonly cacheScope: string;
+    readonly workspaceInvalidation: readonly string[];
+  };
+  readonly baseDeps: readonly string[];
+  readonly stepBase: readonly string[];
+  readonly ordered: readonly string[];
+  readonly sandboxDeps: readonly string[];
+  readonly hasBuildOutputs: boolean;
+},): string {
+  /**
+   Inline step's own environment before a workspace owner overrides it.
+   */
+  const inlineEnvironment = environmentFor({
+    plan: inlinePlan,
+    packagePath,
+    repo,
+    task,
+  },);
+  /**
+   Executable step environment.
+   */
+  const stepEnvironment = parentEnvironment.workspace
+    ? {
+      ...inlineEnvironment,
+      workspace: true,
+      cacheScope: parentEnvironment.cacheScope,
+      workspaceInvalidation: parentEnvironment.workspaceInvalidation,
+    }
+    : inlineEnvironment;
+  /**
+   Executable words of the inline plan.
+   */
+  const argv = inlinePlan.kind === 'argv' ? inlinePlan.argv ?? [] : inlinePlan.args ?? [];
+  /**
+   Executable name.
+   */
+  const command = inlinePlan.kind === 'node-inline'
+    ? 'node'
+    : (argv[0] ?? 'node');
+  /**
+   Arguments after the executable.
+   */
+  const rawArgs = inlinePlan.kind === 'node-inline'
+    ? argv
+    : argv.slice(1,);
+  /**
+   Wrapped arguments for the step.
+   */
+  const wrapped = stepEnvironment.workspace
+    ? rawArgs
+    : sandboxCommand({
+      command,
+      args: rawArgs,
+      workdir: inlinePlan.workdir,
+      packagePath,
+      repo,
+    },);
+  return adhocBlock({
+    name,
+    runnable: stepEnvironment.workspace && (inlinePlan.kind === 'argv')
+      ? `//:${binaryTargetName(argv[0] ?? '',)}`
+      : '//:node',
+    args: wrapped,
+    dependencies: stepEnvironment.workspace
+      ? [
+        ...baseDeps,
+        ...stepBase,
+        ...ordered,
+      ]
+      : withSandboxDependencies({
+        base: [
+          ...sandboxDeps,
+          ...stepBase,
+          ...ordered,
+        ],
+        packagePath,
+        repo,
+        hasBuildOutputs,
+      },),
+    workdir: inlinePlan.workdir,
+    environment: stepEnvironment.workspace ? 'workspace' : undefined,
+    cacheScope: stepEnvironment.cacheScope,
+    extraEnv: envList(inlinePlan.extraEnv,),
+    timeout: inlinePlan.timeout,
+    outputs: [],
+    workspaceInvalidation: stepEnvironment.workspaceInvalidation,
+  },);
 }
 
 //region Package rendering
@@ -1045,84 +1212,171 @@ export function renderTarget({
           },)
           : undefined;
         if ((inlinePlan !== undefined) && ((inlinePlan.kind === 'argv') || (inlinePlan.kind === 'node-inline'))) {
-          /**
-           Argument list for the step command.
-           */
-          const argv = inlinePlan.kind === 'argv' ? inlinePlan.argv ?? [] : inlinePlan.args ?? [];
-          /**
-           Value of inlineEnvironment.
-           */
-          const inlineEnvironment = environmentFor({
-            plan: inlinePlan,
+          parts.push(renderInlineStepTarget({
+            name: stepName,
+            inlinePlan,
             packagePath,
             repo,
             task,
-          },);
+            parentEnvironment: environment,
+            baseDeps,
+            stepBase,
+            ordered,
+            sandboxDeps,
+            hasBuildOutputs,
+          },),);
+        }
+        else if (inlinePlan?.kind === 'fanout') {
           /**
-           Value of stepEnvironment: an inline step of a workspace sequence
-           runs in the workspace too.
+           Fanout child addresses resolved in the owning package.
            */
-          const stepEnvironment = environment.workspace
-            ? {
-              ...inlineEnvironment,
-              workspace: true,
-              cacheScope: environment.cacheScope,
-              workspaceInvalidation: environment.workspaceInvalidation,
-            }
-            : inlineEnvironment;
-          /**
-           Value of command.
-           */
-          const command = inlinePlan.kind === 'node-inline'
-            ? 'node'
-            : (argv[0] ?? 'node');
-          /**
-           Value of rawArgs.
-           */
-          const rawArgs = inlinePlan.kind === 'node-inline'
-            ? argv
-            : argv.slice(1,);
-          /**
-           Value of wrapped.
-           */
-          const wrapped = stepEnvironment.workspace
-            ? rawArgs
-            : sandboxCommand({
-              command,
-              args: rawArgs,
-              workdir: inlinePlan.workdir,
-              packagePath,
-              repo,
+          const fanoutAddresses = (inlinePlan.children ?? [])
+            .map(function childTarget(child: string,) {
+              if (child.startsWith('//',)) {
+                return child;
+              }
+              return resolveAddress({
+                reference: child,
+                packagePath,
+                repo,
+              },) ?? `:${targetName(child,)}`;
             },);
+          /**
+           Inline plans of the fanout's children, when all resolve locally.
+           */
+          const childPlans = fanoutAddresses
+            .map(function childPlanOf(childAddress: string,) {
+              /**
+               Local plan of the fanout child.
+               */
+              const childPlan = childAddress.startsWith(':',)
+                ? planForAddress({
+                  name: childAddress.slice(1,),
+                  plans: plansByName,
+                },)
+                : undefined;
+              return {
+                address: childAddress,
+                plan: childPlan,
+              };
+            },);
+          if (allFanoutChildrenInline(childPlans,)) {
+            /**
+             Ordered step target names created for the fanout children.
+             */
+            const childStepNames: string[] = [];
+            for (const [childIndex, child] of childPlans.entries()) {
+              /**
+               Target name of this fanout child step.
+               */
+              const childName = childPlans.length === 1
+                ? stepName
+                : `${stepName}_${String(childIndex,)}`;
+              /**
+               Inline plan of this fanout child.
+               */
+              const childPlan = child.plan;
+              if (childPlan === undefined) {
+                continue;
+              }
+              parts.push(renderInlineStepTarget({
+                name: childName,
+                inlinePlan: childPlan,
+                packagePath,
+                repo,
+                task,
+                parentEnvironment: environment,
+                baseDeps,
+                stepBase,
+                ordered,
+                sandboxDeps,
+                hasBuildOutputs,
+              },),);
+              childStepNames.push(childName,);
+            }
+            if (childStepNames.length > 1) {
+              /**
+               Barrier target that waits for every parallel fanout child.
+               */
+              const barrierName = `${stepName}_done`;
+              parts.push(adhocBlock({
+                name: barrierName,
+                runnable: '//:node',
+                args: [
+                  '-e',
+                  '',
+                ],
+                dependencies: environment.workspace
+                  ? [
+                    ...baseDeps,
+                    ...stepBase,
+                    ...ordered,
+                    ...childStepNames.map(function addressOf(child: string,) {
+                      return `:${child}`;
+                    },),
+                  ]
+                  : withSandboxDependencies({
+                    base: [
+                      ...sandboxDeps,
+                      ...stepBase,
+                      ...ordered,
+                      ...childStepNames.map(function addressOf(child: string,) {
+                        return `:${child}`;
+                      },),
+                    ],
+                    packagePath,
+                    repo,
+                    hasBuildOutputs,
+                  },),
+                workdir: plan.workdir,
+                environment: environment.workspace ? 'workspace' : undefined,
+                cacheScope: environment.cacheScope,
+                extraEnv,
+                timeout: plan.timeout,
+                outputs: [],
+                workspaceInvalidation: environment.workspaceInvalidation,
+              },),);
+              previous = barrierName;
+            }
+            else {
+              previous = childStepNames[0] ?? stepName;
+            }
+            continue;
+          }
+          /**
+           Fallback dependency target for a fanout whose children are not all inline.
+           */
           parts.push(adhocBlock({
             name: stepName,
-            runnable: stepEnvironment.workspace && (inlinePlan.kind === 'argv')
-              ? `//:${binaryTargetName(argv[0] ?? '',)}`
-              : '//:node',
-            args: wrapped,
-            dependencies: stepEnvironment.workspace
+            runnable: '//:node',
+            args: [
+              '-e',
+              '',
+            ],
+            dependencies: environment.workspace
               ? [
                 ...baseDeps,
                 ...stepBase,
                 ...ordered,
+                ...(address === '' ? [] : [address,]),
               ]
               : withSandboxDependencies({
                 base: [
                   ...sandboxDeps,
                   ...stepBase,
                   ...ordered,
+                  ...(address === '' ? [] : [address,]),
                 ],
                 packagePath,
                 repo,
                 hasBuildOutputs,
               },),
-            workdir: inlinePlan.workdir,
-            environment: stepEnvironment.workspace ? 'workspace' : undefined,
-            cacheScope: stepEnvironment.cacheScope,
-            extraEnv: envList(inlinePlan.extraEnv,),
-            timeout: inlinePlan.timeout,
+            workdir: plan.workdir,
+            environment: environment.workspace ? 'workspace' : undefined,
+            cacheScope: environment.cacheScope,
+            extraEnv,
+            timeout: plan.timeout,
             outputs: [],
-            workspaceInvalidation: stepEnvironment.workspaceInvalidation,
           },),);
         }
         else {
@@ -1133,12 +1387,24 @@ export function renderTarget({
               '-e',
               '',
             ],
-            dependencies: [
-              ...baseDeps,
-              ...stepBase,
-              ...ordered,
-              ...(address === '' ? [] : [address,]),
-            ],
+            dependencies: environment.workspace
+              ? [
+                ...baseDeps,
+                ...stepBase,
+                ...ordered,
+                ...(address === '' ? [] : [address,]),
+              ]
+              : withSandboxDependencies({
+                base: [
+                  ...sandboxDeps,
+                  ...stepBase,
+                  ...ordered,
+                  ...(address === '' ? [] : [address,]),
+                ],
+                packagePath,
+                repo,
+                hasBuildOutputs,
+              },),
             workdir: plan.workdir,
             environment: environment.workspace ? 'workspace' : undefined,
             cacheScope: environment.cacheScope,
