@@ -534,7 +534,10 @@ function invalidationSourcesFor({
       'package/config/oxlint/package.json',
       'package/config/oxlint/tsconfig.json',
       'package/config/oxlint/rolldown.node.config.ts',
-      'package/oxlint-plugin/**',
+      'package/oxlint-plugin/*/src/**',
+      'package/oxlint-plugin/*/package.json',
+      'package/oxlint-plugin/*/tsconfig.json',
+      'package/oxlint-plugin/*/rolldown.node.config.ts',
     ]) {
       out.add(relativeDir({
         from: packagePath,

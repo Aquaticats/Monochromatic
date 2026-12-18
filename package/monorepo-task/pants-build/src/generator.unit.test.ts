@@ -101,6 +101,10 @@ run = "dprint check"
   await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
   await writeFixtureFile(root, 'package/config/oxlint/src/index.ts', 'export {};\n',);
   await writeFixtureFile(root, 'package/oxlint-plugin/shared/package.json', '{"name":"@demo/oxlint-plugin"}\n',);
+  await writeFixtureFile(root, 'package/oxlint-plugin/shared/mise.toml', `
+[tasks.build]
+run = "rolldown --configLoader native --config rolldown.node.config.ts"
+`,);
   await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
 [tasks.build]
 depends = ["build:js:node"]
@@ -415,6 +419,19 @@ run = "echo a | cat"
               expect(block,).toContain('environment="workspace"',);
               expect(block,).not.toContain('sandbox-setup.ts',);
             }
+          },
+        },),
+        it({
+          name: 'keeps an Oxlint plugin package own build outputs out of its workspace invalidation sources',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/oxlint-plugin/shared/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',).find((part) => part.includes('name="build"',),) ?? '';
+            expect(block,).toContain('environment="workspace"',);
+            expect(block,).toContain('workspace_invalidation_sources=',);
+            expect(block,).not.toContain('"../**"',);
+            expect(block,).toContain('"../*/src/**"',);
           },
         },),
         it({
