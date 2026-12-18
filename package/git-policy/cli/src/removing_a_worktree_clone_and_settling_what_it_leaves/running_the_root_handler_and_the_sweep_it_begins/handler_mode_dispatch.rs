@@ -39,7 +39,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_ga
     LiveGate,
     verdict_line,
 };
-use super::the_modes_the_dispatch_runs::{
+use super::handler_mode_dispatch_the_modes_the_dispatch_runs::{
     BootReconcileRun,
     HolderScanRun,
     MountPathDescendantRun,
@@ -189,8 +189,12 @@ fn behind_the_gate(
     gate: &dyn BeforeRequests,
     outcome: impl FnOnce() -> Result<String, String>,
 ) -> Result<String, String> {
-    let line: String = super::the_modes_the_dispatch_runs::open_gate_lines(gate)?;
-    return super::the_modes_the_dispatch_runs::with_the_gate_line(line, outcome());
+    let line: String =
+        super::handler_mode_dispatch_the_modes_the_dispatch_runs::open_gate_lines(gate)?;
+    return super::handler_mode_dispatch_the_modes_the_dispatch_runs::with_the_gate_line(
+        line,
+        outcome(),
+    );
 }
 
 /// What:

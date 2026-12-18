@@ -33,7 +33,7 @@
 //!   which step 6 begins.
 //! - `which_history_events_reach_the_sweep.rs`:
 //!   the decision before a delivery opens the ZFS device.
-//! - `the_modes_the_dispatch_runs.rs`:
+//! - `handler_mode_dispatch_the_modes_the_dispatch_runs.rs`:
 //!   the modes one dispatch runs behind the compatibility gate,
 //!   and the gate's line around each answer.
 //! - `handler_mode_dispatch.rs`:
@@ -80,7 +80,7 @@ pub mod boot_reconcile_mode;
 mod which_history_events_reach_the_sweep;
 
 /// The modes one dispatch runs behind the compatibility gate.
-mod the_modes_the_dispatch_runs;
+mod handler_mode_dispatch_the_modes_the_dispatch_runs;
 
 /// The command line and the statuses.
 pub mod handler_mode_dispatch;
