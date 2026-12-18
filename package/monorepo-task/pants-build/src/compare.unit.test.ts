@@ -10,9 +10,13 @@ import {
   chmod,
   mkdir,
   mkdtempDisposable,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 import {
   describe,
@@ -57,6 +61,7 @@ async function makeFixture(): Promise<{
   readonly taskRunCommand: string;
   readonly pantsCommand: string;
   readonly workDir: string;
+  readonly orphanMarker: string;
 }> {
   const fixture = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-fixture-',),);
   const runner = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-runner-',),);
@@ -123,7 +128,11 @@ run = "echo a | cat"
 
 [tasks.distcopied]
 run = "node dist.js"
+
+[tasks.orphan]
+run = "node orphan.js"
 `,);
+  const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   function runnerSourceOf(arm: string,): string {
     return `#!/usr/bin/env node
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -144,7 +153,18 @@ writeFileSync(join(cwd, 'fresh-marker.txt'), 'seen\\n')
 if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.txt'))) {
   process.exit(10)
 }
-if (task === 'same' || task === 'rootsame') {
+if (task === 'orphan') {
+  if (ARM === 'pants') {
+    const { spawn } = await import('node:child_process')
+    const source = 'const fs = require(\\'node:fs\\'); fs.writeFileSync(' + JSON.stringify(${JSON.stringify(orphanMarker)})
+      + ', String(process.pid)); fs.mkdirSync(\\'dist/orphan-churn\\', { recursive: true });'
+      + ' setInterval(() => { fs.writeFileSync(\\'dist/orphan-churn/x\\', \\'x\\') }, 10)'
+    const child = spawn(process.execPath, ['-e', source], { cwd, detached: true, stdio: 'ignore' })
+    child.unref()
+    await new Promise((resolveWait) => setTimeout(resolveWait, 400))
+  }
+  await new Promise((resolveWait) => setTimeout(resolveWait, 10000))
+} else if (task === 'same' || task === 'rootsame') {
   writeFileSync(join(cwd, 'shared.txt'), 'same\\n')
 } else if (task === 'pathonly' || task === 'rootpath') {
   writeFileSync(join(cwd, 'path.txt'), 'root=' + cwd + '\\n')
@@ -234,6 +254,7 @@ if (task === 'same' || task === 'rootsame') {
     taskRunCommand,
     pantsCommand,
     workDir: work.path,
+    orphanMarker,
   };
 }
 
@@ -462,6 +483,57 @@ await describe({
             expect(hang.tasks[0]?.taskRunExit,).toBe(124,);
             expect(hang.tasks[0]?.pantsExit,).toBe(124,);
             expect(hang.mismatched,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'kills leftover descendants when an arm runs past its deadline',
+          fn: async () => {
+            const fixture = await makeFixture();
+            let pid = 0;
+            using _cleanup = {
+              [Symbol.dispose](): void {
+                if (pid <= 0) {
+                  return;
+                }
+                try {
+                  process.kill(pid, 'SIGKILL',);
+                }
+                catch (error) {
+                  if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+                    throw error;
+                  }
+                }
+              },
+            };
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['orphan',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 1,
+            },);
+            expect(result.tasks[0]?.pantsTimedOut,).toBe(true,);
+            pid = Number(await readFile(fixture.orphanMarker, 'utf8',),);
+            expect(pid,).toBeGreaterThan(0,);
+            let alive = true;
+            for (let attempt = 0; (attempt < 50) && alive; attempt += 1) {
+              try {
+                process.kill(pid, 0,);
+              }
+              catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+                  throw error;
+                }
+                alive = false;
+              }
+              if (alive) {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- polls for the process to leave the table
+                await delay(20,);
+              }
+            }
+            expect(alive,).toBe(false,);
           },
         },),
       ],

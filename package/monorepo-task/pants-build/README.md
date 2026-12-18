@@ -45,8 +45,12 @@ from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
-The Pants arm runs `pants --no-pantsd --local-store-dir=<fresh store> export-codegen <address>`,
+The Pants arm runs `pants --no-pantsd --local-store-dir=<fresh store> --local-execution-root-dir=<fresh sandbox parent> export-codegen <address>`,
 so no daemon outlives the comparison and each task starts with an empty local store.
+After each arm ends the comparison kills any process whose working directory lies
+in that arm's copy or Pants sandbox directory,
+so a watch task ended at the deadline cannot keep writing into the copy while it
+is snapshotted or removed.
 `--only <name-or-prefix*>` is repeatable;
 `--work-dir`,
 `--log-dir`,
