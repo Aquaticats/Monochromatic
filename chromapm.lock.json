@@ -159,7 +159,7 @@
     },
     "node": {
       "request": "node@latest",
-      "version": "26.15.0",
+      "version": "26.15.1",
       "route": "archive",
       "bins": [
         "node",
@@ -181,20 +181,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.gz",
-          "sha256": "7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
+          "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz",
+          "sha256": "445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
         },
         "linux-arm64-musl": {
-          "url": "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-arm64-musl.tar.gz",
-          "sha256": "0627d69272f0f6a5e039ab6181886a58fb61c2a4f01f7988c04393551133008c"
+          "url": "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz",
+          "sha256": "27d40f7d5b93efedd7af56fc00ee1e4646ff0a33f6593d627c1c3b1ea6bfd28f"
         },
         "linux-x64": {
-          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz",
-          "sha256": "a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
+          "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz",
+          "sha256": "1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
         },
         "linux-x64-musl": {
-          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz",
-          "sha256": "1185c0f0c81e4ae00f307b783b22d64b15e9f6b048666e35f4d7c199808ef820"
+          "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz",
+          "sha256": "c73d3bc92ade871b5d7a1f325deb7ea411503b3b7094b71833f7562a5b7bf0dd"
         }
       }
     },
@@ -258,7 +258,7 @@
     },
     "uv": {
       "request": "github:astral-sh/uv@latest",
-      "version": "0.13.17",
+      "version": "0.14.0",
       "route": "archive",
       "bins": [
         "uv",
@@ -268,20 +268,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "2eefc2d3869caf3d37b709ac7c06b5edf41fedae286a0c0d98f62ee20f8980b4"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "3dbbf7b37a9d0af4522ac710a56b76217ee99679f4aded4b1ceb6f72ee37d825"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "b2e6fd5c9810c7a510850c23d53b673c46c38cbdf88c20c20a4e2f2fcc6c699c"
         },
         "linux-x64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "fc144c577172cbfa374cba6d7c5495007e9d176cc8eea57b028797e8cce817d5"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08"
         }
       }
     },
@@ -429,10 +429,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-17",
+      "version": "nightly-2026-12-18",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-17",
+      "packageId": "nightly-2026-12-18",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -446,7 +446,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-17"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-18"
       },
       "options": {
         "rustComponents": [
@@ -1297,7 +1297,7 @@
     },
     "opentofu": {
       "request": "github:opentofu/opentofu@latest",
-      "version": "1.13.11",
+      "version": "1.13.12",
       "route": "bin-sourced",
       "bins": [
         "tofu"
@@ -1306,12 +1306,12 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_arm64.tar.gz",
-          "sha256": "f161e2190a1b1c743748bc73acb2a0d9f139e01334d10fbf5213ced0cf7484aa"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_arm64.tar.gz",
+          "sha256": "527353c62e14b9204064511e0b41edf01891e920f4ae916bf729513ac850ddc1"
         },
         "linux-x64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz",
-          "sha256": "a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz",
+          "sha256": "febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7"
         }
       }
     },
@@ -1378,7 +1378,7 @@
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "version": "4.175.0",
+      "version": "4.176.0",
       "route": "pnpm",
       "bins": [
         "cf-wrangler",
@@ -1569,5 +1569,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:57d8f18b40099b0f89222dd5fd82e88cd249945700a8804fb0464251e565e30d"
+  "digest": "sha256:6cce614be74e9779f3e782a53572bdbf67412d97fd3c1f18fc2eda362b28479b"
 }
