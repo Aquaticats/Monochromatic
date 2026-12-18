@@ -4950,6 +4950,9 @@ and the add's own when none does:
 - pnpm:
   `pnpm install --offline --frozen-lockfile`,
   when `pnpm-lock.yaml` and `node_modules` are both there.
+  A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
+  and says plainly when no service takes it or when the checkout is the main worktree
+  (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
   The add writes this tool in the `relink` record it hands over,
@@ -6216,6 +6219,17 @@ and the next service begins it again;
 two merges that bring in the same branches at the same tips hand over one piece of work.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
+
+A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
+hands the commit service a relink record for that worktree's pnpm install,
+with the same frozen offline install a new worktree gets,
+and says on standard error that the merged lock is being relinked and which record names the work.
+A merge that moved no lock, or ran where there is no installed layout, records nothing and prints nothing.
+The main checkout has no linked worktree registration for the service's proof,
+and a linked worktree whose record no service took,
+so each of those prints one line saying the installed packages may be stale
+and naming `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
 
