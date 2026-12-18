@@ -479,7 +479,11 @@ non-deterministic:
 
 The browser and GUI packages below stay on `task-run` because the generator
 cannot yet emit the browser and GUI route the migration plan asks for.
-It passes only `PATH`, `HOME`, `CARGO_HOME`, `RUSTUP_HOME`, `MISE_*` and literal
+It passes only `PATH`,
+`HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`MISE_*` and literal
 task environment in `extra_env_vars`,
 gives `cache_scope="session"` only to `run` and detected writers,
 adds `system_binary` targets only for argv commands and `node`,
@@ -487,7 +491,8 @@ and has no `tags` field.
 
 - `package/browser-selector/desktop-app`:
   `install` and `uninstall` write `$HOME` and call `gio` and
-  `update-desktop-database` from inline Node scripts, so the generator emits
+  `update-desktop-database` from inline Node scripts,
+  so the generator emits
   no `system_binary` targets for those two tools and gives both tasks
   `cache_scope="success"` instead of `"session"`;
   `test:wayland` also gets `"success"` although it runs the repository
