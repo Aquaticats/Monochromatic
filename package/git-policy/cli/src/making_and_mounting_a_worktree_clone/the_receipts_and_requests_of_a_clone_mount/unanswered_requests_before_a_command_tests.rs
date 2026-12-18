@@ -77,6 +77,7 @@ fn answered_receipt() -> CloneMountReceipt {
         errno: None,
         boot: String::from("0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b"),
         time: String::from("2026-11-27T21:14:20.000Z"),
+        said: None,
     };
 }
 

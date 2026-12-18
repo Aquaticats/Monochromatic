@@ -54,17 +54,26 @@ pub(crate) fn open_claims(
     create: bool,
 ) -> std::io::Result<File> {
     let mut parent = open_root(common)?;
+    // What: the account that owns the checkout's common Git directory is the owner the claim folders must have.
+    // Why:  the handler runs as root while the removal that wrote the claim runs as the checkout's account,
+    //       so comparing with the reader's own effective user refused every real removal at `removal-request` (issue 7036).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const accountOwner = fs.statSync(common).uid;
+    // ```
+    let account_owner: u32 = parent.metadata()?.uid();
     for name in Path::new(CLAIM_FOLDER) {
         if create && make_directory_at(&parent, name, PRIVATE)? {
             parent.sync_all()?;
         }
         let held = open_directory_at(&parent, name)?;
         let facts = held.metadata()?;
-        if facts.uid() != rustix::process::geteuid().as_raw() || facts.mode() & 0o777 != PRIVATE {
+        if facts.uid() != account_owner || facts.mode() & 0o777 != PRIVATE {
             return Err(Error::new(
                 ErrorKind::PermissionDenied,
                 format!(
-                    "the staging claim path component {name:?} must belong to this account with mode {PRIVATE:04o}"
+                    "the staging claim path component {name:?} must belong to the checkout's owner with mode {PRIVATE:04o}"
                 ),
             ));
         }

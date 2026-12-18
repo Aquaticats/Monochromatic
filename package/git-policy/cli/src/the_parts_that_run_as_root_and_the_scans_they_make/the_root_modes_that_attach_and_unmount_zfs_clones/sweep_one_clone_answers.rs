@@ -302,6 +302,7 @@ pub(crate) fn receipt_of(
         mount,
         failed_step: failed_step.map(String::from),
         errno,
+        said: None,
         boot: String::from(context.boot),
         time: (context.time)(),
     };

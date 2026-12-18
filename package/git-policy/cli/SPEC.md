@@ -10638,16 +10638,17 @@ The nonce appears only as validated data in the file,
 never in a name.
 The directory is opened as a descriptor and every receipt is opened relative to it with no link followed,
 and a caller checks the directory's and the file's ownership and mode before it reads a byte.
-A receipt over 4,819 bytes is refused,
+A receipt over 5,848 bytes is refused,
 and a file whose keys are not the receipt's own,
 in the receipt's order,
 is refused rather than searched.
-That bound is derived from the receipt's own field bounds and its fifteen line keys,
+That bound is derived from the receipt's own field bounds and its sixteen line keys,
 so a field at its widest still fits the file,
 and the writer refuses a receipt its own reader would not read back rather than file one nobody can read.
 The widest field is the canonical slot path at 4,095 bytes,
 the kernel's `PATH_MAX` without its terminator,
-and the whole bound is 4,819 bytes.
+the handler sentence field is bounded at 1,024 bytes,
+and the whole bound is 5,848 bytes.
 
 A receipt carries its format version,
 its kind,
@@ -10662,11 +10663,17 @@ device,
 inode,
 source dataset and canonical slot path),
 the failed step and errno where one applies,
+the handler's own sentence where a refusal or failure has one,
 and the time with its offset.
 A done mount carries the mount identity and no failing step;
 a done unmount carries `none` for every mount field,
 because an unmount that verified absence has no mount to identify;
 a refused or failed result names the step and carries no mount identity.
+The handler's sentence is one line of at most 1,024 bytes,
+with a control character
+written as a space and a longer sentence cut on a character boundary with a trailing ellipsis,
+so filing a refusal never fails for its wording;
+a `done` result names no sentence and a sentence on a `done` receipt is refused.
 A result is published by writing a staging sibling,
 syncing it,
 renaming it over the GUID's name and syncing the directory,
@@ -11690,7 +11697,9 @@ for the retained staging recovery an earlier release left,
 `post-call-check`
 and `misplaced-rolled-back`.
 The wrapper's own sentence over a refused receipt prints that word and the outcome,
-so a person learns which reader refused without a guest.
+and the handler's own sentence when the receipt carries one,
+so a person learns which reader refused and why without a guest
+(issue 7036).
 
 #### The staging names and the record (retained for the wrapper and earlier releases)
 
@@ -11703,6 +11712,9 @@ notices and `doctor` already own that surface.
 The folder's staged-folder record is the same component with `.json`,
 and the repository's staging claim is `<guid>.staged` under
 `<common>/monochromatic-git-policy-cli-worktree-copy/staging/`.
+The claim folder and its `staging` component belong to the account that owns the checkout's common Git directory
+and have mode `0700`,
+which a handler running as root checks against that account and not against its own effective user (issue 7036).
 The claim names the removal attempt that made it by a token of its own and whether that attempt has ended.
 An attempt gives its claim back when it ends without removing the clone by marking it ended,
 and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.

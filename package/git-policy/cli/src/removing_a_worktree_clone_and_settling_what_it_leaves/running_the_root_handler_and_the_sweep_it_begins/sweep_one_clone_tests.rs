@@ -3179,6 +3179,26 @@ fn an_unmount_request_whose_command_ended_without_a_plan_is_refused() {
         "the refusal names the command that puts the clone back: {}",
         outcome.line()
     );
+    let handler_sentence: &str =
+        "the command that wrote the unmount request has ended and no destruction plan stands";
+    assert!(
+        outcome.line().contains(handler_sentence),
+        "the refusal prints the handler's sentence: {}",
+        outcome.line()
+    );
+    let filed: CloneMountReceipt = receipts
+        .read(DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical"))
+        .expect("the receipts folder reads")
+        .expect("the refused request files its receipt");
+    assert_eq!(filed.failed_step.as_deref(), Some("removal-request"));
+    assert!(
+        filed
+            .said
+            .as_deref()
+            .is_some_and(|said| return said.contains(handler_sentence)),
+        "the receipt carries the handler's sentence: {:?}",
+        filed.said
+    );
     assert_eq!(attach.asked.get(), 0, "no mount action is taken");
 }
 
@@ -3286,5 +3306,252 @@ fn the_staging_claim_and_the_request_plan_both_authorize_the_unmount() {
         )
         .is_none(),
         "a killed command that recorded its plan may still have its unmount answered"
+    );
+}
+
+/// The variable the inner half of the account-owned-claim control sets.
+const CLAIM_OWNER_CHILD: &str = "CLI_GIT_ZFS_CLAIM_OWNER_CHILD";
+
+/// What:
+///  Run this control inside a user namespace where a handler of one user reads a claim folder another user owns.
+/// Why:
+///  The defect is a root handler comparing the staging claim folder's owner with its own effective user id;
+///  an unprivileged test process can otherwise never own a folder another user made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!inAnOwnerMismatchNamespace(test)) return; // the child ran and passed
+/// ```
+fn in_an_owner_mismatch_namespace(test: &str) -> bool {
+    if std::env::var_os(CLAIM_OWNER_CHILD).is_some() {
+        return true;
+    }
+    // What: root in the gate or guest mounts a private namespace only, and chowns the fixture to another numeric user.
+    // Why:  root needs no user namespace for the fixture's tmpfs, and chown to an arbitrary uid works there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.geteuid() === 0) { switches = ['--mount', '--propagation', 'private']; }
+    // ```
+    if unsafe { libc::geteuid() } == 0 {
+        let switches: [&str; 3] = ["--mount", "--propagation", "private"];
+        let value: std::ffi::OsString = std::ffi::OsString::from("1");
+        let environment: [(&str, &std::ffi::OsStr); 1] = [(CLAIM_OWNER_CHILD, value.as_os_str())];
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test: test,
+                environment: environment.as_slice(),
+                running_program: Some(
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
+                        program: "unshare",
+                        arguments_before_the_test_binary: switches.as_slice(),
+                    },
+                ),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        );
+        return false;
+    }
+    // What: a runner without the setuid newuidmap program cannot map a second uid, so it states that the control did not run.
+    // Why:  an unprivileged process can map only its own user id, and this control needs a fixture folder owned by another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!which('newuidmap')) { console.log('CONTROL NOT RUN'); return false; }
+    // ```
+    let has_newuidmap: bool = std::env::var_os("PATH").is_some_and(|paths| {
+        return std::env::split_paths(&paths).any(|folder| {
+            return folder.join("newuidmap").is_file();
+        });
+    });
+    if !has_newuidmap {
+        println!(
+            "CLAIM-OWNER CONTROL NOT RUN: {test} needs newuidmap to map a second uid for the claim folder's owner"
+        );
+        return false;
+    }
+    // What: the switches map this account to root and one subuid to uid 1 in a private mount namespace.
+    // Why:  the fixture's tmpfs can then be owned by uid 1 while the handler runs as uid 0 with its own namespace's
+    //       capabilities, which is the same ownership mismatch a root handler meets on the account's checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const switches = ['--user', '--map-root-user', '--map-auto', '--mount', '--propagation', 'private'];
+    // ```
+    let switches: [&str; 6] = [
+        "--user",
+        "--map-root-user",
+        "--map-auto",
+        "--mount",
+        "--propagation",
+        "private",
+    ];
+    let value: std::ffi::OsString = std::ffi::OsString::from("1");
+    let environment: [(&str, &std::ffi::OsStr); 1] = [(CLAIM_OWNER_CHILD, value.as_os_str())];
+    // What: `passed` starts this test binary inside the namespace and fails this control if the child did not pass.
+    // Why:  the child's own assertion is the answer, so a name that matched no test fails rather than passes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // passed({ exactTest: test, environment, runningProgram: { program: 'unshare', argumentsBefore: switches } });
+    // ```
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test: test,
+            environment: environment.as_slice(),
+            running_program: Some(
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
+                    program: "unshare",
+                    arguments_before_the_test_binary: switches.as_slice(),
+                },
+            ),
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        },
+    );
+    return false;
+}
+
+/// What:
+///  Mount one tmpfs at `path` in this control's own mount namespace.
+/// Why:
+///  capabilities a user namespace grants cover only filesystems its own namespace mounted, so the fixture lives on a
+///  tmpfs here rather than on the host's filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mount('tmpfs', path, 'tmpfs', 0, '');
+/// ```
+fn mount_a_tmpfs_at(path: &Path) {
+    let source: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("a fixed word");
+    let kind: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("a fixed word");
+    let target: std::ffi::CString =
+        std::ffi::CString::new(path.to_str().expect("fixture path is UTF-8"))
+            .expect("the fixture path has no NUL");
+    let options: std::ffi::CString = std::ffi::CString::new("size=64m").expect("a fixed option");
+    let mounted: libc::c_int = unsafe {
+        libc::mount(
+            source.as_ptr(),
+            target.as_ptr(),
+            kind.as_ptr(),
+            0,
+            options.as_ptr().cast(),
+        )
+    };
+    assert_eq!(
+        mounted,
+        0,
+        "a tmpfs mounts at {}: {}",
+        path.display(),
+        std::io::Error::last_os_error()
+    );
+}
+
+/// What:
+///  The handler's request check answers a live removal's unmount request when the handler runs as a different user
+///  from the checkout's account that wrote the claim.
+/// Why:
+///  root's handler of 0.6.1-alpha.111 refused every ZFS worktree removal at `removal-request` because it compared the
+///  staging claim folder's owner with its own effective user id rather than the checkout account's (issue 7036).
+///  A claim and request made here go through the removal's own writers, so the control sees the state a real removal
+///  leaves while it waits for the handler's answer.
+#[test]
+fn an_account_owned_claim_is_answered_by_a_handler_of_another_user() {
+    if !in_an_owner_mismatch_namespace(
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::an_account_owned_claim_is_answered_by_a_handler_of_another_user",
+    ) {
+        return;
+    }
+    let in_namespace: bool = std::env::var_os(CLAIM_OWNER_CHILD).is_some();
+    let fixture: Fixture = Fixture::build("claim-owner-mismatch");
+    if in_namespace {
+        mount_a_tmpfs_at(fixture.checkout.as_path());
+    }
+    let common: PathBuf = fixture.checkout.join(".git");
+    std::fs::create_dir_all(common.as_path()).expect("the common directory is made");
+    let cache_path: PathBuf = fixture.checkout.join("cache");
+    std::fs::create_dir_all(cache_path.as_path()).expect("the fixture cache is made");
+    let cache: std::fs::File =
+        std::fs::File::open(cache_path.as_path()).expect("the fixture cache opens");
+    let guid: DatasetGuid =
+        DatasetGuid::parse(GUID.to_string().as_str()).expect("the fixture GUID is canonical");
+    let attempt =
+        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::StagingClaimAttempt::begin(
+            common.as_path(),
+            guid,
+        )
+        .expect("the removal's claim attempt begins");
+    let intent: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalIntent =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalIntent::fresh()
+            .expect("the removal's request nonce is drawn");
+    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::prepare_claim(
+        common.as_path(),
+        &cache,
+        guid,
+        intent.nonce.as_str(),
+        &attempt,
+    )
+    .expect("the removal's staging claim is written");
+    // What: the account owner is uid 1 inside the namespace, or no account in a direct root run.
+    // Why:  the handler runs as uid 0 in both halves, so the claim folders' owner must differ from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const accountOwner = inNamespace ? 1 : 65534;
+    // ```
+    let account_owner: u32 = if in_namespace { 1 } else { 65534 };
+    std::os::unix::fs::chown(common.as_path(), Some(account_owner), None)
+        .expect("the common directory takes the account owner");
+    for part in [
+        "monochromatic-git-policy-cli-worktree-copy",
+        "monochromatic-git-policy-cli-worktree-copy/staging",
+    ] {
+        std::os::unix::fs::chown(common.join(part), Some(account_owner), None)
+            .expect("a claim folder component takes the account owner");
+    }
+    let reader: ScriptedReader = ScriptedReader {
+        children: Vec::new(),
+        replies: RefCell::new(Vec::new()),
+        reads: Cell::new(0),
+    };
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let verified: VerifiedClone = VerifiedClone {
+        slot: String::from("one"),
+        dataset: guid,
+        dataset_name: String::from(CLONE),
+    };
+    let outcome: Option<CloneOutcome> =
+        super::super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered(
+            &context(&fixture, &reader, &attach, &receipts, &claims),
+            &verified,
+            &intent.mount_intent(),
+        );
+    assert!(
+        outcome.is_none(),
+        "a handler of another user answers a live removal's account-owned claim: {outcome:?}"
+    );
+    std::os::unix::fs::chown(
+        common
+            .join("monochromatic-git-policy-cli-worktree-copy/staging")
+            .as_path(),
+        Some(account_owner.wrapping_add(1)),
+        None,
+    )
+    .expect("the claim folder takes a third owner");
+    let refused: Option<CloneOutcome> =
+        super::super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered(
+            &context(&fixture, &reader, &attach, &receipts, &claims),
+            &verified,
+            &intent.mount_intent(),
+        );
+    assert!(
+        matches!(&refused, Some(CloneOutcome::Refused { step, said, .. }) if step == "removal-request" && said.contains("staging claim folder could not be opened")),
+        "a claim folder another user owns is still refused: {refused:?}"
     );
 }

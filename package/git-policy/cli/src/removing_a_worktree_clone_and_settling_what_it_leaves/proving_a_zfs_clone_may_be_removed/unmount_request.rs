@@ -130,6 +130,9 @@ pub struct UnmountAnswer {
     pub failed_step: Option<String>,
     /// The errno a failure names.
     pub errno: Option<String>,
+    /// The handler's own sentence for its refusal or failure,
+    /// when the receipt carried one.
+    pub said: Option<String>,
 }
 
 impl UnmountAnswer {
@@ -143,6 +146,7 @@ impl UnmountAnswer {
             mount_id: receipt.mount.as_ref().map(|mount| return mount.mount_id),
             failed_step: receipt.failed_step.clone(),
             errno: receipt.errno.clone(),
+            said: receipt.said.clone(),
         };
     }
 }
@@ -399,12 +403,19 @@ pub fn verify_the_answer(
             .errno
             .clone()
             .unwrap_or_else(|| return String::from("none"));
-        return Err(RemovalStop::UnmountFailed {
-            step,
-            said: format!(
+        let sentence: String = match &answer.said {
+            Some(handler_said) => format!(
+                "the handler answered `{}` with errno {errno}: {handler_said}",
+                answer.outcome.word()
+            ),
+            None => format!(
                 "the handler answered `{}` with errno {errno}",
                 answer.outcome.word()
             ),
+        };
+        return Err(RemovalStop::UnmountFailed {
+            step,
+            said: sentence,
         });
     }
     return Ok(UnmountProof {

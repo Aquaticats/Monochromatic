@@ -93,6 +93,7 @@ fn receipt(
         errno: None,
         boot: String::from(BOOT),
         time: String::from("2026-11-21T15:00:00Z"),
+        said: None,
     };
 }
 

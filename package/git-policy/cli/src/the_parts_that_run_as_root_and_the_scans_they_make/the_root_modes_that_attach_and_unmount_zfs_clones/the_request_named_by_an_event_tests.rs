@@ -151,6 +151,7 @@ fn a_local_request_runs_until_an_answer_matches_including_a_refusal() {
         errno: None,
         boot: String::from(BOOT),
         time: now_iso(),
+        said: None,
     };
     receipts
         .publish(&answer)

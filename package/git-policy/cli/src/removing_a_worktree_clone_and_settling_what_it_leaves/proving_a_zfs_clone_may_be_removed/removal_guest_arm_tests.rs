@@ -131,6 +131,7 @@ impl RemovalUnmount for ADoneUnmount {
             mount_id: None,
             failed_step: None,
             errno: None,
+            said: None,
         });
     }
 }

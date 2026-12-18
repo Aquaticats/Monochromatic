@@ -290,6 +290,7 @@ fn a_receipt(
         },
         boot: String::from(THE_ACTS_BOOT),
         time: String::from(THE_ACTS_TIME),
+        said: None,
     };
 }
 

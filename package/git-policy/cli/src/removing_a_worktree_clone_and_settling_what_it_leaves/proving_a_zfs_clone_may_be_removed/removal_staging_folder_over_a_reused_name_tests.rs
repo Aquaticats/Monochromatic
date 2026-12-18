@@ -186,6 +186,7 @@ impl RemovalUnmount for AnUnmountThatOpensThePoolsFolder {
                 None => Some(String::from("staging-folder")),
             },
             errno: None,
+            said: None,
         });
     }
 }
