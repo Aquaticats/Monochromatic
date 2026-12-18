@@ -155,12 +155,17 @@ pub(crate) fn at_the_unmount(
     } else {
         return stop;
     };
+    let rollback_holders: Vec<String> = if point == TheStopPoint::InStaging {
+        said.lines().map(String::from).collect()
+    } else {
+        Vec::new()
+    };
     let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
         cancelling,
         common_dir: entry.common_dir,
         slot: entry.slot,
         plan: None,
-        holders: &[],
+        holders: rollback_holders.as_slice(),
         stop: point,
     };
     let Some(outcome) = cancelled_at(&the) else {

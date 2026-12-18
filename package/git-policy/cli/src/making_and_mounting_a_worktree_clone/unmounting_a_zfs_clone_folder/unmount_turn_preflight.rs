@@ -113,4 +113,19 @@ pub(crate) trait ThePreflightBeforeTheBind {
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
     ) -> Option<super::unmount_turn_answers::UnmountOutcome>;
+
+    /// What:
+    ///  Scan the clone's dataset again and publish a scan naming every holder
+    ///  after the unmount answered `EBUSY`.
+    /// Why:
+    ///  The preflight looks only at other mount namespaces,
+    ///  so a holder of the handler's own namespace is named by no holder line there;
+    ///  the rollback answer has no receipt field for holders,
+    ///  and the scan file is the one carrier the wrapper reads beside it.
+    ///  A control that states no namespace leaves this as the empty default.
+    fn after_a_busy_unmount(
+        &self,
+        _at: &TheSlotTheBindIsAbout<'_>,
+    ) {
+    }
 }

@@ -112,10 +112,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::{
-    ThePreflightBeforeTheBind,
-    TheSlotTheBindIsAbout,
-};
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout;
 use std::path::{
     Path,
     PathBuf,
@@ -190,15 +187,6 @@ impl ThePreflightTheUnmountTurnMakes<'static> {
     }
 }
 
-impl ThePreflightBeforeTheBind for ThePreflightTheUnmountTurnMakes<'_> {
-    fn before_the_first_mount_call(
-        &self,
-        at: &TheSlotTheBindIsAbout<'_>,
-    ) -> Option<UnmountOutcome> {
-        return self.the_holders_before_the_first_mount_call(at);
-    }
-}
-
 impl ThePreflightTheUnmountTurnMakes<'_> {
     /// What:
     ///  Scan the clone's dataset,
@@ -214,7 +202,7 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
     /// the decision refused the state the reads showed,
     /// or a holder the scan named meets a removal that ends none,
     /// and nothing where the removal may go on.
-    fn the_holders_before_the_first_mount_call(
+    pub(crate) fn the_holders_before_the_first_mount_call(
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
     ) -> Option<UnmountOutcome> {

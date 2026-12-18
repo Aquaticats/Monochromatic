@@ -178,6 +178,29 @@ fn a_program_name_cannot_rewrite_the_holder_line() {
 }
 
 /// What:
+///  A process names its program from the stat record and its start time from the boot time
+///  when the profile refuses the comm file and the uptime file.
+/// Why:
+///  The `git` profile may read a confined process's stat record and `/proc/stat`
+///  but not its comm file or `/proc/uptime`;
+///  the holder line still names the program and the time it started.
+#[test]
+fn a_process_names_its_program_and_start_without_comm_or_uptime() {
+    let root: PathBuf = fixture("holder-words-fallback");
+    let proc: PathBuf = root.join("proc");
+    let process: PathBuf = proc.join("4242");
+    std::fs::create_dir_all(process.as_path()).expect("the fixture process folder is made");
+    std::fs::write(process.join("stat"), a_stat_record("ffmpeg", 987))
+        .expect("the fixture stat is written");
+    std::fs::write(proc.join("stat"), "cpu  1 0 1 0\nbtime 1700000000\n")
+        .expect("the fixture boot time is written");
+    let words: String = the_process_words_for_a_process_number(4242, proc.as_path());
+    assert!(words.contains("process 4242 (ffmpeg)"), "{words}");
+    assert!(words.contains("has run since"), "{words}");
+    remove_tree(proc.as_path());
+}
+
+/// What:
 ///  The process words of a scan task path read the process before `task`.
 /// Why:
 ///  A holder row keeps a thread path,

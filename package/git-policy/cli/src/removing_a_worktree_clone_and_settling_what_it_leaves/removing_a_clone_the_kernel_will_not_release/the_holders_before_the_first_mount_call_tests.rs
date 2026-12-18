@@ -978,3 +978,72 @@ fn a_container_or_another_process_keeps_the_holder_refusal_as_today() {
         );
     }
 }
+
+/// What:
+///  A busy unmount files a fresh scan naming a process of the handler's own namespace
+///  whose working directory is under the clone.
+/// Why:
+///  The preflight scan looks only at other mount namespaces,
+///  so a holder standing in the clone in the handler's own namespace was named by nobody;
+///  the busy unmount files this scan for the wrapper's rollback report.
+#[test]
+fn a_busy_unmount_files_own_namespace_path_holders() {
+    let root: PathBuf = fixture("preflight-busy-unmount-own-holder");
+    let proc: PathBuf = root.join("proc");
+    let namespace: String = std::fs::read_link("/proc/self/ns/mnt")
+        .expect("this process's mount namespace link reads")
+        .to_string_lossy()
+        .into_owned();
+    let thread_folder: PathBuf = proc.join(HOLDER_PID).join("task").join(HOLDER_PID);
+    std::fs::create_dir_all(thread_folder.join("ns").as_path())
+        .expect("the fixture namespace folder is made");
+    std::os::unix::fs::symlink(namespace.as_str(), thread_folder.join("ns/mnt"))
+        .expect("the fixture namespace link is made");
+    std::os::unix::fs::symlink("/", thread_folder.join("root"))
+        .expect("the fixture root link is made");
+    std::fs::write(
+        thread_folder.join("mountinfo"),
+        mount_line(41, SLOT).as_str(),
+    )
+    .expect("the fixture mount table is written");
+    let process: PathBuf = proc.join(HOLDER_PID);
+    std::fs::create_dir_all(process.join("fd").as_path())
+        .expect("the fixture descriptors folder is made");
+    std::os::unix::fs::symlink(SLOT, process.join("cwd"))
+        .expect("the fixture working directory link is made");
+    std::os::unix::fs::symlink("/", process.join("root"))
+        .expect("the fixture process root link is made");
+    std::fs::write(process.join("maps"), "").expect("the fixture mappings are written");
+    let question: AQuestion = AQuestion::ordinary();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: Vec::new(),
+            holds: TaskHolds::DoesNotHold,
+            locked: false,
+        }),
+    };
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "an ordinary removal still leaves its busy unmount to the kernel"
+    );
+    preflight.after_a_busy_unmount(&question.at());
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    let scan = reader
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("the busy unmount's scan file reads back");
+    assert_eq!(scan.own_mounts.len(), 1, "the clone's own mount is named");
+    assert_eq!(scan.holders.len(), 1, "one holder of the own namespace");
+    let holder = &scan.holders[0];
+    assert_eq!(holder.namespace, namespace);
+    assert_eq!(
+        holder.task,
+        proc.join(HOLDER_PID).join("task").join(HOLDER_PID)
+    );
+    assert_eq!(holder.mounts[0].mount_point, PathBuf::from(SLOT));
+    assert_eq!(holder.mounts[0].mount_id, MOUNT_ID);
+}

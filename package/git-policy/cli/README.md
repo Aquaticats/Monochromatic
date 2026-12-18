@@ -2189,6 +2189,14 @@ and the attempt records each holder's process number,
 start time,
 namespace,
 mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`.
+When the unmount itself answers `EBUSY` and the handler moves the clone back,
+the removal cancels itself and names every holder the fresh scan saw in every namespace,
+including a process of the handler's own namespace whose working folder,
+root,
+program,
+open file or mapping is under the clone,
+with its program,
+process number and start time.
 That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
 which lists each holder's namespace,
 mount point and process details.

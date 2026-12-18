@@ -35,8 +35,33 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     TheStopPoint,
     TheStoppedRemoval,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
+    ExpectedUnmount,
+    UnmountAnswer,
+    verify_the_clone_unmount,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use std::cell::RefCell;
-use std::path::Path;
+use std::os::unix::fs::MetadataExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The lines an answer that cancels a removal reports.
 const THE_ANSWERS_LINES: &[&str] = &[
@@ -62,6 +87,7 @@ const THE_FAILURE_SENTENCE: &str =
 struct ScriptedAnswer {
     refuses: Option<&'static str>,
     asked: RefCell<Vec<(String, usize, TheStopPoint)>>,
+    asked_holders: RefCell<Vec<Vec<String>>>,
 }
 
 impl ScriptedAnswer {
@@ -69,6 +95,7 @@ impl ScriptedAnswer {
         return ScriptedAnswer {
             refuses: None,
             asked: RefCell::new(Vec::new()),
+            asked_holders: RefCell::new(Vec::new()),
         };
     }
 
@@ -76,6 +103,7 @@ impl ScriptedAnswer {
         return ScriptedAnswer {
             refuses: Some(THE_FAILURE_SENTENCE),
             asked: RefCell::new(Vec::new()),
+            asked_holders: RefCell::new(Vec::new()),
         };
     }
 }
@@ -90,6 +118,9 @@ impl TheRemovalCancelling for ScriptedAnswer {
             request.destroyed.len(),
             request.stop,
         ));
+        self.asked_holders
+            .borrow_mut()
+            .push(request.holders.iter().cloned().collect());
         return match self.refuses {
             None => Ok(TheCancelledRemoval {
                 lines: THE_ANSWERS_LINES
@@ -276,5 +307,182 @@ fn a_plan_tells_its_answer_how_many_names_it_destroyed() {
     assert_eq!(
         *destroyed_again, 1,
         "the one name the plan's history destroyed is the one its answer is told"
+    );
+}
+
+/// What:
+///  The answer that cancels the removal echoes the holders it was told.
+/// Why:
+///  A control reads the refusal a person gets when the rollback report is the holder material,
+///  so the scripted answer must print the holder lines the removal handed it.
+struct EchoingAnswer;
+
+impl TheRemovalCancelling for EchoingAnswer {
+    fn cancel_the_removal(
+        &self,
+        request: &TheStoppedRemoval<'_>,
+    ) -> Result<TheCancelledRemoval, TheCancellationFailed> {
+        let mut lines: Vec<String> = vec![String::from(
+            "removal of `one` cancelled itself: the clone's unmount was blocked by a holder in another session, so this attempt destroyed no snapshots. The clone is mounted at its slot.",
+        )];
+        if !request.holders.is_empty() {
+            lines.push(format!(
+                "The holder(s) it named:\n{}",
+                request.holders.join("\n")
+            ));
+        }
+        return Ok(TheCancelledRemoval {
+            lines,
+            code: 1,
+        });
+    }
+}
+
+/// What:
+///  A child planted with its working folder inside the clone is named by the rollback refusal,
+///  with its program and the moment it started.
+/// Why:
+///  This is the failure issue 7006 reports: a confined program standing in the clone kept the unmount busy,
+///  and the removal cancelled itself naming nobody;
+///  the rollback report the handler filed and the cancellation's own words must name it.
+#[test]
+fn a_holder_with_its_working_folder_in_the_clone_is_named_by_the_rollback_refusal() {
+    let root: PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+            "rollback-names-a-working-directory-holder",
+        );
+    let slot: PathBuf = root.join("clone");
+    std::fs::create_dir_all(slot.as_path()).expect("the clone folder is made");
+    let mut command: Command = Command::new("sleep");
+    command.arg("600").current_dir(slot.as_path());
+    let mut holder: Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("the holder starts in the clone");
+    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    let wanted: PathBuf = std::fs::canonicalize(slot.as_path()).expect("the slot resolves");
+    loop {
+        let link: PathBuf = PathBuf::from(format!("/proc/{}/cwd", holder.id()));
+        if std::fs::read_link(link).ok() == Some(wanted.clone()) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the holder's working folder never reached the clone"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let namespace: String = std::fs::read_link("/proc/self/ns/mnt")
+        .expect("this process's mount namespace link reads")
+        .to_string_lossy()
+        .into_owned();
+    let dataset: DatasetGuid = DatasetGuid::parse("7828944690444299989").expect("a GUID");
+    let nonce: RequestNonce =
+        RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a nonce");
+    let source: String = String::from("tank/wt/fix-flaky-test");
+    let scan: HolderScan = HolderScan {
+        dataset,
+        source: source.clone(),
+        nonce: nonce.clone(),
+        own_namespace: Some(namespace.clone()),
+        namespaces_scanned: 2,
+        own_mounts: Vec::new(),
+        holders: vec![NamespaceHolder {
+            namespace,
+            task: PathBuf::from(format!("/proc/{}/task/{}", holder.id(), holder.id())),
+            mounts: vec![HeldMount {
+                mount_id: 41,
+                root: PathBuf::from("/"),
+                mount_point: slot.clone(),
+            }],
+        }],
+        incomplete: Vec::new(),
+        time: String::from("2026-12-18T00:39:35.000Z"),
+    };
+    let results: PathBuf = root.join("results");
+    std::fs::create_dir_all(results.as_path()).expect("the results folder is made");
+    let owner: u32 = std::fs::metadata(results.as_path())
+        .expect("the results folder's metadata reads")
+        .uid();
+    let files: ScanFile = ScanFile::at(results, owner);
+    files
+        .publish_the_scan_file(&scan)
+        .expect("the rollback scan file is published");
+    let answer: UnmountAnswer = UnmountAnswer {
+        dataset,
+        operation: MountOperation::Unmount,
+        nonce: nonce.clone(),
+        outcome: ReceiptOutcome::Cancelled,
+        mount_id: None,
+        failed_step: Some(String::from("bind-gone")),
+        errno: None,
+    };
+    let report: String = verify_the_clone_unmount(
+        &answer,
+        &ExpectedUnmount {
+            clone_guid: dataset,
+            nonce,
+        },
+        source.as_str(),
+        &files,
+    )
+    .expect_err("a rollback names the holder rather than proving the unmount")
+    .message();
+    let entry = RemovalEntry {
+        common_dir: Path::new("repository.git"),
+        slot: "one",
+    };
+    let stop = RemovalStop::UnmountFailed {
+        step: String::from("bind-gone"),
+        said: report,
+    };
+    let outcome = at_the_unmount(&entry, Some(&EchoingAnswer), RemovalForce::none(), stop);
+    let text: String = outcome.message();
+    assert!(
+        text.contains(format!("process {} (sleep)", holder.id()).as_str()),
+        "the refusal names the holder's process and program: {text}"
+    );
+    assert!(
+        text.contains("has run since"),
+        "the refusal names when the holder started: {text}"
+    );
+    assert!(
+        text.contains(slot.display().to_string().as_str()),
+        "the refusal names the folder the holder stands in: {text}"
+    );
+    let _killed: std::io::Result<()> = holder.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+            holder,
+            Duration::from_secs(10),
+        );
+}
+
+/// A busy unmount's rollback report reaches the answer that cancels the removal,
+/// so its holder lines are printed under the holders the cancellation named.
+#[test]
+fn a_busy_unmount_passes_the_holders_its_report_names() {
+    let entry = RemovalEntry {
+        common_dir: Path::new("repository.git"),
+        slot: "one",
+    };
+    let answer: ScriptedAnswer = ScriptedAnswer::cancelling();
+    let report: String = String::from(
+        "At 2026-12-18T00:39:35.000Z the root scan of `pool/clone` reported the following mounts. 0 namespace read(s) were incomplete.\nnamespace mnt:[4026531832] holds it at /srv/slot (mount 41, read through task /proc/42/task/42): process 42 (ffmpeg), which has run since 2026-12-17T19:37:38.000Z\nEach holder names the process its task path names.",
+    );
+    let stop = RemovalStop::UnmountFailed {
+        step: String::from("bind-gone"),
+        said: report.clone(),
+    };
+    let outcome = at_the_unmount(&entry, Some(&answer), RemovalForce::none(), stop);
+    assert!(matches!(
+        outcome,
+        RemovalStop::TheRemovalCancelledItself { .. }
+    ));
+    let asked = answer.asked_holders.borrow();
+    assert_eq!(asked.len(), 1, "the answer was asked once");
+    assert_eq!(
+        asked[0],
+        report.lines().map(String::from).collect::<Vec<String>>(),
+        "every holder line the report named reached the cancellation answer"
     );
 }
