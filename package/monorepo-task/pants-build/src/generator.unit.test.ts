@@ -672,16 +672,26 @@ run = "node test-unit.ts"
             await writeFixtureFile(fixture.root, 'package/demo/declared/package.json', JSON.stringify({
               name: '@demo/declared',
               pants: {
-                inputs: ['./.root-policy.json', 'doc/root-rule.md', 'doc/', './missing.md',],
+                inputs: ['./.root-policy.json', 'doc/root-rule.md', 'doc/', './missing.md', '', '/abs', '../up', 42, 'package/demo/declared/src/own.ts',],
               },
             },),);
+            await writeFixtureFile(fixture.root, 'package/demo/declared/src/own.ts', 'export {};\n',);
             await writeFixtureFile(fixture.root, 'package/demo/declared/mise.toml', `
+[tasks."test:unit"]
+run = "node test-unit.ts"
+`,);
+            await writeFixtureFile(fixture.root, 'package/demo/edge/package.json', JSON.stringify({
+              name: '@demo/edge',
+              pants: { inputs: 'not-an-array', },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/edge/mise.toml', `
 [tasks."test:unit"]
 run = "node test-unit.ts"
 `,);
             const generation = generateRepository(fixture.root,);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             expect(rootBuild,).toContain('files(name="external_inputs_package_demo_declared", sources=[".root-policy.json", "doc/**", "doc/root-rule.md"])',);
+            expect(rootBuild,).not.toContain('external_inputs_package_demo_edge',);
             const text = generation.files.get('package/demo/declared/BUILD',) ?? '';
             const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
             expect(unitBlock,).toContain('//:external_inputs_package_demo_declared',);
@@ -697,6 +707,8 @@ run = "node test-unit.ts"
                 tasks: {
                   'test:unit': { workspace: true, session: true, },
                   'test:session': { session: true, },
+                  'test:empty': { workspace: false, session: false, },
+                  'test:bad': 'not-an-object',
                 },
               },
             },),);
@@ -706,17 +718,23 @@ run = "node test-unit.ts"
 
 [tasks."test:session"]
 run = "node test-session.ts"
+
+[tasks."test:empty"]
+run = "node test-empty.ts"
 `,);
             const generation = generateRepository(fixture.root,);
             const text = generation.files.get('package/demo/placed/BUILD',) ?? '';
             const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
             const sessionBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.session"',),) ?? '';
+            const emptyBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.empty"',),) ?? '';
             expect(text,).toContain('# Workspace: package declares this task runs in the workspace',);
             expect(unitBlock,).toContain('environment="workspace"',);
             expect(unitBlock,).toContain('cache_scope="session"',);
             expect(unitBlock,).toContain('workspace_invalidation_sources=',);
             expect(sessionBlock,).not.toContain('environment="workspace"',);
             expect(sessionBlock,).toContain('cache_scope="session"',);
+            expect(emptyBlock,).not.toContain('environment="workspace"',);
+            expect(emptyBlock,).toContain('cache_scope="success"',);
           },
         },),
         it({

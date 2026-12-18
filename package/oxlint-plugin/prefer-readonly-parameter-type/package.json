@@ -34,6 +34,11 @@
     "dist/final",
     "LICENSES"
   ],
+  "pants": {
+    "inputs": [
+      "package/test-fixture/effect-subject-toml-edit/src/cargo/apply-plan.ts"
+    ]
+  },
   "author": {
     "name": "Aquaticat",
     "email": "an@aquati.cat",

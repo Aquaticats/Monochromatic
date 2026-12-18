@@ -508,7 +508,7 @@ files(name="external_inputs_package_monorepo-task_pants-build", sources=[".githu
 
 files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
 
-files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
+files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/effect-subject-toml-edit/src/cargo/apply-plan.ts", "package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/test-fixture/oxlint-test-import/case/standard/package.json"])
 

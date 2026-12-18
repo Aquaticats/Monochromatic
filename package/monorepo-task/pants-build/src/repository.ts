@@ -813,14 +813,14 @@ function declaredInputsOf({
   /**
    Decoded `pants` table, when the manifest carries one.
    */
-  const pants = manifest.pants;
+  const { pants, } = manifest;
   if (((typeof pants) !== 'object') || (pants === null)) {
     return [];
   }
   /**
    Declared input values.
    */
-  const inputs = (pants as TomlTable).inputs;
+  const { inputs, } = pants as TomlTable;
   if (!Array.isArray(inputs,)) {
     return [];
   }
@@ -859,14 +859,8 @@ function declaredInputsOf({
     /**
      Whether the declared path is a directory.
      */
-    let isDirectory = false;
-    try {
-      isDirectory = statSync(absolute,)
-        .isDirectory();
-    }
-    catch {
-      continue;
-    }
+    const isDirectory = statSync(absolute,)
+      .isDirectory();
     out.push(isDirectory ? `${candidate.replace(
       /\/+$/u,
       '',
@@ -886,14 +880,14 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
   /**
    Decoded `pants` table, when the manifest carries one.
    */
-  const pants = manifest.pants;
+  const { pants, } = manifest;
   if (((typeof pants) !== 'object') || (pants === null)) {
     return {};
   }
   /**
    Declared task placement table.
    */
-  const tasks = (pants as TomlTable).tasks;
+  const { tasks, } = pants as TomlTable;
   if (((typeof tasks) !== 'object') || (tasks === null)) {
     return {};
   }
@@ -918,7 +912,10 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
      */
     const session = entry.session === true;
     if (workspace || session) {
-      out[taskName] = { workspace, session, };
+      out[taskName] = {
+        workspace,
+        session,
+      };
     }
   }
   return out;

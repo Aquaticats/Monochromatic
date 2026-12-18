@@ -198,9 +198,12 @@ The per-arm logs go to `--log-dir` when given.
   and build targets neither read nor invalidate on it,
   so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task has no implicit `:build` dependency;
-  dependencies come only from the mise `depends` entries,
-  and a task that declares one runs in the workspace so the build output stays
-  in the checkout it reads.
+  dependencies come only from the mise `depends` entries.
+  A leaf task that declares a dependency on `build` or `build:*` stays in the
+  sandbox and receives both the named build target and `:build_outputs`,
+  so it reads the built files without writing into the checkout.
+  A sequence whose run array starts a build still runs in the workspace,
+  with session scope when its package declares that placement.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
   A package whose `package.json` lists `dist` in `files` or `exports` also declares
   `build_outputs` when its build task is a plain Node script,
@@ -222,6 +225,17 @@ The per-arm logs go to `--log-dir` when given.
   Cargo `path` dependencies;
   a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
+- A package manifest may declare repository inputs and per-task placement in a
+  `pants` table.
+  `pants.inputs` lists repository-relative files or directories its tasks read
+  outside the package; existing files become `:external_inputs_<package>`
+  sources, sandboxed tasks depend on them, and workspace tasks invalidate on
+  them.
+  `pants.tasks.<task>` with `workspace: true` places that task in the checkout
+  workspace with the reason `package declares this task runs in the workspace`;
+  `session: true` gives it `cache_scope="session"`.
+  A package uses these declarations instead of adding to the generator's fixed
+  root configuration list.
 - `extra_env_vars` passes `PATH`,
   `HOME`,
   `CARGO_HOME` and `RUSTUP_HOME` from the
@@ -381,6 +395,14 @@ and `package/pi-plugin/cost-dismissal`.
 Their manifests declare the sibling packages whose files their tests read,
 so the Pants sandbox carries those files and the workspace invalidation
 sources that depend on them.
+The packages cut over by the declared inputs, build dependency and task
+placement step are committed too:
+`package/pnpm-override/stub-throwing`
+declares its two repository-root inputs in `pants.inputs`,
+`package/oxlint-plugin/prefer-readonly-parameter-type`
+runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
+and `package/fs-path/core`
+declares its `test:unit` workspace and session placement.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -458,10 +480,6 @@ on `task-run` are:
   `test:unit` checks a file of the sibling `cli-tighten` package under the
   `/repo` container mount path,
   and `test:matrix` starts podman containers and needs network.
-- `package/pnpm-override/stub-throwing`:
-  `test:unit` reads `.pnpmfile.policies.json` and
-  `doc/dependency-blocklist.md` at the repository root,
-  which the package manifest does not declare.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
@@ -599,10 +617,6 @@ non-deterministic:
   and `lint` differs in 20 shared Oxlint config files because `lint:types`
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
-- `package/fs-path/core`:
-  `test:unit` walks up from `src` to a Git repository root and the Pants
-  sandbox omits `.git`,
-  so Pants exits 1 with `RootNotFoundError` and task-run exits 0.
 - `package/jsonc-edit/core-ts`:
   `test:mutation` starts a podman container through the mutation-test CLI;
   other compared tasks match.
