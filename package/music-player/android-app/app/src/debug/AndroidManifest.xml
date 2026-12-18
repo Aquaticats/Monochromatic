@@ -9,5 +9,6 @@
       android:name='.ProductionScreenActivity'
       android:exported='true'
     />
+    <activity android:name=".DeckHeadingStudyActivity" android:exported="true" />
   </application>
 </manifest>
