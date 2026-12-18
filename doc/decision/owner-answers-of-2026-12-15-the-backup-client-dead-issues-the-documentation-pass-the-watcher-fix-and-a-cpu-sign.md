@@ -821,3 +821,26 @@ The permission covers stopping such orphans;
 it does not cover containers a running agent or the owner started,
 or `podman system migrate`,
 `reset` or `prune`.
+
+## A task is no programme (recorded 2026-12-18T14:21:15-05:00)
+
+The coordinating session's task list held programmes such as the Pants migration and running work at Beam as tasks.
+The owner wrote:
+"Update your tasks list.
+Initiatives are not tasks."
+The session replaced each programme with its next checkable pieces,
+and proposed a rule for `AGENTS.md`,
+which the owner chose as "Add TKI (Recommended)".
+Two changes from the proposal as asked:
+the code is `TKP`,
+because `TKI` reads first as an unrelated medical abbreviation,
+which the code-naming rule (NCD) rejects;
+and the wording was shortened to fit the 200-character limit of rule RLM,
+so the programme's plan or decision record "keeps it" where the proposal said
+"keep the programme in its plan or decision record".
+The rule as written:
+"A task is one piece of work a check shows done.
+A programme of many pieces (a migration,
+a platform goal) is no task:
+list its next checkable pieces as tasks;
+its plan or decision record keeps it."
