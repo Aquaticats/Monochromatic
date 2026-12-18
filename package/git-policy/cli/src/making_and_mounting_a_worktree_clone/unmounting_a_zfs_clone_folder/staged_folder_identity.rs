@@ -23,6 +23,7 @@
 //! ```
 
 use super::staged_folder_error::StagedFolderRefusal;
+use std::fs::File;
 use std::os::unix::fs::MetadataExt;
 
 /// What:
@@ -92,6 +93,15 @@ impl StagedFolderField {
     }
 }
 
+/// The birth time from one creation timestamp.
+fn birth_time_of(created: std::time::SystemTime) -> Option<(i64, u32)> {
+    let since: std::time::Duration = created.duration_since(std::time::UNIX_EPOCH).ok()?;
+    return Some((
+        i64::try_from(since.as_secs()).unwrap_or(i64::MAX),
+        since.subsec_nanos(),
+    ));
+}
+
 impl StagedFolderIdentity {
     /// Compare an existing cache entry without following a link or walking into a mounted clone.
     /// A report needs the same live identity as cleanup.
@@ -124,16 +134,7 @@ impl StagedFolderIdentity {
                 });
             }
         };
-        let birth: Option<(i64, u32)> = match facts.created().ok() {
-            Some(created) => match created.duration_since(std::time::UNIX_EPOCH).ok() {
-                Some(since) => Some((
-                    i64::try_from(since.as_secs()).unwrap_or(i64::MAX),
-                    since.subsec_nanos(),
-                )),
-                None => None,
-            },
-            None => None,
-        };
+        let birth: Option<(i64, u32)> = facts.created().ok().and_then(birth_time_of);
         return Ok(StagedFolderIdentity {
             device: facts.dev(),
             inode: facts.ino(),
@@ -217,6 +218,24 @@ impl StagedFolderIdentity {
         );
     }
 }
+
+/// The identity includes birth time when available.
+/// A device change is a refusal here even if the inode number happens to agree.
+pub(super) fn check_identity(
+    folder: &File,
+    expected: &StagedFolderIdentity,
+    name: &str,
+) -> Result<(), String> {
+    let found =
+        StagedFolderIdentity::of(folder).map_err(StagedFolderRefusal::into_message)?;
+    if &found != expected {
+        return Err(format!(
+            "the folder {name} differs from its staging claim. Keep both and inspect the interrupted removal"
+        ));
+    }
+    return Ok(());
+}
+
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

@@ -23,8 +23,10 @@
 
 use super::add_capture::Capture;
 use super::add_capture_record::{
+    count_from_prefix,
     encode_capture,
     parse_capture,
+    read_prefix,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_record_bound::capture_bound;
@@ -359,45 +361,6 @@ fn home_path(
     return Ok(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(home).join(name));
 }
 
-/// The first bytes of a capture file,
-/// enough for the header and the count.
-fn read_prefix(
-    home: &Path,
-    name: &str,
-) -> Result<Option<Vec<u8>>, String> {
-    let path: PathBuf = home.join(name);
-    let file: std::fs::File =
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
-            Ok(opened) => opened,
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
-            Err(refusal) => {
-                return Err(format!(
-                    "the capture {} cannot be read ({refusal:?})",
-                    path.display()
-                ));
-            }
-        };
-    // The prefix is the first bytes of a record whose whole length is not yet known.
-    // It is taken from the open file rather than read as a whole.
-    // `read_regular_file` refuses anything longer than its limit.
-    // A capture of a few hundred tracked paths is longer than the prefix.
-    let mut bytes: Vec<u8> = Vec::new();
-    if let Err(error) = file.take(CAPTURE_PREFIX_BYTES).read_to_end(&mut bytes) {
-        return Err(format!(
-            "the capture {} cannot be read ({error})",
-            path.display()
-        ));
-    }
-    return Ok(Some(bytes));
-}
-
-/// The prefix bytes the reader takes before it knows the entry count.
-/// Why:
-///  The count sets the whole record's bound,
-///  so it is read from a bounded prefix of a record whose length is unbounded
-///  until that count is known.
-const CAPTURE_PREFIX_BYTES: u64 = 8 * 1024;
-
 /// The first `most` bytes of one file,
 /// however large the file is.
 fn prefix_of(
@@ -438,24 +401,6 @@ fn check_the_records_owner(path: &Path) -> Result<(), String> {
         ));
     }
     return Ok(());
-}
-
-/// The `entries=` count of a capture's prefix.
-fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
-    let text: &str = match std::str::from_utf8(prefix) {
-        Ok(text) => text,
-        Err(_not_text) => return Err(String::from("the capture is not text")),
-    };
-    for line in text.lines() {
-        if let Some(value) = line.strip_prefix("entries=")
-            && let Ok(count) = value.parse::<usize>()
-        {
-            return Ok(count);
-        }
-    }
-    return Err(String::from(
-        "the capture's prefix holds no `entries=` line, so its bound cannot be computed",
-    ));
 }
 
 /// Controls stay out of the release executable.

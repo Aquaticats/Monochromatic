@@ -28,6 +28,7 @@
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     create_file_at,
+    entry_metadata_at,
     make_directory_at,
     remove_at,
 };
@@ -141,6 +142,48 @@ fn open_or_make(
             name.to_string_lossy()
         )),
     };
+}
+
+/// What one entry of the clone's root is.
+pub(super) struct EntryFacts {
+    /// Whether it is a regular file.
+    pub(super) is_file: bool,
+    /// Its identity.
+    pub(super) identity: ObjectId,
+}
+
+/// Read one entry of the root,
+/// or nothing when it is absent.
+pub(super) fn read_the_entry(
+    root: &std::fs::File,
+    name: &OsStr,
+    clone_root: &Path,
+) -> Result<Option<EntryFacts>, String> {
+    let metadata: std::fs::Metadata = match entry_metadata_at(root, name) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "{}/{} cannot be examined ({error})",
+                clone_root.display(),
+                name.to_string_lossy()
+            ));
+        }
+    };
+    let identity: ObjectId = match identity_at(root, name) {
+        Ok(identity) => identity,
+        Err(error) => {
+            return Err(format!(
+                "{}/{} cannot be identified ({error})",
+                clone_root.display(),
+                name.to_string_lossy()
+            ));
+        }
+    };
+    return Ok(Some(EntryFacts {
+        is_file: metadata.is_file(),
+        identity,
+    }));
 }
 
 /// Read one small file of the trash,

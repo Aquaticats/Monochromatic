@@ -94,31 +94,31 @@ pub fn parse_binding(bytes: &[u8]) -> Result<BindingRecord, RecordRefusal> {
                 found: String::from(line),
             });
         };
-        let mut order: Option<usize> = None;
+        let mut found_order: Option<usize> = None;
         for (index, known) in BINDING_KEYS_IN_ORDER.iter().enumerate() {
             if known == &key {
-                order = Some(index);
+                found_order = Some(index);
                 break;
             }
         }
-        let Some(order) = order else {
+        let Some(order) = found_order else {
             return Err(RecordRefusal::UnknownKey {
                 line: line_number,
                 key: String::from(key),
             });
         };
-        if let Some(seen) = last_order {
-            if order <= seen {
-                let expected: &str = BINDING_KEYS_IN_ORDER
-                    .get(last_order.unwrap_or(0) + 1)
-                    .copied()
-                    .unwrap_or("-");
-                return Err(RecordRefusal::KeyOutOfOrder {
-                    line: line_number,
-                    key: String::from(key),
-                    expected: String::from(expected),
-                });
-            }
+        if let Some(seen) = last_order
+            && order <= seen
+        {
+            let expected: &str = BINDING_KEYS_IN_ORDER
+                .get(last_order.unwrap_or(0) + 1)
+                .copied()
+                .unwrap_or("-");
+            return Err(RecordRefusal::KeyOutOfOrder {
+                line: line_number,
+                key: String::from(key),
+                expected: String::from(expected),
+            });
         }
         last_order = Some(order);
         fields.set(key, value, line_number)?;

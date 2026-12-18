@@ -186,12 +186,11 @@ fn names_the_clone(
             if field == CLONE_DATASET_FIELD && trimmed == clone_dataset {
                 return true;
             }
-            if field == CLONE_GUID_FIELD {
-                if let Some(guid) = clone_guid {
-                    if trimmed == guid.file_name() {
-                        return true;
-                    }
-                }
+            if field == CLONE_GUID_FIELD
+                && let Some(guid) = clone_guid
+                && trimmed == guid.file_name()
+            {
+                return true;
             }
         }
     }

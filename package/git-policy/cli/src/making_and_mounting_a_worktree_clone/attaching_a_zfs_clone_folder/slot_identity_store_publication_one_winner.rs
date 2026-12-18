@@ -141,10 +141,12 @@ pub(super) fn link_or_rename(
 pub(super) fn a_forced_answer(answer: Option<i32>) -> Option<std::io::Error> {
     #[cfg(not(test))]
     let _ = answer;
-    return match answer {
-        Some(code) => Some(std::io::Error::from_raw_os_error(code)),
-        None => None,
-    };
+    return answer.map(io_error_from_errno);
+}
+
+/// The OS error for one errno number.
+fn io_error_from_errno(code: i32) -> std::io::Error {
+    return std::io::Error::from_raw_os_error(code);
 }
 
 /// The fallback publication of a folder without hard links.

@@ -194,8 +194,8 @@ fn c_string(
 /// What:
 ///  Join one name under the scratch path's bytes.
 /// Why:
-///  Six names under the scratch path share one join, and the join captures
-///  nothing when it takes the scratch bytes as a parameter.
+///  Six names under the scratch path share one join.
+///  Taking the scratch bytes as a parameter keeps the join from capturing anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -31,19 +31,20 @@ use super::binding_words::{
 /// Why the fields are not yet a record.
 use super::record_refusal::RecordRefusal;
 
-/// One required field's value, or the refusal naming its key and phase.
+/// One required field's value,
+/// or the refusal naming its key and phase.
 fn require<T>(
     value: Option<T>,
     key: &'static str,
     phase: Phase,
 ) -> Result<T, RecordRefusal> {
-    let Some(value) = value else {
+    let Some(found) = value else {
         return Err(RecordRefusal::Missing {
             key: String::from(key),
             phase: String::from(phase.word()),
         });
     };
-    return Ok(value);
+    return Ok(found);
 }
 
 /// What:

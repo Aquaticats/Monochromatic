@@ -274,13 +274,13 @@ fn sweep(folder: &Path) {
         };
         let pid_text: Option<&str> = rest.split('-').next();
         let namespace: Option<&str> = rest.split('-').nth(1);
-        let (Some(pid_text), Some(namespace)) = (pid_text, namespace) else {
+        let (Some(pid_part), Some(namespace_part)) = (pid_text, namespace) else {
             continue;
         };
-        let Ok(pid) = pid_text.parse::<libc::pid_t>() else {
+        let Ok(pid) = pid_part.parse::<libc::pid_t>() else {
             continue;
         };
-        if namespace != ours || is_alive(pid) {
+        if namespace_part != ours || is_alive(pid) {
             continue;
         }
         let _removed: std::io::Result<()> = std::fs::remove_dir_all(listed.path().as_path());

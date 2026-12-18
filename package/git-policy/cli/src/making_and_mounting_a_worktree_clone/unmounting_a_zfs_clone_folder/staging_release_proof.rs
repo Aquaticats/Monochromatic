@@ -43,11 +43,11 @@ fn recorded_folder(
     cache: &File,
     guid: DatasetGuid,
 ) -> Result<StagedFolderRecord, String> {
-    let text = match read_record_from(cache, guid, Some(libc::uid_t::MIN)) {
+    let stored_text = match read_record_from(cache, guid, Some(libc::uid_t::MIN)) {
         Ok(text) => text,
         Err(error) => return Err(error.message()),
     };
-    let Some(text) = text else {
+    let Some(text) = stored_text else {
         return Err(format!(
             "the handler left no staging record for clone {}. Keep the folder and retry the removal when the clone is free",
             guid.file_name()
@@ -100,12 +100,47 @@ fn settled_answer(
 /// claim or record.
 /// All successful paths still require a complete fresh mount table,
 /// the held identity and an empty directory.
-fn check_answer_ready(
+trait AnswerSource {
+    /// The saved answer, fetched at the point the checks reach it.
+    fn saved_answer(
+        self,
+        guid: DatasetGuid,
+    ) -> SavedAnswer;
+}
+
+struct SavedAnswerSource<'a>(Option<&'a SavedAnswer>);
+
+impl AnswerSource for SavedAnswerSource<'_> {
+    fn saved_answer(
+        self,
+        guid: DatasetGuid,
+    ) -> SavedAnswer {
+        return match self.0 {
+            Some(saved) => saved.clone(),
+            None => recorded_answer(guid),
+        };
+    }
+}
+
+#[cfg(test)]
+struct ClosureAnswerSource<F>(F);
+
+#[cfg(test)]
+impl<F: FnOnce() -> SavedAnswer> AnswerSource for ClosureAnswerSource<F> {
+    fn saved_answer(
+        self,
+        _guid: DatasetGuid,
+    ) -> SavedAnswer {
+        return (self.0)();
+    }
+}
+
+fn check_answer_ready<S: AnswerSource>(
     claim: &StagingClaim,
     record: &StagedFolderRecord,
     boot: &str,
     namespace: impl FnOnce() -> std::io::Result<(u64, u64)>,
-    answer: SavedAnswer,
+    answer: S,
 ) -> Result<(), String> {
     if claim.guid != record.guid || claim.identity != record.identity || claim.nonce != record.nonce
     {
@@ -134,7 +169,8 @@ fn check_answer_ready(
             "this command and the handler see different mount namespaces. Check the folder from the handler's namespace",
         ));
     }
-    let Some(receipt) = answer? else {
+    let reply: SavedAnswer = answer.saved_answer(claim.guid);
+    let Some(receipt) = reply? else {
         return Err(String::from(
             "the unmount receipt is missing. Retry the removal to get a fresh answer",
         ));
@@ -157,7 +193,7 @@ fn check_answer(
     namespace: impl FnOnce() -> std::io::Result<(u64, u64)>,
     answer: impl FnOnce() -> SavedAnswer,
 ) -> Result<(), String> {
-    return check_answer_ready(claim, record, boot, namespace, answer());
+    return check_answer_ready(claim, record, boot, namespace, ClosureAnswerSource(answer));
 }
 
 /// Recheck the exact record at the last destructive boundary.
@@ -172,11 +208,13 @@ pub(super) fn verify_release(
         Ok(boot) => boot,
         Err(error) => return Err(format!("could not read the boot ID: {error}")),
     };
-    let saved: SavedAnswer = match answer {
-        Some(saved) => saved.clone(),
-        None => recorded_answer(claim.guid),
-    };
-    return check_answer_ready(claim, &record, boot.trim(), mount_namespace_pair, saved);
+    return check_answer_ready(
+        claim,
+        &record,
+        boot.trim(),
+        mount_namespace_pair,
+        SavedAnswerSource(answer),
+    );
 }
 
 /// Controls never enter a release build.

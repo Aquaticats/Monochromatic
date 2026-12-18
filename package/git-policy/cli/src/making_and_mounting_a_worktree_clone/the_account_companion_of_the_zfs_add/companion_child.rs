@@ -215,8 +215,8 @@ fn own_process(status: RawFd) {
 /// What:
 ///  End the child at the fixture's failure for one step before its call runs.
 /// Why:
-///  The test-only fixture answers before the real call is made, so no
-///  call of a step a fixture names has side effects.
+///  The test-only fixture answers before the real call is made.
+///  No call of a step a fixture names has side effects.
 fn stop_on_fixture(
     status: RawFd,
     buffers: &CompanionBuffers,

@@ -104,7 +104,7 @@ pub(super) fn folder_refusal(
     return CloneSlotRefusal::Walk(one_component_refusal(component, &error));
 }
 
-/// The refusal of a folder the walk opens by name, as a result.
+/// A result holding the refusal of one folder opened by name.
 pub(super) fn folder_refusal_from<T>(
     component: &str,
     result: Result<T, std::io::Error>,
@@ -126,9 +126,7 @@ pub(super) fn slot_name_walk_refusal(
     component: &str,
     slot: &str,
 ) -> Option<CloneSlotRefusal> {
-    let Some(reason) = slot_name_refusal(slot) else {
-        return None;
-    };
+    let reason = slot_name_refusal(slot)?;
     return Some(CloneSlotRefusal::Walk(WalkRefusal {
         component: component.to_string(),
         reason: WalkRefusalReason::NotAPlainName,

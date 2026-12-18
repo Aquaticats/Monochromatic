@@ -171,12 +171,12 @@ pub fn decide(
             row: EntryRow::OwnedByAnotherSlot,
         };
     }
-    if let Some(gitdir) = entry.gitdir.as_deref() {
-        if gitdir != slot_pointer_path(slot_path) {
-            return EntryDecision::Leave {
-                row: EntryRow::AnotherSlotsRegistration,
-            };
-        }
+    if let Some(gitdir) = entry.gitdir.as_deref()
+        && gitdir != slot_pointer_path(slot_path)
+    {
+        return EntryDecision::Leave {
+            row: EntryRow::AnotherSlotsRegistration,
+        };
     }
     let pointer_stands: bool = match entry.slot_git_pointer.as_deref() {
         Some(bytes) => !bytes.is_empty(),

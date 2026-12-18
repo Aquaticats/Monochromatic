@@ -82,15 +82,8 @@ fn folder_refusal(
 }
 
 /// Compare attempt names highest GUID and attempt first.
-fn compare_names_highest_first(
-    left: &EntryName,
-    right: &EntryName,
-) -> std::cmp::Ordering {
-    return right
-        .guid
-        .value()
-        .cmp(&left.guid.value())
-        .then(right.attempt.cmp(&left.attempt));
+fn compare_names_highest_first(left: &EntryName, right: &EntryName) -> std::cmp::Ordering {
+    return right.guid.value().cmp(&left.guid.value()).then(right.attempt.cmp(&left.attempt));
 }
 
 /// Write or claim one entry in the open folder and link it under its name.
@@ -304,10 +297,10 @@ impl UnansweredRequests {
         numbered.sort_by(compare_names_highest_first);
         let mut taken: Vec<(EntryName, RequestEntry)> = Vec::<(EntryName, RequestEntry)>::new();
         for name in numbered {
-            if let Some((found, _entry)) = taken.last() {
-                if found.guid == name.guid {
-                    continue;
-                }
+            if let Some((found, _entry)) = taken.last()
+                && found.guid == name.guid
+            {
+                continue;
             }
             if let Ok(entry) = read_at(&folder, &self.directory, self.account, name) {
                 taken.push((name, entry));

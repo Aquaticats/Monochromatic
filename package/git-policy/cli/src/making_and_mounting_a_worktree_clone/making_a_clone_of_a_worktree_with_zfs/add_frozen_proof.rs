@@ -140,14 +140,14 @@ fn compare_digest(
     name: &OsStr,
     path: &Path,
 ) -> Result<(), String> {
-    let mut captured: Option<&CapturedDigest> = None;
+    let mut found_digest: Option<&CapturedDigest> = None;
     for digest in &capture.digests {
         if digest.path == entry.path {
-            captured = Some(digest);
+            found_digest = Some(digest);
             break;
         }
     }
-    let Some(captured) = captured else {
+    let Some(captured) = found_digest else {
         return Ok(());
     };
     let digest: [u8; 32] = match entry.kind {
@@ -215,7 +215,7 @@ fn difference_refusal(
     );
 }
 
-/// Bytes as a person reads them, or `none`.
+/// A person's view of bytes that spells absence as `none`.
 fn target_word(bytes: Option<&[u8]>) -> String {
     return match bytes {
         Some(target) => String::from_utf8_lossy(target).into_owned(),

@@ -81,10 +81,10 @@ pub fn person_lock_word(arguments: &[OsString]) -> Option<&OsString> {
             if bytes == *wanted {
                 return Some(word);
             }
-            if let Some(rest) = bytes.strip_prefix(*wanted) {
-                if rest.starts_with(b"=") {
-                    return Some(word);
-                }
+            if let Some(rest) = bytes.strip_prefix(*wanted)
+                && rest.starts_with(b"=")
+            {
+                return Some(word);
             }
         }
     }

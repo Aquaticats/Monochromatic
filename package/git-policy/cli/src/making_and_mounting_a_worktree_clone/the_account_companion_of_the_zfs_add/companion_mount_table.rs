@@ -122,8 +122,8 @@ pub fn names_mount_id(
 /// What:
 ///  Whether one byte of a mount table is a newline.
 /// Why:
-///  Three table walks split on the same byte, and a named predicate
-///  keeps each split free of a closure.
+///  Three table walks split on the same byte.
+///  A named predicate keeps each split free of a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

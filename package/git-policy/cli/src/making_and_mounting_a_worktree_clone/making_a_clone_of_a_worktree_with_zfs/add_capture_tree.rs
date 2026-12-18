@@ -281,7 +281,7 @@ fn open_below(
     };
     for name in parents {
         held = match open_directory_at(&held, name.as_os_str()) {
-            Ok(held) => held,
+            Ok(next) => next,
             Err(error) => {
                 return Err(format!(
                     "the folder of {} cannot be opened without a link ({error}); Ways forward: restore the folder the index records, or check the source out again",

@@ -12,11 +12,13 @@
 //! prepareClaim({ common, cache, guid, nonce }); // before publishing the unmount intent
 //! ```
 
-use super::staged_folder_identity::StagedFolderIdentity;
+use super::staged_folder_error::StagedFolderRefusal;
+use super::staged_folder_identity::{StagedFolderIdentity, check_identity};
 use super::staged_folder_record::read_record_text;
 use super::staged_folder_record_text::record_from_text;
 use super::staging_claim::{
     CLAIM_FOLDER,
+    ClaimRefusal,
     StagingClaim,
     staging_claim_path,
 };
@@ -112,10 +114,7 @@ pub(crate) fn prepare_claim(
     let owner = attempt.owner.as_str();
     let attempt_id = attempt.attempt.as_str();
     let held = hold_claim(&claims, guid)?;
-    let previous = match read_claim(&claims, guid) {
-        Ok(previous) => previous,
-        Err(refusal) => return Err(refusal.message()),
-    };
+    let previous = read_claim(&claims, guid).map_err(ClaimRefusal::into_message)?;
     if held.is_some() != previous.is_some() {
         return Err(format!(
             "the claim for {name} changed before the unmount request"
@@ -152,10 +151,7 @@ pub(crate) fn prepare_claim(
             claim.owner = String::from(owner);
             claim.attempt = Some(String::from(attempt_id));
             claim.attempt_ended = false;
-            return match write_claim(&claims, &claim) {
-                Ok(()) => Ok(()),
-                Err(refusal) => Err(refusal.message()),
-            };
+            return write_claim(&claims, &claim).map_err(ClaimRefusal::into_message);
         }
         Err(error) if error.raw_os_error() == Some(libc::EXDEV) => {
             // Only the root handler can recover the original from its file handle.
@@ -163,19 +159,15 @@ pub(crate) fn prepare_claim(
             let Some(mut claim) = previous else {
                 return Ok(());
             };
-            let text = match read_record_text(cache, guid) {
-                Ok(text) => text,
-                Err(refusal) => return Err(refusal.message()),
-            };
-            let Some(text) = text else {
+            let stored_text = read_record_text(cache, guid)
+                .map_err(StagedFolderRefusal::into_message)?;
+            let Some(text) = stored_text else {
                 return Err(format!(
                     "a mount covers {name} and no staged record describes it"
                 ));
             };
-            let record = match record_from_text(&text, guid) {
-                Ok(record) => record,
-                Err(refusal) => return Err(refusal.message()),
-            };
+            let record =
+                record_from_text(&text, guid).map_err(StagedFolderRefusal::into_message)?;
             if record.identity != claim.identity {
                 return Err(format!(
                     "the staged record and claim for {name} identify different folders"
@@ -185,10 +177,7 @@ pub(crate) fn prepare_claim(
             claim.owner = String::from(owner);
             claim.attempt = Some(String::from(attempt_id));
             claim.attempt_ended = false;
-            return match write_claim(&claims, &claim) {
-                Ok(()) => Ok(()),
-                Err(refusal) => Err(refusal.message()),
-            };
+            return write_claim(&claims, &claim).map_err(ClaimRefusal::into_message);
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => {
@@ -239,10 +228,8 @@ pub(crate) fn prepare_claim(
             Err(error) => return Err(error.to_string()),
         }
     };
-    let identity = match StagedFolderIdentity::of(&folder) {
-        Ok(identity) => identity,
-        Err(refusal) => return Err(refusal.message()),
-    };
+    let identity =
+        StagedFolderIdentity::of(&folder).map_err(StagedFolderRefusal::into_message)?;
     if identity.mode != PRIVATE || identity.owner != rustix::process::geteuid().as_raw() {
         return Err(format!(
             "the prepared staging folder {pending} must belong to this account with mode {PRIVATE:04o}"
@@ -256,9 +243,7 @@ pub(crate) fn prepare_claim(
         attempt_ended: false,
         identity,
     };
-    if let Err(refusal) = write_claim(&claims, &claim) {
-        return Err(refusal.message());
-    }
+    write_claim(&claims, &claim).map_err(ClaimRefusal::into_message)?;
     if let Err(error) = rename_at(cache, OsStr::new(&pending), cache, OsStr::new(&name), false) {
         return Err(format!(
             "could not publish {name} without replacing another entry: {error}"
@@ -326,10 +311,9 @@ pub(crate) fn release_attempt_claim(
     // const claim = readClaim(claims, guid);
     // if (!claim) return;
     // ```
-    let Some(mut claim) = (match read_claim(&claims, guid) {
-        Ok(claim) => claim,
-        Err(refusal) => return Err(refusal.message()),
-    }) else {
+    let Some(mut claim) = read_claim(&claims, guid)
+        .map_err(ClaimRefusal::into_message)?
+    else {
         return Ok(());
     };
     // What: the claim's owner and attempt are compared with this attempt before rewriting it.
@@ -345,10 +329,7 @@ pub(crate) fn release_attempt_claim(
         return Ok(());
     }
     claim.attempt_ended = true;
-    return match write_claim(&claims, &claim) {
-        Ok(()) => Ok(()),
-        Err(refusal) => Err(refusal.message()),
-    };
+    return write_claim(&claims, &claim).map_err(ClaimRefusal::into_message);
 }
 
 /// What:
@@ -443,25 +424,6 @@ impl Drop for StagingClaimAttempt {
             );
         }
     }
-}
-
-/// The identity includes birth time when available.
-/// A device change is a refusal here even if the inode number happens to agree.
-fn check_identity(
-    folder: &File,
-    expected: &StagedFolderIdentity,
-    name: &str,
-) -> Result<(), String> {
-    let found = match StagedFolderIdentity::of(folder) {
-        Ok(found) => found,
-        Err(refusal) => return Err(refusal.message()),
-    };
-    if &found != expected {
-        return Err(format!(
-            "the folder {name} differs from its staging claim. Keep both and inspect the interrupted removal"
-        ));
-    }
-    return Ok(());
 }
 
 #[cfg(test)]

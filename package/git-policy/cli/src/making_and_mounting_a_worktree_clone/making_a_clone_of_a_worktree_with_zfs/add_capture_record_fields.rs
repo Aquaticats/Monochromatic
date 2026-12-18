@@ -101,7 +101,7 @@ pub(super) fn time_named(
         ));
     };
     let parsed_seconds: i64 = match seconds.parse() {
-        Ok(seconds) => seconds,
+        Ok(parsed) => parsed,
         Err(_refused) => {
             return Err(format!(
                 "the capture's `{key}=` seconds do not fit: `{value}`"
@@ -114,7 +114,7 @@ pub(super) fn time_named(
         ));
     }
     let parsed_nanos: u32 = match nanos.parse() {
-        Ok(nanos) => nanos,
+        Ok(parsed) => parsed,
         Err(_refused) => {
             return Err(format!(
                 "the capture's `{key}=` nanoseconds do not fit: `{value}`"

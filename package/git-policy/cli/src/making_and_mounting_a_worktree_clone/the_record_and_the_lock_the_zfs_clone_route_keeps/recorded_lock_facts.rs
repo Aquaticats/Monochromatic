@@ -195,12 +195,12 @@ pub fn read_the_recorded_facts(
         dataset: clone_text.clone(),
         guid: match fields.clone_guid.as_ref() {
             None => None,
-            Some(guid) => Some(match DatasetGuid::parse(guid.as_str()) {
-                Ok(guid) => guid,
+            Some(guid_text) => Some(match DatasetGuid::parse(guid_text.as_str()) {
+                Ok(parsed) => parsed,
                 Err(_refusal) => {
                     return Err(RecordedFactsRefusal::Malformed {
                         key: CLONE_GUID_KEY,
-                        found: guid.clone(),
+                        found: guid_text.clone(),
                     });
                 }
             }),

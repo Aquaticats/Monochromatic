@@ -37,7 +37,8 @@ fn is_decimal_byte(byte: u8) -> bool {
     return byte.is_ascii_digit();
 }
 
-/// A field value refusal naming the line, key and reason.
+/// A field value refusal naming the line,
+/// the key and the reason.
 fn value_refusal(
     line: usize,
     key: &str,

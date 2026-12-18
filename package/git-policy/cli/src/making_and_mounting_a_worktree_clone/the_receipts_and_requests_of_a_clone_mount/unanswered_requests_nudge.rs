@@ -205,10 +205,10 @@ fn claim_if(
         return None;
     }
     let modified = facts.modified().ok()?;
-    if let Some((gaps, now)) = due_at {
-        if !is_due(observed.attempt, modified, now, gaps) {
-            return None;
-        }
+    if let Some((gaps, now)) = due_at
+        && !is_due(observed.attempt, modified, now, gaps)
+    {
+        return None;
     }
     let claim: EntryName = EntryName {
         guid: entry.guid,

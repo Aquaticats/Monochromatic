@@ -96,7 +96,7 @@ pub fn claim_from_text(
         birth_text => match birth_text.split_once(':') {
             Some((seconds, nanos)) => Some((
                 match seconds.parse() {
-                    Ok(seconds) => seconds,
+                    Ok(parsed_seconds) => parsed_seconds,
                     Err(_error) => {
                         return Err(ClaimRefusal::Malformed {
                             said: String::from("`birth` seconds are not a number"),
@@ -104,7 +104,7 @@ pub fn claim_from_text(
                     }
                 },
                 match nanos.parse() {
-                    Ok(nanos) => nanos,
+                    Ok(parsed_nanos) => parsed_nanos,
                     Err(_error) => {
                         return Err(ClaimRefusal::Malformed {
                             said: String::from("`birth` nanoseconds are not a number"),

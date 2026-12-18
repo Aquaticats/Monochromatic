@@ -44,6 +44,11 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::bytes_as_hexadecimal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use std::io::Read as _;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  A capture's bytes,
@@ -133,13 +138,13 @@ pub fn parse_capture(text: &str) -> Result<Capture, CaptureParseRefusal> {
         let Some(line) = lines.next() else {
             return Err(format!("the capture ends before `{key}=`"));
         };
-        let value: Option<&str> = if let Some(rest) = line.strip_prefix(key) {
+        let word: Option<&str> = if let Some(rest) = line.strip_prefix(key) {
             rest.strip_prefix('=')
         } else {
             None
         };
-        match value {
-            Some(value) => values.push(value),
+        match word {
+            Some(found) => values.push(found),
             None => return Err(format!("the capture holds `{line}` where `{key}=` belongs")),
         }
     }
@@ -167,7 +172,7 @@ pub fn parse_capture(text: &str) -> Result<Capture, CaptureParseRefusal> {
     let head: String = commit_named(values[7], "head")?;
     let source_head: String = commit_named(values[8], "sourceHead")?;
     let count: usize = match usize::try_from(decimal_named(values[9], "entries")?) {
-        Ok(count) => count,
+        Ok(parsed) => parsed,
         Err(_overflow) => {
             return Err(String::from(
                 "the capture's entry count does not fit this machine",
@@ -175,7 +180,7 @@ pub fn parse_capture(text: &str) -> Result<Capture, CaptureParseRefusal> {
         }
     };
     let digest_count: usize = match usize::try_from(decimal_named(values[10], "digests")?) {
-        Ok(count) => count,
+        Ok(parsed) => parsed,
         Err(_overflow) => {
             return Err(String::from(
                 "the capture's digest count does not fit this machine",
@@ -229,6 +234,65 @@ pub fn parse_capture(text: &str) -> Result<Capture, CaptureParseRefusal> {
         digests,
     });
 }
+
+/// The first bytes of a capture file,
+/// enough for the header and the count.
+pub(super) fn read_prefix(
+    home: &Path,
+    name: &str,
+) -> Result<Option<Vec<u8>>, String> {
+    let path: PathBuf = home.join(name);
+    let file: std::fs::File =
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
+            Ok(opened) => opened,
+            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
+            Err(refusal) => {
+                return Err(format!(
+                    "the capture {} cannot be read ({refusal:?})",
+                    path.display()
+                ));
+            }
+        };
+    // The prefix is the first bytes of a record whose whole length is not yet known.
+    // It is taken from the open file rather than read as a whole.
+    // `read_regular_file` refuses anything longer than its limit.
+    // A capture of a few hundred tracked paths is longer than the prefix.
+    let mut bytes: Vec<u8> = Vec::new();
+    if let Err(error) = file.take(CAPTURE_PREFIX_BYTES).read_to_end(&mut bytes) {
+        return Err(format!(
+            "the capture {} cannot be read ({error})",
+            path.display()
+        ));
+    }
+    return Ok(Some(bytes));
+}
+
+/// The prefix bytes the reader takes before it knows the entry count.
+/// Why:
+///  The count sets the whole record's bound,
+///  so it is read from a bounded prefix of a record whose length is unbounded
+///  until that count is known.
+pub(super) const CAPTURE_PREFIX_BYTES: u64 = 8 * 1024;
+
+
+/// The `entries=` count of a capture's prefix.
+pub(super) fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
+    let text: &str = match std::str::from_utf8(prefix) {
+        Ok(text) => text,
+        Err(_not_text) => return Err(String::from("the capture is not text")),
+    };
+    for line in text.lines() {
+        if let Some(value) = line.strip_prefix("entries=")
+            && let Ok(count) = value.parse::<usize>()
+        {
+            return Ok(count);
+        }
+    }
+    return Err(String::from(
+        "the capture's prefix holds no `entries=` line, so its bound cannot be computed",
+    ));
+}
+
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
