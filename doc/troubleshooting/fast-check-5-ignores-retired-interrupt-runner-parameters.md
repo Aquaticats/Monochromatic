@@ -110,7 +110,9 @@ The installed `fast-check@5.0.0` `Parameters` interface keeps fields such as
 ([`Parameters.ts:37`][parameters-numruns]) and
 `plugins` ([`Parameters.ts:119`][parameters-plugins]);
 the `interruptAfterTimeLimit` and `markInterruptAsFailure` fields are absent,
-so neither name, including `failOnInterrupt`, is read from the runner
+so neither name,
+including `failOnInterrupt`,
+is read from the runner
 parameters.
 The fast-check runner does not consume those option keys,
 so the campaign's `numRuns: Number.MAX_SAFE_INTEGER` was honored with no time
@@ -138,7 +140,8 @@ The two checks failed in different shapes because of their property bodies:
 
 - The logger orchestration properties await real sink timers,
   so the event loop turns and the harness `it` timeout
-  (`budget + 30 s` = 33 s) fires, reporting two `TimeoutError` failures.
+  (`budget + 30 s` = 33 s) fires,
+  reporting two `TimeoutError` failures.
 - The toml-edit emit property's async predicate settles in microtasks alone.
   The old plan installed no plugin timer,
   so only the harness timeout could stop it;
@@ -149,13 +152,14 @@ The two checks failed in different shapes because of their property bodies:
 ## Verification
 
 Version under test:
-`fast-check` 5.0.0 (installed `package.json`, release tag
-[`v5.0.0`](https://github.com/dubzzz/fast-check/releases/tag/v5.0.0),
+`fast-check` 5.0.0 (installed `package.json`,
+release tag [`v5.0.0`](https://github.com/dubzzz/fast-check/releases/tag/v5.0.0),
 source commit `59f9c0dcae637e09e132db3415e1060efa8a6a7d`),
 Node 26.15.1 on Linux x86-64.
 
 The runnable harness is a property whose async predicate settles in microtasks
-alone, run under a 100 ms campaign budget:
+alone,
+run under a 100 ms campaign budget:
 
 ```ts
 // probe.ts
@@ -205,9 +209,11 @@ Patterns that fail:
 
 - The retired runner parameters
   `{ numRuns: Number.MAX_SAFE_INTEGER, interruptAfterTimeLimit: 100, markInterruptAsFailure: false }`
-  are ignored; a child running the microtask-only property does not return
+  are ignored;
+  a child running the microtask-only property does not return
   within the guard test's 5 s deadline and is killed.
-- With the retired parameters, the toml-edit campaign stayed at
+- With the retired parameters,
+  the toml-edit campaign stayed at
   `fuzzing src/emit.property.unit.test.ts` until `timeout 60` exited 124,
   and the logger campaign hit the 33 s harness timeout in both orchestration
   properties.
@@ -241,7 +247,8 @@ Tradeoffs:
 - The plugin cannot stop an async predicate already in flight;
   it abandons its outcome and the predicate's own timers keep running.
   The logger sidecar's `settleRuns()` after `assert` already waits for the
-  abandoned run, and the orchestration properties stay sequential through
+  abandoned run,
+  and the orchestration properties stay sequential through
   `concurrency: 1`.
 - Reaching the budget is not a failure when `failOnInterrupt` is `false`,
   matching the old `markInterruptAsFailure: false`;
@@ -253,9 +260,11 @@ Tradeoffs:
 ## What does not work
 
 - Keeping the retired runner parameters and widening the sidecar's own
-  `FuzzRunParams` type: the properties are silently dropped at runtime.
+  `FuzzRunParams` type:
+  the properties are silently dropped at runtime.
 - Relying on the harness `it` timeout for a microtask-only property:
-  Node timers starve behind the microtask loop, so a 33 s harness timeout never
+  Node timers starve behind the microtask loop,
+  so a 33 s harness timeout never
   fires and the job hangs until its own limit.
 - Raising the CI job's 90-minute limit or the property timeout:
   the campaign still runs unbounded and would spend the whole limit on every
@@ -274,7 +283,8 @@ No upstream issue or comment was posted.
    with a codemod at lines 188 to 192.
 2. Can upstream fix it?
    Upstream could warn on unknown runner parameters,
-   but the documented behavior is a completed migration, not a defect.
+   but the documented behavior is a completed migration,
+   not a defect.
    No upstream change is proposed.
 3. Are they supporting this use case?
    Yes.
@@ -282,9 +292,11 @@ No upstream issue or comment was posted.
    `plugins: [fc.interruptAfterTimeLimit(1000)]`
    ([`InterruptAfterTimeLimitPlugin.ts:110` to `:115`][plugin-example]).
 4. Would the repo welcome our contribution?
-   Not assessed because no filing is made; no upstream contact is needed.
+   Not assessed because no filing is made;
+   no upstream contact is needed.
 5. Will they likely fix it?
-   No bug to fix; the migration guide already gives the supported form.
+   No bug to fix;
+   the migration guide already gives the supported form.
 6. Have we prototyped a minimal fix compatible with their architecture?
    The consumer-side fix in both `src/fuzz-budget.ts` files is the documented
    plugin migration and is verified by the guard tests above.
