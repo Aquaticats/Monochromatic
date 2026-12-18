@@ -9,8 +9,10 @@ and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 ## Current player work (2026-12-18T16:52:36-05:00)
 
 The owner approved the [heading design](../../package/music-player/design/questions/deck-heading-edges.html)
-and said "Approved. Go implement."
-The owner added "And while implementing, extract the hard text specific parts in their own lib(s)."
+and said "Approved.
+Go implement."
+The owner added "And while implementing,
+extract the hard text specific parts in their own lib(s)."
 Codex is implementing both renderers on `feat/music-player-wrap-deck-headings` in
 `.claude/worktrees/music-player-wrap-deck-headings-20261218`.
 The shared Rust crate `package/music-player/paired-text` owns breaks and placement.
@@ -18,8 +20,12 @@ At `715e2e850c6` its seven tests passed and the desktop control-edge test passed
 after preserving short words and trying the next whole word with tighter spacing.
 The desktop task now forwards nextest filters.
 Android compiled both native ABIs.
-The host wiring tests need a desktop build of the JNI bridge, which is under test.
-Verify rendered ink, gestures, semantics, both app builds and the release checks before publishing.
+The host wiring tests need a desktop build of the JNI bridge,
+which is under test.
+Verify rendered ink,
+gestures,
+semantics,
+both app builds and the release checks before publishing.
 Keep the folder and title intact on one line if possible.
 Otherwise try two lines at every size before cutting the middle.
 Keep the gaps beside the visible slash equal and align the digits by baseline.
