@@ -3,6 +3,10 @@
 // Time external writes until they reach the tree rows and the displayed source, in a disposable package copy.
 // Optional `package` measures another crate directory instead, with this checkout's latency test injected,
 // so a polling build and a watching build run the identical fixture, trial gaps, and container bounds.
+import {
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
 import { spawnProcess } from './async-child-process.ts';
 import {
   cp,
@@ -24,6 +28,16 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { isLowercaseTestNamePart } from './test-name-part.ts';
 
+/**
+ Assert a parsed latency row.
+
+ @param value - The parsed JSON value.
+
+ @internal
+ */
+function assertLatencyRow(value: unknown): asserts value is LatencyRow {
+  if (!isJsonObject(value) || typeof value.case !== 'string') throw new Error('latency record has no case name');
+}
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
@@ -216,7 +230,17 @@ console.log(`REFRESH_LATENCY_ARTIFACT=${  artifact
 /**
  The results value.
  */
-const results = [];
+type LatencyRow = {
+  readonly case: string;
+  readonly expanded: boolean;
+  readonly median_ms?: number;
+  readonly p90_ms: number;
+  readonly max_ms: number
+};
+/**
+ The measured latency rows.
+ */
+const results: (LatencyRow & { readonly run: number })[] = [];
 for (let run = 1; run <= runs; run++) {
   /**
    The result value.
@@ -282,7 +306,7 @@ for (let run = 1; run <= runs; run++) {
   for (const line of output.split('\n')) {
     if (line.startsWith('{"case":')) results.push({
       run,
-      ...JSON.parse(line)
+      ...parseJsonAs(line, assertLatencyRow)
     });
   }
   (await writeFile(
