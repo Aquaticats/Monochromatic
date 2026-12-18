@@ -1225,6 +1225,10 @@ fn a_stacked_cell_shows_a_name_the_reference_cap_would_cut() {
 fn a_one_per_row_cell_shows_a_name_the_reference_cap_would_cut() {
     let placement = one_per_row_large_text();
     let deck = deck_at(placement, WIDER_FOLDER, 1);
+    // This claim concerns the app's 200% capture. A platform default such as
+    // DejaVu Math can make the name wider than the entire available cell.
+    deck.set_font_family("Inter Variable".into());
+    crate::ui_test_support::settle();
     assert!(
         Arrangement::OnePerRow.holds_for(&deck),
         "{} is one segment per row",
@@ -1232,6 +1236,7 @@ fn a_one_per_row_cell_shows_a_name_the_reference_cap_would_cut() {
     );
     let drawn = shuffle_label(&deck);
     let full = full_label_width(&deck);
+    assert!(full > cap_label_width(&deck), "the example must exceed the reference cap");
     assert!(
         near(drawn.2, full),
         "{}: the cell draws all {full} px of the label, not {} of them",
