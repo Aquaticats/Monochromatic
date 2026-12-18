@@ -180,6 +180,62 @@ export function expandEnv({
 }
 
 /**
+ Read usage spec defaults as the mise `usage_<name>` variables a task reads them from.
+
+ @param usage - task usage spec, when it has one
+
+ @returns environment entries for every argument or flag carrying a default
+ */
+function usageDefaultEnvOf(usage: unknown,): Record<string, string> {
+  /**
+   Environment entries read from defaults.
+   */
+  const env: Record<string, string> = {};
+  if ((typeof usage) !== 'string') {
+    return env;
+  }
+  for (const line of usage.split(/\r?\n/u,)) {
+    /**
+     Declaration keyword and its argument or flag spelling.
+     */
+    const declaration = /^\s*(?:arg|flag)\s+["']([^"']+)["']/u.exec(line,);
+    /**
+     Default value written beside the declaration.
+     */
+    const defaultMatch = /\bdefault=(?:"([^"]*)"|'([^']*)')/u.exec(line,);
+    if ((declaration === null) || (defaultMatch === null)) {
+      continue;
+    }
+    /**
+     Spelling between the quotes, long flag name or argument orientation.
+     */
+    const rawName = declaration[1] ?? '';
+    /**
+     Long flag spelling when present.
+     */
+    const longFlag = /--([A-Za-z0-9-]+)/u.exec(rawName,);
+    /**
+     Short flag spelling when present.
+     */
+    const shortFlag = /^-([A-Za-z0-9])/u.exec(rawName,);
+    /**
+     Variable suffix mise derives from the argument or flag name.
+     */
+    const nameSource = longFlag?.[1] ?? shortFlag?.[1]
+      ?? rawName.replaceAll(/[[\]<>]/gu, '');
+    /**
+     Environment variable name mise sets for this argument or flag.
+     */
+    const name = nameSource.replaceAll('-', '_',);
+    if (name === '') {
+      continue;
+    }
+    env[`usage_${name}`] = defaultMatch[1] ?? defaultMatch[2] ?? '';
+  }
+  return env;
+}
+
+/**
  Resolve a task's working directory, environment and timeout.
 
  @param task - resolved task
@@ -302,6 +358,8 @@ export function settingsOf(task: TaskDefinition,): {
     timeout,
     extraEnv: {
       ...extraEnv,
+      ...usageDefaultEnvOf(task.merged
+        .usage,),
       ...taskEnv,
     },
   };

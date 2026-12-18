@@ -389,6 +389,22 @@ run = "echo a | cat"
           },
         },),
         it({
+          name: 'passes usage spec defaults to targets as mise usage_ variables',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/tofu\0probe:usage',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.extraEnv,).toMatchObject({
+              usage_host: 'nginx.org',
+              usage_count: '20',
+            },);
+            const text = generation.files.get('package/demo/tofu/BUILD',) ?? '';
+            expect(text,).toContain('"usage_host=nginx.org"',);
+            expect(text,).toContain('"usage_count=20"',);
+          },
+        },),
+        it({
           name: 'resolves extends against task templates before sibling tasks',
           fn: async () => {
             const fixture = await makeFixture();
