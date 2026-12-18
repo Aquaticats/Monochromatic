@@ -106,6 +106,20 @@ const UNSEARCHED_DIRECTORY_NAMES = new Set([
 ]);
 
 /**
+ Directory names not searched for package build output folders.
+ */
+const UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES = new Set([
+  '.cache',
+  '.git',
+  '.pants.d',
+  '.turbo',
+  'build',
+  'coverage',
+  'node_modules',
+  'target',
+]);
+
+/**
  Trailing comment pnpm writes in its command shims with the target it runs.
  */
 const CMD_SHIM_TARGET_MARKER = '# cmd-shim-target=';
@@ -1178,8 +1192,130 @@ async function copyNodeModules({
 }
 
 /**
- Create a fresh copy of the source HEAD commit and prepare its generated files and
- dependency links.
+ List every package build output `dist` folder in the source checkout.
+
+ @param sourceRoot - source checkout root
+
+ @returns repository-relative dist directories that exist
+ */
+async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
+  /**
+   found value computed for this task.
+   */
+  const found: string[] = [];
+  /**
+   stack value computed for this task.
+   */
+  const stack: string[] = ['package',];
+  while (stack.length > 0) {
+    /**
+     relativeDir value computed for this task.
+     */
+    const relativeDir = stack.pop();
+    if (relativeDir === undefined) {
+      continue;
+    }
+    /**
+     entries value computed for this task.
+     */
+    let entries: Dirent[] = [];
+    try {
+      entries = await readdir(
+        join(
+          sourceRoot,
+          relativeDir,
+        ),
+        { withFileTypes: true, },
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
+      }
+      throw error;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      /**
+       childRelative value computed for this task.
+       */
+      const childRelative = join(
+        relativeDir,
+        entry.name,
+      );
+      if (entry.name === 'dist') {
+        found.push(childRelative,);
+        continue;
+      }
+      if (UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES.has(entry.name,)) {
+        continue;
+      }
+      stack.push(childRelative,);
+    }
+  }
+  return found;
+}
+
+/**
+ Copy every package build output folder from the source checkout into a fresh
+ copy, so both arms start from the built tree the project's rule asks for.
+
+ @param sourceRoot - source checkout root
+
+ @param destRoot - fresh copy root
+
+ @returns nothing
+ */
+async function copyBuildOutputs({
+  sourceRoot,
+  destRoot,
+}: {
+  readonly sourceRoot: string;
+  readonly destRoot: string;
+},): Promise<void> {
+  for (const relativePath of await buildOutputDirectories(sourceRoot,)) {
+    /**
+     sourcePath value computed for this task.
+     */
+    const sourcePath = join(
+      sourceRoot,
+      relativePath,
+    );
+    /**
+     destPath value computed for this task.
+     */
+    const destPath = join(
+      destRoot,
+      relativePath,
+    );
+    /**
+     metadata value computed for this task.
+     */
+    const metadata = await lstat(sourcePath,);
+    if (metadata.isDirectory()) {
+      await copyDirectoryTree({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+    else if (metadata.isSymbolicLink()) {
+      await copySymlink({
+        sourceRoot,
+        destRoot,
+        sourcePath,
+        destPath,
+      },);
+    }
+  }
+}
+
+/**
+ Create a fresh copy of the source HEAD commit and prepare its generated files,
+ dependency links and build outputs.
 
  @param sourceRoot - source checkout root
 
@@ -1250,6 +1386,10 @@ async function createFreshCopy({
       .trim()}`,);
   }
   await copyNodeModules({
+    sourceRoot,
+    destRoot,
+  },);
+  await copyBuildOutputs({
     sourceRoot,
     destRoot,
   },);
