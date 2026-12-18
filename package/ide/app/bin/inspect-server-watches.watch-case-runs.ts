@@ -307,10 +307,7 @@ for (const item of cases) {
    */
   const events = stdout.split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): ServerEvent { return parseJsonAs(
-      line,
-      assertServerEvent
-    ); });
+    .map(function mapLine(line): ServerEvent { return parseJsonAs({ text: line, guard: assertServerEvent }); });
   /**
    The ready value.
    */

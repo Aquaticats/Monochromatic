@@ -182,9 +182,7 @@ async function run({
   /**
    The result value.
    */
-  const result = (await spawnProcess(
-    'podman',
-    [
+  const result = (await spawnProcess({ program: 'podman', args: [
       'run',
       '--rm',
       '--network=none',
@@ -215,13 +213,11 @@ async function run({
       '--filter-expr',
       `test(${  item.test
          })`,
-    ],
-    {
+    ], options: {
       encoding: 'utf8',
       maxBuffer: 16 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
   /**
    The output value.
    */

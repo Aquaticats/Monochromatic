@@ -118,16 +118,12 @@ for (const item of cases) {
   /**
    The run value.
    */
-  const run = (await spawnProcess(
-    binary,
-    [planPath],
-    {
+  const run = (await spawnProcess({ program: binary, args: [planPath], options: {
       encoding: 'utf8',
       env: environment(item.path),
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
   /**
    The seconds value.
    */
@@ -159,10 +155,7 @@ for (const item of cases) {
    */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): LookupEvent { return parseJsonAs(
-      line,
-      assertLookupEvent
-    ); });
+    .map(function mapLine(line): LookupEvent { return parseJsonAs({ text: line, guard: assertLookupEvent }); });
   /**
    The steps value.
    */

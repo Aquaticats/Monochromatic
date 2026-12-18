@@ -308,9 +308,7 @@ async function build(label: string): Promise< string > {
   /**
    The result value.
    */
-  const result = (await spawnProcess(
-    'podman',
-    [
+  const result = (await spawnProcess({ program: 'podman', args: [
       'run',
       '--rm',
       '--network=none',
@@ -333,13 +331,11 @@ async function build(label: string): Promise< string > {
       'build',
       '--offline',
       ...(profile === 'release' ? ['--release'] : []),
-    ],
-    {
+    ], options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
   (await writeFile(
     join(
       artifact,

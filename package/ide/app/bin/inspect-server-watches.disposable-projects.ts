@@ -59,14 +59,10 @@ export const binary: string = resolve('target/debug/ide-language-inspect');
  The store value.
  */
 const store = join(
-  (await execFileProcess(
-    'pnpm',
-    [
+  (await execFileProcess({ program: 'pnpm', args: [
       'store',
       'path'
-    ],
-    { encoding: 'utf8' }
-  ))
+    ], options: { encoding: 'utf8' } }))
     .trim(),
   'links'
 );

@@ -48,15 +48,11 @@ checks['lone-copy-highlights'] = async function valueCallback(): Promise<Record<
   /**
    The version value.
    */
-  const version = (await spawnProcess(
-    application,
-    ['--version'],
-    {
+  const version = (await spawnProcess({ program: application, args: ['--version'], options: {
       cwd: '/',
       env: {},
       encoding: 'utf8'
-    }
-  ));
+    } }));
   demand({
     condition: (version.status === 0) && namesApplicationVersion(version.stdout),
     message: `the copy did not report its version: ${  JSON.stringify([

@@ -71,11 +71,7 @@ async function version({
 }: {
   readonly command: string;
   readonly args: readonly string[]
-}): Promise<string> { return ((await spawnProcess(
-  command,
-  args,
-  { encoding: 'utf8' }
-))
+}): Promise<string> { return ((await spawnProcess({ program: command, args: args, options: { encoding: 'utf8' } }))
   .stdout
   ?? '').trim(); }
 /**
@@ -108,10 +104,7 @@ export const summary: {
       command: 'node',
       args: ['--version']
     })),
-    typescript: parseJsonAs(
-      typescriptPackageText,
-      assertPackageVersion
-    )
+    typescript: parseJsonAs({ text: typescriptPackageText, guard: assertPackageVersion })
       .version,
   },
   cases: [],

@@ -67,12 +67,12 @@ void test(
 void test(
   'finds a phrase in a text whatever the case of either side',
   () => {
-    assert.equal(holdsIgnoringAsciiCase('GITHUB_TOKEN', 'token'), true);
-    assert.equal(holdsIgnoringAsciiCase('github_token', 'token'), true);
-    assert.equal(holdsIgnoringAsciiCase('aTokenb', 'token'), true);
-    assert.equal(holdsIgnoringAsciiCase('tok', 'token'), false);
-    assert.equal(holdsIgnoringAsciiCase('', 'token'), false);
-    assert.equal(holdsIgnoringAsciiCase('en', 'en'), true);
+    assert.equal(holdsIgnoringAsciiCase({ text: 'GITHUB_TOKEN', phrase: 'token' }), true);
+    assert.equal(holdsIgnoringAsciiCase({ text: 'github_token', phrase: 'token' }), true);
+    assert.equal(holdsIgnoringAsciiCase({ text: 'aTokenb', phrase: 'token' }), true);
+    assert.equal(holdsIgnoringAsciiCase({ text: 'tok', phrase: 'token' }), false);
+    assert.equal(holdsIgnoringAsciiCase({ text: '', phrase: 'token' }), false);
+    assert.equal(holdsIgnoringAsciiCase({ text: 'en', phrase: 'en' }), true);
   }
 );
 /* oxlint-enable test-import/require-eventual-artifact */

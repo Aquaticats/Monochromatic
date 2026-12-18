@@ -207,8 +207,7 @@ for (const scheme of [
       }),
       IDE_INSPECT_ANNOTATIONS: inspection
     };
-    await captureSession(
-      {
+    await captureSession({
         application,
         project,
         file: 'sample.rs',
@@ -224,8 +223,7 @@ for (const scheme of [
            }.log`
         ),
         ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-      },
-      async function controlCallback(control) {
+      body: async function controlCallback(control) {
         await wait(VALUE_5_000);
         await settleScreenshot({
           control,
@@ -238,7 +236,7 @@ for (const scheme of [
           )
         });
       }
-    );
+    });
   }
 }
 console.log('done');

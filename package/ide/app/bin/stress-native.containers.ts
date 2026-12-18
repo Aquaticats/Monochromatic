@@ -114,13 +114,13 @@ const rootClippyConfig = resolve(
 
  @internal
  */
-export async function podman(
-  args: readonly string[],
-  inherit = false
-): Promise<ProcessResult<string>> { return (await spawnProcess(
-  'podman',
+export async function podman({
   args,
-  {
+  inherit = false
+}: {
+  readonly args: readonly string[];
+  readonly inherit?: boolean
+}): Promise<ProcessResult<string>> { return (await spawnProcess({ program: 'podman', args: args, options: {
     encoding: 'utf8',
     stdio: inherit ? 'inherit' : [
       'ignore',
@@ -129,8 +129,7 @@ export async function podman(
     ],
     maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
       * BYTES_PER_KIBIBYTE
-  }
-)); }
+  } })); }
 
 /**
  Remove both containers; safe to call twice.
@@ -138,20 +137,20 @@ export async function podman(
  @internal
  */
 export async function cleanUp(): Promise<void> {
-  (await podman([
+  (await podman({ args: [
     'rm',
     '--force',
     '--time',
     '0',
     name
-  ]));
-  (await podman([
+  ] }));
+  (await podman({ args: [
     'rm',
     '--force',
     '--time',
     '0',
     buildName
-  ]));
+  ] }));
 }
 registerStopHandlers(cleanUp);
 
@@ -252,11 +251,15 @@ export async function sample(): Promise<void> {
 
  @internal
  */
-export function execute(
-  container: string,
-  command: readonly string[],
-  logFile: string
-): Promise<number> {
+export function execute({
+  container,
+  command,
+  logFile
+}: {
+  readonly container: string;
+  readonly command: readonly string[];
+  readonly logFile: string
+}): Promise<number> {
   /**
    The execute promise.
    */
@@ -312,14 +315,17 @@ export function execute(
 
  @internal
  */
-export async function startContainer(
-  container: string,
-  bound: readonly string[]
-): Promise<void> {
+export async function startContainer({
+  container,
+  bound
+}: {
+  readonly container: string;
+  readonly bound: readonly string[]
+}): Promise<void> {
   /**
    The started value.
    */
-  const started = (await podman([
+  const started = (await podman({ args: [
     'run',
     '--detach',
     '--rm',
@@ -348,7 +354,7 @@ export async function startContainer(
     image,
     'sleep',
     String(options.deadlineMinutes * VALUE_60),
-  ]));
+  ] }));
   if (started.status !== 0) {
     throw new Error(`Could not start the container: ${  started.stderr}`);
   }

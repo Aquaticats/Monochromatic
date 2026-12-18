@@ -21,8 +21,20 @@ import type { ContainerBounds } from './container-bounds.ts';
 
  @internal
  */
-async function executeProcess(command: string, args: readonly string[], options: ExecFileSyncOptions): Promise<unknown> {
-  return (await execFileProcess(command, args, options));
+async function executeProcess({
+  command,
+  args,
+  options
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly options: ExecFileSyncOptions
+}): Promise<unknown> {
+  return (await execFileProcess({
+    program: command,
+    args,
+    options
+  }));
 }
 
 /**
@@ -122,11 +134,15 @@ export function boundedArguments({
 /**
  Runs one podman argv and returns what the command printed; the injected form lets a test read the argv instead of running a container.
  */
-export type BoundedExecutor = (
-  command: string,
-  args: readonly string[],
-  options: ExecFileSyncOptions,
-) => unknown;
+export type BoundedExecutor = ({
+  command,
+  args,
+  options
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly options: ExecFileSyncOptions
+}) => unknown;
 
 /**
  Build the run helpers one task body uses.
@@ -159,20 +175,16 @@ export function createRunBounded({
   readonly workDirectory?: string;
   readonly execute?: BoundedExecutor;
 },): {
-  readonly runBounded: (
-    args: readonly string[],
-    switches?: {
-      readonly network?: boolean;
-      readonly gpu?: boolean
-    } & ExecFileSyncOptions,
-  ) => unknown;
-  readonly runCargo: (
-    args: readonly string[],
-    switches?: {
-      readonly network?: boolean;
-      readonly gpu?: boolean
-    } & ExecFileSyncOptions,
-  ) => unknown;
+  readonly runBounded: (options: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions) => unknown;
+  readonly runCargo: (options: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions) => unknown;
 } {
   /**
    Run one command inside a bounded container.
@@ -185,20 +197,19 @@ export function createRunBounded({
    
    @returns The runBounded result.
    */
-  function runBounded(
-    args: readonly string[],
-    {
-      network = false,
-      gpu = false,
-      ...options
-    }: {
-      readonly network?: boolean;
-      readonly gpu?: boolean
-    } & ExecFileSyncOptions = {},
-  ): unknown {
-    return execute(
-      'podman',
-      boundedArguments({
+  function runBounded({
+    args,
+    network = false,
+    gpu = false,
+    ...options
+  }: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions): unknown {
+    return execute({
+      command: 'podman',
+      args: boundedArguments({
         image,
         containerLimits,
         rootClippyConfig,
@@ -206,12 +217,12 @@ export function createRunBounded({
         network,
         gpu,
         command: args,
-      },),
-      {
+      }),
+      options: {
         stdio: 'inherit',
         ...options,
       },
-    );
+    });
   }
 
   /**
@@ -223,20 +234,21 @@ export function createRunBounded({
    
    @returns The runCargo result.
    */
-  function runCargo(
-    args: readonly string[],
-    switches: {
-      readonly network?: boolean;
-      readonly gpu?: boolean
-    } & ExecFileSyncOptions = {},
-  ): unknown {
-    return runBounded(
-      [
+  function runCargo({
+    args,
+    ...switches
+  }: {
+    readonly args: readonly string[];
+    readonly network?: boolean;
+    readonly gpu?: boolean
+  } & ExecFileSyncOptions): unknown {
+    return runBounded({
+      args: [
         'cargo',
         ...args,
       ],
-      switches,
-    );
+      ...switches,
+    });
   }
 
   return {

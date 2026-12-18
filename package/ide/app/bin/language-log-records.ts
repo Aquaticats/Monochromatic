@@ -272,10 +272,7 @@ const BARE_SHUTDOWN_PHRASES = [
  */
 export function isBareShutdownError(text: string): boolean {
   return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) {
-    return holdsIgnoringAsciiCase(
-      text,
-      phrase
-    );
+    return holdsIgnoringAsciiCase({ text: text, phrase: phrase });
   });
 }
 
@@ -324,10 +321,13 @@ function isLineTerminator(codeUnit: number): boolean {
  
  @returns whether any of the tails answers yes
  */
-function someHelixTransportTail(
-  line: string,
-  answers: (tail: string) => boolean
-): boolean {
+function someHelixTransportTail({
+  line,
+  answers
+}: {
+  readonly line: string;
+  readonly answers: (tail: string) => boolean
+}): boolean {
   /**
    The search from value.
    */
@@ -370,9 +370,7 @@ function someHelixTransportTail(
  @internal
  */
 export function isServerStandardErrorLine(line: string): boolean {
-  return someHelixTransportTail(
-    line,
-    function tailCallback(tail) {
+  return someHelixTransportTail({ line: line, answers: function tailCallback(tail) {
       if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
       /**
        The quoted value.
@@ -383,8 +381,7 @@ export function isServerStandardErrorLine(line: string): boolean {
         if (isLineTerminator(quoted.codePointAt(index) ?? Number.NaN)) return false;
       }
       return true;
-    }
-  );
+    } });
 }
 
 /**
@@ -409,10 +406,7 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  @internal
  */
 export function isServerStandardErrorEnd(line: string): boolean {
-  return someHelixTransportTail(
-    line,
-    function tailCallback(tail) { return tail === STANDARD_ERROR_END; }
-  );
+  return someHelixTransportTail({ line: line, answers: function tailCallback(tail) { return tail === STANDARD_ERROR_END; } });
 }
 
 /**
@@ -443,9 +437,7 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  @internal
  */
 export function isMootErrorAnswer(line: string): boolean {
-  return someHelixTransportTail(
-    line,
-    function tailCallback(tail) {
+  return someHelixTransportTail({ line: line, answers: function tailCallback(tail) {
       if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
       /**
        The after wording value.
@@ -461,6 +453,5 @@ export function isMootErrorAnswer(line: string): boolean {
       if ((digit !== '0') && (digit !== '1')) return false;
       return afterWording.slice(1)
         .startsWith(MOOT_ERROR_ANSWER_REST);
-    }
-  );
+    } });
 }

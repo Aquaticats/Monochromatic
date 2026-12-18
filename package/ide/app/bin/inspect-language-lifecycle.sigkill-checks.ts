@@ -43,10 +43,7 @@ function answered(output: string): boolean {
       /**
        The parsed event record of this line.
        */
-        const event = parseJsonAs(
-          line,
-          assertSigkillEvent
-        );
+        const event = parseJsonAs({ text: line, guard: assertSigkillEvent });
         return (event.step === 2) && (event.result
           .matched
           === true);

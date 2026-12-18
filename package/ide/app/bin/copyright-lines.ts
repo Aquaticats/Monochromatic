@@ -36,10 +36,7 @@ const copyrightLabel = 'Copyright ';
  @internal
  */
 export function mentionsCopyright(text: string): boolean {
-  return holdsIgnoringAsciiCase(
-    text,
-    copyrightWord
-  );
+  return holdsIgnoringAsciiCase({ text: text, phrase: copyrightWord });
 }
 
 /**

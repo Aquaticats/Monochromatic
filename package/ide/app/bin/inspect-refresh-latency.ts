@@ -246,9 +246,7 @@ for (let run = 1; run <= runs; run++) {
   /**
    The result value.
    */
-  const result = (await spawnProcess(
-    'podman',
-    [
+  const result = (await spawnProcess({ program: 'podman', args: [
       'run',
       '--rm',
       '--network=none',
@@ -281,13 +279,11 @@ for (let run = 1; run <= runs; run++) {
       '--no-capture',
       '--filter-expr',
       `test(${  filter  })`,
-    ],
-    {
+    ], options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
   /**
    The output value.
    */
@@ -307,10 +303,10 @@ for (let run = 1; run <= runs; run++) {
   for (const line of output.split('\n')) {
     if (line.startsWith('{"case":')) results.push({
       run,
-      ...parseJsonAs(
-        line,
-        assertLatencyRow
-      )
+      ...parseJsonAs({
+        text: line,
+        guard: assertLatencyRow
+      })
     });
   }
   (await writeFile(

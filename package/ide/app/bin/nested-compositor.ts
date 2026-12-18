@@ -177,11 +177,7 @@ export async function demandCurrentCompositor(): Promise<void> {
   /**
    The result value.
    */
-  const result = (await spawnProcess(
-    compositor,
-    ['--version'],
-    { encoding: 'utf8' }
-  ));
+  const result = (await spawnProcess({ program: compositor, args: ['--version'], options: { encoding: 'utf8' } }));
   if (result.error) {
     throw new Error(`The nested compositor is not on PATH (${
        result.error
@@ -251,10 +247,13 @@ export async function silentFor(ms: number): Promise<undefined> {
  
  @internal
  */
-export async function endedWithin(
-  exited: Promise<unknown>,
-  ms: number
-): Promise<boolean> {
+export async function endedWithin({
+  exited,
+  ms
+}: {
+  readonly exited: Promise<unknown>;
+  readonly ms: number
+}): Promise<boolean> {
   return await Promise.race([
     endedNow(exited),
     stillRunningAfter(ms)
@@ -487,10 +486,7 @@ export async function endSession({
     console.error(`the session did not accept its quit request: ${  caughtValueText(error)}`);
     kill('SIGTERM');
   }
-  if (!(await endedWithin(
-    exited,
-    patienceMs
-  ))) kill('SIGKILL');
+  if (!(await endedWithin({ exited: exited, ms: patienceMs }))) kill('SIGKILL');
   if (leftovers !== undefined) (await sweepSessionLeftovers(leftovers));
 }
 /* oxlint-enable eslint/no-await-in-loop */

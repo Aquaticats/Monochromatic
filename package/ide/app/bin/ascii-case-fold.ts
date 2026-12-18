@@ -54,10 +54,13 @@ function asciiLowerCase(codeUnit: number): number {
  
  @internal
  */
-export function holdsIgnoringAsciiCase(
-  text: string,
-  phrase: string
-): boolean {
+export function holdsIgnoringAsciiCase({
+  text,
+  phrase
+}: {
+  readonly text: string;
+  readonly phrase: string
+}): boolean {
   /**
    The last start value.
    */

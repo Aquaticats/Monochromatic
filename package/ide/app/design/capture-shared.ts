@@ -181,10 +181,13 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
  
  @internal
  */
-export async function waitForCompositor(
-  control: (line: string) => Promise<string>,
-  deadline: number = Date.now() + READY_DEADLINE_MS
-): Promise<void> {
+export async function waitForCompositor({
+  control,
+  deadline = Date.now() + READY_DEADLINE_MS
+}: {
+  readonly control: (line: string) => Promise<string>;
+  readonly deadline?: number
+}): Promise<void> {
   /**
    The failure value.
    */
@@ -381,7 +384,8 @@ export async function captureSession(
     directory,
     env,
     logPath,
-    compositor = defaultCompositor
+    compositor = defaultCompositor,
+    body
   }: {
     readonly application: string;
     readonly project: string;
@@ -392,9 +396,8 @@ export async function captureSession(
     readonly env: NodeJS.ProcessEnv;
     readonly logPath: string;
     readonly compositor?: string;
-  },
-  body: (control: (line: string) => Promise<string>) => Promise<void>
-): Promise<void> {
+    readonly body: (control: (line: string) => Promise<string>) => Promise<void>;
+  }): Promise<void> {
   /**
    The socket value.
    */
@@ -490,7 +493,7 @@ export async function captureSession(
       }
     };
 
-    await waitForCompositor(control);
+    await waitForCompositor({ control: control });
     await body(control);
   
   }

@@ -13,10 +13,13 @@ import type { Socket } from 'node:net';
 
  @internal
  */
-export function nextSocketData(
-  socket: Socket,
-  bound?: { readonly signal: AbortSignal }
-): Promise<Buffer> {
+export function nextSocketData({
+  socket,
+  bound
+}: {
+  readonly socket: Socket;
+  readonly bound?: { readonly signal: AbortSignal }
+}): Promise<Buffer> {
   /**
    The settled data promise.
    */

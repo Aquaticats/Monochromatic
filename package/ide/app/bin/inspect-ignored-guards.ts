@@ -230,9 +230,7 @@ async function run({
    @returns The start result.
    */
   async function start(): Promise<ProcessResult<string>> {
-    return (await spawnProcess(
-      'podman',
-      [
+    return (await spawnProcess({ program: 'podman', args: [
         'run',
         '--rm',
         '--network=none',
@@ -255,13 +253,11 @@ async function run({
         'HELIX_RUNTIME=/work/target/debug/runtime',
         'localhost/monochromatic/ide',
         ...command,
-      ],
-      {
+      ], options: {
         encoding: 'utf8',
         maxBuffer: 16 * BYTES_PER_KIBIBYTE
           * BYTES_PER_KIBIBYTE
-      }
-    ));
+      } }));
   }
   /**
    The result value.

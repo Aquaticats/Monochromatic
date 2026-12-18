@@ -55,7 +55,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['fetch'], { network: true })
+await runCargo({ args: ['fetch'], ...{ network: true } })
 `
     },
   },
@@ -100,7 +100,7 @@ const reuseHeaders = (sourceRoot, name) => {
   if (!lines.some(line => line.includes('Copyright')) || !declared.length || !covered) throw new Error('Missing grammar license notices for ' + name)
   return lines.join(String.fromCharCode(10)) + String.fromCharCode(10)
 }
-const metadata = JSON.parse(await runCargo(['metadata', '--format-version', '1'], { network: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024 }))
+const metadata = JSON.parse(await runCargo({ args: ['metadata', '--format-version', '1'], ...{ network: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024 } }))
 const loader = metadata.packages.find(item => item.name === 'helix-loader')
 if (!loader?.source?.endsWith('#' + revision)) throw new Error('Cargo did not resolve the pinned helix-loader revision')
 const source = join(dirname(dirname(loader.manifest_path)), 'runtime')
@@ -110,10 +110,10 @@ mkdirSync('target', { recursive: true })
 // it; the next one finds the grammars built and publishes nothing that is already current. The kernel releases the lock
 // when its holder ends in any way, so a killed run leaves none behind.
 await withExclusiveLock({ lockFile: 'target/runtime.lock', work: async () => {
-  await runCargo(['build', '--no-default-features', '--bin', 'ide-runtime'])
+  await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-runtime'] })
   const privateEnvironment = ['env', '--unset=CARGO_MANIFEST_DIR', 'XDG_CONFIG_HOME=/work/target/runtime-config', 'XDG_CACHE_HOME=/work/target/runtime-cache', 'XDG_DATA_HOME=/work/target/runtime-data']
-  await runBounded([...privateEnvironment, '/work/target/debug/ide-runtime', 'fetch', source], { network: true })
-  await runBounded([...privateEnvironment, '/work/target/debug/ide-runtime', 'build', source])
+  await runBounded({ args: [...privateEnvironment, '/work/target/debug/ide-runtime', 'fetch', source], ...{ network: true } })
+  await runBounded({ args: [...privateEnvironment, '/work/target/debug/ide-runtime', 'build', source] })
   const built = 'target/runtime-config/helix/runtime'
   const grammars = readdirSync(join(built, 'grammars'), { withFileTypes: true }).filter(entry => entry.isFile() && entry.name.endsWith('.so'))
   const selected = JSON.parse(readFileSync(join(built, 'selected-grammars.json'), 'utf8'))
@@ -181,7 +181,7 @@ const stamp = 'target/crate-licenses.inputs'
 // cargo-about is installed in the build image (Containerfile); an image built before 2026-10-06 lacks it.
 export let version = ''
 try {
-  version = (await runBounded(['cargo-about', '--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).trim()
+  version = (await runBounded({ args: ['cargo-about', '--version'], ...{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] } })).trim()
 } catch (error) {
   version = 'none (' + String(error.message).split(String.fromCharCode(10))[0] + ')'
 }
@@ -204,7 +204,7 @@ if (existsSync(output) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim(
   rmSync(output + '.new', { force: true })
   // --frozen: the locked graph, crate sources from the ide-cargo volume (the fetch task fills it), and no network.
   // --fail: a crate whose license cannot be determined or is not accepted by about.toml stops the task.
-  await runBounded(['cargo-about', '--color', 'never', 'generate', '--frozen', '--fail', '--config', 'about.toml', '--output-file', output + '.new', 'about.json.hbs'])
+  await runBounded({ args: ['cargo-about', '--color', 'never', 'generate', '--frozen', '--fail', '--config', 'about.toml', '--output-file', output + '.new', 'about.json.hbs'] })
   const list = JSON.parse(readFileSync(output + '.new', 'utf8'))
   if (!Array.isArray(list.licenses) || list.licenses.length === 0) throw new Error('cargo-about wrote no license text to ' + output + '.new')
   renameSync(output + '.new', output)
@@ -243,7 +243,7 @@ const { writeFileSync } = await import('node:fs')
 // aarch64-unknown-linux-gnu and every other host builds x86_64-unknown-linux-gnu).
 const hostTarget = process.arch === 'arm64' ? 'aarch64-unknown-linux-gnu' : 'x86_64-unknown-linux-gnu'
 console.error('Linked crates for ' + hostTarget)
-const tree = await runCargo(['tree', '--frozen', '--edges', 'normal,no-proc-macro', '--target', hostTarget, '--prefix', 'none', '--format', '{p}'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024 })
+const tree = await runCargo({ args: ['tree', '--frozen', '--edges', 'normal,no-proc-macro', '--target', hostTarget, '--prefix', 'none', '--format', '{p}'], ...{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024 } })
 const crates = [...new Set(tree.split(String.fromCharCode(10)).filter(Boolean).map(line => line.replace(/ [(][*][)]$/, '').replace(/ [(].*[)]$/, '').replace(' v', ' ')))].sort()
 writeFileSync('target/linked-crates.txt', crates.join(String.fromCharCode(10)) + String.fromCharCode(10))
 console.log('Wrote target/linked-crates.txt: ' + crates.length + ' crates, the package itself included')
@@ -280,7 +280,7 @@ const { runBounded, runCargo } = createRunBounded({ image, containerLimits, root
 // the crates, so the aarch64 graph can be checked on an x86_64 host and the other way round (platform-specific
 // dependencies differ per target, so a renderer that only one target pulls in is still seen).
 const releaseTargets = ['x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu']
-const invertedTree = async (features, { online = false, target = releaseTargets[0] } = {}) => await runCargo(['tree', online ? '--locked' : '--frozen', '--edges', 'normal,dev,no-proc-macro', '--target', target, '--invert', 'i-slint-renderer-software', ...features], { network: online, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+const invertedTree = async (features, { online = false, target = releaseTargets[0] } = {}) => await runCargo({ args: ['tree', online ? '--locked' : '--frozen', '--edges', 'normal,dev,no-proc-macro', '--target', target, '--invert', 'i-slint-renderer-software', ...features], ...{ network: online, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] } })
 // A cargo volume that is new (a CI runner, a fresh clone) holds registry index entries only for what the \`fetch\` task
 // resolved. The slint/mcp positive control below resolves crates that no build of this package uses (async-net, for
 // one), and --frozen cannot download their index entries: on a fresh volume it stopped with "no matching package named
@@ -332,7 +332,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['build'])
+await runCargo({ args: ['build'] })
 `
     },
   },
@@ -367,7 +367,7 @@ const { runBounded, runCargo } = createRunBounded({ image, containerLimits, root
 // SLINT_EMIT_DEBUG_INFO keeps element ids, which the native tests need to find elements by name; sibling release builds do not set it.
 // The earlier fixed 2 GiB and 2 CPU bound was enough: measured on 2026-10-05, a build from an empty release directory
 // peaked at 1,116 MiB of anonymous memory with no out-of-memory kill and took 15 to 19 minutes on a loaded host.
-await runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'build', '--release', '--bin', 'monochromatic-ide'])
+await runBounded({ args: ['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'build', '--release', '--bin', 'monochromatic-ide'] })
 `
     },
   },
@@ -448,7 +448,7 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 // A filtered run keeps going after a failure so that every selected test reports, as the native task does.
 const filter = process.env.usage_filter ? ['--no-fail-fast', '--filter-expr', process.env.usage_filter] : []
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', '--tests', ...filter])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--tests', ...filter] })
 `
     },
   },
@@ -475,8 +475,8 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', 'wrap::'])
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'wrap', '--test', 'wrap_rows', '--test', 'row_map', '--test', 'wrap_keys', '--test', 'vertical_motion'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', 'wrap::'] })
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'wrap', '--test', 'wrap_rows', '--test', 'row_map', '--test', 'wrap_keys', '--test', 'vertical_motion'] })
 `
     },
   },
@@ -503,7 +503,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'minimap', '--test', 'minimap_scene'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'minimap', '--test', 'minimap_scene'] })
 `
     },
   },
@@ -536,10 +536,10 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 // Language navigation tests start the scripted language server from beside the test binary.
-await runCargo(['build', '--bin', 'ide-scripted-lsp'])
+await runCargo({ args: ['build', '--bin', 'ide-scripted-lsp'] })
 // A filtered run prints what its tests print, such as measured contrast ratios, and runs every selected test.
 const filter = process.env.usage_filter ? ['--no-capture', '--no-fail-fast', '--filter-expr', process.env.usage_filter] : []
-await runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', ...filter], { gpu: true })
+await runBounded({ args: ['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', ...filter], ...{ gpu: true } })
 `
     },
   },
@@ -581,7 +581,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'font_features', '--test', 'inter_features', '--test', 'variable_fonts', '--no-capture'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'font_features', '--test', 'inter_features', '--test', 'variable_fonts', '--no-capture'] })
 `
     },
   },
@@ -608,7 +608,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'search_protocol', '--test', 'search_worker', '--test', 'search_scope', '--test', 'search_input'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'search_protocol', '--test', 'search_worker', '--test', 'search_scope', '--test', 'search_input'] })
 `
     },
   },
@@ -635,7 +635,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--lib'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib'] })
 `
     },
   },
@@ -663,7 +663,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_open'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'file_open'] })
 `
     },
   },
@@ -694,7 +694,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--test', 'cli_args', '--test', 'cli_process'])
+await runCargo({ args: ['nextest', 'run', '--test', 'cli_args', '--test', 'cli_process'] })
 `
     },
   },
@@ -733,11 +733,11 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::'] })
 // The timing measurement behind the entry bound, ignored by default, prints its numbers.
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::tests::measure', '--run-ignored', 'only', '--no-capture'])
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'file_tree_ignored', '--test', 'directory_worker', '--test', 'directory_worker_ignored'])
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'change_watch', 'an_ignore_rule_file'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::tests::measure', '--run-ignored', 'only', '--no-capture'] })
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'file_tree_ignored', '--test', 'directory_worker', '--test', 'directory_worker_ignored'] })
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'change_watch', 'an_ignore_rule_file'] })
 `
     },
   },
@@ -764,7 +764,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'directory_worker'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'directory_worker'] })
 `
     },
   },
@@ -795,7 +795,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['clippy', '--all-targets', '--', '--deny', 'warnings'])
+await runCargo({ args: ['clippy', '--all-targets', '--', '--deny', 'warnings'] })
 `
     },
   },
@@ -827,7 +827,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 // Code behind cfg(debug_assertions) is absent from release builds, so unused items there show only in this profile.
-await runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'clippy', '--release', '--bin', 'monochromatic-ide', '--', '--deny', 'warnings'])
+await runBounded({ args: ['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'clippy', '--release', '--bin', 'monochromatic-ide', '--', '--deny', 'warnings'] })
 `
     },
   },
@@ -854,7 +854,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runBounded(['rg', '--version'])
+await runBounded({ args: ['rg', '--version'] })
 `
     },
   },
@@ -878,8 +878,8 @@ const containerLimits = containerBounds()
 const { createRunBounded } = await import(resolve('bin/run-bounded.ts'))
 const { runBounded } = createRunBounded({ image: 'localhost/monochromatic/ide', containerLimits, rootClippyConfig: resolve('../../../clippy.toml'), workDirectory: directory })
 console.log('Standalone algorithm controls: ' + directory)
-await runBounded(['rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'])
-await runBounded(['/work/harness', '--nocapture'])
+await runBounded({ args: ['rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'] })
+await runBounded({ args: ['/work/harness', '--nocapture'] })
 `
     },
   },
@@ -937,7 +937,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'find', '--test', 'find_navigation', '--test', 'find_worker', '--test', 'find_reference', '--test', 'find_paint', '--test', 'source_frame'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'find', '--test', 'find_navigation', '--test', 'find_worker', '--test', 'find_reference', '--test', 'find_paint', '--test', 'source_frame'] })
 `
     },
   },
@@ -964,7 +964,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'row_map', '--test', 'virtual_row', '--test', 'annotation', '--test', 'annotation_frame', '--test', 'annotation_layout', '--test', 'annotation_placement', '--test', 'wrap_annotations', '--test', 'source_frame', '--no-capture'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'row_map', '--test', 'virtual_row', '--test', 'annotation', '--test', 'annotation_frame', '--test', 'annotation_layout', '--test', 'annotation_placement', '--test', 'wrap_annotations', '--test', 'source_frame', '--no-capture'] })
 `
     },
   },
@@ -995,7 +995,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', '--no-capture', '--filter-expr', 'test(/annotation/)'], { gpu: true })
+await runBounded({ args: ['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', '--no-capture', '--filter-expr', 'test(/annotation/)'], ...{ gpu: true } })
 `
     },
   },
@@ -1022,7 +1022,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'find_reference', '--no-capture'])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'find_reference', '--no-capture'] })
 `
     },
   },
@@ -1166,7 +1166,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect'] })
 execFileSync('node', ['bin/inspect-server-watches.ts'], { stdio: 'inherit' })
 `
     },
@@ -1234,7 +1234,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['fmt', '--check'])
+await runCargo({ args: ['fmt', '--check'] })
 `
     },
   },
@@ -1280,7 +1280,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['fmt'])
+await runCargo({ args: ['fmt'] })
 `
     },
   },
@@ -1309,7 +1309,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 const filter = process.env.usage_filter ? [process.env.usage_filter] : []
-await runCargo(['nextest', 'run', '--no-default-features', '--test', 'syntax', '--test', 'syntax_injection', '--test', 'syntax_inventory', '--test', 'syntax_markdown', '--test', 'syntax_markdown_faces', '--test', 'syntax_provisioning', '--test', 'syntax_shadowing', ...filter, ...(filter.length ? ['--', '--nocapture'] : [])])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--test', 'syntax', '--test', 'syntax_injection', '--test', 'syntax_inventory', '--test', 'syntax_markdown', '--test', 'syntax_markdown_faces', '--test', 'syntax_provisioning', '--test', 'syntax_shadowing', ...filter, ...(filter.length ? ['--', '--nocapture'] : [])] })
 `
     },
   },
@@ -1338,7 +1338,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 const filter = process.env.usage_filter ? [process.env.usage_filter] : []
-await runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'language', ...filter])
+await runCargo({ args: ['nextest', 'run', '--no-default-features', '--lib', '--test', 'language', ...filter] })
 `
     },
   },
@@ -1365,7 +1365,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect'] })
 execFileSync('node', ['bin/inspect-language.ts'], { stdio: 'inherit' })
 `
     },
@@ -1393,7 +1393,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect'] })
 execFileSync('node', ['bin/inspect-language-lifecycle.ts'], { stdio: 'inherit' })
 `
     },
@@ -1421,7 +1421,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect', '--bin', 'ide-scripted-lsp'])
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect', '--bin', 'ide-scripted-lsp'] })
 execFileSync('node', ['bin/inspect-language-confinement.ts'], { stdio: 'inherit' })
 `
     },
@@ -1449,7 +1449,7 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 // a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
-await runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
+await runCargo({ args: ['build', '--no-default-features', '--bin', 'ide-language-inspect'] })
 execFileSync('node', ['bin/inspect-language-toolchain.ts'], { stdio: 'inherit' })
 `
     },
@@ -1537,7 +1537,7 @@ const scheme = process.env.usage_scheme ?? 'dark'
 const fixture = process.env.usage_fixture ?? 'basic'
 if (scheme !== 'dark' && scheme !== 'light') { throw new Error('scheme must be dark or light') }
 if (!['basic', 'scroll', 'syntax', 'annotations'].includes(fixture)) { throw new Error('fixture must be basic, scroll, syntax, or annotations') }
-await runCargo(['build', '--bin', 'monochromatic-ide'])
+await runCargo({ args: ['build', '--bin', 'monochromatic-ide'] })
 const scratch = mkdtempSync(join(homedir(), 'temp', 'agent', 'monochromatic-ide-native-'))
 for (const name of ['config', 'cache', 'data']) { mkdirSync(join(scratch, name)) }
 const fontConfig = join(scratch, 'fonts.conf')
@@ -1725,9 +1725,9 @@ const profile = process.env.usage_profile ?? 'debug'
 if (profile !== 'debug' && profile !== 'release') { throw new Error('profile must be debug or release') }
 // Only the application binary, built as the build:debug and build tasks build it, so the driven binary is the shipped one.
 if (profile === 'release') {
-  await runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'build', '--release', '--bin', 'monochromatic-ide'])
+  await runBounded({ args: ['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'build', '--release', '--bin', 'monochromatic-ide'] })
 } else {
-  await runCargo(['build', '--bin', 'monochromatic-ide'])
+  await runCargo({ args: ['build', '--bin', 'monochromatic-ide'] })
 }
 execFileSync('node', ['bin/inspect-cadence.ts'], { stdio: 'inherit' })
 `

@@ -160,14 +160,14 @@ void test(
 void test(
   'a session that has ended is seen as ended at once',
   async () => {
-    assert.equal(await endedWithin(Promise.resolve(), 60_000), true);
+    assert.equal(await endedWithin({ exited: Promise.resolve(), ms: 60_000 }), true);
   }
 );
 
 void test(
   'a session that never ends is not seen as ended',
   async () => {
-    assert.equal(await endedWithin(never(), 1), false);
+    assert.equal(await endedWithin({ exited: never(), ms: 1 }), false);
   }
 );
 

@@ -321,10 +321,7 @@ export async function probeDocuments(directory: string): Promise< ProbeDocument[
         ),
         'utf8'
       ));
-      return parseJsonAs(
-        text,
-        assertProbeDocument
-      );
+      return parseJsonAs({ text: text, guard: assertProbeDocument });
     }));
 }
 /**

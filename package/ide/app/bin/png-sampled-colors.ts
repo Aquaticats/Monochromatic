@@ -116,11 +116,15 @@ const minimumPngLength = pngSignature.length + CHUNK_HEADER_BYTES;
  
  @returns the byte the Paeth filter predicts
  */
-function paethPredictor(
-  left: number,
-  up: number,
-  upLeft: number
-): number {
+function paethPredictor({
+  left,
+  up,
+  upLeft
+}: {
+  readonly left: number;
+  readonly up: number;
+  readonly upLeft: number
+}): number {
   /**
    The Paeth estimate from the left, up, and upper-left bytes.
    */
@@ -285,11 +289,7 @@ export async function sampledColors(png: Buffer): Promise<number> {
       if (filter === 1) predicted = left;
       else if (filter === 2) predicted = up;
       else if (filter === FILTER_AVERAGE) predicted = (left + up) >> AVERAGE_SHIFT;
-      else if (filter === FILTER_PAETH) predicted = paethPredictor(
-        left,
-        up,
-        upLeft
-      );
+      else if (filter === FILTER_PAETH) predicted = paethPredictor({ left: left, up: up, upLeft: upLeft });
       pixels[rowStart + index] = (value + predicted) & 0xFF;
     }
   }

@@ -229,9 +229,7 @@ const baselined = new Set();
  @returns the finished child process with its captured output
  */
 async function podman(command: readonly string[]): Promise<ProcessResult<string>> {
-  return (await spawnProcess(
-    'podman',
-    [
+  return (await spawnProcess({ program: 'podman', args: [
       'run',
       '--rm',
       '--network=none',
@@ -254,13 +252,11 @@ async function podman(command: readonly string[]): Promise<ProcessResult<string>
       'HELIX_RUNTIME=/work/target/debug/runtime',
       'localhost/monochromatic/ide',
       ...command,
-    ],
-    {
+    ], options: {
       encoding: 'utf8',
       maxBuffer: 16 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
 }
 /**
  The window tests start the scripted server from beside the test binary; no mutation touches it.

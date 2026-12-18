@@ -194,19 +194,15 @@ async function call(args: readonly string[]): Promise<unknown> {
   /**
    The output value.
    */
-  const output = (await execFileProcess(
-    'agent-browser',
-    [
+  const output = (await execFileProcess({ program: 'agent-browser', args: [
       ...options,
       ...args
-    ],
-    {
+    ], options: {
       env: environment,
       encoding: 'utf8',
       maxBuffer: VALUE_4 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
   /**
    The result value.
    */

@@ -89,13 +89,10 @@ void test(
   'the readiness wait returns once the compositor answers ok',
   async () => {
     let asked = 0;
-    await waitForCompositor(
-      async () => {
+    await waitForCompositor({ control: async () => {
         asked += 1;
         return asked < 2 ? 'busy' : 'ok';
-      },
-      Date.now() + READY_DEADLINE_MS
-    );
+      }, deadline: Date.now() + READY_DEADLINE_MS });
     assert.equal(asked, 2, 'a compositor that is not up yet is asked again');
   }
 );
@@ -105,9 +102,9 @@ void test(
   async () => {
     // A compositor killed while it starts closes its socket instead of answering, which is not a slow compositor.
     await assert.rejects(
-      waitForCompositor(async () => {
+      waitForCompositor({ control: async () => {
         throw new Error('connect ENOENT /captures/control.sock');
-      }, Date.now()),
+      }, deadline: Date.now() }),
       { message: /connect ENOENT \/captures\/control.sock/u }
     );
   }

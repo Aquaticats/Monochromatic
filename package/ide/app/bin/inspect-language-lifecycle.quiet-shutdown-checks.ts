@@ -112,16 +112,12 @@ for (const item of cases) {
   /**
    The run value.
    */
-  const run = (await spawnProcess(
-    binary,
-    [planPath],
-    {
+  const run = (await spawnProcess({ program: binary, args: [planPath], options: {
       encoding: 'utf8',
       env: environment,
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
         * BYTES_PER_KIBIBYTE
-    }
-  ));
+    } }));
   (await writeFile(
     join(
       results,
@@ -142,10 +138,7 @@ for (const item of cases) {
    */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map(function mapLine(line): LifecycleEvent { return parseJsonAs(
-      line,
-      assertLifecycleEvent
-    ); });
+    .map(function mapLine(line): LifecycleEvent { return parseJsonAs({ text: line, guard: assertLifecycleEvent }); });
   /**
    The steps value.
    */

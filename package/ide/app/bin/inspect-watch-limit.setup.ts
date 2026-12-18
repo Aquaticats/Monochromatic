@@ -200,11 +200,7 @@ for (const tool of [
   'nsenter',
   'strace'
 ]) {
-  if ((await spawnProcess(
-    tool,
-    ['--version'],
-    { stdio: 'ignore' }
-  ))
+  if ((await spawnProcess({ program: tool, args: ['--version'], options: { stdio: 'ignore' } }))
     .status
     !== 0) throw new Error(`This control needs ${  tool}`);
 }
@@ -261,9 +257,7 @@ console.log(`WATCH_LIMIT_ARTIFACT=${  artifact}`);
 /**
  The built value.
  */
-const built = (await spawnProcess(
-  'podman',
-  [
+const built = (await spawnProcess({ program: 'podman', args: [
     'run',
     '--rm',
     '--network=none',
@@ -287,13 +281,11 @@ const built = (await spawnProcess(
     '--offline',
     '--bin',
     'monochromatic-ide',
-  ],
-  {
+  ], options: {
     encoding: 'utf8',
     maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
       * BYTES_PER_KIBIBYTE
-  }
-));
+  } }));
 (await writeFile(
   join(
     artifact,

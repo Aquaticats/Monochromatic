@@ -86,8 +86,7 @@ for (const scheme of [
    The env value.
    */
   const env = sessionEnvironment({ directory });
-  await captureSession(
-    {
+  await captureSession({
       application,
       project,
       file: 'sample.rs',
@@ -101,8 +100,7 @@ for (const scheme of [
          }.log`
       ),
       ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-    },
-    async function controlCallback(control) {
+      body: async function controlCallback(control) {
       await wait(VALUE_4_000);
       await settleScreenshot({
         control,
@@ -138,7 +136,7 @@ for (const scheme of [
         )
       });
     }
-  );
+    });
 }
 console.log('done');
 /* oxlint-enable eslint/no-await-in-loop */

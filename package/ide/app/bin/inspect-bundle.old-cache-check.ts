@@ -134,10 +134,7 @@ checks['old-cache-folders-removed'] = async function valueCallback(): Promise<Re
   /**
    The started value.
    */
-  const started = (await spawnProcess(
-    executable,
-    [project],
-    {
+  const started = (await spawnProcess({ program: executable, args: [project], options: {
       cwd: base,
       encoding: 'utf8',
       maxBuffer: 16 * BYTES_PER_KIBIBYTE
@@ -169,8 +166,7 @@ checks['old-cache-folders-removed'] = async function valueCallback(): Promise<Re
         SLINT_BACKEND: 'winit',
         RUST_LOG: 'ide_app=debug,monochromatic_ide=debug'
       },
-    }
-  ));
+    } }));
   /**
    The output value.
    */

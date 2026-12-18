@@ -95,10 +95,13 @@ type HeaderRead = {
  
  @returns the index of the line's terminator, or `text.length`
  */
-function lineTerminatorAt(
-  text: string,
-  from: number
-): number {
+function lineTerminatorAt({
+  text,
+  from
+}: {
+  readonly text: string;
+  readonly from: number
+}): number {
   /**
    The at value.
    */
@@ -118,17 +121,17 @@ function lineTerminatorAt(
  
  @returns the index after the line feed, or undefined
  */
-function endOfDotStarNewline(
-  text: string,
-  from: number
-): number | undefined {
+function endOfDotStarNewline({
+  text,
+  from
+}: {
+  readonly text: string;
+  readonly from: number
+}): number | undefined {
   /**
    The line terminator value.
    */
-  const lineTerminator = lineTerminatorAt(
-    text,
-    from
-  );
+  const lineTerminator = lineTerminatorAt({ text: text, from: from });
   return text[lineTerminator] === '\n' ? lineTerminator + 1 : undefined;
 }
 
@@ -145,17 +148,17 @@ function endOfDotStarNewline(
  
  @returns the header's fields and the index after its line feed, or undefined
  */
-function readHeader(
-  text: string,
-  from: number
-): HeaderRead | undefined {
+function readHeader({
+  text,
+  from
+}: {
+  readonly text: string;
+  readonly from: number
+}): HeaderRead | undefined {
   /**
    The name line end value.
    */
-  const nameLineEnd = lineTerminatorAt(
-    text,
-    from
-  );
+  const nameLineEnd = lineTerminatorAt({ text: text, from: from });
   for (let split = nameLineEnd; split >= (from
     + 1); split -= 1) {
     if (!text.startsWith(
@@ -225,10 +228,13 @@ function readHeader(
  
  @returns the block's text and the index after its last line feed, or undefined
  */
-function readUsedBy(
-  text: string,
-  from: number
-): {
+function readUsedBy({
+  text,
+  from
+}: {
+  readonly text: string;
+  readonly from: number
+}): {
   readonly block: string;
   readonly next: number
 } | undefined {
@@ -248,10 +254,7 @@ function readUsedBy(
   /**
    The first end value.
    */
-  const firstEnd = endOfDotStarNewline(
-    text,
-    cursor
-  );
+  const firstEnd = endOfDotStarNewline({ text: text, from: cursor });
   if (firstEnd === undefined) return undefined;
   cursor = firstEnd;
   while (text.startsWith(
@@ -261,10 +264,7 @@ function readUsedBy(
     /**
      The next end value.
      */
-    const nextEnd = endOfDotStarNewline(
-      text,
-      cursor + CONTINUATION_INDENT.length
-    );
+    const nextEnd = endOfDotStarNewline({ text: text, from: cursor + CONTINUATION_INDENT.length });
     if (nextEnd === undefined) return undefined;
     cursor = nextEnd;
   }
@@ -289,10 +289,13 @@ function readUsedBy(
  
  @returns the index after the line feed, or undefined
  */
-function readTextLine(
-  text: string,
-  from: number
-): number | undefined {
+function readTextLine({
+  text,
+  from
+}: {
+  readonly text: string;
+  readonly from: number
+}): number | undefined {
   if (text.startsWith(
     TEXT_FROM_FILE_PREFIX,
     from
@@ -304,10 +307,7 @@ function readTextLine(
     /**
      The line end value.
      */
-    const lineEnd = lineTerminatorAt(
-      text,
-      contentStart
-    );
+    const lineEnd = lineTerminatorAt({ text: text, from: contentStart });
     if ((lineEnd === contentStart) || (text[lineEnd] !== '\n')) return undefined;
     return lineEnd + 1;
   }
@@ -333,10 +333,13 @@ function readTextLine(
  
  @returns the section, or undefined
  */
-function readSection(
-  printed: string,
-  at: number
-): (CrateLicenseSection & { readonly end: number }) | undefined {
+function readSection({
+  printed,
+  at
+}: {
+  readonly printed: string;
+  readonly at: number
+}): (CrateLicenseSection & { readonly end: number }) | undefined {
   if (!printed.startsWith(
     SECTION_PREFIX,
     at
@@ -344,26 +347,17 @@ function readSection(
   /**
    The header value.
    */
-  const header = readHeader(
-    printed,
-    at + SECTION_PREFIX.length
-  );
+  const header = readHeader({ text: printed, from: at + SECTION_PREFIX.length });
   if (header === undefined) return undefined;
   /**
    The used by value.
    */
-  const usedBy = readUsedBy(
-    printed,
-    header.next
-  );
+  const usedBy = readUsedBy({ text: printed, from: header.next });
   if (usedBy === undefined) return undefined;
   /**
    The after text line value.
    */
-  const afterTextLine = readTextLine(
-    printed,
-    usedBy.next
-  );
+  const afterTextLine = readTextLine({ text: printed, from: usedBy.next });
   if (afterTextLine === undefined) return undefined;
   if (!printed.startsWith(
     `${SECTION_RULE  }\n\n`,
@@ -428,10 +422,7 @@ export function crateLicenseSections(printed: string): CrateLicenseSection[] {
     /**
      The section value.
      */
-    const section = readSection(
-      printed,
-      at
-    );
+    const section = readSection({ printed: printed, at: at });
     if (section === undefined) {
       search = at + 1;
       continue;

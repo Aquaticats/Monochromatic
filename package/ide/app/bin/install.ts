@@ -161,11 +161,7 @@ const applications = join(
  GLib-based launchers read a folder's mimeinfo.cache when one exists; refresh it so "Open with" for
  folders (MimeType=inode/directory) sees the new entry. KDE rebuilds its own cache when the folder changes.
  */
-const refresh = (await spawnProcess(
-  'update-desktop-database',
-  [applications],
-  { encoding: 'utf8' }
-));
+const refresh = (await spawnProcess({ program: 'update-desktop-database', args: [applications], options: { encoding: 'utf8' } }));
 if ((refresh.error !== undefined) && ('code' in refresh.error)
   && (refresh.error
     .code

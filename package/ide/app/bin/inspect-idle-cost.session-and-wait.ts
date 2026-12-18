@@ -205,14 +205,10 @@ export async function session<Value>({
        The compositor also starts helpers, and a child that has not replaced itself yet still carries the
        compositor's own command line, so only a child whose program is exactly the IDE binary counts.
        */
-      const candidates = (await spawnProcess(
-        'pgrep',
-        [
+      const candidates = (await spawnProcess({ program: 'pgrep', args: [
           '--parent',
           String(host.pid)
-        ],
-        { encoding: 'utf8' }
-      ))
+        ], options: { encoding: 'utf8' } }))
         .stdout
         .trim()
         .split('\n')

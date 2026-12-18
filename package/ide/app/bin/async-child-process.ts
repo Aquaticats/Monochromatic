@@ -53,14 +53,18 @@ export type ProcessResult<Output extends string | Buffer> = {
 
  @example
  ```ts
- const answer = await spawnProcess('node', ['--version'], { encoding: 'utf8' });
+ const answer = await spawnProcess({ program: 'node', args: ['--version'], options: { encoding: 'utf8' } });
  ```
  */
-export async function spawnProcess(
-  program: string,
-  args: readonly string[],
-  options: ProcessOptions & { readonly encoding: BufferEncoding },
-): Promise<ProcessResult<string>>;
+export async function spawnProcess({
+  program,
+  args,
+  options
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+  readonly options: ProcessOptions & { readonly encoding: BufferEncoding }
+}): Promise<ProcessResult<string>>;
 /**
  Runs one program and waits for its end, with captured bytes when no encoding is named.
 
@@ -74,14 +78,18 @@ export async function spawnProcess(
 
  @example
  ```ts
- const answer = await spawnProcess('node', ['--version']);
+ const answer = await spawnProcess({ program: 'node', args: ['--version'] });
  ```
  */
-export async function spawnProcess(
-  program: string,
-  args: readonly string[],
-  options?: ProcessOptions,
-): Promise<ProcessResult<Buffer>>;
+export async function spawnProcess({
+  program,
+  args,
+  options
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+  readonly options?: ProcessOptions
+}): Promise<ProcessResult<Buffer>>;
 /**
  The spawnProcess function.
 
@@ -95,14 +103,18 @@ export async function spawnProcess(
 
  @example
  ```ts
- spawnProcess(program, args, options);
+ spawnProcess({ program: program, args: args, options: options });
  ```
  */
-export async function spawnProcess(
-  program: string,
-  args: readonly string[],
-  options: ProcessOptions = {},
-): Promise<ProcessResult<string | Buffer>> {
+export async function spawnProcess({
+  program,
+  args,
+  options = {}
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+  readonly options?: ProcessOptions
+}): Promise<ProcessResult<string | Buffer>> {
   /**
    The anonymous value.
    */
@@ -155,10 +167,13 @@ export async function spawnProcess(
   
    @param stream - The stream argument.
    */
-  function collect(
-    chunks: Buffer[],
-    stream: NodeJS.ReadableStream | null
-  ): void {
+  function collect({
+  chunks,
+  stream
+}: {
+  readonly chunks: Buffer[];
+  readonly stream: NodeJS.ReadableStream | null
+}): void {
     if (stream === null) return;
     stream.on(
       'data',
@@ -177,14 +192,8 @@ export async function spawnProcess(
       }
     );
   }
-  collect(
-    stdoutChunks,
-    child.stdout
-  );
-  collect(
-    stderrChunks,
-    child.stderr
-  );
+  collect({ chunks: stdoutChunks, stream: child.stdout });
+  collect({ chunks: stderrChunks, stream: child.stderr });
   if (child.stdin !== null) {
     if (input === undefined) child.stdin
       .end();
@@ -302,14 +311,18 @@ export async function spawnProcess(
 
  @example
  ```ts
- const commit = await execFileProcess('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+ const commit = await execFileProcess({ program: 'git', args: ['rev-parse', 'HEAD'], options: { encoding: 'utf8' } });
  ```
  */
-export async function execFileProcess(
-  program: string,
-  args: readonly string[],
-  options: ProcessOptions & { readonly encoding: BufferEncoding },
-): Promise<string>;
+export async function execFileProcess({
+  program,
+  args,
+  options
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+  readonly options: ProcessOptions & { readonly encoding: BufferEncoding }
+}): Promise<string>;
 /**
  Runs one program and waits for its end, returning its standard output bytes and throwing when it fails.
 
@@ -323,14 +336,18 @@ export async function execFileProcess(
 
  @example
  ```ts
- const archive = await execFileProcess('tar', ['-cf', '-', 'file']);
+ const archive = await execFileProcess({ program: 'tar', args: ['-cf', '-', 'file'] });
  ```
  */
-export async function execFileProcess(
-  program: string,
-  args: readonly string[],
-  options?: ProcessOptions,
-): Promise<Buffer>;
+export async function execFileProcess({
+  program,
+  args,
+  options
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+  readonly options?: ProcessOptions
+}): Promise<Buffer>;
 /**
  The execFileProcess function.
 
@@ -344,22 +361,22 @@ export async function execFileProcess(
 
  @example
  ```ts
- execFileProcess(program, args, options);
+ execFileProcess({ program: program, args: args, options: options });
  ```
  */
-export async function execFileProcess(
-  program: string,
-  args: readonly string[],
-  options: ProcessOptions = {},
-): Promise<string | Buffer> {
+export async function execFileProcess({
+  program,
+  args,
+  options = {}
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+  readonly options?: ProcessOptions
+}): Promise<string | Buffer> {
   /**
    The result value.
    */
-  const result = await spawnProcess(
-    program,
-    args,
-    options
-  );
+  const result = await spawnProcess({ program: program, args: args, options: options });
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
     /**
