@@ -45,6 +45,28 @@ services and two AppArmor profiles reach their tools through the old folder:
 
 Until the second step is done the old names still stand there.
 
+Step one landed on `main` on 2026-12-17.
+Once its release is installed,
+`.cache/toolchain-launchers` is a link,
+and AppArmor judges the path the link resolves to,
+which the local rules of `git` and `gh` did not allow.
+Asked whether the coordinating session may change them as root,
+the owner answered "Add the lines (Recommended)",
+whose text was:
+keep a copy of today's `/etc/apparmor.d/local/git` and `local/gh` beside them,
+add the `.cache/chromapm-launchers` lines beside the old ones,
+reload both profiles,
+and in step two remove the three old lines the same way,
+once the check of the
+[runbook between the steps](../runbook/chromapm-cache-folder-names-between-the-steps.md)
+shows nothing uses the old names.
+The lines were loaded at 2026-12-17T19:24:46-05:00
+([record](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#the-git-wrappers-launcher-in-the-chromapm-folder-loaded-2026-12-17t192446-0500)).
+The same evening the owner wrote,
+for the rest of that session:
+"From now on this session,
+apparmor is all pre-approved."
+
 ## Previous decisions
 
 The dated material below explains how the workflow evolved.

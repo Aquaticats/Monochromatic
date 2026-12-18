@@ -218,10 +218,14 @@ pub fn entry_point(root: &Path) -> Option<EntryPoint> {
     for worktree in root.ancestors() {
         if worktree.join(PLAN_FILE).is_file() {
             let next: PathBuf = worktree.join(PROGRAM);
-            let program: PathBuf = if next.exists() {
-                next
+            // What: the new folder's program, the older folder's only when that one stands and the new one does not.
+            // Why: a checkout the new chromapm release has not changed yet carries only the older folder,
+            //  and with neither in place the sentence names the folder the next install writes.
+            let legacy: PathBuf = worktree.join(LEGACY_PROGRAM);
+            let program: PathBuf = if !next.exists() && legacy.exists() {
+                legacy
             } else {
-                worktree.join(LEGACY_PROGRAM)
+                next
             };
             return Some(EntryPoint {
                 worktree_root: worktree.to_path_buf(),

@@ -174,7 +174,8 @@ pub(super) fn move_persons_entries(
             )));
         }
         notes.push(format!(
-            "moved the entry {name} from {} to {}",
+            "moved the entry {} from {} to {}",
+            shown_in_a_sentence(Path::new(&name)),
             shown_in_a_sentence(&path),
             shown_in_a_sentence(&target)
         ));
