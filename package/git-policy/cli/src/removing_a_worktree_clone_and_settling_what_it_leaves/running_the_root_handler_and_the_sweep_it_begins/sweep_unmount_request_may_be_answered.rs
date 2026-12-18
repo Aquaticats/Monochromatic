@@ -3,7 +3,9 @@
 //!  from the staging claim that names the command that wrote it
 //!  and the destruction plan that names the same request.
 //! Why:
-//!  A removal that gave up, or was killed, before writing its plan leaves an `unmount` intent on the clone
+//!  A removal that gave up,
+//!  or was killed,
+//!  before writing its plan leaves an `unmount` intent on the clone
 //!  and no command waiting for it.
 //!  A later ZFS event must not carry that unmount out hours later,
 //!  because `git worktree remove` then refuses the emptied slot and a person's files vanish from their worktree

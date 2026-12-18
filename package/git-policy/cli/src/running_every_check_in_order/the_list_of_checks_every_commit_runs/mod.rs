@@ -11,6 +11,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `the_list_of_shipped_checks_argument_checks.rs`:
+//!   the require-root and add-explicit checks over rule cores and repository facts.
 //! - `the_list_of_shipped_checks.rs`:
 //!   the shipped policies as checks over rule cores and repository facts.
 //! - `one_complete_policy_pass.rs`:
@@ -27,6 +29,9 @@
 //! ```ts
 //! // the_list_of_checks_every_commit_runs/index.ts: one `export * from './file'` per module below.
 //! ```
+
+/// The require-root and add-explicit checks over rule cores and repository facts.
+pub mod the_list_of_shipped_checks_argument_checks;
 
 /// The shipped policies as checks over rule cores and repository facts.
 pub mod the_list_of_shipped_checks;

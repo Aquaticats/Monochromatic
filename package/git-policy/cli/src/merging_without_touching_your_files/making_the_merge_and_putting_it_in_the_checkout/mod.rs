@@ -36,6 +36,8 @@
 //!   the capture of the person's own work,
 //!   the merge commit,
 //!   and the update that puts it in the checkout.
+//! - `merge_isolation_round_tree_checks_after_the_rises.rs`:
+//!   the checks that run on a merge tree after the version rises rewrite it.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -58,6 +60,9 @@ pub(crate) mod merge_isolation_version_rises;
 /// What one round of an isolated merge writes of its merge,
 /// once the paths it changes are judged.
 pub mod merge_isolation_round_writes;
+
+/// The checks that run on a merge tree after the version rises rewrite it.
+pub mod merge_isolation_round_tree_checks_after_the_rises;
 
 /// One round of an isolated merge:
 /// the branch as it is now,
