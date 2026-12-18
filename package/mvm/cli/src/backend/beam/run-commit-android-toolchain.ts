@@ -217,6 +217,7 @@ export function androidSdkInstallLinesOf({
     `  rm --recursive --force ${quotedWord(destination,)}`,
     `  mkdir --parents ${quotedWord(`${androidHome}/cmdline-tools`,)}`,
     `  mv ${quotedWord(`${staging}/cmdline-tools`,)} ${quotedWord(destination,)}`,
+    `  chmod 0755 ${quotedWord(`${destination}/bin`,)}/*`,
     `  rm --recursive --force ${quotedWord(staging,)}`,
     `  yes | ANDROID_HOME=${quotedWord(androidHome,)} ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)} ${quotedWord(`${destination}/bin/android`,)} sdk install${(packages === '') ? '' : ` ${packages}`}`,
     `  printf '%s\\n' "$android_sdk_digest" > ${ANDROID_MARKER}`,

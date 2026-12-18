@@ -866,6 +866,7 @@ await describe({
             expect(androidText,).toContain(`printf '%s  %s\\n' ${'d'.repeat(64,)} /root/mvm-java.tar.gz`,);
             expect(androidText,).toContain(`printf '%s  %s\\n' ${'e'.repeat(64,)} /root/mvm-android-commandlinetools.zip`,);
             expect(androidText,).toContain("sdk install 'platforms/android-37.2' 'platform-tools'",);
+            expect(androidText,).toContain("chmod 0755 '/root/.mvm/toolchain/android-sdk/24.0/cmdline-tools/24.0/bin'/*",);
             expect(androidText,).toContain("export ANDROID_HOME='/root/.mvm/toolchain/android-sdk/24.0'",);
             expect(androidText,).toContain("export ANDROID_SDK_ROOT='/root/.mvm/toolchain/android-sdk/24.0'",);
             expect(androidText,).toContain('export JAVA_HOME=',);
