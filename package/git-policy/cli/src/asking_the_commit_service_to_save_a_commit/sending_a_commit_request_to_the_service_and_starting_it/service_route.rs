@@ -356,9 +356,7 @@ pub(crate) fn starting_the_server_of(inputs: &RouteInputs<'_>) -> Option<Service
     };
     // What: `filter` keeps only a program that is a file, and `?` gives up where there is none.
     // Why: the server is a mode of this program, and a path that is not a file starts nothing.
-    let Some(service_binary) = inputs.own_executable else {
-        return None;
-    };
+    let service_binary = inputs.own_executable?;
     if !service_binary.is_file() {
         return None;
     }

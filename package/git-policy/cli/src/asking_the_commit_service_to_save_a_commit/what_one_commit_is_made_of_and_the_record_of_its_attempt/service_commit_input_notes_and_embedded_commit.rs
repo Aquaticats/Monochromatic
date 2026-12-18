@@ -401,10 +401,10 @@ pub(crate) fn route_for_this_worktree(
     // ```ts
     // const server = host?.server();
     // ```
-    let server: Option<ServerToStart> = match starting.as_ref() {
-        Some(host) => Some(host.server()),
-        None => None,
-    };
+    let mut server: Option<ServerToStart> = None;
+    if let Some(host) = starting.as_ref() {
+        server = Some(host.server());
+    }
     // From here on the commit is recorded; one that stopped above, in a session with no place of its own for a service, took no
     //  time worth splitting and leaves no record (nothing it does changes the repository).
     timing.place_at(git_dir.as_path());
