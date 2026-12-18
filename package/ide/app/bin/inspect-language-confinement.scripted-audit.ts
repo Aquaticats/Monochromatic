@@ -8,7 +8,6 @@ import { pathExists } from './async-file-system.ts';
 import { randomBytes } from 'node:crypto';
 import {
   base,
-  write,
   VALUE_8,
   scripted
 } from './inspect-language-confinement.fixtures.ts';
