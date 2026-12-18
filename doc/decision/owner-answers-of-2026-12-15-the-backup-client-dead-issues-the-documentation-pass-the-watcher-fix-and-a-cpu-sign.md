@@ -897,9 +897,7 @@ and the restart at 15:04:19 changed nothing,
 so that reading was wrong:
 the firewall daemon was not the cause.
 Ten tries a second apart at 15:05 found `github.com` refusing 4,
-while `api.github.com` and `codeload.github.com` refused none;
-the traffic leaves through the VPN tunnel,
-and which side sends the refusals is not known.
+while `api.github.com` and `codeload.github.com` refused none.
 
 The owner then wrote:
 
@@ -909,5 +907,25 @@ The owner then wrote:
 So the fix makes our Git work survive a refused or reset connection whatever sends it:
 the Git wrapper runs a network command again after a short wait when git reports a failure of the connection itself,
 and the commit service retries such a push within seconds.
-Routing GitHub around the tunnel and moving to SSH were not taken,
-since each changes the owner's privacy setup.
+Moving to SSH was not taken,
+since it changes how the owner's machine reaches GitHub.
+
+The session had first said the traffic left through the VPN tunnel,
+from an `ip route get` that carried no packet mark.
+The owner answered:
+
+> The VPN is supposed to send only reverse split tunnel out.
+> If it doesn't now,
+> we need to work around it.
+
+Read at 2026-12-18T15:12:50-05:00,
+the VPN runs in inverse split-tunnel mode with one browser in its group;
+every other program's packets get mark `0xca6c`,
+which the policy rule `from all fwmark 0xca6c lookup ivpn-exclude-tbl` sends out the physical link.
+All three git connections to GitHub in the debug capture carried that mark,
+and `ip route get` with the mark answers the physical link.
+So the split tunnel works as the owner intends,
+no workaround of it is needed,
+and the refusals come on the direct path:
+from GitHub's `github.com` front end or the network between,
+which of the two is not known.
