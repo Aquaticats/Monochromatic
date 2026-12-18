@@ -336,6 +336,7 @@ const LS_REMOTE_TABLE: &[OptionSpec] = &[
     row(None, Some("upload-pack"), Arity::Required),
     row(Some(b't'), Some("tags"), Arity::None),
     row(Some(b'b'), Some("branches"), Arity::None),
+    row(None, Some("heads"), Arity::None),
     row(None, Some("refs"), Arity::None),
     row(None, Some("get-url"), Arity::None),
     row(None, Some("sort"), Arity::Required),

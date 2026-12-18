@@ -48,6 +48,7 @@ fn stage(
             "init",
             "--bare",
             "--quiet",
+            "--initial-branch=main",
             remote.to_str().expect("a text path"),
         ],
     );
@@ -79,10 +80,14 @@ fn stage(
 /// const git = { real_git: REAL_GIT, cwd: seed, environment: isolatedOverlay(), lfs: false };
 /// ```
 fn push_git(seed: &std::path::Path) -> PushGit {
+    let state: PathBuf = seed.join(".state");
+    std::fs::create_dir_all(state.as_path()).expect("the fixture's state folder");
+    let mut environment: Vec<(OsString, OsString)> = isolated_overlay();
+    environment.push((OsString::from("XDG_STATE_HOME"), state.into_os_string()));
     return PushGit {
         real_git: PathBuf::from(REAL_GIT),
         cwd: seed.to_path_buf(),
-        environment: isolated_overlay(),
+        environment,
         lfs: false,
     };
 }

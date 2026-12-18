@@ -76,6 +76,7 @@ fn stage(
             "init",
             "--bare",
             "--quiet",
+            "--initial-branch=main",
             remote.to_str().expect("a text path"),
         ],
     );
