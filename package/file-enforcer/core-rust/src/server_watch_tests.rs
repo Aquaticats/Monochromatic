@@ -456,6 +456,80 @@ fn watch_waits_for_an_open_write_to_close_and_copies_a_closed_empty_source() {
 }
 
 /// What:
+///  A watched folder renamed while another source is held open after truncation
+/// still waits for that source's close and leaves its copy whole.
+/// Why:
+///  A replaced watched folder asks for a full rescan of every path;
+/// the open write's close is still the only event that proves the source whole,
+/// so the rescan must not read the truncated gap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps waiting for an open write while a watched folder is renamed', () => { ... });
+/// ```
+#[test]
+fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
+    use std::os::unix::fs::PermissionsExt;
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "a", "output": "a/out.txt", "parts": [{"file": "a/in.txt"}]}, {"kind": "mode-only", "id": "m", "path": "optional/in.txt", "mode": "644"}]}"#;
+    write_files(
+        dir.path(),
+        &[
+            ("file-enforcer.config.jsonc", text),
+            ("a/in.txt", "a-old\n"),
+            ("optional/in.txt", "keep\n"),
+        ],
+    );
+    std::fs::set_permissions(
+        dir.path().join("optional/in.txt"),
+        std::fs::Permissions::from_mode(0o644),
+    )
+    .expect("the fixture file has a known mode");
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started", 10);
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "a/out.txt"), "a-old\n");
+    // A preparatory save after the first run proves the watcher is armed before the open write below.
+    std::fs::write(dir.path().join("a/in.txt"), "a-ready\n").expect("prepare the source");
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "a/out.txt"), "a-ready\n");
+    // Truncate the source in place and keep its descriptor open; the copy must stay whole.
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("a/in.txt"))
+        .expect("open for an in-place save");
+    let waiting = watch.wait_for("source-unsettled", 10);
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("a/in.txt")
+    );
+    assert_eq!(
+        read_text(dir.path(), "a/out.txt"),
+        "a-ready\n",
+        "the last whole copy stays while the write is open"
+    );
+    // Rename another watched folder; the rescan this asks for must not read the truncated source.
+    std::fs::rename(dir.path().join("optional"), dir.path().join("moved"))
+        .expect("rename the watched folder");
+    let _ = watch.try_wait_for("file-written", Duration::from_millis(1500));
+    assert_eq!(
+        read_text(dir.path(), "a/out.txt"),
+        "a-ready\n",
+        "the open write still holds the copy back after a watched folder is renamed"
+    );
+    handle.write_all(b"a-new\n").expect("finish the write");
+    drop(handle);
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "a/out.txt"), "a-new\n");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
 ///  A source holding an unresolved Git conflict marker block keeps its copy as it was,
 /// and the watch names the source it waits for until the conflict is resolved.
 /// Why:
