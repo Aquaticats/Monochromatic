@@ -167,6 +167,18 @@ pub(crate) fn one_past_the_highest(attempts: &[u32]) -> u32 {
     return highest.saturating_add(1);
 }
 
+/// Compare attempt names highest GUID and attempt first.
+pub(super) fn compare_names_highest_first(
+    left: &EntryName,
+    right: &EntryName,
+) -> std::cmp::Ordering {
+    return right
+        .guid
+        .value()
+        .cmp(&left.guid.value())
+        .then(right.attempt.cmp(&left.attempt));
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "unanswered_request_names_tests.rs"]

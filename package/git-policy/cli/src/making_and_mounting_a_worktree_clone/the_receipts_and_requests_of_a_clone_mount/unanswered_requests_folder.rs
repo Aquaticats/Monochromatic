@@ -33,6 +33,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_names::{
     EntryName,
+    compare_names_highest_first,
     fresh_staging_name,
     one_past_the_highest,
 };
@@ -79,18 +80,6 @@ fn folder_refusal(
         path,
         reason,
     };
-}
-
-/// Compare attempt names highest GUID and attempt first.
-fn compare_names_highest_first(
-    left: &EntryName,
-    right: &EntryName,
-) -> std::cmp::Ordering {
-    return right
-        .guid
-        .value()
-        .cmp(&left.guid.value())
-        .then(right.attempt.cmp(&left.attempt));
 }
 
 /// Write or claim one entry in the open folder and link it under its name.
