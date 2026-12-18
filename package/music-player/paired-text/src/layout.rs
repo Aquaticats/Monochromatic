@@ -182,6 +182,24 @@ pub fn layout<M: Metrics>(
     let (wa, wb, fill) = adjust(m, &a, &b, room, space.em, cut)?;
     let mut first_lines = a.lines(m, space.em, wa, fill)?;
     let mut second_lines = b.lines(m, space.em, wb, fill)?;
+    // A word boundary can make a column unable to use its entire allocation.
+    // Offer those pixels to its peer before centering the pair.
+    if fill && widest(&first_lines) + widest(&second_lines) < room {
+        let title_room = room - widest(&first_lines);
+        if title_room > wb {
+            let trial = b.lines(m, space.em, title_room, true)?;
+            if widest(&trial) > widest(&second_lines) {
+                second_lines = trial;
+            }
+        }
+        let folder_room = room - widest(&second_lines);
+        if folder_room > wa {
+            let trial = a.lines(m, space.em, folder_room, true)?;
+            if widest(&trial) > widest(&first_lines) {
+                first_lines = trial;
+            }
+        }
+    }
     let first_width = widest(&first_lines);
     let second_width = widest(&second_lines);
     // The separator has meaning only between two visible runs.

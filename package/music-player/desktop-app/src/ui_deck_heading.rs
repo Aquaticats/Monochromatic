@@ -128,6 +128,10 @@ pub(super) fn heading(
     let mut metrics=FontMetrics {fonts:&mut fonts,ctx:parley::LayoutContext::new(),size,family:family.as_str()};
     let space=Space{width:width.round() as i32,gap:gap.round() as i32,em:size};
     let Ok(pair)=paired_text::layout(&mut metrics,space,folder.as_str(),title.as_str());
+    #[cfg(test)]
+    if title.len() > width as usize / 3 {
+        eprintln!("heading {width}/{size}/{gap} = {pair:?}");
+    }
     return HeadingPlan{
         ready:true,
         folder:column(&pair.first),
