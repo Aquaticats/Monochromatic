@@ -137,6 +137,26 @@ This stays within hosted-runner limits if the workflows follow three rules:
    (owner's answer of 2026-12-06,
    the plan's round five).
    The rule above still stands for every other per-push workflow.)
+  (Amended again 2026-12-18:
+   measured over the 48 hours to 2026-12-18T15:36Z,
+   799 push runs of that workflow started on `main`,
+   737 were cancelled by a newer push,
+   the 60 that finished were all red,
+   and the cancelled runs used 7,356 of its 8,784 billed minutes
+   (`doc/planning/push-runs-on-main-finish.md`).
+   Asked which shape the push checks take,
+   the owner chose "One at a time",
+   whose text was:
+   "One whole run on main at a time,
+   plus one newer run waiting;
+   a newer push replaces only the waiting run,
+   before it starts."
+   So the workflow's concurrency moves from its jobs to the workflow,
+   one running and one waiting,
+   and a run that starts finishes every job it selected;
+   commits pushed while a run goes get no run of their own,
+   and the newest push is checked by the next run.
+   The toml-edit fuzz step that hung for 90 minutes is fixed and bounded first.)
   (`cargo-publish.yml` deliberately sets `cancel-in-progress: false`
   because publishes must not race;
    that exception stands.
