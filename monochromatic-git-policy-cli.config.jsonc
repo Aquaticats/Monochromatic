@@ -36,6 +36,11 @@
     // Decision: doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md.
     "forced-push": "error",
     "mono/dependent-version-bump": "error",
+    // Raises a registry package whose shipped content changed, in the commit or merge that lands it on `main`, when its version
+    // is not already higher than the first parent's; the dependent rule then raises its dependents in the same commit.
+    // Never on a branch. Decision: doc/decision/private-npm-registry.md, section `A version rises at once when a change lands`.
+    // `--no-enforce-mono/changed-package-version-bump` skips it for one command.
+    "mono/changed-package-version-bump": "error",
     "mono/forbidden-root-context": "error",
     // Refuses a literal version in any `package.json` dependency section: only `catalog:`, `catalog:<name>` or exactly
     // `workspace:*` pass (peer dependencies: `*`, `catalog:` or `catalog:<name>`), and tracked `package.json5`,

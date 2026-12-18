@@ -1244,6 +1244,9 @@ await runCargo({ args: ['fmt', '--check'] })
   "lint:types": {
     extends: "lint:types",
   },
+  "buildAndLint:types": {
+    extends: "buildAndLint:types",
+  },
   "format:oxlint": {
     extends: "format:oxlint",
   },
