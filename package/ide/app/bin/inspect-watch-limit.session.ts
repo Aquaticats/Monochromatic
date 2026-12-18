@@ -1,6 +1,9 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session for inspect-watch-limit.
-import { startTracing } from './inspect-watch-limit.tracing.ts';
+import {
+  startTracing,
+  unwatchedFolder
+} from './inspect-watch-limit.tracing.ts';
 import {
   endSession,
   sweepSessionLeftovers
@@ -192,19 +195,10 @@ import {
   const { tracePath, tracer, traced, observedFrom, startLines } = await startTracing({ pid });
   // A file created in the last folder, which sorts last and so waits on the limit.
   await wait(VALUE_3_000);
-/**
-   The IDE logs canonical paths and the scratch root can be a symlink (the agent scratch lives on another drive),
-   so the log is searched by the canonical folder path.
-   */
-  const unwatched = join(
-    (await realpath(project)),
-    `folder-${
-       String(folders - 1)
-         .padStart(
-          VALUE_3,
-          '0'
-        )}`
-  );
+  const unwatched = await unwatchedFolder({
+    project,
+    folders
+  });
   /**
    The created at value.
    */

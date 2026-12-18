@@ -48,3 +48,11 @@ export type IdleRow = {
   readonly pressure_after?: Record<string, number>;
   rejected?: string;
 };
+/**
+ The number of measurement attempts per variant.
+ */
+export const ATTEMPTS = 4;
+/**
+ The collection of recorded idle-cost rows.
+ */
+export const results: IdleRow[] = [];

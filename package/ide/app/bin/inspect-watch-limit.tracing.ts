@@ -1,8 +1,12 @@
 // tracing setup for inspect-watch-limit.
 import { join } from 'node:path';
+import { realpath } from 'node:fs/promises';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { artifact } from './inspect-watch-limit.setup.ts';
+import {
+  artifact,
+  VALUE_3
+} from './inspect-watch-limit.setup.ts';
 import { own } from './inspect-watch-limit.session-helpers.ts';
 
 /**
@@ -64,4 +68,25 @@ export async function startTracing({ pid }: { readonly pid: string }): Promise<{
     observedFrom,
     startLines
   };
+}
+
+/**
+ The folder path the IDE logs for the last watched folder.
+
+ @param input - The project root and folder count.
+
+ @returns The canonical path of the folder just below the watch limit.
+
+ @internal
+ */
+export async function unwatchedFolder({ project, folders }: { readonly project: string; readonly folders: number }): Promise<string> {
+  return join(
+    (await realpath(project)),
+    `folder-${
+      String(folders - 1)
+        .padStart(
+          VALUE_3,
+          '0'
+        )}`
+  );
 }

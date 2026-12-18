@@ -1,8 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // samples results for inspect-idle-cost.
-import type {
-  IdleRow,
-  IdleSample
+import {
+  ATTEMPTS,
+  type IdleRow,
+  type IdleSample,
+  results
 } from './inspect-idle-cost.sample-records.ts';
 import {
   readFile,
@@ -195,14 +197,6 @@ function sample(sweep: number) {
   };
 }
 
-/**
- The `ATTEMPTS` constant.
- */
-const ATTEMPTS = 4;
-/**
- The results value.
- */
-export const results: IdleRow[] = [];
 /**
  The save function.
 

@@ -11,9 +11,9 @@
 //
 // A debug build of the dependencies draws too slowly to keep the cadence, a release build keeps it: that pair is the
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
+import { createControl } from './inspect-cadence.control.ts';
 import type { CadenceRun } from './inspect-cadence.cadence-run.ts';
 import { spawn } from 'node:child_process';
-import { createConnection } from 'node:net';
 import {
   mkdir,
   mkdtemp,
@@ -77,47 +77,7 @@ import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 
 
-/**
- region session
- 
-@param line - The line argument.
- 
- @returns The control result.
- */
-function control(line: string): Promise<string> {
-  return new Promise(function resolveReplyCallback(
-    _resolve,
-    reject
-  ) {
-  /**
-   The connection value.
-   */
-    const connection = createConnection(socket);
-  /**
-   The reply value.
-   */
-    let reply = '';
-    connection.on(
-      'error',
-      reject
-    );
-    connection.on(
-      'close',
-      function valueCallback() {  reject(new Error(`closed without a reply to ${  line}`)); }
-    );
-    connection.on(
-      'data',
-      function chunkCallback(chunk) {
-        reply += chunk.toString();
-        if (reply.includes('\n')) {
-          connection.end();
-          _resolve(reply.trim());
-        }
-      }
-    );
-    connection.write(`${line  }\n`);
-  });
-}
+const control = createControl(socket);
 /**
  The log value.
  */
