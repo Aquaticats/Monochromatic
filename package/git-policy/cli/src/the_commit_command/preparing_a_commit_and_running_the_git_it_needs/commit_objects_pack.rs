@@ -42,7 +42,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     Started,
     start_or_run_with,
 };
-/// The one place a thread scope is made callable, and the body it carries.
+/// The one place a thread scope is made callable,
+/// and the body it carries.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::{
     ScopeBody,
     in_thread_scope,
@@ -386,7 +387,8 @@ fn deflate_a_window(
 /// What:
 ///  One window of slots and the blob bytes its chunks deflate.
 /// Why:
-///  `std::thread::scope` accepts only a callable, so the scoped body carries its slices in a value.
+///  `std::thread::scope` accepts only a callable,
+///  so the scoped body carries its slices in a value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -702,7 +704,8 @@ impl Pack {
 }
 
 /// What:
-///  The order two packed entries sort in, by object name.
+///  The order two packed entries sort in,
+///  by object name.
 /// Why:
 ///  `slice::sort_by` asks a named function rather than a closure this crate cannot keep.
 ///
