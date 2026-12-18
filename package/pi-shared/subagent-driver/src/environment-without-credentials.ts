@@ -1,10 +1,15 @@
 /**
- What Pi starts with: the driver's own environment with every variable whose name marks a credential removed, so no command Pi
- runs inherits one.
+ What Pi starts with: the driver's own environment with every variable whose name marks a credential and every variable naming
+ the owner's desktop display removed, so no command Pi runs inherits a credential or reaches the owner's display.
 
  Pi hands each command the whole of its own environment (`getShellEnv` spreads `process.env`, `dist/utils/shell.js:147` in Pi
- 1.5.0), and everything a command prints reaches a model provider. A sentence asking agents not to print it is not a bound; a
- variable missing from Pi's environment cannot be printed from it.
+ 1.5.0), and everything a command prints reaches a model provider. A sentence asking agents not to print a credential is not a
+ bound; a variable missing from Pi's environment cannot be printed from it.
+
+ The display variables are removed so no program an agent starts can open a window on the owner's desktop
+ (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`, section "Nothing shows on the desktop").
+ `DBUS_SESSION_BUS_ADDRESS` stays because the notification the settled-agent plugin sends goes over the session bus, and
+ `monochromatic-nested-wayland-session --headless` makes its own display.
 
  What this bounds is inheritance, not access: the credential stores stay where they are (`auth.json`, gh's keyring, mise's own
  store), an ancestor process still holds the driver's own environment, and a command that reads a file can still find a secret.
@@ -31,6 +36,16 @@ export const CREDENTIAL_NAME_WORDS: readonly string[] = [
 ];
 
 /**
+ The names that reach the owner's desktop display: X11's display and its cookie file, and Wayland's display name. The driver
+ removes them from Pi's environment so no program an agent starts can open a window on the owner's desktop.
+ */
+const OWNER_DESKTOP_DISPLAY_VARIABLES: readonly string[] = [
+  'DISPLAY',
+  'WAYLAND_DISPLAY',
+  'XAUTHORITY',
+];
+
+/**
  A variable kept although its name holds a credential word, with what fails without it.
  */
 export type VariableKeptWithItsReason = {
@@ -44,15 +59,9 @@ export type VariableKeptWithItsReason = {
 
 /**
  The names the rule would remove and the driver keeps anyway. Each entry names a capability an agent is asked to exercise, so a
- reader can weigh it: dropping one costs that capability, keeping one costs the leak it holds.
+ reader can weigh it: dropping one costs that capability, keeping one costs the leak it holds. The list holds no name today.
  */
-export const VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME: readonly VariableKeptWithItsReason[] = [
-  {
-    name: 'XAUTHORITY',
-    why:
-      'The X server cookie file a GUI check reads. `xrandr --query` exits 0 with this variable and exits 1 with "Authorization required, but no authorization protocol specified" without it, and the browser checks this repository requires run against that display. Its value is a path, not a secret.',
-  },
-];
+export const VARIABLES_KEPT_DESPITE_CREDENTIAL_NAME: readonly VariableKeptWithItsReason[] = [];
 
 // The rule reads one name at a time, so it cannot keep a family together: `GIT_CONFIG_KEY_n` matches while
 // `GIT_CONFIG_COUNT` and `GIT_CONFIG_VALUE_n` do not, and a command that builds Git configuration from those variables would
@@ -109,7 +118,8 @@ function isKeptDespiteItsName(name: string,): boolean {
 }
 
 /**
- Takes every credential-named variable out of what Pi inherits, and reports which ones so the feed can name them.
+ Takes every credential-named variable and every variable naming the owner's desktop display out of what Pi inherits, and reports
+ which ones so the feed can name them.
 
  @param environment - the environment the driver itself runs with
 
@@ -132,7 +142,7 @@ export function stripCredentialsFromEnvironment(
    */
   const removedNames: string[] = [];
   for (const [name, value,] of Object.entries(environment,)) {
-    if (carriesCredentialName({ name, },) && (!isKeptDespiteItsName(name,))) {
+    if (OWNER_DESKTOP_DISPLAY_VARIABLES.includes(name,) || (carriesCredentialName({ name, },) && (!isKeptDespiteItsName(name,)))) {
       removedNames.push(name,);
       continue;
     }

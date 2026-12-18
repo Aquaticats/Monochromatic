@@ -6228,14 +6228,24 @@ The driver therefore hands Pi its own environment with every variable whose name
 and notes the names it removed as the feed's `environment` line,
 which carries names and never a value.
 
-The rule fails closed:
+The same driver takes `DISPLAY`,
+`WAYLAND_DISPLAY` and `XAUTHORITY` out of what Pi inherits,
+the variables that name the owner's desktop display,
+so no program an agent starts can open a window there.
+The feed's `environment` line names them among the variables taken out.
+`DBUS_SESSION_BUS_ADDRESS` stays:
+the desktop notification the settled-agent plugin sends
+(`package/pi-plugin/agent-settled-notification`) goes over the session bus.
+`~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless`
+makes its own display,
+so a GUI check runs there,
+never on the owner's desktop.
+
+The credential rule fails closed:
 a credential nobody listed yet is removed too,
 and the only way back is the allow list in `src/environment-without-credentials.ts`,
 where each entry states what breaks without it.
-The list holds `XAUTHORITY`:
-the X server cookie file a browser check reads,
-where `xrandr --query` exits 0 with the variable and exits 1 with
-`Authorization required, but no authorization protocol specified` without it.
+The list holds no name today.
 
 The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,
