@@ -332,7 +332,8 @@ then replaces it with the run's root before destroying its machine.
 When the command names Android or Gradle work,
 the preparation installs the locked Android SDK and JDK from `chromapm.lock.json`,
 checking each archive against the lock's SHA-256 digest,
-and exports `ANDROID_HOME`, `ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
+and exports `ANDROID_HOME`,
+`ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
 An Android emulator needs KVM,
 which Beam machines do not offer,
 so a Beam run cannot start one.
