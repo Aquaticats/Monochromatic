@@ -162,8 +162,10 @@ fn the_service_log_entry() -> Option<EntryOfTheServiceLog> {
 /// const prefix = () => theWords()?.messagePrefix ?? '';
 /// ```
 fn prefix() -> &'static str {
-    return crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::the_words()
-        .map_or("", |words| return words.message_prefix);
+    return match crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::the_words() {
+        Some(words) => words.message_prefix,
+        None => "",
+    };
 }
 
 /// What:
@@ -504,25 +506,39 @@ static THE_LAYER_IS_INSTALLED: OnceLock<()> = OnceLock::new();
 /// const installTheOutputLayer = () => once(() => { setGlobalDefault(new TheOutputLayer()); rebuildInterestCache(); });
 /// ```
 pub fn install_the_output_layer() {
-    THE_LAYER_IS_INSTALLED.get_or_init(|| {
-        // What: the program's output layer becomes the process's one subscriber; the answer is an error only where a
-        //       subscriber already stands, which no run of this program does.
-        // Why:  a line said through a tracer reaches its subscriber and nothing else.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // setGlobalDefault(new TheOutputLayer());
-        // ```
-        let _already_installed = tracing::subscriber::set_global_default(TheOutputLayer);
-        // What: every callsite the tracer registered before this line is asked again.
-        // Why:  a callsite is answered once, so one reached before the installation would stay silent for the process.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // rebuildInterestCache();
-        // ```
-        tracing::callsite::rebuild_interest_cache();
-    });
+    THE_LAYER_IS_INSTALLED.get_or_init(install_the_one_output_layer);
+}
+
+/// What:
+///  Set the program's output layer as the process's one subscriber and refresh registered callsites.
+/// Why:
+///  `OnceLock::get_or_init` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installTheOneOutputLayer(): void {
+///   setGlobalDefault(new TheOutputLayer());
+///   rebuildInterestCache();
+/// }
+/// ```
+fn install_the_one_output_layer() {
+    // What: the program's output layer becomes the process's one subscriber; the answer is an error only where a
+    //       subscriber already stands, which no run of this program does.
+    // Why:  a line said through a tracer reaches its subscriber and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // setGlobalDefault(new TheOutputLayer());
+    // ```
+    let _already_installed = tracing::subscriber::set_global_default(TheOutputLayer);
+    // What: every callsite the tracer registered before this line is asked again.
+    // Why:  a callsite is answered once, so one reached before the installation would stay silent for the process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rebuildInterestCache();
+    // ```
+    tracing::callsite::rebuild_interest_cache();
 }
 
 /// What:

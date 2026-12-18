@@ -218,6 +218,50 @@ pub(crate) enum SweptRemoval {
 }
 
 /// What:
+///  The work one sweep runs on a tree once it holds the removal claim.
+/// Why:
+///   A sweep with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface SweepRemovalBody { remove(path: Path, claim: Option<HeldTree>): Removal }
+/// ```
+pub(crate) trait SweepRemovalBody {
+    /// What:
+    ///  Remove the tree under the claim and answer how the removal ended.
+    /// Why:
+    ///  `remove_as_a_sweep` hands the claim to this call and keeps none after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// body.remove(path, claim);
+    /// ```
+    fn remove(
+        self,
+        path: &Path,
+        claim: Option<HeldTree>,
+    ) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal;
+}
+
+/// Any closure that removes one tree is a removal body.
+impl<Body> SweepRemovalBody for Body
+where
+    Body: FnOnce(
+            &Path,
+            Option<HeldTree>,
+        ) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal,
+{
+    fn remove(
+        self,
+        path: &Path,
+        claim: Option<HeldTree>,
+    ) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal {
+        return self(path, claim);
+    }
+}
+
+/// What:
 ///  Removes one tree under the removal claim,
 ///  which is held from before the removal starts until it is over.
 /// Why:
@@ -248,7 +292,7 @@ pub(crate) fn remove_as_a_sweep<F>(
     remove: F,
 ) -> SweptRemoval
 where
-    F: FnOnce(&Path, Option<HeldTree>) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal,
+    F: SweepRemovalBody,
 {
     let claim: Option<HeldTree> = match take_to_remove(tree) {
         ClaimTaken::Yes(claim) => Some(claim),
@@ -272,7 +316,7 @@ where
     //       So the caller of this function never holds it after the removal started: either the removal ended and the
     //       claim is spent, or it is still running and the claim is its own.
     let outcome: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal =
-        remove(tree, claim);
+        remove.remove(tree, claim);
     return SweptRemoval::Removed(outcome);
 }
 

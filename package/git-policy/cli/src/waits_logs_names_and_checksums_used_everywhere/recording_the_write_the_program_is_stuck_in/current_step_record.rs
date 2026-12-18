@@ -249,9 +249,7 @@ fn the_next_write() -> Option<String> {
     // ```ts
     // const detail = theNextWrite.getStore();
     // ```
-    let written: Option<Option<String>> = THE_NEXT_WRITE
-        .try_with(|slot| return slot.borrow().clone())
-        .ok();
+    let written: Option<Option<String>> = THE_NEXT_WRITE.try_with(read_next_write).ok();
     return written.flatten();
 }
 
@@ -260,11 +258,7 @@ pub(crate) struct DetailGuard;
 
 impl Drop for DetailGuard {
     fn drop(&mut self) {
-        let _cleared: Option<()> = THE_NEXT_WRITE
-            .try_with(|slot| {
-                let _taken: Option<String> = slot.borrow_mut().take();
-            })
-            .ok();
+        let _cleared: Option<()> = THE_NEXT_WRITE.try_with(clear_next_write).ok();
     }
 }
 
@@ -280,12 +274,57 @@ impl Drop for DetailGuard {
 /// using described = detail(text);
 /// ```
 pub(crate) fn detail(text: String) -> DetailGuard {
-    let _kept: Option<()> = THE_NEXT_WRITE
-        .try_with(|slot| {
-            *slot.borrow_mut() = Some(text);
-        })
-        .ok();
+    if let Ok(slot) = THE_NEXT_WRITE.try_with(pointer_to_the_next_write) {
+        // SAFETY: `try_with` ran on this task's own slot and answered a pointer to it; no await separates
+        // that call from this write, so the scope that owns the slot is still on this task's stack.
+        let _replaced = unsafe { (*slot).borrow_mut().replace(text) };
+    }
     return DetailGuard;
+}
+
+/// What:
+///  Copy the detail the task-local next-write slot holds.
+/// Why:
+///  `LocalKey::try_with` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readNextWrite(slot: RefCell<Option<string>>): Option<string> {
+///   return slot.borrow().clone();
+/// }
+/// ```
+fn read_next_write(slot: &RefCell<Option<String>>) -> Option<String> {
+    return slot.borrow().clone();
+}
+
+/// What:
+///  Clear the detail the task-local next-write slot holds.
+/// Why:
+///  `LocalKey::try_with` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearNextWrite(slot: RefCell<Option<string>>): void {
+///   slot.borrow_mut().take();
+/// }
+/// ```
+fn clear_next_write(slot: &RefCell<Option<String>>) {
+    let _taken: Option<String> = slot.borrow_mut().take();
+}
+
+/// What:
+///  Answer the address of the task-local next-write slot.
+/// Why:
+///  `LocalKey::try_with` asks a named function, and the caller needs the slot after the call returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pointerToTheNextWrite(slot: RefCell<Option<string>>): RefCell<Option<string>> {
+///   return slot;
+/// }
+/// ```
+fn pointer_to_the_next_write(slot: &RefCell<Option<String>>) -> *const RefCell<Option<String>> {
+    return slot;
 }
 
 /// Clears the running step when the write ends,
