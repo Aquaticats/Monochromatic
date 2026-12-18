@@ -122,6 +122,10 @@ The per-arm logs go to `--log-dir` when given.
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
+  Workspace targets take no sandbox setup, manifest or `build_outputs`
+  dependencies,
+  and a Cargo build declares no `build_outputs` target because it writes
+  `target/`, not `dist/`.
   Other targets,
   including read-only tasks of packages with a `package.json`,
   run in the local sandbox with `cache_scope="success"`.
