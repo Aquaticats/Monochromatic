@@ -207,7 +207,10 @@ export async function layOutRepository({
     },),
     ...SANDBOX_DEPS_FIXTURE_ENTRIES.map(function putsEntry(entry,) {
       return put({
-        path: join(root, entry.path,),
+        path: join(
+          root,
+          entry.path,
+        ),
         content: entry.content,
       },);
     },),
