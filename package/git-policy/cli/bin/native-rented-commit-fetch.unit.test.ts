@@ -43,6 +43,7 @@ import {
 } from './native-rented-commit-address.ts';
 import {
   anonymousGitEnvironmentLinesOf,
+  anonymousGitEnvironmentUnsetLineOf,
   commitCheckoutLinesOf,
   commitFetchScriptOf,
 } from './native-rented-commit-checkout.ts';
@@ -291,6 +292,27 @@ await describe({
             expect(lines,).toContain('export GIT_CONFIG_GLOBAL=/dev/null',);
             expect(lines,).toContain('export GIT_CONFIG_NOSYSTEM=1',);
             expect(lines,).toContain('export GIT_LFS_SKIP_SMUDGE=1',);
+          },
+        },),
+        it({
+          name: 'is taken back once the checkout proved its commit, so a test run in the same shell sees no isolation',
+          fn: async () => {
+            /**
+             The checkout lines of one commit, whose last line the build and the tests run after.
+             */
+            const lines = commitCheckoutLinesOf({
+              repositoryDir: '/m/repository',
+              remoteUrl: 'https://example.invalid/owner/repo.git',
+              commit: 'a'.repeat(40,),
+            },);
+            expect(lines.at(-1,),).toBe(anonymousGitEnvironmentUnsetLineOf(),);
+            for (const exported of anonymousGitEnvironmentLinesOf()) {
+              /**
+               The variable this export line sets.
+               */
+              const name = exported.slice('export '.length,).split('=',)[0] ?? '';
+              expect(anonymousGitEnvironmentUnsetLineOf().split(' ',),).toContain(name,);
+            }
           },
         },),
       ],

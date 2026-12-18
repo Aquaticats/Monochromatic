@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the bounded podman argv every IDE task hands to podman.
 // What: one argv builds from the container bound, the read-only clippy config, the work directory, and the image; the
 // network and gpu switches change exactly their own arguments; a cargo run keeps the bounded argv.
@@ -7,22 +8,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { boundedArguments, createRunBounded } from './run-bounded.ts';
-import type { ContainerBounds } from './container-bounds.ts';
+import { boundedArguments, createRunBounded, type BoundedContainerLimits } from './run-bounded.ts';
 import type { ExecFileSyncOptions } from 'node:child_process';
 
-const containerLimits: ContainerBounds = {
+const containerLimits: BoundedContainerLimits = {
   limitArguments: ['--cpus=2', '--memory=4g'],
   environmentArguments: ['CARGO_BUILD_JOBS=2', 'RUST_TEST_THREADS=2'],
-  imageBuildArguments: [],
-  summary: 'fixture bound',
 };
 const rootClippyConfig = '/fixture/clippy.toml';
 const workDirectory = '/fixture/package/ide/app';
 const image = 'localhost/monochromatic/ide';
 const fixture = { image, containerLimits, rootClippyConfig, workDirectory };
 
-test('the argv carries the mounts, the read-only clippy config, and the bound', () => {
+void test('the argv carries the mounts, the read-only clippy config, and the bound', () => {
   const args = boundedArguments(fixture);
   assert.ok(args.includes(`${workDirectory}:/work`));
   assert.ok(args.includes('ide-cargo:/cargo'));
@@ -36,7 +34,7 @@ test('the argv carries the mounts, the read-only clippy config, and the bound', 
   assert.equal(args.at(-1), image);
 });
 
-test('a sealed run keeps the network cut, and network or gpu change only their own arguments', () => {
+void test('a sealed run keeps the network cut, and network or gpu change only their own arguments', () => {
   const sealed = boundedArguments(fixture);
   const networked = boundedArguments({ ...fixture, network: true });
   const gpu = boundedArguments({ ...fixture, gpu: true });
@@ -50,18 +48,18 @@ test('a sealed run keeps the network cut, and network or gpu change only their o
   assert.ok(!boundedArguments({ ...fixture, network: true, gpu: true })?.includes('--network=none'));
 });
 
-test('a bounded run returns the captured output its executor gives', () => {
+void test('a bounded run returns the captured output its executor gives', () => {
   const { runCargo } = createRunBounded({
     ...fixture,
     execute: () => 'captured output',
   });
   assert.equal(
-    runCargo(['metadata', '--format-version', '1'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }),
+    runCargo({ args: ['metadata', '--format-version', '1'], encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }),
     'captured output',
   );
 });
 
-test('a cargo run is the bounded podman command with cargo in front', () => {
+void test('a cargo run is the bounded podman command with cargo in front', () => {
   const calls: {
     command: string;
     args: readonly string[];
@@ -69,11 +67,11 @@ test('a cargo run is the bounded podman command with cargo in front', () => {
   }[] = [];
   const { runCargo } = createRunBounded({
     ...fixture,
-    execute: (command, args, options) => {
+    execute: ({ command, args, options }) => {
       calls.push({ command, args, options });
     },
   });
-  runCargo(['build'], { network: true });
+  runCargo({ args: ['build'], network: true });
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.command, 'podman');
   assert.deepEqual(calls[0]?.args.slice(-2), ['cargo', 'build']);
@@ -82,9 +80,9 @@ test('a cargo run is the bounded podman command with cargo in front', () => {
 });
 
 // The task declarations beside the module and this test, so the hand-written podman limits are caught in both.
-const taskFiles = ['mise.toml', 'task.ts'];
+const taskFiles = ['mise.toml', 'task.data.ts'];
 
-test('no task declaration writes a container bound by hand', () => {
+void test('no task declaration writes a container bound by hand', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
     for (const literal of ['--pids-limit=', '--memory=', '--cpus=', '--ulimit']) {
@@ -93,7 +91,7 @@ test('no task declaration writes a container bound by hand', () => {
   }
 });
 
-test('the listview algorithm task runs its controls through the shared bounded runner', () => {
+void test('the listview algorithm task runs its controls through the shared bounded runner', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
     assert.ok(text.includes("createRunBounded"), `${file} names no shared bounded runner`);
@@ -101,7 +99,7 @@ test('the listview algorithm task runs its controls through the shared bounded r
   }
 });
 
-test('both task declarations get the bounded runner from bin/run-bounded.ts', () => {
+void test('both task declarations get the bounded runner from bin/run-bounded.ts', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
     assert.ok(text.includes('createRunBounded'), `${file} does not import createRunBounded`);
@@ -109,3 +107,4 @@ test('both task declarations get the bounded runner from bin/run-bounded.ts', ()
     assert.ok(!text.includes('const runCargo ='), `${file} re-declares runCargo`);
   }
 });
+/* oxlint-enable test-import/require-eventual-artifact */

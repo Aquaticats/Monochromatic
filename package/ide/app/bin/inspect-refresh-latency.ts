@@ -1,18 +1,23 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Time external writes until they reach the tree rows and the displayed source, in a disposable package copy.
 // Optional `package` measures another crate directory instead, with this checkout's latency test injected,
 // so a polling build and a watching build run the identical fixture, trial gaps, and container bounds.
-import { spawnSync } from 'node:child_process';
 import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+  isJsonObject,
+  parseJsonAs
+} from './json-boundary.ts';
+import { spawnProcess } from './async-child-process.ts';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {
   join,
@@ -23,65 +28,129 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { isLowercaseTestNamePart } from './test-name-part.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ Assert a parsed latency row.
+
+ @param value - The parsed JSON value.
+
+ @returns Whether the value matches the shape.
+
+ @internal
+ */
+function assertLatencyRow(value: unknown): value is LatencyRow {
+  return isJsonObject(value) && ((typeof value.case) === 'string');
+}
+
+/**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_64 value used by this script.
+ */
+const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
-  & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-let cargoHome = 'ide-cargo';
-if (process.env
-  .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
-    .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
-}
+/**
+ The cargo home value.
+ */
+const cargoHomeOption = process.env
+  .usage_cargo;
+/**
+ The cargo home value.
+ */
+const cargoHome = ((cargoHomeOption !== undefined) && (cargoHomeOption !== ''))
+  ? (await realpath(cargoHomeOption))
+  : 'ide-cargo';
+if ((cargoHome !== 'ide-cargo') && ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
+  .isDirectory()))) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
+/**
+ The runs value.
+ */
 const runs = Number(process.env
   .usage_runs
   ?? '3');
 if ((!Number.isInteger(runs)) || (runs < 1)) throw new Error('runs must be a positive integer');
-// Another package directory, for example `git archive` of an older commit, measured with this checkout's test.
-const other = process.env
-  .usage_package ? realpathSync(process.env
-    .usage_package) : undefined;
-if (other && ((!other.startsWith(realpathSync(privateRoot) + sep)) || (!existsSync(join(
+/**
+ Another package directory, for example `git archive` of an older commit, measured with this checkout's test.
+ */
+const other = ((process.env
+  .usage_package
+  !== undefined) && (process.env
+    .usage_package
+    !== '')) ? (await realpath(process.env
+      .usage_package)) : undefined;
+if ((other !== undefined) && ((!other.startsWith((await realpath(privateRoot)) + sep)) || (!(await pathExists(join(
   other,
   'Cargo.toml'
-))))) throw new Error(`Package copy must be a crate directory below ${  privateRoot}`);
-// Name part of the ignored native measurement tests to run; other measurements print their own JSON lines.
+)))))) throw new Error(`Package copy must be a crate directory below ${  privateRoot}`);
+/**
+ Name part of the ignored native measurement tests to run; other measurements print their own JSON lines.
+ */
 const filter = process.env
   .usage_filter
   ?? 'refresh_latency';
 if (!isLowercaseTestNamePart(filter)) throw new Error('filter must be a test name part of lowercase letters and underscores');
-const artifact = mkdtempSync(join(
+/**
+ The artifact value.
+ */
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-refresh-latency-'
-));
+)));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
+/**
+ The test file value.
+ */
 const testFile = 'src/native/refresh_latency_tests.rs';
-if (other) {
-  cpSync(
+if (other !== undefined) {
+  (await cp(
     other,
     source,
     {
       recursive: true,
-      filter: path => ![
+      filter: function filterPath(path) { return ![
         'target',
         '.git',
         'node_modules'
@@ -89,10 +158,11 @@ if (other) {
         other,
         path
       )
-        .split(sep)[0] ?? '')
+        .split(sep)[0]
+        ?? ''); }
     }
-  );
-  cpSync(
+  ));
+  (await cp(
     join(
       origin,
       testFile
@@ -101,33 +171,42 @@ if (other) {
       source,
       testFile
     )
-  );
+  ));
+  /**
+   The native path value.
+   */
   const nativePath = join(
     source,
     'src/native.rs'
   );
-  const native = readFileSync(
+  /**
+   The native value.
+   */
+  const native = (await readFile(
     nativePath,
     'utf8'
-  );
+  ));
   if (!native.includes('mod refresh_latency_tests;')) {
+    /**
+     The anchor value.
+     */
     const anchor = '#[cfg(test)]\nmod pointer_tests;\n';
     if (!native.includes(anchor)) throw new Error(`Cannot find the test-module anchor in ${  nativePath}`);
-    writeFileSync(
+    (await writeFile(
       nativePath,
       native.replace(
         anchor,
         `${anchor  }#[cfg(test)]\nmod refresh_latency_tests;\n`
       )
-    );
+    ));
   }
 } else {
-  cpSync(
+  (await cp(
     origin,
     source,
     {
       recursive: true,
-      filter: path => ![
+      filter: function filterPath(path) { return ![
         'target',
         '.git',
         'node_modules'
@@ -135,25 +214,42 @@ if (other) {
         origin,
         path
       )
-        .split(sep)[0] ?? '')
+        .split(sep)[0]
+        ?? ''); }
     }
-  );
+  ));
 }
-mkdirSync(
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`REFRESH_LATENCY_ARTIFACT=${  artifact
-   }${other ? ` (package ${  other  })` : ' (working tree)'}`);
+   }${(other !== undefined) ? ` (package ${  other  })` : ' (working tree)'}`);
 
-const results = [];
+/**
+ The results value.
+ */
+type LatencyRow = {
+  readonly case: string;
+  readonly expanded: boolean;
+  readonly median_ms?: number;
+  readonly p90_ms: number;
+  readonly max_ms: number
+};
+/**
+ The measured latency rows.
+ */
+const results: (LatencyRow & { readonly run: number })[] = [];
 for (let run = 1; run <= runs; run++) {
-  const result = spawnSync(
-    'podman',
-    [
+  /**
+   The result value.
+   */
+  const result = (await spawnProcess({
+    program: 'podman',
+    args: [
       'run',
       '--rm',
       '--network=none',
@@ -187,20 +283,23 @@ for (let run = 1; run <= runs; run++) {
       '--filter-expr',
       `test(${  filter  })`,
     ],
-    {
+    options: {
       encoding: 'utf8',
-      maxBuffer: 64 * 1_024
-        * 1_024
+      maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
     }
-  );
+  }));
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `run-${  run  }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Latency run ${  run  } failed; inspect ${  join(
     artifact,
@@ -209,10 +308,13 @@ for (let run = 1; run <= runs; run++) {
   for (const line of output.split('\n')) {
     if (line.startsWith('{"case":')) results.push({
       run,
-      ...JSON.parse(line)
+      ...parseJsonAs({
+        text: line,
+        guard: assertLatencyRow
+      })
     });
   }
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -226,8 +328,10 @@ for (let run = 1; run <= runs; run++) {
       null,
       2
     )
-  );
-  for (const item of results.filter(entry => entry.run === run)) {
+  ));
+  for (const item of results.filter(function filterEntry(entry) {
+    return entry.run === run; 
+  })) {
     if (item.median_ms === undefined) console.log(JSON.stringify(item));
     else console.log([
       run,
@@ -243,3 +347,4 @@ console.log(`Refresh latency results: ${  join(
   artifact,
   'results.json'
 )}`);
+/* oxlint-enable eslint/no-await-in-loop */

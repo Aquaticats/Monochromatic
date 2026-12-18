@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the process-number reader the two lifecycle inspection scripts keep the numeric `/proc` entries with.
 // What: each expected value is what the anchored `^\d+$` pattern the reader replaced answered for the same name.
 // Why: both scripts walk `/proc` looking for server processes, and an entry name read as a process number when it is
@@ -8,7 +9,7 @@ import { test } from 'node:test';
 
 import { isProcessNumberName } from './process-number-name.ts';
 
-test(
+void test(
   'reads a process number',
   () => {
     assert.equal(isProcessNumberName('1'), true);
@@ -17,21 +18,21 @@ test(
   }
 );
 
-test(
+void test(
   'reads the number of a live process',
   () => {
     assert.equal(isProcessNumberName(String(process.pid)), true);
   }
 );
 
-test(
+void test(
   'reads no number from an empty name',
   () => {
     assert.equal(isProcessNumberName(''), false);
   }
 );
 
-test(
+void test(
   'reads no number from a kernel view',
   () => {
     assert.equal(isProcessNumberName('self'), false);
@@ -41,7 +42,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from a name that holds a digit and something else',
   () => {
     assert.equal(isProcessNumberName('1a'), false);
@@ -52,7 +53,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from a name with whitespace around it',
   () => {
     assert.equal(isProcessNumberName(' 1'), false);
@@ -62,20 +63,21 @@ test(
   }
 );
 
-test(
+void test(
   'reads no number from digits outside ASCII',
   () => {
     // `\d` without the `u` flag reaches the ten ASCII digits only, so the other decimal-digit scripts are other names.
     assert.equal(isProcessNumberName('\u0661\u0662'), false);
-    assert.equal(isProcessNumberName('\uff11\uff12'), false);
+    assert.equal(isProcessNumberName('\uFF11\uFF12'), false);
     assert.equal(isProcessNumberName('\u0967'), false);
   }
 );
 
-test(
+void test(
   'reads no number from a name holding a zero-width joining character',
   () => {
-    assert.equal(isProcessNumberName('1\u200b2'), false);
-    assert.equal(isProcessNumberName('1\u200d'), false);
+    assert.equal(isProcessNumberName('1\u200B2'), false);
+    assert.equal(isProcessNumberName('1\u200D'), false);
   }
 );
+/* oxlint-enable test-import/require-eventual-artifact */

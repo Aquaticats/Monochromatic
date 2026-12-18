@@ -4,99 +4,124 @@
 //   ${XDG_DATA_HOME:-$HOME/.local/share}/applications/monochromatic.ide.desktop
 // The `install` task runs this after `bundle`. Verify it with a disposable HOME (and XDG_DATA_HOME),
 // never against the real home: `HOME=/disposable/home node bin/install.ts`.
-import { spawnSync } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
 import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  renameSync,
-  rmSync,
-  statSync
-} from 'node:fs';
+  chmod,
+  copyFile,
+  mkdir,
+  rename,
+  rm,
+  stat
+} from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import {
   isAbsolute,
   join,
   resolve
 } from 'node:path';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
+/**
+ The home value.
+ */
 const home = process.env
   .HOME
   ?? '';
 if (!isAbsolute(home)) throw new Error(`HOME must name an absolute folder to install into; it is ${  JSON.stringify(home)}`);
-// The XDG base directory specification ignores a relative XDG_DATA_HOME and falls back to ~/.local/share.
+/**
+ The XDG base directory specification ignores a relative XDG_DATA_HOME and falls back to ~/.local/share.
+ */
 const configuredDataHome = process.env
   .XDG_DATA_HOME
   ?? '';
+/**
+ The data home value.
+ */
 const dataHome = isAbsolute(configuredDataHome) ? configuredDataHome : join(
-      home,
-      '.local',
-      'share'
-    );
+  home,
+  '.local',
+  'share'
+);
+/**
+ The executable value.
+ */
 const executable = resolve(process.argv[2] ?? 'dist/monochromatic-ide');
+/**
+ The entry value.
+ */
 const entry = resolve('share/applications/monochromatic.ide.desktop');
-if ((!existsSync(executable)) || (!statSync(executable)
+if ((!(await pathExists(executable))) || (!(await stat(executable))
   .isFile())) throw new Error(`Missing ${  executable  }; run the bundle task first`);
 
 /**
  Copies a file beside its destination and renames it over the destination, so a running copy keeps its file and a
  failed copy never leaves a half-written executable or entry at the final name.
 
- @param from - file to install
 
- @param directory - folder to install into, created when absent
 
- @param name - file name inside `directory`
 
- @param mode - permission bits of the installed file
 
  @returns the path of the installed file
 
- @throws {Error} when the copy or the rename fails
+ @throws when the copy or the rename fails
+ 
+ @param from - file to install
+ 
+ @param directory - folder to install into, created when absent
+ 
+ @param name - file name inside `directory`
+ 
+ @param mode - permission bits of the installed file
  */
-function place({
+async function place({
   from,
   directory,
   name,
   mode
 }: {
-  from: string;
-  directory: string;
-  name: string;
-  mode: number;
-}): string {
-  mkdirSync(
+  readonly from: string;
+  readonly directory: string;
+  readonly name: string;
+  readonly mode: number;
+}): Promise< string > {
+  (await mkdir(
     directory,
     { recursive: true }
-  );
+  ));
+  /**
+   The destination value.
+   */
   const destination = join(
     directory,
     name
   );
+  /**
+   The partial value.
+   */
   const partial = join(
     directory,
     `.${  name  }.${  process.pid  }.partial`
   );
   try {
-    copyFileSync(
+    (await copyFile(
       from,
       partial
-    );
-    chmodSync(
+    ));
+    (await chmod(
       partial,
       mode
-    );
-    renameSync(
+    ));
+    (await rename(
       partial,
       destination
-    );
+    ));
   } catch (error) {
-    rmSync(
+    (await rm(
       partial,
       { force: true }
-    );
+    ));
     throw new Error(
-      `Cannot install ${  destination  }: ${  error instanceof Error ? error.message : String(error)}`,
+      `Cannot install ${  destination  }: ${  caughtValueText(error)}`,
       { cause: error }
     );
   }
@@ -104,43 +129,55 @@ function place({
   return destination;
 }
 
+/**
+ The bin directory value.
+ */
 const binDirectory = join(
   home,
   '.local',
   'bin'
 );
-place({
+(await place({
   from: executable,
   directory: binDirectory,
   name: 'monochromatic-ide',
   mode: 0o755
-});
+}));
+/**
+ The applications value.
+ */
 const applications = join(
   dataHome,
   'applications'
 );
-place({
+(await place({
   from: entry,
   directory: applications,
   name: 'monochromatic.ide.desktop',
   mode: 0o644
-});
+}));
 
-// GLib-based launchers read a folder's mimeinfo.cache when one exists; refresh it so "Open with" for
-// folders (MimeType=inode/directory) sees the new entry. KDE rebuilds its own cache when the folder changes.
-const refresh = spawnSync(
-  'update-desktop-database',
-  [applications],
-  { encoding: 'utf8' }
-);
-if (refresh.error !== undefined && 'code' in refresh.error
-  && refresh.error.code
-  === 'ENOENT') console.log(`update-desktop-database is not installed; the MIME cache of ${  applications  } was not refreshed`);
+/**
+ GLib-based launchers read a folder's mimeinfo.cache when one exists; refresh it so "Open with" for
+ folders (MimeType=inode/directory) sees the new entry. KDE rebuilds its own cache when the folder changes.
+ */
+const refresh = (await spawnProcess({
+  program: 'update-desktop-database',
+  args: [applications],
+  options: { encoding: 'utf8' }
+}));
+if ((refresh.error !== undefined) && ('code' in refresh.error)
+  && (refresh.error
+    .code
+    === 'ENOENT')) console.log(`update-desktop-database is not installed; the MIME cache of ${  applications  } was not refreshed`);
 else if (refresh.status !== 0) throw new Error(`update-desktop-database ${  applications  } failed: ${  refresh.stderr
   || refresh.error
     ?.message}`);
 else console.log(`Refreshed the MIME cache of ${  applications}`);
 
+/**
+ The on path value.
+ */
 const onPath = (process.env
   .PATH
   ?? '').split(':')

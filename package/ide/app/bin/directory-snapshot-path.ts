@@ -5,8 +5,15 @@
 // Tested in directory-snapshot-path.test.ts.
 import { isWhitespace } from './scan-characters.ts';
 
-/** Field name that opens the directory a listing line reports. */
+/**
+ Field name that opens the directory a listing line reports.
+ */
 const pathLabel = 'path=';
+/**
+ Sentinel returned when a log line names no listed directory.
+ A unique symbol; callers narrow with `=== NO_DIRECTORY_PATH`.
+ */
+export const NO_DIRECTORY_PATH: unique symbol = Symbol('log line names no listed directory');
 
 /**
  Directory a listing line reports.
@@ -20,17 +27,27 @@ const pathLabel = 'path=';
  listedDirectoryPath('read directory snapshot path=/a/b folders=2'); // '/a/b'
  ```
  */
-export function listedDirectoryPath(line: string): string | undefined {
-  let start = line.indexOf(pathLabel);
+export function listedDirectoryPath(line: string): string | typeof NO_DIRECTORY_PATH {
   // A field followed by whitespace names no directory, so the search resumes at the next field.
-  while (start >= 0) {
+  for (let start = line.indexOf(pathLabel); start >= 0; start = line.indexOf(
+    pathLabel,
+    start + 1
+  )) {
+    /**
+     The cursor value.
+     */
     let cursor = start + pathLabel.length;
+    /**
+     The path start value.
+     */
     const pathStart = cursor;
-    while (cursor < line.length && !isWhitespace(line[cursor] ?? '')) {
+    while ((cursor < line.length) && (!isWhitespace(line[cursor] ?? ''))) {
       cursor++;
     }
-    if (cursor > pathStart) return line.slice(pathStart, cursor);
-    start = line.indexOf(pathLabel, start + 1);
+    if (cursor > pathStart) return line.slice(
+      pathStart,
+      cursor
+    );
   }
-  return undefined;
+  return NO_DIRECTORY_PATH;
 }

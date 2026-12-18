@@ -8,13 +8,19 @@
 // The predicate is the shared lowercase hexadecimal reader, tested in runtime-cache-key.test.ts.
 import { isHexadecimalText } from './hexadecimal-text.ts';
 
-/// The number of hexadecimal digits a key folder's name is made of.
+/**
+ The number of hexadecimal digits a key folder's name is made of.
+ */
 const runtimeCacheKeyLength = 16;
 
-/// The name of the marker file each key folder carries, whose modification time is the folder's last use.
+/**
+ The name of the marker file each key folder carries, whose modification time is the folder's last use.
+ */
 const lastUsedMarkerName = 'last-used';
 
-/// The character a key folder's name and the files inside it are divided by.
+/**
+ The character a key folder's name and the files inside it are divided by.
+ */
 const pathSeparator = '/';
 
 /**
@@ -22,11 +28,18 @@ const pathSeparator = '/';
 
  What: the answer an anchored `^[0-9a-f]{16}$` pattern gave to the same name.
 
- @param name - the folder name to read
+ 
  @returns whether the name has the shape this application gives a key folder
+ 
+ @param name - the folder name to read
+ 
+ @internal
  */
 export function isRuntimeCacheKeyFolderName(name: string): boolean {
-  return isHexadecimalText({ text: name, length: runtimeCacheKeyLength });
+  return isHexadecimalText({
+    text: name,
+    length: runtimeCacheKeyLength
+  });
 }
 
 /**
@@ -36,12 +49,25 @@ export function isRuntimeCacheKeyFolderName(name: string): boolean {
  of its own key folder, so a start that unpacked anything leaves a file below the runtime folder that is neither a key
  folder's name nor one of those markers.
 
- @param relativePath - the path below the runtime folder to read
+ 
  @returns whether the path is the marker of a key folder
+ 
+ @param relativePath - the path below the runtime folder to read
+ 
+ @internal
  */
 export function isRuntimeCacheLastUsedMarker(relativePath: string): boolean {
+  /**
+   The marker value.
+   */
   const marker = pathSeparator + lastUsedMarkerName;
   if (!relativePath.endsWith(marker)) return false;
-  const folder = relativePath.slice(0, -marker.length);
+  /**
+   The folder value.
+   */
+  const folder = relativePath.slice(
+    0,
+    -marker.length
+  );
   return isRuntimeCacheKeyFolderName(folder);
 }

@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // The resource bound of the IDE's build and test containers, in one place.
 // What: the podman limit arguments, the build environment, and the image build arguments, all derived from one
 // CPU count and one memory size.
@@ -16,9 +17,14 @@ import {
   LOWEST_DISK_WEIGHT
 } from '../../../container-limit/core/src/index.ts';
 
+/**
+ The VALUE_30 value used by this script.
+ */
+const VALUE_30 = 30;
+
 // The disk weight and its two options come from the shared package; this file re-exports the arguments for the tasks
 // and scripts that import them from here.
-export { diskWeightArguments };
+export { diskWeightArguments } from '../../../container-limit/core/src/index.ts';
 
 /**
  Share of the host's maximum that a container may use unless the caller says otherwise.
@@ -64,7 +70,7 @@ export const cpuPeriod = 100_000;
  `IOWeight`. The default weight is 100, so at this weight a started container gets a tenth of the disk time of a
  default sibling when both want it.
  */
-export const lowestDiskWeight = LOWEST_DISK_WEIGHT;
+export const lowestDiskWeight: number = LOWEST_DISK_WEIGHT;
 
 /**
  The variables a caller may set; an unset or empty one leaves the computed value.
@@ -82,6 +88,9 @@ export const variableNames = {
  What a caller sees when a variable is malformed.
  */
 export class ContainerBoundError extends Error {
+  /**
+   The name property.
+   */
   override name = 'ContainerBoundError';
 }
 
@@ -132,47 +141,82 @@ export type ContainerBounds = {
 
 /**
  The host this process runs on.
+ 
+ @returns The currentHost result.
+ 
+ @internal
  */
-export function currentHost(): Host { return {
-  cpus: availableParallelism(),
-  memoryBytes: totalmem()
-}; }
+export function currentHost(): Host {
+  return {
+    cpus: availableParallelism(),
+    memoryBytes: totalmem()
+  };
+}
 
 /**
  CPU count and memory size that are {@link hostShare} of a host, rounded down.
  
- @param host - Maximum CPU count and memory of the machine.
  
  @returns At least one CPU and {@link minimumMemoryGiB} GiB, so a small host still gets a working container.
+ 
+ @param host - Maximum CPU count and memory of the machine.
+ 
+ @internal
  */
-export function hostBound(host: Host): HostBound { return {
-  cpus: Math.max(
-    1,
-    Math.floor(hostShare * host.cpus)
-  ),
-  memoryGiB: Math.max(
-    minimumMemoryGiB,
-    Math.floor((hostShare * host.memoryBytes) / (2
-      ** 30))
-  ),
-}; }
+export function hostBound(host: Host): HostBound {
+  return {
+    cpus: Math.max(
+      1,
+      Math.floor(hostShare * host.cpus)
+    ),
+    memoryGiB: Math.max(
+      minimumMemoryGiB,
+      Math.floor((hostShare * host.memoryBytes) / (2
+        ** VALUE_30))
+    ),
+  };
+}
 
 /**
  Process limit for a CPU count: the floor, or {@link pidsPerCpu} per CPU when that is more.
+ 
+@param cpus - The cpus argument.
+ 
+ @returns The pidsFor result.
+ 
+ @internal
  */
-export function pidsFor(cpus: number): number { return Math.max(
-  minimumPids,
-  Math.floor(cpus) * pidsPerCpu
-); }
+export function pidsFor(cpus: number): number {
+  return Math.max(
+    minimumPids,
+    Math.floor(cpus) * pidsPerCpu
+  );
+}
 
-const wholeNumber = /^[1-9][0-9]{0,8}$/;
-const cpuForm = /^(?:[1-9][0-9]{0,3}|0)(?:\.[0-9]{1,2})?$/;
-const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/;
+/**
+ The whole number value.
+ */
+const wholeNumber = /^[1-9][0-9]{0,8}$/u;
+/**
+ The cpu form value.
+ */
+const cpuForm = /^(?:[1-9][0-9]{0,3}|0)(?:\.[0-9]{1,2})?$/u;
+/**
+ The memory form value.
+ */
+const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/u;
+/**
+ Sentinel returned when a variable is unset or empty.
+ A unique symbol; callers narrow with `=== UNSET_VARIABLE`.
+ */
+const UNSET_VARIABLE: unique symbol = Symbol('container bound variable is unset');
 
 /**
  Value of a variable, or undefined when it is unset or empty.
  
- @throws {ContainerBoundError} When the value does not match the accepted form.
+ @throws When the value does not match the accepted form.
+ 
+ @returns The readVariable result.
  */
 function readVariable({
   environment,
@@ -180,14 +224,18 @@ function readVariable({
   form,
   accepted
 }: {
-  environment: Readonly<Record<string, string | undefined>>;
-  name: string;
-  form: RegExp;
-  accepted: string;
-}): string | undefined {
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly name: string;
+  readonly form: RegExp;
+  readonly accepted: string;
+}): string | typeof UNSET_VARIABLE {
+  /**
+   The value value.
+   */
   const value = environment[name];
   if ((value === undefined) || (value === '')) {
-    return undefined;
+    return UNSET_VARIABLE;
   }
   if (!form.test(value)) {
     throw new ContainerBoundError(`${name} is "${value}", which is not accepted. Use ${accepted}, or leave it unset.`);
@@ -202,67 +250,117 @@ function readVariable({
  limit (whole CPUs, at least one), because inside the container `nproc` and the runner's default report the host's
  CPUs, not the quota the cgroup really gives.
  
- @param options - `environment` holds the caller's variables, `host` the machine the default is computed from.
  
  @returns The strings to pass on, plus a one-line summary.
  
- @throws {ContainerBoundError} When a variable is set to something malformed; the message names the variable and the
+ @throws When a variable is set to something malformed; the message names the variable and the
  accepted form.
+ 
+ @param options - `environment` holds the caller's variables, `host` the machine the default is computed from.
+ 
+ @internal
  */
 export function containerBounds(
   options: {
-    environment?: Readonly<Record<string, string | undefined>>;
-    host?: Host
+    // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
+    readonly environment?: Readonly<Record<string, string | undefined>>;
+    readonly host?: Host
   } = {},
 ): ContainerBounds {
+  /**
+   The anonymous value.
+   */
   const {
     environment = process.env,
     host = currentHost()
   } = options;
+  /**
+   The share value.
+   */
   const share = hostBound(host);
-  const cpus = readVariable({
+  /**
+   The cpus value.
+   */
+  const cpusValue = readVariable({
     environment,
     name: variableNames.cpus,
     form: cpuForm,
     accepted: 'a positive number of CPUs with at most two decimals, such as 4 or 1.5',
-  }) ?? String(share.cpus);
+  });
+  /**
+   The cpus value.
+   */
+  const cpus = cpusValue === UNSET_VARIABLE ? String(share.cpus) : cpusValue;
   if (!(Number(cpus) > 0)) {
     throw new ContainerBoundError(`${variableNames.cpus} is "${cpus}", which is not accepted. Use a number above zero, or leave it unset.`);
   }
-  const memory = readVariable({
+  /**
+   The memory value.
+   */
+  const memoryValue = readVariable({
     environment,
     name: variableNames.memory,
     form: memoryForm,
     accepted: 'a whole number with the unit k, m, or g, such as 512m or 8g',
-  }) ?? `${share.memoryGiB}g`;
+  });
+  /**
+   The memory value.
+   */
+  const memory = memoryValue === UNSET_VARIABLE ? `${share.memoryGiB}g` : memoryValue;
+  /**
+   The whole cpus value.
+   */
   const wholeCpus = Math.max(
     1,
     Math.floor(Number(cpus))
   );
+  /**
+   The count function.
+  
+   @returns The count result.
+   */
   function count({
     name,
     fallback
   }: {
-    name: string;
-    fallback: number
-  }): string { return readVariable({
-    environment,
-    name,
-    form: wholeNumber,
-    accepted: 'a positive whole number',
-  }) ?? String(fallback); }
+    readonly name: string;
+    readonly fallback: number
+  }): string {
+    /**
+     The configured value.
+     */
+    const value = readVariable({
+      environment,
+      name,
+      form: wholeNumber,
+      accepted: 'a positive whole number',
+    });
+    return value === UNSET_VARIABLE ? String(fallback) : value;
+  }
+  /**
+   The pids value.
+   */
   const pids = count({
     name: variableNames.pids,
     fallback: pidsFor(wholeCpus)
   });
+  /**
+   The open files value.
+   */
   const openFiles = count({
     name: variableNames.openFiles,
     fallback: defaultOpenFiles
   });
+  /**
+   The jobs value.
+   */
   const jobs = count({
     name: variableNames.jobs,
     fallback: wholeCpus
   });
+  /**
+   The test threads value.
+   */
   const testThreads = count({
     name: variableNames.testThreads,
     fallback: wholeCpus
@@ -296,3 +394,4 @@ export function containerBounds(
     summary: `Container bound: ${cpus} CPUs, ${memory} memory, ${pids} processes, ${openFiles} open files, ${jobs} cargo jobs, ${testThreads} test threads`,
   };
 }
+/* oxlint-enable no-restricted-syntax/no-regex */

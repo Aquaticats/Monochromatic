@@ -83,7 +83,8 @@ export async function theRefusedRemovalArm({
   const script = [
     ...armEnvironment({ chosen, }),
     `export CLI_GIT_ZFS_SWEEP_SBIN=${openZfsPath.split(':')[0]}`,
-    `export CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=${guestBackend().hostnameOf(chosen.name)}`,
+    `export CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=${guestBackend()
+      .hostnameOf(chosen.name)}`,
     `export PATH=/root/.cargo/bin:${openZfsPath}`,
     `export LD_LIBRARY_PATH=${openZfsLibrary}`,
     `cd ${cratePackage}`,

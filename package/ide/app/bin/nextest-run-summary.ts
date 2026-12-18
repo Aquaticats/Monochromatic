@@ -5,10 +5,14 @@
 // reads `Summary [ 0.039s] 1 test run: 1 passed, 0 skipped`, so both phrases the pattern this replaced looked for are
 // present there.
 
-/// The phrase a nextest summary carries when it counted one test.
+/**
+ The phrase a nextest summary carries when it counted one test.
+ */
 const ONE_TEST = '1 test';
 
-/// The phrase it carries when it counted one passing test.
+/**
+ The phrase it carries when it counted one passing test.
+ */
 const ONE_PASS = '1 passed';
 
 /**
@@ -20,8 +24,12 @@ const ONE_PASS = '1 passed';
  answers true, exactly as the pattern did, and a guard that must tell one test from eleven needs the summary read
  rather than this predicate called.
 
- @param output - the run's standard output and standard error, joined
+ 
  @returns whether the output holds either phrase
+ 
+ @param output - the run's standard output and standard error, joined
+ 
+ @internal
  */
 export function ranOneTest(output: string): boolean {
   return output.includes(ONE_TEST) || output.includes(ONE_PASS);

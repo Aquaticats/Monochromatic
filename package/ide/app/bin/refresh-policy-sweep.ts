@@ -7,46 +7,78 @@
 // Tested in refresh-policy-sweep.test.ts.
 import { isAsciiDigit } from './scan-characters.ts';
 
-/** Text every declaration of the sweep interval opens with. */
+/**
+ Text every declaration of the sweep interval opens with.
+ */
 const declarationStart = 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(';
 
-/** Text that closes the declaration after its number of seconds. */
+/**
+ Text that closes the declaration after its number of seconds.
+ */
 const declarationEnd = ');';
 
-/** The sweep interval one policy source declares. */
+/**
+ The sweep interval one policy source declares.
+ */
 export type SafetySweepDeclaration = {
-  /** The declaration exactly as the source spells it, which a replacement rewrites. */
+  /**
+   The declaration exactly as the source spells it, which a replacement rewrites.
+   */
   readonly text: string;
-  /** Whole seconds between safety rereads. */
+  /**
+   Whole seconds between safety rereads.
+   */
   readonly seconds: number;
 };
 
+/**
+ Sentinel returned when the policy text declares no safety sweep interval.
+ A unique symbol; callers narrow with `=== NO_SAFETY_SWEEP`.
+ */
+export const NO_SAFETY_SWEEP: unique symbol = Symbol('policy text declares no safety sweep interval');
 /**
  Sweep interval the policy source declares.
  
  @param policyText - Whole text of the policy source.
  
- @returns The declaration and its seconds, or undefined when the source declares no complete one.
+ @returns The declaration and its seconds, or NO_SAFETY_SWEEP when the source declares no complete one.
  
  @example
  ```ts
- safetySweepDeclaration('pub const SAFETY_SWEEP: Duration = Duration::from_secs(1);')?.seconds; // 1
+ const declaration = safetySweepDeclaration('pub const SAFETY_SWEEP: Duration = Duration::from_secs(1);');
+ declaration === NO_SAFETY_SWEEP ? undefined : declaration.seconds; // 1
  ```
  */
-export function safetySweepDeclaration(policyText: string): SafetySweepDeclaration | undefined {
-  let start = policyText.indexOf(declarationStart);
+export function safetySweepDeclaration(policyText: string): SafetySweepDeclaration | typeof NO_SAFETY_SWEEP {
   // A declaration without a number is not one a build can be measured with, so the search resumes at the next.
-  while (start >= 0) {
+  for (let start = policyText.indexOf(declarationStart); start >= 0; start = policyText.indexOf(
+    declarationStart,
+    start + 1
+  )) {
+    /**
+     The cursor value.
+     */
     let cursor = start + declarationStart.length;
+    /**
+     The seconds start value.
+     */
     const secondsStart = cursor;
     while (isAsciiDigit(policyText[cursor] ?? '')) cursor++;
-    if (cursor > secondsStart && policyText.startsWith(declarationEnd, cursor)) {
+    if ((cursor > secondsStart) && policyText.startsWith(
+      declarationEnd,
+      cursor
+    )) {
       return {
-        text: policyText.slice(start, cursor + declarationEnd.length),
-        seconds: Number(policyText.slice(secondsStart, cursor)),
+        text: policyText.slice(
+          start,
+          cursor + declarationEnd.length
+        ),
+        seconds: Number(policyText.slice(
+          secondsStart,
+          cursor
+        )),
       };
     }
-    start = policyText.indexOf(declarationStart, start + 1);
   }
-  return undefined;
+  return NO_SAFETY_SWEEP;
 }

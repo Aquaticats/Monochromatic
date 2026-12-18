@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the version reader behind demandCurrentCompositor and of how a check ends a session.
 // What: each expected value is what the previous regular expression `(\d+)\.(\d+)\.(\d+)` returned for the same text;
 // an exhaustive comparison against that expression over every string up to eight characters of a six-symbol
@@ -10,7 +11,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { endSession, endedWithin, readVersion, sweepSessionLeftovers } from './nested-compositor.ts';
+import {
+  endSession,
+  endedWithin,
+  NO_VERSION,
+  readVersion,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
 
 /// A promise that never settles, standing for a compositor that ignores its quit request.
 const never = (): Promise<unknown> => new Promise<unknown>(() => {});
@@ -26,7 +33,7 @@ const signals = (): { sent: NodeJS.Signals[]; kill: (signal: NodeJS.Signals) => 
   };
 };
 
-test(
+void test(
   'reads the version line the compositor prints',
   () => {
     assert.deepEqual(
@@ -40,7 +47,7 @@ test(
   }
 );
 
-test(
+void test(
   'ignores a suffix after the patch number',
   () => {
     assert.deepEqual(
@@ -62,7 +69,7 @@ test(
   }
 );
 
-test(
+void test(
   'keeps the first three fields when a fourth follows',
   () => {
     assert.deepEqual(
@@ -84,7 +91,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads leading zeros as numbers',
   () => {
     assert.deepEqual(
@@ -98,7 +105,7 @@ test(
   }
 );
 
-test(
+void test(
   'resumes after a failed candidate',
   () => {
     assert.deepEqual(
@@ -120,57 +127,57 @@ test(
   }
 );
 
-test(
-  'returns null when no three fields exist',
+void test(
+  'returns NO_VERSION when no three fields exist',
   () => {
     assert.equal(
       readVersion(''),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('garbage'),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('1.2'),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('1..2.3'),
-      null
+      NO_VERSION
     );
     assert.equal(
       readVersion('..'),
-      null
+      NO_VERSION
     );
   }
 );
 
-test(
+void test(
   'accepts only ASCII digits',
   () => {
     assert.equal(
       readVersion('١.٢.٣'),
-      null
+      NO_VERSION
     );
   }
 );
 
-test(
+void test(
   'a session that has ended is seen as ended at once',
   async () => {
-    assert.equal(await endedWithin(Promise.resolve(), 60000), true);
+    assert.equal(await endedWithin({ exited: Promise.resolve(), ms: 60_000 }), true);
   }
 );
 
-test(
+void test(
   'a session that never ends is not seen as ended',
   async () => {
-    assert.equal(await endedWithin(never(), 1), false);
+    assert.equal(await endedWithin({ exited: never(), ms: 1 }), false);
   }
 );
 
-test(
+void test(
   'a session that ignores its quit request is killed after the patience',
   async () => {
     const log = signals();
@@ -184,7 +191,7 @@ test(
   }
 );
 
-test(
+void test(
   'a session that ends after its quit request is not killed',
   async () => {
     const log = signals();
@@ -192,13 +199,13 @@ test(
       ask: async () => 'ok',
       exited: Promise.resolve(),
       kill: log.kill,
-      patienceMs: 60000
+      patienceMs: 60_000
     });
     assert.deepEqual(log.sent, [], 'a session that ended is left alone');
   }
 );
 
-test(
+void test(
   'a session that cannot be asked to quit is stopped by a signal first',
   async () => {
     const log = signals();
@@ -222,7 +229,7 @@ const leftoverSession = async () => {
   const project = join(root, 'project');
   mkdirSync(project);
   const compositorProcess = 2_000_000_000;
-  const busDirectory = join(runtimeDirectory, 'monochromatic-nested-wayland-session-' + String(compositorProcess) + '-0');
+  const busDirectory = join(runtimeDirectory, `monochromatic-nested-wayland-session-${  String(compositorProcess)  }-0`);
   mkdirSync(busDirectory);
   writeFileSync(join(busDirectory, 'bus.conf'), '');
   const stay = 'setInterval(() => {}, 1000)';
@@ -234,21 +241,37 @@ const leftoverSession = async () => {
 
 // Wait for a child's exit with a deadline, so a failed sweep fails the test instead of hanging.
 const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
+  const timer: { current?: ReturnType<typeof setTimeout> } = {};
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose](): void {
+
+        if (timer.current !== undefined) clearTimeout(timer.current);
+  
+      }
+    };
+
     await Promise.race([
-      Promise.all(children.map(child => child.exitCode === null && child.signalCode === null ? once(child, 'exit') : Promise.resolve())),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5000); }),
+      Promise.all(children.map(child => (child.exitCode === null) && (child.signalCode === null) ? once(child, 'exit') : Promise.resolve())),
+      new Promise<never>((_resolve, reject) => { timer.current = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
     ]);
-  } finally {
-    clearTimeout(timer);
+  
   }
 };
 
-test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
+void test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
   const session = await leftoverSession();
-  try {
-    const found = sweepSessionLeftovers({
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose](): void {
+
+        for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+        rmSync(session.root, { recursive: true, force: true });
+  
+      }
+    };
+
+    const found = await sweepSessionLeftovers({
       compositorProcess: session.compositorProcess,
       application: realpathSync(process.execPath),
       project: session.project,
@@ -257,15 +280,22 @@ test('the session sweep removes the bus directory and stops the hosted applicati
     assert.ok(found.length >= 2, 'the sweep names what it stopped');
     await exitsWithin([session.application, session.bus]);
     assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
-  } finally {
-    for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-    rmSync(session.root, { recursive: true, force: true });
+  
   }
 });
 
-test('ending a session sweeps the leftovers it leaves when a signal had to stop it', async () => {
+void test('ending a session sweeps the leftovers it leaves when a signal had to stop it', async () => {
   const session = await leftoverSession();
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose](): void {
+
+        for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+        rmSync(session.root, { recursive: true, force: true });
+  
+      }
+    };
+
     await endSession({
       ask: async () => 'ok',
       exited: Promise.resolve(),
@@ -279,17 +309,15 @@ test('ending a session sweeps the leftovers it leaves when a signal had to stop 
     });
     await exitsWithin([session.application, session.bus]);
     assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
-  } finally {
-    for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-    rmSync(session.root, { recursive: true, force: true });
+  
   }
 });
 
-test('the compositor-driving scripts pass their session leftovers to the sweep', () => {
+void test('the compositor-driving scripts pass their session leftovers to the sweep', () => {
   const scripts = [
     '../bin/inspect-cadence.ts',
-    '../bin/inspect-idle-cost.ts',
-    '../bin/inspect-watch-limit.ts',
+    '../bin/inspect-idle-cost.session-and-wait.ts',
+    '../bin/inspect-watch-limit.session.ts',
     '../design/capture-shared.ts',
   ];
   for (const script of scripts) {
@@ -298,3 +326,4 @@ test('the compositor-driving scripts pass their session leftovers to the sweep',
     assert.ok(text.includes('leftovers'), `${script} does not hand its leftovers to the sweep`);
   }
 });
+/* oxlint-enable test-import/require-eventual-artifact */

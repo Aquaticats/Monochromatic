@@ -5,11 +5,15 @@
 // one place and cannot drift; the ASCII predicates are narrower than a Unicode class and say so.
 // Tested in scan-characters.test.ts.
 
-/** Code unit of `0`, the lowest ASCII digit. */
-const lowestDigitCodeUnit = '0'.charCodeAt(0);
+/**
+ Code unit of `0`, the lowest ASCII digit.
+ */
+const lowestDigitCodeUnit = '0'.codePointAt(0) ?? Number.NaN;
 
-/** Code unit of `9`, the highest ASCII digit. */
-const highestDigitCodeUnit = '9'.charCodeAt(0);
+/**
+ Code unit of `9`, the highest ASCII digit.
+ */
+const highestDigitCodeUnit = '9'.codePointAt(0) ?? Number.NaN;
 
 /**
  Whether character is one of the ten ASCII digits.
@@ -26,21 +30,32 @@ const highestDigitCodeUnit = '9'.charCodeAt(0);
  */
 export function isAsciiDigit(character: string): boolean {
   if (character.length !== 1) return false;
-  const code = character.charCodeAt(0);
-  return code >= lowestDigitCodeUnit && code <= highestDigitCodeUnit;
+  /**
+   The code value.
+   */
+  const code = character.codePointAt(0) ?? Number.NaN;
+  return (code >= lowestDigitCodeUnit) && (code <= highestDigitCodeUnit);
 }
 
-/** Code unit of the line feed, which ends a line and starts the next. */
-const lineFeedCodeUnit = 0x0a;
+/**
+ Code unit of the line feed, which ends a line and starts the next.
+ */
+const lineFeedCodeUnit = 0x0A;
 
-/** Code unit of the carriage return, which ends a line on its own as well as before a line feed. */
-const carriageReturnCodeUnit = 0x0d;
+/**
+ Code unit of the carriage return, which ends a line on its own as well as before a line feed.
+ */
+const carriageReturnCodeUnit = 0x0D;
 
-/** Code unit of the line separator, a Unicode line terminator without a byte of its own. */
-const lineSeparatorCodeUnit = 0x2028;
+/**
+ Code unit of the line separator, a Unicode line terminator without a byte of its own.
+ */
+const lineSeparatorCodeUnit = 0x20_28;
 
-/** Code unit of the paragraph separator, the fourth line terminator. */
-const paragraphSeparatorCodeUnit = 0x2029;
+/**
+ Code unit of the paragraph separator, the fourth line terminator.
+ */
+const paragraphSeparatorCodeUnit = 0x20_29;
 
 /**
  Whether character ends a line for an anchored line-start search.
@@ -57,14 +72,19 @@ const paragraphSeparatorCodeUnit = 0x2029;
  */
 export function isLineTerminator(character: string): boolean {
   if (character.length !== 1) return false;
-  const code = character.charCodeAt(0);
-  return code === lineFeedCodeUnit
-    || code === carriageReturnCodeUnit
-    || code === lineSeparatorCodeUnit
-    || code === paragraphSeparatorCodeUnit;
+  /**
+   The code value.
+   */
+  const code = character.codePointAt(0) ?? Number.NaN;
+  return (code === lineFeedCodeUnit)
+    || (code === carriageReturnCodeUnit)
+    || (code === lineSeparatorCodeUnit)
+    || (code === paragraphSeparatorCodeUnit);
 }
 
-/** The decimal point that stands inside a number a report prints as a plain decimal. */
+/**
+ The decimal point that stands inside a number a report prints as a plain decimal.
+ */
 const decimalPoint = '.';
 
 /**
@@ -81,44 +101,68 @@ const decimalPoint = '.';
  ```
  */
 export function isDecimalNumberCharacter(character: string): boolean {
-  return isAsciiDigit(character) || character === decimalPoint;
+  return isAsciiDigit(character) || (character === decimalPoint);
 }
 
-/** Code unit of the tab, the ASCII whitespace a log line separates fields with as well. */
+/**
+ Code unit of the tab, the ASCII whitespace a log line separates fields with as well.
+ */
 const tabCodeUnit = 0x09;
 
-/** Code unit of the vertical tab, whitespace that no line start follows. */
-const verticalTabCodeUnit = 0x0b;
+/**
+ Code unit of the vertical tab, whitespace that no line start follows.
+ */
+const verticalTabCodeUnit = 0x0B;
 
-/** Code unit of the form feed, whitespace that no line start follows either. */
-const formFeedCodeUnit = 0x0c;
+/**
+ Code unit of the form feed, whitespace that no line start follows either.
+ */
+const formFeedCodeUnit = 0x0C;
 
-/** Code unit of the space, the widest ASCII whitespace. */
-const spaceCodeUnit = 0x0020;
+/**
+ Code unit of the space, the widest ASCII whitespace.
+ */
+const spaceCodeUnit = 0x00_20;
 
-/** Code unit of the no-break space, whitespace that is not a space. */
-const noBreakSpaceCodeUnit = 0x00a0;
+/**
+ Code unit of the no-break space, whitespace that is not a space.
+ */
+const noBreakSpaceCodeUnit = 0x00_A0;
 
-/** Code unit of the ogham space mark. */
-const oghamSpaceMarkCodeUnit = 0x1680;
+/**
+ Code unit of the ogham space mark.
+ */
+const oghamSpaceMarkCodeUnit = 0x16_80;
 
-/** Code units from the en quad to the hair space, the run of spaces Unicode prints purposes with. */
-const firstPrintingSpaceCodeUnit = 0x2000;
+/**
+ Code units from the en quad to the hair space, the run of spaces Unicode prints purposes with.
+ */
+const firstPrintingSpaceCodeUnit = 0x20_00;
 
-/** Last code unit of the run that starts at {@link firstPrintingSpaceCodeUnit}. */
-const lastPrintingSpaceCodeUnit = 0x200a;
+/**
+ Last code unit of the run that starts at {@link firstPrintingSpaceCodeUnit}.
+ */
+const lastPrintingSpaceCodeUnit = 0x20_0A;
 
-/** Code unit of the narrow no-break space. */
-const narrowNoBreakSpaceCodeUnit = 0x202f;
+/**
+ Code unit of the narrow no-break space.
+ */
+const narrowNoBreakSpaceCodeUnit = 0x20_2F;
 
-/** Code unit of the medium mathematical space. */
-const mediumMathematicalSpaceCodeUnit = 0x205f;
+/**
+ Code unit of the medium mathematical space.
+ */
+const mediumMathematicalSpaceCodeUnit = 0x20_5F;
 
-/** Code unit of the ideographic space, the widest whitespace. */
-const ideographicSpaceCodeUnit = 0x3000;
+/**
+ Code unit of the ideographic space, the widest whitespace.
+ */
+const ideographicSpaceCodeUnit = 0x30_00;
 
-/** Code unit of the byte order mark, which ECMAScript counts as whitespace. */
-const byteOrderMarkCodeUnit = 0xfeff;
+/**
+ Code unit of the byte order mark, which ECMAScript counts as whitespace.
+ */
+const byteOrderMarkCodeUnit = 0xFE_FF;
 
 /**
  Whether character is whitespace the way ECMAScript names it.
@@ -135,35 +179,48 @@ const byteOrderMarkCodeUnit = 0xfeff;
  */
 export function isWhitespace(character: string): boolean {
   if (character.length !== 1) return false;
-  const code = character.charCodeAt(0);
-  return code === tabCodeUnit
-    || code === verticalTabCodeUnit
-    || code === formFeedCodeUnit
-    || code === spaceCodeUnit
-    || code === noBreakSpaceCodeUnit
-    || code === oghamSpaceMarkCodeUnit
-    || (code >= firstPrintingSpaceCodeUnit && code <= lastPrintingSpaceCodeUnit)
-    || code === narrowNoBreakSpaceCodeUnit
-    || code === mediumMathematicalSpaceCodeUnit
-    || code === ideographicSpaceCodeUnit
-    || code === byteOrderMarkCodeUnit
+  /**
+   The code value.
+   */
+  const code = character.codePointAt(0) ?? Number.NaN;
+  return (code === tabCodeUnit)
+    || (code === verticalTabCodeUnit)
+    || (code === formFeedCodeUnit)
+    || (code === spaceCodeUnit)
+    || (code === noBreakSpaceCodeUnit)
+    || (code === oghamSpaceMarkCodeUnit)
+    || ((code >= firstPrintingSpaceCodeUnit) && (code <= lastPrintingSpaceCodeUnit))
+    || (code === narrowNoBreakSpaceCodeUnit)
+    || (code === mediumMathematicalSpaceCodeUnit)
+    || (code === ideographicSpaceCodeUnit)
+    || (code === byteOrderMarkCodeUnit)
     || isLineTerminator(character);
 }
 
-/** Code unit of the underscore a word character may hold. */
-const underscoreCodeUnit = 0x5f;
+/**
+ Code unit of the underscore a word character may hold.
+ */
+const underscoreCodeUnit = 0x5F;
 
-/** Code unit of the lowercase a, the first letter of the ASCII word characters. */
+/**
+ Code unit of the lowercase a, the first letter of the ASCII word characters.
+ */
 const firstLowercaseLetterCodeUnit = 0x61;
 
-/** Code unit of the lowercase z, the last letter of the lowercase run. */
-const lastLowercaseLetterCodeUnit = 0x7a;
+/**
+ Code unit of the lowercase z, the last letter of the lowercase run.
+ */
+const lastLowercaseLetterCodeUnit = 0x7A;
 
-/** Code unit of the uppercase A, the first letter of the uppercase run. */
+/**
+ Code unit of the uppercase A, the first letter of the uppercase run.
+ */
 const firstUppercaseLetterCodeUnit = 0x41;
 
-/** Code unit of the uppercase Z, the last letter of the uppercase run. */
-const lastUppercaseLetterCodeUnit = 0x5a;
+/**
+ Code unit of the uppercase Z, the last letter of the uppercase run.
+ */
+const lastUppercaseLetterCodeUnit = 0x5A;
 
 /**
  Whether character is an ASCII word character, which a name of letters, digits and underscores holds.
@@ -180,17 +237,24 @@ const lastUppercaseLetterCodeUnit = 0x5a;
  */
 export function isWordCharacter(character: string): boolean {
   if (character.length !== 1) return false;
-  const code = character.charCodeAt(0);
+  /**
+   The code value.
+   */
+  const code = character.codePointAt(0) ?? Number.NaN;
   return isAsciiDigit(character)
-    || code === underscoreCodeUnit
-    || (code >= firstLowercaseLetterCodeUnit && code <= lastLowercaseLetterCodeUnit)
-    || (code >= firstUppercaseLetterCodeUnit && code <= lastUppercaseLetterCodeUnit);
+    || (code === underscoreCodeUnit)
+    || ((code >= firstLowercaseLetterCodeUnit) && (code <= lastLowercaseLetterCodeUnit))
+    || ((code >= firstUppercaseLetterCodeUnit) && (code <= lastUppercaseLetterCodeUnit));
 }
 
-/** Code unit of the lowercase a, the first hexadecimal letter. */
+/**
+ Code unit of the lowercase a, the first hexadecimal letter.
+ */
 const firstHexadecimalLetterCodeUnit = 0x61;
 
-/** Code unit of the lowercase f, the last hexadecimal letter. */
+/**
+ Code unit of the lowercase f, the last hexadecimal letter.
+ */
 const lastHexadecimalLetterCodeUnit = 0x66;
 
 /**
@@ -208,6 +272,9 @@ const lastHexadecimalLetterCodeUnit = 0x66;
  */
 export function isLowercaseHexadecimalDigit(character: string): boolean {
   if (character.length !== 1) return false;
-  const code = character.charCodeAt(0);
-  return isAsciiDigit(character) || (code >= firstHexadecimalLetterCodeUnit && code <= lastHexadecimalLetterCodeUnit);
+  /**
+   The code value.
+   */
+  const code = character.codePointAt(0) ?? Number.NaN;
+  return isAsciiDigit(character) || ((code >= firstHexadecimalLetterCodeUnit) && (code <= lastHexadecimalLetterCodeUnit));
 }

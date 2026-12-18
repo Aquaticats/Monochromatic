@@ -9,6 +9,7 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const { statusField } = require('./language-confinement-probe.cjs') as {
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors the untyped CommonJS probe's statusField, which returns null when no line names the field.
   statusField: (status: string, name: string) => string | null;
 };
 
@@ -24,32 +25,32 @@ const status = [
   '',
 ].join('\n');
 
-test('reads each field the probe prints', () => {
+void test('reads each field the probe prints', () => {
   assert.equal(statusField(status, 'NoNewPrivs'), '0');
   assert.equal(statusField(status, 'Seccomp'), '2');
   assert.equal(statusField(status, 'CapEff'), '0000000000000000');
 });
 
-test('reads no value from a field the status text does not name', () => {
+void test('reads no value from a field the status text does not name', () => {
   assert.equal(statusField(status, 'CapBnd'), null);
   assert.equal(statusField(status, 'NoNewPrivs_filters'), null);
   assert.equal(statusField(status, ''), null);
 });
 
-test('reads a field only at a line start, not a name inside another line', () => {
+void test('reads a field only at a line start, not a name inside another line', () => {
   assert.equal(statusField('Note: Seccomp: 2\n', 'Seccomp'), null);
   assert.equal(statusField('Seccomp:\t2', 'Seccomp'), '2');
   assert.equal(statusField('Seccomp_filters:\t1\n', 'Seccomp'), null);
 });
 
-test('skips whitespace after the colon, across a newline too', () => {
+void test('skips whitespace after the colon, across a newline too', () => {
   assert.equal(statusField('NoNewPrivs:   \t0\n', 'NoNewPrivs'), '0');
   assert.equal(statusField('NoNewPrivs:\n', 'NoNewPrivs'), '');
   assert.equal(statusField('CapEff:   \nnext line\n', 'CapEff'), 'next line');
 });
 
-test('reads a line start after each line terminator the anchored pattern reaches', () => {
+void test('reads a line start after each line terminator the anchored pattern reaches', () => {
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) {
-    assert.equal(statusField('Name:\tx' + terminator + 'Seccomp:\t2' + terminator, 'Seccomp'), '2', JSON.stringify(terminator));
+    assert.equal(statusField(`Name:\tx${  terminator  }Seccomp:\t2${  terminator}`, 'Seccomp'), '2', JSON.stringify(terminator));
   }
 });

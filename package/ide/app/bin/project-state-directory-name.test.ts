@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the state directory name the confinement check derives from a project path.
 // What: the shortened name the application puts below its private state root for one project, which the check
 // recomputes to find the directory a confined server wrote to.
@@ -8,7 +9,7 @@ import { test } from 'node:test';
 
 import { projectStateDirectoryName } from './project-state-directory-name.ts';
 
-test(
+void test(
   'keeps the name of a project that is already a directory name',
   () => {
     assert.equal(projectStateDirectoryName('/home/user/temp/agent/ide-language-confinement-abc/ts-project'), 'ts-project');
@@ -18,18 +19,18 @@ test(
   }
 );
 
-test(
+void test(
   'replaces every character a directory name cannot hold',
   () => {
     assert.equal(projectStateDirectoryName('/agent/my project'), 'my_project');
     assert.equal(projectStateDirectoryName('/agent/a b c'), 'a_b_c');
     assert.equal(projectStateDirectoryName('/agent/tab\tname'), 'tab_name');
     assert.equal(projectStateDirectoryName('/agent/line\nname'), 'line_name');
-    assert.equal(projectStateDirectoryName('/agent/slash\\name'), 'slash_name');
+    assert.equal(projectStateDirectoryName(String.raw`/agent/slash\name`), 'slash_name');
   }
 );
 
-test(
+void test(
   'replaces one character with one underscore, not one run with one underscore',
   () => {
     assert.equal(projectStateDirectoryName('/agent/a  b'), 'a__b');
@@ -37,27 +38,27 @@ test(
   }
 );
 
-test(
+void test(
   'replaces the characters outside ASCII with one underscore each',
   () => {
-    assert.equal(projectStateDirectoryName('/agent/\u732b'), '_');
-    assert.equal(projectStateDirectoryName('/agent/\u65e5\u672c\u8a9e'), '___');
+    assert.equal(projectStateDirectoryName('/agent/\u732B'), '_');
+    assert.equal(projectStateDirectoryName('/agent/\u65E5\u672C\u8A9E'), '___');
     assert.equal(projectStateDirectoryName('/agent/cafe\u0301'), 'cafe_');
     // A character outside the basic plane is two code units, which the pattern replaced one by one.
-    assert.equal(projectStateDirectoryName('/agent/\ud83d\ude00'), '__');
+    assert.equal(projectStateDirectoryName('/agent/\uD83D\uDE00'), '__');
   }
 );
 
-test(
+void test(
   'shortens the name to the length the application keeps',
   () => {
-    assert.equal(projectStateDirectoryName('/agent/' + 'a'.repeat(40)), 'a'.repeat(40));
-    assert.equal(projectStateDirectoryName('/agent/' + 'a'.repeat(41)), 'a'.repeat(40));
-    assert.equal(projectStateDirectoryName('/agent/' + 'a b '.repeat(20)), 'a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_');
+    assert.equal(projectStateDirectoryName(`/agent/${  'a'.repeat(40)}`), 'a'.repeat(40));
+    assert.equal(projectStateDirectoryName(`/agent/${  'a'.repeat(41)}`), 'a'.repeat(40));
+    assert.equal(projectStateDirectoryName(`/agent/${  'a b '.repeat(20)}`), 'a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_a_b_');
   }
 );
 
-test(
+void test(
   'keeps the dots and dashes of a name that starts with them',
   () => {
     assert.equal(projectStateDirectoryName('/agent/.hidden'), '.hidden');
@@ -65,7 +66,7 @@ test(
   }
 );
 
-test(
+void test(
   'reads the name of a path with no component',
   () => {
     // `basename('/')` is the empty name, which the pattern replaced nothing in.
@@ -73,3 +74,4 @@ test(
     assert.equal(projectStateDirectoryName('/agent/'), 'agent');
   }
 );
+/* oxlint-enable test-import/require-eventual-artifact */
