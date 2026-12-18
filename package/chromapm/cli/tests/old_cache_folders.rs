@@ -86,7 +86,10 @@ impl Fixture {
 
     /// The older exposure folder.
     fn old_exposure(&self) -> PathBuf {
-        return self.work().join(".cache").join(LEGACY_EXPOSURE_DIRECTORY_NAME);
+        return self
+            .work()
+            .join(".cache")
+            .join(LEGACY_EXPOSURE_DIRECTORY_NAME);
     }
 
     /// The new exposure folder.
@@ -96,7 +99,10 @@ impl Fixture {
 
     /// The older launcher folder.
     fn old_launchers(&self) -> PathBuf {
-        return self.work().join(".cache").join(LEGACY_LAUNCHER_DIRECTORY_NAME);
+        return self
+            .work()
+            .join(".cache")
+            .join(LEGACY_LAUNCHER_DIRECTORY_NAME);
     }
 
     /// The new launcher folder.
@@ -161,17 +167,16 @@ fn write_tool(path: &Path) {
 fn only_the_older_folders_become_links_and_keep_their_entries() {
     let fixture: Fixture = Fixture::new();
     write_tool(&fixture.old_exposure().join("kept-tool"));
-    fs::write(
-        fixture.old_exposure().join("a-person-file.txt"),
-        "kept\n",
-    )
-    .expect("write a personal file");
+    fs::write(fixture.old_exposure().join("a-person-file.txt"), "kept\n")
+        .expect("write a personal file");
     fs::create_dir_all(fixture.old_launchers()).expect("make old launcher folder");
     fixture.install();
-    assert!(fs::symlink_metadata(fixture.old_exposure())
-        .expect("older exposure metadata")
-        .file_type()
-        .is_symlink());
+    assert!(
+        fs::symlink_metadata(fixture.old_exposure())
+            .expect("older exposure metadata")
+            .file_type()
+            .is_symlink()
+    );
     assert_eq!(
         fs::read_link(fixture.old_exposure()).expect("older exposure target"),
         Path::new(EXPOSURE_DIRECTORY_NAME)
@@ -185,10 +190,12 @@ fn only_the_older_folders_become_links_and_keep_their_entries() {
         .status()
         .expect("start kept tool by older path");
     assert!(status.success());
-    assert!(fs::symlink_metadata(fixture.old_launchers())
-        .expect("older launcher metadata")
-        .file_type()
-        .is_symlink());
+    assert!(
+        fs::symlink_metadata(fixture.old_launchers())
+            .expect("older launcher metadata")
+            .file_type()
+            .is_symlink()
+    );
     assert_eq!(
         fs::read_link(fixture.old_launchers()).expect("older launcher target"),
         Path::new(LAUNCHER_DIRECTORY_NAME)
@@ -231,10 +238,12 @@ fn both_real_folders_keep_both_sides_and_end_as_links() {
     fs::create_dir_all(fixture.old_launchers()).expect("old launcher folder");
     fs::create_dir_all(fixture.new_launchers()).expect("new launcher folder");
     fixture.install();
-    assert!(fs::symlink_metadata(fixture.old_exposure())
-        .expect("old exposure metadata")
-        .file_type()
-        .is_symlink());
+    assert!(
+        fs::symlink_metadata(fixture.old_exposure())
+            .expect("old exposure metadata")
+            .file_type()
+            .is_symlink()
+    );
     assert!(fixture.new_exposure().join("old-tool").is_file());
     assert!(fixture.new_exposure().join("new-tool").is_file());
     assert_eq!(
@@ -308,14 +317,18 @@ fn the_older_path_keeps_finding_a_tool_while_an_install_runs() {
     stop.store(true, Ordering::Relaxed);
     starter.join().expect("starter thread");
     assert!(starts.load(Ordering::Relaxed) > 0);
-    assert!(Command::new(&old_tool)
-        .status()
-        .expect("start after install")
-        .success());
-    assert!(Command::new(fixture.new_exposure().join("kept-tool"))
-        .status()
-        .expect("start by new path")
-        .success());
+    assert!(
+        Command::new(&old_tool)
+            .status()
+            .expect("start after install")
+            .success()
+    );
+    assert!(
+        Command::new(fixture.new_exposure().join("kept-tool"))
+            .status()
+            .expect("start by new path")
+            .success()
+    );
 }
 
 /// What:
@@ -337,10 +350,12 @@ fn the_states_a_cut_off_install_leaves_are_finished_by_the_next_one() {
     let fixture: Fixture = Fixture::new();
     write_tool(&fixture.old_exposure().join("kept-tool"));
     fixture.install();
-    assert!(fs::symlink_metadata(fixture.old_exposure())
-        .expect("old exposure after first install")
-        .file_type()
-        .is_symlink());
+    assert!(
+        fs::symlink_metadata(fixture.old_exposure())
+            .expect("old exposure after first install")
+            .file_type()
+            .is_symlink()
+    );
     // A kill in the exchange leaves the older folder under the temporary link's name.
     let leftover: PathBuf = fixture
         .work()
@@ -351,8 +366,10 @@ fn the_states_a_cut_off_install_leaves_are_finished_by_the_next_one() {
     fixture.install();
     assert!(!leftover.exists());
     assert!(fixture.new_exposure().join("kept-tool").is_file());
-    assert!(Command::new(fixture.old_exposure().join("kept-tool"))
-        .status()
-        .expect("start tool after finishing the cut-off state")
-        .success());
+    assert!(
+        Command::new(fixture.old_exposure().join("kept-tool"))
+            .status()
+            .expect("start tool after finishing the cut-off state")
+            .success()
+    );
 }

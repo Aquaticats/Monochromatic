@@ -126,7 +126,7 @@ export function isCampaignMode(): boolean {
  @example
  ```ts
  const run = fuzzRunPlan();
- await assert(asyncProperty(arb, predicate,), run.params,);
+ await assert(property(arb, predicate,), run.params,);
  ```
  */
 export function fuzzRunPlan(): FuzzRunPlan {

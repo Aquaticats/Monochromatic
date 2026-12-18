@@ -23,11 +23,13 @@ use super::super::error::ToolchainError;
 use super::super::install_support::liveness_of_the_installer;
 /// Imports the launcher record parser and its suffix.
 use super::super::launcher::{
-    parse_record,
     RECORD_SUFFIX,
+    parse_record,
 };
 /// Imports the leftover parser of a killed removal.
 use super::super::taking_an_entry_aside::leftover_of_a_killed_run;
+/// Imports the file copier from its sibling module.
+use super::the_copy_into_the_new_folder::copy_regular_file;
 /// Imports the folder pair,
 /// record bound,
 /// folder kind and helpers of the parent module.
@@ -37,17 +39,12 @@ use super::{
     WhichFolder,
     is_there,
 };
-/// Imports the file copier from its sibling module.
-use super::the_copy_into_the_new_folder::copy_regular_file;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// The two state files kept in the launcher folder and read before the launcher folder is rebuilt.
-const STATE_FILES: [&str; 2] = [
-    ".manager-installs.json",
-    ".postinstall-links.json",
-];
+const STATE_FILES: [&str; 2] = [".manager-installs.json", ".postinstall-links.json"];
 
 /// What:
 /// Copies a state file the older launcher folder holds into the new folder when the new folder has none.

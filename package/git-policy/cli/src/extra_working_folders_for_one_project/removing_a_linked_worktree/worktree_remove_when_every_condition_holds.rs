@@ -387,7 +387,7 @@ pub fn remove_with(
     }
     // What:     whether the names this removal holds open and the registration's lock still hold.
     // Why:      what the first look proved is what this destroy answers for.
-    if let Some(outcome) = the_names_and_the_lock_still_hold(&held, &registration) {
+    if let Some(outcome) = the_names_and_the_lock_still_hold(&held, &registration, cut_off) {
         return outcome;
     }
     // Git's own removal refuses a worktree whose Git directory holds a `modules` folder before it reads any file
@@ -455,7 +455,7 @@ pub fn remove_with(
     }
     // The walk and the clear above took time, and the destroy names the held subvolume, so the names and the lock are looked
     // at once more: what the first look proved is what this destroy answers for, and a lock or a swap since it is Git's.
-    if let Some(outcome) = the_names_and_the_lock_still_hold(&held, &registration) {
+    if let Some(outcome) = the_names_and_the_lock_still_hold(&held, &registration, cut_off) {
         return outcome;
     }
     // The caller's own last look comes after the proof of cleanliness and after every check above it: a worktree a command

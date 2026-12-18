@@ -213,7 +213,7 @@ await describe({
           'rootMetaProbe',
           'taggedMetaProbe',
         ],);
-        assert(
+        await assert(
           property(
             optionsArgumentsArbitrary({ exotic: true, },),
             optionsPlanArbitrary({ fast: false, },),
@@ -239,7 +239,7 @@ await describe({
          Widened branches this property must reach.
          */
         const fastTally = reachTally(['filterDroppedAll',],);
-        assert(
+        await assert(
           property(
             optionsArgumentsArbitrary({ exotic: true, protoKey: false, },),
             optionsPlanArbitrary({ fast: true, },),
@@ -269,8 +269,13 @@ await describe({
           'implicitMap',
           'implicitSet',
         ],);
-        for (const fast of [false, true,]) {
-          assert(
+        /**
+         Assert one FastUnsafe implicit-default arm against the options model.
+
+         @param fast - Whether the plan is for `deepmergeFastUnsafeCustom`.
+         */
+        const checkArm = async (fast: boolean,): Promise<void> => {
+          await assert(
             property(
               implicitCollectionCases({ fast, },),
               function implicitMatchesModel([values, plan,],) {
@@ -290,7 +295,9 @@ await describe({
             ),
             RUN.params,
           );
-        }
+        };
+        await checkArm(false,);
+        await checkArm(true,);
         expect(implicitTally.shortfalls(MINIMUM_REACH,),).toEqual([],);
       },
     },),
@@ -308,7 +315,7 @@ await describe({
           'slotDefault',
           'taggedMetaProbe',
         ],);
-        assert(
+        await assert(
           property(
             intoInputs({ protoKey: true, },),
             intoPlanArbitrary({ fast: false, },),
@@ -350,7 +357,7 @@ await describe({
           'intoSlotWrite',
           'slotDefault',
         ],);
-        assert(
+        await assert(
           property(
             intoInputs({ protoKey: false, },),
             intoPlanArbitrary({ fast: true, },),

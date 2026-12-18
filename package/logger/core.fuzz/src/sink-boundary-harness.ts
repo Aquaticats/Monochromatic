@@ -61,7 +61,7 @@ const inFlight = new Set<Promise<void>>();
 
  @example
  ```ts
- await assert(asyncProperty(...), run.params);
+ await assert(property(...), run.params);
  await settleTrackedRuns();
  ```
  */
@@ -76,7 +76,7 @@ export async function settleTrackedRuns(): Promise<void> {
 
  @example
  ```ts
- asyncProperty(logRecords(), function body(records) {
+ property(logRecords(), function body(records) {
    return trackRun(fileRoundTrip(records));
  });
  ```

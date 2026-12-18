@@ -21,12 +21,12 @@ import {
   type Arbitrary,
   array,
   assert,
-  asyncProperty,
   boolean,
   constantFrom,
   double,
   integer,
   oneof,
+  property,
   string,
   tuple,
 } from 'fast-check';
@@ -353,7 +353,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(opsArbitrary, async function sequence(ops,) {
+          property(opsArbitrary, async function sequence(ops,) {
             /**
              Predicted effective document.
              */
@@ -392,7 +392,7 @@ await describe({
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
-          asyncProperty(
+          property(
             pathArbitrary,
             valueArbitrary,
             async function idempotent(path, value,) {
