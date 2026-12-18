@@ -8173,6 +8173,9 @@ keeping the settings file shape and the printed words so the session switches by
   `close`,
   `leave`,
   and the optional `after` commands;
+  its `mise.toml` task sets `raw = true`,
+  so `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time -- ... < spec.json`
+  connects standard input to the command rather than mise reading its output by line;
 - `--line <spec.json>...` lands each settings file in turn,
   keeping each one's output in a `.log` file beside it,
   and running its `after` commands in the main checkout once it landed;
@@ -8205,9 +8208,14 @@ A landing:
    Package tasks run through `task-run` and root tasks through `mise run`;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
-6. On any failing check prints `RED, no issue touched: [...]` and exits 1.
+6. On any failing check prints
+   `RED, no issue touched: [...] (<branch> landed on main and a check after the merge is red)` and exits 1.
    Only when every check is green does it close each issue of `close` and comment on each issue of `note` through `gh`,
    then print `LANDED <branch>`.
+   In `--line` mode a landed branch with a red check is summarized as `<spec> LANDED, RED`,
+   and the closing line names it under `landed on main with RED checks` instead of under `did not land`;
+   the branch really is on main then,
+   and a reader must not take it for unmerged.
 
 Options:
 `--checkout-folder=<folder>` (the checkout this command runs in by default),
