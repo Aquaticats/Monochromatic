@@ -1,4 +1,5 @@
 // scripted audit run for inspect-language-confinement.
+import { readScriptedReport } from './inspect-language-confinement.scripted-report-view.ts';
 import { pathExists } from './async-file-system.ts';
 import { join } from 'node:path';
 import {
@@ -34,7 +35,6 @@ import {
   scriptedPlanFor,
   scriptedProject,
   scriptedState,
-  type ScriptedLine,
   auditTargets,
   scriptedMarker,
   scriptedReport
@@ -61,19 +61,13 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    */
   const state = scriptedState;
   /**
-   The scratch directory and parsed scripted report lines.
+   The parsed scripted report view.
    */
   const {
     scratch,
-    lines
-  } = await scriptedReport(state);
-  /**
-   The audit value.
-   */
-  const audit = lines.find(function findLine(line) {
-    return line.audit; 
-  })
-    ?.audit;
+    audit,
+    writes
+  } = await readScriptedReport(state);
   /**
    The audit mounts value.
    */
@@ -303,35 +297,14 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   }));
   sleep(MILLISECONDS_PER_SECOND);
   /**
-   The alias scratch directory and parsed scripted report lines.
+   The parsed scripted report view.
    */
   const {
     scratch: aliasScratch,
-    lines
-  } = await scriptedReport(scriptedState);
-  /**
-   The audit value.
-   */
-  const audit = lines.find(function findLine(line) {
-    return line.audit; 
-  })
-    ?.audit;
-  /**
-   The writes value.
-   */
-  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) {
-    return [
-      entry.path,
-      entry
-    ];
-  }));
-  /**
-   The initialize value.
-   */
-  const initialize = lines.find(function findLine(line) {
-    return line.received === 'initialize'; 
-  })
-    ?.params;
+    audit,
+    writes,
+    initialize
+  } = await readScriptedReport(scriptedState);
   (await record({
     name: 'scripted-pwd-alias',
     checks: [
