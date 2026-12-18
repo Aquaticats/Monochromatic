@@ -11,6 +11,7 @@
 //
 // A debug build of the dependencies draws too slowly to keep the cadence, a release build keeps it: that pair is the
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
+import type { CadenceRun } from './inspect-cadence.cadence-run.ts';
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
 import {
@@ -193,17 +194,6 @@ const exited = new Promise(function doneCallback(_resolve) {
     _resolve
   );
 });
-/**
- What the compositor reported and when, collected while the input runs and read by the report.
- */
-type CadenceRun = {
-  readonly record: string;
-  readonly command: string;
-  readonly commandReply: string;
-  readonly inputMs: number;
-  readonly offsetMs: number;
-  readonly recordStop: string;
-};
 /**
  The run value.
  */
