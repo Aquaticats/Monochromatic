@@ -11,6 +11,7 @@ export {
   checkBuilds,
   printNotices,
   writeBuilds,
+  writeSandboxDeps,
 } from './commands.ts';
 
 export {

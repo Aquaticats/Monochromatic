@@ -12,7 +12,9 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -432,6 +434,32 @@ run = "echo a | cat"
               'differs: sandbox-deps.json',
             ],);
             expect(runCli(['--check', '--root', fixture.root,],),).toBe(1,);
+            await rm(join(fixture.root, 'sandbox-deps.json',),);
+            expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([
+              'missing: sandbox-deps.json',
+            ],);
+          },
+        },),
+        it({
+          name: 'writes only sandbox-deps.json for --write --sandbox-deps-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(runCli(['--write', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readdir(fixture.root,),).not.toContain('BUILD',);
+            const manifest = JSON.parse(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),) as {
+              readonly packages?: Record<string, unknown>;
+            };
+            expect(Object.hasOwn(manifest.packages ?? {}, '.',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'writes no sandbox-deps.json without a lockfile and refuses --sandbox-deps-only without --write',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await rm(join(fixture.root, 'pnpm-lock.yaml',),);
+            expect(runCli(['--write', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readdir(fixture.root,),).not.toContain('sandbox-deps.json',);
+            expect(runCli(['--sandbox-deps-only', '--root', fixture.root,],),).toBe(2,);
           },
         },),
         it({
